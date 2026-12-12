@@ -1,8 +1,8 @@
 # Public test workflow
 
 `.github/workflows/tests.yml` runs the test files across two pools of machines, as `policy.json`
-says: Linux (`ubuntu-latest`) runs every file in `test_files.txt`; macOS (`macos-15`, Apple
-Silicon) runs the files Linux cannot judge (those not passing on Linux main, and those that
+says: Linux (`ubuntu-latest`) runs every file in `test_files.txt`; macOS (`xcode-27`, Apple
+Silicon, with the Xcode build the compared Mac uses) runs the files Linux cannot judge (those not passing on Linux main, and those that
 need a part only macOS can build), in parallel. One pytest process per file, one summary.
 It holds no secrets and asks for read access only.
 

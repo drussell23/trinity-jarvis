@@ -48,6 +48,11 @@ def main() -> None:
     spec = policy["pools"][sys.argv[1]]
     if spec["packages"]:
         INSTALLERS[spec["installer"]](spec)
+    # The pool's environment holds for every later step of the job (GitHub's GITHUB_ENV file).
+    if os.environ.get("GITHUB_ENV"):
+        with open(os.environ["GITHUB_ENV"], "a") as later:
+            later.writelines(f"{name}={value}\n" for name, value in spec.get("env", {}).items())
+    os.environ.update(spec.get("env", {}))
     for requirements in policy["requirements"] + spec.get("requirements", []):
         run(sys.executable, "-m", "pip", "install", "-q", "-r", requirements)
 

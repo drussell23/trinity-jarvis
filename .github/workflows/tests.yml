@@ -33,6 +33,7 @@ jobs:
       linux: ${{ steps.plan.outputs.linux }}
       macos: ${{ steps.plan.outputs.macos }}
       native: ${{ steps.plan.outputs.native }}
+      native_runner: ${{ steps.plan.outputs.native_runner }}
       python: ${{ steps.plan.outputs.python }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -69,6 +70,7 @@ jobs:
             echo "$pool=$(python3 -c 'import json, sys; print(json.dumps([j for j in json.load(open("plan.json"))["jobs"] if j["pool"] == sys.argv[1]]))' "$pool")" >> "$GITHUB_OUTPUT"
           done
           echo "native=$(python3 ci/public/native.py names plan.json macos)" >> "$GITHUB_OUTPUT"
+          echo "native_runner=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["pools"]["macos"]["runner"])')" >> "$GITHUB_OUTPUT"
           echo "python=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["python"])')" >> "$GITHUB_OUTPUT"
           # A run of main judges nothing against a record: the planning record is not its base.
           if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then rm -f records/base-results-*.json; fi
@@ -85,7 +87,8 @@ jobs:
   native:
     needs: plan
     if: needs.plan.outputs.native != ''
-    runs-on: macos-15
+    # The macOS pool's own image: the products' cache key names the OS they were built on.
+    runs-on: ${{ needs.plan.outputs.native_runner }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

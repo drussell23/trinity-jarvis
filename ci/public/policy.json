@@ -28,7 +28,7 @@
       "setup_s": 150
     },
     "macos": {
-      "runner": "macos-15",
+      "runner": "xcode-27",
       "installer": "brew",
       "packages": [
         "portaudio",
@@ -36,7 +36,8 @@
         "ffmpeg"
       ],
       "env": {
-        "JARVIS_NATIVE_TESTS_REQUIRED": "1"
+        "JARVIS_NATIVE_TESTS_REQUIRED": "1",
+        "DEVELOPER_DIR": "/Applications/Xcode_27.2.app/Contents/Developer"
       },
       "runs": "unjudged_by:linux",
       "cores": 3,

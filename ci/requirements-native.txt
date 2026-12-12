@@ -1,5 +1,0 @@
-# The build tools the native parts need beyond the toolchain the macOS image carries (Rust, CMake,
-# Xcode): maturin, in the range jarvis_dsp_core/pyproject.toml asks of its build backend; pybind11,
-# which backend/native_extensions/CMakeLists.txt finds through the interpreter it builds for.
-maturin>=1.9,<2.0
-pybind11>=3.1,<4

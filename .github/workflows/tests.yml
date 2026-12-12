@@ -55,7 +55,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: records
-          key: base-records-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/requirements-native.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          key: base-records-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'requirements-native-build.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
           restore-keys: ${{ steps.base.outputs.sha == 'planning-only' && 'base-records-' || '' }}
       - id: plan
         env:
@@ -101,7 +101,7 @@ jobs:
           cache-dependency-path: |
             requirements.txt
             ci/requirements-ov-surface.txt
-            ci/requirements-native.txt
+            requirements-native-build.txt
       - name: Install
         run: python3 ci/public/install.py macos
       - name: Trees
@@ -238,4 +238,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: records
-          key: base-records-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/requirements-native.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          key: base-records-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'requirements-native-build.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}

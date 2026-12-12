@@ -43,7 +43,7 @@
       "cores": 3,
       "setup_s": 330,
       "requirements": [
-        "ci/requirements-native.txt"
+        "requirements-native-build.txt"
       ]
     }
   },

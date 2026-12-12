@@ -28,51 +28,63 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      shards: ${{ steps.plan.outputs.shards }}
+      jobs: ${{ steps.plan.outputs.jobs }}
       python: ${{ steps.plan.outputs.python }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      # What main itself did, per machine pool, recorded by main's own run of this workflow with
+      # the same packages and file list. A failure main already has is then judged without a
+      # re-run, and the files one pool cannot judge are routed to another. A run of main itself
+      # takes main's latest record, for routing only.
+      - id: base
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
+          ON_MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        run: |
+          sha=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${BASE}" | cut -f1)
+          if [ "$ON_MAIN" = "true" ]; then sha="routing-only"; fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: base-results-linux.json
+          key: base-results-linux-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          restore-keys: ${{ steps.base.outputs.sha == 'routing-only' && 'base-results-linux-' || '' }}
+      - if: steps.base.outputs.sha != 'routing-only'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: base-results-macos.json
+          key: base-results-macos-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
       - id: plan
         env:
           BASE: ${{ github.base_ref || 'main' }}
         run: |
-          shards=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["linux_shards"])')
           against=""
           if [ "$GITHUB_REF" != "refs/heads/main" ] || [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             git fetch --quiet --depth=1 origin "${BASE}" && against="FETCH_HEAD"
           fi
-          python3 ci/public/plan_shards.py --shards "$shards" --only ci/public/test_files.txt --timings ci/public/timings.json --changed-against "$against" > plan.json
-          echo "shards=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["shards"]))')" >> "$GITHUB_OUTPUT"
+          python3 ci/public/plan_shards.py --only ci/public/test_files.txt --changed-against "$against" --records . > plan.json
+          echo "jobs=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["jobs"]))')" >> "$GITHUB_OUTPUT"
           echo "python=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["python"])')" >> "$GITHUB_OUTPUT"
-      # What main itself did, recorded by main's own run of this workflow with the same
-      # packages and file list. A failure main already has is then judged without a re-run.
-      - id: base
-        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
-        env:
-          BASE: ${{ github.base_ref || 'main' }}
-        run: echo "sha=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${BASE}" | cut -f1)" >> "$GITHUB_OUTPUT"
-      - if: steps.base.outputs.sha
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: base-results.json
-          key: base-results-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          # A run of main judges nothing against a record: the routing record is not its base.
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then rm -f base-results-*.json; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plan
           path: |
             plan.json
-            base-results.json
+            base-results-*.json
+          if-no-files-found: warn
 
   test:
     needs: plan
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJson(needs.plan.outputs.shards) }}
+        include: ${{ fromJson(needs.plan.outputs.jobs) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -85,7 +97,7 @@ jobs:
         with:
           name: plan
       - name: Install
-        run: python3 ci/public/install.py
+        run: python3 ci/public/install.py "${{ matrix.pool }}"
       # The trees the tests run in are fetched beside the workspace (never inside it, where a
       # test that walks the tree would find them), this one and the base by one recipe, so
       # the two differ in their files and in nothing else. Anything but main is judged
@@ -106,7 +118,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/trees"
           base=""
           if [ -d "$RUNNER_TEMP/base-tree" ]; then base="$RUNNER_TEMP/base-tree"; fi
-          python3 ci/public/run_shard.py --plan plan.json --shard "${{ matrix.shard }}" --out "result-${{ matrix.shard }}.json" --head "$RUNNER_TEMP/head-tree" --base "$base" --base-results base-results.json --work "$RUNNER_TEMP/trees"
+          python3 ci/public/run_shard.py --plan plan.json --shard "${{ matrix.shard }}" --out "result-${{ matrix.shard }}.json" --head "$RUNNER_TEMP/head-tree" --base "$base" --base-results "base-results-${{ matrix.pool }}.json" --work "$RUNNER_TEMP/trees"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -138,11 +150,19 @@ jobs:
         with:
           name: results
           path: results
-      # Main's complete results become the record later branches are judged against.
+      # Main's complete results, per pool, become the records later branches are judged against.
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: cp results/merged.json base-results.json
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          for pool in linux macos; do
+            if [ -f "results/merged-$pool.json" ]; then cp "results/merged-$pool.json" "base-results-$pool.json"; fi
+          done
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('base-results-linux.json') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: base-results.json
-          key: base-results-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          path: base-results-linux.json
+          key: base-results-linux-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('base-results-macos.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: base-results-macos.json
+          key: base-results-macos-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}

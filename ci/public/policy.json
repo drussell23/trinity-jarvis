@@ -1,20 +1,47 @@
 {
-  "linux_shards": 20,
   "python": "3.11",
   "requirements": [
     "requirements.txt",
     "ci/requirements-ov-surface.txt"
   ],
-  "system_packages": [
-    "portaudio19-dev",
-    "libsndfile1",
-    "ffmpeg"
-  ],
   "file_timeout_s": 900,
   "test_timeout_s": 120,
-  "system_package_lists": [
-    "sources.list.d/ubuntu.sources",
-    "sources.list"
-  ],
-  "settle_pairs": 3
+  "settle_pairs": 3,
+  "said_chars": 400,
+  "tail_chars": 4000,
+  "pools": {
+    "linux": {
+      "runner": "ubuntu-latest",
+      "shards": 20,
+      "installer": "apt",
+      "packages": [
+        "portaudio19-dev",
+        "libsndfile1",
+        "ffmpeg"
+      ],
+      "package_lists": [
+        "sources.list.d/ubuntu.sources",
+        "sources.list"
+      ],
+      "env": {},
+      "runs": "all"
+    },
+    "macos": {
+      "runner": "macos-15",
+      "shards": 5,
+      "installer": "brew",
+      "packages": [
+        "portaudio",
+        "libsndfile",
+        "ffmpeg"
+      ],
+      "env": {
+        "JARVIS_NATIVE_TESTS_REQUIRED": "1"
+      },
+      "runs": "unjudged_by:linux"
+    }
+  },
+  "unjudged_markers": [
+    "pytest.mark.native("
+  ]
 }

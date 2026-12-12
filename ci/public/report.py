@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Every shard's results as one summary (Markdown), one merged file and one verdict.
+"""Every shard's results, per machine pool, as one summary (Markdown), merged files and one verdict.
 
     python ci/public/report.py RESULTS_FOLDER
 
-Writes RESULTS_FOLDER/merged.json and RESULTS_FOLDER/timings.json and prints the
-summary. Exits 1 when a file failed here and not on the base (``branch_only``
-or ``changed``), or when a shard's results are missing; otherwise 0. A run with
-no base to compare against reports and exits 0.
+Writes RESULTS_FOLDER/merged-<pool>.json, timings-<pool>.json and coverage.json, and prints
+the summary. Exits 1 when a file failed in some pool and not on the base there
+(``branch_only`` or ``changed``), or when a shard's results are missing; otherwise 0.
+
+coverage.json says, for the run as a whole, which files no pool could judge: a file is
+judged where it passed (or flaked) on the base's side, since only there can a branch's
+failure show; a file every pool saw failing on main is masked everywhere.
 """
 from __future__ import annotations
 
@@ -17,43 +20,63 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 BLOCKING = ("branch_only", "changed")
+JUDGEABLE = ("passed", "flake", "branch_only", "changed")
 
 
-def merged(folder: Path) -> List[Dict[str, Any]]:
-    results: List[Dict[str, Any]] = []
+def merged(folder: Path) -> Dict[str, List[Dict[str, Any]]]:
+    pools: Dict[str, List[Dict[str, Any]]] = collections.defaultdict(list)
     for path in sorted(folder.glob("result-*.json")):
-        results += json.loads(path.read_text())["results"]
-    return sorted(results, key=lambda result: result["file"])
+        shard = json.loads(path.read_text())
+        pools[shard.get("pool", "linux")] += shard["results"]
+    return {pool: sorted(results, key=lambda result: result["file"]) for pool, results in sorted(pools.items())}
 
 
 def listed(title: str, results: List[Dict[str, Any]], show: int) -> List[str]:
-    lines = ["", f"### {title} ({len(results)})", ""]
+    lines = ["", f"#### {title} ({len(results)})", ""]
     lines += [f"- `{result['file']}`: exit {result['exit']}, {len(result['bad'])} test(s) named" for result in results[:show]]
     return lines + ([f"- ... and {len(results) - show} more"] if len(results) > show else [])
 
 
-def summary(results: List[Dict[str, Any]], expected: int, show: int = 40) -> str:
+def section(pool: str, results: List[Dict[str, Any]], expected: int, show: int = 40) -> List[str]:
     verdicts = collections.Counter(result["verdict"] for result in results)
     minutes = sum(result["seconds"] + result.get("base_seconds", 0.0) for result in results) / 60
-    lines = [f"## {len(results)} of {expected} test files judged, {minutes:.0f} machine-minutes", ""]
+    lines = ["", f"### {pool}: {len(results)} of {expected} test files judged, {minutes:.0f} machine-minutes", ""]
     lines += [f"- {verdict}: {count}" for verdict, count in verdicts.most_common()]
     for verdict in BLOCKING + ("flake",):
         found = [result for result in results if result["verdict"] == verdict]
         lines += listed(verdict, found, show) if found else []
-    slow = sorted(results, key=lambda result: -result["seconds"])[:10]
-    return "\n".join(lines + ["", "### Slowest files", ""] + [f"- `{r['file']}` {r['seconds']:.0f} s" for r in slow])
+    slow = sorted(results, key=lambda result: -result["seconds"])[:5]
+    return lines + ["", "Slowest: " + ", ".join(f"`{r['file']}` {r['seconds']:.0f} s" for r in slow)]
+
+
+def coverage(pools: Dict[str, List[Dict[str, Any]]], planned: List[str]) -> Dict[str, Any]:
+    judged = {result["file"] for results in pools.values() for result in results if result["verdict"] in JUDGEABLE}
+    seen = {result["file"] for results in pools.values() for result in results}
+    return {"planned_files": len(planned), "files_with_results": len(seen),
+            "missing_results": sorted(set(planned) - seen),
+            "masked_everywhere": sorted(seen - judged),
+            "by_pool": {pool: len(results) for pool, results in pools.items()}}
 
 
 def main() -> int:
     folder = Path(sys.argv[1])
-    results = merged(folder)
-    plan = folder / "plan.json"
-    expected = sum(len(files) for files in json.loads(plan.read_text())["files"].values()) if plan.is_file() else len(results)
-    (folder / "merged.json").write_text(json.dumps(results, indent=1))
-    (folder / "timings.json").write_text(json.dumps({result["file"]: result["seconds"] for result in results}, indent=1))
-    print(summary(results, expected))
-    blocked = any(result["verdict"] in BLOCKING for result in results) or len(results) != expected
-    return 1 if blocked else 0
+    pools = merged(folder)
+    plan = json.loads((folder / "plan.json").read_text()) if (folder / "plan.json").is_file() else {"files": {}, "jobs": []}
+    expected = collections.Counter(job["pool"] for job in plan["jobs"] for _ in plan["files"][job["shard"]])
+    planned = sorted({path for files in plan["files"].values() for path in files})
+    lines = ["## Test files by machine pool"]
+    for pool, results in pools.items():
+        (folder / f"merged-{pool}.json").write_text(json.dumps(results, indent=1))
+        (folder / f"timings-{pool}.json").write_text(json.dumps({r["file"]: r["seconds"] for r in results}, indent=1))
+        lines += section(pool, results, expected.get(pool, len(results)))
+    cover = coverage(pools, planned)
+    (folder / "coverage.json").write_text(json.dumps(cover, indent=1))
+    lines += ["", "### Coverage", "", f"- planned files: {cover['planned_files']}, with results: {cover['files_with_results']}",
+              f"- masked in every pool (failing on main wherever they ran): {len(cover['masked_everywhere'])}",
+              f"- routing: `{json.dumps(plan.get('routing', {}))}`"]
+    print("\n".join(lines))
+    short = any(len(results) != expected.get(pool, 0) for pool, results in pools.items()) or set(expected) - set(pools)
+    return 1 if short or any(r["verdict"] in BLOCKING for results in pools.values() for r in results) else 0
 
 
 if __name__ == "__main__":

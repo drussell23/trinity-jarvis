@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run one shard's test files, one pytest process per file, and judge each failure.
 
-    python ci/public/run_shard.py --plan plan.json --shard N --out result-N.json --head FOLDER [--base FOLDER]
+    python ci/public/run_shard.py --plan plan.json --shard POOL-N --out result-POOL-N.json --head FOLDER [--base FOLDER]
 
 Each worker runs in its own copy of the tree. A file that fails there, and that the
 base's record does not explain, is judged in a new pair of copies (this tree and the
@@ -41,22 +41,29 @@ POLICY = Path(__file__).with_name("policy.json")
 # gives them ("FAILED tests/x.py::test_y - AssertionError: ..."). Two trees fail the same
 # way only when the signatures match, not merely the file or the test.
 BAD = re.compile(r"^(?:FAILED|ERROR) (\S+)(?: - ([A-Za-z_][\w.]*))?", re.M)
+# The whole short-summary line, message included, kept per failing test so a failure can be
+# sorted by its cause without the file's full output (which is cut to its last part).
+SAID = re.compile(r"^(?:FAILED|ERROR) (\S+)(?: - (.*))?$", re.M)
 COLOUR = re.compile(r"\x1b\[[0-9;]*m")
+SKIPPED = re.compile(r"(\d+) skipped")
 
 
 def one(path: str, policy: Dict[str, Any], root: Path) -> Dict[str, Any]:
-    """One file in its own pytest process, in the tree at *root*."""
+    """One file in its own pytest process, in the tree at *root*, with its pool's environment."""
     command = [sys.executable, "-m", "pytest", path, "-q", "-rfE", "-p", "no:cacheprovider",
                "--color=no", f"--timeout={policy['test_timeout_s']}"]
     started = time.monotonic()
     try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=policy["file_timeout_s"], cwd=root)
+        done = subprocess.run(command, capture_output=True, text=True, timeout=policy["file_timeout_s"], cwd=root,
+                              env={**os.environ, **policy["pool_env"]})
         code, output = done.returncode, COLOUR.sub("", done.stdout + done.stderr)
     except subprocess.TimeoutExpired as late:
         code, output = -1, COLOUR.sub("", str(late.stdout or ""))
     return {"file": path, "exit": code, "seconds": round(time.monotonic() - started, 2),
             "bad": sorted({f"{found.group(1)} - {found.group(2) or '?'}" for found in BAD.finditer(output)}),
-            "tail": output[-1500:] if code else ""}
+            "said": {found.group(1): (found.group(2) or "")[:policy["said_chars"]] for found in SAID.finditer(output)},
+            "skipped": sum(int(found.group(1)) for found in SKIPPED.finditer(output.splitlines()[-1] if output else "")),
+            "tail": output[-policy["tail_chars"]:] if code else ""}
 
 
 def against_base(first: Dict[str, Any], again: Dict[str, Any], base: Optional[Dict[str, Any]]) -> str:
@@ -185,15 +192,18 @@ def main() -> None:
     parser.add_argument("--base-results", default="", help="the base's own recorded results (merged.json), if any")
     parser.add_argument("--work", required=True, help="an empty folder outside the workspace for the workers' tree copies")
     args = parser.parse_args()
+    pool = args.shard.rsplit("-", 1)[0]
     policy = json.loads(POLICY.read_text())
+    policy["pool_env"] = policy["pools"][pool]["env"]
     base = Path(args.base).resolve() if args.base else None
     files: List[str] = json.loads(Path(args.plan).read_text())["files"][str(args.shard)]
     recorded = recorded_results(args.base_results) if base else {}
     workers = os.cpu_count() or 2
     ready = Trees.copies(workers, (Path(args.head).resolve(), base), Path(args.work))
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        results = list(pool.map(lambda path: in_own_trees(path, policy, ready, recorded), files))
-    Path(args.out).write_text(json.dumps({"shard": args.shard, "base": bool(base), "results": results}, indent=1))
+    with ThreadPoolExecutor(max_workers=workers) as workers_pool:
+        results = list(workers_pool.map(lambda path: in_own_trees(path, policy, ready, recorded), files))
+    Path(args.out).write_text(json.dumps({"shard": args.shard, "pool": pool, "base": bool(base),
+                                          "results": [{**result, "pool": pool} for result in results]}, indent=1))
     passed = sum(1 for result in results if result["verdict"] == "passed")
     print(f"shard {args.shard}: {passed}/{len(results)} files passed")
 

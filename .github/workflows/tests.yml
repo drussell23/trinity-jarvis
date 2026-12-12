@@ -35,9 +35,15 @@ jobs:
         with:
           persist-credentials: false
       - id: plan
+        env:
+          BASE: ${{ github.base_ref || 'main' }}
         run: |
           shards=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["linux_shards"])')
-          python3 ci/public/plan_shards.py --shards "$shards" --only ci/public/test_files.txt --timings ci/public/timings.json > plan.json
+          against=""
+          if [ "$GITHUB_REF" != "refs/heads/main" ] || [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+            git fetch --quiet --depth=1 origin "${BASE}" && against="FETCH_HEAD"
+          fi
+          python3 ci/public/plan_shards.py --shards "$shards" --only ci/public/test_files.txt --timings ci/public/timings.json --changed-against "$against" > plan.json
           echo "shards=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["shards"]))')" >> "$GITHUB_OUTPUT"
           echo "python=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["python"])')" >> "$GITHUB_OUTPUT"
       # What main itself did, recorded by main's own run of this workflow with the same

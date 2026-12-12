@@ -17,6 +17,9 @@ concurrency:
 
 env:
   JARVIS_PAID_LANES_ENABLED: "false"
+  # The memory lock shares one long-lived host between test runs and a soak. A runner is
+  # one short-lived machine with neither, so the lock is declared off here.
+  JARVIS_TEST_EXEC_LOCK_ENABLED: "false"
   PYTHONDONTWRITEBYTECODE: "1"
   PIP_DISABLE_PIP_VERSION_CHECK: "1"
 

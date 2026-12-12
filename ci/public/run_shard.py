@@ -21,16 +21,17 @@ from typing import Any, Dict, List
 
 POLICY = Path(__file__).with_name("policy.json")
 BAD = re.compile(r"^(FAILED|ERROR) (\S+)", re.M)
+COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 
 
 def one(path: str, policy: Dict[str, Any]) -> Dict[str, Any]:
     """One file in its own pytest process."""
     command = [sys.executable, "-m", "pytest", path, "-q", "-rfE", "-p", "no:cacheprovider",
-               f"--timeout={policy['test_timeout_s']}"]
+               "--color=no", f"--timeout={policy['test_timeout_s']}"]
     started = time.monotonic()
     try:
         done = subprocess.run(command, capture_output=True, text=True, timeout=policy["file_timeout_s"])
-        code, output = done.returncode, done.stdout + done.stderr
+        code, output = done.returncode, COLOUR.sub("", done.stdout + done.stderr)
     except subprocess.TimeoutExpired as late:
         code, output = -1, str(late.stdout or "")
     return {"file": path, "exit": code, "seconds": round(time.monotonic() - started, 2),

@@ -69,7 +69,7 @@ def test_a_plugin_the_suite_runs_on_is_never_switched_off(policy, needed):
 
 
 # ------------------------------------------------------------------ the sizer's section
-SIZING_NUMBERS = {"full_suite_fan_in_ratio": float, "max_focused_packages": int, "package_depth": int,
+SIZING_NUMBERS = {"full_suite_fan_in_ratio": float,
                   "max_package_folder_files": int, "static_reach_depth": int, "reverse_index_max_age_commits": int,
                   "anchor_every_n_focused_merges": int, "canary_budget_s": (int, float)}
 
@@ -131,3 +131,16 @@ def test_the_carrying_section_is_whole_and_in_bounds(carrying):
 
 def test_nothing_is_carried_past_the_age_the_sizer_still_trusts(carrying, sizing):
     assert carrying["max_merge_hops"] <= sizing["reverse_index_max_age_commits"]
+
+
+def test_no_data_file_decides_full_by_name(sizing):
+    """A data file reaches its tests through the ones measured opening it and the ones that load a
+    module naming it (operator 2026-12-11), so listing one here would size it by hand."""
+    import fnmatch
+    for sample in ("backend/core/ouroboros/governance/protected_zones.yaml", "backend/core/x.json", "config/x.yaml"):
+        assert not any(fnmatch.fnmatchcase(sample, glob) for glob in sizing["always_full_globs"]), sample
+
+
+@pytest.mark.parametrize("gone", ["max_focused_packages", "package_depth"])
+def test_a_change_is_never_sized_by_how_many_packages_it_spans(sizing, gone):
+    assert gone not in sizing

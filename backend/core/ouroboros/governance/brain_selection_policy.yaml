@@ -3473,9 +3473,11 @@ comparison:
 #     test process records: config files, conftests, and files read by tools outside the tests. A
 #     module every session loads (the guards, the hermetic state) is in every file's runtime reach,
 #     so fan-in already decides FULL for it; naming it here again would be a second, hand-kept list.
+#     A data file is not listed either (operator 2026-12-11): it reaches the tests measured opening
+#     it and the tests that load a module naming it, so protected_zones.yaml is sized by its readers.
 #   full_suite_fan_in_ratio: FULL when the focused list would be at least this share of the suite.
-#   max_focused_packages: FULL when the code changed spans more packages than this; a package is a
-#     file's folder cut to package_depth parts.
+#     A change is sized by what it reaches, never by how many packages it spans (operator 2026-12-11:
+#     max_focused_packages and package_depth are gone).
 #   max_package_folder_files: a changed file's test folder (tests/**/<its folder's name>) is run
 #     whole when it holds no more files than this; otherwise its own test family (test_<module>*).
 #   static_reach_depth: import steps followed from a changed module to the tests that import it.
@@ -3492,11 +3494,8 @@ cmp_sizing:
     - pyproject.toml
     - setup.cfg
     - "requirements*.txt"
-    - backend/core/ouroboros/governance/protected_zones.yaml
     - native/CMakeLists.txt
   full_suite_fan_in_ratio: 0.5
-  max_focused_packages: 4
-  package_depth: 4
   max_package_folder_files: 150
   static_reach_depth: 2
   reverse_index_max_age_commits: 20

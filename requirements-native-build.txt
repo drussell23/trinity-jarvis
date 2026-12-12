@@ -1,0 +1,7 @@
+# The Python packages the native parts' builds need (backend/core/native_build.py names this
+# file when one is missing), pinned to the versions they are built with. Install into the
+# interpreter that runs JARVIS: the capture extension is built for it.
+#   fast-capture-stream: CMakeLists.txt finds pybind11 through that interpreter.
+#   jarvis-dsp-core: maturin, in the range its pyproject.toml asks of its build backend.
+pybind11==3.1.0
+maturin==1.10.2

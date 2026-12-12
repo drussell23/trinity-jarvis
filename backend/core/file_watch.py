@@ -19,6 +19,9 @@ loop waits on it (``loop.add_reader``) and costs nothing in between:
 * :meth:`FileWatch.drain` takes the pending events and re-arms: a deleted or
   replaced file is watched again by its new identity, a directory that
   appeared is watched in place of its ancestor.
+* what to watch is looked at again after the watches are placed, until a look
+  finds nothing new: a file or directory that appears, or is replaced, between
+  the look and the watch is not left unwatched.
 
 A change is a PROMPT to look, never evidence of what changed: the caller
 reads the file. Where the system has no kqueue, :func:`available` is False
@@ -112,9 +115,28 @@ class FileWatch:
             return None
         return st.st_dev, st.st_ino
 
+    def _wanted_now(self) -> Dict[Path, Optional[Tuple[int, int]]]:
+        return {p: self._identity(p) for p in self._wanted()}
+
     def _arm(self) -> None:
-        """Watch what is wanted now, by its current identity; let go of the rest."""
-        wanted = {p: self._identity(p) for p in self._wanted()}
+        """Watch what is wanted now, by its current identity; let go of the
+        rest. What is wanted is looked at AGAIN once the watches are placed,
+        and they are placed again until a look finds nothing new. Between a
+        look and its watch nothing tells of a change (2026-12-12: a directory
+        made 110 us before its ancestor's watch was placed left that watch
+        on the ancestor for good, where nothing written inside the directory
+        shows; a file that appears or is replaced in that gap is missed the
+        same way). It ends at the first look the filesystem held still for."""
+        wanted = self._wanted_now()
+        while True:
+            self._place(wanted)
+            seen = self._wanted_now()
+            if seen == wanted:
+                return
+            wanted = seen
+
+    def _place(self, wanted: Dict[Path, Optional[Tuple[int, int]]]) -> None:
+        """Hold a watch on each of *wanted* by the identity it was seen with; let go of the rest."""
         for fd, (path, identity) in list(self._watched.items()):
             if wanted.get(path) != identity:                    # gone, replaced, or no longer wanted
                 self._unwatch(fd)

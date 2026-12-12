@@ -264,7 +264,7 @@ class BurstBroker(Broker):
 def by_hand(monkeypatch):
     """The work state is set by the test itself: the file follower (the one
     thing that sets it in a running kernel) is not started."""
-    async def no_follower(self):
+    async def no_follower(self, proc):
         return None
     monkeypatch.setattr(ovs.OvSibling, "_follow_work", no_follower)
 
@@ -524,6 +524,187 @@ def test_a_follower_of_an_o_v_that_ended_on_its_own_stops_at_the_next_change(wor
     assert ended and burst is None
 
 
+def answers(monkeypatch) -> List[Any]:
+    """Every answer the kernel writes from here on: (state, the request it is for)."""
+    written: List[Any] = []
+    real = ows.write_grant
+
+    def write_grant(state, *, epoch, **kw):
+        written.append((state, epoch))
+        return real(state, epoch=epoch, **kw)
+    monkeypatch.setattr(ows, "write_grant", write_grant)
+    return written
+
+
+def followers() -> List[Any]:
+    """The work followers that have not ended, in this loop."""
+    return [task for task in asyncio.all_tasks()
+            if not task.done() and getattr(task.get_coro(), "__qualname__", "") == "OvSibling._follow_work"]
+
+
+def test_the_kernels_own_answer_is_not_answered_again(world, started, tmp_path, monkeypatch):
+    """The answer is written beside the work state, in the folder the follower
+    watches: it wakes the follower, which must find nothing new said."""
+    world["broker"] = BurstBroker()
+    path, written = tmp_path / "state" / "work.json", answers(monkeypatch)
+
+    async def go():
+        sibling = ovs.OvSibling(spawner=started)
+        await sibling.bring_up()
+        say(path, True, 1, time.time() + 1, epoch=1)
+        held = await until(lambda: ("granted", 1) in written)
+        await asyncio.sleep(0.3)                                           # its own answer has woken it by now
+        once = list(written)
+        say(path, True, 2, time.time() + 2, epoch=2)                       # O+V says something new
+        again = await until(lambda: ("granted", 2) in written)
+        await asyncio.sleep(0.3)
+        await sibling.stop()
+        return held, once, again, list(written)
+    held, once, again, every = asyncio.run(go())
+    assert held and once.count(("granted", 1)) == 1, f"one word of O+V's, one answer: {once}"
+    assert again and every.count(("granted", 2)) == 1 and every.count(("granted", 1)) == 1, every
+
+
+def test_an_o_v_that_comes_back_is_followed_by_one_follower_and_the_first_has_ended(world, started, tmp_path):
+    """The cooldown here is 0: the kernel starts the next O+V as soon as the
+    system says the first ended. Whichever happens first -- that, or the
+    first follower's next look -- the first follower ends and one follows."""
+    async def go():
+        sibling = ovs.OvSibling(spawner=started)
+        await sibling.bring_up()
+        first = sibling._follower
+        await asyncio.sleep(0.1)
+        started.procs[0].kill()                                            # type: ignore[attr-defined]
+        started.procs[0].wait()                                            # type: ignore[attr-defined]
+        back = await until(lambda: len(started.procs) == 2 and sibling._follower not in (None, first))
+        ended = await until(lambda: first.done())
+        left = followers()
+        second = sibling._follower
+        await sibling.stop()
+        return back, ended, left == [second], followers()
+    back, ended, one, after = asyncio.run(go())
+    assert back and ended, "the first O+V's follower outlived it"
+    assert one and after == [], "each O+V has its own follower, and a stop leaves none"
+
+
+def test_a_follower_of_an_o_v_that_is_no_longer_the_kernels_ends_at_its_first_look(world, started):
+    async def go():
+        sibling = ovs.OvSibling(spawner=started)
+        await sibling.bring_up()                                           # the kernel's O+V runs
+        earlier = asyncio.ensure_future(sibling._follow_work(object()))    # a follower of one before it
+        ended = await until(lambda: earlier.done())
+        mine = sibling._follower
+        still = not mine.done()
+        await sibling.stop()
+        earlier.cancel()
+        return ended, still
+    ended, still = asyncio.run(go())
+    assert ended, "it went on following an O+V that is not its own"
+    assert still, "the O+V's own follower is not ended by it"
+
+
+@pytest.fixture
+def slow_to_end(monkeypatch):
+    """The follower and the window task each take their time over ending:
+    asked once (recorded here), each is still ending until it is ended again."""
+    asked: List[str] = []
+
+    def slow(name: str):
+        async def task(self, proc):
+            try:
+                await asyncio.Event().wait()
+            except asyncio.CancelledError:
+                asked.append(name)
+                await asyncio.Event().wait()
+        return task
+    monkeypatch.setattr(ovs.OvSibling, "_follow_work", slow("follower"))
+    monkeypatch.setattr(ovs.OvSibling, "_show_cockpit", slow("window"))
+    return asked
+
+
+async def an_o_v_holding_a_burst(started) -> Any:
+    sibling = ovs.OvSibling(spawner=started)
+    await sibling.bring_up()
+    await asyncio.sleep(0)                                                 # its tasks have begun
+    await sibling.burst_to(True, epoch=1)
+    assert sibling._burst is not None
+    return sibling
+
+
+def end_it(sibling: Any, started: Any, ending: str) -> "asyncio.Future[Any]":
+    if ending == "stop":
+        return asyncio.ensure_future(sibling.stop())
+    started.procs[0].kill()
+    started.procs[0].wait()
+    return asyncio.ensure_future(sibling._ended_on_its_own())
+
+
+@pytest.mark.parametrize("last", ["follower", "window"])
+@pytest.mark.parametrize("ending", ["stop", "ended on its own"])
+def test_what_followed_an_o_v_has_ended_before_the_kernel_goes_on(world, started, slow_to_end, ending, last):
+    """Asked to end and WAITED for, each of them, before the burst is returned or anything is said."""
+    world["broker"] = BurstBroker()
+
+    async def go():
+        sibling = await an_o_v_holding_a_burst(started)
+        tasks = {"follower": sibling._follower, "window": sibling._cockpit}
+        first = tasks.pop("window" if last == "follower" else "follower")
+        going = end_it(sibling, started, ending)
+        were_asked = await until(lambda: len(slow_to_end) == 2)
+        early = await until(going.done, tries=25)
+        meanwhile = (sibling._follower, sibling._cockpit, sibling._burst is not None, sibling.status.state)
+        first.cancel()                                                     # one finishes ending; the other has not
+        one_left = await until(first.done) and await until(going.done, tries=25)
+        tasks[last].cancel()
+        gone = await until(going.done)
+        going.cancel()
+        await sibling.stop()
+        return were_asked, early, meanwhile, one_left, gone, [first.done(), tasks[last].done()], sibling.status.state
+    were_asked, early, meanwhile, one_left, gone, done, state = asyncio.run(go())
+    assert were_asked and sorted(slow_to_end) == ["follower", "window"], f"asked to end: {slow_to_end}"
+    assert not early, "the kernel went on while they were still ending"
+    assert meanwhile == (None, None, True, ovs.STARTING), "not the kernel's to hand on; the burst still held; nothing said yet"
+    assert not one_left, f"the kernel went on while the {last} was still ending"
+    assert gone and done == [True, True] and state == ovs.NOT_STARTED
+
+
+def test_where_the_system_does_not_say_an_o_v_ended_its_follower_still_ends_at_the_next_change(world, started, tmp_path,
+                                                                                              monkeypatch):
+    """Nothing tells the kernel the O+V ended (no exit watch here): the follower finds it out at its next look."""
+    from backend.core import process_exit
+
+    async def never_said(pid):
+        await asyncio.Event().wait()
+    monkeypatch.setattr(process_exit, "exited", never_said)
+    path = tmp_path / "state" / "work.json"
+
+    async def go():
+        sibling = ovs.OvSibling(spawner=started)
+        await sibling.bring_up()
+        follower = sibling._follower
+        await asyncio.sleep(0.1)
+        started.procs[0].kill()                                            # type: ignore[attr-defined]
+        started.procs[0].wait()                                            # type: ignore[attr-defined]
+        say(path, True, 1, time.time() + 1)
+        ended = await until(lambda: follower.done())
+        outcome = (follower.cancelled(), len(started.procs), sibling._burst)
+        await sibling.stop()
+        return ended, outcome
+    ended, outcome = asyncio.run(go())
+    assert ended and outcome == (False, 1, None), "it ended by itself: not cancelled, nothing started, no burst asked for"
+
+
+def test_tasks_that_ended_in_an_earlier_loop_are_not_waited_for(world, started):
+    """A bring-up in one loop and a stop in the next: the tasks ended with
+    the first loop, and there is nothing of them to wait for in the second."""
+    sibling = ovs.OvSibling(spawner=started)
+    asyncio.run(sibling.bring_up())
+    follower, cockpit = sibling._follower, sibling._cockpit
+    assert follower.done() and cockpit.done()
+    asyncio.run(sibling.stop())
+    assert sibling.status.state == ovs.NOT_STARTED and sibling._follower is None and sibling._cockpit is None
+
+
 # ------------------------------------------------------------------ every request is answered, for the request it names
 def answer() -> Dict[str, Any]:
     found = ows.read_grant()
@@ -620,7 +801,8 @@ def test_the_burst_is_returned_only_after_the_work_has_been_quiet_and_new_work_k
         await asyncio.sleep(0.4)
         kept_through = sibling._burst is held and answer()["for_request_epoch"] == 2
         await sibling.burst_to(False)
-        released = await until(lambda: sibling._burst is None, tries=60)
+        # Returned AND said: the kernel lets go of the burst first, then writes its answer off the loop.
+        released = await until(lambda: sibling._burst is None and answer()["state"] == "none", tries=60)
         said = answer()
         await sibling.stop()
         return kept_while_quiet, kept_through, released, said, held

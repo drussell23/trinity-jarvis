@@ -28,6 +28,29 @@ from backend.voice_unlock import voiceprint_ledger as vl
 pytestmark = pytest.mark.skipif(not file_watch.available(), reason="kqueue is macOS/BSD")
 
 
+MOST_LOOKS = 8                                                     # more than any test here makes its filesystem change
+
+
+@pytest.fixture(autouse=True)
+def looks(monkeypatch):
+    """How often the last placing of watches looked at the filesystem. One that goes on looking at a
+    filesystem that holds still fails here, by assertion: a hang would only be a test timing out."""
+    seen: list = []
+    real_arm, real_look = file_watch.FileWatch._arm, file_watch.FileWatch._wanted_now
+
+    def arm(self):
+        seen.clear()
+        return real_arm(self)
+
+    def look(self):
+        seen.append(1)
+        assert len(seen) <= MOST_LOOKS, "it goes on looking at a filesystem that holds still"
+        return real_look(self)
+    monkeypatch.setattr(file_watch.FileWatch, "_arm", arm)
+    monkeypatch.setattr(file_watch.FileWatch, "_wanted_now", look)
+    return seen
+
+
 def readable(watch: file_watch.FileWatch) -> bool:
     return bool(select.select([watch.fileno()], [], [], 0.5)[0])
 
@@ -116,6 +139,93 @@ def test_a_missing_directory_is_waited_for_through_its_nearest_ancestor(tmp_path
         settled(watch)
         ledger.write_text("x\n")
         assert readable(watch) and watch.drain() and ledger in watch.watched()
+
+
+def while_placing(monkeypatch, happen, after_open: bool = False) -> None:
+    """What another process may do between the look that chose what to watch and the watch being
+    placed: *happen(path)* runs as each path is opened for its watch (*after_open*: once it is open)."""
+    real = file_watch._open_for_events
+
+    def opened(path: Path):
+        fd = real(path) if after_open else None
+        happen(path)
+        return fd if after_open else real(path)
+    monkeypatch.setattr(file_watch, "_open_for_events", opened)
+
+
+def test_a_directory_made_while_its_ancestors_watch_is_placed_is_watched_itself(tmp_path, monkeypatch):
+    """2026-12-12: the kernel made O+V's state directory 110 us before the watch for a file in it was placed on
+    its ancestor. Nothing written inside the directory shows there: the follower was never woken again."""
+    ledger = tmp_path / "state" / "ledger.jsonl"
+    while_placing(monkeypatch, lambda path: ledger.parent.mkdir(exist_ok=True))
+    with file_watch.FileWatch([ledger]) as watch:
+        assert watch.watched() == [ledger.parent], "not left on the ancestor"
+        ledger.write_text("x\n")
+        assert readable(watch) and watch.drain() and ledger in watch.watched()
+
+
+def test_each_level_made_while_the_one_above_is_placed_is_followed_down(tmp_path, monkeypatch, looks):
+    ledger = tmp_path / "a" / "b" / "c" / "ledger.jsonl"
+    opened = []
+
+    def one_level_more(path: Path) -> None:
+        opened.append(path)
+        if path != ledger.parent:
+            (path / ledger.relative_to(path).parts[0]).mkdir()
+    while_placing(monkeypatch, one_level_more)
+    with file_watch.FileWatch([ledger]) as watch:
+        assert watch.watched() == [ledger.parent]
+        assert opened == [tmp_path, tmp_path / "a", tmp_path / "a" / "b", ledger.parent], "placed once per look, and no more"
+        assert len(looks) == 5, "one look per level that appeared, and the one that found nothing new"
+
+
+def test_a_file_that_appears_while_its_directorys_watch_is_placed_is_watched_itself(tmp_path, monkeypatch):
+    """A directory tells of a file appearing in it, never of what is then written to that file."""
+    ledger = tmp_path / "ledger.jsonl"
+    while_placing(monkeypatch, lambda path: ledger.touch())
+    with file_watch.FileWatch([ledger]) as watch:
+        assert ledger in watch.watched()
+        append(ledger)
+        assert readable(watch) and watch.drain()
+
+
+def test_a_file_replaced_between_being_opened_and_being_watched_is_watched_by_what_replaced_it(tmp_path, monkeypatch):
+    ledger, other = tmp_path / "ledger.jsonl", tmp_path / "written-elsewhere"
+    ledger.write_text("old\n")
+    first = ledger.stat().st_ino
+
+    def replace_once(path: Path) -> None:
+        if path == ledger and not other.exists() and ledger.stat().st_ino == first:
+            other.write_text("new\n")
+            os.replace(other, ledger)
+    while_placing(monkeypatch, replace_once, after_open=True)
+    with file_watch.FileWatch([ledger]) as watch:
+        assert ledger.stat().st_ino != first
+        settled(watch)
+        append(ledger)
+        assert readable(watch) and watch.drain(), "the watch was left on the file that is gone"
+
+
+def test_what_changes_while_a_drain_places_its_watches_again_is_not_missed(tmp_path, monkeypatch):
+    ledger, marker = tmp_path / "state" / "ledger.jsonl", tmp_path / "marker"
+    with file_watch.FileWatch([ledger, marker]) as watch:
+        assert watch.watched() == [tmp_path]
+        while_placing(monkeypatch, lambda path: ledger.parent.mkdir(exist_ok=True))
+        marker.write_text("x\n")                              # the drain places a watch on it: the directory is made meanwhile
+        assert readable(watch) and watch.drain() and watch.watched() == sorted([tmp_path, marker, ledger.parent])
+        settled(watch)
+        ledger.write_text("x\n")
+        assert readable(watch) and watch.drain()
+
+
+def test_a_filesystem_that_holds_still_is_looked_at_twice_and_placed_once(tmp_path, monkeypatch, looks):
+    ledger = tmp_path / "ledger.jsonl"
+    ledger.write_text("")
+    places, real_place = [], file_watch.FileWatch._place
+    monkeypatch.setattr(file_watch.FileWatch, "_place", lambda self, wanted: (places.append(dict(wanted)), real_place(self, wanted))[1])
+    with file_watch.FileWatch([ledger]) as watch:
+        assert (len(looks), len(places)) == (2, 1) and watch.watched() == [tmp_path, ledger]
+        assert set(places[0]) == {ledger, tmp_path} and all(places[0].values())
 
 
 def test_closing_lets_every_descriptor_go(tmp_path):

@@ -501,7 +501,7 @@ class OvSibling:
         await grant.commit(wanted)
         self._started_wall, self._working = time.time(), False
         self._cockpit = asyncio.ensure_future(self._show_cockpit(proc))
-        self._follower = asyncio.ensure_future(self._follow_work())
+        self._follower = asyncio.ensure_future(self._follow_work(proc))
         self._started_at = time.time()
         self._exit_watch = asyncio.ensure_future(self._on_exit_of(proc))
         if self._restart_watch is None or self._restart_watch.done():
@@ -542,18 +542,29 @@ class OvSibling:
 
     # -- the work burst ---------------------------------------------------------------------------------
 
-    async def _follow_work(self) -> None:
-        """Follow what the O+V this kernel started says of its work
+    async def _follow_work(self, proc: Any) -> None:
+        """Follow what the O+V this kernel started (*proc*) says of its work
         (``core.ov_work_state``): read it, hold or return the burst, wait for
         the file to change -- never a timer. A record written before this
-        O+V started is about another run and is not believed. Ends with the
-        O+V, or when the file cannot be watched (said once)."""
+        O+V started is about another run and is not believed.
+
+        A wake is a prompt to look, never news: the kernel's own answer is
+        written beside the work state and wakes this too. Only a record that
+        differs from the last one handled is acted on -- answering every wake
+        answered its own answer, hundreds of times a second while O+V worked.
+
+        Ends with *proc* (one that came after it has its own follower), or
+        when the file cannot be watched (said once)."""
         from backend.core import file_watch, ov_work_state
+        handled: Optional[Dict[str, Any]] = None                 # nothing said: where a new O+V starts
         try:
             async for _ in file_watch.follow([ov_work_state.state_path()]):
-                if not self._running():
+                if self._proc is not proc or not self._running():
                     return
                 said = await asyncio.to_thread(ov_work_state.read)
+                if said == handled:
+                    continue
+                handled = said
                 current = bool(said and said["at"] >= self._started_wall)
                 await self.burst_to(bool(current and said["working"]),
                                     epoch=said["request_epoch"] if current else None)
@@ -707,6 +718,7 @@ class OvSibling:
             return
         self._proc = None
         self._working = False
+        await self._end_what_followed()
         await self._drop_burst("ended on its own")
         await self._drop_grant("ended on its own")
         await self._set(NOT_STARTED, "the O+V this kernel started ended on its own")
@@ -958,18 +970,23 @@ class OvSibling:
         if watch is not None and not watch.done():
             watch.cancel()                                   # stopped here: its ending is no news
         proc, self._proc = self._proc, None
-        cockpit, self._cockpit = self._cockpit, None
-        if cockpit is not None and not cockpit.done():
-            cockpit.cancel()
-        follower, self._follower = self._follower, None
-        if follower is not None and not follower.done():
-            follower.cancel()
+        await self._end_what_followed()
         self._working = False
         await self._drop_burst("stopped")
         if proc is not None:
             from backend.core.process_identity import kill_process_tree
             await asyncio.to_thread(kill_process_tree, proc.pid, grace_s)
         await self._drop_grant("stopped")
+
+    async def _end_what_followed(self) -> None:
+        """The window task and the work follower are one O+V's: asked to end
+        and waited for, so neither outlives it. One left behind went on to
+        follow the next O+V this kernel started, beside that one's own."""
+        mine = [task for task in (self._cockpit, self._follower) if task is not None and not task.done()]
+        self._cockpit = self._follower = None
+        for task in mine:
+            task.cancel()
+        await asyncio.gather(*mine, return_exceptions=True)
 
     async def _drop_grant(self, why: str) -> None:
         grant, self._grant = self._grant, None

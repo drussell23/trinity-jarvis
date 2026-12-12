@@ -200,9 +200,13 @@ def main() -> None:
     recorded = recorded_results(args.base_results) if base else {}
     workers = os.cpu_count() or 2
     ready = Trees.copies(workers, (Path(args.head).resolve(), base), Path(args.work))
+    started = time.time()
     with ThreadPoolExecutor(max_workers=workers) as workers_pool:
         results = list(workers_pool.map(lambda path: in_own_trees(path, policy, ready, recorded), files))
-    Path(args.out).write_text(json.dumps({"shard": args.shard, "pool": pool, "base": bool(base),
+    # Setup: from the job's start (JOB_STARTED, set by its first step) to its first test.
+    began = float(os.environ.get("JOB_STARTED") or 0)
+    setup_s = round(started - began, 1) if began else None
+    Path(args.out).write_text(json.dumps({"shard": args.shard, "pool": pool, "base": bool(base), "setup_s": setup_s,
                                           "results": [{**result, "pool": pool} for result in results]}, indent=1))
     passed = sum(1 for result in results if result["verdict"] == "passed")
     print(f"shard {args.shard}: {passed}/{len(results)} files passed")

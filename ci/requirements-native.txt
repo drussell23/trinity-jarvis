@@ -1,0 +1,3 @@
+# The build tools the native parts need beyond the toolchain the macOS image carries (Rust, CMake,
+# Xcode). The range is the one jarvis_dsp_core/pyproject.toml asks of its build backend.
+maturin>=1.9,<2.0

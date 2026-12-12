@@ -12,7 +12,6 @@
   "pools": {
     "linux": {
       "runner": "ubuntu-latest",
-      "shards": 20,
       "installer": "apt",
       "packages": [
         "portaudio19-dev",
@@ -24,11 +23,12 @@
         "sources.list"
       ],
       "env": {},
-      "runs": "all"
+      "runs": "all",
+      "cores": 4,
+      "setup_s": 150
     },
     "macos": {
       "runner": "macos-15",
-      "shards": 5,
       "installer": "brew",
       "packages": [
         "portaudio",
@@ -38,10 +38,22 @@
       "env": {
         "JARVIS_NATIVE_TESTS_REQUIRED": "1"
       },
-      "runs": "unjudged_by:linux"
+      "runs": "unjudged_by:linux",
+      "cores": 3,
+      "setup_s": 330,
+      "requirements": [
+        "ci/requirements-native.txt"
+      ]
     }
   },
   "unjudged_markers": [
     "pytest.mark.native("
-  ]
+  ],
+  "concurrency": {
+    "max_total_jobs": 20,
+    "max_jobs": {
+      "macos": 5
+    },
+    "min_shard_work_s": 60
+  }
 }

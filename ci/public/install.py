@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Install what the test workflow's policy names for one pool: its system packages, then requirements.
+"""Install what the test workflow's policy names for one pool: its system packages, then the
+requirements every pool needs and the pool's own.
 
     python ci/public/install.py POOL
 """
@@ -47,7 +48,7 @@ def main() -> None:
     spec = policy["pools"][sys.argv[1]]
     if spec["packages"]:
         INSTALLERS[spec["installer"]](spec)
-    for requirements in policy["requirements"]:
+    for requirements in policy["requirements"] + spec.get("requirements", []):
         run(sys.executable, "-m", "pip", "install", "-q", "-r", requirements)
 
 

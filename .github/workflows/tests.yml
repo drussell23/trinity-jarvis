@@ -28,34 +28,32 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      jobs: ${{ steps.plan.outputs.jobs }}
+      linux: ${{ steps.plan.outputs.linux }}
+      macos: ${{ steps.plan.outputs.macos }}
+      native: ${{ steps.plan.outputs.native }}
       python: ${{ steps.plan.outputs.python }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # What main itself did, per machine pool, recorded by main's own run of this workflow with
-      # the same packages and file list. A failure main already has is then judged without a
-      # re-run, and the files one pool cannot judge are routed to another. A run of main itself
-      # takes main's latest record, for routing only.
+      # the same packages and file list: a failure main already has is then judged without a
+      # re-run, files one pool cannot judge are routed to another, and the machines per pool are
+      # sized by main's own times. A run of main itself takes main's latest record, for planning
+      # only.
       - id: base
         env:
           BASE: ${{ github.base_ref || 'main' }}
           ON_MAIN: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
         run: |
           sha=$(git ls-remote "https://github.com/${GITHUB_REPOSITORY}.git" "refs/heads/${BASE}" | cut -f1)
-          if [ "$ON_MAIN" = "true" ]; then sha="routing-only"; fi
+          if [ "$ON_MAIN" = "true" ]; then sha="planning-only"; fi
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: base-results-linux.json
-          key: base-results-linux-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
-          restore-keys: ${{ steps.base.outputs.sha == 'routing-only' && 'base-results-linux-' || '' }}
-      - if: steps.base.outputs.sha != 'routing-only'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: base-results-macos.json
-          key: base-results-macos-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          path: records
+          key: base-records-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/requirements-native.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          restore-keys: ${{ steps.base.outputs.sha == 'planning-only' && 'base-records-' || '' }}
       - id: plan
         env:
           BASE: ${{ github.base_ref || 'main' }}
@@ -64,27 +62,29 @@ jobs:
           if [ "$GITHUB_REF" != "refs/heads/main" ] || [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             git fetch --quiet --depth=1 origin "${BASE}" && against="FETCH_HEAD"
           fi
-          python3 ci/public/plan_shards.py --only ci/public/test_files.txt --changed-against "$against" --records . > plan.json
-          echo "jobs=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["jobs"]))')" >> "$GITHUB_OUTPUT"
+          python3 ci/public/plan_shards.py --only ci/public/test_files.txt --changed-against "$against" --records records > plan.json
+          for pool in linux macos; do
+            echo "$pool=$(python3 -c 'import json, sys; print(json.dumps([j for j in json.load(open("plan.json"))["jobs"] if j["pool"] == sys.argv[1]]))' "$pool")" >> "$GITHUB_OUTPUT"
+          done
+          echo "native=$(python3 ci/public/native.py names plan.json macos)" >> "$GITHUB_OUTPUT"
           echo "python=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["python"])')" >> "$GITHUB_OUTPUT"
-          # A run of main judges nothing against a record: the routing record is not its base.
-          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then rm -f base-results-*.json; fi
+          # A run of main judges nothing against a record: the planning record is not its base.
+          if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then rm -f records/base-results-*.json; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: plan
           path: |
             plan.json
-            base-results-*.json
+            records/
           if-no-files-found: warn
 
-  test:
+  # The native parts the macOS files declare, built once for the run in this tree and the base's,
+  # by the repository's own builder, and kept across runs by the builder's own cache key.
+  native:
     needs: plan
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJson(needs.plan.outputs.jobs) }}
+    if: needs.plan.outputs.native != ''
+    runs-on: macos-15
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,44 +93,108 @@ jobs:
         with:
           python-version: ${{ needs.plan.outputs.python }}
           cache: pip
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: plan
+          cache-dependency-path: |
+            requirements.txt
+            ci/requirements-ov-surface.txt
+            ci/requirements-native.txt
       - name: Install
-        run: python3 ci/public/install.py "${{ matrix.pool }}"
-      # The trees the tests run in are fetched beside the workspace (never inside it, where a
-      # test that walks the tree would find them), this one and the base by one recipe, so
-      # the two differ in their files and in nothing else. Anything but main is judged
-      # against main.
+        run: python3 ci/public/install.py macos
       - name: Trees
         env:
           BASE: ${{ (github.event_name == 'pull_request' || github.ref != 'refs/heads/main') && (github.base_ref || 'main') || '' }}
+        run: bash ci/public/trees.sh
+      - id: key
+        env:
+          NAMES: ${{ needs.plan.outputs.native }}
         run: |
-          tree() {
-            git init --quiet "$3"
-            git -C "$3" fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$1"
-            git -C "$3" checkout --quiet -B "$2" FETCH_HEAD
-          }
-          tree "$GITHUB_SHA" "$GITHUB_REF_NAME" "$RUNNER_TEMP/head-tree"
-          if [ -n "$BASE" ]; then tree "$BASE" "$BASE" "$RUNNER_TEMP/base-tree"; fi
-      - name: Test
+          trees="$RUNNER_TEMP/head-tree"
+          if [ -d "$RUNNER_TEMP/base-tree" ]; then trees="$trees $RUNNER_TEMP/base-tree"; fi
+          echo "trees=$trees" >> "$GITHUB_OUTPUT"
+          echo "digest=$(python3 ci/public/native.py key "$NAMES" $trees)" >> "$GITHUB_OUTPUT"
+      - if: steps.key.outputs.digest != ''
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/native-products
+          key: native-${{ steps.key.outputs.digest }}
+      - name: Build
+        env:
+          NAMES: ${{ needs.plan.outputs.native }}
         run: |
-          mkdir -p "$RUNNER_TEMP/trees"
-          base=""
-          if [ -d "$RUNNER_TEMP/base-tree" ]; then base="$RUNNER_TEMP/base-tree"; fi
-          python3 ci/public/run_shard.py --plan plan.json --shard "${{ matrix.shard }}" --out "result-${{ matrix.shard }}.json" --head "$RUNNER_TEMP/head-tree" --base "$base" --base-results "base-results-${{ matrix.pool }}.json" --work "$RUNNER_TEMP/trees"
+          export JARVIS_NATIVE_CACHE_DIR="$RUNNER_TEMP/native-products" JARVIS_LOG_DIR="$RUNNER_TEMP/native-logs"
+          mkdir -p "$JARVIS_NATIVE_CACHE_DIR" "$JARVIS_LOG_DIR"
+          python3 ci/public/native.py build "$NAMES" ${{ steps.key.outputs.trees }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: result-${{ matrix.shard }}
-          path: result-${{ matrix.shard }}.json
+          name: native-logs
+          path: ${{ runner.temp }}/native-logs
+          if-no-files-found: ignore
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-products
+          path: ${{ runner.temp }}/native-products
+          include-hidden-files: true
           if-no-files-found: warn
+      - if: steps.key.outputs.digest != '' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/native-products
+          key: native-${{ steps.key.outputs.digest }}
+
+  test-linux:
+    needs: plan
+    if: needs.plan.outputs.linux != '[]'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.linux) }}
+    steps:
+      - run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/shard
+        with:
+          pool: ${{ matrix.pool }}
+          shard: ${{ matrix.shard }}
+          python: ${{ needs.plan.outputs.python }}
+
+  # Waits for the native build, and runs even when it failed: a part that could not be built
+  # then fails its tests (JARVIS_NATIVE_TESTS_REQUIRED) instead of their being left out.
+  test-macos:
+    needs: [plan, native]
+    if: always() && needs.plan.result == 'success' && needs.plan.outputs.macos != '[]'
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJson(needs.plan.outputs.macos) }}
+    steps:
+      - run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/shard
+        with:
+          pool: ${{ matrix.pool }}
+          shard: ${{ matrix.shard }}
+          python: ${{ needs.plan.outputs.python }}
+          native: ${{ needs.native.result == 'success' || needs.native.result == 'failure' }}
+        # (When the build failed its products may be missing: the tests then fail on them.)
 
   report:
-    needs: test
+    needs: [plan, test-linux, test-macos]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -143,26 +207,28 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: plan
-          path: results
-      - run: python3 ci/public/report.py results >> "$GITHUB_STEP_SUMMARY"
+          path: results/plan
+      - run: |
+          cp results/plan/plan.json results/plan.json
+          python3 ci/public/report.py results >> "$GITHUB_STEP_SUMMARY"
+      # How much of the repository's cache allowance is in use (read only).
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/cache/usage" \
+            -q '"\n### Cache\n\n- \(.active_caches_count) caches, \(.active_caches_size_in_bytes / 1048576 | floor) MB in use"' >> "$GITHUB_STEP_SUMMARY" || true
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: results
           path: results
-      # Main's complete results, per pool, become the records later branches are judged against.
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: |
-          for pool in linux macos; do
-            if [ -f "results/merged-$pool.json" ]; then cp "results/merged-$pool.json" "base-results-$pool.json"; fi
-          done
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('base-results-linux.json') != ''
+      # Main's complete results, per pool, become the record later runs are judged and planned by.
+      # (Saved from the same path the plan job restores it to: a cache is found by key and path.)
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('results/records/base-results-linux.json') != ''
+        run: rm -rf records && cp -R results/records records
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('results/records/base-results-linux.json') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: base-results-linux.json
-          key: base-results-linux-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && hashFiles('base-results-macos.json') != ''
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: base-results-macos.json
-          key: base-results-macos-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          path: records
+          key: base-records-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'ci/requirements-native.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}

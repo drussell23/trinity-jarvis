@@ -3,7 +3,8 @@
 
     python ci/public/report.py RESULTS_FOLDER
 
-Writes RESULTS_FOLDER/merged-<pool>.json, timings-<pool>.json and coverage.json, and prints
+Writes RESULTS_FOLDER/records/ (base-results-<pool>.json and setup.json, the record a run of
+main leaves for later runs) and RESULTS_FOLDER/coverage.json, and prints
 the summary. Exits 1 when a file failed in some pool and not on the base there
 (``branch_only`` or ``changed``), or when a shard's results are missing; otherwise 0.
 
@@ -21,6 +22,16 @@ from typing import Any, Dict, List
 
 BLOCKING = ("branch_only", "changed")
 JUDGEABLE = ("passed", "flake", "branch_only", "changed")
+
+
+def setups(folder: Path) -> Dict[str, float]:
+    """Each pool's median setup time, from its shards."""
+    found: Dict[str, List[float]] = collections.defaultdict(list)
+    for path in folder.glob("result-*.json"):
+        shard = json.loads(path.read_text())
+        if shard.get("setup_s") is not None:
+            found[shard.get("pool", "linux")].append(shard["setup_s"])
+    return {pool: sorted(times)[len(times) // 2] for pool, times in found.items()}
 
 
 def merged(folder: Path) -> Dict[str, List[Dict[str, Any]]]:
@@ -65,15 +76,20 @@ def main() -> int:
     expected = collections.Counter(job["pool"] for job in plan["jobs"] for _ in plan["files"][job["shard"]])
     planned = sorted({path for files in plan["files"].values() for path in files})
     lines = ["## Test files by machine pool"]
+    records = folder / "records"
+    records.mkdir(exist_ok=True)
     for pool, results in pools.items():
-        (folder / f"merged-{pool}.json").write_text(json.dumps(results, indent=1))
-        (folder / f"timings-{pool}.json").write_text(json.dumps({r["file"]: r["seconds"] for r in results}, indent=1))
+        (records / f"base-results-{pool}.json").write_text(json.dumps(results, indent=1))
         lines += section(pool, results, expected.get(pool, len(results)))
+    setup = setups(folder)
+    (records / "setup.json").write_text(json.dumps(setup, indent=1))
     cover = coverage(pools, planned)
     (folder / "coverage.json").write_text(json.dumps(cover, indent=1))
     lines += ["", "### Coverage", "", f"- planned files: {cover['planned_files']}, with results: {cover['files_with_results']}",
               f"- masked in every pool (failing on main wherever they ran): {len(cover['masked_everywhere'])}",
-              f"- routing: `{json.dumps(plan.get('routing', {}))}`"]
+              f"- routing: `{json.dumps(plan.get('routing', {}))}`",
+              f"- machines: `{json.dumps(plan.get('machines', {}))}`, predicted finish (s): `{json.dumps(plan.get('predicted_s', {}))}`",
+              f"- measured setup (s, median): `{json.dumps(setup)}`"]
     print("\n".join(lines))
     short = any(len(results) != expected.get(pool, 0) for pool, results in pools.items()) or set(expected) - set(pools)
     return 1 if short or any(r["verdict"] in BLOCKING for results in pools.values() for r in results) else 0

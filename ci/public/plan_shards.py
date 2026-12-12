@@ -19,13 +19,22 @@ Each pool in policy.json says which files it runs (``runs``):
                       changed tests
 
 POOL's main record (``<records>/base-results-<POOL>.json``) says what did not pass; with
-no record only the markers and the branch's own tests decide. Within a pool the files
-are packed longest first onto the lightest shard, by ``timings-<pool>.json`` when there
-is one; a file with no timing takes the median.
+no record only the markers and the branch's own tests decide.
+
+How many machines each pool gets is chosen per run, within GitHub's ceilings
+(``concurrency``: all jobs at once, and per pool): the split whose predicted finish is
+earliest, where a pool's finish is its setup time (measured by main's last run,
+``<records>/setup.json``, else the pool's ``setup_s``) plus its slowest machine (longest
+first onto the lightest shard, by main's recorded file times, else ``timings-<pool>.json``,
+else another pool's time for the file, else the median; a machine runs ``cores`` files at
+once). No machine is given less than
+``min_shard_work_s`` of work, and of two splits that finish together the one with fewer
+machines is taken, so a pool with little to do never holds slots another could use.
 """
 from __future__ import annotations
 
 import argparse
+import itertools
 import json
 import statistics
 import subprocess
@@ -78,6 +87,54 @@ def unjudged(files: List[str], other: Optional[Dict[str, Dict[str, Any]]], marke
     return reasons
 
 
+def file_times(name: str, folder: str) -> Dict[str, float]:
+    """Seconds per file in pool *name*: main's last record, over the checked-in timings."""
+    timings_file = HERE / f"timings-{name}.json"
+    times = json.loads(timings_file.read_text()) if timings_file.is_file() else {}
+    times.update({path: result["seconds"] for path, result in (record(folder, name) or {}).items()})
+    return times
+
+
+def setup_times(policy: Dict[str, Any], folder: str) -> Dict[str, float]:
+    measured = Path(folder or ".") / "setup.json"
+    found = json.loads(measured.read_text()) if measured.is_file() else {}
+    return {name: float(found.get(name, spec["setup_s"])) for name, spec in policy["pools"].items()}
+
+
+def finish(weight: Dict[str, float], machines: int, cores: int) -> float:
+    """When the slowest of *machines* is done, each running *cores* files at once."""
+    if not weight:
+        return 0.0
+    loads = [sum(weight[path] for path in shard) for shard in pack(sorted(weight), weight, machines)]
+    return max(max(loads) / cores, max(weight.values()))
+
+
+def ceiling(name: str, weight: Dict[str, float], policy: Dict[str, Any]) -> int:
+    """The most machines pool *name* may take: its own ceiling, and no machine with less than
+    ``min_shard_work_s`` of work (at least one when it has any file)."""
+    if not weight:
+        return 0
+    limits = policy["concurrency"]
+    spec = policy["pools"][name]
+    useful = int(sum(weight.values()) / spec["cores"] // limits["min_shard_work_s"]) or 1
+    return max(1, min(limits["max_jobs"].get(name, limits["max_total_jobs"]), useful, len(weight)))
+
+
+def split(policy: Dict[str, Any], weights_by_pool: Dict[str, Dict[str, float]], setup: Dict[str, float]) -> Dict[str, int]:
+    """Machines per pool, within the ceilings, that finish earliest (then: the fewest machines)."""
+    names = list(weights_by_pool)
+    best: Any = None
+    for counts in itertools.product(*(range(1 if weights_by_pool[n] else 0, ceiling(n, weights_by_pool[n], policy) + 1)
+                                      for n in names)):
+        if sum(counts) > policy["concurrency"]["max_total_jobs"]:
+            continue
+        done = max((setup[n] + finish(weights_by_pool[n], k, policy["pools"][n]["cores"]) for n, k in zip(names, counts)
+                    if k), default=0.0)
+        if best is None or (round(done), sum(counts)) < best[0]:
+            best = ((round(done), sum(counts)), dict(zip(names, counts)))
+    return best[1] if best else {name: 0 for name in names}
+
+
 def weights(files: List[str], timings: Dict[str, float]) -> Dict[str, float]:
     known = [timings[path] for path in files if path in timings]
     usual = statistics.median(known) if known else 1.0
@@ -112,19 +169,24 @@ def marked(path: str, policy: Dict[str, Any]) -> bool:
 
 
 def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace) -> Dict[str, Any]:
+    chosen = {name: pool_files(spec, files, every, args, policy) for name, spec in policy["pools"].items()}
+    # A file a pool has never timed is weighed by another pool's time for it, before the median.
+    known = {name: file_times(name, args.records) for name in chosen}
+    prior = {path: seconds for name in known for path, seconds in known[name].items()}
+    weight = {name: weights(sorted(picked), {**prior, **known[name]}) for name, picked in chosen.items()}
+    setup = setup_times(policy, args.records)
+    machines = split(policy, weight, setup)
     jobs: List[Dict[str, str]] = []
     shards: Dict[str, List[str]] = {}
-    routing: Dict[str, Dict[str, int]] = {}
-    for name, spec in policy["pools"].items():
-        chosen = pool_files(spec, files, every, args, policy)
-        routing[name] = {why: list(chosen.values()).count(why) for why in sorted(set(chosen.values()))}
-        timings_file = HERE / f"timings-{name}.json"
-        timings = json.loads(timings_file.read_text()) if timings_file.is_file() else {}
-        for index, shard in enumerate(pack(sorted(chosen), weights(sorted(chosen), timings), max(1, spec["shards"]))):
-            key = f"{name}-{index}"
-            jobs.append({"shard": key, "pool": name, "runner": spec["runner"]})
-            shards[key] = shard
-    return {"jobs": jobs, "files": shards, "routing": routing}
+    for name, count in machines.items():
+        for index, shard in enumerate(pack(sorted(weight[name]), weight[name], count) if count else []):
+            jobs.append({"shard": f"{name}-{index}", "pool": name, "runner": policy["pools"][name]["runner"]})
+            shards[f"{name}-{index}"] = shard
+    routing = {name: {why: list(picked.values()).count(why) for why in sorted(set(picked.values()))}
+               for name, picked in chosen.items()}
+    return {"jobs": jobs, "files": shards, "routing": routing, "machines": machines,
+            "predicted_s": {name: round(setup[name] + finish(weight[name], count, policy["pools"][name]["cores"]))
+                            for name, count in machines.items() if count}}
 
 
 def main() -> None:

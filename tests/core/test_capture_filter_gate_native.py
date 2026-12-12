@@ -206,22 +206,22 @@ def _raw(name):
         os.close(fd)
 
 
-def test_the_layout_is_v5_and_says_where_the_filter_is():
+def test_the_layout_keeps_v5_and_says_where_the_filter_is():
     layout = ext().ring_layout()
-    assert layout["version"] == 5
+    assert layout["version"] >= 5                      # v6 kept every v5 field (test_ring_one_clock_native)
     off, slot = layout["offsets"], layout["slot_offsets"]
     assert off["filter_epoch"] % 8 == 0 and off["quarantined"] == off["filter_epoch"] + 8
     assert off["last_error_code"] < off["filter_epoch"] and off["quarantined"] + 8 <= off["slots"]
     assert slot["filter_epoch"] % 8 == 0 and slot["filter_epoch"] + 8 <= layout["slot_meta_size"]
-    assert slot["filter_epoch"] not in (slot["counter"], slot["capture_ns"], slot["display_time"])
+    assert slot["filter_epoch"] not in (slot["counter"], slot["capture_ns"], slot["display_time_ns"])
 
 
 def test_a_frame_says_which_filter_it_was_captured_under(ring):
     writer, reader, _name = ring()
-    writer.write(px(1), 1, status=0, dirty=[(0, 0, 4, 4)], display_time=500, filter_epoch=7)
+    writer.write(px(1), 1, status=0, dirty=[(0, 0, 4, 4)], display_time_ns=500, filter_epoch=7)
     _frame, info = reader.read_latest(0)
-    assert info["filter_epoch"] == 7 and info["display_time"] == 500
-    writer.write(px(2), 2, status=0, dirty=[(0, 0, 4, 4)], display_time=600, filter_epoch=8)
+    assert info["filter_epoch"] == 7 and info["display_time_ns"] == 500
+    writer.write(px(2), 2, status=0, dirty=[(0, 0, 4, 4)], display_time_ns=600, filter_epoch=8)
     changes = reader.changes_since(0)["changes"]
     assert [c["filter_epoch"] for c in changes] == [7, 8]
 
@@ -241,7 +241,7 @@ def test_the_ring_says_the_newest_filter_and_how_many_frames_were_refused(ring):
 
 def test_the_bytes_at_the_filter_offsets_match(ring):
     writer, _reader, name = ring()
-    writer.write(px(1), 1, status=0, dirty=[(0, 0, 4, 4)], display_time=500, filter_epoch=7)
+    writer.write(px(1), 1, status=0, dirty=[(0, 0, 4, 4)], display_time_ns=500, filter_epoch=7)
     writer.set_filter(7, 4)
     layout = ext().ring_layout()
     off = layout["offsets"]

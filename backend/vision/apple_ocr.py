@@ -63,6 +63,25 @@ def _ensure_script() -> str:
     return path
 
 
+async def _helper_output(cmd: List[str], timeout_s: float) -> bytes:
+    """What the OCR helper printed. The helper never outlives this call: one
+    that has not finished when the wait ends -- the timeout passed, or the
+    caller was cancelled -- is killed and reaped here (it was left running,
+    holding the image and a CPU, until it finished on its own)."""
+    proc = await asyncio.create_subprocess_exec(
+        *cmd,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.DEVNULL,
+    )
+    try:
+        stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout_s)
+        return stdout
+    finally:
+        if proc.returncode is None:
+            proc.kill()
+            await asyncio.shield(proc.wait())
+
+
 async def apple_ocr_read_async(
     image_path: str,
     min_confidence: float = 0.5,
@@ -76,12 +95,7 @@ async def apple_ocr_read_async(
     binary = _get_compiled_binary()
     cmd = [binary, image_path] if binary else ["swift", _ensure_script(), image_path]
     try:
-        proc = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.DEVNULL,
-        )
-        stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=timeout_s)
+        stdout = await _helper_output(cmd, timeout_s)
         raw = stdout.decode("utf-8", errors="replace").strip()
         if not raw or raw == "[]":
             return []

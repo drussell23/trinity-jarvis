@@ -586,6 +586,11 @@ class VisionReflexCompiler:
     # Tier 1: Swift binary pre-compilation (one-time cost)
     # ------------------------------------------------------------------
 
+    async def ensure_ocr_binary(self) -> Optional[str]:
+        """The compiled OCR helper, compiled now when it is not yet; None when it cannot be.
+        (``apple_ocr`` uses it once it exists.)"""
+        return await self._ensure_compiled_binary()
+
     async def _ensure_compiled_binary(self) -> Optional[str]:
         """Compile the Apple Vision OCR Swift script to a native binary."""
         if self._compiled_binary and os.path.exists(self._compiled_binary):

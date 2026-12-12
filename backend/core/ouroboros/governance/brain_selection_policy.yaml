@@ -938,6 +938,15 @@ vision_loop:
     coregraphics_fps: 3              # the screencapture fallback: one subprocess per frame
     windows_desktop_fps: 1           # Windows: one PrintWindow composite from the desktop agent per frame
     buffer_frames: 3                 # frames a native stream may hold before it drops the oldest
+    # The sight engine's rate envelope (operator lock 2026-12-11). Today's streams still run at the
+    # fps above (each changed frame is a whole-frame copy today); the engine of Phase 2 runs to
+    # this, and the sight benchmark stamps it on its capture rows (scripts/benchmarks/sight/clock.py).
+    # Below the floor only as Memory Sovereign's emergency valve under critical heat or memory
+    # pressure, said each time through recurring_failure: never silently.
+    envelope:
+      active_target_fps: 60          # while the screen moves; never above the display's live refresh
+      active_floor_fps: 30           # the least while it moves, quiet or working
+      skip_idle_frames: true         # a still screen costs next to nothing
     # The capture scope (backend/vision/capture_scope.py): a stream captures ONLY the windows of the
     # running apps NAMED in allowed_apps. An app nobody named is never captured. Denial wins: an app
     # that is protected (protected_apps: the fixed denylist, the sensitive classes in
@@ -1486,6 +1495,10 @@ claude_lane:
   batch_window_s: 90000
   jobs:
     voice_fast: {effort: low, thinking: disabled, max_tokens: 400}
+    # The sight benchmark's Claude paths (scripts/benchmarks/sight/ask: job "sight_bench:<path>").
+    # Asked as real-time sight would ask: no thinking, least effort. A path asked another way
+    # gets an entry of its own ("sight_bench:<path>").
+    sight_bench: {effort: low, thinking: disabled}
     # The self-development engine's phases (core.ouroboros.governance.metered_claude:
     # job "ouroboros:<phase>"; a phase not named here is asked as "ouroboros").
     # These replace the JARVIS_GOVERNED_CLAUDE_MODEL pin. model: what the phase is
@@ -1747,6 +1760,13 @@ spend_pools:
       jobs: ["byok_preflight", "modality_probe"]
       daily_cap_usd: 0.05
       keeps_for_live_usd: 1.00
+    # The sight benchmark's paid calls (scripts/benchmarks/sight, level 3). Operator lock
+    # 2026-12-11: $5.00 for the whole baseline; each run is held to its own frame besides
+    # (task_budget.profiles.sight_bench_run / sight_bench_baseline).
+    sight_benchmark:
+      jobs: ["sight_bench"]
+      daily_cap_usd: 5.00
+      keeps_for_live_usd: 1.00
     ouroboros_autonomous:
       jobs: [ouroboros]
       daily_cap_usd: 2.00
@@ -1806,6 +1826,165 @@ task_budget:
     # One goal of the self-development engine (spend_pools.ouroboros_autonomous): every
     # Claude call made for one operation, together.
     ouroboros_goal: {task_soft_cap_usd: 0.50, task_hard_cap_usd: 0.75, max_cloud_calls: 40}
+    # The sight benchmark (scripts/benchmarks/sight/budget.py). Operator lock 2026-12-11:
+    # $1.50 for one level 3 run, $5.00 for the whole baseline -- a run is a frame inside its
+    # baseline's frame, so a call is refused (nothing sent, the run ends `capped`) before it
+    # could pass either, however many are in flight. The baseline's frame is named, so every
+    # run of one baseline, in whatever process, draws from the one $5.00.
+    sight_bench_run: {task_soft_cap_usd: 1.50, task_hard_cap_usd: 1.50, max_cloud_calls: 600}
+    sight_bench_baseline: {task_soft_cap_usd: 5.00, task_hard_cap_usd: 5.00, max_cloud_calls: 4000}
+
+# ---------------------------------------------------------------------------
+# sight_bench -- the sight benchmark (scripts/benchmarks/sight; the spec is
+# reports/2026-12-11-sight-benchmark-spec.md). Rows are sight_bench.v1, written 0600 under
+# <data>/bench/sight. Missing or malformed: the benchmark does not start, and says what.
+#   refuse_beside: a process whose command line matches one of these is named and the run
+#     refused -- a comparison engine or a live JARVIS beside it changes every number.
+#   capture: what a level 0 run asks the capture stream for (each fps x each skip_idle).
+#   scenes: how long each scripted scene of the test window runs, and its pace.
+#   window: the test window -- its size in points (captured at the display's backing
+#     scale), the UI/code font sizes its text is drawn at, and its themes.
+#     bundle_id is the test window's own identity: the capture scope names apps by bundle
+#     id and captures none it cannot name, so the window runs as a small app of its own.
+#   costs: other processes whose CPU and wake-ups a run records beside its own (by the
+#     name of their executable; one this user may not read is recorded as unreadable).
+#   header.top_apps: how many of the apps open a run's header names (name and size only).
+#   observer.role: the memory observer (memory_sovereign.observer) records a process whose
+#     command line matches one of its roles; a benchmark run is none of JARVIS's, so the run
+#     starts a recorder of its own with this role added, and marks each case in it.
+#   seed: what the scenes' random moments are drawn from (the same seed, the same scene).
+#   conditions: what a run may say the machine was doing (the header lists the apps open).
+#   full_display: the levels an operator's --allow-full-display may run on the whole
+#     display. Level 3 is never among them: its pictures leave the machine, and only the
+#     test window's ever do (operator lock 2026-12-11).
+# ---------------------------------------------------------------------------
+sight_bench:
+  # The baseline every paid run draws from (task_budget.profiles.sight_bench_baseline: one
+  # frame in the spend ledger, named by this). A new name is a new $5.00: the operator's call.
+  baseline: phase1
+  seed: 20261211
+  conditions: [quiet, working]
+  header:
+    top_apps: 12
+  observer:
+    role: 'scripts\.benchmarks\.sight'
+  refuse_beside:
+    live_jarvis: 'unified_supervisor\.py'
+    comparison_engine: '(^|\s)-m\s+cmp\.engine(\s|$)'
+    mutation_run: 'hand_mut|(^|/)mutants\.py'
+  capture:
+    fps: [15, 30, 60]
+    skip_idle_frames: [true, false]
+    start_timeout_s: 10          # the longest a stream may take to deliver its first frame
+  # One clock (scripts/benchmarks/sight/clock.py). A frame's display time is the scanout it is
+  # scheduled for; the capture source hands it over up to about a refresh earlier. A frame is
+  # inside the bound when
+  #   -max_compositor_lead_frames * (one refresh of the display, asked of it live)
+  #       <= capture_ns - display_time_ns <= max_delivery_lag_ns
+  clock:
+    max_compositor_lead_frames: 2.0
+    max_delivery_lag_ns: 100000000   # 100 ms
+    fallback_refresh_hz: 60          # only where no display can say its refresh (a run without one)
+  scenes:
+    static: {seconds: 60}
+    typing: {seconds: 20, characters_per_s: 8}
+    scroll: {seconds: 20, lines_per_s: 12}
+    video: {seconds: 20, frames_per_s: [30, 60]}
+    dialog: {seconds: 30}
+    burst: {seconds: 10, changes: 10, within_s: 1.0}
+  window:
+    width_pt: 960
+    height_pt: 600
+    font_pt: [11, 12, 13]
+    themes: [dark, light]
+    ready_timeout_s: 15          # the longest the test window may take to say it is on screen
+    bundle_id: com.jarvis.sight-bench-window
+  costs:
+    processes: [WindowServer, replayd]
+  # A difference of at most this many levels (of 255) in every channel is the capture
+  # source's noise, not a change. Measured 2026-12-11: about a second after a window stops
+  # changing it is delivered once more with scattered pixels off by 1 or 2.
+  noise_levels: 2
+  notice:
+    loop_probe_ms: 10            # how often level 1 asks the event loop how late it is running
+  read:
+    scenes: [dialog, burst]      # scenes whose every step has known text
+    scales: [1.0, 2.0]           # the ring's pixels per point: as live sight captures, and the display's own
+    ways: [live, memory, helper_script, helper_compiled]
+    levels: [fast, accurate]
+    regions: [window, changed, crop]
+    crop_pt: [400, 100]
+    pad_pt: 4                    # around the changed region
+    pictures: 4                  # steps of a scene that are read (the first, the last, and between)
+    repeats: 5                   # readings of each picture, way, level and region
+    helper_repeats: 2            # the Swift helper starts a process each time: fewer
+    helper_timeout_s: 30
+    keep_frames: 64              # the most frames of a scene held in memory while it plays
+  # Level 3: a model is asked about pictures of the test window (never anything else: a
+  # level 3 run has no full-display mode). Every call is held against the run's and the
+  # baseline's caps before it leaves (task_budget.profiles.sight_bench_run / _baseline).
+  understand:
+    scenes: [dialog]             # a scene whose every step has known text in known places
+    scales: [1.0, 2.0]           # captured at points and at the display's pixels
+    pictures: 2                  # steps of a scene that are asked about
+    repeats: 2                   # asks of each picture, shape, question and path
+    answer_timeout_s: 60         # the longest one answer may take, whole
+    first_token_timeout_s: 30    # the longest a streamed answer may take to begin
+    mind_probe_timeout_s: 2      # how long the Mind has to say it is there before its path is skipped
+    text_level: accurate         # how the text a shape carries is read on this Mac (level 2's levels)
+    instruction: >-
+      You are shown a picture of part of a computer screen. Answer only what is asked,
+      with no explanation.
+    # Added to a question when its shape carries the text this Mac read from the picture.
+    with_text: "Text read from the picture on this computer (it may have mistakes):\n{text}"
+    questions:
+      look:
+        role: look
+        ask: "Write out all the text in the picture, one line of the picture per line."
+        max_tokens: 1500         # the whole test window's text is about 700 tokens (300 cut it in half)
+      locate:
+        role: locate
+        ask: 'Where in the picture is the text "{text}"? Answer with JSON only: {"x": number, "y": number} for the centre of that text.'
+        max_tokens: 60
+    # What a model is shown: a region of the picture (window | changed), made no larger than
+    # longest_px on its longest side (absent: as captured), with or without the text read locally.
+    shapes:
+      window_1536: {region: window, longest_px: 1536}
+      window_1024: {region: window, longest_px: 1024}
+      window_768: {region: window, longest_px: 768}
+      changed: {region: changed}
+      changed_text: {region: changed, with_text: true}
+    # Who is asked, and how. mind: as a live session asks (LocalVisionClient -> J-Prime ->
+    # DoubleWord), not streamed; priced_as names the model each role is held and settled as when
+    # the Mind does not say which answered. doubleword / claude: asked directly, streamed.
+    # grid: the grid a model's positions are on (absent: the pixels of the picture it was sent).
+    paths:
+      mind:
+        via: mind
+        priced_as: {look: Qwen/Qwen3.6-35B-A3B-FP8, locate: Qwen/Qwen3.8-27B-FP8}
+      dw_look: {via: doubleword, model: Qwen/Qwen3.6-35B-A3B-FP8, effort: none, questions: [look], grid: 1000}
+      dw_locate: {via: doubleword, model: Qwen/Qwen3.8-27B-FP8, effort: none, questions: [locate], grid: 1000}
+      claude_observe: {via: claude, job: screen_observation}     # assistant_models.jobs names its model
+      claude_hands: {via: claude, job: hands_vision}
+    # One case asked with more and more requests in flight at once.
+    load: {path: dw_look, shape: changed, question: look, in_flight: [1, 2, 4, 8]}
+  # End to end: every level at once on a changing screen, composed from today's parts.
+  # The production pipeline hands frames over; ONE look at a time takes the newest (a frame
+  # that arrives while a look is in flight is replaced by the next, never queued); the frame
+  # is read on this computer and put to the cascade's first path, and to the next only when
+  # the one before did not answer. Only the test window's pictures are ever sent, inside the
+  # same caps as level 3.
+  end_to_end:
+    scenes: [dialog, burst]
+    cascade: [dw_look, claude_observe]   # understand.paths, in the order they are asked
+    shape: window_1536           # an understand.shapes entry of the whole window (what a look sends today)
+    question: look               # an understand.questions entry every path of the cascade answers
+    read_level: accurate
+    settle_s: 20                 # after the scene ends: the longest the look in flight may still take
+    freshness_every_s: 1         # how often freshness is said
+    size_slack: 0.02             # a frame may differ from the window's size by this share (a window captured mid-zoom)
+  full_display:
+    levels: [0, 1, 2]
 
 # ---------------------------------------------------------------------------
 # command_policy -- what a shell command (run_command, core.headless_command) may never

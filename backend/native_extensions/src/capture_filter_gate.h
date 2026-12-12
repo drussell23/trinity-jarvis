@@ -18,7 +18,7 @@
  *   request()   a change is asked for. From this call on NO frame is kept.
  *   confirm()   the capture source says the change of that epoch is applied,
  *               and the time after which a frame's display time proves it
- *               (the host clock display times are on). That is LATER than the
+ *               (the ring's clock, in ns: the one display times are on). That is LATER than the
  *               confirmation itself: a frame is stamped with the refresh it
  *               is shown at, up to one refresh interval after it was
  *               composed, so the caller adds that lead (fast_capture_stream:

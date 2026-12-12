@@ -4,7 +4,16 @@
  * Python side never spells an offset: it reads through RingReader (bound in
  * python_stream_bindings.cpp), so the two sides cannot drift apart.
  *
- * Layout v5 (v4 plus the content filter each frame was captured under: the
+ * Layout v6: every time in the ring is on ONE clock, in nanoseconds --
+ * steady_now_ns(): on macOS the host's uptime clock (mach absolute time),
+ * which is the clock ScreenCaptureKit stamps a frame's display time on and
+ * the clock Python's time.monotonic_ns() reads; a slot's display_time_ns is
+ * that display time converted (host_time_ns), so capture_ns - display_time_ns
+ * is how long after its display the frame reached the ring -- negative when
+ * it arrived before the refresh it is shown at. (Before v6 the ring was on
+ * the C++ steady clock, which on macOS also counts time asleep, and the
+ * display time was kept in mach ticks: the two could not be subtracted.)
+ * v5 added the content filter each frame was captured under: the
  * epoch in its slot, the newest epoch applied and the count of frames refused
  * while a change of the filter was in flight -- capture_filter_gate.h). v4
  * added, per slot, the number of the frame in it and whether
@@ -73,13 +82,15 @@
 #include <signal.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <unistd.h>
+#include <mach/mach_time.h>
 #endif
 
 namespace jarvis { namespace vision { namespace shm {
 
 static constexpr uint32_t RING_MAGIC = 0x4A465242;   // "JFRB"
-static constexpr uint32_t RING_VERSION = 5;
+static constexpr uint32_t RING_VERSION = 6;
 static constexpr uint32_t RING_SIZE = 5;              // slots: headroom for ScreenCaptureKit's bursts
 static constexpr uint32_t MAX_DIRTY_RECTS = 16;       // per frame; more set FLAG_DIRTY_OVERFLOW
 
@@ -130,7 +141,7 @@ struct SlotMeta {
     std::atomic<uint64_t> seq;       // even: committed; odd: being written
     uint64_t counter;                // the frame's number: frame_counter once it was committed (0: none yet)
     uint64_t capture_ns;             // the writer's clock when the frame arrived
-    uint64_t display_time;           // the capture source's presentation time (0: not given)
+    uint64_t display_time_ns;        // when the capture source displayed it, on the ring's clock (0: not given)
     uint32_t width;                  // the frame as written (the ring's pixels)
     uint32_t height;
     uint32_t source_width;           // the buffer as the source delivered it (0: not given)
@@ -221,18 +232,65 @@ inline Owner owner_of(const char* name, uint32_t* pid_out) {
 }
 #endif
 
-/** The ring's clock: the one capture times and the heartbeat are stamped on. */
+/** The ring's clock, in nanoseconds: the one every time in the ring is on --
+ *  capture times, display times, the heartbeat. On macOS the host's uptime
+ *  clock (mach absolute time): what ScreenCaptureKit stamps display times on
+ *  and what Python's time.monotonic_ns() reads. Elsewhere the steady clock
+ *  (which is Python's monotonic clock there). */
 inline uint64_t steady_now_ns() {
+#ifdef __APPLE__
+    return clock_gettime_nsec_np(CLOCK_UPTIME_RAW);
+#else
     return static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
         std::chrono::steady_clock::now().time_since_epoch()).count());
+#endif
 }
+
+/** A host time as the capture source gives it (macOS: mach absolute time, in
+ *  ticks) on the ring's clock, in nanoseconds. 0 stays 0 (not given). */
+inline uint64_t host_time_ns(uint64_t host_time) {
+#ifdef __APPLE__
+    static const mach_timebase_info_data_t base = [] {
+        mach_timebase_info_data_t info;
+        mach_timebase_info(&info);
+        return info;
+    }();
+    return static_cast<uint64_t>(static_cast<__uint128_t>(host_time) * base.numer / base.denom);
+#else
+    return host_time;
+#endif
+}
+
+/** What a writer's deliveries have been, for the stream's statistics: how
+ *  long after its display time each frame arrived, SIGNED. The capture
+ *  source stamps a frame with the screen refresh it is shown at, so a frame
+ *  can arrive before that moment (measured 2026-12-11: a third of frames, by
+ *  up to 8.6 ms on a 60 Hz panel): that is a negative figure, counted as
+ *  early, never clamped. Written by the one writer thread, read by anyone. */
+struct DeliveryStats {
+    std::atomic<uint64_t> timed{0};          // frames that said when they were displayed
+    std::atomic<uint64_t> early{0};          // ... of which arrived before that moment
+    std::atomic<int64_t> latency_sum_ns{0};
+    std::atomic<int64_t> latency_min_ns{INT64_MAX};
+    std::atomic<int64_t> latency_max_ns{INT64_MIN};
+
+    void note(uint64_t capture_ns, uint64_t display_time_ns) {
+        if (display_time_ns == 0) return;
+        int64_t took = static_cast<int64_t>(capture_ns - display_time_ns);   // wraps to the signed difference
+        timed.fetch_add(1, std::memory_order_relaxed);
+        if (took < 0) early.fetch_add(1, std::memory_order_relaxed);
+        latency_sum_ns.fetch_add(took, std::memory_order_relaxed);
+        if (took < latency_min_ns.load(std::memory_order_relaxed)) latency_min_ns.store(took, std::memory_order_relaxed);
+        if (took > latency_max_ns.load(std::memory_order_relaxed)) latency_max_ns.store(took, std::memory_order_relaxed);
+    }
+};
 
 /** What the capture source said about a frame, written into its slot. */
 struct FrameInfo {
     uint32_t status = 0;             // the source's frame status (when status_given)
     bool status_given = false;
     bool dirty_given = false;        // the source said which regions changed (dirty_count may be 0)
-    uint64_t display_time = 0;
+    uint64_t display_time_ns = 0;    // when the source displayed it, on the ring's clock (host_time_ns; 0: not said)
     uint64_t filter_epoch = 0;       // the content filter it was captured under (capture_filter_gate.h; 0: not said)
     float content_x = 0, content_y = 0, content_w = 0, content_h = 0;
     float content_scale = 0, scale_factor = 0;
@@ -264,11 +322,15 @@ inline void add_dirty(FrameInfo& info, double x, double y, double w, double h) {
 
 /** THE rule for whether a delivery is a new picture: a complete frame (or
  *  one whose status was not said) whose changed regions were not said, or
- *  include a region of change, or overflowed. Anything else is a heartbeat:
- *  no content_seq, no wake. */
-inline bool picture_changed(const FrameInfo& info) {
+ *  include a region of change, or overflowed -- or that is the FIRST picture
+ *  of its ring (*has_picture* false: ShmFrameWriter::has_picture). Nothing
+ *  came before a first frame, so the source may say nothing changed in it;
+ *  for a window that does not change it is the only frame there will be
+ *  (live 2026-12-11: such a stream's ring stayed empty). Anything else is a
+ *  heartbeat: no content_seq, no wake. */
+inline bool picture_changed(const FrameInfo& info, bool has_picture) {
     bool complete = !info.status_given || info.status == STATUS_COMPLETE;
-    return complete && (!info.dirty_given || info.dirty_count > 0 || info.dirty_overflow);
+    return complete && (!has_picture || !info.dirty_given || info.dirty_count > 0 || info.dirty_overflow);
 }
 
 /** A ring's wake channel: one byte is pending at most (the flag). */
@@ -498,8 +560,16 @@ public:
     uint32_t height() const { return shm_ptr_ ? header()->height : 0; }
     uint32_t channels() const { return shm_ptr_ ? header()->channels : 0; }
     uint32_t frame_size() const { return shm_ptr_ ? header()->frame_size : 0; }
+    /** Frames committed so far (the ring's own count). */
+    uint64_t committed() const { return shm_ptr_ ? header()->frame_counter.load(std::memory_order_acquire) : 0; }
+    /** Whether a picture was ever written here (picture_changed: a ring's first is always new). */
+    bool has_picture() const { return shm_ptr_ && header()->content_seq.load(std::memory_order_acquire) > 0; }
+    /** How long after their display time its frames arrived (signed), and how many were early. */
+    const DeliveryStats& deliveries() const { return deliveries_; }
 
 private:
+    DeliveryStats deliveries_;
+
     struct Slot { uint32_t index; SlotMeta* meta; uint8_t* pixels; };
 
     RingHeader* header() const { return static_cast<RingHeader*>(shm_ptr_); }
@@ -527,7 +597,7 @@ private:
         meta->source_width = said.source_width;
         meta->source_height = said.source_height;
         meta->status = said.status;
-        meta->display_time = said.display_time;
+        meta->display_time_ns = said.display_time_ns;
         meta->filter_epoch = said.filter_epoch;
         meta->flags = (said.dirty_overflow ? FLAG_DIRTY_OVERFLOW : 0u) | (said.status_given ? FLAG_STATUS_GIVEN : 0u)
                       | (said.dirty_given ? FLAG_DIRTY_GIVEN : 0u) | (said.changed ? FLAG_PICTURE_CHANGED : 0u);
@@ -543,6 +613,7 @@ private:
         if (said.changed) h->content_seq.fetch_add(1, std::memory_order_release);
         h->frame_counter.fetch_add(1, std::memory_order_release);
         h->write_index = (s.index + 1) % RING_SIZE;
+        deliveries_.note(timestamp_ns, said.display_time_ns);
         if (said.changed) wake();                        // an unchanged picture is nothing new to wait for
     }
 
@@ -572,7 +643,7 @@ struct ReadMeta {
     uint64_t counter = 0;      // frames committed when this one was read
     uint64_t content_seq = 0;  // frames whose picture changed, when this one was read
     uint64_t capture_ns = 0;
-    uint64_t display_time = 0;
+    uint64_t display_time_ns = 0; // when the source displayed it, on the ring's clock (0: not said)
     uint64_t filter_epoch = 0; // the content filter the frame was captured under (0: not said)
     uint32_t slot = 0;
     uint32_t status = 0;
@@ -590,6 +661,7 @@ struct ReadMeta {
 struct FrameChange {
     uint64_t counter = 0;      // the frame's number
     uint64_t capture_ns = 0;
+    uint64_t display_time_ns = 0; // when the source displayed it, on the ring's clock (0: not said)
     uint64_t filter_epoch = 0; // the content filter it was captured under (0: not said)
     uint32_t status = 0;
     uint32_t flags = 0;        // FLAG_* (FLAG_PICTURE_CHANGED: a new picture, not a heartbeat)
@@ -702,7 +774,7 @@ public:
             read.counter = counter;
             read.content_seq = h->content_seq.load(std::memory_order_acquire);
             read.capture_ns = meta.capture_ns;
-            read.display_time = meta.display_time;
+            read.display_time_ns = meta.display_time_ns;
             read.filter_epoch = meta.filter_epoch;
             read.slot = idx;
             read.status = meta.status;
@@ -751,6 +823,7 @@ public:
                 FrameChange c;
                 c.counter = meta.counter;
                 c.capture_ns = meta.capture_ns;
+                c.display_time_ns = meta.display_time_ns;
                 c.filter_epoch = meta.filter_epoch;
                 c.status = meta.status;
                 c.flags = meta.flags;

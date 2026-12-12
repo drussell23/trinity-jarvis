@@ -154,7 +154,7 @@ class MotionDetector:
     debounce_ms : int
         Minimum milliseconds between reported motion events.  Frames arriving
         within this window after a change are suppressed.  Default from env
-        VISION_MOTION_DEBOUNCE_MS (100).
+        VISION_MOTION_DEBOUNCE_MS (0: every change is reported).
     hash_size : int
         Side length of the dhash grid (produces hash_size² bits).  Default 8.
     """

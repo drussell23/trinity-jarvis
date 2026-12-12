@@ -4,7 +4,9 @@ JARVIS Vision Pipeline Benchmark Suite
 
 Comprehensive performance benchmarks for every stage of the vision pipeline:
   1. SHM Read Speed         — synthetic ring buffer polling throughput
-  2. SCK -> SHM Delivery    — full pipeline: SCK capture -> SHM write -> Python read
+  2. (capture is measured by the sight benchmark: python -m scripts.benchmarks.sight level0.
+     The capture benchmark that was here started a stream with no ring and then read a ring
+     nothing wrote.)
   3. BGRA->RGB Conversion   — channel conversion overhead at multiple resolutions
   4. Motion Detection (dhash) — per-frame dhash cost
   5. End-to-End FramePipeline — full pipeline with motion detection + queue management
@@ -15,7 +17,7 @@ Results are written as JSON for downstream analysis (Jupyter notebooks, CI dashb
 Usage:
     python3 tests/benchmarks/vision_benchmarks.py
     python3 tests/benchmarks/vision_benchmarks.py --duration 10 --save-json results.json
-    python3 tests/benchmarks/vision_benchmarks.py --skip-sck --only bgra dhash
+    python3 tests/benchmarks/vision_benchmarks.py --only bgra dhash
     python3 tests/benchmarks/vision_benchmarks.py --resolutions 1920x1080 2560x1440 3840x2160
 """
 from __future__ import annotations
@@ -49,7 +51,6 @@ if str(_PROJECT_ROOT) not in sys.path:
 if str(_NATIVE_EXT) not in sys.path:
     sys.path.insert(0, str(_NATIVE_EXT))
 
-from backend.vision import capture_scope  # noqa: E402 -- after the path is set: a stream is made with its scope
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -268,165 +269,6 @@ def bench_shm_read_speed(
 
     except Exception as exc:
         result.error = str(exc)
-
-    return result
-
-
-# ---------------------------------------------------------------------------
-# Benchmark 2: SCK -> SHM Delivery Rate (requires screen recording)
-# ---------------------------------------------------------------------------
-
-def bench_sck_to_shm(
-    duration_s: float = DEFAULT_DURATION_S,
-    target_fps: int = 60,
-    window_id: int = 0,
-) -> BenchmarkResult:
-    """Benchmark full SCK -> SHM -> Python read pipeline.
-
-    Requires screen recording permission. Starts SCK in a background thread,
-    opens the real SHM ring buffer, and measures actual frame delivery rate.
-    """
-    result = BenchmarkResult(
-        name="sck_to_shm_delivery",
-        description="Full SCK capture -> SHM write -> Python read pipeline",
-        parameters={
-            "target_fps": target_fps, "duration_s": duration_s,
-            "window_id": window_id,
-        },
-    )
-
-    import threading
-
-    try:
-        import fast_capture_stream
-    except ImportError as exc:
-        result.error = f"fast_capture_stream not available: {exc}"
-        return result
-
-    # Check screen recording permission
-    try:
-        import Quartz
-        windows = Quartz.CGWindowListCopyWindowInfo(
-            Quartz.kCGWindowListOptionOnScreenOnly,
-            Quartz.kCGNullWindowID,
-        )
-        if not windows or len(windows) == 0:
-            result.error = "Screen recording permission not granted"
-            return result
-    except ImportError:
-        result.error = "Quartz framework not available"
-        return result
-
-    ready_event = threading.Event()
-    stop_event = threading.Event()
-    thread_error: List[Optional[str]] = [None]
-
-    def _sck_thread():
-        try:
-            config = fast_capture_stream.StreamConfig()
-            config.target_fps = target_fps
-            config.max_buffer_size = 3
-            config.output_format = "raw"
-            config.use_gpu_acceleration = True
-            config.drop_frames_on_overflow = True
-
-            # Made with its capture scope (only apps that are not protected): without one it does not start.
-            stream, _scope = capture_scope.scoped_stream(fast_capture_stream, window_id, config)
-            if not stream.start():
-                thread_error[0] = "stream.start() returned False"
-                return
-
-            ready_event.set()
-            while not stop_event.is_set():
-                stop_event.wait(timeout=0.1)
-            stream.stop()
-        except Exception as exc:
-            thread_error[0] = str(exc)
-
-    t = threading.Thread(target=_sck_thread, daemon=True, name="bench-sck")
-    t.start()
-
-    if not ready_event.wait(timeout=10.0):
-        stop_event.set()
-        result.error = thread_error[0] or "SCK thread did not start within 10s"
-        return result
-
-    if thread_error[0]:
-        result.error = thread_error[0]
-        return result
-
-    # Let SCK warm up and write initial frames
-    time.sleep(1.0)
-
-    try:
-        from backend.vision.shm_frame_reader import ShmFrameReader
-
-        reader = ShmFrameReader()
-        if not reader.open():
-            result.error = "ShmFrameReader.open() returned False"
-            stop_event.set()
-            return result
-
-        frame_size = reader.frame_size
-        width, height, channels = reader.width, reader.height, reader.channels
-
-        result.parameters.update({
-            "width": width, "height": height, "channels": channels,
-            "frame_size": frame_size,
-        })
-
-        latencies: List[float] = []
-        inter_frame_times: List[float] = []
-        ops = 0
-        empty_polls = 0
-        last_frame_ts = time.perf_counter()
-        start = time.perf_counter()
-        deadline = start + duration_s
-
-        while time.perf_counter() < deadline:
-            t0 = time.perf_counter()
-            frame_arr, counter = reader.read_latest()
-            t1 = time.perf_counter()
-
-            if frame_arr is not None:
-                latencies.append(t1 - t0)
-                now = time.perf_counter()
-                if ops > 0:
-                    inter_frame_times.append(now - last_frame_ts)
-                last_frame_ts = now
-                ops += 1
-            else:
-                empty_polls += 1
-                # Brief yield to avoid pure busy-spin
-                time.sleep(0.0001)
-
-        elapsed = time.perf_counter() - start
-
-        result.duration_s = elapsed
-        result.total_operations = ops
-        result.fps = ops / elapsed if elapsed > 0 else 0
-        result.throughput_mb_s = (ops * frame_size) / (elapsed * 1024 * 1024) if elapsed > 0 else 0
-        result.latency = LatencyStats.from_samples(latencies)
-        result.metadata["empty_polls"] = empty_polls
-        result.metadata["poll_efficiency_pct"] = (
-            round(100.0 * ops / (ops + empty_polls), 2) if (ops + empty_polls) > 0 else 0
-        )
-        if inter_frame_times:
-            ift = np.array(inter_frame_times) * 1_000_000
-            result.metadata["inter_frame_us"] = {
-                "mean": float(np.mean(ift)),
-                "median": float(np.median(ift)),
-                "p95": float(np.percentile(ift, 95)),
-                "max": float(np.max(ift)),
-            }
-
-        reader.close()
-
-    except Exception as exc:
-        result.error = str(exc)
-    finally:
-        stop_event.set()
-        t.join(timeout=5.0)
 
     return result
 
@@ -832,7 +674,7 @@ def bench_numpy_frombuffer(
 # ---------------------------------------------------------------------------
 
 _ALL_BENCHMARKS = [
-    "shm_read", "shm_write", "sck_to_shm", "bgra",
+    "shm_read", "shm_write", "bgra",
     "dhash", "pipeline", "frombuffer",
 ]
 
@@ -878,7 +720,6 @@ def _print_result(r: BenchmarkResult, verbose: bool = False) -> None:
 
 async def run_benchmarks(
     duration_s: float = DEFAULT_DURATION_S,
-    skip_sck: bool = False,
     only: Optional[List[str]] = None,
     resolutions: Optional[List[Tuple[int, int]]] = None,
     verbose: bool = False,
@@ -897,7 +738,6 @@ async def run_benchmarks(
         numpy_version=np.__version__,
         config={
             "duration_s": duration_s,
-            "skip_sck": skip_sck,
             "width": width,
             "height": height,
             "benchmarks_requested": sorted(active),
@@ -928,22 +768,6 @@ async def run_benchmarks(
         r = bench_shm_write_speed(duration_s, width, height, DEFAULT_CHANNELS)
         suite.results.append(r)
         _print_result(r, verbose)
-
-    # --- Benchmark 2: SCK -> SHM ---
-    if "sck_to_shm" in active:
-        if skip_sck:
-            print("\n[3/7] Skipping SCK -> SHM benchmark (--skip-sck)")
-            r = BenchmarkResult(
-                name="sck_to_shm_delivery",
-                description="Skipped via --skip-sck flag",
-                error="Skipped by user request",
-            )
-            suite.results.append(r)
-        else:
-            print("\n[3/7] Running SCK -> SHM delivery benchmark (requires screen recording)...")
-            r = bench_sck_to_shm(duration_s)
-            suite.results.append(r)
-            _print_result(r, verbose)
 
     # --- Benchmark 3: BGRA -> RGB ---
     if "bgra" in active:
@@ -1034,7 +858,7 @@ def main() -> None:
 Examples:
   python3 tests/benchmarks/vision_benchmarks.py
   python3 tests/benchmarks/vision_benchmarks.py --duration 10 --save-json results.json
-  python3 tests/benchmarks/vision_benchmarks.py --skip-sck --only bgra dhash
+  python3 tests/benchmarks/vision_benchmarks.py --only bgra dhash
   python3 tests/benchmarks/vision_benchmarks.py --resolutions 1920x1080 2560x1440 3840x2160
   python3 tests/benchmarks/vision_benchmarks.py --width 2560 --height 1440 --verbose
         """,
@@ -1046,10 +870,6 @@ Examples:
     parser.add_argument(
         "--save-json", type=str, default=None,
         help="Path to write JSON results (in addition to auto-save)",
-    )
-    parser.add_argument(
-        "--skip-sck", action="store_true",
-        help="Skip SCK -> SHM benchmark (no screen recording permission needed)",
     )
     parser.add_argument(
         "--only", nargs="+", choices=_ALL_BENCHMARKS, default=None,
@@ -1094,7 +914,6 @@ Examples:
     asyncio.run(
         run_benchmarks(
             duration_s=args.duration,
-            skip_sck=args.skip_sck,
             only=args.only,
             resolutions=resolutions,
             verbose=args.verbose,

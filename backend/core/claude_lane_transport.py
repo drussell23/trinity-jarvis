@@ -339,6 +339,16 @@ def request_from(body: Mapping[str, Any], job: str = "") -> Dict[str, Any]:
     if tools:
         request["tools"] = tools
         request["tool_choice"] = {"type": "auto"}
+    return asked_as(request, job, asked)
+
+
+def asked_as(request: Dict[str, Any], job: str = "", asked: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+    """An Anthropic *request* (its model final) asked the way the policy asks
+    *job* -- its thinking mode and its effort (:func:`how_asked`; *asked*: that
+    answer, when the caller already holds it) -- then made to fit what its
+    MODEL accepts (``core.model_profile``). For every place a Claude request is
+    assembled for a job, whatever shape its words came in."""
+    asked = how_asked(job) if asked is None else asked
     if asked["thinking"]:
         request["thinking"] = {"type": asked["thinking"]}
     if asked["effort"]:

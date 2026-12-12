@@ -5,7 +5,7 @@ from __future__ import annotations
 import collections.abc
 import datetime
 import typing
-__all__: list[str] = ['CaptureStream', 'FilterGate', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
+__all__: list[str] = ['CaptureStream', 'FilterGate', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'host_time_ns', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
 class StreamFrame:
     def __init__(self) -> None:
         ...
@@ -169,6 +169,11 @@ class StreamStats:
     @property
     def bytes_processed(self) -> int:
         ...
+    @property
+    def early_frames(self) -> int:
+        """
+        Ring frames that arrived before their display time (the refresh they are shown at)
+        """
     @property
     def current_buffer_size(self) -> int:
         ...
@@ -468,6 +473,10 @@ class RingWriter:
         """
         The capture source delivered (a frame written or not): the heartbeat moves
         """
+    def deliveries(self) -> dict:
+        """
+        What its deliveries have been: frames committed, how long after its display time each timed one arrived (ns, signed), and how many arrived before it
+        """
     def set_filter(self, applied_epoch: typing.SupportsInt | typing.SupportsIndex, quarantined: typing.SupportsInt | typing.SupportsIndex) -> None:
         """
         What the stream's filter gate says: the newest filter confirmed, and the frames refused so far
@@ -476,7 +485,7 @@ class RingWriter:
         """
         What the stream is doing now; readers are woken to see it
         """
-    def write(self, pixels: collections.abc.Buffer, timestamp_ns: typing.SupportsInt | typing.SupportsIndex = 0, status: typing.Any = None, dirty: typing.Any = None, source_size: typing.Any = None, content_rect: typing.Any = None, content_scale: typing.SupportsFloat = 0.0, scale_factor: typing.SupportsFloat = 0.0, display_time: typing.SupportsInt | typing.SupportsIndex = 0, filter_epoch: typing.SupportsInt | typing.SupportsIndex = 0) -> None:
+    def write(self, pixels: collections.abc.Buffer, timestamp_ns: typing.SupportsInt | typing.SupportsIndex = 0, status: typing.Any = None, dirty: typing.Any = None, source_size: typing.Any = None, content_rect: typing.Any = None, content_scale: typing.SupportsFloat = 0.0, scale_factor: typing.SupportsFloat = 0.0, display_time_ns: typing.SupportsInt | typing.SupportsIndex = 0, filter_epoch: typing.SupportsInt | typing.SupportsIndex = 0) -> None:
         """
         Commit one tight frame of the ring's size, with what the source said of it (the stream's rule for a change applies)
         """
@@ -496,6 +505,10 @@ def estimate_stream_memory(config: StreamConfig, width: typing.SupportsInt | typ
 def get_recommended_fps(width: typing.SupportsInt | typing.SupportsIndex, height: typing.SupportsInt | typing.SupportsIndex, gpu_available: bool = True) -> int:
     """
     Get recommended FPS based on window size and capabilities
+    """
+def host_time_ns(host_time: typing.SupportsInt | typing.SupportsIndex) -> int:
+    """
+    A host time as the capture source gives it (macOS: mach absolute time, in ticks) on the ring's clock, in ns
     """
 def is_screencapturekit_available() -> bool:
     """

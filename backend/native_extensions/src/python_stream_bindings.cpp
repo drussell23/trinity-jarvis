@@ -136,6 +136,8 @@ PYBIND11_MODULE(fast_capture_stream, m) {
         .def_readonly("current_buffer_size", &StreamStats::current_buffer_size)
         .def_readonly("peak_buffer_size", &StreamStats::peak_buffer_size)
         .def_readonly("bytes_processed", &StreamStats::bytes_processed)
+        .def_readonly("early_frames", &StreamStats::early_frames,
+                      "Ring frames that arrived before their display time (the refresh they are shown at)")
         .def_readonly("stream_start_time", &StreamStats::stream_start_time)
         .def_readonly("is_active", &StreamStats::is_active)
         .def("__repr__", [](const StreamStats& s) {
@@ -400,7 +402,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
                 info["counter"] = meta.counter;
                 info["content_seq"] = meta.content_seq;
                 info["capture_ns"] = meta.capture_ns;
-                info["display_time"] = meta.display_time;
+                info["display_time_ns"] = meta.display_time_ns;
                 info["filter_epoch"] = meta.filter_epoch;
                 info["slot"] = meta.slot;
                 info["status"] = meta.status;
@@ -439,6 +441,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
                     py::dict e;
                     e["counter"] = c.counter;
                     e["capture_ns"] = c.capture_ns;
+                    e["display_time_ns"] = c.display_time_ns;
                     e["filter_epoch"] = c.filter_epoch;
                     e["status"] = c.status;
                     e["flags"] = c.flags;
@@ -479,7 +482,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
         .def_property_readonly("last_error", &shm::ShmFrameWriter::last_error)
         .def("write", [](shm::ShmFrameWriter& writer, py::buffer pixels, uint64_t timestamp_ns, py::object status,
                          py::object dirty, py::object source_size, py::object content_rect, float content_scale,
-                         float scale_factor, uint64_t display_time, uint64_t filter_epoch) {
+                         float scale_factor, uint64_t display_time_ns, uint64_t filter_epoch) {
                 py::buffer_info view = pixels.request();
                 auto* data = static_cast<const uint8_t*>(view.ptr);
                 auto size = static_cast<uint32_t>(view.size * view.itemsize);
@@ -500,7 +503,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
                 }
                 info.content_scale = content_scale;
                 info.scale_factor = scale_factor;
-                info.display_time = display_time;
+                info.display_time_ns = display_time_ns;
                 info.filter_epoch = filter_epoch;
                 if (!status.is_none()) { info.status = status.cast<uint32_t>(); info.status_given = true; }
                 if (!dirty.is_none()) {
@@ -511,16 +514,30 @@ PYBIND11_MODULE(fast_capture_stream, m) {
                                        rect[2].cast<double>(), rect[3].cast<double>());
                     }
                 }
-                info.changed = shm::picture_changed(info);
+                info.changed = shm::picture_changed(info, writer.has_picture());
                 py::gil_scoped_release release;
                 writer.write_frame(data, size, timestamp_ns, &info);
             },
             py::arg("pixels"), py::arg("timestamp_ns") = 0, py::arg("status") = py::none(),
             py::arg("dirty") = py::none(), py::arg("source_size") = py::none(),
             py::arg("content_rect") = py::none(), py::arg("content_scale") = 0.0f, py::arg("scale_factor") = 0.0f,
-            py::arg("display_time") = 0, py::arg("filter_epoch") = 0,
+            py::arg("display_time_ns") = 0, py::arg("filter_epoch") = 0,
             "Commit one tight frame of the ring's size, with what the source said of it (the stream's rule for "
             "a change applies)")
+        .def("deliveries", [](const shm::ShmFrameWriter& writer) {
+                const auto& said = writer.deliveries();
+                py::dict out;
+                out["committed"] = writer.committed();
+                bool any = said.timed.load() > 0;
+                out["timed"] = said.timed.load();
+                out["early"] = said.early.load();
+                out["latency_sum_ns"] = said.latency_sum_ns.load();
+                out["latency_min_ns"] = any ? said.latency_min_ns.load() : 0;
+                out["latency_max_ns"] = any ? said.latency_max_ns.load() : 0;
+                return out;
+            },
+            "What its deliveries have been: frames committed, how long after its display time each timed one "
+            "arrived (ns, signed), and how many arrived before it")
         .def("set_filter", &shm::ShmFrameWriter::set_filter, py::arg("applied_epoch"), py::arg("quarantined"),
              "What the stream's filter gate says: the newest filter confirmed, and the frames refused so far")
         .def("beat", &shm::ShmFrameWriter::beat, py::arg("now_ns"),
@@ -532,7 +549,11 @@ PYBIND11_MODULE(fast_capture_stream, m) {
     m.def("state_of_stop", &shm::state_of_stop, py::arg("sck_domain"), py::arg("code"),
           "The state a stream's stop with this error puts it in (the native stream's own rule)");
     m.def("ring_clock_ns", &shm::steady_now_ns,
-          "The ring's clock now (what capture times and the heartbeat are stamped on)");
+          "The ring's clock now, in ns: what capture times, display times and the heartbeat are stamped on "
+          "(on macOS, the clock time.monotonic_ns() reads)");
+    m.def("host_time_ns", &shm::host_time_ns, py::arg("host_time"),
+          "A host time as the capture source gives it (macOS: mach absolute time, in ticks) on the ring's clock, "
+          "in ns");
 
     m.def("ring_layout", []() {
             py::dict layout;
@@ -577,7 +598,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
             slot["seq"] = offsetof(shm::SlotMeta, seq);
             slot["counter"] = offsetof(shm::SlotMeta, counter);
             slot["capture_ns"] = offsetof(shm::SlotMeta, capture_ns);
-            slot["display_time"] = offsetof(shm::SlotMeta, display_time);
+            slot["display_time_ns"] = offsetof(shm::SlotMeta, display_time_ns);
             slot["filter_epoch"] = offsetof(shm::SlotMeta, filter_epoch);
             slot["width"] = offsetof(shm::SlotMeta, width);
             slot["height"] = offsetof(shm::SlotMeta, height);

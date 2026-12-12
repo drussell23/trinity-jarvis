@@ -15,5 +15,6 @@
   "system_package_lists": [
     "sources.list.d/ubuntu.sources",
     "sources.list"
-  ]
+  ],
+  "settle_pairs": 3
 }

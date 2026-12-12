@@ -89,9 +89,10 @@ jobs:
         run: git clone --quiet --depth=1 --branch "$BASE" "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/base-tree"
       - name: Test
         run: |
+          mkdir -p "$RUNNER_TEMP/trees"
           base=""
           if [ -d "$RUNNER_TEMP/base-tree" ]; then base="$RUNNER_TEMP/base-tree"; fi
-          python3 ci/public/run_shard.py --plan plan.json --shard "${{ matrix.shard }}" --out "result-${{ matrix.shard }}.json" --base "$base" --base-results base-results.json
+          python3 ci/public/run_shard.py --plan plan.json --shard "${{ matrix.shard }}" --out "result-${{ matrix.shard }}.json" --base "$base" --base-results base-results.json --work "$RUNNER_TEMP/trees"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

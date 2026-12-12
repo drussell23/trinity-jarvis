@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 790" width="1100" height="790" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 51 — How an operation ends today">
+<title>Figure 51 — How an operation ends today</title>
+<defs>
+<marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker>
+<marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+<marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker>
+<marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker>
+</defs>
+<rect x="0" y="0" width="1100" height="790" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 51 — How an operation ends today</text>
+<rect x="300" y="56" width="500" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="74" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">dispatch_pipeline — one pass per phase</text>
+<text x="550.0" y="93" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">phase_dispatcher.py:868 · called from Orchestrator.run → _run_pipeline</text>
+<line x1="550" y1="114" x2="130" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="152" width="200" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="130.0" y="170" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Cancel token set</text>
+<text x="130.0" y="188.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">between phases · :879</text>
+<line x1="130" y1="204" x2="130" y2="236" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<rect x="30" y="238" width="200" height="150" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="40" y="256" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">dispatch_phase := POSTMORTEM</text>
+<text x="40" y="271.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">ctx is NOT advanced</text>
+<text x="40" y="287.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">→ unregistered-terminal exit :906</text>
+<text x="40" y="302.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">schedule terminal postmortem</text>
+<text x="40" y="318.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">reason='postmortem'</text>
+<text x="40" y="333.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">returns ctx in its OLD phase</text>
+<text x="40" y="349.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">(probe: CLASSIFY, reason '')</text>
+<text x="40" y="364.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">no ledger row on this path</text>
+<line x1="130" y1="388" x2="130" y2="452" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<line x1="550" y1="114" x2="340" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<rect x="240" y="152" width="200" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="170" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Runner ended the op</text>
+<text x="340.0" y="188.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">next_phase=None · :1189</text>
+<line x1="340" y1="204" x2="340" y2="236" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="238" width="200" height="150" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="250" y="256" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">runner already advanced ctx to</text>
+<text x="250" y="271.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">CANCELLED/EXPIRED/POSTMORTEM</text>
+<text x="250" y="287.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">and wrote ledger FAILED/BLOCKED</text>
+<text x="250" y="302.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">schedule terminal postmortem</text>
+<text x="250" y="318.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">(ensure_future, not awaited)</text>
+<text x="250" y="333.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">→ decisions.jsonl,</text>
+<text x="250" y="349.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">kind=terminal_postmortem</text>
+<text x="250" y="364.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">returns the runner's ctx</text>
+<line x1="340" y1="388" x2="340" y2="452" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="550" y1="114" x2="550" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<rect x="450" y="152" width="200" height="52" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="550.0" y="170" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">VERIFY passed</text>
+<text x="550.0" y="188.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">next_phase=COMPLETE · slice4b:1898</text>
+<line x1="550" y1="204" x2="550" y2="236" stroke="#2e7d4f" stroke-width="1.5" marker-end="url(#ah2e7d4f)"/>
+<rect x="450" y="238" width="200" height="150" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="460" y="256" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">ledger APPLIED written at APPLY;</text>
+<text x="460" y="271.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">AutoCommit already ran in VERIFY</text>
+<text x="460" y="287.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">COMPLETERunner advances ctx to</text>
+<text x="460" y="302.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">COMPLETE, reason 'complete'</text>
+<text x="460" y="318.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">canary · publish APPLIED outcome</text>
+<text x="460" y="333.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">PerformanceRecord · Oracle update</text>
+<text x="460" y="349.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">verification postmortem (awaited)</text>
+<text x="460" y="364.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">no ledger row of its own</text>
+<line x1="550" y1="388" x2="550" y2="452" stroke="#2e7d4f" stroke-width="1.5" marker-end="url(#ah2e7d4f)"/>
+<line x1="550" y1="114" x2="760" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="152" width="200" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="760.0" y="170" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Exception escapes</text>
+<text x="760.0" y="188.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Orchestrator.run except · :3613</text>
+<line x1="760" y1="204" x2="760" y2="236" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<rect x="660" y="238" width="200" height="150" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="670" y="256" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">advance the STARTING ctx to</text>
+<text x="670" y="271.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">POSTMORTEM, reason</text>
+<text x="670" y="287.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">unhandled_pipeline_exception</text>
+<text x="670" y="302.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">ledger FAILED {error, phase:</text>
+<text x="670" y="318.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">'POSTMORTEM'}; dropped if a</text>
+<text x="670" y="333.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">FAILED row already exists</text>
+<text x="670" y="349.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no terminal postmortem</text>
+<text x="670" y="364.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">returns ctx (exception swallowed)</text>
+<line x1="760" y1="388" x2="760" y2="452" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<line x1="550" y1="114" x2="970" y2="150" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<rect x="870" y="152" width="200" height="52" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="970.0" y="170" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">asyncio.CancelledError</text>
+<text x="970.0" y="188.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BaseException · not caught</text>
+<line x1="970" y1="204" x2="970" y2="236" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<rect x="870" y="238" width="200" height="150" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="880" y="256" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">skips except Exception</text>
+<text x="880" y="271.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">only the finally block runs</text>
+<text x="880" y="287.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">'terminal' ctx = starting ctx</text>
+<text x="880" y="302.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">GLS builds a CANCELLED</text>
+<text x="880" y="318.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">OperationResult (see §8.3)</text>
+<text x="880" y="333.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no postmortem record</text>
+<text x="880" y="349.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">ctx never reaches a terminal</text>
+<text x="880" y="364.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">phase in the FSM</text>
+<line x1="970" y1="388" x2="970" y2="452" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="454" width="1040" height="132" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="472" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Orchestrator.run  finally:  — runs on every exit above (orchestrator.py:3644)</text>
+<text x="50" y="494" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Goal reconciliation</text>
+<text x="50" y="513" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">release the signed goal; outcome = '&lt;phase&gt;:&lt;reason&gt;'  (:3648)</text>
+<text x="50" y="532" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Phase 8 hooks (substrate flags, default off)</text>
+<text x="50" y="551" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">OP_TERMINAL latency + decision-trace row  (:3674)</text>
+<text x="560" y="494" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Trajectory recorder (default off; production envelope arms it)</text>
+<text x="560" y="513" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">record_outcome(phase, reason) joins the op's candidates  (:3711)</text>
+<text x="560" y="532" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Close per-op state</text>
+<text x="560" y="551" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">cost governor (log line), task board, progress detectors  (:3741)</text>
+<rect x="30" y="612" width="1040" height="150" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="40" y="630" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Reading the figure</text>
+<text x="40" y="648.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Green: the success path. Blue: the designed failure paths. Amber: paths whose record is incomplete (the cancel-token exit returns a</text>
+<text x="40" y="664.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">non-terminal context; the exception exit chains POSTMORTEM to the first state and writes no postmortem). Grey: the path the outer net never sees.</text>
+<text x="40" y="680.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">'Schedule terminal postmortem' is asyncio.ensure_future with no reference kept (phase_dispatcher.py:920, :1201); it is a VerificationPostmortem</text>
+<text x="40" y="696.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">of the op's PLAN-time claims, not a root-cause report. The ledger is keyed (op_id, state): the first FAILED, BLOCKED or APPLIED row for an op wins.</text>
+<text x="40" y="712.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">The finally block reads _phase8_terminal_ctx for the goal, Phase 8 and trajectory hooks, but the cost-governor log and task-board close use the</text>
+<text x="40" y="728.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">starting ctx, so they always print phase=CLASSIFY on a normal return.</text>
+</svg>

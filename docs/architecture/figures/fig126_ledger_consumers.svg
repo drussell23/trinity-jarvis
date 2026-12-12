@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 126 — Where the ledger is consulted, with the default flags">
+<title>Figure 126 — Where the ledger is consulted, with the default flags</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="720" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 126 — Where the ledger is consulted, with the default flags</text>
+<text x="275" y="64" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">INSIDE the tool loop (each round)</text>
+<text x="825" y="64" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">AFTER generation (Gate 1, post-GENERATE)</text>
+<rect x="40" y="82" width="470" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="102.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Prime / Claude tool loop builds a governor</text>
+<text x="275.0" y="122.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">build_governor_for: JARVIS_CONTEXT_GOVERNOR_ENABLED default ON;</text>
+<text x="275.0" y="137.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only heavy goals (&gt; 1 target file or blast radius &gt; 5)</text>
+<rect x="40" y="180" width="470" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="200.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Round end: ExplorationLedger.from_records(records)</text>
+<text x="275.0" y="220.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">this attempt's records only; no preloaded-file credit</text>
+<text x="275.0" y="235.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tool_executor.py L7662–7671</text>
+<path d="M275,152 L275,180" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="275,265.0 440.0,300 275,335.0 110.0,300" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275" y="293.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">information gain &lt; 0.15</text>
+<text x="275" y="307.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">for 2 rounds in a row?</text>
+<path d="M275,250 L275,265" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="352" width="150" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="115.0" y="380.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no → continue</text>
+<path d="M150,322 L120,352" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="360,365.0 510.0,400 360,435.0 210.0,400" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="360" y="393.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">floors satisfied?</text>
+<text x="360" y="407.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">(same ExplorationFloors)</text>
+<path d="M380,326 L370,365" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="450" width="180" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="130.0" y="474.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes → converge</text>
+<text x="130.0" y="494.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">final-write nudge appended</text>
+<path d="M250,420 L170,450" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="260" y="470" width="250" height="72" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="385.0" y="491.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">no → deadlock_break (once)</text>
+<text x="385.0" y="511.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">directive names missing REQUIRED</text>
+<text x="385.0" y="526.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">categories only (empty for most tiers)</text>
+<path d="M380,435 L385,470" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="260" y="572" width="250" height="64" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="385.0" y="589.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">still unmet → terminal</text>
+<text x="385.0" y="609.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GovernanceDeadlockError</text>
+<text x="385.0" y="624.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deadlock_override_failed</text>
+<path d="M385,542 L385,572" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="590" y="82" width="470" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="825.0" y="102.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_EXPLORATION_GATE (default ON)</text>
+<text x="825.0" y="122.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skipped for trivial ops and wiring-validation fixtures</text>
+<text x="825.0" y="137.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">records + preloaded files accumulate across attempts</text>
+<polygon points="825,162.0 1005.0,200 825,238.0 645.0,200" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="825" y="193.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_EXPLORATION_LEDGER_ENABLED?</text>
+<text x="825" y="207.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">(default OFF)</text>
+<path d="M825,152 L825,162" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="590" y="268" width="220" height="104" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="700.0" y="283.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">OFF → counter decides</text>
+<text x="700.0" y="303.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">credit = records of 6 tool names</text>
+<text x="700.0" y="318.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">+ preloaded files, any status;</text>
+<text x="700.0" y="332.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">floor 1 (simple) or 2</text>
+<text x="700.0" y="347.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shadow log only if JARVIS_</text>
+<text x="700.0" y="361.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">EXPLORATION_SHADOW_LOG on</text>
+<rect x="840" y="268" width="220" height="104" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="950.0" y="291.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">ON → ledger decides</text>
+<text x="950.0" y="311.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">evaluate_exploration(ledger,</text>
+<text x="950.0" y="325.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">from_env_with_adapted(cx));</text>
+<text x="950.0" y="340.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">if evaluation raises, fall</text>
+<text x="950.0" y="354.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">back to the counter</text>
+<path d="M700,224 L700,268" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="712" y="246" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">off</text>
+<path d="M950,224 L950,268" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="962" y="246" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">on</text>
+<path d="M840,345 L810,345" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="825" y="386" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">crash</text>
+<rect x="590" y="410" width="470" height="62" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="825.0" y="426.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Insufficient → GENERATE_RETRY (or the op ends after the last pass)</text>
+<text x="825.0" y="446.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">counter: generic "NO EXPLORATION" block · ledger: CRITICAL_SYSTEM_OVERRIDE</text>
+<text x="825.0" y="461.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">+ render_retry_feedback naming missing categories and high-leverage tools</text>
+<path d="M700,372 L700,410" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M950,372 L950,410" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="590" y="500" width="470" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="825.0" y="524.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Sufficient → Gates 2–5 (ASCII, dependency, coverage …)</text>
+<text x="825.0" y="544.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">see §12.7 for the rest of the gate chain</text>
+<path d="M590,300 L568,300 L568,532 L590,532" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="556" y="420" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">pass</text>
+<path d="M1060,300 L1082,300 L1082,532 L1060,532" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="1078" y="486" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">pass</text>
+<text x="825" y="588" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">On the deployed host the right-hand path is the counter; the ledger's only</text>
+<text x="825" y="606" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">live consumer is the governor on the left, for multi-file or high-blast ops.</text>
+<text x="550" y="690" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: context_governor.py L131–180, L192–290; tool_executor.py L7655–7712; phase_runners/generate_runner.py L1356–1588, L2446–2540; exploration_engine.py L901–910.</text>
+</svg>

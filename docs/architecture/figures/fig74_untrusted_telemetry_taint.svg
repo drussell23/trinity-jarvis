@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1000" width="1100" height="1000" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 74 — Untrusted telemetry: from one MCP read to a person at GATE">
+<title>Figure 74 — Untrusted telemetry: from one MCP read to a person at GATE</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1000" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 74 — Untrusted telemetry: from one MCP read to a person at GATE</text>
+<text x="550.0" y="56" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="400">A server marked untrusted_telemetry in the MCP config. No such server is configured in the repository; the path runs only when the operator adds one.</text>
+<rect x="130" y="80" width="400" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="100.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Model calls mcp_&lt;server&gt;_&lt;tool&gt;(args)</text>
+<text x="330.0" y="119.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">policy Rule 0b: every mcp_* name is ALLOWED (tool_executor.py:3327–3332)</text>
+<path d="M330,136 L330,156" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="130" y="156" width="400" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="176.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_run_mcp_tool → circuit breaker → call_tool</text>
+<text x="330.0" y="195.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tool_executor.py:4314–4340 · mcp_tool_client.py:679</text>
+<path d="M330,212 L330,232" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="330,234.0 495.0,282 330,330.0 165.0,282" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330" y="267.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">server has air_gap_from and</text>
+<text x="330" y="282.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(no op_id, or taint[op_id]</text>
+<text x="330" y="296.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">∩ air_gap_from ≠ ∅)?  (:702–705)</text>
+<path d="M495,282 L640,282" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="600" y="270" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="640" y="254" width="420" height="56" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="850.0" y="274.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Refused: air gap — this op read …</text>
+<text x="850.0" y="293.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a normal result the model can read (_refused, :509–512)</text>
+<path d="M330,330 L330,360" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="348" y="345" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">no</text>
+<polygon points="330,360.0 480.0,405 330,450.0 180.0,405" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330" y="397.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">server marked</text>
+<text x="330" y="412.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">untrusted_telemetry?  (:706)</text>
+<path d="M480,405 L640,405" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="600" y="393" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">no</text>
+<rect x="640" y="370" width="420" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="850.0" y="390.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Raw result passes straight through (:706–707)</text>
+<text x="850.0" y="409.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only the loop's generic injection scan and the</text>
+<text x="850.0" y="424.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shadow-mode credential scan see it; no taint</text>
+<path d="M330,450 L330,480" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="348" y="465" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<rect x="100" y="480" width="460" height="92" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="330.0" y="504.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Refuse unless all hold (:708–714)</text>
+<text x="330.0" y="523.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">an op_id to attribute the read to · tool named exactly in allowed_tools</text>
+<text x="330.0" y="537.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sanitize_arguments: JSON, ≤ 4,096 chars, firewall clean</text>
+<text x="330.0" y="552.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any miss → "Refused: …", the same readable result (:509–512)</text>
+<path d="M330,572 L330,592" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="592" width="460" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="612.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Server call; None → None (:715–717)</text>
+<text x="330.0" y="631.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nothing returned means nothing is marked</text>
+<path d="M330,648 L330,668" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="668" width="460" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="691.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">mark_tainted(op_id, server) (:718)</text>
+<text x="330.0" y="710.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_taint: OrderedDict[op_id → set(source)] under a lock,</text>
+<text x="330.0" y="725.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">move_to_end on write, evict oldest past 4,096 ops (guard :80–93)</text>
+<path d="M330,744 L330,764" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="764" width="460" height="92" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="788.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">sanitize_result → one envelope (guard :293–337)</text>
+<text x="330.0" y="807.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">NFKC, strip ANSI and invisible chars, redact credentials and</text>
+<text x="330.0" y="821.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">instruction phrasing, &lt; &gt; → ( ), freshness from claimed timestamps;</text>
+<text x="330.0" y="836.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any exception → status="withheld", data discarded (fail-closed)</text>
+<path d="M330,856 L330,876" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="876" width="460" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="899.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Loop scans, formats, appends to the prompt (Figure 73, steps 6–7)</text>
+<rect x="640" y="500" width="420" height="112" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="850.0" y="527.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">GATE: _external_telemetry_risk_floor</text>
+<text x="850.0" y="546.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:576–593, called at gate_runner.py:722–733</text>
+<text x="850.0" y="560.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sources = taint[op_id] ∪ {signal_source if security_advisory}</text>
+<text x="850.0" y="575.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">non-empty → raise tier to APPROVAL_REQUIRED (never lowers)</text>
+<text x="850.0" y="589.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">exception → sources = {"unknown"} → raise (fail-closed)</text>
+<rect x="640" y="636" width="420" height="84" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="850.0" y="656.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Sentinel: human_floor_reason</text>
+<text x="850.0" y="675.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">autonomy/sentinel.py:453–457</text>
+<text x="850.0" y="689.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"op read unverified external telemetry — always a human"</text>
+<text x="850.0" y="704.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unreadable floor → also a human (:459–460)</text>
+<path d="M560,706 L600,706 L600,560 L640,560" fill="none" stroke="#2e7d4f" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#ah2e7d4f)"/>
+<text x="566" y="722" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">read at GATE</text>
+<path d="M850,612 L850,636" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="640" y="744" width="420" height="112" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="850.0" y="771.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">What the taint set does not survive</text>
+<text x="850.0" y="790.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a restart: the map is in process memory (guard :12–13)</text>
+<text x="850.0" y="804.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">eviction: an op past the 4,096 most recent writers reads as clean</text>
+<text x="850.0" y="819.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a different op_id: only ops whose tool loop ran under this</text>
+<text x="850.0" y="833.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op's id are marked (providers.py:7863, :12453)</text>
+<text x="550.0" y="960" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="400" font-style="italic">Source: governance/mcp_tool_client.py:679–721; external_telemetry_guard.py; orchestrator.py:576–593; phase_runners/gate_runner.py:722–733; autonomy/sentinel.py:421–460.</text>
+</svg>

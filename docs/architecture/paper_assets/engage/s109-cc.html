@@ -1,0 +1,87 @@
+<!-- QUICKCHECK after: ### §109.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-109-1">
+<p class="qc-label">Quick check · §109.1</p>
+<details class="qc"><summary>1. Part VIII is a repair log. What did its walkthroughs ask of each refinement?</summary>
+<p>Whether it is still in the code and where, whether it is on by default, who calls it, and whether anything uses what it produces. A repair can be present and still do nothing on the default path.</p>
+</details>
+<details class="qc"><summary>2. Why does §52.13 give seven of the twelve refinements only one paragraph each?</summary>
+<p>Their mechanisms were already traced by earlier walkthroughs, such as the file lock in §46.4, the VERIFY write in §48.4 and the lessons buffer in §49.5. §52.13 points back to them and goes deeper on the five no walkthrough had traced.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.2 Corrections to §52–§53 -->
+<div class="quick-check" id="qc-109-2">
+<p class="qc-label">Quick check · §109.2</p>
+<details class="qc"><summary>1. Why do two same-file signals no longer merge in the coalescing window?</summary>
+<p>Since 2026-10-13 the first signal claims its files when it is admitted. A second signal for the same file is parked behind it before it is queued, so the buffer only ever holds the first (AB7).</p>
+</details>
+<details class="qc"><summary>2. Why does AB4 name AA15 and §93.16, and AB6 name W115?</summary>
+<p>They correct the same mechanisms where earlier sections describe them. §52 had no banner, so its own forms of those claims are filed here and point to the earlier entries, as AA4 does for W100.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.3 Corrections to §54–§56 -->
+<div class="quick-check" id="qc-109-3">
+<p class="qc-label">Quick check · §109.3</p>
+<details class="qc"><summary>1. How many sensors are there, and how many subscribe to an event?</summary>
+<p>24 classes, as B14 records. Eight subscribe to <code>fs.changed.*</code>; the rest are called directly, receive webhooks or poll (AB13).</p>
+</details>
+<details class="qc"><summary>2. What does the router do when ten envelopes are already waiting and a new backlog signal arrives?</summary>
+<p>It refuses the signal with backpressure, before any WAL row is written. Only <code>voice_human</code> and <code>test_failure</code> are exempt. Nothing is evicted, and the queue itself holds 100 (AB32).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.4 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-109-4">
+<p class="qc-label">Quick check · §109.4</p>
+<details class="qc"><summary>1. Part VIII quiz question 1 gives option C for Refinement 13. Which option does the code support now?</summary>
+<p>Option A. Since 2026-07-18 a threading lock guards the lessons buffer's append-and-cap and its convergence clear (AB5).</p>
+</details>
+<details class="qc"><summary>2. Why does Part VIII Connection 2 appear in both §108.4 and §109.4?</summary>
+<p>It rests on two mechanisms. §108.4 gives what the code does with the lock TTL. §109.4 adds what the stale-file check does now: it blocks APPLY by default, so an overwrite is prevented, not just recorded.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.5 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-109-5">
+<p class="qc-label">Quick check · §109.5</p>
+<details class="qc"><summary>1. Which one commit both let the lock TTL fire and left the coalescing window with nothing to merge?</summary>
+<p><code>60b1eb427f</code>, on 2026-10-13. It moved the file claim to intake admission, so the registry finally had a writer, and a second same-file signal is now parked before it can reach the buffer.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.6 Code Defects Found and Open -->
+<div class="quick-check" id="qc-109-6">
+<p class="qc-label">Quick check · §109.6</p>
+<details class="qc"><summary>1. Why is an editor's save of an existing file seen by most sensors as nothing at all?</summary>
+<p>A save by temporary file and rename shows up in one batch as a delete and a create of the same path. The per-path merge keeps the delete, and most file sensors ignore deletions (defect 3).</p>
+</details>
+<details class="qc"><summary>2. How can one signal end up handed to the pool three times?</summary>
+<p>A replayed signal waiting behind a holder keeps its pending WAL row, and each capacity drain re-admits every pending row, adding another copy to the same wait list. At the holder's release every copy is admitted (defect 2).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.7 What This Does Not Show -->
+<div class="quick-check" id="qc-109-7">
+<p class="qc-label">Quick check · §109.7</p>
+<details class="qc"><summary>1. Does §109 confirm §53's claim that every refinement answered a real run?</summary>
+<p>No. That is a historical claim, and the repository neither confirms nor refutes it: the two commits that added all twelve refinements name no run.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-109-8">
+<p class="qc-label">Quick check · §109.8</p>
+<details class="qc"><summary>1. B14 already corrects "sixteen sensors". Why does the Part IX heading get a banner now?</summary>
+<p>The Part IX Big Picture repeats the count with no banner of its own. A further banner under the Part IX heading points the reader to B14, without changing any published banner.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §109.9 Summary -->
+<div class="quick-check" id="qc-109-9">
+<p class="qc-label">Quick check · §109.9</p>
+<details class="qc"><summary>1. In one sentence, how does Part IX's intake layer differ in the code from the text?</summary>
+<p>It has 24 sensors, most of which poll, a spine whose middle two storm layers never match a file event, and a router whose queue refuses instead of evicting and whose WAL is never cleared or pruned.</p>
+</details>
+</div>
+<!-- END -->

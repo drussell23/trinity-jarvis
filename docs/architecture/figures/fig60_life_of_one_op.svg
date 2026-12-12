@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 60 — The life of one op, and where its four fates happen">
+<title>Figure 60 — The life of one op, and where its four fates happen</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="900" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 60 — The life of one op, and where its four fates happen</text>
+<text x="550" y="56.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Blue: the forward path. Amber: "queued for later" and "escalated". Red: "rejected". Each box names the file that decides.</text>
+<rect x="40" y="80" width="300" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="99.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">1. Sensor fires</text>
+<text x="190.0" y="120.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">intake/sensors/*.py → make_envelope</text>
+<text x="190.0" y="135.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op id op-&lt;uuidv7&gt;-cau (intent_envelope.py:400)</text>
+<rect x="40" y="172" width="300" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="191.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">2. Router.ingest</text>
+<text x="190.0" y="212.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dedup, coalesce, WAL append (:1984)</text>
+<text x="190.0" y="227.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">priority queue put (:2122)</text>
+<rect x="40" y="264" width="300" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="283.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">3. _dispatch_one → OperationContext.create</text>
+<text x="190.0" y="304.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_intake_router.py:2828</text>
+<text x="190.0" y="319.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">phase CLASSIFY, op_id = causal_id</text>
+<rect x="40" y="356" width="300" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="375.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">4. GLS.submit_background</text>
+<text x="190.0" y="396.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">admission (governed_loop_service.py:3833)</text>
+<text x="190.0" y="411.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ BackgroundAgentPool queue</text>
+<rect x="40" y="448" width="300" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="467.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">5. Orchestrator.run → dispatcher</text>
+<text x="190.0" y="488.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:3577 → phase_dispatcher.py:784</text>
+<text x="190.0" y="503.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CLASSIFY … GATE (§9.3–§14.4)</text>
+<rect x="40" y="540" width="300" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="559.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">6. APPROVE (Orange only) → APPLY</text>
+<text x="190.0" y="580.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner.py:200, :338, :534</text>
+<text x="190.0" y="595.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Green/Yellow go GATE → APPLY directly</text>
+<rect x="40" y="632" width="300" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="651.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">7. VERIFY → AutoCommitter.commit</text>
+<text x="190.0" y="672.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner.py:1547; trailers</text>
+<text x="190.0" y="687.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Op-ID, Risk, Provider (auto_committer.py:854–890)</text>
+<rect x="40" y="724" width="300" height="70" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="190.0" y="743.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">8. COMPLETE; promotion to local main</text>
+<text x="190.0" y="764.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MainPromotionTransport hears phase="commit"</text>
+<text x="190.0" y="779.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(integration.py:366–381); ov arms it (ov.py:531)</text>
+<path d="M190.0,150 L190.0,172" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M190.0,242 L190.0,264" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M190.0,334 L190.0,356" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M190.0,426 L190.0,448" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M190.0,518 L190.0,540" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M190.0,610 L190.0,632" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M190.0,702 L190.0,724" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="420" y="172" width="300" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="570.0" y="191.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Queued: intake</text>
+<text x="570.0" y="212.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">WAL row stays "pending"; replayed later</text>
+<text x="570.0" y="227.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(QueueFullError, router :2992–3008)</text>
+<path d="M340,207 L420,207" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="420" y="356" width="300" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="570.0" y="375.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Queued: pool</text>
+<text x="570.0" y="396.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">asyncio.PriorityQueue, IMMEDIATE first</text>
+<text x="570.0" y="411.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(background_agent_pool.py:543)</text>
+<path d="M340,391 L420,391" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="420" y="448" width="300" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6" stroke-dasharray="5,4"/>
+<text x="570.0" y="467.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Parked in GENERATE</text>
+<text x="570.0" y="488.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">frees the worker during the model call</text>
+<text x="570.0" y="503.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_BG_PARK_ENABLED default OFF</text>
+<path d="M340,483 L420,483" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aha8650a)"/>
+<rect x="420" y="540" width="300" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="570.0" y="559.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Escalated: human or Sentinel</text>
+<text x="570.0" y="580.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">approval_provider.await_decision (:364–366)</text>
+<text x="570.0" y="595.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Sentinel may answer (default OFF; ov arms)</text>
+<path d="M340,575 L420,575" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="790" y="172" width="280" height="70" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="930.0" y="191.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Refused before the FSM</text>
+<text x="930.0" y="212.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS admission → OperationResult</text>
+<text x="930.0" y="227.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CANCELLED; ctx never advanced</text>
+<path d="M720,391 L755,391 L755,230 L790,230" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#ahb3261e)"/>
+<text x="762" y="300.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b3261e">busy / duplicate / cost gate</text>
+<rect x="790" y="448" width="280" height="70" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="930.0" y="467.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">CANCELLED / POSTMORTEM</text>
+<text x="930.0" y="488.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BLOCKED at CLASSIFY (classify_runner.py:1218)</text>
+<text x="930.0" y="503.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any failure, any phase (orchestrator.py:3613)</text>
+<path d="M340,508 L380,508 L380,529 L760,529 L760,500 L790,500" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="790" y="540" width="280" height="70" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="930.0" y="559.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">EXPIRED / CANCELLED</text>
+<text x="930.0" y="580.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">approval_expired (slice4b_runner.py:369)</text>
+<text x="930.0" y="595.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">approval_rejected (:385)</text>
+<path d="M720,575 L790,575" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="790" y="632" width="280" height="70" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="930.0" y="651.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Quarantine branch</text>
+<text x="930.0" y="672.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">promotion gate refuses</text>
+<text x="930.0" y="687.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(accumulation_promotion_gate.py)</text>
+<path d="M340,759 L760,759 L760,690 L790,690" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#ahb3261e)"/>
+<text x="560" y="748.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">gate refuses</text>
+<rect x="420" y="790" width="650" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="745.0" y="808.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What is written down</text>
+<text x="745.0" y="829.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger: ~/.jarvis/ouroboros/ledger/&lt;op_id&gt;.jsonl, lifecycle states (ledger.py:180)</text>
+<text x="745.0" y="843.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">git: one commit per landing, carrying Op-ID, Risk, Provider, Session</text>
+<text x="745.0" y="858.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trajectory rows with cost_usd (trajectory_recorder.py:1721; on in the production profile)</text>
+<text x="745.0" y="872.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">thought log .jarvis/ouroboros_thoughts.jsonl (goal_memory_bridge.py:27)</text>
+</svg>

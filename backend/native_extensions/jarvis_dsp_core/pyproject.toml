@@ -1,0 +1,17 @@
+[build-system]
+requires = ["maturin>=1.9,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "jarvis-dsp-core"
+description = "JARVIS's audio DSP core: lock-free playback ring, stop fades, speech level"
+requires-python = ">=3.9"
+dynamic = ["version"]
+dependencies = ["numpy>=1.21"]
+
+[tool.maturin]
+module-name = "jarvis_dsp_core"
+bindings = "pyo3"
+# Off for `cargo test` (which links libpython), on for the extension.
+features = ["extension-module"]
+strip = true

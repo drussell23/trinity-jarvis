@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 820" width="1100" height="820" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 88 — From target files to CLASSIFY: where the prophecy goes">
+<title>Figure 88 — From target files to CLASSIFY: where the prophecy goes</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="820" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 88 — From target files to CLASSIFY: where the prophecy goes</text>
+<rect x="60" y="60" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="84.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFYRunner: find the bridge (classify_runner.py:711-716)</text>
+<text x="320.0" y="99.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orch._stack.consciousness_bridge, else GLS._consciousness_bridge</text>
+<rect x="660" y="60.0" width="400" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="860.0" y="76.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">skip (no bridge)</text>
+<text x="860.0" y="92.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">supervisor path: JARVIS_CONSCIOUSNESS_ENABLED</text>
+<text x="860.0" y="107.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default false; ov harness: always attempted</text>
+<path d="M580,92.0 L660,92.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="586" y="82.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">none</text>
+<path d="M320.0,124 L320.0,160" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="160" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="184.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">bridge.assess_regression_risk (consciousness_bridge.py:40-75)</text>
+<text x="320.0" y="199.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">wrapped in loop_sink diagnostics; any exception → None</text>
+<path d="M320.0,224 L320.0,250" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="250" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="274.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TrinityConsciousness.detect_regression (service :331-371)</text>
+<text x="320.0" y="289.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">report = await prophecy.analyze_change(files)</text>
+<path d="M320.0,314 L320.0,340" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="340" width="520" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="355.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ProphecyEngine.analyze_change (prophecy_engine.py:132-236)</text>
+<text x="320.0" y="371.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">under asyncio.Lock · empty list → 'low', confidence 0.6</text>
+<text x="320.0" y="386.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">score each file · level from max · tests guessed</text>
+<text x="320.0" y="402.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">high/critical → on_high_risk_callback (none is passed)</text>
+<path d="M320.0,418 L320.0,452" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="452" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="468.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Memory override (service :354-369)</text>
+<text x="320.0" y="484.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first file with success_rate &lt; 0.5 and report low/medium</text>
+<text x="320.0" y="499.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ new report: 'high', confidence +0.1 (≤ 0.6)</text>
+<path d="M320.0,516 L320.0,552" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="552" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="576.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Bridge flattens to a dict (bridge :66-72)</text>
+<text x="320.0" y="591.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk_level · confidence · reasoning · tests · failures</text>
+<path d="M320.0,616 L320.0,642" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="642" width="520" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="320.0" y="667.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">risk_level in (high, critical)? (classify_runner.py:722)</text>
+<rect x="660" y="635.0" width="400" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="860.0" y="651.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">logger.warning(...) only</text>
+<text x="860.0" y="667.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">'Consciousness regression alert' (L723-729)</text>
+<text x="860.0" y="682.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the dict is then discarded</text>
+<path d="M580,667.0 L660,667.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="586" y="657.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<path d="M320.0,692 L320.0,730" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="730" width="1000" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="560.0" y="747.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY continues with the risk tier unchanged</text>
+<text x="560.0" y="762.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no code path reads the verdict for tier, route or approval (same in the inline twin, orchestrator.py:4177-4198)</text>
+<path d="M860.0,699 L860.0,730" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="550" y="800" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Source: phase_runners/classify_runner.py:710-731; governance/consciousness_bridge.py; consciousness/consciousness_service.py; consciousness/prophecy_engine.py.</text>
+</svg>

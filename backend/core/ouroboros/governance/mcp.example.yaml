@@ -1,0 +1,41 @@
+# MCP servers O+V's tool loop may call, as `mcp_{server}_{tool}`.
+#
+# Copy to one of (first found wins, see mcp_tool_client.resolve_config_path):
+#   $JARVIS_MCP_CONFIG            an explicit path
+#   <repo>/.jarvis/mcp.yaml       this repository's servers (.jarvis/ is gitignored)
+#   <data folder>/mcp.yaml        the operator's own (the folder backend/core/state_dirs.py
+#                                 decides: python3 backend/core/state_dirs.py --role data)
+#
+# Every lane sees the tools, the local J-Prime model included: the model
+# decides to call them. Each server sits behind its own circuit breaker
+# (governance/external_breaker.py): a hung or malformed server costs the
+# calling op one bounded tool error and is skipped until it recovers.
+#
+# ${VAR} values are read from the environment; never write a secret here.
+
+servers:
+  github:
+    transport: stdio
+    command: ["npx", "-y", "@modelcontextprotocol/server-github"]
+    env:
+      GITHUB_PERSONAL_ACCESS_TOKEN: "${GITHUB_TOKEN}"
+
+  # An outside data source, treated as hostile. scripts/mcp/gods_eye_view.sh
+  # builds and runs it in a container and writes the real entry to .jarvis/mcp.yaml.
+  # An op that reads it needs a human before it can land.
+  # gods_eye_view:
+  #   transport: stdio
+  #   command: ["docker", "exec", "-i", "gods-eye-view", "node", "server/mcp/stdio.js",
+  #             "--api-base", "http://127.0.0.1:4173"]
+  #   env:
+  #     DOCKER_HOST: "unix:///path/to/docker.sock"
+  #   untrusted_telemetry: true
+  #   allowed_tools: []   # exact names; empty allows nothing
+
+# Each server gets only PATH, locale and timezone from the host, plus a private
+# HOME and working directory (governance/mcp_sandbox.py). Name anything else it
+# needs under its env: block.
+#
+# Outward-facing actions, both OFF unless you turn them on:
+auto_issue: false   # open a GitHub issue for every failed op
+auto_pr: false      # open a PR for every completed op

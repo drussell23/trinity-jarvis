@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 800" width="1240" height="800" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 178 — Provider-side serialization: what each lane does with ctx.attachments, and what it logs">
+<title>Figure 178 — Provider-side serialization: what each lane does with ctx.attachments, and what it logs</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="800" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 178 — Provider-side serialization: what each lane does with ctx.attachments, and what it logs</text>
+<rect x="420" y="60" width="400" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="620.0" y="83.7" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.attachments after the route strip</text>
+<text x="620.0" y="101.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">user_provided only at aeeea84852 (Figure 177)</text>
+<text x="30" y="150" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Claude lane</text>
+<text x="440" y="150" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">DoubleWord lane</text>
+<text x="850" y="150" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">J-Prime lane</text>
+<rect x="30" y="165" width="370" height="150" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="215.0" y="203.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ClaudeProvider._generate_raw</text>
+<text x="215.0" y="221.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">providers.py:11533; serializer call :11564</text>
+<text x="215.0" y="235.79999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">kind claude -&gt; image block (jpeg/png/webp)</text>
+<text x="215.0" y="250.39999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or document block (pdf)</text>
+<text x="215.0" y="265.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plus legacy _visual_context_b64 (:11555-11563)</text>
+<text x="215.0" y="279.59999999999997" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">user_content = [*media, text]  :11594</text>
+<rect x="440" y="165" width="370" height="150" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="625.0" y="203.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">DoublewordProvider._generate_raw</text>
+<text x="625.0" y="221.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">doubleword_provider.py:5217; call :5252</text>
+<text x="625.0" y="235.79999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">kind doubleword -&gt; image_url data URI</text>
+<text x="625.0" y="250.39999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pdf dropped with a WARNING</text>
+<text x="625.0" y="265.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">content = [text, *image_url]  :5256</text>
+<text x="625.0" y="279.59999999999997" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">model = catalog pick per route, no vision check</text>
+<rect x="850" y="165" width="360" height="150" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="1030.0" y="203.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PrimeProvider._generate_raw</text>
+<text x="1030.0" y="221.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">providers.py:7731</text>
+<text x="1030.0" y="235.79999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">never calls _serialize_attachments</text>
+<text x="1030.0" y="250.39999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sends the prompt text only (:7743-7752)</text>
+<text x="1030.0" y="265.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the jprime branch of the serializer</text>
+<text x="1030.0" y="279.59999999999997" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">has no caller</text>
+<line x1="520" y1="122" x2="215" y2="165" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="620" y1="122" x2="625" y2="165" stroke="#2e7d4f" stroke-width="1.5" marker-end="url(#ah2e7d4f)"/>
+<line x1="780" y1="122" x2="1120" y2="165" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="345" width="370" height="130" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="215.0" y="373.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">[ClaudeProvider] multi_modal  :11586-11592</text>
+<text x="215.0" y="391.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op=%s reads context.operation_id;</text>
+<text x="215.0" y="405.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OperationContext has op_id, so op=- always</text>
+<text x="215.0" y="420.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">blocks counts emitted blocks (legacy image too)</text>
+<text x="215.0" y="435.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">attachments, bytes, kinds, hash8s: all of</text>
+<text x="215.0" y="449.59999999999997" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx.attachments, dropped ones included</text>
+<rect x="440" y="345" width="370" height="130" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="625.0" y="380.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">[DoublewordProvider] multi_modal  :5267-5274</text>
+<text x="625.0" y="398.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">same fields, same op=- defect</text>
+<text x="625.0" y="413.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">blocks counts image_url blocks only</text>
+<text x="625.0" y="427.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a dropped PDF still appears in</text>
+<text x="625.0" y="442.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">attachments, bytes, mime_kinds, hash8s</text>
+<rect x="850" y="345" width="360" height="130" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="1030.0" y="380.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">J-Prime server (d2fc64a)</text>
+<text x="1030.0" y="398.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">/v1/chat/completions accepts</text>
+<text x="1030.0" y="413.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">string or content parts (run_server.py:1324-1328)</text>
+<text x="1030.0" y="427.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">vision_server.py keeps text + image_url</text>
+<text x="1030.0" y="442.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:159-176); nothing in jarvis sends it images</text>
+<line x1="215" y1="315" x2="215" y2="345" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<line x1="625" y1="315" x2="625" y2="345" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<line x1="1030" y1="315" x2="1030" y2="345" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="505" width="1180" height="110" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="620.0" y="538.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Repeated per tool round</text>
+<text x="620.0" y="555.8000000000001" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_generate_raw is the tool loop's generate_fn (providers.py:12460, doubleword_provider.py:6364), called once per round (tool_executor.py:6824).</text>
+<text x="620.0" y="570.4000000000001" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Each round re-reads the files, re-encodes them, re-sends the blocks and writes another multi_modal line.</text>
+<text x="620.0" y="585.0000000000001" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">A file replaced between rounds is sent with its new bytes under the old hash8.</text>
+<rect x="30" y="640" width="1180" height="120" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="620.0" y="670.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What an operator can grep</text>
+<text x="620.0" y="688.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">[IntakeRouter] attachments_hoisted op=&lt;causal_id&gt; ... hash8=... (unified_intake_router.py:2911-2918): one line per attachment, carries the op id.</text>
+<text x="620.0" y="703.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">[ClaudeProvider] or [DoublewordProvider] multi_modal op=- ...: one line per round, no op id.</text>
+<text x="620.0" y="717.7" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">WARNING [providers._serialize_attachments] drop attachment / does not support PDF: hash8 only.</text>
+<text x="620.0" y="732.3" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Joining them needs the hash8 values and the time order, not a grep for the op id.</text>
+</svg>

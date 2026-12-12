@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 1010" width="1260" height="1010" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 110 — One generate() call on each seat: path, money checks and clocks">
+<title>Figure 110 — One generate() call on each seat: path, money checks and clocks</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1260" height="1010" fill="#ffffff"/>
+<text x="630.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 110 — One generate() call on each seat: path, money checks and clocks</text>
+<rect x="24" y="56" width="396" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="76.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">DoublewordProvider.generate  (dw:3697)</text>
+<rect x="432" y="56" width="396" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="76.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ClaudeProvider.generate  (providers:11270)</text>
+<rect x="840" y="56" width="396" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1038.0" y="76.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PrimeProvider.generate  (providers:7232)</text>
+<path d="M222.0,96 L222.0,110" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="24" y="110" width="396" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="125.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">is_available?  (dw:2920-2944)</text>
+<text x="222.0" y="141.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">paid_lane_allowed('doubleword') and (key or Aegis)</text>
+<text x="222.0" y="156.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no: returns an EMPTY result, does not raise (:3767-3772)</text>
+<path d="M222.0,172 L222.0,186" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="24" y="186" width="396" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="201.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">response cache  (dw:3791-3920)</text>
+<text x="222.0" y="217.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_PROVIDER_RESPONSE_CACHE_ENABLED default true;</text>
+<text x="222.0" y="232.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only when no tool loop, or trivial/simple ops</text>
+<path d="M222.0,248 L222.0,262" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="24" y="262" width="396" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="277.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_dispatch_internal  (dw:3933)</text>
+<text x="222.0" y="293.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">heavy non-streaming lane: off (dw:1779-1786)</text>
+<text x="222.0" y="308.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">batch plane closed by default -&gt; temporal veto True</text>
+<text x="222.0" y="324.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(JARVIS_DW_BATCH_PLANE_ENABLED=false, dw:1376-1384, :1471-1473)</text>
+<path d="M222.0,340 L222.0,354" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="24" y="354" width="396" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="369.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_generate_realtime  (dw:4695)</text>
+<text x="222.0" y="385.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_check_budget: daily $5.00, session preflight (:3040-3096)</text>
+<text x="222.0" y="400.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then ToolLoopCoordinator.run over _generate_raw (:6086)</text>
+<path d="M222.0,416 L222.0,430" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="24" y="430" width="396" height="126" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="446.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">each round: POST {base}/chat/completions</text>
+<text x="222.0" y="462.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stream=true + include_usage (dw:5115-5117)</text>
+<text x="222.0" y="477.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">aiohttp total 120 s, connect 10 s (dw:663-664, :3021-3027)</text>
+<text x="222.0" y="493.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first token 120 s (stream_rupture:33-83)</text>
+<text x="222.0" y="508.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inter-chunk 30 s, lag-compensated (stream_rupture:86-93)</text>
+<text x="222.0" y="524.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reasoning with no content 90 s (stream_rupture:96-115)</text>
+<text x="222.0" y="539.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">max_tokens: complexity table, raised by file size</text>
+<path d="M222.0,556 L222.0,570" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="24" y="570" width="396" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="585.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">cost per round  (dw:5886-5900)</text>
+<text x="222.0" y="601.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in x $0.10/M + out x $0.40/M, for ANY model id</text>
+<text x="222.0" y="616.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">running total &gt;= $0.10 per op: raise</text>
+<path d="M222.0,632 L222.0,646" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="24" y="646" width="396" height="46" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="222.0" y="661.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_parse_with_heal -&gt; GenerationResult</text>
+<text x="222.0" y="676.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cost_usd attached (dw:6171, :6196-6202)</text>
+<rect x="24" y="712" width="396" height="100" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="222.0" y="731.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">RT failure</text>
+<text x="222.0" y="746.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">429/503: batch only if the plane is open (dw:4349-4353);</text>
+<text x="222.0" y="762.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">closed: TemporalBudgetShedError (dw:4367-4382)</text>
+<text x="222.0" y="777.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any other DoublewordInfraError propagates (:4355-4356)</text>
+<text x="222.0" y="793.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">batch, when open: webhook and poll RACE (:7162-7227)</text>
+<path d="M630.0,96 L630.0,110" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="432" y="110" width="396" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="125.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">cost contract + money gates</text>
+<text x="630.0" y="141.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">route/provider assert (providers:11344-11354)</text>
+<text x="630.0" y="156.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">daily spend &gt;= $10: raise claude_budget_exhausted (:11356-11359)</text>
+<path d="M630.0,172 L630.0,186" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="432" y="186" width="396" height="94" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="202.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">thinking profile  (providers:8911-9048)</text>
+<text x="630.0" y="217.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">IMMEDIATE, trivial, tool rounds: off</text>
+<text x="630.0" y="233.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">simple 4k, moderate 8k, complex 16k, architectural 24k</text>
+<text x="630.0" y="248.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">budget &lt; 25 s left: off (providers:11629-11645)</text>
+<text x="630.0" y="264.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">temperature 1.0 with thinking, else 0.2 (:11651-11656)</text>
+<path d="M630.0,280 L630.0,294" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="432" y="294" width="396" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="309.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">system prompt as cache block</text>
+<text x="630.0" y="325.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cache_control ephemeral, prompt cache default on</text>
+<text x="630.0" y="340.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(providers:9321-9349, :11691)</text>
+<path d="M630.0,356 L630.0,370" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="432" y="370" width="396" height="126" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="386.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">messages.stream (or create) via _call_with_backoff</text>
+<text x="630.0" y="402.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">3 attempts, 2 s base, on 502/503/504/529 + timeouts</text>
+<text x="630.0" y="417.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(providers:8704-8722, :8784-8800)</text>
+<text x="630.0" y="433.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">httpx connect 10 s; read 600 s with the thinking flag</text>
+<text x="630.0" y="448.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(providers:8360-8378, :9396-9420)</text>
+<text x="630.0" y="464.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first token 120 s, 360 s with thinking; inter-chunk 30 s</text>
+<text x="630.0" y="479.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(providers:11043-11052)</text>
+<path d="M630.0,496 L630.0,510" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="432" y="510" width="396" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="525.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">cost per round  (providers:10150-10164)</text>
+<text x="630.0" y="541.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Sonnet rates: $3/M in, $0.30/M cached, $15/M out</text>
+<text x="630.0" y="556.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">running total &gt;= $0.50 per op: raise (:12243-12246)</text>
+<path d="M630.0,572 L630.0,586" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="432" y="586" width="396" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="601.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_finalize_codegen_result -&gt; GenerationResult</text>
+<text x="630.0" y="616.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cost_usd = total (providers:12576, :12777)</text>
+<rect x="432" y="652" width="396" height="160" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="630.0" y="677.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">outer clock, set by the generator</text>
+<text x="630.0" y="693.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Claude sits in the fallback seat, so</text>
+<text x="630.0" y="708.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CandidateGenerator._call_fallback caps the call:</text>
+<text x="630.0" y="724.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">120 s default (candidate_generator:10537-10539)</text>
+<text x="630.0" y="739.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">180 s on route complex (:10553-10555, :10837)</text>
+<text x="630.0" y="755.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">at least 360 s if thinking is likely (:10872-10876)</text>
+<text x="630.0" y="770.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read-only BACKGROUND: 120 + 3 x 90 + 180 = 570 s</text>
+<text x="630.0" y="786.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">floor 90 s, 360 s thinking (:11173-11182)</text>
+<path d="M1038.0,96 L1038.0,110" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="840" y="110" width="396" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1038.0" y="125.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">admission, then in-flight guard</text>
+<text x="1038.0" y="141.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">local memory/VRAM check before the guard</text>
+<text x="1038.0" y="156.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(providers:7232-7434)</text>
+<path d="M1038.0,172 L1038.0,186" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="840" y="186" width="396" height="78" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1038.0" y="201.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_generate_impl  (providers:7500)</text>
+<text x="1038.0" y="217.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">temperature 0.2 unless RepairEngine passes one (:7706)</text>
+<text x="1038.0" y="232.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sibling draws add top_p/top_k/seed (:7715-7717)</text>
+<text x="1038.0" y="248.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tool loop when a coordinator is lent</text>
+<path d="M1038.0,264 L1038.0,278" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="840" y="278" width="396" height="78" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1038.0" y="293.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">LocalPrimeClient.generate  (LID:2629)</text>
+<text x="1038.0" y="309.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">memory_guard; complete_guarded with an adaptive</text>
+<text x="1038.0" y="324.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">timeout: seed 30 s, ceiling 120 s, floor 4 s,</text>
+<text x="1038.0" y="340.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">absolute 20 min (LID:813-830, :1640-1643)</text>
+<path d="M1038.0,356 L1038.0,370" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="840" y="370" width="396" height="78" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1038.0" y="385.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">POST {base}/api/chat  (native transport)</text>
+<text x="1038.0" y="401.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or /v1/chat/completions (LID:399-402)</text>
+<text x="1038.0" y="416.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">format = the full JSON Schema of the answer</text>
+<text x="1038.0" y="432.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(LID:48-58, :74-102)</text>
+<path d="M1038.0,448 L1038.0,462" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="840" y="462" width="396" height="78" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1038.0" y="477.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">J-Prime engine  (jarvis-prime, c6f3e9e)</text>
+<text x="1038.0" y="493.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">/api/chat -&gt; OpenAI body (engine/app.py:494)</text>
+<text x="1038.0" y="508.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">format -&gt; response_format json_schema strict</text>
+<text x="1038.0" y="524.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(engine/protocol.py:70-77) -&gt; llama-server</text>
+<path d="M1038.0,540 L1038.0,554" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="840" y="554" width="396" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1038.0" y="569.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">parse -&gt; GenerationResult</text>
+<text x="1038.0" y="585.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_parse_generation_response (providers:6302)</text>
+<text x="1038.0" y="600.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cost_usd stays 0.0 (op_context.py:347)</text>
+<rect x="840" y="636" width="396" height="94" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="1038.0" y="659.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">health_probe  (providers:8294-8301)</text>
+<text x="1038.0" y="675.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AVAILABLE iff GET /api/tags returns 200 (LID:2723-2732)</text>
+<text x="1038.0" y="690.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">J-Prime answers /api/tags even while the GPU</text>
+<text x="1038.0" y="706.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">is lent to training (engine/app.py:341-346)</text>
+<rect x="840" y="750" width="396" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="1038.0" y="773.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">plan()  (providers:8303-8319)</text>
+<text x="1038.0" y="788.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">512 tokens, temperature 0.0, deadline ignored</text>
+<rect x="24" y="840" width="1212" height="110" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="864.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What all three hand back</text>
+<text x="630.0" y="879.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GenerationResult: candidates, provider_name, generation_duration_s, model_id, tokens, cost_usd (op_context.py:303-357).</text>
+<text x="630.0" y="895.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Names on the result: 'doubleword' (dw:6173), 'claude-api', 'gcp-jprime'; the standby lane relabels to 'doubleword-fallback'.</text>
+<text x="630.0" y="910.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Failures are exceptions the generator's failback machine classifies (§40), except DoubleWord's empty result when it is</text>
+<text x="630.0" y="926.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">switched off, which the caller must treat as 'no candidates'.</text>
+<text x="24" y="975" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">dw = doubleword_provider.py, providers = providers.py, LID = local_inference_director.py, all under backend/core/ouroboros/governance/.</text>
+<text x="24" y="995" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Clocks are defaults; every one is an environment variable. Amber/blue/green columns run independently; grey dashed boxes are side paths.</text>
+</svg>

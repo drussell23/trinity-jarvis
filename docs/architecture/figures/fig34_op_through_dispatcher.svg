@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 905" width="1200" height="905" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 34 — How one operation moves through the pipeline">
+<title>Figure 34 — How one operation moves through the pipeline</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker></defs>
+<rect x="0" y="0" width="1200" height="905" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 34 — How one operation moves through the pipeline</text>
+<rect x="30" y="60" width="350" height="72" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="81.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">UnifiedIntakeRouter._dispatch_one</text>
+<text x="205.0" y="96.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OperationContext.create(...) → phase CLASSIFY</text>
+<text x="205.0" y="111.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">intake/unified_intake_router.py:2693, :2828</text>
+<path d="M205,132 L205,158" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="30" y="160" width="350" height="86" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="180.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GLS.submit_background</text>
+<text x="205.0" y="195.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">with_pipeline_deadline, _admit_routing</text>
+<text x="205.0" y="210.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">refusal → OperationResult(CANCELLED); ctx not advanced</text>
+<text x="205.0" y="225.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">governed_loop_service.py:3833, :4090</text>
+<path d="M205,246 L205,270" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="30" y="272" width="350" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="294.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">BackgroundAgentPool worker</text>
+<text x="205.0" y="309.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_run_with_priority → orch.run(ctx)  (pool.py:1915, :2128)</text>
+<path d="M205,332 L205,356" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="30" y="358" width="350" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="376.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Orchestrator.run</text>
+<text x="205.0" y="391.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">try: return await _run_pipeline(ctx)</text>
+<text x="205.0" y="406.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">except Exception: advance(POSTMORTEM), ledger FAILED</text>
+<text x="205.0" y="421.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">finally: goal release, cost / trajectory close</text>
+<text x="205.0" y="436.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:3577–3804</text>
+<path d="M205,454 L205,473" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M55,515 L205,475 L355,515 L205,555 Z" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="205" y="501" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dispatcher_enabled()?</text>
+<text x="205" y="515" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default true</text>
+<text x="205" y="529" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">phase_dispatcher.py:164–202</text>
+<path d="M205,555 L205,598" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="215" y="575" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">no (=false)</text>
+<rect x="30" y="600" width="350" height="84" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="205.0" y="619.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Legacy inline _run_pipeline</text>
+<text x="205.0" y="634.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_PHASE_RUNNER_&lt;PHASE&gt;_EXTRACTED</text>
+<text x="205.0" y="649.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(all default true) call the same runners</text>
+<text x="205.0" y="664.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:886–1215, :3858–</text>
+<path d="M355,515 L410,515 L410,48 L660,48 L660,58" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="362" y="503" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<rect x="460" y="60" width="400" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="660.0" y="82.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dispatch_pipeline(orch, serpent, ctx)</text>
+<text x="660.0" y="97.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">build_default_registry() + assert_registry_complete (:492, :132)</text>
+<path d="M660,120 L660,148" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M540,182 L660,149 L780,182 L660,215 Z" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="660" y="175" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">cancel token set?</text>
+<text x="660" y="189" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:879–899</text>
+<path d="M660,215 L660,240" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="670" y="228" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<path d="M485,276 L660,240 L835,276 L660,312 Z" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="660" y="269" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">terminal, no factory?</text>
+<text x="660" y="283" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CANCELLED / EXPIRED / POSTMORTEM</text>
+<path d="M660,311 L660,336" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="670" y="324" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<rect x="460" y="338" width="400" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="660.0" y="360.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">factory = registry.get(dispatch_phase)</text>
+<text x="660.0" y="375.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">runner = factory(orch, serpent, pctx, ctx)   (:930–952)</text>
+<path d="M660,398 L660,420" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="460" y="422" width="400" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="660.0" y="444.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">result = await runner.run(ctx)</text>
+<text x="660.0" y="459.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the runner calls ctx.advance(...) → a new frozen ctx (:970)</text>
+<path d="M660,482 L660,504" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="460" y="506" width="400" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="660.0" y="528.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">check result is a PhaseResult</text>
+<text x="660.0" y="543.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pctx.merge_artifacts(result.artifacts)   (:988–1052)</text>
+<path d="M660,566 L660,588" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M540,622 L660,589 L780,622 L660,655 Z" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="660" y="615" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">next_phase is None?</text>
+<text x="660" y="629" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:1189</text>
+<path d="M660,655 L660,678" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="670" y="667" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<rect x="460" y="680" width="400" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="660.0" y="702.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx = next_ctx;  dispatch_phase = next_phase</text>
+<text x="660.0" y="717.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">before VALIDATE: cosmetic value gate (:1211–1254)</text>
+<path d="M460,710 L438,710 L438,182 L538,182" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="430" y="760" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">loop (max 64 iterations, then PhaseDispatchError :1256)</text>
+<rect x="890" y="157" width="280" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1030.0" y="174.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">dispatch_phase := POSTMORTEM</text>
+<text x="1030.0" y="189.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">continue</text>
+<path d="M780,182 L888,182" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="790" y="172" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<path d="M1030,207 L1030,244" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="890" y="246" width="280" height="62" rx="7" fill="#fbeaea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1030.0" y="262.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">exit: return ctx</text>
+<text x="1030.0" y="277.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fire_terminal_postmortem (async)</text>
+<text x="1030.0" y="292.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:906–928</text>
+<path d="M835,276 L888,276" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="842" y="266" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="890" y="338" width="280" height="70" rx="7" fill="#fbeaea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1030.0" y="358.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">raise</text>
+<text x="1030.0" y="373.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PhaseRunnerRegistryError / PhaseContextError</text>
+<text x="1030.0" y="388.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ Orchestrator.run except → POSTMORTEM</text>
+<path d="M860,368 L888,368" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M860,452 L1030,452 L1030,410" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="945" y="442" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">runner raises</text>
+<rect x="890" y="592" width="280" height="62" rx="7" fill="#fbeaea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1030.0" y="608.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">exit: return next_ctx</text>
+<text x="1030.0" y="623.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">postmortem unless COMPLETE</text>
+<text x="1030.0" y="638.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:1189–1209</text>
+<path d="M780,622 L888,622" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="790" y="612" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<text x="600.0" y="786" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">OperationContext: one frozen object per state, each holding its predecessor's hash</text>
+<rect x="40" y="800" width="240" height="46" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="160.0" y="815.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ctx0  CLASSIFY</text>
+<text x="160.0" y="830.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">previous_hash = None</text>
+<rect x="335" y="800" width="240" height="46" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="455.0" y="815.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ctx1  ROUTE</text>
+<text x="455.0" y="830.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">previous_hash = hash(ctx0)</text>
+<rect x="630" y="800" width="240" height="46" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="750.0" y="815.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ctx2  …</text>
+<text x="750.0" y="830.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">previous_hash = hash(ctx1)</text>
+<rect x="925" y="800" width="240" height="46" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1045.0" y="815.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ctxN  terminal phase</text>
+<text x="1045.0" y="830.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">e.g. COMPLETE or POSTMORTEM</text>
+<path d="M280,823 L333,823" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="307.5" y="811" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">advance</text>
+<path d="M575,823 L628,823" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="602.5" y="811" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">advance</text>
+<path d="M870,823 L923,823" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="897.5" y="811" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">advance</text>
+<text x="40" y="864" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">advance(): new_phase must be in PHASE_TRANSITIONS[phase], else ValueError; context_hash = sha256 of the sorted-JSON field dict (op_context.py:1618–1649, :842–859).</text>
+<text x="40" y="884" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Ledger, separate and coarser: &lt;ledger_dir&gt;/&lt;op_id&gt;.jsonl, one JSON line per OperationState, deduplicated on (op_id, state[, entry_id]) (ledger.py:203–285).</text>
+</svg>

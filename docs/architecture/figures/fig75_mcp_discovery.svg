@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 75 — MCP discovery: from a config file to the prompt">
+<title>Figure 75 — MCP discovery: from a config file to the prompt</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="760" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 75 — MCP discovery: from a config file to the prompt</text>
+<text x="20" y="64" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">A. At boot, once per process</text>
+<rect x="20" y="80" width="250" height="140" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="145.0" y="99" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Find the config</text>
+<text x="145.0" y="119.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">resolve_config_path()</text>
+<text x="145.0" y="133.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">1. $JARVIS_MCP_CONFIG</text>
+<text x="145.0" y="148.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">   (names a missing file → none)</text>
+<text x="145.0" y="162.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2. &lt;cwd&gt;/.jarvis/mcp.yaml</text>
+<text x="145.0" y="177.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">3. ~/.jarvis/mcp.yaml</text>
+<text x="145.0" y="191.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nothing found → MCP is off</text>
+<rect x="290" y="80" width="250" height="140" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="415.0" y="99" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Parse it</text>
+<text x="415.0" y="119.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MCPClientConfig.from_file</text>
+<text x="415.0" y="133.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">servers: a MAPPING name → entry</text>
+<text x="415.0" y="148.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">${VAR} expanded in env: values only</text>
+<text x="415.0" y="162.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a list or bad YAML → disabled</text>
+<text x="415.0" y="177.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(logged; never raises)</text>
+<text x="415.0" y="191.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">enabled = at least one server</text>
+<rect x="560" y="80" width="250" height="140" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="685.0" y="99" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Wire it (GLS boot)</text>
+<text x="685.0" y="119.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shared_mcp_service().client</text>
+<text x="685.0" y="133.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ tool backend._mcp_client</text>
+<text x="685.0" y="148.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ DW, primary, fallback, tier0 seats</text>
+<text x="685.0" y="162.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">acquire('governed_loop') in the</text>
+<text x="685.0" y="177.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">background: boot does not wait</text>
+<text x="685.0" y="191.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">local lane borrows the primary's</text>
+<rect x="830" y="80" width="250" height="140" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="955.0" y="99" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Connect: start()</text>
+<text x="955.0" y="119.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">all servers in parallel, 20 s total</text>
+<text x="955.0" y="133.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_MCP_SERVER_WHITELIST</text>
+<text x="955.0" y="148.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(empty = every server allowed)</text>
+<text x="955.0" y="162.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stdio: sterile env → spawn argv</text>
+<text x="955.0" y="177.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">initialize 2024-11-05 → _connections</text>
+<text x="955.0" y="191.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sse: availability flag, no connection</text>
+<path d="M270,150 L290,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M540,150 L560,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M810,150 L830,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="20" y="262" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">B. Every generation prompt, inside the provider seat</text>
+<rect x="20" y="282" width="220" height="110" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="130.0" y="301" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Provider seat</text>
+<text x="130.0" y="321.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PrimeProvider / Claude / DW</text>
+<text x="130.0" y="335.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">if _mcp_client is set</text>
+<text x="130.0" y="350.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(Prime, Claude: tools enabled)</text>
+<text x="130.0" y="364.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">await discover_tools()</text>
+<path d="M240,337 L282,337" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M372,287.0 L462.0,337 L372,387.0 L282.0,337 Z" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="372" y="330" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">cache younger</text>
+<text x="372" y="344" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">than 300 s?</text>
+<text x="470" y="325" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">no</text>
+<path d="M462,337 L520,337" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="520" y="282" width="270" height="110" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="655.0" y="301" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Ask each connected server</text>
+<text x="655.0" y="321.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">guard('mcp:&lt;name&gt;', tools/list, 30 s)</text>
+<text x="655.0" y="335.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">breaker open, timeout, not a dict</text>
+<text x="655.0" y="350.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ that server is skipped (debug log)</text>
+<text x="655.0" y="364.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">servers asked one after another</text>
+<path d="M790,337 L820,337" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="820" y="282" width="260" height="110" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="950.0" y="301" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Shape each tool</text>
+<text x="950.0" y="321.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trusted: name mcp_&lt;server&gt;_&lt;tool&gt;,</text>
+<text x="950.0" y="335.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">server, original_name, description,</text>
+<text x="950.0" y="350.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">input_schema copied as sent</text>
+<text x="950.0" y="364.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">untrusted: sanitize_descriptor</text>
+<rect x="820" y="420" width="260" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="950.0" y="439" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Store</text>
+<text x="950.0" y="459.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cache = copy of list; time = now</text>
+<text x="950.0" y="473.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(an empty list is cached too)</text>
+<path d="M950,392 L950,420" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="385" y="404" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<rect x="272" y="420" width="200" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="372.0" y="439" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Return list(cache)</text>
+<text x="372.0" y="459.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a fresh list, same dicts</text>
+<path d="M372,387 L372,420" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="520" y="420" width="270" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="655.0" y="439" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Untrusted descriptor</text>
+<text x="655.0" y="459.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">exact name in allowed_tools; drop if</text>
+<text x="655.0" y="473.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">readOnlyHint is false; scrub; 'untrusted'</text>
+<text x="20" y="520" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">C. Into the prompt: providers._build_tool_section</text>
+<rect x="20" y="540" width="330" height="140" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="185.0" y="559" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Route check</text>
+<text x="185.0" y="579.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">should_skip_venom_for_route(route)</text>
+<text x="185.0" y="593.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">wiring_validation: always skipped</text>
+<text x="185.0" y="608.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">background, speculative: skipped only</text>
+<text x="185.0" y="622.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">on a metered lane (free lane: shown)</text>
+<text x="185.0" y="637.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DW terminal worker: background shown</text>
+<text x="185.0" y="651.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skipped → the whole tool section is ""</text>
+<path d="M372,470 L372,505 L185,505 L185,540" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M950,484 L950,505 L372,505" fill="none" stroke="#2f5a9e" stroke-width="1.7"/>
+<path d="M840,392 L790,440" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aha8650a)"/>
+<path d="M350,610 L380,610" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="380" y="540" width="420" height="140" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="590.0" y="559" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">The block the model reads</text>
+<text x="590.0" y="579.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">External MCP tools (connected servers):</text>
+<text x="590.0" y="593.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">- mcp_srv_tool(arg1, arg2=default) — description</text>
+<text x="590.0" y="608.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">argument NAMES only, first 6; no types, no required</text>
+<text x="590.0" y="622.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">untrusted tool listed → one NOTICE line added</text>
+<text x="590.0" y="637.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shown beside the built-ins and skill tools</text>
+<rect x="830" y="540" width="250" height="140" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,4"/>
+<text x="955.0" y="559" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not decided here</text>
+<text x="955.0" y="579.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a tool the prompt never listed</text>
+<text x="955.0" y="593.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">can still be called (Rule 0b)</text>
+<text x="955.0" y="608.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a server that died keeps its</text>
+<text x="955.0" y="622.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tools listed until the cache ages</text>
+<text x="955.0" y="637.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">out (up to 300 s)</text>
+<text x="550" y="722" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/mcp_tool_client.py L94–181, L541–667; governed_loop_service.py L6584–6624; providers.py L3171–3236, L3337–3357, L7582–7588;</text>
+<text x="550" y="740" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">route_predicates.py L108–182; mcp_output_scanner.py L203–232; external_telemetry_guard.py L156–195. jarvis 28cccd8633.</text>
+</svg>

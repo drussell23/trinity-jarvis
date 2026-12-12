@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 580" width="1100" height="580" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 98 — Who writes the goal-memory store and the thought log">
+<title>Figure 98 — Who writes the goal-memory store and the thought log</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="580" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 98 — Who writes the goal-memory store and the thought log</text>
+<rect x="420" y="70" width="260" height="100" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="550.0" y="91.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">ChromaDB store</text>
+<text x="550.0" y="111.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">~/.jarvis/memory/chromadb</text>
+<text x="550.0" y="125.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">episodes · facts · procedures</text>
+<text x="550.0" y="140.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reasoning · patterns</text>
+<text x="550.0" y="154.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">0 embeddings (read-only count)</text>
+<rect x="40" y="70" width="300" height="100" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="190.0" y="98.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">GoalMemoryBridge.record_outcome</text>
+<text x="190.0" y="118.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no caller anywhere</text>
+<text x="190.0" y="132.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">calls ltm.store(...) — no such method</text>
+<text x="190.0" y="147.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(manager has store_episode)</text>
+<path d="M340,120 L420,120" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ahb3261e)"/>
+<text x="380" y="104" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">never</text>
+<rect x="760" y="70" width="300" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="910.0" y="98.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">GoalMemoryBridge.get_relevant_context</text>
+<text x="910.0" y="118.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">called at CLASSIFY, every op</text>
+<text x="910.0" y="132.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads hit["document"];</text>
+<text x="910.0" y="147.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">manager returns hit["content"]</text>
+<path d="M680,120 L760,120" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="720" y="104" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">query</text>
+<rect x="40" y="240" width="320" height="90" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="200.0" y="263.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">ConsciousnessBridge</text>
+<text x="200.0" y="283.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">record_operation_outcome: §32.1 says it</text>
+<text x="200.0" y="297.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">feeds GoalMemoryBridge; it calls only</text>
+<text x="200.0" y="312.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MemoryEngine.ingest_outcome</text>
+<path d="M110,240 L110,170" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<text x="120" y="215" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">no such call</text>
+<rect x="400" y="240" width="300" height="90" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="263.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">log_thought(op_id, phase, thought)</text>
+<text x="550.0" y="283.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">appends JSONL to JARVIS_THOUGHT_LOG_PATH</text>
+<text x="550.0" y="297.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default .jarvis/ouroboros_thoughts.jsonl</text>
+<text x="550.0" y="312.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(relative to working directory)</text>
+<path d="M290,170 L290,200 L470,200 L470,240" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ahb3261e)"/>
+<text x="500" y="186" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">POST_APPLY (after the failing store call)</text>
+<path d="M910,170 L910,200 L630,200 L630,240" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#aha8650a)"/>
+<text x="800" y="190" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">MEMORY_RECALL, op_id="pre-generate"</text>
+<rect x="400" y="380" width="300" height="80" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="550.0" y="405.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">ouroboros_thoughts.jsonl</text>
+<text x="550.0" y="425.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no line written by the pipeline</text>
+<text x="550.0" y="440.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(file absent on this machine)</text>
+<path d="M550,330 L550,380" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<rect x="760" y="380" width="300" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="910.0" y="405.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Harness boot banner</text>
+<text x="910.0" y="425.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">("Thought Log", True, …) hard-coded</text>
+<text x="910.0" y="440.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reports the log as on</text>
+<rect x="40" y="380" width="300" height="80" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="190.0" y="405.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Phases claimed in §33.1</text>
+<text x="190.0" y="425.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BOOT · TOOL · GENERATE · REPAIR</text>
+<text x="190.0" y="440.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">appear nowhere in the code</text>
+<text x="550" y="510" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">Solid arrows run on every op; dashed arrows are paths that exist in code but never complete.</text>
+<text x="550.0" y="562" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: goal_memory_bridge.py L27–29, L105, L124–214; long_term_memory.py L531; consciousness_bridge.py L189; harness.py L3289.</text>
+</svg>

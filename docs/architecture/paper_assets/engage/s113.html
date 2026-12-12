@@ -1,0 +1,117 @@
+<!-- CHECKPOINT before: ### §113.4 Senses → O+V: Structure-Only Ledgers, One Sense Engine, Held Landings -->
+<aside class="checkpoint" id="cp-s113-1">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">JARVIS now keeps records of what it hears, sees and does. Before reading on, predict what O+V should be allowed to read from those records, and what should stop it from changing JARVIS while the user is in the middle of using it.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Only structure: the shape of a mishearing or a failed step, never the user's words or pixels. O+V reads the ledgers in its own process through file events, and needs recurrence across separate sessions. A landing is held while a kernel runs from the checkout, applied only at a restart, and reverted by a witness if the new kernel dies. And today the mode is observe, so nothing is proposed at all. See §113.4.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §113.11 Autonomy and the Cockpit: Decided, Built, Merged -->
+<aside class="checkpoint" id="cp-s113-2">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">The operator wants O+V to work on its own and to spend money doing it. Predict which limits should sit outside O+V's reach, and how O+V should earn the right to act rather than only propose.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>The locked design puts money limits in Aegis, where O+V has no write path: a daily, hourly, per-operation and monthly envelope, with an owner reserve. Trust is earned per sense and kind of work: shadow findings to move from observe to propose, then at least 12 verified effects over 3 sessions with a confidence bound and a signed scope to act, with instant demotion on a regression. None of it is merged yet. See §113.11.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- ENDBLOCK s113 -->
+#### Check your understanding: §113 — Developments (November 8 – December 8, 2026)
+
+<div class="engage" id="engage-s113">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. §113 labels every item on main, built but not merged, or design only. Why is that distinction worth more here than in §93?</summary>
+<p>In this window O+V landed nothing, and most of what would let it act again exists as decisions or as staged code in worktrees. A reader who took the north-star limits, Stage 1 or the new cockpit as running would believe O+V is governed by mechanisms that do not exist on main. The labels keep the record honest: "on main" is the only tier that runs, and even then each item says separately whether it is switched on or has run live (§113, §113.12, §113.14).</p>
+</details>
+<details class="cq"><summary>2. The voice gate's own default mode is still <code>observe</code>, yet a rejected speaker can no longer open Messages. How?</summary>
+<p>Since #71058 the gate's binding rules apply in every mode. The follow-up window may waive the wake word but never the speaker check, and a turn not addressed to JARVIS proceeds only for a verified owner. The incident in the audio root-cause report needed two failures at once (the follow-up window skipped the addressee test, and observe let a rejected speaker through), and the binding rules close both without changing the mode (§113.2).</p>
+</details>
+<details class="cq"><summary>3. Why do the senses keep only the structure of what happened, and what does that cost O+V?</summary>
+<p>The records cross from the assistant, which hears and sees private things, into the engine that writes code. Keeping structure only means a finding can never leak a user's words, a contact's name or a screen. The cost is that O+V must find defects from shapes and recurrence alone: a sight finding has no target file, so sight and promise are findings-only by design, and only body and hands can propose against a named file (§113.4).</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s113">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. How many autonomous O+V landings reached main between 2026-11-08 and 2026-12-08?</p>
+<ol class="mcq-options" type="A">
+<li>151</li>
+<li>91</li>
+<li>None</li>
+<li>12, all held for a restart</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> None. 151 is the all-time count, unchanged since 2026-10-22 (§113.13).</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. What happens to a finding while <code>senses.mode</code> is <code>observe</code>?</p>
+<ol class="mcq-options" type="A">
+<li>It is reported in <code>/senses</code> and routed nowhere else</li>
+<li>It becomes a signed goal awaiting approval</li>
+<li>It is held as a landing until the next restart</li>
+<li>It is discarded after one session</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> Only propose and act route findings to the inbox (§113.4).</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Which of these is built but not merged at <code>aeeea84852</code>?</p>
+<ol class="mcq-options" type="A">
+<li>The event spine, slice 1</li>
+<li>The function-length ratchet</li>
+<li>The standing budget grant</li>
+<li>Cockpit slice 2, the view model</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> Slice 2 is staged in a local worktree. The spine and the ratchet are on main; the grant is design only (§113.12).</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. Why did children start being created with <code>posix_spawn</code> on macOS?</p>
+<ol class="mcq-options" type="A">
+<li>Forking on a worker thread leaked file descriptors</li>
+<li>A fork, even from a worker thread, held the interpreter lock and still stalled the loop</li>
+<li>Windows does not support fork</li>
+<li>The child ledger needed process start times</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> 243 live spawns through the thread spawner had a median stall of 356 ms (§113.8).</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s113">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> O+V's body sense finds a slow stage recurring across three sessions, and the operator has switched the mode to <code>propose</code>. Trace what must happen, in order, before that fix is part of a running JARVIS, naming each check that could stop it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Follow the finding to the inbox, then the landing to the promoter, the restart and proof of effect.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The finding names the file that opened the slow stage; a target outside the repo, missing or in a protected zone is refused, and a body proposal needs a person's acknowledgement (§113.4). The resulting goal must carry a safety contract if it is a capability goal. O+V generates and validates; if the change is production code, the empty auto-apply allowlist means it needs the operator's stamp.</p>
+<p>While a kernel runs from the checkout the promoter holds the landing. At <code>--restart</code> it is applied and a witness reverts it if the new kernel dies before settling. Afterwards, proof of effect needs 12 exposures over two sessions on the same sense; a regression is reverted in a worktree and tested, or routed as a P0. None of these steps has run live yet (§113.4, §113.14).</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> The pre-phase rung check of #71265 fails open. Argue whether it should fail closed, using what §113.6 and §113.14 say about the gates around it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask what still bounds spending if this one check cannot answer.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>If the check fails open, an operation under <code>watch</code> may spend, which is the very incident it was added for (0.2469 US dollars of Claude, nothing landed). But money is also bounded by the paid seam's hold against the price table, the O+V pool of 2 US dollars a day, the goal profile and the provider cap, all enforced in the ledger transaction (§113.6). So failing open here risks waste within those bounds, not unbounded spend.</p>
+<p>A reasonable position: fail closed for phases that spend (planning, generation, repair), since a wrong refusal only delays work, and keep failing open for free phases. The evidence that would settle it is how often the check fails to answer in practice, which has not been measured.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/ouroboros/governance/brain_selection_policy.yaml</code> at <code>aeeea84852</code>. Find the <code>senses</code> section and the <code>mishearing_sensor</code> section, and say what each tells you about whether hearing can produce work for O+V today.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look at <code>mode</code> near line 2368 and <code>enabled</code> near line 2894.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><code>senses.mode: observe</code> means no sense routes findings anywhere but <code>/senses</code>. Separately, <code>mishearing_sensor.enabled: false</code> means the hearing sensor does not run at all, so hearing produces no findings, let alone work. Both would have to change, the mode by the 12-02 gate rule, before a mishearing could become a proposed regression test (§113.2, §113.4).</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

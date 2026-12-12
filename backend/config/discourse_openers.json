@@ -1,0 +1,10 @@
+{
+  "schema": "discourse_openers.1",
+  "language": "en",
+  "_about": "How a sentence can lean on the one before it (backend/core/conversation_grounding.py). When the sentence before was withheld (it only repeated the user), a sentence opening with a CONNECTIVE is said without it; one opening with a REFERENCE to what came before is withheld too -- what it refers to was never said. Longest phrase first; matched as words.",
+  "connectives": ["and", "and also", "also", "but", "so", "plus", "then", "and then", "anyway", "besides",
+                  "in addition", "on top of that", "as well", "moreover", "furthermore", "still"],
+  "references": ["this", "that", "these", "those", "it", "they", "which", "that's", "it's", "this is", "that is",
+                 "there", "that's why", "this means", "that means", "because of that", "because of this",
+                 "for that reason", "as a result", "in other words", "which means", "doing so", "so that's"]
+}

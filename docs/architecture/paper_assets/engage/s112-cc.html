@@ -1,0 +1,87 @@
+<!-- QUICKCHECK after: ### §112.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-112-1">
+<p class="qc-label">Quick check · §112.1</p>
+<details class="qc"><summary>1. Part XII describes the observability surfaces as of April. When is one of its statements drift?</summary>
+<p>When it is a present-tense claim about how the code works and the code does not do it, at <code>3d2cccfa94</code> or, for most of Part XII, already in April. A statement clearly framed as history is not drift.</p>
+</details>
+<details class="qc"><summary>2. Why were the walkthroughs able to check voice without playing any sound?</summary>
+<p>Probes drove the real narrator with stub speech functions and no audio device, and counted the speech calls. With the flag on, an INTENT, a DECISION and a POSTMORTEM produced none (§68.1).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.2 Corrections to §68–§70 -->
+<div class="quick-check" id="qc-112-2">
+<p class="qc-label">Quick check · §112.2</p>
+<details class="qc"><summary>1. Which class actually listens for INTENT, DECISION and POSTMORTEM, and what does it say today?</summary>
+<p><code>VoiceNarrator</code>, a CommProtocol transport. It is off by default, and with its flag on it still says nothing, because no synthesizer or arbiter is wired in (AE1, AE2).</p>
+</details>
+<details class="qc"><summary>2. Who is the git author of an AutoCommitter commit?</summary>
+<p>Whatever identity the checkout is configured with. The AutoCommitter sets no author, so every O+V commit in the history shows the operator; the O+V mark is in the message body (AE10, AE11).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.3 Corrections to §71–§73 and §93.9.10 -->
+<div class="quick-check" id="qc-112-3">
+<p class="qc-label">Quick check · §112.3</p>
+<details class="qc"><summary>1. What does <code>TelemetryContext</code> hold, if not a span tree?</summary>
+<p>A host snapshot and the routing intent, stamped once at routing admission, and an outcome slot that nothing fills. Phase durations go to one process-wide average per phase name (AE14).</p>
+</details>
+<details class="qc"><summary>2. An operator types <code>/pause</code> at the daemon's prompt with no permission prompt pending. What happens?</summary>
+<p>It prints that there is no pending prompt to pause. <code>/pause</code> is an inline-permission verb now; the bare <code>pause</code> verb is the one that claims to pause intake (AE22).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.4 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-112-4">
+<p class="qc-label">Quick check · §112.4</p>
+<details class="qc"><summary>1. Part XII quiz question 1 gives C, <code>.jarvis/ouroboros_thoughts.jsonl</code>. Is it still right?</summary>
+<p>The path is still right, so C stands. But nothing is written there or logged at INFO today, so the file shows nothing live (AE6, AE7).</p>
+</details>
+<details class="qc"><summary>2. Why are the Part XII exercises 12.1–12.8 not in the table?</summary>
+<p>They were written against the current code, none of the code they cite has changed since, and the grader passes with every oracle required.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.5 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-112-5">
+<p class="qc-label">Quick check · §112.5</p>
+<details class="qc"><summary>1. Why did the narrator go quiet in July 2026, even on hosts whose operator wanted it on?</summary>
+<p>Two changes. <code>1ac586d986</code> replaced its fixed sentences with an injected synthesizer that production does not supply, and <code>b07c4c2e8c</code> made it off by default, because nothing in O+V loads the <code>.env</code> that was meant to silence it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.6 Code Defects Found and Open -->
+<div class="quick-check" id="qc-112-6">
+<p class="qc-label">Quick check · §112.6</p>
+<details class="qc"><summary>1. Why does <code>TUITransport</code> grow without bound?</summary>
+<p>Nothing registers a callback, so every message is appended to two lists that nothing drains or bounds (defect 1).</p>
+</details>
+<details class="qc"><summary>2. Why is the goal-memory key mismatch not a row in §112.6?</summary>
+<p>It is already open as §106.5 defect 4, and its fix is in the separate pass on High defects. §112.6 cross-references it instead of listing it twice.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.7 What This Does Not Show -->
+<div class="quick-check" id="qc-112-7">
+<p class="qc-label">Quick check · §112.7</p>
+<details class="qc"><summary>1. Could a deployed host speak op events after all?</summary>
+<p>Only if it set the narrator flag and supplied a synthesizer and an arbiter, which the production wiring does not do. Karen's announcer can speak if its own flag is set, but it voices organism-level events. The host's settings were not read.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-112-8">
+<p class="qc-label">Quick check · §112.8</p>
+<details class="qc"><summary>1. How many new banners does §112 add, and why does §72 get three?</summary>
+<p>Nine. §72, §72.1 and §72.2 are each corrected headings: the §72 banner covers its whole section, and the two subsections carry their own, as §61 and §61.1 did in §111.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §112.9 Summary -->
+<div class="quick-check" id="qc-112-9">
+<p class="qc-label">Quick check · §112.9</p>
+<details class="qc"><summary>1. In one sentence, which of Part XII's five layers still works as described?</summary>
+<p>Only the commit signature, which has grown into a set of trailers that other code reads back, though it never carried the <code>Generated-By</code> line §70 shows.</p>
+</details>
+</div>
+<!-- END -->

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 108 — The feedback edge: what one operation leaves for the next">
+<title>Figure 108 — The feedback edge: what one operation leaves for the next</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1200" height="800" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 108 — The feedback edge: what one operation leaves for the next</text>
+<text x="600.0" y="54" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Writers (left), stores (middle), readers (right). Defaults are code defaults; the ov envelope changes none of these.</text>
+<text x="195" y="84" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Writer</text>
+<text x="600" y="84" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Store</text>
+<text x="1005" y="84" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Reader at the next operation</text>
+<rect x="30" y="134" width="330" height="92" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="195.0" y="158.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">bridge.record_operation_outcome</text>
+<text x="195.0" y="172.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">both terminal seams, deduped (512 ids)</text>
+<text x="195.0" y="187.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">consciousness_bridge.py:145-195</text>
+<text x="195.0" y="201.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ MemoryEngine.ingest_outcome(op_id)</text>
+<rect x="430" y="104" width="340" height="160" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="600.0" y="133.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Harness MemoryEngine</text>
+<text x="600.0" y="147.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">.jarvis/ouroboros/consciousness/</text>
+<text x="600.0" y="162.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">insights.jsonl: one row per op, appended</text>
+<text x="600.0" y="176.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_file_stats: in memory only; flushed by</text>
+<text x="600.0" y="191.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stop() (memory_engine.py:306-317), which</text>
+<text x="600.0" y="205.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nothing calls on the ov path</text>
+<text x="600.0" y="220.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">files read from target_files / files keys;</text>
+<text x="600.0" y="234.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ChangeEngine writes target_file (singular)</text>
+<path d="M360,180 L430,180" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="395.0" y="168.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">live</text>
+<rect x="840" y="104" width="330" height="72" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="118.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY: detect_regression</text>
+<text x="1005.0" y="132.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">success_rate &lt; 0.5 → "high"</text>
+<text x="1005.0" y="147.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(consciousness_service.py:356)</text>
+<text x="1005.0" y="161.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ one WARNING line; tier unchanged</text>
+<rect x="840" y="192" width="330" height="72" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="1005.0" y="213.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE: get_fragile_file_context</text>
+<text x="1005.0" y="228.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fragility &gt; 0.5 → insights → AttributeError</text>
+<text x="1005.0" y="242.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ "" (consciousness_bridge.py:95-108)</text>
+<path d="M770,154 L840,140" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M770,214 L840,228" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="300" width="330" height="92" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="195.0" y="324.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_record_ledger → record_file_outcome</text>
+<text x="195.0" y="338.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:15689-15712</text>
+<text x="195.0" y="353.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_MEMORY_REPUTATION_ENABLED</text>
+<text x="195.0" y="367.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default false; no boot path arms it</text>
+<rect x="430" y="300" width="340" height="92" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="600.0" y="324.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Default reputation store</text>
+<text x="600.0" y="338.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">.jarvis/memory_engine/ (get_default_memory_engine)</text>
+<text x="600.0" y="353.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">uses ctx.target_files directly, flushes</text>
+<text x="600.0" y="367.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">every 10 outcomes (memory_engine.py:444-470)</text>
+<rect x="840" y="300" width="330" height="92" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="1005.0" y="324.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Intake priority bias</text>
+<text x="1005.0" y="338.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_intake_router.py:1105-1114</text>
+<text x="1005.0" y="353.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_MEMORY_REPUTATION_BIAS_ENABLED</text>
+<text x="1005.0" y="367.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default false, and needs the write flag</text>
+<path d="M360,346 L430,346" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<path d="M770,346 L840,346" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="420" width="330" height="92" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="195.0" y="451.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GoalMemoryBridge.record_outcome</text>
+<text x="195.0" y="466.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">goal_memory_bridge.py:124</text>
+<text x="195.0" y="480.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no caller in backend/</text>
+<rect x="430" y="420" width="340" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="600.0" y="451.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ChromaDB long-term memory</text>
+<text x="600.0" y="466.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">~/.jarvis/memory/chromadb (long_term_memory.py:306)</text>
+<text x="600.0" y="480.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">filled by the JARVIS Body, not by O+V</text>
+<rect x="840" y="420" width="330" height="92" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="444.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY: get_relevant_context</text>
+<text x="1005.0" y="458.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads hit["document"]; the store returns "content"</text>
+<text x="1005.0" y="473.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ every hit dropped, "" appended</text>
+<text x="1005.0" y="487.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">goal_memory_bridge.py:91; classify_runner.py:733-752</text>
+<path d="M360,466 L430,466" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<path d="M770,466 L840,466" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="30" y="540" width="330" height="92" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="195.0" y="571.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">orchestrator._add_session_lesson</text>
+<text x="195.0" y="586.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:2838-2864</text>
+<text x="195.0" y="600.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">called from several phases (7 call sites)</text>
+<rect x="430" y="540" width="340" height="92" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="600.0" y="571.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">orchestrator._session_lessons</text>
+<text x="600.0" y="586.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in-process list, capped</text>
+<text x="600.0" y="600.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">gone when the process exits</text>
+<rect x="840" y="540" width="330" height="92" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1005.0" y="571.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE: session_lessons</text>
+<text x="1005.0" y="586.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">last N "code" lessons on the context</text>
+<text x="1005.0" y="600.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner.py:621-635</text>
+<path d="M360,586 L430,586" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M770,586 L840,586" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="30" y="664" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Other stores that carry outcomes across operations and sessions are covered in their own sections: ConversationBridge §34,</text>
+<text x="30" y="682" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">LastSessionSummary §35, SemanticIndex §36, and the CLASSIFY prompt injections listed in §9.3 step 7. None of them is the MemoryEngine edge the diagram draws.</text>
+<path d="M40,750 L86,750" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="96" y="750" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">live hand-off: produced and consumed</text>
+<path d="M355.6,750 L401.6,750" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="411.6" y="750" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">live, but the output changes nothing downstream</text>
+<path d="M738.3,750 L784.3,750" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<text x="794.3" y="750" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">absent: never produced, or produced and never read</text>
+</svg>

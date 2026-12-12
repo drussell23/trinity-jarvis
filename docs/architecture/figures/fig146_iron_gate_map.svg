@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1250 560" width="1250" height="560" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 146 — Where the twelve gates act today">
+<title>Figure 146 — Where the twelve gates act today</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1250" height="560" fill="#ffffff"/>
+<text x="625.0" y="28" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 146 — Where the twelve gates act today</text>
+<rect x="20" y="56" width="150" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="95.0" y="71.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">INTAKE</text>
+<text x="95.0" y="86.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_intake_router</text>
+<path d="M170,79 L180,79" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="180" y="56" width="130" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="245.0" y="71.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY</text>
+<text x="245.0" y="86.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk_engine</text>
+<path d="M310,79 L320,79" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="320" y="56" width="340" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="490.0" y="71.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE</text>
+<text x="490.0" y="86.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner + tool loop</text>
+<path d="M660,79 L670,79" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="670" y="56" width="120" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="730.0" y="71.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE</text>
+<text x="730.0" y="86.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">validate_runner</text>
+<path d="M790,79 L800,79" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="800" y="56" width="120" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="860.0" y="71.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE</text>
+<text x="860.0" y="86.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">gate_runner</text>
+<path d="M920,79 L930,79" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="930" y="56" width="140" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1000.0" y="71.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPROVE</text>
+<text x="1000.0" y="86.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner</text>
+<path d="M1070,79 L1080,79" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="1080" y="56" width="150" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1155.0" y="71.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPLY</text>
+<text x="1155.0" y="86.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner</text>
+<rect x="20" y="128" width="150" height="46" rx="7" fill="#fbf0e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="95.0" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G12 File lock TTL</text>
+<text x="95.0" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">frees non-live holders</text>
+<rect x="20" y="184" width="150" height="46" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="95.0" y="199.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G10 Webhook HMAC</text>
+<text x="95.0" y="214.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skipped if no secret</text>
+<text x="95.0" y="244.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">EventChannelServer</text>
+<text x="95.0" y="258.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">feeds intake (port 8099)</text>
+<rect x="180" y="128" width="130" height="46" rx="7" fill="#fbf0e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="245.0" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G2 risk sentinels</text>
+<text x="245.0" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">kernel, security</text>
+<text x="245.0" y="188.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">match → BLOCKED,</text>
+<text x="245.0" y="202.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">op CANCELLED</text>
+<text x="402.0" y="118.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">per tool call</text>
+<text x="577.0" y="118.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">after each attempt</text>
+<rect x="320" y="128" width="165" height="46" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="402.5" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G1 Path containment</text>
+<text x="402.5" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">per tool; DENY to model</text>
+<rect x="320" y="184" width="165" height="46" rx="7" fill="#fbf0e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="402.5" y="199.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G2 Protected paths</text>
+<text x="402.5" y="214.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">substring, case-sensitive</text>
+<rect x="320" y="240" width="165" height="46" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="402.5" y="255.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G3 bash gates</text>
+<text x="402.5" y="270.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">allowlist, denylist, sandbox</text>
+<rect x="320" y="296" width="165" height="46" rx="7" fill="#fbf0e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="402.5" y="311.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G7 Cost caps</text>
+<text x="402.5" y="326.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">per call, per op, per day</text>
+<rect x="495" y="128" width="165" height="46" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="577.5" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G4 Exploration floor</text>
+<text x="577.5" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">counter: 1 simple, else 2</text>
+<rect x="495" y="184" width="165" height="46" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="577.5" y="199.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G5 ASCII strictness</text>
+<text x="577.5" y="214.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">repair punctuation, reject</text>
+<rect x="495" y="240" width="165" height="46" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="577.5" y="255.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G6 Multi-file coverage</text>
+<text x="577.5" y="270.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">every target in files[]</text>
+<rect x="495" y="296" width="165" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="577.5" y="311.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">+4 not in §58</text>
+<text x="577.5" y="326.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dependency, docstring, ...</text>
+<rect x="670" y="128" width="120" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="730.0" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Test Reality</text>
+<text x="730.0" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not in §58</text>
+<rect x="800" y="128" width="120" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="860.0" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Guardian, floor</text>
+<text x="860.0" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not in §58</text>
+<rect x="930" y="128" width="140" height="46" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1000.0" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G8 Approval wait</text>
+<text x="1000.0" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no answer → refuse</text>
+<rect x="1080" y="128" width="150" height="46" rx="7" fill="#fbf0e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1155.0" y="143.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G11 Stale hashes</text>
+<text x="1155.0" y="158.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">drift blocks APPLY</text>
+<rect x="1080" y="184" width="150" height="46" rx="7" fill="#fbf0e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1155.0" y="199.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G2 ChangeEngine</text>
+<text x="1155.0" y="214.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">path guard, fail-closed</text>
+<rect x="180" y="372" width="1050" height="46" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="705.0" y="387.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G9 Worker ceiling (BackgroundAgentPool) — one asyncio.wait_for around the whole op run</text>
+<text x="705.0" y="402.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">base 360 s, 900 s for read-only / 4+ files / swe_bench_pro, raised by the horizon or the envelope; expiry cancels the op (bg_timebox)</text>
+<path d="M95,102 L95,128" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="20.0" y="452.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Colour = how the gate behaves today with default flags:</text>
+<rect x="20" y="470" width="22" height="16" rx="3" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="31.0" y="478.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700"></text>
+<text x="50.0" y="478.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">acts and fails closed</text>
+<rect x="540" y="470" width="22" height="16" rx="3" fill="#fbf0e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="551.0" y="478.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700"></text>
+<text x="570.0" y="478.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">acts, but differs from §58 or has a fail-open branch</text>
+<rect x="20" y="494" width="22" height="16" rx="3" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="31.0" y="502.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700"></text>
+<text x="50.0" y="502.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">off unless configured</text>
+<rect x="540" y="494" width="22" height="16" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="551.0" y="502.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700"></text>
+<text x="570.0" y="502.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">related gate the inventory does not name (dashed)</text>
+<text x="20.0" y="538.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Line numbers and defaults: §58.13. A tool-call DENY goes back to the model as text; a post-attempt rejection raises and is retried through GENERATE_RETRY.</text>
+</svg>

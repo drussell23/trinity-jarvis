@@ -1,0 +1,52 @@
+{
+  "pythonVersion": "3.11",
+  "extraPaths": [
+    "backend",
+    "scripts"
+  ],
+  "exclude": [
+    "**/venv/**",
+    "**/.venv/**",
+    "**/site-packages/**",
+    "**/__pycache__/**",
+    "**/node_modules/**",
+    "**/build/**",
+    "**/dist/**",
+    "**/.build/**",
+    "**/target/**",
+    "**/.pytest_cache/**",
+    "**/.mypy_cache/**",
+    "**/.ruff_cache/**",
+    "**/.hypothesis/**",
+    "**/.jarvis/**",
+    ".worktrees/**",
+    ".ouroboros/**",
+    ".pycache/**",
+    "test-results/**",
+    "backend/data/**",
+    "backend/logs/**",
+    "backend/checkpoints/**",
+    "backend/faiss_index/**",
+    "backend/chroma_db/**",
+    "backend/knowledge_base/**",
+    "backend/swift_bridge/.build/**",
+    "backend/vision/jarvis-rust-core/target/**",
+    "backend/rust_performance/target/**",
+    "models/**",
+    ".git/**",
+    "archive/**",
+    "backend/tests/archive/**",
+    "backend/chatbots/_archived_local_models/**"
+  ],
+  "typeCheckingMode": "basic",
+  "executionEnvironments": [
+    {
+      "root": "docs/architecture/paper_assets/exercises",
+      "extraPaths": [
+        ".",
+        "backend",
+        "scripts"
+      ]
+    }
+  ]
+}

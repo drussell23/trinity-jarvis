@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1030" width="1100" height="1030" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 37 — CONTEXT_EXPANSION: the runner and the two-round expansion loop">
+<title>Figure 37 — CONTEXT_EXPANSION: the runner and the two-round expansion loop</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1030" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 37 — CONTEXT_EXPANSION: the runner and the two-round expansion loop</text>
+<text x="260" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">context_expansion_runner.py</text>
+<text x="810" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">context_expander.py  ContextExpander.expand (L70)</text>
+<rect x="40" y="66" width="300" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="190.0" y="86.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">ROUTE: context_expansion_enabled?</text>
+<text x="190.0" y="101.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">route_runner.py:286 · set at boot, on by default</text>
+<rect x="370" y="66" width="110" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="425.0" y="86.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PLAN</text>
+<text x="425.0" y="101.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">phase skipped</text>
+<path d="M340,94 L370,94" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="344" y="84" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<path d="M190,122 L190,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="198" y="136" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<rect x="40" y="150" width="440" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="260.0" y="170.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ContextExpansionRunner.run (L120)</text>
+<text x="260.0" y="185.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deadline = now + 30 s · SkillRegistry + 4 optional helpers</text>
+<path d="M260,206 L260,240" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="240" width="440" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="260.0" y="260.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">await wait_for(expander.expand(ctx, deadline), 30 s)</text>
+<text x="260.0" y="275.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L191-194 · one budget for both rounds</text>
+<path d="M480,268 L560,268 L560,94 L575,94" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M150,296 L150,350" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="158" y="323" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">raises (anywhere in L127-220)</text>
+<rect x="40" y="350" width="440" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="260.0" y="369.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">except exc (L221): log ERROR + traceback, settle(fail)</text>
+<text x="260.0" y="385.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">type in {AttributeError, TypeError, NameError, ImportError}</text>
+<text x="260.0" y="400.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and JARVIS_CONTEXT_EXPANSION_DEFECTS_FATAL (default true)?</text>
+<path d="M150,420 L150,460" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="158" y="440" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<rect x="40" y="460" width="280" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="180.0" y="479.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">CANCELLED</text>
+<text x="180.0" y="495.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">context_expansion_defect</text>
+<text x="180.0" y="510.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger FAILED · next_phase=None</text>
+<path d="M400,420 L400,570" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="408" y="440" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<rect x="340" y="570" width="140" height="70" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="410.0" y="589.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">transient</text>
+<text x="410.0" y="605.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">timeout, IPC, OS:</text>
+<text x="410.0" y="620.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">keep pre-expansion ctx</text>
+<path d="M410,640 L410,700 L80,700 L80,870" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="140" y="780" width="340" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="800.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dependency_summary (L206-220)</text>
+<text x="310.0" y="815.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">≤ 3 targets · fail-soft</text>
+<path d="M310,836 L310,870" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="870" width="440" height="56" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="260.0" y="890.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">module routing + operator rules (L283-352)</text>
+<text x="260.0" y="905.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">both fail-soft, both default on</text>
+<path d="M260,926 L260,955" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="955" width="440" height="52" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="260.0" y="973.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">advance(PLAN) · status ok, reason "expanded"</text>
+<text x="260.0" y="988.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L354-362 · same result whether or not files were added</text>
+<rect x="575" y="66" width="330" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="740.0" y="86.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">oracle_is_ready(oracle)?  (L128)</text>
+<text x="740.0" y="101.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">None or not ready → no</text>
+<rect x="925" y="66" width="145" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="997.5" y="86.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">skills only</text>
+<text x="997.5" y="101.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no model call, return</text>
+<path d="M905,94 L925,94" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="908" y="84" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<path d="M740,122 L740,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="575" y="150" width="495" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="822.5" y="170.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">index age known and &gt; 300 s → WARNING only (L134-140)</text>
+<text x="822.5" y="185.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">isolated Oracle: unknown → skipped</text>
+<path d="M740,206 L740,240" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="575" y="240" width="495" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="822.5" y="260.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">neighbourhood, fetched ONCE (L144-170)</text>
+<text x="822.5" y="275.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fused → file → None · depth 1, targets only</text>
+<path d="M740,296 L740,330" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="575" y="330" width="420" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="785.0" y="350.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">round &lt; MAX_ROUNDS (2)?  (L172)</text>
+<text x="785.0" y="365.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">range(2): no while loop</text>
+<rect x="575" y="420" width="420" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="785.0" y="440.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">raw = await generator.plan(prompt, deadline)</text>
+<text x="785.0" y="455.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L176 · names only, no contents · 512 tokens, T=0</text>
+<path d="M740,386 L740,420" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="748" y="403" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<rect x="575" y="510" width="420" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="785.0" y="530.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">parse expansion.1 → first 5 strings (L184)</text>
+<text x="785.0" y="545.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bad JSON / wrong version / empty → []</text>
+<path d="M740,476 L740,510" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="575" y="600" width="420" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="785.0" y="620.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">resolve: inside repo, then exists (L192)</text>
+<text x="785.0" y="635.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">extras: docs ≤ 5 · search ≤ 2 · visual · snippets ≤ 2</text>
+<path d="M740,566 L740,600" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="748" y="583" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">non-empty</text>
+<rect x="575" y="690" width="420" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="785.0" y="718.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">nothing confirmed and no extras?  (L312)</text>
+<path d="M740,656 L740,690" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M575,718 L545,718 L545,358 L575,358" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="552" y="763" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no: acc += confirmed (L319)</text>
+<path d="M995,358 L1050,358 L1050,808 L995,808" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M995,448 L1050,448" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M995,538 L1050,538" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M995,718 L1050,718" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="1000" y="345" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<text x="1000" y="435" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">raises</text>
+<text x="1000" y="525" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">[]</text>
+<text x="1000" y="705" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<text x="1075" y="590" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">stop</text>
+<rect x="575" y="780" width="420" height="56" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="785.0" y="800.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dedupe (list + seen set) → with_expanded_files(tuple)</text>
+<text x="785.0" y="815.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then skills · L325-337 · return ctx</text>
+<path d="M575,808 L480,808" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="527" y="796" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx</text>
+<text x="810" y="870" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Stage errors stay inside expand(): each stage has its own try.</text>
+<text x="810" y="888" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">The runner's except sees helper, frame and wait_for failures.</text>
+</svg>

@@ -1,0 +1,100 @@
+<!-- ENDBLOCK s106 -->
+#### Check your understanding: §106 — Corrections from the Code Walkthroughs, Part V
+
+<div class="engage" id="engage-s106">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Part V's walkthroughs ask of each component whether it is built, whether its output is read, and what its flag defaults to. Why is that a better test for this layer than reading each engine line by line?</summary>
+<p>An engine can be correct inside and still do nothing in the system. Part V is advisory, optional and partly flag-gated, so the question that decides what it contributes is whether current flows along each wire: a component that is never constructed, or whose answer reaches only a log line, changes no operation however well it computes. The line-by-line reading still matters, but only after the wiring shows the code runs. See §106.1 and §26.2.</p>
+</details>
+<details class="cq"><summary>2. Defects 3 and 4 are both an empty string where memory should be. Why did no test, log or run reveal them?</summary>
+<p>Every bridge method fails soft and returns a neutral value, so a wrong field name becomes an empty prompt section rather than an error, and the catch logs at debug level. The bridge's unit tests mock the insight shape, and goal memory has no tests at all. An empty section is also indistinguishable from "no history yet". The fail-soft contract that keeps an advisory layer from breaking an operation also hides when it does nothing. See §106.5.</p>
+</details>
+<details class="cq"><summary>3. The authority invariant says consciousness can raise caution but never lower safety. In what sense does it hold "trivially" today?</summary>
+<p>No safety decision reads any bridge output, and no code raises a tier from it either: the regression forecast reaches only a log line (Y9, Y11). An invariant that nothing could violate is true, but it is not evidence that the layer would behave if it did influence a decision. See §106.2 and §32.2.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s106">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. Under <code>ov</code>, what does the GENERATE phase get from <code>get_fragile_file_context</code>?</p>
+<ol class="mcq-options" type="A">
+<li>A Fragile File History section for files with fragility above 0.5</li>
+<li>Nothing, because the method is never called</li>
+<li>An empty string, because the method reads fields <code>MemoryInsight</code> does not have</li>
+<li>A risk tier one step higher</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> It is called at GENERATE and GENERATE_RETRY, reads <code>file_path</code> and <code>summary</code>, raises, and the error is caught and an empty string returned. See Y34 and §106.5, defect 3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">2. Which host builds the CAI, SAI and UAE awareness engines with default settings?</p>
+<ol class="mcq-options" type="A">
+<li>The <code>ov</code> battle-test harness</li>
+<li>Neither host</li>
+<li>The supervisor, at Zone 6.11</li>
+<li>Both, through the bridge</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> The harness passes only the four core engines, and the supervisor's Zone 6.11 is off by default and fails on an undefined name when switched on. See Y2, Y25 and the X10 refinement in §106.2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. In the walkthrough's probe, how many of 200 random 40-character keys did the egress redactor catch at <code>43e54c0ce3</code>?</p>
+<ol class="mcq-options" type="A">
+<li>All 200</li>
+<li>191</li>
+<li>None</li>
+<li>32, only those starting with a digit</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> A token that starts with a letter parses as a Python name, and names were never scanned. 191 of 200 is the figure for the unmerged fix. See §106.5, defect 1.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. Why can LastSessionSummary put a July session into the prompt when an August one exists?</p>
+<ol class="mcq-options" type="A">
+<li>It picks the newest folder by name, and <code>bt-iso-</code> names sort above dated ones</li>
+<li>It reads only sessions older than 30 days</li>
+<li>It sorts by the number of operations</li>
+<li>The August session has no summary file</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> Name order is not time order: <code>bt-iso-&lt;epoch&gt;</code> folders sort above <code>bt-2026-…</code> ones. Only <code>ov status</code> uses file time. See Y53 and §106.5, defect 10.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s106">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> An operation modifies one file, passes VERIFY and is committed under <code>ov</code>. Trace what MemoryEngine records from it, and what the next operation on the same file sees at CLASSIFY and at GENERATE.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Follow the ledger key the ChangeEngine writes, the git HEAD check at the next ingest, and the two readers.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>At the terminal the bridge calls <code>ingest_outcome(op_id)</code> once. It appends one insight, but the per-file counters do not change, because the apply row names its file under <code>target_file</code> and the engine looks only for <code>target_files</code>, <code>files</code> and similar keys. The commit moves HEAD, so the next ingest drops every in-memory insight. Nothing is written to <code>file_reputations.json</code>, because only <code>stop()</code> writes it.</p>
+<p>At the next CLASSIFY the file is unknown, so its reputation is perfect and the forecast is low, and in any case only logged. At GENERATE the fragile-file note is empty. The next operation sees nothing of the first. See §106.5, defects 3, 5 and 6, and §38.1.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Defects 3 and 4 are both a reader that expects a field its producer does not write. Propose a change that would have caught both before they shipped, without making the layer able to fail an operation.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The mismatch is between two objects whose contract nothing checks. Where can a contract be checked without touching the fail-soft path?</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Give each crossing a typed contract: the bridge should consume <code>MemoryInsight</code> by its real fields, and goal memory should read hits through one accessor shared with <code>LongTermMemoryManager</code>, so the key is defined in one place. Then test each reader against its real producer, not a mock: build a real <code>MemoryInsight</code> and a real query result, and assert the rendered text is non-empty.</p>
+<p>The fail-soft contract stays at run time: the bridge still returns an empty string on error. What changes is that a wrong field name fails a test in CI instead of a <code>try</code> at run time. Logging a fail-soft error once at warning level, rather than every time at debug, would also have made both visible on the first run. See §106.5 and §106.1.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> ConversationBridge and the egress redactor each keep a list of secret shapes, and at least two more copies exist. Using defects 1 and 2, argue whether the bridge should call the egress redactor, and say what would have to change for it to do so.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Compare what each misses, and look at the redaction marker each writes and who reads it.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Yes, on the evidence. Separate copies drift: the egress redactor catches AWS <code>ASIA</code> keys, Google keys, JWTs, credentials in URLs and <code>NAME=value</code> lines that the bridge passes, and the October fix for Anthropic keys had to be made to two copies separately. One redactor means one place to fix, and the entropy fix in defect 1 would then reach the prompt path too.</p>
+<p>Two things must change. The bridge must redact before it truncates, so a key cut at the per-turn cap cannot survive as a prefix. And the marker differs: the bridge writes <code>[REDACTED:label]</code>, which <code>mcp_output_scanner</code> reads as a closed set of labels, while the egress redactor writes <code>[REDACTED]</code>, so the labels need a mapping. See §106.5, defects 1 and 2, and §34.4.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1016" width="1180" height="1016" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 48 — ChangeEngine.execute, and the multi-file batch that calls it per file">
+<title>Figure 48 — ChangeEngine.execute, and the multi-file batch that calls it per file</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="1016" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 48 — ChangeEngine.execute, and the multi-file batch that calls it per file</text>
+<text x="230.0" y="64" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_apply_multi_file_candidate   orchestrator.py:14944</text>
+<rect x="40" y="86" width="380" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="230.0" y="104.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">flush-freeze fan-out guard   :14998-15024</text>
+<text x="230.0" y="119.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only when JARVIS_APPLY_FLUSH_FREEZE_ENABLED (off)</text>
+<path d="M230.0,138 L230.0,156" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="156" width="380" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="174.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">for idx, (fp, fc) in files   :15026</text>
+<text x="230.0" y="189.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in candidate order; abs = project_root / fp</text>
+<path d="M230.0,208 L230.0,226" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="226" width="380" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="244.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ChangeRequest(op_id = op::NN)   :15031-15038</text>
+<text x="230.0" y="259.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">profile = whole-op profile; no approval=</text>
+<path d="M230.0,278 L230.0,296" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="296" width="380" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="314.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">await change_engine.execute(...)   :15041</text>
+<text x="230.0" y="329.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a raise becomes success=False</text>
+<path d="M230.0,348 L230.0,366" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="366" width="380" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="230.0" y="388.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">per_result.success ?</text>
+<path d="M40,388 L18,388 L18,182 L40,182" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="48" y="426" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes: append, next file</text>
+<path d="M230.0,410 L230.0,440" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="238.0" y="424" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">no</text>
+<rect x="40" y="440" width="380" height="92" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="230.0" y="456.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">restore earlier files   :15083-15111</text>
+<text x="230.0" y="471.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">for done in applied (forward order):</text>
+<text x="230.0" y="486.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  snapshot present -&gt; write_text(snapshot) at project_root/fp</text>
+<text x="230.0" y="501.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  no snapshot -&gt; unlink (file was new)</text>
+<text x="230.0" y="516.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the failing file itself is not restored here</text>
+<path d="M230.0,532 L230.0,550" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="40" y="550" width="380" height="46" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="230.0" y="565.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">ledger multi_file_rollback; success=False</text>
+<text x="230.0" y="580.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">   :15113-15129</text>
+<rect x="40" y="636" width="380" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="230.0" y="653.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">loop finished -&gt; success=True</text>
+<text x="230.0" y="668.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger multi_file_apply_complete   :15131-15144</text>
+<text x="40" y="716" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Snapshots were taken once, before the batch,</text>
+<text x="40" y="732" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">by Slice4bRunner (slice4b_runner.py:752-770).</text>
+<text x="40" y="756" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Each file is a full single-file transaction</text>
+<text x="40" y="772" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">on the right; the batch adds only the undo.</text>
+<text x="820.0" y="64" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ChangeEngine.execute   change_engine.py:895</text>
+<rect x="520" y="86" width="410" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="725.0" y="106.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">generation fence latched?   :919-933</text>
+<rect x="960" y="89" width="160" height="34" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="106.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">success=False</text>
+<path d="M930,106.0 L960,106.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M730.0,126 L730.0,142" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="142" width="410" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="725.0" y="162.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">flush-freeze latch closed?   :941-967   (default off)</text>
+<rect x="960" y="145" width="160" height="34" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="162.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">success=False</text>
+<path d="M930,162.0 L960,162.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M730.0,182 L730.0,198" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="198" width="410" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="725.0" y="218.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PLAN: risk_engine.classify(profile), ledger PLANNED   :971-985</text>
+<path d="M730.0,238 L730.0,254" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="254" width="410" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="725.0" y="272.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">VALIDATE: _precompile_fracture(candidate)   :1015-1045</text>
+<text x="725.0" y="287.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">parse by extension</text>
+<rect x="960" y="257" width="160" height="46" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="280.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">FAILED, no write</text>
+<path d="M930,280.0 L960,280.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M730.0,306 L730.0,322" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="322" width="410" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="725.0" y="340.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">GATE: BLOCKED (no break-glass) / APPROVAL_REQUIRED w/o upstream?</text>
+<text x="725.0" y="355.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">   :1059-1147   APPROVAL_REQUIRED + approved decision for this op -&gt; proceed</text>
+<rect x="960" y="325" width="160" height="46" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="348.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">BLOCKED / escalated</text>
+<path d="M930,348.0 L960,348.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M730.0,374 L730.0,390" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="390" width="410" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="725.0" y="408.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_redirect_target -&gt; RollbackArtifact.capture   :1162-1165</text>
+<text x="725.0" y="423.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">write root = request.write_root or effective_execution_root</text>
+<path d="M730.0,442 L730.0,458" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="458" width="410" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="725.0" y="478.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ledger APPLYING(rollback_hash) · pre-hook · sign   :1167-1211</text>
+<path d="M730.0,498 L730.0,514" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="514" width="410" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="725.0" y="532.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">_pre_write_gate   :1219</text>
+<text x="725.0" y="547.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">containment -&gt; immutable governance -&gt; protected path -&gt; guardian</text>
+<rect x="960" y="517" width="160" height="46" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="540.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">BlockedPathError</text>
+<path d="M930,540.0 L960,540.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M730.0,566 L730.0,582" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="582" width="410" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="725.0" y="600.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">mkdir parent · FILE_LOCK · target.write_text(signed)   :1232-1257</text>
+<text x="725.0" y="615.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in place: no temp file, no rename, no fsync</text>
+<path d="M730.0,634 L730.0,650" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="650" width="410" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="725.0" y="668.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">structural re-check of the written file   :1310-1317</text>
+<text x="725.0" y="683.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verify_fn() if given, else precompile the file on disk</text>
+<rect x="960" y="653" width="160" height="46" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="676.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">rollback.apply()</text>
+<path d="M930,676.0 L960,676.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M730.0,702 L730.0,718" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="718" width="410" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="725.0" y="738.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">SHA-256 re-read == signed bytes?   :1412-1430   (default on)</text>
+<rect x="960" y="721" width="160" height="34" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="738.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">PhantomWriteException</text>
+<path d="M930,738.0 L960,738.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<path d="M730.0,758 L730.0,774" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="774" width="410" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="725.0" y="794.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ledger APPLIED(applied_hash) · decision 'written'   :1435-1463</text>
+<path d="M730.0,814 L730.0,830" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="520" y="830" width="410" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="725.0" y="850.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ChangeResult(success=True, phase VERIFY)   :1497</text>
+<rect x="520" y="892" width="600" height="66" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="820.0" y="910.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">outer except Exception   :1504-1525</text>
+<text x="820.0" y="925.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BlockedPathError, PhantomWriteException, hook block, a verify_fn raise ...</text>
+<text x="820.0" y="940.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">-&gt; ledger FAILED, success=False, NO rollback of a file already written</text>
+<text x="520" y="986" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">rollback.apply(): existed -&gt; write_text(original) + hash check;</text>
+<text x="520" y="1002" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">new file -&gt; unlink. A failed rollback is logged CRITICAL (:1326-1383).</text>
+</svg>

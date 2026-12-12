@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1330" width="1180" height="1330" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 143 — One signal through the UnifiedIntakeRouter">
+<title>Figure 143 — One signal through the UnifiedIntakeRouter</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="1330" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 143 — One signal through the UnifiedIntakeRouter</text>
+<text x="590.0" y="56" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">I/ = backend/core/ouroboros/governance/intake/; line numbers in I/unified_intake_router.py unless noted. jarvis 9d0399add4.</text>
+<text x="330" y="82" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ADMISSION — ingest() → _ingest_impl(), on the sensor's coroutine</text>
+<text x="905" y="82" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Exits (status returned to the caller)</text>
+<rect x="95.0" y="102.0" width="470" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330" y="120.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Sensor builds an IntentEnvelope and awaits ingest()</text>
+<text x="330" y="135.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">e.g. TestFailureSensor: urgency high (sensors/test_failure_sensor.py:705-720)</text>
+<path d="M330,154 L330,185.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="330,185.0 530.0,222 330,259.0 130.0,222" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="215.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dedup_key seen inside its window?</text>
+<text x="330" y="229.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">60 s live / 300 s voice (:1738-1741, :3447)</text>
+<path d="M530.0,222 L690.0,222" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="542.0" y="211" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="690.0" y="197.0" width="430" height="50" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="905" y="214.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">deduplicated</text>
+<text x="905" y="229.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nothing written (:1741)</text>
+<text x="342" y="268.0" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M330,259.0 L330,281.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="330,281.0 530.0,318 330,355.0 130.0,318" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="311.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">roadmap / fsm_resume goal already live?</text>
+<text x="330" y="325.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">claim_dispatch (:1751-1772)</text>
+<path d="M530.0,318 L690.0,318" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="542.0" y="307" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="690.0" y="293.0" width="430" height="50" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="905" y="310.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">deduplicated</text>
+<text x="905" y="325.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">goal claim not taken (:1771)</text>
+<text x="342" y="364.0" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M330,355.0 L330,377.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="330,377.0 530.0,414 330,451.0 130.0,414" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="407.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">requires_human_ack?</text>
+<text x="330" y="421.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:1774-1777)</text>
+<path d="M530.0,414 L690.0,414" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="542.0" y="403" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<rect x="690.0" y="389.0" width="430" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="905" y="406.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">pending_ack — parked in memory</text>
+<text x="905" y="421.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PendingAckStore, no WAL row (:1209-1220)</text>
+<text x="342" y="460.0" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M330,451.0 L330,473.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="330,473.0 530.0,510 330,547.0 130.0,510" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="503.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">a target file held by another live op?</text>
+<text x="330" y="517.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">claim_files, all-or-nothing (:1779-1791, §46.4)</text>
+<path d="M530.0,510 L690.0,510" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="542.0" y="499" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<rect x="690.0" y="485.0" width="430" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="905" y="502.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">queued_behind — waits under the holder</text>
+<text x="905" y="517.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">re-admitted at release_op (:3384-3412)</text>
+<text x="342" y="556.0" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M330,547.0 L330,569.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="330,569.0 530.0,606 330,643.0 130.0,606" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="599.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">depth ≥ 10 and source not exempt?</text>
+<text x="330" y="613.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">exempt: voice_human, test_failure (:300, :1793-1800)</text>
+<path d="M530.0,606 L690.0,606" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="542.0" y="595" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="690.0" y="581.0" width="430" height="50" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="905" y="598.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">backpressure — refused</text>
+<text x="905" y="613.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no WAL row, no eviction (:1800)</text>
+<text x="342" y="652.0" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M330,643.0 L330,683" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="95.0" y="683.0" width="470" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330" y="700.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SensorGovernor, then cognitive shed (low urgency only)</text>
+<text x="330" y="715.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">modes shadow by default; shed substrate off (:448-460, :467-486, :1802-1961)</text>
+<path d="M565,708 L690.0,708" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="577" y="697" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">enforce only</text>
+<rect x="690.0" y="683.0" width="430" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="905" y="700.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">governor_throttled / cognitive_shed</text>
+<text x="905" y="715.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only when a mode is set to enforce (:1857, :1951)</text>
+<path d="M330,733 L330,758" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="95.0" y="758.0" width="470" height="48" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330" y="774.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">WAL append: one line, status = pending</text>
+<text x="330" y="789.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">new lease id; a replay keeps its lease (:1977-1992)</text>
+<path d="M330,806 L330,828" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="95.0" y="828.0" width="470" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330" y="844.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">register dedup key, then score</text>
+<text x="330" y="859.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_register_dedup (:1995); _compute_priority (:2105-2111, §50.4)</text>
+<path d="M330,876 L330,898" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="95.0" y="898.0" width="470" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="910.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">put (priority, submitted_at, tie_seq, envelope)</text>
+<text x="330" y="926.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">asyncio.PriorityQueue, maxsize 100 (:1183, :1252-1254, :2122-2124)</text>
+<text x="330" y="941.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">mirrored into IntakePriorityQueue when armed — on under ov (:2141-2142)</text>
+<path d="M565,926 L690.0,926" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="577" y="915" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">returns</text>
+<rect x="690.0" y="901.0" width="430" height="50" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="905" y="918.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">"enqueued"</text>
+<text x="905" y="933.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sensor marks its targets in flight (test_failure_sensor.py:721-722)</text>
+<line x1="40" y1="975" x2="1140" y2="975" stroke="#6b7280" stroke-width="1" stroke-dasharray="5 4"/>
+<text x="905" y="993" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">DISPATCH — _dispatch_loop(), one background task (:1414, :2514-2638)</text>
+<path d="M330,954 L330,1010" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="95.0" y="1011.0" width="470" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="1028.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">pop the next envelope</text>
+<text x="330" y="1043.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">urgency queue if armed (:2535-2569), else legacy heap with 1 s timeout (:2571-2582)</text>
+<rect x="690.0" y="1011.0" width="430" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="905" y="1028.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">idle tick (queue empty)</text>
+<text x="905" y="1043.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">flush expired buffers; capacity drain (:2578-2581)</text>
+<path d="M565,1036 L690.0,1036" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M330,1061 L330,1083" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="330,1083.0 530.0,1118 330,1153.0 130.0,1118" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="1111.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">urgency == "high" or window ≤ 0?</text>
+<text x="330" y="1125.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:2616)</text>
+<path d="M530.0,1118 L690.0,1118" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="542.0" y="1107" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">no</text>
+<rect x="690.0" y="1090.0" width="430" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="905" y="1102.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">coalescing buffer, keyed by exact file set</text>
+<text x="905" y="1118.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_COALESCE_WINDOW_S = 30 s (:1340, :2629-2638)</text>
+<text x="905" y="1133.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">merged on expiry (:2458-2512, :2640-2652)</text>
+<text x="342" y="1162" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<path d="M330,1153 L330,1180" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M905,1146 L905,1170 L565,1200" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="95.0" y="1180.0" width="470" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="1197.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_dispatch_one: OperationContext.create → submit_background</text>
+<text x="330" y="1212.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">runtime-task branch first if no files and no code words (:2737-2763, :2828-2985)</text>
+<path d="M210,1230 L180,1262" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M450,1230 L600,1262" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M565,1215 L1010,1262" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="30.0" y="1267.0" width="300" height="50" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="180" y="1284.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">accepted by the pool</text>
+<text x="180" y="1299.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">WAL row acked (:2990)</text>
+<rect x="380.0" y="1267.0" width="420" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590" y="1284.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">QueueFullError: WAL row stays pending</text>
+<text x="590" y="1299.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">flag set; re-drained when idle (:2992-3008, :3055-3139)</text>
+<rect x="850.0" y="1267.0" width="300" height="50" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1000" y="1284.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">other error: retry, max 3</text>
+<text x="1000" y="1299.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then dead_letter (:3009-3049)</text>
+</svg>

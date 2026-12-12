@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="1100" height="600" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 135 — The twelve refinements, where each acts today">
+<title>Figure 135 — The twelve refinements, where each acts today</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="600" fill="#ffffff"/>
+<text x="550.0" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 135 — The twelve refinements, where each acts today</text>
+<rect x="18" y="58" width="163" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="99.5" y="75.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">INTAKE</text>
+<text x="99.5" y="90.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_intake_router</text>
+<path d="M181,82 L196,82" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="196" y="58" width="163" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="277.5" y="75.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE</text>
+<text x="277.5" y="90.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner · tool loop</text>
+<path d="M359,82 L374,82" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="374" y="58" width="163" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="455.5" y="75.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE</text>
+<text x="455.5" y="90.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">gate_runner</text>
+<path d="M537,82 L552,82" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="552" y="58" width="163" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="633.5" y="75.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPLY</text>
+<text x="633.5" y="90.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner (pre-APPLY)</text>
+<path d="M715,82 L730,82" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="730" y="58" width="163" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="811.5" y="75.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VERIFY</text>
+<text x="811.5" y="90.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner (VERIFY)</text>
+<path d="M893,82 L908,82" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="908" y="58" width="163" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="989.5" y="75.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">OUTCOME</text>
+<text x="989.5" y="90.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_publish_outcome</text>
+<rect x="18" y="130" width="163" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="99.5" y="157.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">R9 Dependency credit</text>
+<text x="99.5" y="172.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">computed, capped at 3;</text>
+<text x="99.5" y="186.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">almost always 0, and not</text>
+<text x="99.5" y="200.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read by ov's urgency queue</text>
+<rect x="18" y="238" width="163" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="99.5" y="265.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">R11 File-lock TTL 300 s</text>
+<text x="99.5" y="280.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">claimed at admission; frees</text>
+<text x="99.5" y="294.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only a holder no longer live;</text>
+<text x="99.5" y="308.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">never wakes its waiters</text>
+<rect x="18" y="346" width="163" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="99.5" y="373.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">R15 Coalescing, 30 s</text>
+<text x="99.5" y="388.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">same-file signals are queued</text>
+<text x="99.5" y="402.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">behind at admission: they</text>
+<text x="99.5" y="416.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">never meet. Only the wait stays</text>
+<rect x="196" y="130" width="163" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="277.5" y="157.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">R12 Exploration floor</text>
+<text x="277.5" y="172.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hard gate after each attempt</text>
+<text x="277.5" y="186.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ GENERATE_RETRY; floor 1</text>
+<text x="277.5" y="200.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">for simple, 2 otherwise</text>
+<rect x="196" y="238" width="163" height="96" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="277.5" y="265.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">R19 Exploration budget</text>
+<text x="277.5" y="280.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nudge after 5 read-only</text>
+<text x="277.5" y="294.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rounds; a 14-call FINAL</text>
+<text x="277.5" y="308.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ROUND axis was added</text>
+<rect x="374" y="130" width="163" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="455.5" y="157.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">R17 Yellow-tier window</text>
+<text x="455.5" y="172.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">an attached cockpit is asked</text>
+<text x="455.5" y="186.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first; 5 s default, 8 s</text>
+<text x="455.5" y="200.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">under ov; 0 skips it</text>
+<rect x="552" y="130" width="163" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="633.5" y="157.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">R14 Stale-file hashes</text>
+<text x="633.5" y="172.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SHA-256 at GENERATE entry;</text>
+<text x="633.5" y="186.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">drift at APPLY now blocks:</text>
+<text x="633.5" y="200.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">state_drift_unreconciled</text>
+<rect x="552" y="238" width="163" height="96" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="633.5" y="265.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">R16 Cancel flag</text>
+<text x="633.5" y="280.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">checked pre-GENERATE, in</text>
+<text x="633.5" y="294.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GATE previews, pre-APPLY</text>
+<text x="633.5" y="308.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ CANCELLED user_cancelled</text>
+<rect x="730" y="130" width="163" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="811.5" y="157.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">R10 L2 fix written</text>
+<text x="811.5" y="172.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">primary file written by</text>
+<text x="811.5" y="186.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">change_engine.execute; then</text>
+<text x="811.5" y="200.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pass, with no test re-run</text>
+<rect x="908" y="130" width="163" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="989.5" y="157.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">R8 Infra lesson filter</text>
+<text x="989.5" y="172.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">typed by error substring;</text>
+<text x="989.5" y="186.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only 'code' is injected;</text>
+<text x="989.5" y="200.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">writer idle on shipped boots</text>
+<rect x="908" y="238" width="163" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="989.5" y="265.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">R13 Lesson-buffer lock</text>
+<text x="989.5" y="280.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">threading.RLock around</text>
+<text x="989.5" y="294.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">append+cap and the clear</text>
+<text x="989.5" y="308.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(2026-07-18), not a comment</text>
+<rect x="908" y="346" width="163" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="989.5" y="373.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">R18 Convergence clear</text>
+<text x="989.5" y="388.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">needs 3 pre-lesson ops;</text>
+<text x="989.5" y="402.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the pre window holds 1:</text>
+<text x="989.5" y="416.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the clear cannot fire</text>
+<text x="550" y="470.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Status against the §52 text, jarvis main 9d0399add4, default flags</text>
+<rect x="70" y="490" width="26" height="18" rx="4" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="106" y="499.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Acts as §52 describes (details added)</text>
+<rect x="410" y="490" width="26" height="18" rx="4" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="446" y="499.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Acts, but differently from §52</text>
+<rect x="750" y="490" width="26" height="18" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="786" y="499.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Present, but does not act on the default path</text>
+<text x="550" y="540.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Each box names what the code does now; the section's own text is kept above §52.13.</text>
+<text x="550" y="575.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: §52.13 tables; I/unified_intake_router.py, phase_runners/{generate,gate,slice4b}_runner.py, tool_executor.py, orchestrator.py.</text>
+</svg>

@@ -1,0 +1,110 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1010" width="1100" height="1010" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 35 — CLASSIFY: the first-match rule chain, self-protection first">
+<title>Figure 35 — CLASSIFY: the first-match rule chain, self-protection first</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1010" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 35 — CLASSIFY: the first-match rule chain, self-protection first</text>
+<rect x="40" y="60" width="480" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="77.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">OperationProfile  (orchestrator._build_profile)</text>
+<text x="280.0" y="96.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">files = ctx.target_files · change_type = MODIFY (always)</text>
+<text x="280.0" y="111.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">blast_radius = len(files) · test_scope_confidence = 0.8 (always)</text>
+<rect x="600" y="60" width="460" height="70" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="830.0" y="77.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">RiskClassification  (frozen)</text>
+<text x="830.0" y="96.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tier · reason_code · policy_version · requires_human</text>
+<text x="830.0" y="111.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">review_demands = (reason_code,) when requires_human</text>
+<text x="300" y="150" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">UNCONDITIONAL SELF-PROTECTION — _self_protection_verdict, for every source</text>
+<path d="M280,130 L280,166" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="166" width="480" height="54" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="280.0" y="183.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">S1  kernel sentinel in any path?</text>
+<text x="280.0" y="201.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"unified_supervisor" (+ JARVIS_RISK_KERNEL_EXTRA_SENTINELS)</text>
+<rect x="600" y="174" width="460" height="38" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="830.0" y="193.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">BLOCKED · touches_kernel</text>
+<path d="M520,193.0 L600,193.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="183.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,220 L280,244" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="232.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="244" width="480" height="54" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="280.0" y="261.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">S2  security sentinel in any path?</text>
+<text x="280.0" y="279.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">auth/ · credential · secret · token · .env  (+ env extras)</text>
+<rect x="600" y="252" width="460" height="38" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="830.0" y="271.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">BLOCKED · touches_security</text>
+<path d="M520,271.0 L600,271.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="261.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,298 L280,322" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="310.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="322" width="480" height="132" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="280.0" y="349.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">S3  the cage?</text>
+<text x="280.0" y="368.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">path has ouroboros/governance/, daemon, vital_scan, spinal_cord,</text>
+<text x="280.0" y="382.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rem_sleep, rem_epoch, battle_test/, cli/ or .jarvis/  (+ env extras)</text>
+<text x="280.0" y="397.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OR a test under tests/governance/ that already exists on disk</text>
+<text x="280.0" y="411.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OR a pytest config: conftest.py, pytest.ini, pyproject/setup.cfg/tox.ini</text>
+<text x="280.0" y="426.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">     with a pytest section — a fault in this check counts as touching</text>
+<rect x="600" y="324" width="460" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="830.0" y="343.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">source = "architecture" → APPROVAL_REQUIRED · requires_human</text>
+<rect x="600" y="369" width="460" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="830.0" y="388.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">verified provenance claim → APPROVAL_REQUIRED · requires_human</text>
+<rect x="600" y="414" width="460" height="38" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="830.0" y="433.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">any other source (incl. the empty default) → BLOCKED</text>
+<path d="M520,388 L575,388 L575,343 L600,343" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="556" y="378" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M575,388 L600,388" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M575,388 L575,433 L600,433" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="830.0" y="462" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">provenance branch needs JARVIS_DELEGATED_PROVENANCE_ENABLED (default OFF)</text>
+<path d="M280,454 L280,506" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="468" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<text x="300" y="492" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">SOURCE RULES, then GENERAL RULES — first match returns</text>
+<rect x="40" y="506" width="480" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="280.0" y="528.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">E4  source exploration/roadmap and blast_radius &gt; 3?</text>
+<rect x="600" y="512" width="460" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="830.0" y="531.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">APPROVAL_REQUIRED · exploration_blast_radius_exceeded</text>
+<path d="M520,531.0 L600,531.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="521.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,556 L280,576" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="566.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="576" width="480" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="280.0" y="598.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">A3  source architecture and crosses_repo_boundary?</text>
+<rect x="600" y="582" width="460" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="830.0" y="601.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">APPROVAL_REQUIRED · architecture_cross_repo · requires_human</text>
+<path d="M520,601.0 L600,601.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="591.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,626 L280,646" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="636.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="646" width="480" height="54" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="280.0" y="663.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">1–2  touches_supervisor / touches_security_surface?</text>
+<text x="280.0" y="681.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">path contains supervisor / auth, secret, cred, token, encrypt</text>
+<rect x="600" y="654" width="460" height="38" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="830.0" y="673.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">BLOCKED · touches_supervisor / touches_security_surface</text>
+<path d="M520,673.0 L600,673.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="663.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,700 L280,720" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="710.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="720" width="480" height="54" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="280.0" y="737.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">3–5  cross-repo / DELETE / dependency change?</text>
+<text x="280.0" y="755.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">never true on the live profile (fields fixed False / MODIFY)</text>
+<rect x="600" y="728" width="460" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="830.0" y="747.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">APPROVAL_REQUIRED · requires_human (mandate rules)</text>
+<path d="M520,747.0 L600,747.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="737.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,774 L280,794" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="784.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="794" width="480" height="54" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="280.0" y="811.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">6–9  core structural · blast &gt; 5 · files &gt; 2 · test conf &lt; 0.75</text>
+<text x="280.0" y="829.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">live: 3–5 files → too_many_files, 6+ → blast_radius_exceeded; 6, 9 never</text>
+<rect x="600" y="802" width="460" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="830.0" y="821.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">APPROVAL_REQUIRED (threshold, no demand)</text>
+<path d="M520,821.0 L600,821.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="811.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,848 L280,868" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="858.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="868" width="480" height="54" rx="7" fill="#f3f7e2" stroke="#7a8f1e" stroke-width="1.6"/>
+<text x="280.0" y="885.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#7a8f1e" font-weight="700">10–12  CREATE · more than one file · core path name?</text>
+<text x="280.0" y="903.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">live: CREATE never set; core = router/controller/engine/orchestrator</text>
+<rect x="600" y="876" width="460" height="38" rx="7" fill="#ffffff" stroke="#7a8f1e" stroke-width="2"/>
+<text x="830.0" y="895.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#7a8f1e">NOTIFY_APPLY · new_file / multi_file / core_path</text>
+<path d="M520,895.0 L600,895.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="560.0" y="885.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M280,922 L280,948 L600,948" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="298" y="934" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="600" y="929" width="460" height="38" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="830.0" y="948.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">13  SAFE_AUTO · all_checks_passed</text>
+<text x="550" y="990" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/risk_engine.py classify L532–712, _self_protection_verdict L436–519, _guards_the_cage L401–427; orchestrator.py _build_profile L12901–12958.</text>
+</svg>

@@ -1,0 +1,122 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 840" width="1180" height="840" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 94 — Where each awareness engine gets its input, and why it stays empty">
+<title>Figure 94 — Where each awareness engine gets its input, and why it stays empty</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1180" height="840" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 94 — Where each awareness engine gets its input, and why it stays empty</text>
+<rect x="40" y="52" width="1100" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="590.0" y="76.0" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Precondition: none of this runs today. No boot path constructs the three engines (Figure 83).</text>
+<text x="210" y="122" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CAI  (contextual_awareness.py)</text>
+<text x="590" y="122" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SAI  (situational_awareness.py)</text>
+<text x="970" y="122" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">UAE  (unified_awareness.py)</text>
+<rect x="40" y="138" width="340" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="161.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">start(): load cai_insights.json</text>
+<text x="210.0" y="176.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">analysis loop sleeps 300 s per tick (L228-242, L584-605)</text>
+<path d="M210.0,200 L210.0,218" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="218" width="340" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="233.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Phase 1, hotspots (L694-717)</text>
+<text x="210.0" y="249.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MemoryEngine.get_pattern_summary().top_patterns</text>
+<text x="210.0" y="264.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ 'hotspot' insight per pattern,</text>
+<text x="210.0" y="280.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">evidence_files = ()</text>
+<path d="M210.0,296 L210.0,314" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="314" width="340" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="330.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Phase 2, coupling (L723-764)</text>
+<text x="210.0" y="346.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidates = union of evidence_files</text>
+<text x="210.0" y="361.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">of the stored insights</text>
+<path d="M210.0,378 L210.0,396" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="210.0,396.0 335.0,440 210.0,484.0 85.0,440" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="210.0" y="432.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">candidate set</text>
+<text x="210.0" y="447.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">empty?</text>
+<path d="M210.0,484 L210.0,506" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="218.0" y="495" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes, from a fresh store</text>
+<rect x="40" y="506" width="340" height="94" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="210.0" y="522.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Nothing to analyse</text>
+<text x="210.0" y="537.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no coupling insights, dependency_clusters = {}</text>
+<text x="210.0" y="553.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">codebase_hotspots = [], drift_warnings = []</text>
+<text x="210.0" y="568.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(same union feeds L672-692, L770-796)</text>
+<text x="210.0" y="584.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">probe: 1 hotspot insight, 0 files</text>
+<path d="M210.0,600 L210.0,618" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="618" width="340" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="634.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Phases 3-5 (L617-647)</text>
+<text x="210.0" y="650.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stale after 72 h unvalidated; dropped after</text>
+<text x="210.0" y="665.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">168 h from creation; JSON rewrite</text>
+<rect x="40" y="700" width="340" height="78" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="210.0" y="715.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">assess_context still works per op</text>
+<text x="210.0" y="731.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads MemoryEngine and ProphecyEngine</text>
+<text x="210.0" y="746.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">directly for the target files</text>
+<text x="210.0" y="762.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(L345-371)</text>
+<rect x="420" y="138" width="340" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="590.0" y="161.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">start(): load patterns and chains</text>
+<text x="590.0" y="176.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">monitor every 60 s; flush every 300 s (L279-299)</text>
+<path d="M590.0,200 L590.0,218" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="420" y="218" width="340" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="590.0" y="233.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Inputs (L453-515)</text>
+<text x="590.0" y="249.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">record_operation_start(op_id, files)</text>
+<text x="590.0" y="264.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">record_operation_end(op_id, success, s)</text>
+<text x="590.0" y="280.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ timestamps, failures, chains</text>
+<path d="M590.0,296 L590.0,330" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="590.0,330.0 715.0,376 590.0,422.0 465.0,376" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590.0" y="368.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">any production</text>
+<text x="590.0" y="383.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">caller?</text>
+<path d="M590.0,422 L590.0,444" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="598.0" y="433" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">no (only tests call them)</text>
+<rect x="420" y="444" width="340" height="92" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590.0" y="459.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Detectors have nothing to count</text>
+<text x="590.0" y="474.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">failure_cascade: ≥ 3 failures in 30 min</text>
+<text x="590.0" y="490.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">time_of_day: ≥ 3 failures in this hour</text>
+<text x="590.0" y="505.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">peak_activity: &gt; 16 ops in an hour</text>
+<text x="590.0" y="521.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(L940-1000)</text>
+<path d="M590.0,536 L590.0,554" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="420" y="554" width="340" height="110" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="590.0" y="578.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">get_state() from clock + HealthCortex</text>
+<text x="590.0" y="593.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">time bucket, weekday/weekend</text>
+<text x="590.0" y="609.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">load from overall_score; env flags</text>
+<text x="590.0" y="624.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ posture by fixed rules (L802-871)</text>
+<text x="590.0" y="640.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">weekend → CAUTIOUS; overloaded → DEFENSIVE</text>
+<rect x="420" y="682" width="340" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590.0" y="706.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Chains never expire</text>
+<text x="590.0" y="722.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">record_causal_observation sets</text>
+<text x="590.0" y="737.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">time_span_s = 0.0 and nothing updates it;</text>
+<text x="590.0" y="753.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">expiry keeps span &lt; 3600 s (L547-556, L1078-1083)</text>
+<rect x="800" y="138" width="340" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="970.0" y="161.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">start(): load journal + state cache</text>
+<text x="970.0" y="176.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fusion loop every 30 s if JARVIS_UAE_ENABLED (L604-625)</text>
+<path d="M970.0,200 L970.0,218" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="800" y="218" width="340" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="970.0" y="233.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">compute_unified_state (L674-773)</text>
+<text x="970.0" y="249.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CAI.get_state(), SAI.get_state(),</text>
+<text x="970.0" y="264.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">health verdict, Prophecy / Memory /</text>
+<text x="970.0" y="280.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Dream counts</text>
+<path d="M970.0,296 L970.0,314" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="800" y="314" width="340" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="970.0" y="329.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">composite_confidence = 0.0</text>
+<text x="970.0" y="345.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads .confidence on the two STATES;</text>
+<text x="970.0" y="360.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">neither ContextualAwarenessState nor</text>
+<text x="970.0" y="376.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SituationalState has one (L722-731)</text>
+<path d="M970.0,392 L970.0,410" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="800" y="410" width="340" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="970.0" y="425.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">CAI posture is always NORMAL</text>
+<text x="970.0" y="441.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">its state has no recommended_posture;</text>
+<text x="970.0" y="456.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fused posture = SAI's, except AGGRESSIVE</text>
+<text x="970.0" y="472.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">needs both (L303-310, L336-355)</text>
+<path d="M970.0,488 L970.0,506" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="800" y="506" width="340" height="94" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="970.0" y="529.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">active_ops = len(Prophecy scores)</text>
+<text x="970.0" y="545.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the files of the last CLASSIFY, not ops in</text>
+<text x="970.0" y="560.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">flight → ATTENTIVE or FOCUSED long after</text>
+<text x="970.0" y="576.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the op ended (L739-745, L367-418)</text>
+<path d="M970.0,600 L970.0,618" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="800" y="618" width="340" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="970.0" y="642.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">level change → journal + heartbeat</text>
+<text x="970.0" y="657.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">journal is a list in memory (L868-900)</text>
+<rect x="800" y="700" width="340" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="970.0" y="715.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Journal written only at stop()</text>
+<text x="970.0" y="731.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rewrites every entry, so rotation at</text>
+<text x="970.0" y="746.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">10 MB does not shrink the file</text>
+<text x="970.0" y="762.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(L1156-1183; probe)</text>
+<rect x="40" y="800" width="22" height="16" rx="4" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="70" y="808" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">step as written</text>
+<rect x="171.5" y="800" width="22" height="16" rx="4" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="201.5" y="808" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">why the output is empty or a default</text>
+<rect x="431.1" y="800" width="22" height="16" rx="4" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="461.1" y="808" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">still meaningful</text>
+</svg>

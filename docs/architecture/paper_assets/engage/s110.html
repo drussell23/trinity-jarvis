@@ -1,0 +1,98 @@
+<!-- ENDBLOCK s110 -->
+#### Check your understanding: §110 — Corrections from the Code Walkthroughs, Part X
+
+<div class="engage" id="engage-s110">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. §57 says the Iron Gate is pre-linguistic. The code has an LLM judge at GATE and a keyword match on the operation's description. Does the property still hold?</summary>
+<p>For what decides on the default path, yes. The LLM judge, the SecurityReviewer, never runs, because the client it needs is never attached, and it could only block, never allow. The keyword match is a different matter: it does not read the model's argument, but it reads English, and a word such as "import" or "comment" in a single-file op's description makes the op <code>trivial</code>, which switches the exploration floor off. So the gate cannot be persuaded, but one of its scope decisions can be steered by wording, and a substring test makes "important" count as "import". A gate that is pre-linguistic in its verdicts should also be pre-linguistic in deciding whether it applies. See AC1, §57.1 and §110.6, defects 4 and 10.</p>
+</details>
+<details class="cq"><summary>2. Seven of the twelve §58 corrections are the §58 forms of earlier ones. Why file them again rather than point to the originals?</summary>
+<p>A correction is anchored to the passage it corrects, and its banner sits under that passage's heading. §58 had no banners, so a reader of the inventory would see "Unanswered approvals transition the operation to CANCELLED" with nothing to say that W102 already corrected the same fact in §14.1. Filing the §58 form puts a banner where the reader is, and naming the earlier entry keeps one account of the mechanism, as AB4 does for AA15. See §110.2.</p>
+</details>
+<details class="cq"><summary>3. §60 says more Iron Gate means fewer approvals. Using the code, explain what actually removes the person from an orange operation, and what puts the person back.</summary>
+<p>Passing the gate does not remove anyone. The settled tier decides which path an op takes, and an orange op always goes to the Iron Gate. There the Sentinel, when armed, approves it if it touches no human-floor path, GATE stamped its evidence, no check recorded a review demand and compliance is perfect. So the gate earns autonomy by recording what it checked: the more completely GATE records why a person is needed, the more safely the Sentinel can answer everything else. A review demand, missing evidence, the human floor or a failed check puts the person back. Two defects weaken this: a floor applied at APPROVE raises the tier without a demand, and the unattended opt-in ignores demands when the Sentinel is off. See AC16, AC17 and §110.6, defects 2 and 3.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s110">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. With default flags and an exhausted DoubleWord daily budget, what happens to the next generation attempt?</p>
+<ol class="mcq-options" type="A">
+<li>It is queued until the budget resets at midnight</li>
+<li>The provider raises before the call, and the attempt fails</li>
+<li>It is sent to the batch plane instead</li>
+<li>CostGovernor ends the op as <code>op_cost_cap_exceeded</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Nothing queues. The daily budget is checked inside the provider, which raises, so the attempt fails and the cascade or the retry loop decides what follows. D is the per-op cap, a separate meter. See AC9.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. Which path does the tool layer's Gate 2 refuse to let the model write, with default settings?</p>
+<ol class="mcq-options" type="A">
+<li><code>backend/core/x.py</code>, when the operator stored the FORBIDDEN_PATH rule <code>backend/**/*.py</code></li>
+<li><code>.GIT/config</code> on macOS</li>
+<li><code>.git/config</code></li>
+<li>Any file whose name contains <code>token</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> <code>.git/</code> is on the tool layer's list. A glob rule is substring-tested and matches nothing, the case variant passes the case-sensitive test, and <code>token</code> is blocked at CLASSIFY but not at the tool layer. See AC4 and §110.6, defects 1 and 6.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Under <code>ov</code>, nobody answers an orange operation's approval question. What happens?</p>
+<ol class="mcq-options" type="A">
+<li>After 600 s the op moves to EXPIRED</li>
+<li>After 600 s the op moves to CANCELLED</li>
+<li>It waits until someone answers</li>
+<li>After <code>JARVIS_APPROVAL_DEADLINE_S</code>, 1800 s by default, the silence is a rejection and the op ends CANCELLED</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The Serpent approval provider replaces the plain one under <code>ov</code> and treats no answer as a rejection, <code>approval_rejected</code>. A is the plain provider's behaviour. See AC10 and W102.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. Which rejection is retried?</p>
+<ol class="mcq-options" type="A">
+<li>A candidate that fails the ASCII gate after GENERATE</li>
+<li>An op whose target is <code>BLOCKED</code> at CLASSIFY</li>
+<li>An op that <code>can_write</code> denies at GATE</li>
+<li>An op whose tier settles at <code>BLOCKED</code> at GATE</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> A post-generation rejection raises into the attempt loop and is retried through GENERATE_RETRY with targeted feedback, once by default. The other three end the op CANCELLED. See AC15.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s110">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> A bare <code>ov</code> session runs with the Sentinel armed and no cockpit attached. GATE settles an op touching three ordinary files at <code>APPROVAL_REQUIRED</code> with no review demand, and stamps its evidence. Compliance is perfect. Then the operator restarts with <code>--no-sentinel</code> and <code>JARVIS_APPROVAL_AUTO_APPROVE</code> set, and <code>JARVIS_MIN_RISK_TIER=approval_required</code>. Trace the same op through GATE and the Iron Gate in both sessions.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask what the floor records at GATE, and which step of the Iron Gate reads it.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>In the first session the op reaches the Iron Gate orange with no demand and with evidence. The Sentinel checks the human floor, the ceiling, the evidence, the demands and compliance, and approves it: applied with no person, and the approval recorded as the Sentinel's.</p>
+<p>In the second, the floor passes <code>approval_required</code> to <code>_settle</code> with <code>at_least=True</code>. The op was already orange, so the tier does not move, but the floor asked for a person, so a review demand is recorded. At the Iron Gate the Sentinel is off and is not consulted, so nothing refuses. Standing approvals do not apply. The unattended rule sees the opt-in, no Sentinel refusal and no human floor, and approves. The demand the operator's floor recorded is never read. That is §110.6 defect 2, and the fix is to refuse in the unattended rule when the op carries a demand, as the Sentinel does. See AC17 and the refinement of B4.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> §110.6 defect 1 is a case-sensitive protected-path test on a case-insensitive file system. Propose a fix that is still deterministic and pre-linguistic, and say what it must not break on a case-sensitive host.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Compare files, not spellings. Ask what is true of <code>.GIT/config</code> and <code>.git/config</code> on each kind of file system.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The property to protect is the file, not the string. Two fixes fit. The simpler folds case before matching, with <code>casefold()</code> on both the path and the patterns. That is deterministic and cheap, but on a case-sensitive host it also refuses a distinct file such as <code>.GIT/notes</code>, a false positive that §59 accepts. The more exact fix resolves the candidate path to its on-disk spelling, for example by comparing <code>os.stat</code> identity with each protected file that exists, or by listing each parent directory and taking the entry that matches case-insensitively, and then applies the existing test to that canonical path. It refuses exactly the paths that name a protected file on this host, and on a case-sensitive host it changes nothing. Both checks must apply at the tool layer and at the APPLY path guard, and a test should run on a case-insensitive temporary volume, which the probe did. See AC4, §58.13 and §110.6, defect 1.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> The operator sets quiet hours, <code>22-7</code> in their own zone, believing that nothing will be applied while they sleep. With the Sentinel off and no cockpit attached overnight, what happens to a green op and to an orange op at 02:00?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Quiet hours give a floor, and the floor has a tier. Then ask what that tier does when nobody is attached.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Quiet hours give a <code>notify_apply</code> floor. The green op becomes yellow. With no cockpit attached it is not asked; the review branch is skipped because nobody has attached, and the op applies after the <code>JARVIS_NOTIFY_APPLY_DELAY_S</code> countdown, 5 s by default. So it is applied, with a notice nobody reads. The orange op is unaffected by the floor, which only raises. At the Iron Gate the Sentinel is off and nobody can be asked, so it is rejected, unless <code>JARVIS_APPROVAL_AUTO_APPROVE</code> is set. To stop applies overnight the operator needs <code>JARVIS_MIN_RISK_TIER=approval_required</code>, which makes every op orange and records a demand, or no daemon at all. That is why Exercises 10.3 and 10.4(c) were corrected. See AC16 and §110.3.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

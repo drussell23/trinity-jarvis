@@ -1,0 +1,194 @@
+<!-- QUICKCHECK after: ### §95.1 The Claim, Stated Narrowly -->
+<div class="quick-check" id="qc-95-1">
+<p class="qc-label">Quick check · §95.1</p>
+<details class="qc"><summary>1. What exactly is claimed to be "universal", and what is left out?</summary>
+<p>The governance: the code that decides whether, when and how an act happens and what follows. It is written against abstract actions, not code edits. The code-specific parts (repository sensors, the Python generator, the test runner) are left out, and what remains is the seven-stage spine.</p>
+</details>
+<details class="qc"><summary>2. Name the three things §95.1 explicitly does not claim.</summary>
+<p>That the Trinity has run in any other domain (every landing is a local commit); that it is fit for hard real-time control (Python, budgets in seconds, no worst-case timing bound); and that every catalogued mechanism is live (ten of 63 are not).</p>
+</details>
+<details class="qc"><summary>3. Why does §95.1 argue the exercise is worthwhile despite those limits?</summary>
+<p>Because most of what blocked or endangered O+V was governance failure (a gate reading an unset field, a ledger counting the wrong thing, a watchdog sharing a lock), and those failure classes do not depend on whether the actuator is <code>git</code> or a motor.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.2 The Universal Loop -->
+<div class="quick-check" id="qc-95-2">
+<p class="qc-label">Quick check · §95.2</p>
+<details class="qc"><summary>1. Which stage of the universal loop is probabilistic, and why does that matter?</summary>
+<p>Only PROPOSE, where the model generates a candidate. Every other stage is deterministic code, so the model's output is a proposal with no authority of its own.</p>
+</details>
+<details class="qc"><summary>2. Why is human preemption raised as a <code>BaseException</code> rather than an ordinary exception?</summary>
+<p>So that a generic <code>except Exception</code> handler inside the loop cannot catch and swallow it. The human's stop must not depend on every handler in the loop being written correctly.</p>
+</details>
+<details class="qc"><summary>3. Why do human authority and recovery sit outside the loop in Figure 13?</summary>
+<p>Because a power exercised through the loop's own judgement fails when that judgement fails. The external watchdog is a separate process and the hard-kill reads only the clock, so neither depends on the loop working.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.3 The Catalogue: 63 Mechanisms in Seven Families -->
+<div class="quick-check" id="qc-95-3">
+<p class="qc-label">Quick check · §95.3</p>
+<details class="qc"><summary>1. What does "live" mean in the catalogue, and what does it not mean?</summary>
+<p>A non-test module calls the mechanism and its master flag defaults to on. It does not mean every path fires on every operation; narrow or partly bypassed mechanisms carry a qualifier.</p>
+</details>
+<details class="qc"><summary>2. Why is ApprovalStore classed as dead rather than off?</summary>
+<p>Nothing outside tests constructs one, and the governed loop reads it with <code>getattr(stack, "approval_store", None)</code> from a stack that never sets it. No flag would bring it to life; it is unreachable.</p>
+</details>
+<details class="qc"><summary>3. Why does §95.3 give two live counts, 53 and 47?</summary>
+<p>Fifty-three mechanisms are live, but six carry qualifiers a reader must keep (advisory admission, a fail-open claim, UNKNOWN passing preconditions, floor exceptions, single consumers, a bypassable hook). Forty-seven are live without qualification.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.4 Knowing: the Three-Valued World -->
+<div class="quick-check" id="qc-95-4">
+<p class="qc-label">Quick check · §95.4</p>
+<details class="qc"><summary>1. Why does the world state never serve a cached UNKNOWN?</summary>
+<p>A system that cached "I don't know" would stop trying to find out. Skipping the cache for UNKNOWN forces the next caller to probe the world again.</p>
+</details>
+<details class="qc"><summary>2. The precondition gates use <code>refutes</code>. What happens to an UNKNOWN reading there, and why was that chosen?</summary>
+<p>It proceeds, because only a predicate known to be false blocks. The screen-lock probe is blind outside a GUI session, so a gate that blocked on UNKNOWN would block every voice command on a headless host.</p>
+</details>
+<details class="qc"><summary>3. State the universal rule §95.4 draws from the asymmetry.</summary>
+<p>Every check must declare which error it can afford. A safety check asks <code>satisfies</code> and blocks on UNKNOWN; a liveness check asks <code>refutes</code> and proceeds on UNKNOWN. The slogan "unknown never passes a check" is true only of the first kind.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.5 Acting Once: Reserve, Commit, Fence -->
+<div class="quick-check" id="qc-95-5">
+<p class="qc-label">Quick check · §95.5</p>
+<details class="qc"><summary>1. Why is every state other than RESERVED terminal in the ledger?</summary>
+<p>Commit and abort both update only rows whose state is still 'reserved' and raise if no row changed. A second commit is therefore an error, not a silent success.</p>
+</details>
+<details class="qc"><summary>2. Describe the crash window, and what policy §95.5 recommends for irreversible acts.</summary>
+<p>A crash after the side effect but before commit leaves RESERVED, later EXPIRED, and <code>is_duplicate</code> only checks COMMITTED rows, so the act can run again (at-least-once). For irreversible acts, treat a RESERVED row found at boot as outcome unknown and require a fresh <code>satisfies</code> reading before retrying.</p>
+</details>
+<details class="qc"><summary>3. What does O+V use instead of the reserve-then-commit ledger?</summary>
+<p>Fencing tokens, op leases with heartbeat, the atomic dispatch claim and the generation fence: four narrower mechanisms that together cover part of what the ledger does in general.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.6 Writing So It Survives -->
+<div class="quick-check" id="qc-95-6">
+<p class="qc-label">Quick check · §95.6</p>
+<details class="qc"><summary>1. Why is the directory fsync (step 5) necessary?</summary>
+<p>Without it a crash after the rename can lose the rename itself, and the file reverts to its old contents even though the write appeared to succeed.</p>
+</details>
+<details class="qc"><summary>2. What does §95.6 propose to stop private write helpers from spreading?</summary>
+<p>One write path used everywhere, with a test that fails if a module defines its own <code>_atomic_write</code>, the same pattern the air-gap's AST test uses for pushes.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.7 Deciding: Strictest Wins, With Two Exceptions -->
+<div class="quick-check" id="qc-95-7">
+<p class="qc-label">Quick check · §95.7</p>
+<details class="qc"><summary>1. How many members does <code>RiskTier</code> have, and what is the one usually left out?</summary>
+<p>Five. ORDER_2_GOVERNANCE, for changes to the governance code itself, is usually omitted from "four-tier" descriptions.</p>
+</details>
+<details class="qc"><summary>2. Why does a weaker-than-allowed vision floor raise an error instead of being corrected silently?</summary>
+<p>Silently correcting it would hide the operator's mistake. A misconfiguration that would weaken safety is made loud with <code>RiskFloorConfigError</code>.</p>
+</details>
+<details class="qc"><summary>3. What are the two exceptions to "strictest wins"?</summary>
+<p>Two relaxers (trust widening, off by default, and the REVIEW clean-approve down-level, on by default) run before the floors, so the final tier can be lower than CLASSIFY's. And the main GATE call passes no context, so floors that need <code>signal_source</code> or <code>target_files</code> cannot fire there.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.8 Stopping: Brakes, Latches and Watchdogs -->
+<div class="quick-check" id="qc-95-8">
+<p class="qc-label">Quick check · §95.8</p>
+<details class="qc"><summary>1. Why is the degradation ladder classed as dead even though the pipeline reads its mode?</summary>
+<p>Nothing calls <code>evaluate()</code>, <code>record_rollback()</code> or the other drivers, so the mode stays at FULL_AUTONOMY and the gates that read it never fire.</p>
+</details>
+<details class="qc"><summary>2. Which mechanism is the live counterpart of the ladder's latch?</summary>
+<p>The emergency alert levels: <code>can_proceed()</code> is false at ORANGE and above until <code>confirm_resume()</code> is called.</p>
+</details>
+<details class="qc"><summary>3. Why was the "extend the cap while VERIFY runs" waiver rejected?</summary>
+<p>A wedged VERIFY would keep the extension condition true forever, so the watchdog would deadlock with the system it was meant to kill. A watchdog that shares a resource with what it guards is not a watchdog.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.9 Confirming and Recording -->
+<div class="quick-check" id="qc-95-9">
+<p class="qc-label">Quick check · §95.9</p>
+<details class="qc"><summary>1. What general defect do a hollow test, an always-nominal sensor and an early acknowledgement share?</summary>
+<p>None of them can fail. A check must be able to fail to count as evidence.</p>
+</details>
+<details class="qc"><summary>2. How does the Trinity detect truncated model output, and what signal does it ignore?</summary>
+<p>From the output's structure: the tail-loss guard, a hard SemanticGuardian finding, the payload integrity scan and a diff-shaped retry. It ignores the provider's own <code>finish_reason</code>/<code>stop_reason</code>.</p>
+</details>
+<details class="qc"><summary>3. Why does a hash chain prove consistency but not necessarily integrity?</summary>
+<p>If the same process can rewrite the chain's head, it can rewrite the whole chain consistently. Integrity needs the head anchored somewhere that process cannot change.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.10 Learning Without Loosening -->
+<div class="quick-check" id="qc-95-10">
+<p class="qc-label">Quick check · §95.10</p>
+<details class="qc"><summary>1. How is tighten-only adaptation enforced twice?</summary>
+<p><code>MonotonicTighteningVerdict</code> admits only cautious changes, and each <code>adapted_*_loader.py</code> filters out a loosening value again on load, so a value written by another route still cannot weaken a gate.</p>
+</details>
+<details class="qc"><summary>2. What does "rollback on loss" mean in the training loop?</summary>
+<p>Losing the step-12 comparison: the new adapter scores below <code>max(1, baseline − tolerance)</code> on the same tasks as the incumbent. It does not refer to a training-loss signal.</p>
+</details>
+<details class="qc"><summary>3. Why are J-Prime's unauthenticated control endpoints singled out?</summary>
+<p>Any local process could swap the served model. On one research host the loopback bind is a defensible boundary, but in any shared or physical deployment authority over the model must be a signed act.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.11 One Spine, Many Bodies -->
+<div class="quick-check" id="qc-95-11">
+<p class="qc-label">Quick check · §95.11</p>
+<details class="qc"><summary>1. Why is the zero-push air-gap called the most transplantable mechanism?</summary>
+<p>Every domain has one act that crosses from reversible to permanent, and each deserves the same treatment: one guard on every path, a test that fails on a skipped path, and a human as the only principal who can lower it.</p>
+</details>
+<details class="qc"><summary>2. What does "inverted VERIFY" mean for irreversible domains?</summary>
+<p>Verification moves before the act (simulation, envelope checks, a <code>satisfies</code> precondition), because a trade, a collision or a consumed sample cannot be reverted afterwards.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.12 Where Universality Breaks -->
+<div class="quick-check" id="qc-95-12">
+<p class="qc-label">Quick check · §95.12</p>
+<details class="qc"><summary>1. Where does §95.12 place the spine relative to a real-time control loop?</summary>
+<p>Above it, as a supervisor that decides whether a manoeuvre may start. The control layer below must be in a language and runtime whose timing can be bounded.</p>
+</details>
+<details class="qc"><summary>2. Why does certification push the spine outside the certified core?</summary>
+<p>Functional-safety regimes do not certify a Python supervisor that consults a language model, so the spine proposes and records while a certified layer decides whether the act is physically safe.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.13 The Evidence Ledger: What Is Live, Dark or Missing -->
+<div class="quick-check" id="qc-95-13">
+<p class="qc-label">Quick check · §95.13</p>
+<details class="qc"><summary>1. What are the two options §95.13 gives for the degradation ladder?</summary>
+<p>Drive it from real signals, persist the latch and record the operator on reset; or delete it so that the live emergency levels are the only stop.</p>
+</details>
+<details class="qc"><summary>2. What is the purpose of the precise-statements table?</summary>
+<p>To let the short forms be used without overstating: each phrase is paired with the statement the code actually supports.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.14 Summary -->
+<div class="quick-check" id="qc-95-14">
+<p class="qc-label">Quick check · §95.14</p>
+<details class="qc"><summary>1. Which parts of the spine does the summary say carry over unchanged?</summary>
+<p>The third truth value, strictest-wins composition, the air-gap on the irreversible act, the isolated watchdog and the tighten-only rule.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.15 Corrections and Status Changes -->
+<div class="quick-check" id="qc-95-15">
+<p class="qc-label">Quick check · §95.15</p>
+<details class="qc"><summary>1. Do copies of J-Prime or Reactor obtained before 2026-10-28 fall under the new licence?</summary>
+<p>No. Copies of earlier versions obtained under MIT keep those terms; the proprietary licence applies to the relicensed versions and later.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §95.16 Glossary Additions -->
+<div class="quick-check" id="qc-95-16">
+<p class="qc-label">Quick check · §95.16</p>
+<details class="qc"><summary>1. Why should irreversible acts choose at-most-once over at-least-once?</summary>
+<p>Exactly-once is not achievable in general, and repeating an irreversible act is worse than failing to perform it, which can be detected and retried after a fresh reading of the world.</p>
+</details>
+</div>
+<!-- END -->

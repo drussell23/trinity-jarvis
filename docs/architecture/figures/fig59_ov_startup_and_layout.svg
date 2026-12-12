@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 720" width="1100" height="720" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 59 — Who starts O+V, and where the code lives">
+<title>Figure 59 — Who starts O+V, and where the code lives</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="720" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 59 — Who starts O+V, and where the code lives</text>
+<text x="550" y="56.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Left: the start-up chain on the default path. Right: the packages under backend/core/ouroboros/ that the chain brings up.</text>
+<rect x="30" y="80" width="250" height="66" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="155.0" y="97.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ov  (cli/ov.py:5715)</text>
+<text x="155.0" y="118.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bare ov arms Sentinel + soak profile</text>
+<text x="155.0" y="133.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:486, :514)</text>
+<rect x="30" y="176" width="250" height="66" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="155.0" y="193.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ouroboros_battle_test.main</text>
+<text x="155.0" y="214.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">scripts/…:1733; siblings + lane gate</text>
+<text x="155.0" y="229.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:2199–2201)</text>
+<rect x="30" y="272" width="250" height="66" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="155.0" y="289.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">BattleTestHarness.run</text>
+<text x="155.0" y="310.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">battle_test/harness.py:1521</text>
+<text x="155.0" y="325.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">boot region :3072–3192</text>
+<rect x="30" y="368" width="250" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="155.0" y="383.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">GovernedLoopService</text>
+<text x="155.0" y="404.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">built at harness.py:3774</text>
+<text x="155.0" y="418.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">owner: JARVIS_GOVERNANCE_OWNER</text>
+<text x="155.0" y="433.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default "ov" (lifecycle_ownership.py:66)</text>
+<rect x="30" y="474" width="250" height="66" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="155.0" y="491.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">IntakeLayerService</text>
+<text x="155.0" y="512.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">harness.py:4557; 24 sensor classes</text>
+<text x="155.0" y="527.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">+ UnifiedIntakeRouter</text>
+<rect x="30" y="570" width="250" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,4"/>
+<text x="155.0" y="585.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">unified_supervisor.py</text>
+<text x="155.0" y="606.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">builds the GLS only when it is</text>
+<text x="155.0" y="620.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">named owner (:81547–81575)</text>
+<text x="155.0" y="635.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default: does not</text>
+<path d="M155,146 L155,176" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M155,242 L155,272" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M155,338 L155,368" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M155,444 L155,474" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M155,646 L155,666 L300,666 L300,406 L284,406" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#ah6b7280)"/>
+<text x="310" y="656.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">fallback owner only</text>
+<text x="745" y="86.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">backend/core/ouroboros/  (governance/ holds 1,389 of its 1,679 .py files)</text>
+<rect x="320" y="104" width="215" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="427.5" y="126.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">cli/</text>
+<text x="427.5" y="147.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ov cockpit, attach, doctor</text>
+<text x="427.5" y="162.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">21 files</text>
+<rect x="545" y="104" width="215" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="652.5" y="126.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">battle_test/</text>
+<text x="652.5" y="147.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">harness, SerpentFlow, REPL</text>
+<text x="652.5" y="162.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">131 files</text>
+<rect x="770" y="104" width="215" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="877.5" y="126.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">consciousness/</text>
+<text x="877.5" y="147.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">memory, prophecy, dream</text>
+<text x="877.5" y="162.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">11 files</text>
+<rect x="320" y="200" width="215" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="427.5" y="222.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">governance/ (top level)</text>
+<text x="427.5" y="243.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS, orchestrator, op_context,</text>
+<text x="427.5" y="258.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger, auto_committer, tool_executor</text>
+<rect x="545" y="200" width="215" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="652.5" y="222.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">governance/intake/</text>
+<text x="652.5" y="243.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">router, WAL, priority queue</text>
+<text x="652.5" y="258.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sensors/ (24 *Sensor classes)</text>
+<rect x="770" y="200" width="215" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="877.5" y="222.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">governance/phase_runners/</text>
+<text x="877.5" y="243.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one runner per phase</text>
+<text x="877.5" y="258.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(§8.3)</text>
+<rect x="320" y="296" width="215" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="427.5" y="318.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">governance/autonomy/</text>
+<text x="427.5" y="339.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Sentinel, goal discovery</text>
+<text x="427.5" y="354.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">56 files</text>
+<rect x="545" y="296" width="215" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="652.5" y="318.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">governance/verification/</text>
+<text x="652.5" y="339.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tests, gates, containment</text>
+<text x="652.5" y="354.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">76 files</text>
+<rect x="770" y="296" width="215" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="877.5" y="318.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">governance/observability/</text>
+<text x="877.5" y="339.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trajectory rows, landing</text>
+<text x="877.5" y="354.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">provenance, training handoff</text>
+<rect x="320" y="392" width="215" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="427.5" y="414.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">governance/saga/, multi_repo/</text>
+<text x="427.5" y="435.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">multi-repo apply (§7.4)</text>
+<text x="427.5" y="450.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not reached by default</text>
+<rect x="545" y="392" width="215" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="652.5" y="414.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">governance/comms/</text>
+<text x="652.5" y="435.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CommProtocol transports</text>
+<text x="652.5" y="450.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(promotion listens here)</text>
+<rect x="770" y="392" width="215" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="877.5" y="414.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">aegis/, ui/, roadmap/ …</text>
+<text x="877.5" y="435.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">preflight, panels,</text>
+<text x="877.5" y="450.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">roadmap tooling</text>
+<rect x="320" y="500" width="665" height="150" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="652.5" y="537.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What each layer of the chain owns</text>
+<text x="652.5" y="558.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ov: which verb, which env profile; it never builds the loop itself (it calls battle_main, ov.py:5945)</text>
+<text x="652.5" y="573.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bootstrap: brings up J-Prime and Reactor, refuses to boot without a lane that admits work</text>
+<text x="652.5" y="587.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">harness: the session (boot order, stop race, report); one process, one session</text>
+<text x="652.5" y="602.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS: admission, the worker pool, Orchestrator.run per op (§6.3)</text>
+<text x="652.5" y="616.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">intake: sensors → envelopes → WAL → priority queue → GLS (§6.3, §54)</text>
+</svg>

@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1060" width="1180" height="1060" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 43 — VALIDATE: the retry ladder, micro-fix and L2">
+<title>Figure 43 — VALIDATE: the retry ladder, micro-fix and L2</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="1060" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 43 — VALIDATE: the retry ladder, micro-fix and L2</text>
+<rect x="90" y="56" width="480" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="68.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATERunner.run(ctx)   validate_runner.py:627</text>
+<text x="330.0" y="86.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">advance VALIDATE · LSP check (logged only) · exploration count (logged only)</text>
+<text x="330.0" y="100.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">retry depth = budget ÷ measured cost, never above JARVIS_MAX_VALIDATE_RETRIES (2)</text>
+<path d="M330,114 L330,138" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="90" y="138" width="480" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="153.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">for iter in range(1 + depth):  budget left?  ladder plan?</text>
+<text x="330.0" y="171.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">remaining_s from ctx.pipeline_deadline; plan_iteration may prune siblings</text>
+<path d="M570,163 L700,163" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="635.0" y="151" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">≤0 s / STOP</text>
+<rect x="700" y="140" width="450" height="46" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="925.0" y="155.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  validation_budget_exhausted | _insufficient</text>
+<text x="925.0" y="170.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger FAILED; next_phase = None</text>
+<path d="M330,188 L330,212" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="90" y="212" width="480" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="224.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">asyncio.gather(_run_validation(ctx, c) for c in admitted)</text>
+<text x="330.0" y="242.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each sibling: pre-gates → contained pytest → differential (Figure 44)</text>
+<text x="330.0" y="256.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one publisher per verdict: ledger + trajectory recorder</text>
+<path d="M330,270 L330,294" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="90" y="294" width="480" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="301.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">judge each verdict, in order</text>
+<text x="330.0" y="319.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">passed and no winner yet → best_candidate</text>
+<text x="330.0" y="333.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">infra / no_covering_test / budget → hold a _PendingTerminal (not committed)</text>
+<text x="330.0" y="347.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else → best_validation = verdict; lessons; import-fault provenance</text>
+<path d="M330,356 L330,382" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="90" y="382" width="480" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="399.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">any sibling passed?</text>
+<path d="M570,402 L700,402" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="635.0" y="390" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes → break</text>
+<rect x="700" y="380" width="450" height="44" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="925.0" y="402.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">to the post-loop path (bottom): drift → shadow → entropy → GATE</text>
+<path d="M330,422 L330,446" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="346" y="434" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="90" y="446" width="480" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="463.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">a _PendingTerminal was held?</text>
+<path d="M570,466 L700,466" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="635.0" y="454" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="700" y="444" width="450" height="46" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="925.0" y="459.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">POSTMORTEM validation_infra_failure | test_coverage_deficit</text>
+<text x="925.0" y="474.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or CANCELLED validation_budget_exhausted (deficit files A→B goals)</text>
+<path d="M330,486 L330,510" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="346" y="498" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="90" y="510" width="480" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="527.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">retries_remaining -= 1;  still ≥ 0 ?</text>
+<path d="M330,550 L330,574" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="348" y="562" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">yes</text>
+<rect x="90" y="574" width="480" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="586.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">micro-fix  (InteractiveRepairLoop in a RepairSandbox)</text>
+<text x="330.0" y="604.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">scoped pytest: fail_to_pass, else the candidate's own files</text>
+<text x="330.0" y="618.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">repaired text → _run_validation again; pass → winner, break to post-loop</text>
+<path d="M330,632 L330,656" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="90" y="656" width="480" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="671.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.advance(VALIDATE_RETRY, strategic_memory_prompt=…)</text>
+<text x="330.0" y="689.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_regenerate_for_retry: fresh candidates, ≤ ½ clock, ≤ 240 s; any fault keeps the pool</text>
+<path d="M90,681 L50,681 L50,163 L90,163" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="42" y="420" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700" transform="rotate(-90 42 420)">next iteration (VALIDATE_RETRY)</text>
+<path d="M570,530 L610,530 L610,760 L390,760 L390,778" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="652" y="518" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">no → L2</text>
+<rect x="90" y="778" width="480" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="792.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2 dispatch loop  (≤ 2 dispatches; BACKGROUND/SPECULATIVE 1)</text>
+<text x="330.0" y="810.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fresh 120 s deadline unless the op deadline is later</text>
+<text x="330.0" y="824.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">directive = orch._l2_hook(ctx, best_validation, deadline)</text>
+<path d="M570,790 L700,790" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="635.0" y="778" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">break</text>
+<rect x="700" y="770" width="450" height="40" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="925.0" y="790.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">L2_CONVERGED → synthetic pass (canonical re-run skipped) → post-loop</text>
+<path d="M570,826 L700,826" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="635.0" y="838" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">cancel / fatal / pivot</text>
+<rect x="700" y="818" width="450" height="46" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="925.0" y="833.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED l2_stopped · POSTMORTEM l2_fatal / l2_cancelled</text>
+<text x="925.0" y="848.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pivot → decomposed / l2_unresolvable_awaiting_human</text>
+<path d="M330,840 L330,862" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="400" y="851" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">l2_retry (soft stop)</text>
+<rect x="90" y="862" width="480" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="874.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">same stop reason twice, or out of dispatches?</text>
+<text x="330.0" y="892.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no → re-dispatch with a fresh timebox</text>
+<path d="M570,884 L700,884" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="635.0" y="872" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="700" y="872" width="450" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="925.0" y="892.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED l2_sticky_soft_stop | l2_soft_stop_retries_exhausted</text>
+<path d="M90,884 L65,884 L65,809 L90,809" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M330,906 L330,930" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="414" y="918" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">L2 off / not dispatched</text>
+<rect x="90" y="930" width="480" height="34" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="330.0" y="947.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  no_candidate_valid</text>
+<rect x="40" y="984" width="1100" height="56" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="590.0" y="995.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">post-loop (validate_runner.py:1775-2023)</text>
+<text x="590.0" y="1013.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">source drift? → CANCELLED source_drift_detected  ·  ledger GATING validation_complete  ·  shadow harness (advisory)  ·  entropy (advisory)</text>
+<text x="590.0" y="1027.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read-only op → COMPLETE read_only_complete  ·  else ctx.advance(GATE, validation=best_validation) → PhaseResult(next_phase=GATE)</text>
+</svg>
+

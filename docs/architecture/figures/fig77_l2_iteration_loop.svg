@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1200" width="1100" height="1200" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 77 — One L2 run: RepairEngine._run_inner, iteration by iteration">
+<title>Figure 77 — One L2 run: RepairEngine._run_inner, iteration by iteration</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1200" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 77 — One L2 run: RepairEngine._run_inner, iteration by iteration</text>
+<text x="320" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">repair_engine.py (left: the loop · right: how each step can end the run)</text>
+<rect x="60" y="66" width="500" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="310.0" y="90.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">run(): Treefinement gate (L709-721)</text>
+<text x="310.0" y="105.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_L2_TREEFINEMENT_ENABLED off by default → _run_inner</text>
+<path d="M310.0,130 L310.0,148" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="148" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="172.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Kill checks, before every iteration (L1048-1059)</text>
+<text x="310.0" y="187.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">remaining &lt; 10 s · elapsed &gt; 120 s · iteration ≥ 5 · runs ≥ 8</text>
+<rect x="655" y="148.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="164.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED (hard)</text>
+<text x="862.5" y="180.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deadline_budget_exhausted · timebox_exhausted</text>
+<text x="862.5" y="195.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">max_iterations_exhausted · max_validation_runs_exhausted</text>
+<path d="M560,180.0 L655,180.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="170.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">any true</text>
+<path d="M310.0,212 L310.0,230" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="230" width="500" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="246.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">iteration += 1 · get a candidate (L1061-1144)</text>
+<text x="310.0" y="262.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">iter 1: ctx.generation.candidates[0], no model call</text>
+<text x="310.0" y="277.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">later: provider.generate(repair_context), ≤ min(45 s, left)</text>
+<rect x="655" y="230.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="246.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">provider timeout: skip, try again (soft)</text>
+<text x="862.5" y="262.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2 in a row → consecutive_provider_timeouts_exhausted:2</text>
+<text x="862.5" y="277.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">other error → generate_error:&lt;T&gt; · empty_candidates</text>
+<path d="M560,262.0 L655,262.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="252.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no candidate</text>
+<path d="M310.0,294 L310.0,322" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="322" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="338.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Shape and size (L1158-1179)</text>
+<text x="310.0" y="354.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">real diff: ≤ 150 changed lines, ≤ 3 files</text>
+<text x="310.0" y="369.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">multi-file: ≤ 3 files · else full_content must exist</text>
+<rect x="655" y="322.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="338.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED</text>
+<text x="862.5" y="354.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">diff_expansion_rejected · diff_files_rejected</text>
+<text x="862.5" y="369.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate_unusable:no_diff_or_full_content</text>
+<path d="M560,354.0 L655,354.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="344.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">too big</text>
+<path d="M310.0,386 L310.0,414" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="414" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="438.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Test Reality gate (L1195-1232)</text>
+<text x="310.0" y="453.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the rule VALIDATE uses: hollow test?</text>
+<rect x="655" y="414.0" width="415" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="862.5" y="438.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">RepairContext(hollow_test) → next iteration</text>
+<text x="862.5" y="453.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no test run spent; the iteration is</text>
+<path d="M560,446.0 L655,446.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="566" y="436.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">hollow</text>
+<path d="M310.0,478 L310.0,496" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="496" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="512.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Structural gate (L1241-1306)</text>
+<text x="310.0" y="528.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cycle / severed reachability / broken contract?</text>
+<text x="310.0" y="543.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_REPAIR_STRUCTURAL_GATE_ENABLED, default on</text>
+<rect x="655" y="496.0" width="415" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="862.5" y="520.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">RepairContext(structural) → next iteration</text>
+<text x="862.5" y="535.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">up to 3 rejects in a row, then let it through</text>
+<path d="M560,528.0 L655,528.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="566" y="518.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">reject</text>
+<path d="M310.0,560 L310.0,588" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="588" width="500" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="603.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Sandbox: run += 1, fresh RepairSandbox (L1311-1395)</text>
+<text x="310.0" y="619.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">git worktree of HEAD + working-tree overlay</text>
+<text x="310.0" y="634.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">apply diff / full_content / files in topo order</text>
+<text x="310.0" y="650.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pytest on the real failing tests, --timeout=60</text>
+<rect x="655" y="595.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="611.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED (soft)</text>
+<text x="862.5" y="627.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sandbox_infra_error:&lt;type&gt;</text>
+<text x="862.5" y="642.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">e.g. SandboxSetupError, BlockedPathError</text>
+<path d="M560,627.0 L655,627.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="617.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">raises</text>
+<path d="M310.0,666 L310.0,700" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="700" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="724.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">All selected tests passed? (L1429)</text>
+<text x="310.0" y="739.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rc == 0; an apply failure counts as a failed run</text>
+<rect x="655" y="700.0" width="415" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="862.5" y="724.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">L2_CONVERGED</text>
+<text x="862.5" y="739.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">RepairResult(candidate) → the orchestrator</text>
+<path d="M560,732.0 L655,732.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="566" y="722.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<path d="M310.0,764 L310.0,782" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="782" width="500" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="798.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Classify (FailureClassifier, L1461-1497)</text>
+<text x="310.0" y="814.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">env &gt; syntax &gt; test · ids: first 5 FAILED/ERROR lines</text>
+<text x="310.0" y="829.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fail_sig = sha256(sorted ids : class)</text>
+<rect x="655" y="782.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="806.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED (soft)</text>
+<text x="862.5" y="821.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">non_retryable_env:permission_denied | port_conflict</text>
+<path d="M560,814.0 L655,814.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="804.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">unfixable</text>
+<path d="M310.0,846 L310.0,874" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="874" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="898.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Same hang site as last time? (L1509-1530)</text>
+<text x="310.0" y="913.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ForwardProgressDetector, 2 in a row</text>
+<rect x="655" y="874.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="898.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED (hard)</text>
+<text x="862.5" y="913.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hang_repeated:&lt;site&gt;</text>
+<path d="M560,906.0 L655,906.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="896.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<path d="M310.0,938 L310.0,956" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="956" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="972.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Diverged? (L1583-1704)</text>
+<text x="310.0" y="988.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(fail_sig, patch_sig) seen before → oscillation</text>
+<text x="310.0" y="1003.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2 iterations without progress → no_progress_streak</text>
+<rect x="655" y="956.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="972.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">escalations spent (2)</text>
+<text x="862.5" y="988.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">should_pivot → L2_PIVOT (stuck_signature | budget_exhausted)</text>
+<text x="862.5" y="1003.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else L2_STOPPED oscillation_detected / no_progress_streak</text>
+<path d="M560,988.0 L655,988.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="978.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">none left</text>
+<path d="M310.0,1020 L310.0,1048" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="1048" width="500" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="1072.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Per-class cap (L1709-1711)</text>
+<text x="310.0" y="1087.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">syntax 2 · test 3 · flake 2 · env 1 · other 1</text>
+<rect x="655" y="1048.0" width="415" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="862.5" y="1072.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED (hard)</text>
+<text x="862.5" y="1087.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">class_retries_exhausted:&lt;class&gt;</text>
+<path d="M560,1080.0 L655,1080.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="566" y="1070.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">count &gt; cap</text>
+<text x="318.0" y="1029" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no, or escalated: paradigm switch + cone +n, streak reset</text>
+<path d="M310.0,1112 L310.0,1130" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="1130" width="500" height="56" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="310.0" y="1150.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Build RepairContext for the next call (L1716-1814)</text>
+<text x="310.0" y="1165.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trace, failing ids, cone, epistemic diff, temperature 0.2·0.5ⁿ, subject source</text>
+<path d="M60,1158 L30,1158 L30,180" fill="none" stroke="#2e7d4f" stroke-width="1.7"/>
+<path d="M30,180 L60,180" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="36" y="660" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">loop</text>
+<path d="M1070,262 L1085,262" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3"/>
+<path d="M1070,446 L1085,446" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3"/>
+<path d="M1070,528 L1085,528" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3"/>
+<path d="M1085,528 L1085,139 L540,139" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3"/>
+<path d="M540,139 L540,148" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="1080" y="308" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">next</text>
+</svg>

@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1035" width="1200" height="1035" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 55 — The service lifecycle: ServiceState, boot order and stop">
+<title>Figure 55 — The service lifecycle: ServiceState, boot order and stop</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1035" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 55 — The service lifecycle: ServiceState, boot order and stop</text>
+<text x="600" y="58" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Every assignment to GovernedLoopService._state (governed_loop_service.py)</text>
+<rect x="40" y="110" width="150" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="115.0" y="130.3" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">INACTIVE</text>
+<text x="115.0" y="149.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">__init__ :1577</text>
+<rect x="300" y="110" width="170" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="385.0" y="130.3" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">STARTING</text>
+<text x="385.0" y="149.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">start() :1811</text>
+<rect x="620" y="84" width="170" height="56" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="705.0" y="102.3" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ACTIVE</text>
+<text x="705.0" y="121.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">end of start() :2347–2349</text>
+<rect x="620" y="156" width="170" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="705.0" y="174.3" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">DEGRADED</text>
+<text x="705.0" y="193.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">end of start() :2344, :2351</text>
+<rect x="300" y="262" width="170" height="60" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="385.0" y="282.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">FAILED</text>
+<text x="385.0" y="301.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:1833 attestation · :2938 boot error</text>
+<rect x="980" y="250" width="180" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1070.0" y="270.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">STOPPING</text>
+<text x="1070.0" y="289.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stop() :2963</text>
+<path d="M190,140 L300,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="245" y="128" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">start()</text>
+<path d="M470,128 L545,128 L545,112 L620,112" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="520" y="84" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">generator FSM not QUEUE_ONLY</text>
+<path d="M470,152 L545,152 L545,184 L620,184" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="705" y="228" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">FSM QUEUE_ONLY, or no generator</text>
+<path d="M345,170 L345,262" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="337" y="205" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#b3261e" font-weight="700">raise</text>
+<text x="337" y="220" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#b3261e">teardown_partial :2943</text>
+<path d="M425,262 L425,170" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<text x="433" y="205" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">start() again is not</text>
+<text x="433" y="220" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">refused (:1803–1811)</text>
+<path d="M790,112 L1110,112 L1110,250" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M790,184 L1030,184 L1030,250" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M470,292 L980,292" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="725" y="280" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">stop() from FAILED too (only INACTIVE returns, :2960)</text>
+<text x="1070" y="150" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">stop()</text>
+<path d="M1070,310 L1070,352 L115,352 L115,170" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="600" y="366" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">stop() ends: detach from stack, state = INACTIVE  (:3271–3274)</text>
+<rect x="220" y="384" width="760" height="48" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="600.0" y="401.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">No code path changes ACTIVE ↔ DEGRADED after boot: the health loop (:8402–8464) only feeds</text>
+<text x="600.0" y="415.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the generator's FailbackStateMachine. submit() admits ACTIVE and DEGRADED alike (:4334).</text>
+<text x="300" y="470" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">start(): what is built, in order</text>
+<rect x="40" y="486" width="520" height="45" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="52" y="499.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">1  Runtime attestation (outside the fail-soft block)  :1821–1839</text>
+<text x="52" y="516.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">DeploymentIntegrityMismatch → FAILED and re-raise; default off</text>
+<rect x="40" y="539" width="520" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="52" y="551.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">2  Graduation overrides, DW ledger wipe, prior knowledge  :1857–1900</text>
+<rect x="40" y="577" width="520" height="105" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="592.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">3  _build_components()  :1902 → :5426</text>
+<text x="52" y="609.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">ledger · RepoRegistry · tool loop · PrimeProvider · Claude/DW if the</text>
+<text x="52" y="623.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">paid-lane gate allows · CandidateGenerator · L2 repair · UserSignalBus ·</text>
+<text x="52" y="637.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">approval · ValidationRunner · L3 scheduler · saga bus ·</text>
+<text x="52" y="651.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">context-expansion flag (:6466–6519) · GovernedOrchestrator (:6533) ·</text>
+<text x="52" y="665.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">… · BackgroundAgentPool built and started (:7276–7281)</text>
+<rect x="40" y="690" width="520" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="52" y="702.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">4  Preemption FSM executor, stream-tick hook, phase observer  :1913–1971</text>
+<rect x="40" y="728" width="520" height="45" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="52" y="741.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">5  VM capability + boot compute-class check  :1974–2064</text>
+<text x="52" y="758.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">ComputeClassMismatch re-raised → FAILED; other errors only warn</text>
+<rect x="40" y="781" width="520" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="52" y="793.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">6  Boot reconcile, canary slices, autonomy policies, attach  :2066–2070</text>
+<rect x="40" y="819" width="520" height="75" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="833.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">7  Background tasks  :2079–2264</text>
+<text x="52" y="850.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">curriculum + reactor events · Oracle index (300 s poll) · health probe ·</text>
+<text x="52" y="864.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">breaker probe (off) · failover tick · Oracle prewarm · trust refresher ·</text>
+<text x="52" y="878.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">meta-goal drain (off) · posture observer · governance observers</text>
+<rect x="40" y="902" width="520" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="52" y="914.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">8  CommandBus, feedback loop, command consumer, SafetyNet  :2306–2338</text>
+<rect x="40" y="940" width="520" height="30" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="52" y="952.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">9  Decide ACTIVE or DEGRADED  :2341–2351</text>
+<rect x="40" y="978" width="520" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="52" y="990.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">10 Reaper, janitor, … roadmap daemon  :2367–2935</text>
+<text x="890" y="470" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">stop(): what is torn down, in order</text>
+<rect x="620" y="486" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="498.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">1  STOPPING; trust refresher; MCP servers (10 s caps)  :2963–2990</text>
+<rect x="620" y="524" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="536.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">2  Phase observer, engine-slot listener, quarantine reconcile  :2991–3049</text>
+<rect x="620" y="562" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="574.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">3  DW loops + session; session_end; graduation pass  :3056–3110</text>
+<rect x="620" y="600" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="612.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">4  Convergence reaper; health probe; breaker probe  :3115–3146</text>
+<rect x="620" y="638" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="650.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">5  Failover + meta-goal loops; presence watcher; observers  :3150–3185</text>
+<rect x="620" y="676" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="688.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">6  L3 scheduler stop; curriculum, reactor, Oracle, feedback tasks  :3188–3205</text>
+<rect x="620" y="714" width="540" height="75" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="632" y="728.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">7  _bg_pool.stop()  :3212–3226  (background_agent_pool.py:774)</text>
+<text x="632" y="745.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">lease reaper off · park continuations cancelled · EVERY worker cancelled</text>
+<text x="632" y="759.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">at once (in-flight pool ops are cancelled, no grace period) ·</text>
+<text x="632" y="773.8" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">queued ops marked cancelled and their budget reservations released</text>
+<rect x="620" y="797" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="809.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">8  Event channel, local inference, daemon governor  :3235–3265</text>
+<rect x="620" y="835" width="540" height="30" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="632" y="847.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">9  Audit watchdogs, /why source, detach; INACTIVE  :3271–3274</text>
+<rect x="620" y="879" width="540" height="72" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="1.6"/>
+<text x="632" y="901.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a">Not touched by stop(): a foreground submit() already running.</text>
+<text x="632" y="915.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">It keeps its own timeout (pipeline_timeout_s + 60 s, :4602). New</text>
+<text x="632" y="929.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">submit() calls are refused with service_not_active:STOPPING (:4334–4343).</text>
+</svg>
+

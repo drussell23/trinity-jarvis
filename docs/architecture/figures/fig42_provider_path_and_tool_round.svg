@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1070" width="1200" height="1070" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 42 — Who generates, and one round of the tool loop">
+<title>Figure 42 — Who generates, and one round of the tool loop</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1070" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 42 — Who generates, and one round of the tool loop</text>
+<text x="306" y="64" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">A. CandidateGenerator on the default host (paid lanes off)</text>
+<rect x="36" y="84" width="540" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="306.0" y="98.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">generate(ctx, deadline)   (candidate_generator.py:4341)</text>
+<text x="306.0" y="116.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">operator-seeded candidate? return it (:4376)</text>
+<text x="306.0" y="130.7" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inject module lessons into the prompt channel (:4383)</text>
+<path d="M306,146 L306,166" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="36" y="166" width="540" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="306.0" y="180.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_generate_dispatch   (:5251)</text>
+<text x="306.0" y="198.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">provider_override (:5271) · big-file swarm (:5282) — both return None by default</text>
+<path d="M306,214 L306,234" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="36" y="234" width="540" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="306.0" y="248.1" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_try_local_primary   (:7027)</text>
+<text x="306.0" y="266.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_LOCAL_PRIME_PRIMARY_ENABLED (on, :3557)</text>
+<text x="306.0" y="280.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and _free_lane_active(): local lane configured, no paid lane (:3583)</text>
+<text x="306.0" y="294.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and a J-Prime endpoint answers (:7073)</text>
+<path d="M306,310 L306,330" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="346" y="320.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">yes</text>
+<rect x="36" y="330" width="540" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="306.0" y="344.9" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_failover_local_dispatch   (:6297)</text>
+<text x="306.0" y="363.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GPU deploy gate → wait for /api/tags → served model name</text>
+<text x="306.0" y="377.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">gateway residency handshake → negotiated num_ctx → EWMA profiler</text>
+<text x="306.0" y="391.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_attempts(): PrimeProvider(LocalPrimeClient, tool_loop = the shared</text>
+<text x="306.0" y="405.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ToolLoopCoordinator) · L7 auto-heal: re-warm, shrink num_ctx, retry</text>
+<path d="M306,422 L306,442" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="36" y="442" width="540" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="306.0" y="456.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_extend_with_siblings   (:6640)</text>
+<text x="306.0" y="474.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">up to 3 draws (JARVIS_LOCAL_SIBLING_CANDIDATES), one after another,</text>
+<text x="306.0" y="488.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each only if the budget can pay 1.5 × the last draw's time</text>
+<path d="M306,504 L306,524" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="36" y="524" width="540" height="40" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="306.0" y="544.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">GenerationResult: first draw's records + all merged candidates (:7008)</text>
+<path d="M576,272 L594,272 L594,600 L306,600 L306,616" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="572" y="590" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#b3261e" font-weight="700">no endpoint, or dispatch raised → None (cause only logged, :7094)</text>
+<rect x="36" y="616" width="540" height="46" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="306.0" y="629.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dw_fallback.try_generate   (:7121–7128)</text>
+<text x="306.0" y="647.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only when a DW standby lane and a lifetime $ limit are configured</text>
+<path d="M306,662 L306,682" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="346" y="672.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">None</text>
+<rect x="36" y="682" width="540" height="76" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="306.0" y="696.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">route-based cascade   (:5313–5561)</text>
+<text x="306.0" y="714.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">topology block → _try_free_lane_dispatch: the local lane a second time</text>
+<text x="306.0" y="728.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then raise speculative_deferred:… / background_dw_blocked_by_topology:…</text>
+<text x="306.0" y="742.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or all_providers_exhausted (no paid provider exists to answer)</text>
+<path d="M306,758 L306,778" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="36" y="778" width="540" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="306.0" y="798.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">exception → generate_runner's handler (Figure 41)</text>
+<text x="36" y="850" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">FailbackStateMachine (:2224) and the DW→Claude tiers sit behind</text>
+<text x="36" y="868" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">this path: on this host the local lane answers before them.</text>
+<text x="902" y="64" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">B. ToolLoopCoordinator.run — one round  (tool_executor.py:6325)</text>
+<rect x="640" y="84" width="524" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="902.0" y="98.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">once per run: BudgetPlan + opening prompt   (:6426, :6486)</text>
+<text x="902.0" y="116.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">effective_max_rounds = min(15, usable_s / min_per_round_s)</text>
+<text x="902.0" y="130.7" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OpContextCache re-shows this op's earlier reads (credited records)</text>
+<path d="M902,146 L902,166" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="640" y="166" width="524" height="48" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="902.0" y="180.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">round_index ≥ effective_max_rounds?   (:6581)</text>
+<text x="902.0" y="198.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">yes (and no final nudge pending) → raise tool_loop_max_rounds_exceeded</text>
+<path d="M902,214 L902,234" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="942" y="224.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="640" y="234" width="524" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="902.0" y="248.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">mask, then call the model   (:6729–6774)</text>
+<text x="902.0" y="266.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">below the floor (2 reads): write tools stripped from the prompt and</text>
+<text x="902.0" y="280.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the sampler grammar narrowed · raw = await generate_fn(prompt)</text>
+<path d="M902,296 L902,316" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="640" y="316" width="524" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="902.0" y="330.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">parse_fn(raw) is None — a final answer?   (:6786)</text>
+<text x="902.0" y="348.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads &lt; floor, rejections &lt; 2, time left → REJECT, add notice, continue</text>
+<text x="902.0" y="362.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">otherwise return (raw, records)</text>
+<path d="M902,378 L902,398" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="942" y="388.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">tool calls</text>
+<rect x="640" y="398" width="524" height="48" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="902.0" y="412.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">same call(s) as before?   (:6827)</text>
+<text x="902.0" y="430.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first time: 'stop calling tools' nudge · again: return raw as final</text>
+<path d="M902,446 L902,466" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="942" y="456.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="640" y="466" width="524" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="902.0" y="480.1" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">policy, per call   (GoverningToolPolicy.evaluate, :3302)</text>
+<text x="902.0" y="498.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY → record POLICY_DENIED + [TOOL POLICY DENIAL] block</text>
+<text x="902.0" y="512.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ALLOW → optional inline-permission check → pending list</text>
+<text x="902.0" y="526.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">edit/write/delete: protected-path substrings (:554, :3641)</text>
+<path d="M902,542 L902,562" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="640" y="562" width="524" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="902.0" y="576.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">execute   (:7137–7246)</text>
+<text x="902.0" y="594.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">1 call → await · several → asyncio.gather(return_exceptions=True)</text>
+<text x="902.0" y="608.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one ToolExecutionRecord per call · bash: Docker sandbox (off → denied)</text>
+<text x="902.0" y="622.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">run_tests: contain_argv + candidate_env (process_session.py)</text>
+<path d="M902,638 L902,658" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="640" y="658" width="524" height="92" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="902.0" y="672.9" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">context budget   (:7409–7530)</text>
+<text x="902.0" y="691.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">append [TOOL OUTPUT BEGIN …] blocks to ONE growing string</text>
+<text x="902.0" y="705.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">soft notice wants 80 % ≤ len &lt; 75 % (never true at defaults)</text>
+<text x="902.0" y="719.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">&gt; 75 %: _compact_prompt — splits on [TOOL RESULT], finds nothing</text>
+<text x="902.0" y="733.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">&gt; cap: force-truncate the appendix, fit to the window, or raise</text>
+<path d="M902,750 L902,770" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="640" y="770" width="524" height="40" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="902.0" y="787.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">preemption checkpoint · per-round observer · nudges   (:7532–7715)</text>
+<path d="M1164,790 L1182,790 L1182,190 L1164,190" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="1194" y="490" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700" transform="rotate(90 1194 490)">next round</text>
+<text x="640" y="850" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Every raise attaches the records gathered so far (_attach_tool_records, :297),</text>
+<text x="640" y="868" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">so GENERATE can still credit partial exploration (generate_runner.py:1989).</text>
+<rect x="36" y="916" width="1128" height="124" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+<text x="600.0" y="939.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the loop carries</text>
+<text x="600.0" y="957.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">prompt: str (the opening prompt, never compacted) · current_prompt: str = prompt + appended result blocks</text>
+<text x="600.0" y="972.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">records: List[ToolExecutionRecord] (frozen; call_id = op:r&lt;round&gt;.&lt;idx&gt;:&lt;tool&gt;; arguments_hash = sha256 of the args)</text>
+<text x="600.0" y="986.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">salient_args: List[(tool, arg)] kept the same length as records · _cumulative_explore_calls: int (9 read-only tools)</text>
+<text x="600.0" y="1000.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">returned to PrimeProvider as (raw, records); edits come from get_last_edit_history() → GenerationResult.venom_edit_history</text>
+<text x="600.0" y="1015.1" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate = dict: candidate_id, file_path, full_content, rationale, files[...], + candidate_hash, source_hash, source_path</text>
+</svg>
+

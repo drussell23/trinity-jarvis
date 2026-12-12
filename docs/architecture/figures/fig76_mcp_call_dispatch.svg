@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 980" width="1100" height="980" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 76 — One MCP tool call, from the model's reply to the next prompt">
+<title>Figure 76 — One MCP tool call, from the model's reply to the next prompt</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="980" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 76 — One MCP tool call, from the model's reply to the next prompt</text>
+<rect x="70" y="62" width="530" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="335.0" y="81" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">1. Parse the reply</text>
+<text x="335.0" y="101.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_parse_tool_call_response → ToolCall(name, arguments)</text>
+<text x="335.0" y="115.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any non-empty name is accepted</text>
+<path d="M335.0,138 L335.0,160" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="70" y="160" width="530" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="335.0" y="179" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">2. Policy: GoverningToolPolicy.evaluate</text>
+<text x="335.0" y="199.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0 lets an mcp_ name past the manifest check</text>
+<text x="335.0" y="213.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0b: ALLOW tool.allowed.mcp_external — and returns</text>
+<path d="M335.0,236 L335.0,258" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="160" width="430" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,4"/>
+<text x="855.0" y="179" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not run for MCP</text>
+<text x="855.0" y="199.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rules 0c–8: read-only, paths, protected paths,</text>
+<text x="855.0" y="213.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">mutation cage — none sees an mcp_ call</text>
+<path d="M600,198.0 L640,198.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="258" width="530" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="335.0" y="277" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">3. AsyncProcessToolBackend.execute_async</text>
+<text x="335.0" y="297.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deadline left? mode / scope / permission gates (off by default)</text>
+<text x="335.0" y="311.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then the semaphore; mcp_ and a client set → _run_mcp_tool</text>
+<path d="M335.0,334 L335.0,356" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="258" width="430" height="76" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="855.0" y="277" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">No client wired</text>
+<text x="855.0" y="297.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">falls to the sync ToolExecutor →</text>
+<text x="855.0" y="311.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"unknown tool" EXEC_ERROR</text>
+<path d="M600,296.0 L640,296.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="70" y="356" width="530" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="335.0" y="375" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">4. _run_mcp_tool: the server's breaker</text>
+<text x="335.0" y="395.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">server = server_of(name): longest connected prefix</text>
+<text x="335.0" y="409.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">guard('mcp:&lt;server&gt;', client.call_tool, timeout, valid=dict)</text>
+<path d="M335.0,432 L335.0,454" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="356" width="430" height="76" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="855.0" y="375" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Breaker says no</text>
+<text x="855.0" y="395.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">open → EXEC_ERROR "unavailable: open …"</text>
+<text x="855.0" y="409.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">timeout → TIMEOUT; None → "malformed" (counted)</text>
+<path d="M600,394.0 L640,394.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="70" y="454" width="530" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="335.0" y="473" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">5. GovernanceMCPClient.call_tool</text>
+<text x="335.0" y="493.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">air_gap_from crossed (or no op id) → Refused</text>
+<text x="335.0" y="507.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trusted → tools/call forwarded unchanged</text>
+<path d="M335.0,530 L335.0,552" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="454" width="430" height="76" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="855.0" y="473" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">call_tool returns None</text>
+<text x="855.0" y="493.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">server not connected, JSON-RPC error, EOF,</text>
+<text x="855.0" y="507.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">request timeout: all become "malformed"</text>
+<path d="M600,492.0 L640,492.0" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="70" y="552" width="530" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="335.0" y="571" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">6. Untrusted telemetry path</text>
+<text x="335.0" y="591.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">needs op id; tool in allowed_tools; arguments pass the firewall</text>
+<text x="335.0" y="605.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">call → mark_tainted(op, server) → sanitize_result envelope</text>
+<path d="M335.0,628 L335.0,650" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="552" width="430" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="855.0" y="571" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Refused (a normal result, from 5 or 6)</text>
+<text x="855.0" y="591.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">{isError: true, "Refused: …"} — the breaker</text>
+<text x="855.0" y="605.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">does not count it; server never asked</text>
+<path d="M600,590.0 L640,590.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="70" y="650" width="530" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="335.0" y="669" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">7. Back in _run_mcp_tool</text>
+<text x="335.0" y="689.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">join the result's text parts, cut to the output cap</text>
+<text x="335.0" y="703.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ ToolResult(SUCCESS); a Refused dict is a SUCCESS too</text>
+<path d="M335.0,726 L335.0,748" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="70" y="748" width="530" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="335.0" y="767" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">8. Tool loop, before the next round</text>
+<text x="335.0" y="787.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hive_emit (metadata) → semantic_firewall scan (redacts)</text>
+<text x="335.0" y="801.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ credential scan (shadow: logs only) → [TOOL OUTPUT BEGIN]</text>
+<path d="M335.0,824 L335.0,846" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="70" y="846" width="530" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="335.0" y="865" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">9. Later, at GATE (both paths)</text>
+<text x="335.0" y="885.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op_taint_sources(op) not empty</text>
+<text x="335.0" y="899.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ risk tier raised to at least APPROVAL_REQUIRED</text>
+<text x="343.0" y="541.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">untrusted_telemetry: true</text>
+<path d="M70,492.0 L14,492.0 L14,688.0 L70,688.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="19" y="590.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">trusted</text>
+<rect x="640" y="748" width="430" height="174" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="855.0" y="767" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the model sees</text>
+<text x="855.0" y="787.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SUCCESS: the text (or the untrusted envelope)</text>
+<text x="855.0" y="801.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">error: "MCP server 'x' unavailable: malformed"</text>
+<text x="855.0" y="816.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">— the server's own error message is dropped</text>
+<text x="855.0" y="830.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="855.0" y="845.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MCP calls do not count as exploration for</text>
+<text x="855.0" y="859.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the in-loop floor or the Iron Gate (§12.7)</text>
+<text x="550" y="942" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/tool_executor.py L3307–3332, L4071–4201, L4314–4363, L7274–7350; mcp_tool_client.py L301–331, L353–467, L509–512, L669–721;</text>
+<text x="550" y="960" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">external_breaker.py L169–212; external_telemetry_guard.py L87–115, L204–221, L293–337; orchestrator.py L576–593; gate_runner.py L722–728. jarvis 28cccd8633.</text>
+</svg>

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 640" width="1240" height="640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 182 — §89's six limitations: April, what happened since, and today">
+<title>Figure 182 — §89's six limitations: April, what happened since, and today</title>
+<defs><marker id="f1822f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="f1822e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="f182a8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="f1826b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="640" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 182 — §89's six limitations: April, what happened since, and today</text>
+<text x="36" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Limitation</text>
+<text x="236" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">April text</text>
+<text x="486" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Since (commit)</text>
+<text x="791" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">At aeeea84852</text>
+<text x="1086" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Status</text>
+<rect x="30" y="86" width="195" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="127.5" y="119.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§89.1 Ferrari TTY lifetime</text>
+<rect x="230" y="86" width="245" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="352.5" y="111.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">frame_server dies after 6-7 min;</text>
+<text x="352.5" y="126.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">ferrari.sh respawns it</text>
+<rect x="480" y="86" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="111.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">b889874d51 (2026-11-27): frame_server.py and</text>
+<text x="630.0" y="126.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">ferrari.sh deleted; 26eeb7499c: staleness guard</text>
+<rect x="785" y="86" width="285" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="927.5" y="111.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">in-process stream via</text>
+<text x="927.5" y="126.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">VisionActivator.ensure_vision</text>
+<rect x="1080" y="86" width="130" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1145.0" y="119.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">MOOT</text>
+<line x1="225" y1="119" x2="230" y2="119" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="475" y1="119" x2="480" y2="119" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="780" y1="119" x2="785" y2="119" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="1070" y1="119" x2="1080" y2="119" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<rect x="30" y="166" width="195" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="127.5" y="199.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§89.2 Fast mode, sparse text</text>
+<rect x="230" y="166" width="245" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="352.5" y="191.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Accurate default; ~700 ms cold,</text>
+<text x="352.5" y="206.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">~130 ms warm; adaptive mode later</text>
+<rect x="480" y="166" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="191.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no change since c01f1866b8, whose body</text>
+<text x="630.0" y="206.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">records ~706 ms Accurate vs ~97 ms Fast</text>
+<rect x="785" y="166" width="285" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="927.5" y="191.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Accurate default stands;</text>
+<text x="927.5" y="206.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">timings unsourced; caller ghost_observation</text>
+<rect x="1080" y="166" width="130" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1145.0" y="199.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">OPEN</text>
+<line x1="225" y1="199" x2="230" y2="199" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="475" y1="199" x2="480" y2="199" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="780" y1="199" x2="785" y2="199" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="1070" y1="199" x2="1080" y2="199" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<rect x="30" y="246" width="195" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="127.5" y="279.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§89.3 Foreground rate limit</text>
+<rect x="230" y="246" width="245" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="352.5" y="271.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Attempt 3 failed; sensor</text>
+<text x="352.5" y="286.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">graduated on 2/2 clean captures</text>
+<rect x="480" y="246" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="271.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">JARVIS_VISION_SENSOR_ENABLED default false</text>
+<text x="630.0" y="286.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">to the end; 26eeb7499c deleted the sensor</text>
+<rect x="785" y="246" width="285" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="927.5" y="271.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">never graduated in code;</text>
+<text x="927.5" y="286.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">vision_sense proposes nothing</text>
+<rect x="1080" y="246" width="130" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1145.0" y="279.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">MOOT</text>
+<line x1="225" y1="279" x2="230" y2="279" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="475" y1="279" x2="480" y2="279" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="780" y1="279" x2="785" y2="279" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="1070" y1="279" x2="1080" y2="279" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<rect x="30" y="326" width="195" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="127.5" y="359.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§89.4 Visual VERIFY</text>
+<rect x="230" y="326" width="245" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="352.5" y="351.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">code + 115 tests; will fill</text>
+<text x="352.5" y="366.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">ctx.attachments pre/post_apply</text>
+<rect x="480" y="326" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="351.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">1e85a09435 (2026-11-29): no code captures</text>
+<text x="630.0" y="366.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">frames; producer PR2-6 parked by operator</text>
+<rect x="785" y="326" width="285" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="927.5" y="351.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">115 tests hold; switch off;</text>
+<text x="927.5" y="366.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no pre_apply / post_apply producer</text>
+<rect x="1080" y="326" width="130" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1145.0" y="359.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">BLOCKED</text>
+<line x1="225" y1="359" x2="230" y2="359" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="475" y1="359" x2="480" y2="359" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="780" y1="359" x2="785" y2="359" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="1070" y1="359" x2="1080" y2="359" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<rect x="30" y="406" width="195" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="127.5" y="439.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§89.5 PDF off Claude</text>
+<rect x="230" y="406" width="245" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="352.5" y="431.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">DW and J-Prime drop PDFs with</text>
+<text x="352.5" y="446.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">a WARNING; pdf_to_png later</text>
+<rect x="480" y="406" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="431.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no pdf_to_png, no PyMuPDF import;</text>
+<text x="630.0" y="446.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">PrimeProvider never calls the serializer</text>
+<rect x="785" y="406" width="285" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="927.5" y="431.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">DW: WARNING drop; J-Prime: every</text>
+<text x="927.5" y="446.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">attachment dropped, no log</text>
+<rect x="1080" y="406" width="130" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1145.0" y="439.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">OPEN</text>
+<line x1="225" y1="439" x2="230" y2="439" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="475" y1="439" x2="480" y2="439" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="780" y1="439" x2="785" y2="439" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="1070" y1="439" x2="1080" y2="439" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<rect x="30" y="486" width="195" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="127.5" y="519.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§89.6 Per-page PDF</text>
+<rect x="230" y="486" width="245" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="352.5" y="511.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">whole PDF in one block;</text>
+<text x="352.5" y="526.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">--pages argument later</text>
+<rect x="480" y="486" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="511.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no change: /attach parses path +</text>
+<text x="630.0" y="526.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">description only (serpent_flow.py:8378)</text>
+<rect x="785" y="486" width="285" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="927.5" y="511.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">one document block;</text>
+<text x="927.5" y="526.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no --pages</text>
+<rect x="1080" y="486" width="130" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1145.0" y="519.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">OPEN</text>
+<line x1="225" y1="519" x2="230" y2="519" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="475" y1="519" x2="480" y2="519" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="780" y1="519" x2="785" y2="519" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<line x1="1070" y1="519" x2="1080" y2="519" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1826b7280)"/>
+<text x="30" y="578" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Grey: the thing described was deleted. Amber: still open. Line numbers at aeeea84852. See §89.7.</text>
+</svg>

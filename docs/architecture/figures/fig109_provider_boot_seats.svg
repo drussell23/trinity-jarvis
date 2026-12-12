@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1000" width="1200" height="1000" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 109 — Boot: how GovernedLoopService fills the three provider seats">
+<title>Figure 109 — Boot: how GovernedLoopService fills the three provider seats</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1000" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 109 — Boot: how GovernedLoopService fills the three provider seats</text>
+<rect x="380" y="52" width="440" height="46" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="600.0" y="67.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GovernedLoopService._build_components  (GLS:5426)</text>
+<text x="600.0" y="82.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">builds one shared ToolLoopCoordinator first (GLS:5539)</text>
+<text x="32" y="121" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">J-PRIME  (primary seat)</text>
+<text x="422" y="121" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">CLAUDE  (fallback seat)</text>
+<text x="812" y="121" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">DOUBLEWORD  (tier0 seat)</text>
+<path d="M600,98 L600,106 L350,106 L350,134" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M600,98 L600,106 L740,106 L740,134" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M600,98 L600,106 L1130,106 L1130,134" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="134" width="360" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="210.0" y="150.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">prime_client passed in?</text>
+<text x="210.0" y="166.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_supervisor passes a remote PrimeClient;</text>
+<text x="210.0" y="181.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the ov battle-test harness passes none (harness.py:3774)</text>
+<path d="M210.0,198 L210.0,214" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="30" y="214" width="360" height="80" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="210.0" y="223.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">local tier  (GLS:5610-5657)</text>
+<text x="210.0" y="238.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_LOCAL_PRIME_ENABLED, default false (LID:43-45)</text>
+<text x="210.0" y="254.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">on: LocalPrimeClient(LocalConfig.from_env())</text>
+<text x="210.0" y="269.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default URL 127.0.0.1:11434, model qwen2.5-coder:3b</text>
+<text x="210.0" y="285.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_JPRIME_TIERED_ENABLED default off (tiered:33-36)</text>
+<path d="M210.0,294 L210.0,310" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="30" y="310" width="360" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="210.0" y="325.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PrimeProvider(client, tool_loop)  (GLS:5664)</text>
+<text x="210.0" y="341.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">provider_name 'gcp-jprime' (providers.py:7229-7230)</text>
+<text x="210.0" y="356.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no client at all: primary = None</text>
+<path d="M210.0,372 L210.0,388" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<polygon points="210.0,390.0 325.0,428 210.0,466.0 95.0,428" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="210.0" y="421.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">health_probe()</text>
+<text x="210.0" y="435.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">at startup?</text>
+<text x="330.0" y="418" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">False / raises</text>
+<path d="M325.0,428 L360.0,428 L360.0,482" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="230" y="482" width="160" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="310.0" y="497.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">kept, not dropped</text>
+<text x="310.0" y="513.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">FSM marks primary</text>
+<text x="310.0" y="528.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">degraded (GLS:6176-6180)</text>
+<text x="202.0" y="482" font-size="10.8" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">True</text>
+<path d="M210.0,466 L210.0,560" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="420" y="134" width="360" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="600.0" y="151.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_provider_construction_gate('claude')</text>
+<text x="600.0" y="166.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(GLS:159-225) asks paid_lanes.switch_verdict:</text>
+<text x="600.0" y="182.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_PAID_LANES_ENABLED (unset = on, paid_lanes:131-136)</text>
+<text x="600.0" y="197.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_PROVIDER_CLAUDE_DISABLED (paid_lanes:160-163)</text>
+<text x="600.0" y="213.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then: ANTHROPIC_API_KEY set, or Aegis holds it</text>
+<path d="M600.0,230 L600.0,262" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="608.0" y="246" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">allowed</text>
+<path d="M780,182 L794,182 L794,560" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="420" y="262" width="360" height="112" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="600.0" y="279.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ClaudeProvider(...)  (GLS:5717-5725)</text>
+<text x="600.0" y="294.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">model = JARVIS_GOVERNED_CLAUDE_MODEL</text>
+<text x="600.0" y="310.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  default claude-sonnet-4-20250514 (GLS:1145-1147)</text>
+<text x="600.0" y="325.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">max_cost_per_op $0.50, daily $10.00 (GLS:1148-1153)</text>
+<text x="600.0" y="341.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">extended thinking on, budget 10,000 (providers:9169-9175)</text>
+<text x="600.0" y="356.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">prompt cache on (providers:9192-9195)</text>
+<rect x="420" y="390" width="360" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="600.0" y="405.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">client is built lazily on first call</text>
+<text x="600.0" y="421.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_ensure_client -&gt; Aegis bridge -&gt; require_paid_lane</text>
+<text x="600.0" y="436.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(providers:9396; aegis_provider_bridge:134-135)</text>
+<path d="M600.0,374 L600.0,390" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<path d="M600.0,452 L600.0,560" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="788" y="530" font-size="10.8" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">refused: fallback = None</text>
+<rect x="810" y="134" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="990.0" y="150.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_provider_construction_gate('doubleword')</text>
+<text x="990.0" y="166.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">same authority (GLS:5749-5752):</text>
+<text x="990.0" y="181.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PAID_LANES switch, JARVIS_PROVIDER_DOUBLEWORD_DISABLED,</text>
+<text x="990.0" y="197.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then DOUBLEWORD_API_KEY or Aegis; refused: tier0 = None</text>
+<path d="M990.0,214 L990.0,246" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="998.0" y="230" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">allowed</text>
+<rect x="810" y="246" width="360" height="128" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="990.0" y="263.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">DoublewordProvider(...)  (GLS:5795-5803)</text>
+<text x="990.0" y="279.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">model DOUBLEWORD_MODEL, default</text>
+<text x="990.0" y="294.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  Qwen/Qwen3.5-397B-A17B-FP8 (dw:101-103)</text>
+<text x="990.0" y="310.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">realtime on (DOUBLEWORD_REALTIME_ENABLED, dw:2558-2561)</text>
+<text x="990.0" y="325.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BatchFutureRegistry wired (GLS:5777)</text>
+<text x="990.0" y="341.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">per-op $0.10, daily $5.00 (dw:1713-1714)</text>
+<text x="990.0" y="356.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shared tool loop wired (Venom on RT)</text>
+<rect x="810" y="390" width="360" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="990.0" y="405.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">background tasks, never awaited</text>
+<text x="990.0" y="421.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orphan-batch reconcile (GLS:5833); catalog</text>
+<text x="990.0" y="436.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pacemaker; SemanticTriageEngine (GLS:5919)</text>
+<path d="M990.0,374 L990.0,390" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<path d="M990.0,452 L990.0,560" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="30" y="560" width="1140" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="600.0" y="576.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Seat assignment  (GLS:5958-6001)</text>
+<text x="600.0" y="592.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tier0 built and J-Prime probe failed: DoubleWord is promoted to primary, J-Prime becomes the fallback</text>
+<text x="600.0" y="607.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Claude switched off and no fallback: effective_fallback = None; otherwise fallback or primary (self-fallback)</text>
+<path d="M600,624 L600,650" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="600,652.0 740.0,690 600,728.0 460.0,690" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="600" y="690.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">any seat filled?</text>
+<text x="752" y="680" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M740,690 L930,690" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="930" y="664" width="240" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1050.0" y="682.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">generator = None</text>
+<text x="1050.0" y="697.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">'QUEUE_ONLY mode' (GLS:6181-6185)</text>
+<text x="608" y="738" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M600,728 L600,752" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="250" y="752" width="700" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="600.0" y="775.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CandidateGenerator(primary, fallback, tier0, jprime=primary)  (GLS:6060-6069)</text>
+<text x="600.0" y="790.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slots typed by the CandidateProvider protocol (candidate_generator.py:3961-3973)</text>
+<rect x="30" y="836" width="1140" height="140" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="600.0" y="867.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">On the deployed host (flags set in .env, not read here)</text>
+<text x="600.0" y="882.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_PAID_LANES_ENABLED=false: both paid gates refuse, so fallback and tier0 stay None.</text>
+<text x="600.0" y="898.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_LOCAL_PRIME_ENABLED=true and the local URL point PrimeProvider at the J-Prime engine (llama-server, 127.0.0.1:8000).</text>
+<text x="600.0" y="913.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Every route is then served by _local_then_paid -&gt; _try_local_primary before the cascade (candidate_generator.py:5309, :7110-7127).</text>
+<text x="600.0" y="929.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">A DoubleWord standby, if configured, is not built here: dw_fallback.try_generate builds a fresh DoublewordProvider</text>
+<text x="600.0" y="944.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">for one attempt after the local engine fails an op (dw_fallback.py:124-190).</text>
+</svg>

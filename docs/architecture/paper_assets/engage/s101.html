@@ -1,0 +1,99 @@
+<!-- ENDBLOCK s101 -->
+#### Check your understanding: §101 — Why the Answers Were Cut Off
+
+<div class="engage" id="engage-s101">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why can a budget be correct by its own estimate and still overflow?</summary>
+<p>It counted characters divided by 4, and code is denser than that, so no prompt looked over the ceiling while 91 were over by true count. The check measured its own estimate. See §101.2.</p>
+</details>
+<details class="cq"><summary>2. Why was repairing the JSON harmful here?</summary>
+<p>The repair made an unfinished answer look like a complete patch, so the task was recorded as a patch that would not apply. That hid the real failure from the classification and from anyone reading the run. See §101.3.</p>
+</details>
+<details class="cq"><summary>3. Why does making the stop visible not change the result of §99?</summary>
+<p>A cut answer scores 0 under either label, and the frozen task set keeps its stored prompts. See §101.5.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s101">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. What stopped the 27 control answers?</p>
+<ol class="mcq-options" type="A">
+<li>A limit set in the benchmark code</li>
+<li>A network timeout</li>
+<li>The 32,768-token context window</li>
+<li>The adapter</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> Prompt plus answer ends within 14 tokens of the window in all 27. See §101.1.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">2. How many of the 200 prompts exceed the 21,846-token ceiling by true count?</p>
+<ol class="mcq-options" type="A">
+<li>0</li>
+<li>91</li>
+<li>27</li>
+<li>16</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> By the estimate the count is 0, and by true count it is 91. See §101.2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. What sets the cut answers apart from the ones that finished?</p>
+<ol class="mcq-options" type="A">
+<li>They contain no hunks</li>
+<li>They come only from the adapter arm</li>
+<li>They all have prompts over the ceiling</li>
+<li>A median of 59 hunks and 81% repeated lines</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> Finished answers have a median of 3 hunks and 19% repeated lines. 6 of the 27 had prompts under the ceiling. See §101.2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. What is the status of the two fixes?</p>
+<ol class="mcq-options" type="A">
+<li>Merged, not deployed, and not tried in a comparison</li>
+<li>Deployed and shown to raise gain</li>
+<li>Still on a branch</li>
+<li>Reverted</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The execution clone is still on the older code, and the new route has not run live. See §101.4.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s101">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (arithmetic).</strong> A prompt has 78,000 characters. Using §101.2, estimate its tokens at 4 characters per token and at the median measured density. Against the 21,846-token ceiling, what does each say?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Divide by 4, then by 3.59, and compare each with the ceiling.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>At 4 characters per token it is 19,500 tokens, which is under the ceiling. At 3.59 it is about 21,727, just under. At the minimum density of 3.04 it would be about 25,658, which is over and leaves about 7,110 tokens of the 32,768 window for the answer.</p>
+<p>So the same prompt can look safe by the estimate and lose about a third of its reserve in fact. That is why the fit uses the model's own count. See §101.2 and §101.4.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (analysis).</strong> Using the table in §101.2, compare the cut-off rate above and below the ceiling. Why can this table not tell you how many of the 27 a fitted prompt would rescue?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Think about what else differs between large and small prompts, and what happens to an answer that keeps repeating itself.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Above the ceiling, 21 of 91 is about 23%. Below it, 6 of 109 is about 6%.</p>
+<p>This is not a controlled comparison. Large prompts go with large target files, which may cause the long answers by themselves. A runaway answer may also fill any room it is given, as the 6 cut answers with a full reserve did, and a fitted prompt shows less of the file. Only a run with fitted prompts can answer it. See §101.2 and §101.5.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/ouroboros/governance/context_budget.py</code> and read <code>fit_to_ceiling</code>. List what it does when the count is unavailable, and when the prompt will not fit. Explain why neither case raises an error.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Follow <code>tokens</code> through the loop, then read the docstring.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>With no count, it returns the prompt as it stands. If the prompt will not fit, it returns the smallest render with a warning, because a builder may have nothing left to cut.</p>
+<p>Sizing is treated as advice that must never block generation, so an engine that cannot count still gets a request. The cost is stated in §101.7: such a prompt can still exceed the ceiling.</p>
+</details>
+</div>
+</div>
+<!-- END -->

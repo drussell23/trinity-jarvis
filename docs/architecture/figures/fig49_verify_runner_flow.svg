@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1150" width="1200" height="1150" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 49 — VERIFY inside Slice4bRunner: scoped tests, L2, the regression gate, the landing tail">
+<title>Figure 49 — VERIFY inside Slice4bRunner: scoped tests, L2, the regression gate, the landing tail</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1150" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 49 — VERIFY inside Slice4bRunner: scoped tests, L2, the regression gate, the landing tail</text>
+<text x="340" y="52" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">phase_runners/slice4b_runner.py  (dispatcher's APPROVE factory, phase_dispatcher.py:464)</text>
+<rect x="70" y="64" width="540" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="82.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.advance(VERIFY) · heartbeat 92 % · ledger APPLIED   :1034-1049</text>
+<text x="340.0" y="100.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">APPLIED is written BEFORE any test runs; txn guard armed (:1056-1060)</text>
+<path d="M340,120 L340,144" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="144" width="540" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="155.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">8a  scoped test run on the EXECUTION root   :1074-1105</text>
+<text x="340.0" y="173.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">runner = _scoped_verify_runner(exec_root)  (orchestrator.py:12766)</text>
+<text x="340.0" y="187.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">budget = min(60, JARVIS_VERIFY_TIMEOUT_S); wait_for(budget + 5 s)</text>
+<text x="340.0" y="201.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ambient-red tests excluded (differential_validation.py:200)</text>
+<path d="M340,214 L340,238" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="238" width="540" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="249.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">read the verdict   :1115-1136</text>
+<text x="340.0" y="267.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">timeout / cancel → failed (timed_out)  ·  other exception → failed (crash)</text>
+<text x="340.0" y="281.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BlockedPathError → ignored, stays PASSED  ·  0 tests collected → PASSED</text>
+<text x="340.0" y="295.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">result heartbeat → SerpentFlow  ⏺ Verify(files) ⎿ ✅ n/n passing</text>
+<path d="M340,308 L340,336" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="336" width="540" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="350.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">failed and repair_engine set?  →  orch._l2_hook   :1169-1227</text>
+<text x="340.0" y="368.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_L2_ENABLED default true (repair_engine.py:161)</text>
+<text x="340.0" y="382.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"break": apply L2 candidate (shielded) → mark PASSED, tests NOT re-run</text>
+<path d="M610,360 L700,360" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="348" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">cancel / fatal</text>
+<rect x="700" y="336" width="470" height="62" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="352.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">POSTMORTEM  l2_stopped | l2_fatal:* | l2_cancelled</text>
+<text x="935.0" y="367.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">returned at once (:1210-1222): NO rollback, NO checkpoint restore</text>
+<text x="935.0" y="381.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the applied, failing change stays on the tree</text>
+<path d="M340,398 L340,426" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="480" y="412" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">l2_retry / l2_pivot / apply failed / passed: fall through</text>
+<rect x="70" y="426" width="540" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="440.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_run_benchmark → enforce_verify_thresholds   :1229-1246</text>
+<text x="340.0" y="458.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PatchBenchmarker re-runs covering tests (benchmark_enabled=True, orchestrator.py:1635)</text>
+<text x="340.0" y="472.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pass_rate &lt; 1.0 · lint &gt; 5 · complexity Δ &gt; 2 · error · timeout → error</text>
+<path d="M340,488 L340,512" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="512" width="540" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="530.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">verify_error = gate error, else scoped failure text   :1248-1275</text>
+<text x="340.0" y="548.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">swe_bench_pro ops: error cleared (advisory), patch stays applied</text>
+<path d="M610,540 L700,540" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="528" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">error</text>
+<rect x="700" y="500" width="470" height="92" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="531.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">POSTMORTEM  verify_regression  (:1277-1374)</text>
+<text x="935.0" y="546.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rollback_files(pre_apply_snapshots, exec_root) + git stash apply of checkpoint</text>
+<text x="935.0" y="560.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">lesson recorded · ledger FAILED · canary rolled_back · outcome FAILED</text>
+<path d="M340,568 L340,596" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="362" y="582" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">none</text>
+<rect x="70" y="596" width="540" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="340.0" y="611.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Gate 2 blast-radius token   :1384-1504</text>
+<text x="340.0" y="629.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_A1_BLAST_RADIUS_ENABLED default false → skipped</text>
+<path d="M610,621 L700,621" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="609" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">breach</text>
+<rect x="700" y="604" width="470" height="36" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="622.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">POSTMORTEM  blast_radius_breach | _graph_failure</text>
+<path d="M340,646 L340,670" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="670" width="540" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="684.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">8b  AutoCommitter.commit (30 s)   :1506-1610</text>
+<text x="340.0" y="702.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trailers Op-ID / Session / Files; served model; provider-reported cost</text>
+<text x="340.0" y="716.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">on commit: HEARTBEAT phase="commit", commit_hash  (:1570-1576)</text>
+<path d="M610,714 L700,714" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="700" y="690" width="470" height="52" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="935.0" y="708.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">MainPromotionTransport.send enqueues the sha (Figure 50)</text>
+<text x="935.0" y="723.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">runs on its own worker, in parallel with the rest of this op</text>
+<path d="M340,732 L340,756" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="756" width="540" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="340.0" y="774.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">8b-p  run_workspace_promotion   :1612-1642</text>
+<text x="340.0" y="792.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_WORKSPACE_PROMOTION_ENABLED default false → "disabled"</text>
+<path d="M610,784 L700,784" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="772" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">refused</text>
+<rect x="700" y="764" width="470" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="784.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">fail  promotion_failed:&lt;state&gt;   (pending is not a failure)</text>
+<path d="M340,812 L340,836" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="836" width="540" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="854.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">announce verified · 8b2 hot-reload · 8c self-critique   :1647-1771</text>
+<text x="340.0" y="872.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each fail-soft; a poor critique only adds a session lesson</text>
+<path d="M340,892 L340,916" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="916" width="540" height="74" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="340.0" y="929.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">8d  Visual VERIFY  run_post_verify   :1773-1893</text>
+<text x="340.0" y="947.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_VISION_VERIFY_ENABLED default false → ran=False</text>
+<text x="340.0" y="961.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">if ran: advance(VISUAL_VERIFY); fail/advisory → L2 (after commit)</text>
+<text x="340.0" y="975.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">test_runner_result hard-coded "passed"</text>
+<path d="M610,946 L700,946" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="934" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">L2 escape</text>
+<rect x="700" y="926" width="470" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="946.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">terminal  l2_escape_visual_verify  (:1871-1882)</text>
+<path d="M340,990 L340,1018" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="70" y="1018" width="540" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="1033.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">PhaseResult(next_phase=COMPLETE, "applied_and_verified")   :1899</text>
+<text x="340.0" y="1051.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">artifacts t_apply → COMPLETERunner</text>
+<rect x="700" y="1010" width="470" height="66" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="935.0" y="1028.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">finally (:1906-1918): APPLIED but commit stage never reached</text>
+<text x="935.0" y="1043.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and no exception in flight → TransactionLifecycleError</text>
+<text x="935.0" y="1057.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(JARVIS_TXN_LIFECYCLE_GUARD_ENABLED default true)</text>
+<text x="600.0" y="1110" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Blue: work · amber: decision · grey: off by default · green: landing path · red boxes: terminal exits.</text>
+<text x="600.0" y="1130" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Line numbers are slice4b_runner.py unless another file is named.</text>
+</svg>

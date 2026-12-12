@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" width="1100" height="800" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 72 — The write path: edit_file, write_file, delete_file">
+<title>Figure 72 — The write path: edit_file, write_file, delete_file</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb42318" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs>
+<rect x="0" y="0" width="1100" height="800" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 72 — The write path: edit_file, write_file, delete_file</text>
+<text x="550.0" y="56" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Left: the policy ladder (tool_executor.py:3434–3677). Centre: the handler (:2669–2864 for edit_file). Right: what the model gets back.</text>
+<text x="205" y="88" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Policy (before anything runs)</text>
+<rect x="40" y="104" width="330" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="120.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Rule 0d: op is read-only?</text>
+<text x="205.0" y="137.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">all three are mutation tools</text>
+<rect x="40" y="170" width="330" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="186.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Rule 0e: primary checkout and autonomous?</text>
+<text x="205.0" y="203.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">edit/write only; lock default on (:471)</text>
+<rect x="40" y="236" width="330" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="252.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Rule 12: JARVIS_TOOL_EDIT_ALLOWED</text>
+<text x="205.0" y="269.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default true</text>
+<rect x="40" y="302" width="330" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="318.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Rule 12: path inside the repo</text>
+<text x="205.0" y="335.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_safe_resolve_policy</text>
+<rect x="40" y="368" width="330" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="384.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Rule 12: _is_protected_path</text>
+<text x="205.0" y="401.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hard-coded tuple + env + FORBIDDEN_PATH</text>
+<path d="M205.0,154 L205.0,170" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M205.0,220 L205.0,236" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M205.0,286 L205.0,302" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M205.0,352 L205.0,368" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M40,129.0 L24,129.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M40,195.0 L24,195.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M40,261.0 L24,261.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M40,327.0 L24,327.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M40,393.0 L24,393.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M24,129.0 L24,470" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M24,470 L40,470" fill="none" stroke="#b42318" stroke-width="1.5" marker-end="url(#ahb42318)"/>
+<rect x="40" y="440" width="330" height="70" rx="7" fill="#fdecea" stroke="#b42318" stroke-width="1.6"/>
+<text x="205.0" y="459.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b42318" font-weight="700">DENY</text>
+<text x="205.0" y="476.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">POLICY_DENIED record + a</text>
+<text x="205.0" y="490.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">[TOOL POLICY DENIAL] block (:478–488)</text>
+<text x="8" y="92" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b42318" font-weight="700">fails</text>
+<text x="565.0" y="88" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Handler (in the per-op ToolExecutor)</text>
+<rect x="400" y="104" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="118.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GenerationFence latched?</text>
+<text x="565.0" y="135.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">edit/write only (:1763); delete has none</text>
+<rect x="400" y="162" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="176.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_safe_resolve</text>
+<text x="565.0" y="193.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no symlink, stays inside the root</text>
+<rect x="400" y="220" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="234.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_is_protected_path, again</text>
+<text x="565.0" y="251.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">defence in depth</text>
+<rect x="400" y="278" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="292.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">file exists and is not a directory</text>
+<text x="565.0" y="309.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">write_file: new files allowed</text>
+<rect x="400" y="336" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="350.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">must-have-read</text>
+<text x="565.0" y="367.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read_file ran on it in this op</text>
+<rect x="400" y="394" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="408.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">old_text occurs exactly once</text>
+<text x="565.0" y="425.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">edit_file only</text>
+<rect x="400" y="452" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="466.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ASCII gate, dependency integrity, ast.parse</text>
+<text x="565.0" y="483.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">write/edit only</text>
+<rect x="400" y="510" width="330" height="46" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="565.0" y="524.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">in-loop SemanticGuardian</text>
+<text x="565.0" y="541.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a hard finding refuses the write</text>
+<rect x="400" y="568" width="330" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="582.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">write, read back, compare sha256</text>
+<text x="565.0" y="599.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">delete: unlink, check it is gone</text>
+<path d="M565.0,150 L565.0,162" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M565.0,208 L565.0,220" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M565.0,266 L565.0,278" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M565.0,324 L565.0,336" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M565.0,382 L565.0,394" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M565.0,440 L565.0,452" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M565.0,498 L565.0,510" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M565.0,556 L565.0,568" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<path d="M370,393.0 L385,393.0 L385,127.0 L400,127.0" fill="none" stroke="#2e7d4f" stroke-width="1.5" marker-end="url(#ah2e7d4f)"/>
+<text x="378" y="381.0" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ALLOW</text>
+<path d="M730,127.0 L752,127.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M730,185.0 L752,185.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M730,243.0 L752,243.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M730,301.0 L752,301.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M730,359.0 L752,359.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M730,417.0 L752,417.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M730,475.0 L752,475.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M730,533.0 L752,533.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M752,127.0 L752,533.0" fill="none" stroke="#b42318" stroke-width="1.5"/>
+<path d="M752,330 L780,330" fill="none" stroke="#b42318" stroke-width="1.5" marker-end="url(#ahb42318)"/>
+<text x="758" y="117.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b42318" font-weight="700">fails</text>
+<rect x="780" y="270" width="290" height="120" rx="7" fill="#fdecea" stroke="#b42318" stroke-width="1.6"/>
+<text x="925.0" y="300.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b42318" font-weight="700">Refused, file untouched</text>
+<text x="925.0" y="317.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">an error STRING such as "(edit_file:</text>
+<text x="925.0" y="331.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">must-have-read violation ...)"</text>
+<text x="925.0" y="345.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">returned as an ordinary result;</text>
+<text x="925.0" y="359.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">status EXEC_ERROR only for exceptions</text>
+<path d="M730,591.0 L780,591.0" fill="none" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="740" y="581.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">differs</text>
+<rect x="780" y="546.0" width="290" height="90" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="925.0" y="568.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Roll back</text>
+<text x="925.0" y="585.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">restore the in-memory snapshot,</text>
+<text x="925.0" y="599.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or unlink a newly created file;</text>
+<text x="925.0" y="613.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">report the mismatch</text>
+<path d="M565.0,614 L565.0,654" fill="none" stroke="#2e7d4f" stroke-width="1.5" marker-end="url(#ah2e7d4f)"/>
+<text x="573.0" y="632" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">equal</text>
+<rect x="360" y="654" width="410" height="92" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="565.0" y="670.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Done</text>
+<text x="565.0" y="687.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_record_edit: path, bytes and sha256 before/after</text>
+<text x="565.0" y="701.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(the venom_edit_history the op carries);</text>
+<text x="565.0" y="715.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">path added to the read set (delete removes it);</text>
+<text x="565.0" y="729.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"OK: edited ..." + any SemanticGuardian advisory</text>
+<rect x="40" y="540" width="330" height="150" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.2"/>
+<text x="56" y="562" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What this path does NOT check</text>
+<text x="56" y="584" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• the op's risk tier (delete_file included)</text>
+<text x="56" y="606" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• inline permission rules (default off)</text>
+<text x="56" y="628" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• whether the file is in the op's target set</text>
+<text x="56" y="650" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• the stale-exploration hash (that is APPLY's)</text>
+<text x="56" y="672" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• ast.parse runs on .py files only</text>
+</svg>

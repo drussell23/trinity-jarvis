@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 780" width="1240" height="780" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 176 — The two ingress paths: April and today">
+<title>Figure 176 — The two ingress paths: April and today</title>
+<defs><marker id="ah1762f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah1762e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah176a8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah1766b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="780" fill="#ffffff"/>
+<text x="620.0" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 176 — The two ingress paths: April and today</text>
+<text x="36.0" y="64.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">April (d9ef58c149)</text>
+<rect x="30" y="84" width="300" height="84" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="180.0" y="111.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">VisionSensor envelope</text>
+<text x="180.0" y="126.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">evidence.vision_signal.frame_path</text>
+<text x="180.0" y="140.6" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">REMOVED 26eeb7499c, 2026-11-29</text>
+<rect x="30" y="184" width="300" height="84" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180.0" y="211.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">/attach envelope</text>
+<text x="180.0" y="226.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">evidence.user_attachments=[{path}]</text>
+<text x="180.0" y="240.6" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">source voice_human</text>
+<rect x="400" y="120" width="330" height="110" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="565.0" y="153.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Hoist in _dispatch_one</text>
+<text x="565.0" y="167.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(1) frame_path -&gt; kind=sensor_frame</text>
+<text x="565.0" y="182.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(2) each path -&gt; kind=user_provided</text>
+<text x="565.0" y="196.9" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one try; failure -&gt; text-only</text>
+<rect x="800" y="130" width="400" height="90" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1000.0" y="160.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">ctx.with_attachments</text>
+<text x="1000.0" y="175.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">one Tuple[Attachment, ...]</text>
+<text x="1000.0" y="189.6" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">-&gt; _serialize_attachments (GENERATE)</text>
+<line x1="330" y1="126" x2="400" y2="160" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah1766b7280)"/>
+<line x1="330" y1="226" x2="400" y2="190" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah1762f5a9e)"/>
+<line x1="730" y1="175" x2="800" y2="175" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah1762f5a9e)"/>
+<text x="36.0" y="300.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Today (aeeea84852)</text>
+<rect x="30" y="320" width="300" height="70" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180.0" y="347.7" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">/attach</text>
+<text x="180.0" y="362.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">operator types /attach &lt;path&gt; [desc]</text>
+<rect x="30" y="406" width="300" height="84" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180.0" y="426.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">@path mention</text>
+<text x="180.0" y="440.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">@&lt;path&gt; inline (58cfe19ee7, May)</text>
+<text x="180.0" y="455.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">-&gt; one background /attach per path</text>
+<text x="180.0" y="469.9" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">relative or .py paths always refused</text>
+<rect x="400" y="320" width="330" height="170" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="565.0" y="361.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">_handle_attach checks</text>
+<text x="565.0" y="375.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">1 isabs   2 isfile (follows symlinks)</text>
+<text x="565.0" y="390.4" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">3 ext in jpg jpeg png webp pdf</text>
+<text x="565.0" y="405.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">4 size &lt;= 10 MiB</text>
+<text x="565.0" y="419.6" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">5 _is_protected_path(path as typed)</text>
+<text x="565.0" y="434.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">   helper import fails -&gt; refuse</text>
+<text x="565.0" y="448.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">make_envelope(voice_human, target_files=())</text>
+<line x1="330" y1="355" x2="400" y2="380" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah1762f5a9e)"/>
+<line x1="330" y1="448" x2="400" y2="430" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah1762f5a9e)"/>
+<rect x="800" y="320" width="400" height="84" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1000.0" y="347.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Intake router</text>
+<text x="1000.0" y="362.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">router.ingest -&gt; dedup, WAL, queue</text>
+<text x="1000.0" y="376.6" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">-&gt; _dispatch_one (§56.4)</text>
+<line x1="730" y1="362" x2="800" y2="362" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah1762f5a9e)"/>
+<rect x="800" y="430" width="400" height="100" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1000.0" y="458.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Hoist</text>
+<text x="1000.0" y="472.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">user_attachments only -&gt; kind=user_provided</text>
+<text x="1000.0" y="487.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">no protected-path check here</text>
+<text x="1000.0" y="501.9" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">one try; failure -&gt; text-only, DEBUG</text>
+<line x1="1000" y1="404" x2="1000" y2="430" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah1762f5a9e)"/>
+<rect x="800" y="556" width="400" height="70" rx="7" fill="#e8f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1000.0" y="583.7" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ctx.with_attachments</text>
+<text x="1000.0" y="598.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">-&gt; _serialize_attachments (§85)</text>
+<line x1="1000" y1="530" x2="1000" y2="556" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah1762e7d4f)"/>
+<rect x="30" y="520" width="700" height="86" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="380.0" y="541.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Gaps in the operator path</text>
+<text x="380.0" y="555.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">a symlink named bug.png that points into .ssh/ passes step 5;</text>
+<text x="380.0" y="570.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">a producer that builds the envelope itself (scripts/attach_livefire.py)</text>
+<text x="380.0" y="584.9" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">skips steps 1-5; the hoist checks only absolute, exists, extension</text>
+<rect x="30" y="636" width="1170" height="70" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="615.0" y="656.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Sight today (§82.4): no envelope, no frame for the model</text>
+<text x="615.0" y="671.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ghost display -&gt; frame_gate -&gt; OCR -&gt; observation_ledger -&gt; VisionSense -&gt; /senses findings</text>
+<text x="615.0" y="685.6" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">senses.mode observe; VisionSense.proposal() = None: nothing reaches router.ingest</text>
+<text x="30.0" y="736.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280">Blue = live path. Grey = removed or never reaches intake. Amber = gaps found in the code.</text>
+<text x="30.0" y="754.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280">Kinds still accepted by Attachment: pre_apply, post_apply, sensor_frame (no producer), user_provided.</text>
+</svg>

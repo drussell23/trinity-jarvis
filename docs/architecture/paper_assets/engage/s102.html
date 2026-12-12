@@ -1,0 +1,99 @@
+<!-- ENDBLOCK s102 -->
+#### Check your understanding: §102 — Bounding Runaway Answers
+
+<div class="engage" id="engage-s102">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why cap only requests that name no cap of their own?</summary>
+<p>Those were the unbounded ones. A caller that names a cap has already chosen one, and overriding it could change production behaviour this work never tested. See §102.3.</p>
+</details>
+<details class="cq"><summary>2. Why are identical replays useful evidence here?</summary>
+<p>Greedy decoding on the same prompt should reproduce an answer. Identical text shows the bound touched nothing below the cap, which is what keeps earlier runs comparable. See §102.4.</p>
+</details>
+<details class="cq"><summary>3. Why does a quiet log not mean a healthy system?</summary>
+<p>Counts belong to each process and appear only while something generates. With nothing running, there is nothing to report. See §102.7.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s102">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. What is the bound at a 32,768-token window?</p>
+<ol class="mcq-options" type="A">
+<li>8,192</li>
+<li>10,922</li>
+<li>21,846</li>
+<li>32,768</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> It is the window's output reserve. 8,192 is production's own cap. See §102.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. What did the bound do to the 25,707-token runaway in the replay?</p>
+<ol class="mcq-options" type="A">
+<li>Made it finish</li>
+<li>Rewrote it</li>
+<li>Stopped it at 10,922, matching the stored answer's beginning</li>
+<li>Left it unchanged</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> The text is the start of the stored answer, ended sooner. See §102.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. When does the health alarm fire?</p>
+<ol class="mcq-options" type="A">
+<li>On any cut answer</li>
+<li>When a run ends</li>
+<li>When a prompt is over budget</li>
+<li>At 3 cuts in a row, clearing on the next finished answer</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> A single cut gets a WARNING and is counted. See §102.5.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. What changes in §99's result because of this section?</p>
+<ol class="mcq-options" type="A">
+<li>Nothing: no comparison has run, and a stopped runaway still scores 0</li>
+<li>The adapter now wins</li>
+<li>The control run is invalid</li>
+<li>The cut answers now pass</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The bound saves time and rescues no answer. See §102.7.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s102">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (arithmetic).</strong> A runaway reached 10,922 tokens in 74 seconds. Estimate the generation speed, then the time for its full 25,707 tokens and the time the bound saves.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Assume the speed stays constant, and say why that is an assumption.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>10,922 / 74 is about 148 tokens per second. 25,707 / 148 is about 174 seconds, so the bound saves about 100 seconds.</p>
+<p>This is an estimate. The old time was not measured here, and speed can vary with how full the context is. See §102.4.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (analysis).</strong> The benchmark caps at 10,922 and production at 8,192. For the adapter's finished answers of 9,434 and 10,287 tokens, what happens in each? How could the gap bias a comparison?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask which answers the benchmark may score that O+V would never receive whole.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The benchmark sees both finish and can score them. Production would stop both at 8,192, and they would fail as cut answers.</p>
+<p>If such answers ever earn gain, the benchmark credits an arm for work production could not deliver. An arm that writes longer answers would gain most from this. Whether it changed any result was not measured. See §102.3.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/ouroboros/governance/local_inference_director.py</code> and read <code>_note_answer_end</code>. What happens when the engine names no stop reason, and why should that count as neither success nor failure?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look at the first check, and think about what the ledger's streak would mean if it were wrong.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>It returns without touching the ledger. No stop reason is no evidence: counting it as success could clear a real alarm, and counting it as failure could raise a false one.</p>
+<p>The benchmark still needs to see this case, which is why its summary counts <code>finish_unreported</code>. See §102.5.</p>
+</details>
+</div>
+</div>
+<!-- END -->

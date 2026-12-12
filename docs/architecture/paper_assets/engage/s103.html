@@ -1,0 +1,99 @@
+<!-- ENDBLOCK s103 -->
+#### Check your understanding: §103 — The First Generation on Fitted Prompts
+
+<div class="engage" id="engage-s103">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. How can a fix work and still not change the result?</summary>
+<p>The fit did its job: every prompt fits. But most answers that gained room then failed for another reason, so the score was limited elsewhere. See §103.4.</p>
+</details>
+<details class="cq"><summary>2. Why do short stored answers matter in the newly cut group?</summary>
+<p>They were far below any limit, so lack of room did not cut them. A changed prompt sent the model down a different path. See §103.4.</p>
+</details>
+<details class="cq"><summary>3. Why does a paired comparison not settle this without a control?</summary>
+<p>Any change to a prompt changes a greedy answer, so the pairs mix the fit's effect with the noise of asking differently. See §103.4 and §103.7.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s103">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. What now ends most cut-off answers on these tasks?</p>
+<ol class="mcq-options" type="A">
+<li>A full window</li>
+<li>Timeouts</li>
+<li>The 10,922-token bound</li>
+<li>The hidden tests</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> Seventeen of 18 stop there. See §103.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">2. What is the verdict on scores?</p>
+<ol class="mcq-options" type="A">
+<li>Fitting raises them</li>
+<li>No detectable difference</li>
+<li>Fitting lowers them</li>
+<li>They could not be measured</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> The interval includes zero, and six tasks rose while six fell. See §103.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. Of the 13 answers that gained room to finish, how many reached the hidden tests?</p>
+<ol class="mcq-options" type="A">
+<li>1</li>
+<li>6</li>
+<li>12</li>
+<li>13</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> Twelve failed to apply. See §103.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">4. Why did the health alarm not fire?</p>
+<ol class="mcq-options" type="A">
+<li>Monitoring was off</li>
+<li>No answer was cut</li>
+<li>The log was not read</li>
+<li>Cuts never came three in a row</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The alarm watches streaks, not rates. See §103.5.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s103">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (arithmetic).</strong> Start with 21 stored cut-offs. Thirteen now finish and 10 others are newly cut. How many cut-offs remain, and what fraction of the 91 tasks is that?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Subtract those that left, then add those that arrived.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>21 - 13 + 10 = 18, and 18 / 91 is about 20%.</p>
+<p>A net drop of 3 hides 23 tasks changing state, which is why the net figure alone misleads. See §103.4.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (analysis).</strong> Design a measurement that separates the fit's effect from the noise of changing a prompt.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Find a way to change a prompt without removing any information.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Send each task in several versions that differ harmlessly, such as reordered context of equal content, and measure how much cut-offs and gain move. That spread is the noise.</p>
+<p>Then compare the fitted prompts against that spread. A fit effect inside it is not distinguishable. See §103.7.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/ouroboros/governance/context_budget.py</code> and read <code>fit_to_ceiling</code>. Why does each round use the density just measured, not a fixed characters-per-token figure?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>§101 found that a fixed figure was the original error.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Density varies by prompt, and the text cut is rarely as dense as what remains. A fixed figure repeats the mistake that let 91 prompts pass on paper.</p>
+<p>Measuring each round lets the fit correct itself, which is why it ended within the ceiling on all 91. See §103.2.</p>
+</details>
+</div>
+</div>
+<!-- END -->

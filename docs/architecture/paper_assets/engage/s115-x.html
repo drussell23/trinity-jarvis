@@ -1,0 +1,38 @@
+<!-- XBLOCK s115 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Queueing theory: the burst gate).</strong> The burst gate lets at most two heavy operations work at once (§115.11). Assume, for illustration only, that heavy operations arrive at 6 per hour and each holds its heavy phases for 15 minutes. (1) Using Little's law, how many heavy operations are in their heavy phases on average if none ever waits? (2) What is the utilisation of the two slots? (3) The wait clock stops while the user is being served. If the user is talking 25 % of the time and heavy work cannot start then, what happens to the effective capacity and the utilisation?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>L = λW. Utilisation is offered load divided by the number of servers.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> λ = 6 per hour, W = 0.25 hour, so L = 6 × 0.25 = 1.5 operations in their heavy phases on average.</p>
+<p><strong>(2)</strong> With two slots, utilisation ρ = 1.5 / 2 = 0.75. Queueing theory says waits grow sharply as ρ approaches 1, so at 0.75 operations will sometimes wait for a slot.</p>
+<p><strong>(3)</strong> If no heavy work starts during the 25 % of time the user is served, the slots are effectively available 75 % of the time: capacity falls to 2 × 0.75 = 1.5 slot-equivalents, and ρ = 1.5 / 1.5 = 1.0. The queue is then unstable in the long run: background work that waits past 300 s is deferred, and the sense that found it finds it again (§115.11). The numbers are assumptions, not measurements; the lesson is structural. Yielding to the user is a priority rule, and on a busy day its price is paid in O+V's queue, which is why deferral and re-finding exist instead of an unbounded wait.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Control theory: hysteresis and back-off).</strong> The kernel stops O+V at the memory tier <code>CRITICAL</code> and lets it back only below <code>CONSTRAINED</code>, after a cool-down of 300 s that doubles each time up to 3,600 s (§115.11). (1) Why are there two thresholds instead of one? (2) If memory oscillates so that O+V is stopped again right after every restart, how long are the first five cool-downs, and how much total time passes before the cool-down stops growing? (3) What does the back-off trade away?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Think of a thermostat. For (2), the cool-down doubles from 300 s and is capped.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> One threshold would make the controller chatter: O+V's own start costs memory, which could push the reading back over the line at once, stopping it again. A gap between the stop level and the resume level is hysteresis, the same reason a thermostat switches on and off at different temperatures.</p>
+<p><strong>(2)</strong> 300, 600, 1,200, 2,400, then 4,800 capped to 3,600 s. The cool-down stops growing at the fifth stop; the first four total 300 + 600 + 1,200 + 2,400 = 4,500 s, 75 minutes.</p>
+<p><strong>(3)</strong> Back-off trades responsiveness for stability. Each failed restart costs a start-up's memory and time, so spacing them out bounds the damage of an oscillation. The price is that O+V may stay down up to an hour after memory really does recover. The design's answer is to predict pressure from its rate of change and pause or stop at safe points instead, which is design only.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 3 (Statistics: the sequential test behind proof of effect).</strong> A landing from a sense is judged by a sequential probability ratio test with α = 0.05 and β = 0.10 (§115.5). (1) Compute Wald's two decision thresholds for the likelihood ratio and their natural logarithms. (2) Suppose each exposure adds a log-likelihood ratio of +0.35 when the fix holds. How many consecutive held exposures reach the upper threshold? (3) The policy also requires <code>min_exposures: 12</code>. Which bound binds, and why might the policy want both?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Wald's approximations: A = (1 − β)/α and B = β/(1 − α).</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> A = 0.90 / 0.05 = 18, ln A ≈ 2.89. B = 0.10 / 0.95 ≈ 0.105, ln B ≈ −2.25. Accept "holds" above ln A, "regressed" below ln B, keep watching in between.</p>
+<p><strong>(2)</strong> 2.89 / 0.35 ≈ 8.3, so 9 consecutive held exposures cross the upper threshold.</p>
+<p><strong>(3)</strong> <code>min_exposures: 12</code> binds, since 12 is more than 9. A sequential test is efficient but its error rates assume the model of each exposure is right; a floor guards against deciding on a handful of correlated exposures, for example several from one session. The policy adds <code>min_distinct_sessions: 2</code> for the same reason. The +0.35 increment is an assumption for the exercise, not a property of the code.</p>
+</details>
+</div>
+</div>
+<!-- END -->

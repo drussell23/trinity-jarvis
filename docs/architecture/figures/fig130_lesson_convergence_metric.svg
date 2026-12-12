@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 850" width="1100" height="850" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 130 — The convergence metric, and why it never fires">
+<title>Figure 130 — The convergence metric, and why it never fires</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb42318" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs>
+<rect x="0" y="0" width="1100" height="850" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 130 — The convergence metric, and why it never fires</text>
+<rect x="40" y="60" width="500" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="290.0" y="79.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">After _add_session_lesson for this op   (orchestrator.py:12238)</text>
+<text x="290.0" y="99.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">success = (final_state == APPLIED)</text>
+<line x1="290.0" y1="116" x2="290.0" y2="136" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="290.0,136.0 440.0,174 290.0,212.0 140.0,174" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="290.0" y="166.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">len(buffer) &gt; 1 ?</text>
+<text x="290.0" y="181.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(:12239, after this op's own append)</text>
+<polyline points="140.0,174 60,174 60,236" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="90" y="162" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">no</text>
+<rect x="30" y="236" width="210" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="135.0" y="258.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">before += 1</text>
+<text x="135.0" y="278.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">before_ok += success (:12277-12280)</text>
+<line x1="290.0" y1="212" x2="290.0" y2="236" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="302.0" y="224" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<rect x="260" y="236" width="280" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="400.0" y="258.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">after += 1</text>
+<text x="400.0" y="278.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">after_ok += success (:12240-12243)</text>
+<line x1="400" y1="298" x2="400" y2="318" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="400,320.0 515.0,352 400,384.0 285.0,352" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="400" y="344.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">after % 10 == 0 ?</text>
+<text x="400" y="359.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(interval, :1931-1933)</text>
+<line x1="400" y1="384" x2="400" y2="406" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="400,408.0 550.0,446 400,484.0 250.0,446" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="400" y="438.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">post &lt; pre  AND</text>
+<text x="400" y="453.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">before ≥ 3 ?  (:12253)</text>
+<line x1="400" y1="484" x2="400" y2="506" stroke="#b42318" stroke-width="1.6" marker-end="url(#ahb42318)"/>
+<rect x="240" y="506" width="320" height="74" rx="7" fill="#fdecea" stroke="#b42318" stroke-width="1.6"/>
+<text x="400.0" y="527.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#b42318" font-weight="700">clear buffer; before ← after;</text>
+<text x="400.0" y="547.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">before_ok ← after_ok; after, after_ok ← 0</text>
+<text x="400.0" y="562.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:12264-12270, under the lock)</text>
+<polyline points="250,446 110,446 110,740" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="200" y="434" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">no</text>
+<polyline points="285,352 160,352 160,740" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="220" y="340" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<polyline points="60,298 60,740" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="740" width="360" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="210.0" y="761.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">nothing else happens</text>
+<text x="210.0" y="781.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(the green "no" logs "convergence OK", even if post &lt; pre)</text>
+<rect x="600" y="60" width="460" height="200" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="830.0" y="106.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Trace A — a fresh session, ops one at a time (probe)</text>
+<text x="830.0" y="126.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op 1 appends → len 1 → before = 1</text>
+<text x="830.0" y="141.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op 2 appends → len 2 → after = 1</text>
+<text x="830.0" y="156.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">every later op → after; the buffer never shrinks</text>
+<text x="830.0" y="171.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">below 2 (cap 20, clear is the only shrink)</text>
+<text x="830.0" y="186.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">so before stays 1 forever, and before ≥ 3 is false</text>
+<text x="830.0" y="201.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">1 success then 40 failures: pre 100 %, post 0 %</text>
+<text x="830.0" y="216.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ not cleared (len 20, counters 1/1/40/0)</text>
+<rect x="600" y="280" width="460" height="150" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="830.0" y="324.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Trace B — counters forced to make the guard true</text>
+<text x="830.0" y="344.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">before 3/4 = 75 %;  after 5/9, then a failure</text>
+<text x="830.0" y="359.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">10th post-lesson op: post 5/10 = 50 % &lt; 75 %</text>
+<text x="830.0" y="374.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ buffer cleared; counters become 10/5/0/0:</text>
+<text x="830.0" y="389.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the old post window is the new pre window</text>
+<rect x="600" y="450" width="460" height="130" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="830.0" y="484.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">What the inputs measure</text>
+<text x="830.0" y="504.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only ops that reach _publish_outcome count,</text>
+<text x="830.0" y="519.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">i.e. ops that got to APPLY; and only when a</text>
+<text x="830.0" y="534.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">learning bridge exists, which the shipped boots</text>
+<text x="830.0" y="549.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">never build (Figure 129)</text>
+<text x="550.0" y="830" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">jarvis d2e5f1c302, backend/core/ouroboros/governance/orchestrator.py. Traces from scratchpad probe49/probe_lessons.py.</text>
+</svg>

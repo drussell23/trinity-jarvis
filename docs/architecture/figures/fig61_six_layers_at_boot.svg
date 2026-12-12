@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 860" width="1200" height="860" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 61 — The six layers at boot: who builds what, and who holds whom">
+<title>Figure 61 — The six layers at boot: who builds what, and who holds whom</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1200" height="860" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 61 — The six layers at boot: who builds what, and who holds whom</text>
+<rect x="30" y="56" width="400" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="73.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Boot order on the ov path (battle_test/harness.py)</text>
+<rect x="30" y="104" width="400" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="127.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ov → battle_test main → harness.run()</text>
+<text x="230.0" y="142.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cli/ov.py:5945 · scripts/ouroboros_battle_test.py:2580–2621</text>
+<rect x="30" y="182" width="400" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="205.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">boot_oracle  (harness.py:3104)</text>
+<text x="230.0" y="220.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">codebase index, injected into the GLS later</text>
+<rect x="30" y="260" width="400" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="276.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">boot_governance_stack  (:3387–3409)</text>
+<text x="230.0" y="291.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">create_governance_stack() → GovernanceStack</text>
+<text x="230.0" y="306.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">start() · mark_gates_passed · governed autonomy</text>
+<rect x="30" y="338" width="400" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="354.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">boot_governed_loop_service  (:3743)</text>
+<text x="230.0" y="369.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GovernedLoopService(stack, config).start()</text>
+<text x="230.0" y="384.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ _build_components (layers 4, 5, 6)</text>
+<rect x="30" y="416" width="400" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="230.0" y="432.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Trinity Consciousness  (:3979–4095)</text>
+<text x="230.0" y="447.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">4 engines → TrinityConsciousness.start()</text>
+<text x="230.0" y="462.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ConsciousnessBridge → gls._consciousness_bridge</text>
+<rect x="30" y="494" width="400" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="230.0" y="510.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Strategic Direction  (:4120–4135)</text>
+<text x="230.0" y="525.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">StrategicDirectionService.load()</text>
+<text x="230.0" y="540.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ gls._strategic_direction</text>
+<rect x="30" y="572" width="400" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="588.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">boot_intake  (:4548–4563)</text>
+<text x="230.0" y="603.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">IntakeLayerService(gls).start(): router + sensors</text>
+<text x="230.0" y="618.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">started concurrently after the GLS (:3118–3125)</text>
+<path d="M230.0,166 L230.0,182" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M230.0,244 L230.0,260" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M230.0,322 L230.0,338" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M230.0,400 L230.0,416" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M230.0,478 L230.0,494" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M230.0,556 L230.0,572" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="36" y="654" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Steps 5 and 6 sit inside boot_governed_loop_service's try block:</text>
+<text x="36" y="670" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">each has its own try/except (fail-soft), and none of the three</text>
+<text x="36" y="686" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">runs if the GLS itself failed to build (:4137–4138).</text>
+<rect x="470" y="56" width="700" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="820.0" y="73.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">The objects that hold the layers once boot is done</text>
+<rect x="470" y="104" width="320" height="150" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="630.0" y="134.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GovernanceStack  (integration.py:447)</text>
+<text x="630.0" y="149.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">@dataclass, built once by the factory</text>
+<text x="630.0" y="164.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">controller · risk_engine · ledger · comm</text>
+<text x="630.0" y="179.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">lock_manager · change_engine  (layer 6)</text>
+<text x="630.0" y="194.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">canary · contract_checker · routing ...</text>
+<text x="630.0" y="209.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">can_write(): the write authority</text>
+<text x="630.0" y="224.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">governed_loop_service  ← set by the GLS</text>
+<rect x="850" y="104" width="320" height="150" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1010.0" y="134.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GovernedLoopService</text>
+<text x="1010.0" y="149.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">__init__(stack, prime_client, config, ...)</text>
+<text x="1010.0" y="164.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_orchestrator · _generator · _bg_pool</text>
+<text x="1010.0" y="179.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_tool_backend · _ledger (from the stack)</text>
+<text x="1010.0" y="194.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">late, by plain assignment from the harness:</text>
+<text x="1010.0" y="209.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_consciousness_bridge · _strategic_direction</text>
+<text x="1010.0" y="224.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read back with getattr(..., None)</text>
+<path d="M850,150 L790,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="820" y="140" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">holds</text>
+<path d="M850,222 L790,222" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="820" y="210" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sets</text>
+<rect x="470" y="300" width="320" height="112" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="326.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GovernedOrchestrator  (layer 4)</text>
+<text x="630.0" y="341.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(stack, generator, approval_provider,</text>
+<text x="630.0" y="356.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"> config, validation_runner) — all Any</text>
+<text x="630.0" y="371.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:1776 · built at GLS :6533</text>
+<text x="630.0" y="386.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reaches optional layers via stack.gls</text>
+<rect x="850" y="300" width="320" height="112" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1010.0" y="326.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CandidateGenerator</text>
+<text x="1010.0" y="341.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(primary: CandidateProvider,</text>
+<text x="1010.0" y="356.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"> fallback: Optional[CandidateProvider], ...)</text>
+<text x="1010.0" y="371.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate_generator.py:3961 · GLS :6060</text>
+<text x="1010.0" y="386.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">FailbackStateMachine inside</text>
+<path d="M790,356 L850,356" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="820" y="338" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate()</text>
+<rect x="850" y="450" width="320" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1010.0" y="470.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Providers  (CandidateProvider)</text>
+<text x="1010.0" y="485.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PrimeProvider (the local lane as deployed)</text>
+<text x="1010.0" y="500.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ClaudeProvider · DoublewordProvider: paid,</text>
+<text x="1010.0" y="515.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">built only when paid lanes are allowed</text>
+<text x="1010.0" y="530.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each gets tool_loop= the coordinator</text>
+<path d="M1010,412 L1010,450" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="850" y="588" width="320" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1010.0" y="608.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">ToolLoopCoordinator  (layer 5)</text>
+<text x="1010.0" y="623.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">built only if JARVIS_GOVERNED_TOOL_USE_ENABLED</text>
+<text x="1010.0" y="638.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(default true, GLS :1174, :5442–5546)</text>
+<text x="1010.0" y="653.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(backend: ToolBackend, policy: ToolPolicy)</text>
+<text x="1010.0" y="668.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">run(prompt, generate_fn, parse_fn, ...)</text>
+<path d="M1010,588 L1010,550" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#aha8650a)"/>
+<text x="1018" y="570" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">injected</text>
+<rect x="470" y="450" width="320" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="630.0" y="470.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">BackgroundAgentPool</text>
+<text x="630.0" y="485.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BackgroundAgentPool(orchestrator=...)</text>
+<text x="630.0" y="500.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS :7276 · asyncio.PriorityQueue</text>
+<text x="630.0" y="515.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">key (route priority, order, op)</text>
+<text x="630.0" y="530.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">workers call orch.run(ctx)</text>
+<path d="M630,450 L630,412" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="470" y="588" width="320" height="100" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="630.0" y="608.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">IntakeLayerService  (layer 3)</text>
+<text x="630.0" y="623.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">IntakeLayerService(gls, config, say_fn)</text>
+<text x="630.0" y="638.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">UnifiedIntakeRouter + 24 sensors</text>
+<text x="630.0" y="653.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">router → gls.submit_background(ctx)</text>
+<text x="630.0" y="668.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(intake/unified_intake_router.py:2979)</text>
+<path d="M630,588 L630,550" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="470" y="726" width="320" height="84" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="630.0" y="745.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ConsciousnessBridge  (layer 2)</text>
+<text x="630.0" y="760.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">wraps TrinityConsciousness (4 engines;</text>
+<text x="630.0" y="775.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CAI/SAI/UAE never passed on any boot path)</text>
+<text x="630.0" y="790.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">all methods no-op when it holds None</text>
+<rect x="850" y="726" width="320" height="84" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1010.0" y="745.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">StrategicDirectionService  (layer 1)</text>
+<text x="1010.0" y="760.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">load() at boot → cached digest</text>
+<text x="1010.0" y="775.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">format_for_prompt() at CLASSIFY</text>
+<text x="1010.0" y="790.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">classify_runner.py:767</text>
+<path d="M790,768 L820,768 L820,275 L880,275 L880,254" fill="none" stroke="#2e7d4f" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2e7d4f)"/>
+<path d="M1010,726 L1010,700 L1180,700 L1180,254" fill="none" stroke="#2e7d4f" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2e7d4f)"/>
+<text x="600.0" y="842" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Solid arrows: a constructor argument or a call. Dashed: a reference assigned after construction. Line numbers are jarvis 28cccd8633.</text>
+</svg>

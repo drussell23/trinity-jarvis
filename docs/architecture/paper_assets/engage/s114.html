@@ -1,0 +1,97 @@
+<!-- ENDBLOCK s114 -->
+#### Check your understanding: §114 — Corrections from the Code Walkthroughs, Parts XIII–XV
+
+<div class="engage" id="engage-s114">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Part XV's arc was real and every commit is on <code>main</code>. Why does §114 still correct more claims in Part XV than in Parts XIII and XIV together?</summary>
+<p>A section can describe its own week correctly and still drift. Part XV's autonomous half, the VisionSensor, the frame server and <code>ferrari.sh</code>, was retired in November, so every claim about it now describes deleted code. Other claims were wrong in April: <code>/attach</code> could not reach the router until June, J-Prime never received attachments, and the provider line has printed <code>op=-</code> since it was written. See AF30, AF43 and AF46.</p>
+</details>
+<details class="cq"><summary>2. Why does a symbolic link defeat a protected-path check that matches the typed path?</summary>
+<p>The check asks whether the name the operator typed lies under a protected folder. The file checks and the reader follow the link to its target, so a link named like an image outside the protected folders passes the check and hoists the target's bytes. A check on the resolved path would close it. See AF33 and §114.8, defect 4.</p>
+</details>
+<details class="cq"><summary>3. §114.8 ranks a context-expansion screenshot above the missing Order-2 manifest. Why, when the deployed host has the paid lanes off?</summary>
+<p>The ranking judges what happens where the path runs. Wherever an Anthropic key is present and the Claude lane is on, the step is on by default and sends a full-screen capture past every screen-privacy gate, which is a privacy gate bypassed on a reachable path. The missing manifest loses one guard, while the governance-directory floor and the twelve-file block still apply. §114.8 says plainly that defect 1 is High only under that condition.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s114">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. An operator attaches a PNG to an operation that runs on J-Prime. What reaches the model?</p>
+<ol class="mcq-options" type="A">
+<li>An OpenAI-compatible <code>image_url</code> block</li>
+<li>A native Claude image block</li>
+<li>The text only, with no line recording the drop</li>
+<li>The text, plus a WARNING that the image was dropped</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> <code>PrimeProvider</code> never calls the serializer and sends text only, silently. See AF43 and §114.8, defect 5.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">2. What do the <code>multi_modal</code> provider lines print for the operation id?</p>
+<ol class="mcq-options" type="A">
+<li>The full operation id</li>
+<li><code>op=-</code>, because they read a field that does not exist</li>
+<li>The first eight characters of the id</li>
+<li>Nothing; the lines were removed</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Both read <code>context.operation_id</code>; the field is <code>op_id</code>. See AF46 and §114.8, defect 8.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. How many capabilities does the repository record as graduated through §81's FSM?</p>
+<ol class="mcq-options" type="A">
+<li>Three</li>
+<li>One, the VisionSensor</li>
+<li>All of Phase B's subagents</li>
+<li>None</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> No record shows any graduation, and the module was archived on 2026-05-04. See AF23 and AF26.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. Why does §114 refine AE6 and AE27 instead of editing them?</p>
+<ol class="mcq-options" type="A">
+<li>Published corrections are never edited, and a later fix changed what they describe</li>
+<li>They were wrong when published</li>
+<li>They belong to §113</li>
+<li>The verifier cannot read §112</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> They described <code>3d2cccfa94</code> correctly; <code>d7090aac2e</code> then made goal memory read and write. See §114.5.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s114">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> An operator types <code>@docs/diagram.png</code> in the REPL. Trace what happens to the mention and to the file.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Follow the input polish into <code>/attach</code>, and look at which checks a relative path meets.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The default-on input polish turns the mention into an <code>/attach</code> line with the relative path. <code>/attach</code> requires an absolute path, so the line is refused and nothing is hoisted. The mention is removed from the dispatched goal anyway, so the operation runs without the file and without the reference to it. See §114.8, defect 7.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Bound the bytes an operation may send. Where should the bound live, and what should happen when it is exceeded?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Eight 10 MiB attachments become 106.7 MiB of base64. Ask which layer knows every attachment and which knows the provider's limit.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The per-file cap lives on the attachment, but only the serializer sees every attachment of one request together with the provider it is going to. A bound there, sized to the provider's limit in base64 (Claude's 32 MB is about 30.5 MiB), can drop attachments from the end and log a WARNING naming each one, so the operation still runs, and the operator learns what the model did not see. See §114.8, defect 9, and AF37.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> Defect 1 was present in April. Why did neither Part XV nor its live-fire run notice it?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look at which ingress paths Part XV traced, and what decides whether the step runs.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Part XV traced the two attachment ingresses into <code>ctx.attachments</code> and their gates. The capture in CONTEXT_EXPANSION does not use attachments at all: it runs only if the model asks for <code>visual_analysis</code>, and it goes straight to Claude Vision. The live-fire run attached a PDF and the model answered with a no-op, so it never asked. A path that bypasses the substrate is invisible to an audit of the substrate. See §114.8, defect 1.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

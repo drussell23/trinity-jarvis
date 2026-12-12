@@ -1,0 +1,56 @@
+# Trinity Configuration-Aware Dependency Shard
+# Generated migration 2026-07-19 — do not hand-edit the split;
+# `trinity bootstrap-env` installs core always + voice/vision by toggle.
+# VOICE — installed only when JARVIS_VOICE_ENABLED/AUDIO_BUS true.
+audioread==3.1.0
+HyperPyYAML==1.2.2
+librosa==0.11.0
+llvmlite==0.46.0
+numba==0.64.0
+faster-whisper==1.2.1
+openai-whisper==20250625
+pooch==1.8.2
+pvporcupine==4.0.0
+PyAudio==0.2.14
+safetensors==0.7.0
+sentencepiece==0.2.1
+sounddevice==0.5.3
+soundfile==0.13.1
+soxr==1.0.0
+speechbrain==1.0.3
+torch==2.5.1
+torchaudio==2.5.1
+transformers==4.57.6
+webrtcvad==2.0.10
+# Imported by the Body but declared by no shard until 2026-11-10; pinned to the
+# version the working kernel ran (import-site audit of backend/ + unified_supervisor.py).
+samplerate==0.2.4  # resampling (audio)
+speexdsp==0.1.1  # echo cancellation (audio)
+piper-tts==1.4.2  # local TTS (voice)
+pyobjc-framework-Speech==12.2.1; sys_platform == "darwin"  # macOS speech (core)
+sentence-transformers==2.3.0  # embeddings on the torch stack (core, intelligence)
+nltk==3.10.0  # text processing (core, engines)
+datasets==4.8.5  # training data (core, training)
+
+# Imported by LIVE backend code but declared nowhere the environment is built from
+# (2026-11-10). Pinned to one joint resolution with every pin above; each distribution
+# verified to provide the module the code imports. Comment: importing module.
+pyttsx3==2.99  # pyttsx3: core/trinity_voice_coordinator.py
+gTTS==2.5.4  # gtts: core/trinity_voice_coordinator.py
+edge-tts==7.3.1  # edge_tts: api/async_tts_handler.py
+pydub==0.25.1  # pydub: engines/voice_engine.py
+SpeechRecognition==3.17.0  # speech_recognition: voice/jarvis_voice.py
+pygame==2.6.1  # pygame: voice/jarvis_voice.py
+vosk==0.3.44  # vosk: voice/engines/vosk_engine.py
+resemblyzer==0.1.4  # resemblyzer: voice/intelligent_voice_router.py
+pyannote.audio==3.4.0  # pyannote: voice/intelligent_voice_router.py
+noisereduce==3.0.3  # noisereduce: utils/audio_processor.py
+bayesian-optimization==3.4.0  # bayes_opt: voice_unlock/advanced_ml_features.py
+bleak==3.1.0  # bleak: voice_unlock/apple_watch_proximity.py
+pyobjc-framework-CoreBluetooth==12.2.1; sys_platform == "darwin"  # CoreBluetooth: voice_unlock/apple_watch_proximity.py
+pyobjc-framework-CoreML==12.2.1; sys_platform == "darwin"  # CoreML: voice/coreml/python_coreml_vad.py
+pyobjc-framework-Metal==12.2.1; sys_platform == "darwin"  # Metal: voice/coreml_acceleration.py
+pyobjc-framework-MetalPerformanceShaders==12.2.1; sys_platform == "darwin"  # MetalPerformanceShaders: voice/coreml_acceleration.py
+matplotlib==3.11.2  # matplotlib: voice_unlock/ml/performance_monitor.py
+openpyxl==3.1.5  # openpyxl: voice_unlock/export_metrics_to_excel.py
+helicone==1.0.14  # helicone: voice_unlock/orchestration/voice_auth_enhancements.py

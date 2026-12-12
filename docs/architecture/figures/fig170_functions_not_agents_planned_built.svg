@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 841" width="1240" height="841" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 170 — Functions, Not Agents: the reseating roadmap as planned and as built">
+<title>Figure 170 — Functions, Not Agents: the reseating roadmap as planned and as built</title>
+<defs><marker id="ah170blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah170green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah170amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah170grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="841" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 170 — Functions, Not Agents: the reseating roadmap as planned and as built</text>
+<text x="36" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Roadmap item</text>
+<text x="236" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">As planned (OUROBOROS.md, 2026-04-14)</text>
+<text x="546" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">As built at aeeea84852</text>
+<text x="996" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Status</text>
+<rect x="30" y="86" width="190" height="88" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="130.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">DW streaming endpoint</text>
+<line x1="220" y1="130" x2="229" y2="130" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="230" y="86" width="300" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="115.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Sealed from every generation route;</text>
+<text x="380.0" y="130.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">DW kept only for short, structured,</text>
+<text x="380.0" y="144.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">non-streaming function calls</text>
+<line x1="530" y1="130" x2="539" y2="130" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="540" y="86" width="440" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="760.0" y="108.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Route seals kept: dw_allowed false on all five</text>
+<text x="760.0" y="122.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(brain_selection_policy.yaml:447-484)</text>
+<text x="760.0" y="137.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">SSE is back: plan() goes to rt_prompt, stream True</text>
+<text x="760.0" y="151.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(cognition_lanes.py:223); the voice lane streams DW</text>
+<line x1="980" y1="130" x2="989" y2="130" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="990" y="86" width="220" height="88" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1100.0" y="122.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Seal kept,</text>
+<text x="1100.0" y="138.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">streaming back elsewhere</text>
+<rect x="30" y="186.0" width="190" height="74" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="222.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">complete_sync()</text>
+<line x1="220" y1="223" x2="229" y2="223" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="230" y="186.0" width="300" height="74" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="215.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">One stream=false code path</text>
+<text x="380.0" y="230.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">for every function caller</text>
+<line x1="530" y1="223" x2="539" y2="223" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="540" y="186.0" width="440" height="74" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="760.0" y="208.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">doubleword_provider.py:8654, stream False at :8805</text>
+<text x="760.0" y="222.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Callers: compaction, rt_gate (DreamEngine, triage),</text>
+<text x="760.0" y="237.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">UCP failover, heavy codegen lane (16,384 tokens, off)</text>
+<line x1="980" y1="223" x2="989" y2="223" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="990" y="186.0" width="220" height="74" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1100.0" y="214.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Built; carries more</text>
+<text x="1100.0" y="230.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">than functions</text>
+<rect x="30" y="271.5" width="190" height="88" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="315.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Six invariants</text>
+<line x1="220" y1="316" x2="229" y2="316" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="230" y="271.5" width="300" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="301.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">stream=false, &lt;=512 tokens, caller timeout,</text>
+<text x="380.0" y="315.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">anti-hallucination gate, three breakers,</text>
+<text x="380.0" y="330.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">shadow first</text>
+<line x1="530" y1="316" x2="539" y2="316" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="540" y="271.5" width="440" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="760.0" y="293.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Compaction keeps 1, 2, 3 and 6; its gate checks</text>
+<text x="760.0" y="308.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">the reference arrays, not the summary text</text>
+<text x="760.0" y="322.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Breakers: per call, per process, master switch;</text>
+<text x="760.0" y="337.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no per-op and no rolling window</text>
+<line x1="980" y1="316" x2="989" y2="316" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="990" y="271.5" width="220" height="88" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1100.0" y="315.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Partly kept</text>
+<rect x="30" y="371.5" width="190" height="88" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="415.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Phase 0: compaction</text>
+<line x1="220" y1="416" x2="229" y2="416" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="230" y="371.5" width="300" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="401.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Gemma 4 31B in shadow mode;</text>
+<text x="380.0" y="415.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">24 h+ of clean telemetry,</text>
+<text x="380.0" y="430.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">then a manual LIVE decision</text>
+<line x1="530" y1="416" x2="539" y2="416" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="540" y="371.5" width="440" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="760.0" y="393.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Model now deepseek-ai/DeepSeek-V4.1-Flash (yaml:556)</text>
+<text x="760.0" y="408.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Off by default; needs a DoubleWord tier0 provider</text>
+<text x="760.0" y="422.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(governed_loop_service.py:7767-7783)</text>
+<text x="760.0" y="437.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">No shadow telemetry anywhere in the repository</text>
+<line x1="980" y1="416" x2="989" y2="416" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="990" y="371.5" width="220" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1100.0" y="415.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Built, dark</text>
+<rect x="30" y="471.5" width="190" height="88" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="515.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">3.1 BlastRadius (397B)</text>
+<line x1="220" y1="516" x2="229" y2="516" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="230" y="471.5" width="300" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="501.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">397B may only raise the tier;</text>
+<text x="380.0" y="515.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">blast_radius.1 schema, 10 s timeout,</text>
+<text x="380.0" y="530.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">invariants_touched gate</text>
+<line x1="530" y1="516" x2="539" y2="516" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="540" y="471.5" width="440" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="760.0" y="493.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">No caller and no schema. The advisor counts files</text>
+<text x="760.0" y="508.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">from the Oracle graph, capped at 50</text>
+<text x="760.0" y="522.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(operation_advisor.py:328-395)</text>
+<text x="760.0" y="537.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Qwen3.5-397B shut down 2026-10-30 (yaml:511)</text>
+<line x1="980" y1="516" x2="989" y2="516" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="990" y="471.5" width="220" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1100.0" y="515.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Not built</text>
+<rect x="30" y="571.5" width="190" height="74" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="608.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">3.2 Failure clustering</text>
+<line x1="220" y1="608" x2="229" y2="608" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="230" y="571.5" width="300" height="74" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="601.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">397B clusters postmortems</text>
+<text x="380.0" y="615.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">across sessions; failure_clusters.1</text>
+<line x1="530" y1="608" x2="539" y2="608" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="540" y="571.5" width="440" height="74" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="760.0" y="593.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Deterministic only: postmortem_clusterer (2026-04-26),</text>
+<text x="760.0" y="608.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">FailureModeMemory (2026-05-04, default on),</text>
+<text x="760.0" y="622.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">injected by strategic_direction.py:655-728</text>
+<line x1="980" y1="608" x2="989" y2="608" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="990" y="571.5" width="220" height="74" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1100.0" y="608.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Built without a model</text>
+<rect x="30" y="657.0" width="190" height="88" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="701.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">3.3 Third caller</text>
+<line x1="220" y1="701" x2="229" y2="701" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="230" y="657.0" width="300" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="380.0" y="693.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Paper: deep analysis sensor</text>
+<text x="380.0" y="708.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Source: DreamEngine seeds, dream_seed.1</text>
+<line x1="530" y1="701" x2="539" y2="701" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="540" y="657.0" width="440" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="760.0" y="679.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">DeepAnalysisSensor (2026-04-17): AST and git</text>
+<text x="760.0" y="693.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">heuristics, no LLM, off by default</text>
+<text x="760.0" y="708.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">DreamEngine uses complete_sync for blueprints,</text>
+<text x="760.0" y="722.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">not seeds (dream_engine.py:1117-1145)</text>
+<line x1="980" y1="701" x2="989" y2="701" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah170grey)"/>
+<rect x="990" y="657.0" width="220" height="88" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1100.0" y="693.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">A different thing</text>
+<text x="1100.0" y="709.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">was built</text>
+<text x="30" y="771.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Green: built and in use. Amber: built, but not as planned. Grey: built and off by default, or not built. Line numbers are for jarvis main at aeeea84852.</text>
+</svg>

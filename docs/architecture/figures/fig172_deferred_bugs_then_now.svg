@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 455" width="1240" height="455" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 172 — The three deferred bugs of §79, on 2026-04-15 and at aeeea84852">
+<title>Figure 172 — The three deferred bugs of §79, on 2026-04-15 and at aeeea84852</title>
+<defs><marker id="ah172blue" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah172green" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah172amber" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah172grey" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="455" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 172 — The three deferred bugs of §79, on 2026-04-15 and at aeeea84852</text>
+<text x="36" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Deferred item</text>
+<text x="236" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">On 2026-04-15 (53e6bd9f76)</text>
+<text x="586" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">At aeeea84852</text>
+<text x="1016" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Status</text>
+<rect x="30" y="86" width="190" height="88" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="130.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">79.1 infra flake</text>
+<line x1="220" y1="130" x2="229" y2="130" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="230" y="86" width="340" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="400.0" y="115.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Session W ran with JARVIS_MAX_VALIDATE_RETRIES=0;</text>
+<text x="400.0" y="130.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">an infra verdict ended the op through</text>
+<text x="400.0" y="144.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">_early_return_ctx (orchestrator.py:3703)</text>
+<line x1="570" y1="130" x2="579" y2="130" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="580" y="86" width="420" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="790.0" y="108.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Default 2, lowered by negotiation (validate_runner.py:216)</text>
+<text x="790.0" y="122.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Fresh candidate-tree sandbox per validation (f0425c403b)</text>
+<text x="790.0" y="137.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">A retry regenerates candidates (ab1d8c008c)</text>
+<text x="790.0" y="151.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">infra is still terminal, never re-run (:894-908, :1077-1095)</text>
+<line x1="1000" y1="130" x2="1009" y2="130" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="1010" y="86" width="200" height="88" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1110.0" y="122.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Race removed,</text>
+<text x="1110.0" y="138.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">rule kept</text>
+<rect x="30" y="186.0" width="190" height="74" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="222.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">79.2 stale phase</text>
+<line x1="220" y1="223" x2="229" y2="223" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="230" y="186.0" width="340" height="74" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="400.0" y="208.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">INFO line "Cost summary ... phase=" reads</text>
+<text x="400.0" y="222.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">run()'s input context, so CLASSIFY;</text>
+<text x="400.0" y="237.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">CostGovernor.finish logs at DEBUG, no phase</text>
+<line x1="570" y1="223" x2="579" y2="223" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="580" y="186.0" width="420" height="74" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="790.0" y="208.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Same line: orchestrator.py:3813-3822, close reason :3839</text>
+<text x="790.0" y="222.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Records carry phase_totals by charge phase</text>
+<text x="790.0" y="237.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(cost_governor.py:931-938, since cdade2e841)</text>
+<line x1="1000" y1="223" x2="1009" y2="223" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="1010" y="186.0" width="200" height="74" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1110.0" y="214.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Open, display only</text>
+<text x="1110.0" y="230.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">(defect 20)</text>
+<rect x="30" y="271.5" width="190" height="88" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="125.0" y="315.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">79.3 90-second timeout</text>
+<line x1="220" y1="316" x2="229" y2="316" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="230" y="271.5" width="340" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="400.0" y="301.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Literal timeout=90.0 (orchestrator.py:3947),</text>
+<text x="400.0" y="315.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">from f139ff63ba, 2026-03-26; micro-fix off</text>
+<text x="400.0" y="330.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">by default and not reached with retries at 0</text>
+<line x1="570" y1="316" x2="579" y2="316" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="580" y="271.5" width="420" height="88" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="790.0" y="293.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Derived: 30 s x (2 x 3 + 1) = 210 s, at most half</text>
+<text x="790.0" y="308.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">of the op clock (validate_runner.py:431-455)</text>
+<text x="790.0" y="322.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Sandboxed micro-fix (:1594-1640); 90.0 only if the</text>
+<text x="790.0" y="337.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">knobs cannot be imported (:450)</text>
+<line x1="1000" y1="316" x2="1009" y2="316" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah172grey)"/>
+<rect x="1010" y="271.5" width="200" height="88" rx="7" fill="#e6f2ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1110.0" y="307.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Fixed</text>
+<text x="1110.0" y="323.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">(a61a48dd76)</text>
+<text x="30" y="385.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Only 79.1 carried load in Session W. Line numbers in the middle column are for 53e6bd9f76; in the right column for jarvis main at aeeea84852.</text>
+</svg>

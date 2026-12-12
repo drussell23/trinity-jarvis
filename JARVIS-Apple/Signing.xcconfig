@@ -1,0 +1,16 @@
+// Code signing for the JARVIS Apple targets (every target's DEVELOPMENT_TEAM
+// is $(JARVIS_DEVELOPMENT_TEAM), set in project.yml).
+//
+// No Team ID is tracked: it belongs to the machine or the CI run that signs
+// (docs/architecture/desktop_distribution.md D7 and section 6.3). Unset, the
+// build has no team, as scripts/hud/build_hud.sh always builds the HUD:
+// signed ad hoc, to run on this Mac.
+//
+// To sign with your own team in Xcode, create Signing.local.xcconfig beside
+// this file (git ignores it), containing one line:
+//     JARVIS_DEVELOPMENT_TEAM = <your 10-character Team ID>
+// CI passes JARVIS_DEVELOPMENT_TEAM=<secret> to xcodebuild instead; a
+// setting on the command line outranks this file.
+
+JARVIS_DEVELOPMENT_TEAM =
+#include? "Signing.local.xcconfig"

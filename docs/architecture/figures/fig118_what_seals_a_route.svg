@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 118 — What seals a route, and what unseals it">
+<title>Figure 118 — What seals a route, and what unseals it</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="900" fill="#ffffff"/>
+<text x="550" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 118 — What seals a route, and what unseals it</text>
+<text x="550" y="54" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ProviderTopology.is_dw_blocked_for_route, provider_topology.py:490-572 · defaults as read at jarvis 4cdf4b33c7</text>
+
+<!-- Paid-lane band -->
+<rect x="30" y="74" width="1040" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="550" y="94" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Above the seal: the paid-lane authority (paid_lanes.py)</text>
+<text x="550" y="114" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_PAID_LANES_ENABLED: code default true (paid_lanes.py:131-136); the deployed .env sets false → DoublewordProvider and ClaudeProvider never built</text>
+<text x="550" y="130" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(governed_loop_service.py:212-221). The YAML seal below then decides only which local-lane path a failed op takes. Exception: the standby scope (dw_fallback).</text>
+
+<!-- yaml source -->
+<rect x="390" y="166" width="320" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550" y="186" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">brain_selection_policy.yaml:415-516</text>
+<text x="550" y="204" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read once per process (get_topology, L1037)</text>
+<text x="550" y="219" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ frozen ProviderTopology (L245)</text>
+<line x1="550" y1="230" x2="550" y2="256" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+
+<!-- sentinel switch -->
+<polygon points="550,258 760,298 550,338 340,298" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="550" y="290" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_TOPOLOGY_SENTINEL_ENABLED</text>
+<text x="550" y="308" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">truthy? (read at call time, L529-531)</text>
+<line x1="340" y1="298" x2="270" y2="298" stroke="#2e7d4f" stroke-width="2.4"/>
+<line x1="270" y1="298" x2="270" y2="356" stroke="#2e7d4f" stroke-width="2.4" marker-end="url(#ah2e7d4f)"/>
+<text x="300" y="288" font-size="11" text-anchor="middle" fill="#2e7d4f">unset (default)</text>
+<line x1="760" y1="298" x2="830" y2="298" stroke="#6b7280" stroke-width="1.6"/>
+<line x1="830" y1="298" x2="830" y2="356" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="800" y="288" font-size="11" text-anchor="middle" fill="#6b7280">true</text>
+
+<!-- v1 box -->
+<rect x="30" y="358" width="490" height="250" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="2"/>
+<text x="275" y="380" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">v1 path (production default)</text>
+<text x="50" y="408" font-size="12" fill="#1f2430" font-weight="700">dw_allowed_for_route (L264-298), first match:</text>
+<text x="60" y="428" font-size="11" fill="#1f2430">a. topology disabled / route not in YAML → open</text>
+<text x="60" y="446" font-size="11" fill="#1f2430">b. YAML dw_allowed: true → open</text>
+<text x="60" y="464" font-size="11" fill="#1f2430">c. PromotionLedger has a promoted model that passes</text>
+<text x="74" y="480" font-size="11" fill="#1f2430">the route's gate (never IMMEDIATE) → open (L1256-1399)</text>
+<text x="60" y="498" font-size="11" fill="#1f2430">d. otherwise → BLOCKED</text>
+<text x="50" y="526" font-size="12" fill="#1f2430" font-weight="700">block_mode_for_route (L327-351):</text>
+<text x="60" y="546" font-size="11" fill="#1f2430">YAML block_mode; JARVIS_TOPOLOGY_BG_CASCADE_ENABLED=true</text>
+<text x="60" y="562" font-size="11" fill="#1f2430">rewrites skip_and_queue → cascade_to_claude (default off)</text>
+<text x="50" y="590" font-size="11" fill="#5b6372">Committed YAML: all five routes BLOCKED (probe, no ledger)</text>
+
+<!-- v2 box -->
+<rect x="580" y="358" width="490" height="250" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="825" y="380" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">v2 path (sentinel on)</text>
+<text x="600" y="408" font-size="12" fill="#1f2430" font-weight="700">dw_models_for_route (L373-433) non-empty → open:</text>
+<text x="610" y="428" font-size="11" fill="#1f2430">a. dynamic catalog, if AUTHORITATIVE (default true)</text>
+<text x="624" y="444" font-size="11" fill="#1f2430">and fetched &lt; 7200 s ago (L409-415)</text>
+<text x="610" y="462" font-size="11" fill="#1f2430">b. YAML dw_models (every route: [])</text>
+<text x="610" y="480" font-size="11" fill="#1f2430">c. trusted-seed ledger, as in v1</text>
+<text x="610" y="498" font-size="11" fill="#1f2430">then fleet re-rank, pin, entitlement filter (L683-802)</text>
+<text x="600" y="526" font-size="12" fill="#1f2430" font-weight="700">YAML dw_allowed is NOT read on this path.</text>
+<text x="610" y="546" font-size="11" fill="#1f2430">Empty → BLOCKED; block_mode from fallback_tolerance</text>
+<text x="610" y="562" font-size="11" fill="#1f2430">("queue" → skip_and_queue) (L549-559)</text>
+<text x="600" y="590" font-size="11" fill="#5b6372">Unknown route: open on v1, BLOCKED on v2 (probe)</text>
+
+<!-- outputs -->
+<line x1="275" y1="608" x2="275" y2="640" stroke="#2e7d4f" stroke-width="2.4" marker-end="url(#ah2e7d4f)"/>
+<line x1="825" y1="608" x2="825" y2="640" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="642" width="1040" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550" y="664" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">returns (is_blocked, reason, block_mode in v1 words) → candidate_generator.py:5418-5541 (Figure 117, step 4)</text>
+
+<!-- levers -->
+<text x="30" y="718" font-size="14" fill="#1f2430" font-weight="700">What re-engages DoubleWord on a route, in code</text>
+<rect x="30" y="732" width="250" height="120" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="42" y="752" font-size="11.5" fill="#2e7d4f" font-weight="700">1. Edit the YAML</text>
+<text x="42" y="772" font-size="11" fill="#1f2430">routes.&lt;r&gt;.dw_allowed: true</text>
+<text x="42" y="790" font-size="11" fill="#1f2430">v1 only; needs a restart</text>
+<text x="42" y="808" font-size="11" fill="#1f2430">(read once, L1037-1047)</text>
+<text x="42" y="826" font-size="11" fill="#1f2430">DW then uses its default model</text>
+<rect x="294" y="732" width="250" height="120" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="1.4"/>
+<text x="306" y="752" font-size="11.5" fill="#a8650a" font-weight="700">2. Trusted seeds</text>
+<text x="306" y="772" font-size="11" fill="#1f2430">JARVIS_DW_TRUSTED_MODELS</text>
+<text x="306" y="790" font-size="11" fill="#1f2430">written into the promotion</text>
+<text x="306" y="808" font-size="11" fill="#1f2430">ledger; stays after the env</text>
+<text x="306" y="826" font-size="11" fill="#1f2430">var is removed (probe)</text>
+<rect x="558" y="732" width="250" height="120" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<text x="570" y="752" font-size="11.5" fill="#1f2430" font-weight="700">3. Sentinel + catalog</text>
+<text x="570" y="772" font-size="11" fill="#1f2430">sentinel on and a fresh</text>
+<text x="570" y="790" font-size="11" fill="#1f2430">catalog assignment for the</text>
+<text x="570" y="808" font-size="11" fill="#1f2430">route; needs DW built to</text>
+<text x="570" y="826" font-size="11" fill="#1f2430">fetch the catalog</text>
+<rect x="822" y="732" width="248" height="120" rx="7" fill="#ffffff" stroke="#b42318" stroke-width="1.4"/>
+<text x="834" y="752" font-size="11.5" fill="#b42318" font-weight="700">Not implemented</text>
+<text x="834" y="772" font-size="11" fill="#1f2430">block_mode "shadow_with_</text>
+<text x="834" y="790" font-size="11" fill="#1f2430">claude_cascade" is coerced to</text>
+<text x="834" y="808" font-size="11" fill="#1f2430">cascade_to_claude (L934-938);</text>
+<text x="834" y="826" font-size="11" fill="#1f2430">no shadow comparison exists</text>
+<text x="550" y="880" font-size="11" text-anchor="middle" fill="#5b6372">L = provider_topology.py line. Levers 1–3 send work to DoubleWord only when a DoublewordProvider was built, i.e. the paid-lane authority allows "doubleword".</text>
+</svg>

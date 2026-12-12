@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1045" width="1100" height="1045" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 39 — PLAN: what PLANRunner.run does, in order">
+<title>Figure 39 — PLAN: what PLANRunner.run does, in order</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1045" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 39 — PLAN: what PLANRunner.run does, in order</text>
+<rect x="40" y="56" width="580" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="65.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Entry  PLANRunner.run  (plan_runner.py:211)</text>
+<text x="330.0" y="83.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dispatcher: CONTEXT_EXPANSION (or ROUTE) advanced the op to PLAN</text>
+<text x="330.0" y="97.7" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stamp test_files_pre · heartbeat phase=plan 25%</text>
+<path d="M330,108 L330,130" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="130" width="580" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="138.1" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Get a plan  (L249–331)</text>
+<text x="330.0" y="156.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">multi-prior seam (3 flags, all OFF) → None → single shot:</text>
+<text x="330.0" y="170.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">wait_for(PlanGenerator.generate_plan(ctx, op deadline))  — see Figure 40</text>
+<text x="330.0" y="184.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any exception → warning, continue with no plan</text>
+<path d="M330,194 L330,216" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="216" width="580" height="52" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="225.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Plan not skipped?  (L297–318)</text>
+<text x="330.0" y="243.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">yes: dataclasses.replace(implementation_plan=plan_json)  — hash NOT recomputed</text>
+<text x="330.0" y="257.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">heartbeat 28% with plan_complexity, plan_changes → '🗺️ planned'</text>
+<path d="M330,268 L330,290" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="290" width="580" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="299.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PLAN-shadow subagent  (orchestrator.py:2556)</text>
+<text x="330.0" y="317.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2+ target files, JARVIS_PLAN_SUBAGENT_SHADOW (ON): DAG → ctx.execution_graph</text>
+<text x="330.0" y="331.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">observer only; never changes implementation_plan</text>
+<path d="M330,342 L330,364" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="364" width="580" height="52" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="380.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Review required but no plan?  (L342–370)</text>
+<text x="330.0" y="398.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_SHOW_PLAN_BEFORE_EXECUTE (OFF) and plan missing or skipped</text>
+<path d="M620,390 L680,390" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="650.0" y="380" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="680" y="371" width="380" height="38" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="870.0" y="390.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  plan_required_unavailable</text>
+<path d="M330,416 L330,438" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="340" y="427.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="438" width="580" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="445.9" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Plan Approval Hard Gate  (L372–702)</text>
+<text x="330.0" y="464.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_PLAN_APPROVAL_ENABLED (ON) and a real plan and</text>
+<text x="330.0" y="478.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">route = complex, or task/plan complexity complex/heavy_code/architectural,</text>
+<text x="330.0" y="492.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or plan-approval mode (OFF) → provider has request_plan?</text>
+<text x="330.0" y="506.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no → skip (unless review required) · yes → await human ≤ 600 s</text>
+<path d="M620,458 L680,458" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="650.0" y="448" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">rejected</text>
+<rect x="680" y="440" width="380" height="36" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="870.0" y="458.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  plan_rejected  (+ session lesson)</text>
+<path d="M620,498 L680,498" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="650.0" y="488" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">expired</text>
+<rect x="680" y="480" width="380" height="36" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="870.0" y="498.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">EXPIRED  plan_approval_expired  (grace OFF)</text>
+<text x="680" y="530" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-style="italic">gate error, or no provider, with review required:</text>
+<text x="680" y="545" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-style="italic">→ CANCELLED plan_review_unavailable</text>
+<path d="M330,516 L330,550" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="340" y="533.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">approved / skipped / gate error</text>
+<rect x="40" y="550" width="580" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="567.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.advance(GENERATE)  (L703)</text>
+<path d="M330,590 L330,612" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="612" width="580" height="92" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="626.9" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Pre-GENERATE prompt enrichment, each block fail-soft  (L705–1123)</text>
+<text x="330.0" y="645.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">adaptive learning · test-coverage enforcer (replace, no re-hash, L829–833)</text>
+<text x="330.0" y="659.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verified test exemplar · prompt prefetch · Tier 5 cross-domain</text>
+<text x="330.0" y="673.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AdversarialReviewer (reads implementation_plan) · personality line</text>
+<text x="330.0" y="687.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">advanced repair · self-evolution P0 / P2  → strategic_memory_prompt</text>
+<path d="M330,704 L330,726" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="726" width="580" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="743.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Cancel requested?  (L1126)</text>
+<path d="M620,746 L680,746" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="650.0" y="736" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="680" y="727" width="380" height="38" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="870.0" y="746.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  user_cancelled</text>
+<path d="M330,766 L330,788" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="340" y="777.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="788" width="580" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="797.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Claims  (L1145–1183)</text>
+<text x="330.0" y="815.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plan-claim synthesis needs a dict; plan_json is a str → never runs</text>
+<text x="330.0" y="829.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default must_hold claims captured (exit_reason=planned)</text>
+<path d="M330,840 L330,862" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="862" width="580" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="870.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">API grounding  (L1203–1278)</text>
+<text x="330.0" y="888.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ground_plan(implementation_plan + strategic memory) against repo AST</text>
+<text x="330.0" y="902.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">missing symbols → with_steering_guidance(constraint)  (re-hashes)</text>
+<text x="330.0" y="916.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shed only if JARVIS_API_GROUNDING_SHED_ENABLED (OFF)</text>
+<path d="M620,894 L680,894" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="650.0" y="884" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">shed</text>
+<rect x="680" y="868" width="380" height="52" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="870.0" y="886.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  api_grounding_fault</text>
+<text x="870.0" y="901.1" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">next_phase=CANCELLED, status="error", no ledger row</text>
+<path d="M330,926 L330,948" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="340" y="937.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no shed</text>
+<rect x="40" y="948" width="580" height="44" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="330.0" y="970.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">PhaseResult(next_phase=GENERATE, status="ok", reason="planned")  (L1280)</text>
+<text x="550" y="1018" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Every red exit first writes a FAILED ledger row (except the shed) and captures default claims. Source: governance/phase_runners/plan_runner.py.</text>
+</svg>

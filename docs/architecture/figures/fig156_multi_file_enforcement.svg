@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 760" width="1100" height="760" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 156 — A multi-target candidate on today's live GENERATE path">
+<title>Figure 156 — A multi-target candidate on today's live GENERATE path</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="760" fill="#ffffff"/>
+<text x="550" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 156 — A multi-target candidate on today's live GENERATE path</text>
+
+<!-- Row 1: prompt -->
+<rect x="60" y="60" width="340" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230" y="80" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Prompt: multi-file contract</text>
+<text x="230" y="100" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_build_multi_file_contract_block (providers.py:3483)</text>
+<text x="230" y="115" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">adds a files:[...] example when the op has 2+ targets</text>
+
+<line x1="230" y1="124" x2="230" y2="157" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="240" y="141" font-size="10.5" dominant-baseline="middle" fill="#5b6372">model answers</text>
+
+<!-- Row 2: parser -->
+<rect x="60" y="160" width="340" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230" y="180" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Parser: candidate shape</text>
+<text x="230" y="200" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_parse_generation_response (providers.py:6779–6812)</text>
+<text x="230" y="216" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">files non-empty → need candidate_id + rationale,</text>
+<text x="230" y="231" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">copy file_path / full_content from files[0]</text>
+<text x="230" y="246" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else → also need file_path + full_content</text>
+
+<line x1="400" y1="208" x2="467" y2="208" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="434" y="198" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">missing</text>
+<rect x="470" y="172" width="560" height="72" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="750" y="192" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">schema_invalid:candidate_0_missing_file_path</text>
+<text x="750" y="212" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Session Q (20:10 UTC): the 31504a8f12 hint said "files: [...] only", but the parser</text>
+<text x="750" y="228" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">still required a top-level file_path. The relaxation above came in 6c3cce92c6.</text>
+
+<line x1="230" y1="256" x2="230" y2="287" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+
+<!-- Row 3: Gate 1 -->
+<rect x="60" y="290" width="340" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230" y="310" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Gate 1: exploration floor</text>
+<text x="230" y="330" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">on when JARVIS_EXPLORATION_GATE == "true" (default)</text>
+<text x="230" y="345" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and the op is not trivial (generate_runner.py:1394)</text>
+<text x="230" y="360" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">credit below floor → exploration_insufficient</text>
+
+<line x1="400" y1="330" x2="467" y2="330" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="434" y="320" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">below</text>
+<rect x="470" y="296" width="560" height="68" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="750" y="315" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">exploration_insufficient</text>
+<text x="750" y="335" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Session R: 1/2 cumulative, preloaded=1, no fresh tool calls; both attempts used,</text>
+<text x="750" y="351" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the op ended before Gate 5. Session S set the flag to false to reach Gate 5.</text>
+
+<line x1="230" y1="370" x2="230" y2="397" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+
+<!-- Row 4: other gates + not-live note -->
+<rect x="60" y="400" width="340" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230" y="418" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">Gates 2–4.5: ASCII, dependency, target existence,</text>
+<text x="230" y="434" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">source purity, docstring collapse (see §58.13)</text>
+<rect x="470" y="388" width="560" height="72" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5 4"/>
+<text x="750" y="407" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Not on this path: normalize_candidate_set (568663cbc9)</text>
+<text x="750" y="426" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">It composes per-file sibling candidates into one files:[...] candidate, but it is</text>
+<text x="750" y="442" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">called only in the inline GENERATE block (orchestrator.py:7588), skipped by default.</text>
+
+<line x1="230" y1="448" x2="230" y2="473" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+
+<!-- Row 5: Gate 5 -->
+<rect x="60" y="476" width="340" height="104" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="230" y="496" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Gate 5: multi-file coverage</text>
+<text x="230" y="516" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">check_candidate on each candidate (gate :190–269)</text>
+<text x="230" y="532" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skip if either flag is off or the op has ≤ 1 target</text>
+<text x="230" y="548" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pass if every target is covered by files:[...]</text>
+<text x="230" y="564" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">resolved attribution: ≥ 1 target and no extra paths</text>
+
+<line x1="400" y1="536" x2="467" y2="536" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="434" y="526" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">short</text>
+<rect x="470" y="500" width="560" height="72" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="750" y="519" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">multi_file_coverage_insufficient</text>
+<text x="750" y="539" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">The RuntimeError carries _mf_missing_paths; the feedback lists them and repeats</text>
+<text x="750" y="555" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the files:[...] shape (generate_runner.py:1862–1904, :2642). Session S: none fired.</text>
+
+<!-- Retry loop -->
+<line x1="1030" y1="208" x2="1065" y2="208" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5 4"/>
+<line x1="1030" y1="330" x2="1065" y2="330" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5 4"/>
+<line x1="1030" y1="536" x2="1065" y2="536" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5 4"/>
+<line x1="1065" y1="536" x2="1065" y2="92" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5 4"/>
+<line x1="1065" y1="92" x2="403" y2="92" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<text x="735" y="80" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">GENERATE_RETRY with the rejection as feedback; 2 attempts by default (orchestrator.py:1622)</text>
+<text x="735" y="106" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">when the attempts run out, the op ends</text>
+
+<line x1="230" y1="580" x2="230" y2="627" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="240" y="604" font-size="10.5" dominant-baseline="middle" fill="#5b6372">VALIDATE, GATE, APPROVE</text>
+
+<!-- Row 6: APPLY -->
+<rect x="60" y="630" width="340" height="70" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="230" y="650" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">APPLY: fan-out</text>
+<text x="230" y="670" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_iter_candidate_files gives 2+ pairs →</text>
+<text x="230" y="686" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_apply_multi_file_candidate (slice4b_runner.py:797)</text>
+<text x="490" y="656" font-size="10.5" dominant-baseline="middle" fill="#5b6372">Session S stopped in VALIDATE_RETRY → L2 Repair, before APPLY.</text>
+<text x="490" y="674" font-size="10.5" dominant-baseline="middle" fill="#5b6372">The batch write with rollback is §65's subject.</text>
+
+<!-- Legend -->
+<rect x="60" y="722" width="14" height="14" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="82" y="729" font-size="10.5" dominant-baseline="middle" fill="#5b6372">step on the live path</text>
+<rect x="230" y="722" width="14" height="14" rx="3" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="252" y="729" font-size="10.5" dominant-baseline="middle" fill="#5b6372">multi-file enforcement / write</text>
+<rect x="440" y="722" width="14" height="14" rx="3" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="462" y="729" font-size="10.5" dominant-baseline="middle" fill="#5b6372">rejection (what Sessions Q and R hit)</text>
+<rect x="690" y="722" width="14" height="14" rx="3" fill="#ffffff" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="4 3"/>
+<text x="712" y="729" font-size="10.5" dominant-baseline="middle" fill="#5b6372">exists in the code but not on the live path</text>
+</svg>

@@ -1,0 +1,1180 @@
+[
+ {
+  "key": "agent0-2025",
+  "arxiv": "2511.16043",
+  "authors": "Xia, P. et al.",
+  "year": 2025,
+  "title": "Agent0: Unleashing Self-Evolving Agents from Zero Data via Tool-Integrated Reasoning",
+  "venue": ""
+ },
+ {
+  "key": "agentic-rubrics-2026",
+  "arxiv": "2601.04171",
+  "authors": "Raghavendra, M. et al.",
+  "year": 2026,
+  "title": "Agentic Rubrics as Contextual Verifiers for SWE Agents",
+  "venue": ""
+ },
+ {
+  "key": "agentspec-2025",
+  "arxiv": "2503.18666",
+  "authors": "Wang, H.; Poskitt, C. M.; Sun, J.",
+  "year": 2025,
+  "title": "AgentSpec: Customizable Runtime Enforcement for Safe and Reliable LLM Agents",
+  "venue": "ICSE 2026"
+ },
+ {
+  "key": "ai-control-2023",
+  "arxiv": "2312.06942",
+  "authors": "Greenblatt, R. et al.",
+  "year": 2023,
+  "title": "AI Control: Improving Safety Despite Intentional Subversion",
+  "venue": ""
+ },
+ {
+  "key": "aide2-2026",
+  "arxiv": "2609.26457",
+  "authors": "Srikanth, D. et al.",
+  "year": 2026,
+  "title": "Recursive self-improvement of AI research agents",
+  "venue": ""
+ },
+ {
+  "key": "alfus",
+  "url": "https://www.nist.gov/publications/autonomy-levels-unmanned-systems-alfus-framework-update",
+  "authors": "Huang, H.-M. et al.",
+  "year": 2005,
+  "title": "Autonomy Levels for Unmanned Systems (ALFUS) Framework: An Update",
+  "venue": "SPIE Defense and Security 2005; read at summary level"
+ },
+ {
+  "key": "alphaevolve-2025",
+  "arxiv": "2506.13131",
+  "authors": "Novikov, A. et al.",
+  "year": 2025,
+  "title": "AlphaEvolve: A coding agent for scientific and algorithmic discovery",
+  "venue": "",
+  "frozenCite": "AlphaEvolve autonomous algorithm discovery"
+ },
+ {
+  "key": "alphaverus-2024",
+  "arxiv": "2412.06176",
+  "authors": "Aggarwal, P.; Parno, B.; Welleck, S.",
+  "year": 2024,
+  "title": "AlphaVerus: Bootstrapping Formally Verified Code Generation through Self-Improving Translation and Treefinement",
+  "venue": "ICML 2025"
+ },
+ {
+  "key": "anthropic-research-directions-2025",
+  "url": "https://alignment.anthropic.com/2025/recommended-directions/",
+  "authors": "Anthropic Alignment Science",
+  "year": 2025,
+  "title": "Recommendations for Technical AI Safety Research Directions",
+  "venue": "",
+  "frozenCite": "alignment.anthropic.com/2025/recommended-directions/"
+ },
+ {
+  "key": "ardupilot",
+  "url": "https://github.com/ArduPilot/ardupilot",
+  "authors": "ArduPilot Development Team",
+  "year": 2026,
+  "title": "ArduPilot",
+  "venue": "Pinned to Plane-4.7.2; GPL-3.0"
+ },
+ {
+  "key": "astm-f3269",
+  "url": "https://store.astm.org/f3269-21.html",
+  "authors": "ASTM International",
+  "year": 2021,
+  "title": "F3269-21: Standard Practice for Methods to Safely Bound Behavior of Aircraft Systems Containing Complex Functions Using Run-Time Assurance",
+  "venue": "Read at summary level"
+ },
+ {
+  "key": "astrogator-2025",
+  "arxiv": "2507.13290",
+  "authors": "Councilman, A. et al.",
+  "year": 2025,
+  "title": "Towards Formal Verification of LLM-Generated Code from Natural Language Prompts",
+  "venue": ""
+ },
+ {
+  "key": "atak-civ",
+  "url": "https://github.com/TAK-Product-Center/atak-civ",
+  "authors": "TAK Product Center",
+  "year": 2025,
+  "title": "Android Tactical Assault Kit for Civilian Use (ATAK-CIV)",
+  "venue": "Pinned; GPL-3.0"
+ },
+ {
+  "key": "atak-dod",
+  "url": "https://github.com/deptofdefense/AndroidTacticalAssaultKit-CIV",
+  "authors": "US Department of Defense",
+  "year": 2024,
+  "title": "AndroidTacticalAssaultKit-CIV",
+  "venue": "Archived repository"
+ },
+ {
+  "key": "atak-wikipedia",
+  "url": "https://en.wikipedia.org/wiki/Android_Team_Awareness_Kit",
+  "authors": "Wikipedia",
+  "year": 2026,
+  "title": "Android Team Awareness Kit",
+  "venue": "Secondary source; some entries uncited"
+ },
+ {
+  "key": "aws-iam-logic",
+  "url": "https://docs.aws.amazon.com/IAM/latest/UserGuide/reference_policies_evaluation-logic.html",
+  "authors": "Amazon Web Services",
+  "year": 2026,
+  "title": "Policy evaluation logic",
+  "venue": "AWS IAM documentation"
+ },
+ {
+  "key": "baker-2025",
+  "arxiv": "2503.11926",
+  "authors": "Baker, B. et al.",
+  "year": 2025,
+  "title": "Monitoring Reasoning Models for Misbehavior and the Risks of Promoting Obfuscation",
+  "venue": ""
+ },
+ {
+  "key": "basharena-2025",
+  "arxiv": "2512.15688",
+  "authors": "Kaufman, A. et al.",
+  "year": 2025,
+  "title": "BashArena: A Control Setting for Highly Privileged AI Agents",
+  "venue": ""
+ },
+ {
+  "key": "black-box-simplex",
+  "arxiv": "2102.12981",
+  "authors": "Mehmood, U. et al.",
+  "year": 2021,
+  "title": "The Black-Box Simplex Architecture for Runtime Assurance of Autonomous CPS",
+  "venue": "NASA Formal Methods 2022"
+ },
+ {
+  "key": "chen-2025",
+  "arxiv": "2505.05410",
+  "authors": "Chen, Y. et al.",
+  "year": 2025,
+  "title": "Reasoning Models Don't Always Say What They Think",
+  "venue": ""
+ },
+ {
+  "key": "constitutional-classifiers-2025",
+  "arxiv": "2501.18837",
+  "authors": "Sharma, M. et al.",
+  "year": 2025,
+  "title": "Constitutional Classifiers: Defending against Universal Jailbreaks across Thousands of Hours of Red Teaming",
+  "venue": ""
+ },
+ {
+  "key": "constitutional-classifiers-page-2025",
+  "url": "https://www.anthropic.com/research/constitutional-classifiers",
+  "authors": "Anthropic",
+  "year": 2025,
+  "title": "Constitutional Classifiers: Defending against universal jailbreaks",
+  "venue": ""
+ },
+ {
+  "key": "ctrl-z-2025",
+  "arxiv": "2504.10374",
+  "authors": "Bhatt, A. et al.",
+  "year": 2025,
+  "title": "Ctrl-Z: Controlling AI Agents via Resampling",
+  "venue": ""
+ },
+ {
+  "key": "darwin-2026",
+  "arxiv": "2602.05848",
+  "authors": "Jiang, H.",
+  "year": 2026,
+  "title": "DARWIN: Dynamic Agentically Rewriting Self-Improving Network",
+  "venue": "",
+  "frozenCite": "DARWIN dynamic role assignment"
+ },
+ {
+  "key": "deepswe-2026",
+  "arxiv": "2607.07946",
+  "authors": "Huang, W. et al.",
+  "year": 2026,
+  "title": "DeepSWE: Measuring Frontier Coding Agents on Original, Long-Horizon Engineering Tasks",
+  "venue": ""
+ },
+ {
+  "key": "dgm-2025",
+  "arxiv": "2505.22954",
+  "authors": "Zhang, J. et al.",
+  "year": 2025,
+  "title": "Darwin Godel Machine: Open-Ended Evolution of Self-Improving Agents",
+  "venue": "ICLR 2026"
+ },
+ {
+  "key": "diff-xyz-2025",
+  "arxiv": "2510.12487",
+  "authors": "Glukhov, E. et al.",
+  "year": 2025,
+  "title": "Diff-XYZ: A Benchmark for Evaluating Diff Understanding",
+  "venue": ""
+ },
+ {
+  "key": "dodd-3000-09",
+  "url": "https://www.esd.whs.mil/Portals/54/Documents/DD/issuances/dodd/300009p.PDF",
+  "authors": "US Department of Defense",
+  "year": 2023,
+  "title": "DoD Directive 3000.09: Autonomy in Weapon Systems",
+  "venue": "Primary text could not be fetched"
+ },
+ {
+  "key": "dodd-3000-09-news",
+  "url": "https://defensescoop.com/2023/01/25/pentagon-updates-guidance-for-development-fielding-and-employment-of-autonomous-weapon-systems/",
+  "authors": "DefenseScoop",
+  "year": 2023,
+  "title": "Pentagon updates guidance for development, fielding and employment of autonomous weapon systems",
+  "venue": ""
+ },
+ {
+  "key": "evasionbench-2026",
+  "arxiv": "2609.30217",
+  "authors": "Schmotz, D. et al.",
+  "year": 2026,
+  "title": "Instrumental Monitor Evasion Emerges Under Ordinary Task Pressure",
+  "venue": ""
+ },
+ {
+  "key": "fprime",
+  "url": "https://github.com/nasa/fprime",
+  "authors": "NASA JPL",
+  "year": 2026,
+  "title": "F Prime: A Flight-Proven, Multi-Platform, Open-Source Flight Software Framework",
+  "venue": "Pinned to v4.4.1; Apache-2.0"
+ },
+ {
+  "key": "frontis-2026",
+  "arxiv": "2607.28568",
+  "authors": "Yang, J. et al.",
+  "year": 2026,
+  "title": "Frontis-MA1: Training an AI4AI Model towards Recursive Self-Improvement in Machine Learning Engineering",
+  "venue": ""
+ },
+ {
+  "key": "godel-agent-2024",
+  "arxiv": "2410.04444",
+  "authors": "Yin, X. et al.",
+  "year": 2024,
+  "title": "Gödel Agent: A Self-Referential Agent Framework for Recursive Self-Improvement",
+  "venue": "ACL 2025",
+  "frozenCite": "STOP / Gödel Agent"
+ },
+ {
+  "key": "gods-eye-view",
+  "url": "https://github.com/bilawalsidhu/gods-eye-view",
+  "authors": "Sidhu, B.; Khamis, S.",
+  "year": 2026,
+  "title": "God's Eye View",
+  "venue": "Pinned to a725178e0f; code MIT, data under its own terms"
+ },
+ {
+  "key": "gumbau-2026",
+  "arxiv": "2606.28639",
+  "authors": "Mezquita, J. P. G.",
+  "year": 2026,
+  "title": "Algorithmic Unverifiability of Safety for Fixed and Recursively Self-Improving Systems",
+  "venue": ""
+ },
+ {
+  "key": "hamlen-2006",
+  "url": "https://personal.utdallas.edu/~hamlen/cc4em.pdf",
+  "authors": "Hamlen, K. W.; Morrisett, G.; Schneider, F. B.",
+  "year": 2006,
+  "title": "Computability Classes for Enforcement Mechanisms",
+  "venue": "ACM TOPLAS"
+ },
+ {
+  "key": "heavyskill-2026",
+  "arxiv": "2605.02396",
+  "authors": "Wang, J. et al.",
+  "year": 2026,
+  "title": "HeavySkill: Heavy Thinking as the Inner Skill in Agentic Harness",
+  "venue": "",
+  "frozenCite": "HEAVYSKILL parallel-reasoning-agents"
+ },
+ {
+  "key": "hgm-2025",
+  "arxiv": "2510.21614",
+  "authors": "Wang, W. et al.",
+  "year": 2025,
+  "title": "Huxley-Gödel Machine: Human-Level Coding Agent Development by an Approximation of the Optimal Self-Improving Machine",
+  "venue": ""
+ },
+ {
+  "key": "hyperagents-2026",
+  "arxiv": "2603.19461",
+  "authors": "Zhang, J. et al.",
+  "year": 2026,
+  "title": "Hyperagents",
+  "venue": ""
+ },
+ {
+  "key": "import-ai-455-2026",
+  "url": "https://importai.substack.com/p/import-ai-455-automating-ai-research",
+  "authors": "Clark, J.",
+  "year": 2026,
+  "title": "Import AI 455: Automating AI research",
+  "venue": "Newsletter, 4 May 2026"
+ },
+ {
+  "key": "import-ai-476-2026",
+  "url": "https://importai.substack.com/p/import-ai-476-creativity-and-rsi",
+  "authors": "Clark, J.",
+  "year": 2026,
+  "title": "Import AI 476: Creativity and RSI",
+  "venue": "Newsletter, 12 October 2026"
+ },
+ {
+  "key": "impossiblebench-2025",
+  "arxiv": "2510.20270",
+  "authors": "Zhong, Z.; Raghunathan, A.; Carlini, N.",
+  "year": 2025,
+  "title": "ImpossibleBench: Measuring LLMs' Propensity of Exploiting Test Cases",
+  "venue": ""
+ },
+ {
+  "key": "jsbsim",
+  "url": "https://github.com/JSBSim-Team/jsbsim",
+  "authors": "JSBSim Team",
+  "year": 2026,
+  "title": "JSBSim",
+  "venue": "Pinned to v1.3.3; LGPL-2.1"
+ },
+ {
+  "key": "kleppmann-2016",
+  "url": "https://martin.kleppmann.com/2016/02/08/how-to-do-distributed-locking.html",
+  "authors": "Kleppmann, M.",
+  "year": 2016,
+  "title": "How to do distributed locking",
+  "venue": "Blog"
+ },
+ {
+  "key": "korbak-2025",
+  "arxiv": "2507.11473",
+  "authors": "Korbak, T. et al.",
+  "year": 2025,
+  "title": "Chain of Thought Monitorability: A New and Fragile Opportunity for AI Safety",
+  "venue": ""
+ },
+ {
+  "key": "lattice",
+  "url": "https://docs.anduril.com/guide/overview",
+  "authors": "Anduril Industries",
+  "year": 2026,
+  "title": "Lattice SDK documentation",
+  "venue": "Public docs read at summary level; SDK not downloaded"
+ },
+ {
+  "key": "live-swe-agent-2025",
+  "arxiv": "2511.13646",
+  "authors": "Xia, C. S. et al.",
+  "year": 2025,
+  "title": "Live-SWE-agent: Can Software Engineering Agents Self-Evolve on the Fly?",
+  "venue": "",
+  "frozenCite": "live-swe-agent.github.io"
+ },
+ {
+  "key": "lu-2026",
+  "arxiv": "2610.10611",
+  "authors": "Lu, C.",
+  "year": 2026,
+  "title": "Verification and Self-Improvement in Agentic AI: Foundations and Limits",
+  "venue": ""
+ },
+ {
+  "key": "macdiarmid-2025",
+  "arxiv": "2511.18397",
+  "authors": "MacDiarmid, M. et al.",
+  "year": 2025,
+  "title": "Natural Emergent Misalignment from Reward Hacking in Production RL",
+  "venue": ""
+ },
+ {
+  "key": "mallen-2026",
+  "url": "https://www.redwoodresearch.org/blog/continual-learning-might-make-your",
+  "authors": "Mallen, A.",
+  "year": 2026,
+  "title": "Continual learning might make your monitors worse",
+  "venue": "Redwood Research blog; read through a summarizing tool"
+ },
+ {
+  "key": "meta-ach-2025",
+  "arxiv": "2501.12862",
+  "authors": "Foster, C. et al.",
+  "year": 2025,
+  "title": "Mutation-Guided LLM-based Test Generation at Meta",
+  "venue": ""
+ },
+ {
+  "key": "metr-incident-2026",
+  "url": "https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/",
+  "authors": "METR",
+  "year": 2026,
+  "title": "Brief independent investigation of agents' behavior, reasoning and collaboration in the OpenAI / Hugging Face hacking incident",
+  "venue": "26 August 2026"
+ },
+ {
+  "key": "moser-2026",
+  "arxiv": "2610.21646",
+  "authors": "Moser, B. B. et al.",
+  "year": 2026,
+  "title": "The Self-Improvement Problem",
+  "venue": ""
+ },
+ {
+  "key": "mutgen-2025",
+  "arxiv": "2506.02954",
+  "authors": "Wang, G. et al.",
+  "year": 2025,
+  "title": "Mutation-Guided Unit Test Generation with a Large Language Model",
+  "venue": ""
+ },
+ {
+  "key": "mythos-card-2026",
+  "url": "https://www-cdn.anthropic.com/53566bf5440a10affd749724787c8913a2ae0841.pdf",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Claude Mythos Preview System Card",
+  "venue": "7 April 2026",
+  "frozenCite": "From the Claude Mythos Preview (2026-04-12)"
+ },
+ {
+  "key": "nasa-rta",
+  "url": "https://ntrs.nasa.gov/citations/20200001756",
+  "authors": "Skoog, M. A.; Hook, L.; Ryan, W.",
+  "year": 2020,
+  "title": "Leveraging ASTM Industry Standard F3269-17 for Providing Safe Operations of a Highly Autonomous Aircraft",
+  "venue": "NASA NTRS 20200001756; read at summary level"
+ },
+ {
+  "key": "neural-simplex-2019",
+  "arxiv": "1908.00528",
+  "authors": "Phan, D. T. et al.",
+  "year": 2019,
+  "title": "Neural Simplex Architecture",
+  "venue": ""
+ },
+ {
+  "key": "openai-coding-evals-2026",
+  "url": "https://openai.com/index/separating-signal-from-noise-coding-evaluations",
+  "authors": "OpenAI",
+  "year": 2026,
+  "title": "Separating signal from noise in coding evaluations",
+  "venue": "Read only through search excerpts"
+ },
+ {
+  "key": "ouroboros-2026",
+  "arxiv": "2608.08311",
+  "authors": "Razzhigaev, A. et al.",
+  "year": 2026,
+  "title": "Ouroboros: A Self-Developing Frontier Coding Agent with Reviewed Core Evolution",
+  "venue": ""
+ },
+ {
+  "key": "progent-2025",
+  "arxiv": "2504.11703",
+  "authors": "Shi, T. et al.",
+  "year": 2025,
+  "title": "Progent: Securing AI Agents with Privilege Control",
+  "venue": ""
+ },
+ {
+  "key": "px4",
+  "url": "https://github.com/PX4/PX4-Autopilot",
+  "authors": "PX4 Development Team",
+  "year": 2026,
+  "title": "PX4 Autopilot",
+  "venue": "Pinned to aed118e45a; BSD-3-Clause"
+ },
+ {
+  "key": "px4-hardening",
+  "url": "https://docs.px4.io/main/en/mavlink/security_hardening.html",
+  "authors": "PX4 Development Team",
+  "year": 2026,
+  "title": "MAVLink Security Hardening for Production Deployments",
+  "venue": "PX4 docs"
+ },
+ {
+  "key": "px4-jsbsim",
+  "url": "https://docs.px4.io/main/en/sim_jsbsim/",
+  "authors": "PX4 Development Team",
+  "year": 2026,
+  "title": "JSBSim Simulation",
+  "venue": "PX4 docs"
+ },
+ {
+  "key": "pytak",
+  "url": "https://github.com/snstac/pytak",
+  "authors": "Sensors & Signals LLC",
+  "year": 2026,
+  "title": "PyTAK",
+  "venue": "Pinned to v7.6.1; Apache-2.0"
+ },
+ {
+  "key": "rashidi-2026",
+  "arxiv": "2607.05743",
+  "authors": "Rashidi, M.",
+  "year": 2026,
+  "title": "The Balkanization of Execution-Security Research for AI Coding Agents: Isolation, Access Control, and Time-of-Check-to-Time-of-Use Vulnerabilities",
+  "venue": ""
+ },
+ {
+  "key": "roboticlab-levels",
+  "url": "https://home.roboticlab.eu/en/safeav/as/autolevels",
+  "authors": "RoboticLab",
+  "year": 2026,
+  "title": "Definitions, Classification, and Levels of Autonomy",
+  "venue": "Secondary source; EASA's own text not read"
+ },
+ {
+  "key": "rqgm-2026",
+  "arxiv": "2606.26294",
+  "authors": "Iacob, A. et al.",
+  "year": 2026,
+  "title": "The Red Queen Gödel Machine: Co-Evolving Agents and Their Evaluators",
+  "venue": ""
+ },
+ {
+  "key": "rsp-v2-2-2025",
+  "url": "https://www-cdn.anthropic.com/872c653b2d0501d6ab44cf87f43e1dc4853e4d37.pdf",
+  "authors": "Anthropic",
+  "year": 2025,
+  "title": "Responsible Scaling Policy, Version 2.2",
+  "venue": ""
+ },
+ {
+  "key": "rsp-v3-2026",
+  "url": "https://www.anthropic.com/news/responsible-scaling-policy-v3",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Responsible Scaling Policy Version 3.0 (announcement)",
+  "venue": ""
+ },
+ {
+  "key": "rsp-v3-4-2026",
+  "url": "https://www-cdn.anthropic.com/files/4zrzovbb/website/0bacdc8440ea96e62a8766d99ebe1d4eea6d5f3a.pdf",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Responsible Scaling Policy, Version 3.4",
+  "venue": "Effective 8 July 2026"
+ },
+ {
+  "key": "sabotage-bench-2026",
+  "arxiv": "2604.16286",
+  "authors": "Gan, E. et al.",
+  "year": 2026,
+  "title": "Auditing Sabotage Bench: A Benchmark for Detecting and Fixing Research Sabotage in ML Codebases",
+  "venue": ""
+ },
+ {
+  "key": "sae-j3016",
+  "url": "https://www.sae.org/standards/content/j3016_202104/",
+  "authors": "SAE International",
+  "year": 2021,
+  "title": "J3016: Taxonomy and Definitions for Terms Related to Driving Automation Systems for On-Road Motor Vehicles",
+  "venue": "Cited by title; not read in full"
+ },
+ {
+  "key": "sagallm-2025",
+  "arxiv": "2503.11951",
+  "authors": "Chang, E. Y.; Geng, L.",
+  "year": 2025,
+  "title": "SagaLLM: Context Management, Validation, and Transaction Guarantees for Multi-Agent LLM Planning",
+  "venue": ""
+ },
+ {
+  "key": "scale-v2-2026",
+  "url": "https://labs.scale.com/blog/swe-bench-pro-v2",
+  "authors": "Scale AI",
+  "year": 2026,
+  "title": "SWE-Bench Pro V2",
+  "venue": "September 2026"
+ },
+ {
+  "key": "sei-pom-2025",
+  "url": "https://www.sei.cmu.edu/blog/ai-powered-memory-safety-with-the-pointer-ownership-model/",
+  "authors": "Svoboda, D.; Flynn, L.",
+  "year": 2025,
+  "title": "AI-Powered Memory Safety with the Pointer Ownership Model",
+  "venue": "CMU SEI blog",
+  "frozenCite": "sei.cmu.edu/blog/ai-powered-memory-safety-with-the-pointer-ownership-model"
+ },
+ {
+  "key": "self-harness-2026",
+  "arxiv": "2606.09498",
+  "authors": "Zhang, H. et al.",
+  "year": 2026,
+  "title": "Self-Harness: Harnesses That Improve Themselves",
+  "venue": ""
+ },
+ {
+  "key": "sica-2025",
+  "arxiv": "2504.15228",
+  "authors": "Robeyns, M.; Szummer, M.; Aitchison, L.",
+  "year": 2025,
+  "title": "A Self-Improving Coding Agent",
+  "venue": "ICLR 2025 workshop on self-improving foundation models (oral)"
+ },
+ {
+  "key": "speculative-decoding-2026",
+  "arxiv": "2604.26469",
+  "authors": "Li, Y. et al.",
+  "year": 2026,
+  "title": "An Empirical Study of Speculative Decoding on Software Engineering Tasks",
+  "venue": "",
+  "frozenCite": "Empirical Speculative Decoding"
+ },
+ {
+  "key": "stellar-2025",
+  "arxiv": "2601.19903",
+  "authors": "Rajabi, S.; Yang, C.; Patnaik, S.",
+  "year": 2025,
+  "title": "STELLAR: Structure-guided LLM Assertion Retrieval and Generation for Formal Verification",
+  "venue": ""
+ },
+ {
+  "key": "stop-2023",
+  "arxiv": "2310.02304",
+  "authors": "Zelikman, E. et al.",
+  "year": 2023,
+  "title": "Self-Taught Optimizer (STOP): Recursively Self-Improving Code Generation",
+  "venue": "COLM 2024",
+  "frozenCite": "STOP / Gödel Agent"
+ },
+ {
+  "key": "survey-chen-2026",
+  "arxiv": "2607.07663",
+  "authors": "Chen, M.; Wang, L.; Qu, B.",
+  "year": 2026,
+  "title": "Recursive Self-Improvement in AI: From Bounded Self-Refinement to Autonomous Research Loops",
+  "venue": ""
+ },
+ {
+  "key": "survey-ren-2026",
+  "arxiv": "2607.13104",
+  "authors": "Ren, Z. et al.",
+  "year": 2026,
+  "title": "Self-Improvements in Modern Agentic Systems: A Survey",
+  "venue": ""
+ },
+ {
+  "key": "survey-zhou-2026",
+  "arxiv": "2608.03392",
+  "authors": "Zhou, H. et al.",
+  "year": 2026,
+  "title": "Self-Evolving Coding Agents",
+  "venue": ""
+ },
+ {
+  "key": "swe-bench-pro-2025",
+  "arxiv": "2509.16941",
+  "authors": "Deng, X. et al.",
+  "year": 2025,
+  "title": "SWE-Bench Pro: Can AI Agents Solve Long-Horizon Software Engineering Tasks?",
+  "venue": ""
+ },
+ {
+  "key": "swe-bench-pro-verified-2026",
+  "arxiv": "2609.08149",
+  "authors": "Zheng, P. et al.",
+  "year": 2026,
+  "title": "SWE-Bench Pro Verified: A Reliable Benchmark for Software Engineering Agents",
+  "venue": ""
+ },
+ {
+  "key": "tak-server",
+  "url": "https://github.com/TAK-Product-Center/Server",
+  "authors": "TAK Product Center",
+  "year": 2026,
+  "title": "TAK Server",
+  "venue": "Pinned; GPL-3.0"
+ },
+ {
+  "key": "terekhov-2025",
+  "arxiv": "2510.09462",
+  "authors": "Terekhov, M. et al.",
+  "year": 2025,
+  "title": "Adaptive Attacks on Trusted Monitors Subvert AI Control Protocols",
+  "venue": ""
+ },
+ {
+  "key": "unfireable-kernel-2026",
+  "arxiv": "2606.26057",
+  "authors": "Dobrin, S.; Chmiel, Ł.",
+  "year": 2026,
+  "title": "The Unfireable Safety Kernel: Execution-Time AI Alignment for AI Agents and Other Escapable AI Systems",
+  "venue": ""
+ },
+ {
+  "key": "wang-2018",
+  "arxiv": "1805.06610",
+  "authors": "Wang, W.",
+  "year": 2018,
+  "title": "A Formulation of Recursive Self-Improvement and Its Possible Efficiency",
+  "venue": ""
+ },
+ {
+  "key": "zenil-2026",
+  "arxiv": "2601.05280",
+  "authors": "Zenil, H.; Uthamacumaran, A.; Ozelim, L.",
+  "year": 2026,
+  "title": "Large Language Models are Shannon Lossy Compressors Not Solomonoff Induction Estimators: Self-improvement and Singularity Are Not Near Without Symbolic Model Synthesis",
+  "venue": ""
+ },
+ {
+  "key": "to-diff-2026",
+  "arxiv": "2604.27296",
+  "authors": "Cheng, W. et al.",
+  "year": 2026,
+  "title": "To Diff or Not to Diff? Structure-Aware and Adaptive Output Formats for Efficient LLM-based Code Editing",
+  "venue": "Findings of ACL 2026, per arXiv's record"
+ },
+ {
+  "key": "applier-2026",
+  "arxiv": "2609.11957",
+  "authors": "Althoubi, A.",
+  "year": 2026,
+  "title": "Look Before You Leap: Pre-Action Verification for LLM Agents",
+  "venue": ""
+ },
+ {
+  "key": "metr-merge-2026",
+  "url": "https://metr.org/notes/2026-03-10-many-swe-bench-passing-prs-would-not-be-merged-into-main/",
+  "authors": "METR",
+  "year": 2026,
+  "title": "Many SWE-bench-Passing PRs Would Not Be Merged into Main",
+  "venue": "Research note, 10 March 2026"
+ },
+ {
+  "key": "patchdiff-2025",
+  "arxiv": "2503.15223",
+  "authors": "Wang, Y.; Pradel, M.; Liu, Z.",
+  "year": 2025,
+  "title": "Are \"Solved Issues\" in SWE-bench Really Solved Correctly? An Empirical Study",
+  "venue": ""
+ },
+ {
+  "key": "utboost-2025",
+  "arxiv": "2506.09289",
+  "authors": "Yu, B. et al.",
+  "year": 2025,
+  "title": "UTBoost: Rigorous Evaluation of Coding Agents on SWE-Bench",
+  "venue": "ACL 2025, per arXiv's record"
+ },
+ {
+  "key": "rrsi-2026",
+  "arxiv": "2609.24972",
+  "authors": "Xia, P. et al.",
+  "year": 2026,
+  "title": "RRSI: Regularized Recursive Self-Improvement of Agent Harnesses",
+  "venue": ""
+ },
+ {
+  "key": "vibemembench-2026",
+  "arxiv": "2609.23570",
+  "authors": "Fan, L. et al.",
+  "year": 2026,
+  "title": "VibeMemBench: Evaluating Memory Systems for Coding Agents on Real Repository Coding Tasks",
+  "venue": ""
+ },
+ {
+  "key": "redwood-sabotage-2026",
+  "url": "https://blog.redwoodresearch.org/p/research-sabotage-in-ml-codebases",
+  "authors": "Gan, E.",
+  "year": 2026,
+  "title": "Research Sabotage in ML Codebases",
+  "venue": "Redwood Research blog, 29 April 2026"
+ },
+ {
+  "key": "metr-redteam-2026",
+  "url": "https://metr.org/blog/2026-10-22-red-teaming-openai-agent-monitoring/",
+  "authors": "METR",
+  "year": 2026,
+  "title": "Red-Teaming OpenAI's Internal Agent Monitoring Systems",
+  "venue": "22 October 2026"
+ },
+ {
+  "key": "feedbackeval-2025",
+  "arxiv": "2504.06939",
+  "authors": "Dai, D. et al.",
+  "year": 2025,
+  "title": "FeedbackEval: A Benchmark for Evaluating Large Language Models in Feedback-Driven Code Repair Tasks",
+  "venue": ""
+ },
+ {
+  "key": "aider-udiff",
+  "url": "https://aider.chat/docs/unified-diffs.html",
+  "authors": "Aider project",
+  "year": 2023,
+  "title": "Unified diffs make GPT-4 Turbo 3X less lazy",
+  "venue": "Undated project page; the year is inferred from the model it tested"
+ },
+ {
+  "key": "mbpp-grpo-2026",
+  "arxiv": "2605.30478",
+  "authors": "Skopin, E.; Kotelnikov, E.",
+  "year": 2026,
+  "title": "Improving Small Language Models for Code Generation with Reinforcement Learning from Verification Feedback",
+  "venue": "Accepted for AINL-2026, per arXiv's record"
+ },
+ {
+  "key": "left-shift-2026",
+  "arxiv": "2607.07748",
+  "authors": "Samaraweera, D.; Supun, A.; Perera, S.",
+  "year": 2026,
+  "title": "Selective Left-Shift: Turning Test-Time Compute and Difficulty-based Curation into Training Data for Low-Resource Code Generation",
+  "venue": ""
+ },
+ {
+  "key": "span-kto-2026",
+  "arxiv": "2606.26300",
+  "authors": "Wang, B. et al.",
+  "year": 2026,
+  "title": "The Verification Horizon: No Silver Bullet for Coding Agent Rewards",
+  "venue": ""
+ },
+ {
+  "key": "env-audit-2026",
+  "arxiv": "2606.16062",
+  "authors": "Rajan, S.",
+  "year": 2026,
+  "title": "Auditing Reward Hackability in Code RL Training Environments",
+  "venue": ""
+ },
+ {
+  "key": "gepa-2025",
+  "arxiv": "2507.19457",
+  "authors": "Agrawal, L. A. et al.",
+  "year": 2025,
+  "title": "GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning",
+  "venue": "ICLR 2026, per arXiv's record"
+ },
+ {
+  "key": "iac-verifier-2026",
+  "arxiv": "2607.20478",
+  "authors": "Jouini, M.",
+  "year": 2026,
+  "title": "Verifier-First Evaluation of Agentic LLMs for Infrastructure-as-Code Generation",
+  "venue": ""
+ },
+ {
+  "key": "rag-ft-2025",
+  "arxiv": "2505.15179",
+  "authors": "Wang, C. et al.",
+  "year": 2025,
+  "title": "RAG or Fine-tuning? A Comparative Study on LCMs-based Code Completion in Industry",
+  "venue": "FSE 2025 Industry Track, per arXiv's record"
+ },
+ {
+  "key": "starcoder-custom-2026",
+  "arxiv": "2603.16526",
+  "authors": "Freire, L.; Andaló, F. A.; Detlefsen, N. S.",
+  "year": 2026,
+  "title": "Exploring different approaches to customize language models for domain-specific text-to-code generation",
+  "venue": ""
+ },
+ {
+  "key": "socratic-swe-2026",
+  "arxiv": "2606.07412",
+  "authors": "Xiao, C. et al.",
+  "year": 2026,
+  "title": "Socratic-SWE: Self-Evolving Coding Agents via Trace-Derived Agent Skills",
+  "venue": ""
+ },
+ {
+  "key": "lora-vs-full-2024",
+  "arxiv": "2410.21228",
+  "authors": "Shuttleworth, R. et al.",
+  "year": 2024,
+  "title": "LoRA vs Full Fine-tuning: An Illusion of Equivalence",
+  "venue": ""
+ },
+ {
+  "key": "kotawala-2026",
+  "arxiv": "2605.30315",
+  "authors": "Kotawala, A.",
+  "year": 2026,
+  "title": "Resolution Diagnostics for Paired LLM Evaluation",
+  "venue": ""
+ },
+ {
+  "key": "kto-2024",
+  "arxiv": "2402.01306",
+  "authors": "Ethayarajh, K. et al.",
+  "year": 2024,
+  "title": "KTO: Model Alignment as Prospect Theoretic Optimization",
+  "venue": ""
+ },
+ {
+  "key": "spec-liu-2025",
+  "arxiv": "2601.11580",
+  "authors": "Liu, X. et al.",
+  "year": 2025,
+  "title": "Speculative Decoding: Performance or Illusion?",
+  "venue": ""
+ },
+ {
+  "key": "xgrammar2-2026",
+  "arxiv": "2601.04426",
+  "authors": "Li, L. et al.",
+  "year": 2026,
+  "title": "XGrammar-2: Dynamic and Efficient Structured Generation Engine for Agentic LLMs",
+  "venue": "ACM CAIS 26, per arXiv's record"
+ },
+ {
+  "key": "func-entropy-2026",
+  "arxiv": "2605.28500",
+  "authors": "Bouchard, D. et al.",
+  "year": 2026,
+  "title": "Functional Entropy: Predicting Functional Correctness in LLM-Generated Code with Uncertainty Quantification",
+  "venue": ""
+ },
+ {
+  "key": "forkkv-2026",
+  "arxiv": "2604.06370",
+  "authors": "Wang, S.; Ren, R.; Gui, L.",
+  "year": 2026,
+  "title": "ForkKV: Scaling Multi-LoRA Agent Serving via Copy-on-Write Disaggregated KV Cache",
+  "venue": ""
+ },
+ {
+  "key": "type-constrained-2025",
+  "arxiv": "2504.09246",
+  "authors": "Mündler, N. et al.",
+  "year": 2025,
+  "title": "Type-Constrained Code Generation with Language Models",
+  "venue": ""
+ },
+ {
+  "key": "osworld2-2026",
+  "arxiv": "2606.29537",
+  "authors": "Yuan, M. et al.",
+  "year": 2026,
+  "title": "OSWorld 2.0: Benchmarking Computer Use Agents on Long-Horizon Real-World Tasks",
+  "venue": ""
+ },
+ {
+  "key": "misscore-2026",
+  "arxiv": "2607.28367",
+  "authors": "Dong, Z. et al.",
+  "year": 2026,
+  "title": "How Benchmarks Mis-Score Computer-Use Agents",
+  "venue": ""
+ },
+ {
+  "key": "camel-2025",
+  "arxiv": "2503.18813",
+  "authors": "Debenedetti, E. et al.",
+  "year": 2025,
+  "title": "Defeating Prompt Injections by Design",
+  "venue": ""
+ },
+ {
+  "key": "attacker-moves-second-2025",
+  "arxiv": "2510.09023",
+  "authors": "Nasr, M. et al.",
+  "year": 2025,
+  "title": "The Attacker Moves Second: Stronger Adaptive Attacks Bypass Defenses Against Llm Jailbreaks and Prompt Injections",
+  "venue": ""
+ },
+ {
+  "key": "fara-2025",
+  "arxiv": "2511.19663",
+  "authors": "Awadallah, A. et al.",
+  "year": 2025,
+  "title": "Fara-7B: An Efficient Agentic Model for Computer Use",
+  "venue": ""
+ },
+ {
+  "key": "anthropic-auto-mode-2026",
+  "url": "https://www.anthropic.com/engineering/claude-code-auto-mode",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "How we built Claude Code auto mode",
+  "venue": "25 March 2026. Vendor measurement"
+ },
+ {
+  "key": "anthropic-autonomy-2026",
+  "url": "https://www.anthropic.com/research/measuring-agent-autonomy",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Measuring AI agent autonomy in practice",
+  "venue": "Vendor measurement"
+ },
+ {
+  "key": "chi-proactive-2024",
+  "arxiv": "2410.04596",
+  "authors": "Chen, V. et al.",
+  "year": 2024,
+  "title": "Need Help? Designing Proactive AI Assistants for Programming",
+  "venue": "CHI 2025, per arXiv's record"
+ },
+ {
+  "key": "personaplex-2026",
+  "url": "https://research.nvidia.com/labs/adlr/files/personaplex/personaplex_preprint.pdf",
+  "authors": "Roy, R. et al.",
+  "year": 2026,
+  "title": "PersonaPlex: Voice and Role Control for Full Duplex Conversational Speech Models",
+  "venue": "NVIDIA preprint; the year is that of its release"
+ },
+ {
+  "key": "open-asr-2025",
+  "arxiv": "2510.06961",
+  "authors": "Srivastav, V. et al.",
+  "year": 2025,
+  "title": "Open ASR Leaderboard: Towards Reproducible and Transparent Multilingual and Long-Form Speech Recognition Evaluation",
+  "venue": ""
+ },
+ {
+  "key": "exposed-by-design-2026",
+  "arxiv": "2608.00150",
+  "authors": "Padilla, N.",
+  "year": 2026,
+  "title": "Exposed by Design: A Dynamic Security Assessment of Internet-Facing MCP Servers at Scale",
+  "venue": ""
+ },
+ {
+  "key": "connor-2026",
+  "arxiv": "2604.01905",
+  "authors": "Huang, Y. et al.",
+  "year": 2026,
+  "title": "From Component Manipulation to System Compromise: Understanding and Detecting Malicious MCP Servers",
+  "venue": ""
+ },
+ {
+  "key": "amodei-2026",
+  "url": "https://darioamodei.com/post/we-must-pace-the-frontier",
+  "authors": "Amodei, D.",
+  "year": 2026,
+  "title": "We Must Pace the Frontier",
+  "venue": "Essay"
+ },
+ {
+  "key": "bengio-2026",
+  "url": "https://x.com/Yoshua_Bengio/status/2063292262293844119",
+  "authors": "Bengio, Y.",
+  "year": 2026,
+  "title": "If leading AI companies are indeed approaching the point of recursive self-improvement",
+  "venue": "Post on X"
+ },
+ {
+  "key": "anthropic-rsi-2026",
+  "url": "https://www.anthropic.com/institute/recursive-self-improvement",
+  "authors": "Anthropic Institute",
+  "year": 2026,
+  "title": "When AI builds itself",
+  "venue": "Vendor data"
+ },
+ {
+  "key": "sutton-dwarkesh-2025",
+  "url": "https://www.dwarkesh.com/p/richard-sutton",
+  "authors": "Patel, D.",
+  "year": 2025,
+  "title": "Richard Sutton – Father of RL thinks LLMs are a dead end",
+  "venue": "Interview transcript, 26 September 2025"
+ },
+ {
+  "key": "alberta-plan-2022",
+  "arxiv": "2208.11173",
+  "authors": "Sutton, R. S.; Bowling, M.; Pilarski, P. M.",
+  "year": 2022,
+  "title": "The Alberta Plan for AI Research",
+  "venue": ""
+ },
+ {
+  "key": "levine-2020",
+  "arxiv": "2005.01643",
+  "authors": "Levine, S. et al.",
+  "year": 2020,
+  "title": "Offline Reinforcement Learning: Tutorial, Review, and Perspectives on Open Problems",
+  "venue": ""
+ },
+ {
+  "key": "kirgis-2026",
+  "arxiv": "2607.27191",
+  "authors": "Kirgis, P. et al.",
+  "year": 2026,
+  "title": "Can AI agents conduct open-ended AI research? Early evidence from two case studies",
+  "venue": ""
+ },
+ {
+  "key": "mit-tr-2026",
+  "url": "https://www.technologyreview.com/2026/08/18/1142188/ai-recursive-self-improvement/",
+  "authors": "MIT Technology Review",
+  "year": 2026,
+  "title": "AI's recursive self-improvement might not come so quickly after all",
+  "venue": "18 August 2026"
+ },
+ {
+  "key": "metr-uplift-2026",
+  "url": "https://metr.org/blog/2026-02-24-uplift-update/",
+  "authors": "METR",
+  "year": 2026,
+  "title": "We are Changing our Developer Productivity Experiment Design",
+  "venue": "24 February 2026"
+ },
+ {
+  "key": "auditing-games-2025",
+  "arxiv": "2512.07810",
+  "authors": "Taylor, J. et al.",
+  "year": 2025,
+  "title": "Auditing Games for Sandbagging",
+  "venue": ""
+ },
+ {
+  "key": "swe-agent-2024",
+  "arxiv": "2405.15793",
+  "authors": "Yang, J. et al.",
+  "year": 2024,
+  "title": "SWE-agent: Agent-Computer Interfaces Enable Automated Software Engineering",
+  "venue": ""
+ },
+ {
+  "key": "openhands-2024",
+  "arxiv": "2407.16741",
+  "authors": "Wang, X. et al.",
+  "year": 2024,
+  "title": "OpenHands: An Open Platform for AI Software Developers as Generalist Agents",
+  "venue": "ICLR 2025, per arXiv's record"
+ },
+ {
+  "key": "scale-swe-bench-pro",
+  "url": "https://scale.com/blog/swe-bench-pro",
+  "authors": "Scale AI",
+  "year": 2025,
+  "title": "SWE-Bench Pro: Raising the Bar for Agentic Coding",
+  "venue": "Vendor page"
+ },
+ {
+  "key": "baltes-2025",
+  "arxiv": "2508.15503",
+  "authors": "Baltes, S. et al.",
+  "year": 2025,
+  "title": "Guidelines for Empirical Studies in Software Engineering involving Large Language Models",
+  "venue": "Accepted in Empirical Software Engineering, per arXiv's record"
+ },
+ {
+  "key": "feng-2025",
+  "arxiv": "2506.12469",
+  "authors": "Feng, K. J. K.; McDonald, D. W.; Zhang, A. X.",
+  "year": 2025,
+  "title": "Levels of Autonomy for AI Agents",
+  "venue": ""
+ },
+ {
+  "key": "buhl-2024",
+  "arxiv": "2410.21572",
+  "authors": "Buhl, M. D. et al.",
+  "year": 2024,
+  "title": "Safety cases for frontier AI",
+  "venue": ""
+ }
+]

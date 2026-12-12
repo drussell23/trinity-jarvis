@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 825" width="1100" height="825" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 164 — Where a typed line goes today: two entrances, two verb ladders">
+<title>Figure 164 — Where a typed line goes today: two entrances, two verb ladders</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="825" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 164 — Where a typed line goes today: two entrances, two verb ladders</text>
+<rect x="20" y="55" width="520" height="560" rx="10" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6,5"/>
+<text x="32" y="71" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">The daemon's own terminal (TTY, not headless)</text>
+<rect x="560" y="55" width="520" height="560" rx="10" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6,5"/>
+<text x="572" y="71" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">An attached ov cockpit (thin client)</text>
+<rect x="40" y="85" width="480" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="102.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SerpentREPL prompt</text>
+<text x="280.0" y="118.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">bipartite full-screen app on a TTY, legacy prompt loop otherwise (serpent_flow.py:7107, :7759)</text>
+<path d="M280,137 L280,160" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="160" width="480" height="300" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="229.9" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SerpentREPL._dispatch_repl_command (serpent_flow.py:6409)</text>
+<text x="56" y="246.9" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">first match wins:</text>
+<text x="56" y="261.1" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">1  q · quit · exit → prints 'Shutting down…', ends input only (:6433)</text>
+<text x="56" y="275.3" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">2  status · /status → _print_status (:6440)</text>
+<text x="56" y="289.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">3  cost · /cost → session $ vs cap, per route (:6443, :7950)</text>
+<text x="56" y="303.7" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">4  /spend → day × provider × route (:6446)</text>
+<text x="56" y="317.9" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">5  auto-discovered registry verbs (:6529)</text>
+<text x="56" y="332.1" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">6  cancel [prefix] [--immediate] → request_cancel (:6569)</text>
+<text x="56" y="346.3" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">7  /accept /reject /expand /tasks /goal /risk /budget … (:6591-6770)</text>
+<text x="56" y="360.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">8  /pause /allow /deny /always /prompts → inline prompt (:6796)</text>
+<text x="56" y="374.7" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">9  a discovered _handle_&lt;verb&gt; method (:6915)</text>
+<text x="56" y="388.9" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">10 otherwise → on_command (:6919)</text>
+<rect x="40" y="480" width="480" height="115" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="280.0" y="508.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Not a command anywhere</text>
+<text x="280.0" y="524.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">/q (the §72.2 spelling): no branch matches; on the daemon</text>
+<text x="280.0" y="538.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">terminal it falls to the harness and ends as 'I don't know'</text>
+<text x="280.0" y="552.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">bare 'pause' / 'resume' / '/resume' also fall through to the</text>
+<text x="280.0" y="566.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">harness ladder (serpent_flow.py:6433-6588, :6919)</text>
+<rect x="580" y="85" width="480" height="120" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="820.0" y="108.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ov._route_operator_line (cli/ov.py:2833)</text>
+<text x="820.0" y="125.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">detach · exit · quit → detach this client only (:2845)</text>
+<text x="820.0" y="139.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">/deck · /tasks · keys · ! shell · audio verbs · /expand d-N</text>
+<text x="820.0" y="152.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">→ handled inside the cockpit process</text>
+<text x="820.0" y="166.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">Esc sends '/cancel' (:4005)</text>
+<text x="820.0" y="180.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">everything else → an 'input' frame on the socket</text>
+<path d="M820,205 L820,232" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<text x="830" y="219" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">input frame → harness.py:5008</text>
+<rect x="580" y="240" width="480" height="355" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="820.0" y="323.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Harness._handle_repl_command (harness.py:5092)</text>
+<text x="596" y="340.2" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">first match wins:</text>
+<text x="596" y="354.4" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">1  stop · shutdown → shutdown event: the session ends (:5118)</text>
+<text x="596" y="368.6" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">2  cost → CostTracker total + per-provider split (:5120, :6678)</text>
+<text x="596" y="382.8" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">3  pause · resume → intake flag + intake _state (:5122, :6686)</text>
+<text x="596" y="397.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">    nothing reads either: new signals still flow</text>
+<text x="596" y="411.2" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">4  status · ops · plan · /goal · /budget · /memory · /undo … </text>
+<text x="596" y="425.4" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">5  /resume [list|all|prefix] → orphan replay (:5160, :8646)</text>
+<text x="596" y="439.6" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">6  plugin commands (:5192)</text>
+<text x="596" y="453.8" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">7  registry verbs, e.g. /cost → cost_repl phase rollup (:5196)</text>
+<text x="596" y="468.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">8  inside /session: a turn; bare text: chat bridge (:5201-5212)</text>
+<text x="596" y="482.2" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">9  REPL chain: a dispatch-only SerpentREPL (:5214, :5034)</text>
+<text x="596" y="496.4" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">    (skipped for lines typed at the daemon's own prompt, :5067)</text>
+<text x="596" y="510.6" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">10 'I don't know &lt;verb&gt;. /help lists what I can do.' (:5221)</text>
+<path d="M520,445 L550,445 L550,300 L580,300" fill="none" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<text x="540" y="290" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">10</text>
+<path d="M580,560 L545,560 L545,330 L520,330" fill="none" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5,4" marker-end="url(#ah6b7280)"/>
+<rect x="20" y="630" width="1060" height="180" rx="10" fill="none" stroke="#9ca3af" stroke-width="1.2" stroke-dasharray="6,5"/>
+<text x="32" y="646" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">The six commands of §72.2, today</text>
+<rect x="40" y="660" width="500" height="135" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="290.0" y="698.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Same answer as April (or close)</text>
+<text x="56" y="714.9" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">cancel &lt;op-id&gt;: prefix match, all matches marked; cooperative,</text>
+<text x="56" y="728.6" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">takes effect at the next phase boundary (governed_loop_service.py:4015)</text>
+<text x="56" y="742.3" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">/status: Session · Evolved/Shed/Active · Cost vs cap · Route spend,</text>
+<text x="56" y="756.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">plus the status-line one-liner when registered (serpent_flow.py:7879)</text>
+<rect x="560" y="660" width="500" height="135" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="810.0" y="684.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Changed meaning or no command</text>
+<text x="576" y="701.1" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">/cost: session spend vs session cap, not day-to-date (/spend is daily)</text>
+<text x="576" y="714.9" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">/pause: answers a pending permission prompt with PAUSE_OP</text>
+<text x="576" y="728.6" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">pause (bare): sets a flag nothing reads — dispatch is not suspended</text>
+<text x="576" y="742.3" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">/resume: re-enqueues orphaned ops; bare resume clears the flag</text>
+<text x="576" y="756.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">/q: not a verb; q/quit/exit stop the input loop, not the session;</text>
+<text x="576" y="769.7" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372" xml:space="preserve">stop/shutdown end the session; in ov, quit/exit only detach</text>
+</svg>

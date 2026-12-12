@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1180" width="1200" height="1180" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 133 — One operation through the seven capabilities, as the code runs it">
+<title>Figure 133 — One operation through the seven capabilities, as the code runs it</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1180" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 133 — One operation through the seven capabilities, as the code runs it</text>
+<text x="600" y="56" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Code-default flags, jarvis d2e5f1c302. Left: the operation's path. Right: the capability acting there. Green: live and consumed. Amber: live with a gap. Grey dashed: no edge.</text>
+<rect x="40" y="80" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="99.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Sensor → router.ingest(envelope)</text>
+<text x="275.0" y="114.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">I/unified_intake_router.py:1641-1673</text>
+<rect x="40" y="166" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="185.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Admission: claim target files</text>
+<text x="275.0" y="200.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">claim_files :1782-1791, :3308-3331</text>
+<path d="M275.0,134 L275.0,166" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="166" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="185.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§46 file lock</text>
+<text x="900.0" y="200.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">conflict → _queued_behind[holder], no WAL row</text>
+<path d="M640,193.0 L510,193.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="252" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="271.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">WAL row, score, put on queue</text>
+<text x="275.0" y="286.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:1979-1992, :2105-2124</text>
+<path d="M275.0,220 L275.0,252" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="252" width="520" height="54" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="900.0" y="271.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§50 composite score</text>
+<text x="900.0" y="286.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orders the legacy heap; ov urgency queue ignores it</text>
+<path d="M640,279.0 L510,279.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="338" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="357.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Dispatch loop → submit_background</text>
+<text x="275.0" y="372.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:2514-2638, :2978-2991; pool FIFO by route</text>
+<path d="M275.0,306 L275.0,338" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="424" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="443.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY: risk tier</text>
+<text x="275.0" y="458.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">classify_runner.py:1210-1221 (§9.3)</text>
+<path d="M275.0,392 L275.0,424" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="424" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="443.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§45 tier assigned</text>
+<text x="900.0" y="458.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BLOCKED stops here; tier never reaches a queue</text>
+<path d="M640,451.0 L510,451.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="510" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="529.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE: build prompt</text>
+<text x="275.0" y="544.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner.py:621-635</text>
+<path d="M275.0,478 L275.0,510" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="510" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="529.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§49 code lessons injected</text>
+<text x="900.0" y="544.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx.session_lessons → '## Session Lessons'</text>
+<path d="M640,537.0 L510,537.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="596" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="615.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE: model + tool loop, then gate</text>
+<text x="275.0" y="630.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner.py:1394-1588</text>
+<path d="M275.0,564 L275.0,596" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="596" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="615.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§47 exploration floor (counter)</text>
+<text x="900.0" y="630.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger shadow only; GENERATE_RETRY on miss</text>
+<path d="M640,623.0 L510,623.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="682" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="701.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE: heartbeat with rationales</text>
+<text x="275.0" y="716.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner.py:1907-1945</text>
+<path d="M275.0,650 L275.0,682" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="682" width="520" height="54" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="900.0" y="701.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§44 rationale (≤ 80 chars)</text>
+<text x="900.0" y="716.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shown only by SerpentTransport (RENDER_MODE=SERPENT)</text>
+<path d="M640,709.0 L510,709.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="768" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="787.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE → GATE</text>
+<text x="275.0" y="802.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">gate_runner.py:1151-1169</text>
+<path d="M275.0,736 L275.0,768" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="768" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="787.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§45 NOTIFY_APPLY window</text>
+<text x="900.0" y="802.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">5 s default (ov 8 s); cockpit asked if attached</text>
+<path d="M640,795.0 L510,795.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="854" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="873.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPLY → VERIFY scoped tests</text>
+<text x="275.0" y="888.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner.py:1062-1093, L2 :1187</text>
+<path d="M275.0,822 L275.0,854" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="854" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="873.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§48 post-apply verify</text>
+<text x="900.0" y="888.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">≤ 60 s; failure → L2 → rollback</text>
+<path d="M640,881.0 L510,881.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="940" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="959.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Terminal: _publish_outcome</text>
+<text x="275.0" y="974.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:12210-12236</text>
+<path d="M275.0,908 L275.0,940" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="940" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="959.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§49 lesson recorded</text>
+<text x="900.0" y="974.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">[OK] / [FAIL:...] tagged code or infra</text>
+<path d="M640,967.0 L510,967.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="1026" width="470" height="54" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="1045.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Worker unregister → release_op</text>
+<text x="275.0" y="1060.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">governed_loop_service.py:7032-7050; :4941</text>
+<path d="M275.0,994 L275.0,1026" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="1026" width="520" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="900.0" y="1045.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§46 release + §50 re-score</text>
+<text x="900.0" y="1060.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">waiters re-admitted through ingest</text>
+<path d="M640,1053.0 L510,1053.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="640" y="1106" width="520" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="900.0" y="1125.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no edge: §45 tier → §50 order</text>
+<text x="900.0" y="1140.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">score is fixed at admission, before CLASSIFY</text>
+<rect x="40" y="1106" width="470" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="275.0" y="1125.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no edge: §44 / §49 → thought log</text>
+<text x="275.0" y="1140.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only goal memory writes it (X30)</text>
+</svg>

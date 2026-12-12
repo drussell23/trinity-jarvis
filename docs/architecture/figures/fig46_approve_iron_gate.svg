@@ -1,0 +1,111 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1240" width="1180" height="1240" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 46 — APPROVE: Slice4bRunner and the Iron Gate">
+<title>Figure 46 — APPROVE: Slice4bRunner and the Iron Gate</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="1240" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 46 — APPROVE: Slice4bRunner and the Iron Gate</text>
+<rect x="50" y="56" width="560" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="72.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Slice4bRunner.run(ctx)   slice4b_runner.py:157</text>
+<text x="330.0" y="90.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tier = GATE's artifact; re-apply the floor over declared ∪ current targets (:169)</text>
+<path d="M330,108 L330,128" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="128" width="560" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="147.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">tier is RiskTier.APPROVAL_REQUIRED ?   :200</text>
+<path d="M610,150 L680,150" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="645.0" y="140" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="680" y="102" width="470" height="94" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="915.0" y="127.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">SAFE_AUTO and NOTIFY_APPLY skip the person</text>
+<text x="915.0" y="141.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and go to the pre-APPLY tail. BLOCKED and</text>
+<text x="915.0" y="156.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ORDER_2_GOVERNANCE never arrive: GATE ends</text>
+<text x="915.0" y="170.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">them first (gate_runner.py:1060–1087, #70770).</text>
+<path d="M330,172 L330,196" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="354.2" y="184.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">yes</text>
+<rect x="50" y="196" width="560" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="211.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Orange PR lane armed?   :201</text>
+<text x="330.0" y="229.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_ORANGE_PR_ENABLED; unset → self-arms (m10); the envelope pins false</text>
+<path d="M610,224 L680,224" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="645.0" y="212" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">branch made</text>
+<rect x="680" y="202" width="470" height="46" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="915.0" y="217.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">CANCELLED  pending_pr_review</text>
+<text x="915.0" y="232.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">air-gap on: local branch only, no push, no PR</text>
+<path d="M330,246 L330,270" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="384.8" y="258.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">off / failed</text>
+<rect x="50" y="270" width="560" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="289.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">approval provider present?   :319</text>
+<path d="M610,292 L680,292" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="645.0" y="280" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">no</text>
+<rect x="680" y="272" width="470" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="292.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  approval_required_but_no_provider</text>
+<path d="M330,314 L330,338" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="338" width="560" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="353.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.advance(APPROVE, risk_tier, risk_reason_code)   :338</text>
+<text x="330.0" y="371.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger GATING waiting_approval; HEARTBEAT awaiting operator + deadline</text>
+<path d="M330,388 L330,412" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="412" width="560" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="427.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">provider.request → await_decision   :364</text>
+<text x="330.0" y="445.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SerpentApprovalProvider (harness.py:3221) → request_execution_permission</text>
+<path d="M330,462 L330,486" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="486" width="580" height="300" rx="7" fill="#fafafa" stroke="#6b7280" stroke-width="1.2"/>
+<text x="330" y="504" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Iron Gate — serpent_flow.py:4685</text>
+<rect x="60" y="520" width="540" height="44" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="532.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">a. Sentinel auto_approval_verdict   :4763</text>
+<text x="330.0" y="550.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only if JARVIS_SENTINEL_MODE_ENABLED (off; bare ov arms it)</text>
+<path d="M330,564 L330,580" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="60" y="580" width="540" height="44" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="592.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">b. standing approval covers (tier, kind)?   :4790</text>
+<text x="330.0" y="610.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">kind = "" behind the human floor or a demand of another kind</text>
+<path d="M330,624 L330,640" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="60" y="640" width="540" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="652.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">c. nobody to ask?   :4796</text>
+<text x="330.0" y="670.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">env opt-in, no Sentinel refusal, no floor → approve</text>
+<text x="330.0" y="684.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no TTY and no cockpit (unless opt-in + TTY) → reject</text>
+<path d="M330,698 L330,714" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="60" y="714" width="540" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="726.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">d. ask: 1 yes · 2 yes for this kind · 3 no   :4818</text>
+<text x="330.0" y="744.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal + every attached cockpit, within JARVIS_APPROVAL_DEADLINE_S</text>
+<text x="330.0" y="758.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no answer by the deadline → reject (synthetic provenance)</text>
+<path d="M600,542 L680,542" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="651.0" y="530" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">approved</text>
+<path d="M600,602 L680,602" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="651.0" y="590" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">covered</text>
+<rect x="680" y="520" width="470" height="104" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="915.0" y="557.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">True → provider.approve(...) → APPROVED</text>
+<text x="915.0" y="572.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the decision is recorded per op (_record_gate_decision)</text>
+<text x="915.0" y="586.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and said once in the transcript</text>
+<path d="M330,786 L330,810" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="810" width="560" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="829.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">decision.status   :369–457</text>
+<path d="M610,820 L680,812" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="645.0" y="800" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">EXPIRED</text>
+<rect x="680" y="790" width="470" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="810.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">EXPIRED  approval_expired</text>
+<path d="M610,844 L680,862" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="637.0" y="872" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">REJECTED</text>
+<rect x="680" y="840" width="470" height="56" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="860.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  approval_rejected</text>
+<text x="915.0" y="875.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">session lesson; NegativeConstraint + preference (if a reason)</text>
+<path d="M330,854 L330,878" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="371.2" y="866.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">APPROVED</text>
+<rect x="50" y="878" width="560" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="893.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.with_approval(decision)   :457</text>
+<text x="330.0" y="911.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the change engine reads it and does not ask a second time</text>
+<path d="M330,928 L330,952" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="952" width="560" height="66" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="968.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">pre-APPLY tail (every tier)   :459–531</text>
+<text x="330.0" y="986.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">narrator · cancel requested? · JARVIS_DRY_RUN? · runway too short?</text>
+<text x="330.0" y="1000.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each → CANCELLED (user_cancelled / dry_run_session / predictive_suspend)</text>
+<path d="M330,1018 L330,1042" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="1042" width="560" height="44" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="1061.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ctx.advance(APPLY)   :534  → §15</text>
+<rect x="680" y="900" width="470" height="222" rx="7" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="696" y="943.2" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">auto_approval_verdict, in order   sentinel.py:311</text>
+<text x="696" y="961.8" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">off → no</text>
+<text x="696" y="976.2" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">human floor (cage / Order-2 / recursion / telemetry) → no</text>
+<text x="696" y="990.8" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">red or unreadable tier → no</text>
+<text x="696" y="1005.2" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">above JARVIS_SENTINEL_AUTO_APPROVE_MAX_TIER → no</text>
+<text x="696" y="1019.8" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">orange and gate_evidence is None → no</text>
+<text x="696" y="1034.2" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">orange and review_demands non-empty → no</text>
+<text x="696" y="1048.8" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">compliance &lt; 100 % (failed_node_ids, test_total) → no</text>
+<text x="696" y="1063.2" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">otherwise → AUTO-APPROVED</text>
+<text x="696" y="1077.8" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">any exception → no (fail closed)</text>
+<text x="590" y="1150" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">A red tier that reached APPROVE some other way would still take the "no" branch; from GATE none does.</text>
+<text x="590" y="1180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: phase_runners/slice4b_runner.py, battle_test/serpent_flow.py, autonomy/sentinel.py (jarvis 5a4a0a8202).</text>
+</svg>

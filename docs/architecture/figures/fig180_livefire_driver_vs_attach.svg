@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 948" width="1240" height="948" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 180 — The live-fire run against the /attach path">
+<title>Figure 180 — The live-fire run against the /attach path</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="948" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 180 — The live-fire run against the /attach path</text>
+<text x="40" y="66" font-size="13.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">scripts/attach_livefire.py (how the run was made)</text>
+<text x="660" y="66" font-size="13.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">/attach in SerpentFlow (what an operator types)</text>
+<rect x="40" y="84" width="540" height="84" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="100" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">1. Environment</text>
+<text x="52" y="117" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">reads .env and backend/.env; forces JARVIS_PROVIDER_OVERRIDE=claude-api</text>
+<text x="52" y="134" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">(its only reader is the plan simulator, plan_mode.py:240); four sensors off;</text>
+<text x="52" y="151" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">exits 2 without ANTHROPIC_API_KEY (:67-77)</text>
+<rect x="40" y="186" width="540" height="67" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="202" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">2. Boot and wait</text>
+<text x="52" y="219" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">harness.run() as an asyncio task (full harness, cost cap 0.50);</text>
+<text x="52" y="236" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">polls harness._intake_service._router for up to 45 s (:91-110)</text>
+<rect x="40" y="271" width="540" height="67" rx="7" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.6"/>
+<text x="52" y="287" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">3. Envelope (:114-126)</text>
+<text x="52" y="304" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">make_envelope(source=voice_human, target_files=(), urgency=critical,</text>
+<text x="52" y="321" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">evidence.user_attachments=[pdf]) - no path, size or protected-path check</text>
+<rect x="40" y="356" width="540" height="67" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="372" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">4. Submit</text>
+<text x="52" y="389" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">harness._intake_service._router.ingest(env); prints</text>
+<text x="52" y="406" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">"[livefire] router.ingest -&gt; enqueued" (:130-132)</text>
+<rect x="660" y="84" width="540" height="67" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="672" y="100" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">1. Five checks</text>
+<text x="672" y="117" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">absolute path, file exists, extension in the allow-list,</text>
+<text x="672" y="134" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">at most 10 MiB, Venom _is_protected_path (serpent_flow.py:8389-8463)</text>
+<rect x="660" y="169" width="540" height="67" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="672" y="185" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">2. Envelope</text>
+<text x="672" y="202" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">make_envelope(source=voice_human, target_files=(), urgency=normal,</text>
+<text x="672" y="219" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">evidence.user_attachments=[path]) (:8470-8484)</text>
+<rect x="660" y="254" width="540" height="67" rx="7" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.6"/>
+<text x="672" y="270" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">3. Find the router</text>
+<text x="672" y="287" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">getattr(GLS, "_intake_router") (:8492): nothing set it until f6fbafbbfb</text>
+<text x="672" y="304" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">(2026-06-11, intake_layer_service.py:780). In April: "unavailable", stop</text>
+<rect x="660" y="339" width="540" height="50" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="672" y="355" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">4. Submit (works today)</text>
+<text x="672" y="372" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">router.ingest(envelope) - the shared path starts here</text>
+<line x1="310.0" y1="168" x2="310.0" y2="184" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="310.0" y1="253" x2="310.0" y2="269" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="310.0" y1="338" x2="310.0" y2="354" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="930.0" y1="151" x2="930.0" y2="167" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="930.0" y1="236" x2="930.0" y2="252" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="930.0" y1="321" x2="930.0" y2="337" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="310.0" y1="423" x2="500" y2="463" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="930.0" y1="389" x2="740" y2="463" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="300" y="463" width="640" height="67" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="312" y="479" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Intake hoist (unified_intake_router.py:2889-2921)</text>
+<text x="312" y="496" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Attachment.from_file(path, kind=user_provided): absolute, exists, extension</text>
+<text x="312" y="513" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">log  [IntakeRouter] attachments_hoisted op=&lt;causal_id&gt; kind=user_provided hash8=...</text>
+<rect x="300" y="548" width="640" height="84" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="312" y="564" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">ROUTE (urgency_router.py:849-866)</text>
+<text x="312" y="581" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">critical -&gt; IMMEDIATE, reason critical_urgency:voice_human (the run)</text>
+<text x="312" y="598" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">normal + voice_human -&gt; IMMEDIATE, reason voice_command:human_waiting (/attach)</text>
+<text x="312" y="615" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">today: demoted to STANDARD when the Claude lane is switched off (:353-384)</text>
+<rect x="300" y="650" width="640" height="67" rx="7" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.6"/>
+<text x="312" y="666" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE, Claude (providers.py:11564-11594)</text>
+<text x="312" y="683" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">_serialize_attachments -&gt; one document block, placed before the text</text>
+<text x="312" y="700" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">log  [ClaudeProvider] multi_modal op=-  (reads operation_id, which does not exist)</text>
+<rect x="300" y="735" width="640" height="67" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="312" y="751" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Reply (providers.py:193-200, :6682-6691)</text>
+<text x="312" y="768" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">reply {"schema_version": "2b.1-noop", "reason": ...} - a verdict defined for</text>
+<text x="312" y="785" font-size="11.2" text-anchor="start" dominant-baseline="middle" fill="#1f2430">"change already present"; log  [claude-api] Model returned 2b.1-noop: &lt;reason&gt;</text>
+<line x1="620.0" y1="530" x2="620.0" y2="546" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="620.0" y1="632" x2="620.0" y2="648" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="620.0" y1="717" x2="620.0" y2="733" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<text x="40" y="832" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the driver's log poll could match (attach_livefire.py:150-205), every 2 s for 240 s:</text>
+<rect x="40" y="848" width="370" height="52" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="865" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">regex attachments_hoisted op=&lt;causal_id&gt;</text>
+<text x="52" y="883" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">matches</text>
+<rect x="430" y="848" width="370" height="52" rx="7" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.6"/>
+<text x="442" y="865" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">regex [ClaudeProvider] multi_modal op=&lt;causal_id&gt;</text>
+<text x="442" y="883" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">never matches: the line says op=-</text>
+<rect x="820" y="848" width="380" height="52" rx="7" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.6"/>
+<text x="832" y="865" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">proof: "division by zero", "line 42", "compute.py"</text>
+<text x="832" y="883" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430">anywhere in debug.log, any op -&gt; exit 0</text>
+<text x="40" y="928" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">The verbatim quote in Section 87.4 was checked by a person reading the captured window, not by the driver.</text>
+</svg>

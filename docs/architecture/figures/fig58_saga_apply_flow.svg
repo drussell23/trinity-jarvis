@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1205" width="1240" height="1205" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 58 — _execute_saga_apply: apply in order, verify, undo in reverse, promote">
+<title>Figure 58 — _execute_saga_apply: apply in order, verify, undo in reverse, promote</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1240" height="1205" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 58 — _execute_saga_apply: apply in order, verify, undo in reverse, promote</text>
+<text x="350" y="54" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">orchestrator.py:15152-15434  ·  saga/saga_apply_strategy.py (SAS)  ·  saga/cross_repo_verifier.py (CRV)</text>
+<rect x="40" y="66" width="620" height="74" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="350.0" y="79.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">set up   orchestrator.py:15161-15185</text>
+<text x="350.0" y="97.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">patch_map = best_candidate["patches"]  (else an empty RepoPatch per repo)</text>
+<text x="350.0" y="111.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">repo_roots = resolve_repo_roots(repo_scope)  (unknown repo → project_root)</text>
+<text x="350.0" y="125.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SagaApplyStrategy(branch_isolation = JARVIS_SAGA_BRANCH_ISOLATION, default false)</text>
+<path d="M350,140 L350,162" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="162" width="620" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="350.0" y="177.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">apply order   SAS:591-628</text>
+<text x="350.0" y="195.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx.apply_plan if set, else Kahn topological sort of dependency_edges</text>
+<path d="M350,212 L350,234" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="234" width="620" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="350.0" y="248.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Phase A: HEAD drift check   SAS:412-438</text>
+<text x="350.0" y="266.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">lease stub (logs only, :564-571) · ledger "prepare"</text>
+<text x="350.0" y="280.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">repo HEAD != ctx.repo_snapshots[repo]?  (snapshots are never filled → skipped)</text>
+<path d="M660,265 L720,252" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="690.0" y="242" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">drift</text>
+<rect x="720" y="234" width="480" height="50" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="960.0" y="252.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">SAGA_ABORTED → POSTMORTEM "drift_detected"</text>
+<text x="960.0" y="266.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:15189-15201  (nothing written)</text>
+<path d="M350,296 L350,318" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="318" width="620" height="106" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="350.0" y="333.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Phase B: for repo in apply order   SAS:207-262</text>
+<text x="350.0" y="351.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">empty patch → SKIPPED</text>
+<text x="350.0" y="365.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HEAD moved since snapshot? → FAILED drift_detected_mid_apply</text>
+<text x="350.0" y="379.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">for each PatchedFile: _gate_path (fence + containment + protected) then</text>
+<text x="350.0" y="393.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  write_bytes / unlink;  git add -- &lt;files&gt;   (:444-484)</text>
+<text x="350.0" y="407.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">success → applied_repos.append(repo) · status APPLIED · ledger "apply_repo"</text>
+<path d="M660,380 L720,340" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="690.0" y="330" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">any error</text>
+<rect x="720" y="306" width="480" height="92" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="960.0" y="331.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">Phase C: for repo in reversed(applied_repos)   SAS:490-526</text>
+<text x="960.0" y="345.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">restore each file from its preimage (CREATE → unlink)</text>
+<text x="960.0" y="359.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">git restore --staged · status COMPENSATED or COMPENSATION_FAILED</text>
+<text x="960.0" y="373.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">it never calls ChangeEngine; there is no ChangeEngine.rollback()</text>
+<path d="M960,398 L960,420" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="720" y="420" width="230" height="66" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="835.0" y="432.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">all restored</text>
+<text x="835.0" y="446.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SAGA_ROLLED_BACK</text>
+<text x="835.0" y="460.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ CANCELLED, rollback_occurred</text>
+<text x="835.0" y="474.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:15420-15434</text>
+<rect x="970" y="420" width="230" height="66" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="1085.0" y="432.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">one restore failed</text>
+<text x="1085.0" y="446.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SAGA_STUCK → pause intake</text>
+<text x="1085.0" y="460.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ POSTMORTEM saga_stuck</text>
+<text x="1085.0" y="474.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:15382-15418</text>
+<path d="M350,424 L350,448" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="400" y="436" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">all applied</text>
+<rect x="40" y="448" width="620" height="118" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="350.0" y="462.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CrossRepoVerifier.verify   CRV:75-110 (first failure wins)</text>
+<text x="350.0" y="480.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Tier 1 per repo, gathered: ruff E,F,W on changed files; pytest on the</text>
+<text x="350.0" y="494.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  changed files themselves, contained (contain_argv + candidate_env), 60 s</text>
+<text x="350.0" y="508.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Tier 2 (2+ repos): for each edge, import every boundary module listed in</text>
+<text x="350.0" y="522.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  &lt;dependency&gt;/.jarvis/contract_manifest.json from the dependent's root</text>
+<text x="350.0" y="536.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Tier 3: if any test_*.py contains "@cross_repo": pytest -m cross_repo</text>
+<text x="350.0" y="550.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a missing ruff/pytest, a Tier 1/3 spawn error: skipped, counts as pass</text>
+<path d="M660,530 L720,532" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="690.0" y="520" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">fail</text>
+<rect x="720" y="510" width="480" height="74" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="960.0" y="526.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">compensate_after_verify_failure (Phase C again)</text>
+<text x="960.0" y="540.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ POSTMORTEM &lt;verify reason&gt;, rollback_occurred = comp_ok</text>
+<text x="960.0" y="554.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a failed restore here does NOT pause intake</text>
+<text x="960.0" y="568.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:15213-15253</text>
+<path d="M350,566 L350,590" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="374" y="578" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">pass</text>
+<rect x="40" y="590" width="620" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="350.0" y="604.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">G2 Trinity sandbox gate   orchestrator.py:15255-15320</text>
+<text x="350.0" y="622.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only when JARVIS_CROSS_REPO_MUTATION_ENABLED is armed (default off)</text>
+<text x="350.0" y="636.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">FRACTURE → same compensation → POSTMORTEM cross_repo_fracture</text>
+<path d="M660,621 L720,621" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="690.0" y="611" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">fracture</text>
+<rect x="720" y="600" width="480" height="42" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="960.0" y="614.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">POSTMORTEM cross_repo_fracture</text>
+<text x="960.0" y="628.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:15294-15319</text>
+<path d="M350,652 L350,676" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="676" width="620" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="350.0" y="690.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">promote_all(apply_order = list(ctx.repo_scope))   SAS:863-904</text>
+<text x="350.0" y="708.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">legacy mode: returns SAGA_SUCCEEDED at once (nothing to promote)</text>
+<text x="350.0" y="722.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">B+ mode: per repo, target branch still at base? then</text>
+<text x="350.0" y="736.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  checkout original · merge --ff-only saga branch · delete it</text>
+<path d="M660,714 L720,700" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="690.0" y="690" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">one failed</text>
+<rect x="720" y="672" width="480" height="66" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="960.0" y="691.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">SAGA_PARTIAL_PROMOTE → pause(scope="cross_repo_saga")</text>
+<text x="960.0" y="705.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ POSTMORTEM saga_partial_promote; earlier repos stay promoted</text>
+<text x="960.0" y="719.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:15328-15357</text>
+<path d="M350,752 L350,776" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="776" width="620" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="350.0" y="790.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">success   orchestrator.py:15359-15380</text>
+<text x="350.0" y="808.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">advance VERIFY · ledger APPLIED · _run_benchmark(ctx, []) · advance COMPLETE</text>
+<text x="350.0" y="822.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no scoped VERIFY run, no AutoCommit; legacy mode leaves the files staged</text>
+<rect x="40" y="864" width="1160" height="134" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<text x="56" y="887.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">B+ mode (JARVIS_SAGA_BRANCH_ISOLATION=true, default false)   SAS:172-186, 303-370, 776-861</text>
+<text x="56" y="902.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Before Phase B: RepoLockManager.acquire(sorted repos): asyncio.Lock + fcntl.flock on &lt;root&gt;/.jarvis/saga.lock (repo_lock.py:36-67).</text>
+<text x="56" y="916.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Per repo: refuse a dirty worktree, record branch + SHA, git checkout -b ouroboros/saga-&lt;op&gt;/&lt;repo&gt; &lt;sha&gt;.</text>
+<text x="56" y="931.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Phase B writes, git add, then git commit --no-verify on the saga branch (a commit BEFORE the verifier runs).</text>
+<text x="56" y="945.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">An apply error walks reversed(apply_order) and checks out each original branch (Phase C is not used); the saga branch is kept.</text>
+<text x="56" y="960.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Locks are released when execute() returns, so the verifier and promotion run unlocked. A verifier failure uses the legacy</text>
+<text x="56" y="974.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">preimage restore on the saga branch and never checks the original branch back out.</text>
+<rect x="40" y="1014" width="1160" height="112" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.4"/>
+<text x="56" y="1041.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">The saga log   SAS:630-645, ledger.py:203-285</text>
+<text x="56" y="1055.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Every sub-event (prepare, apply_repo, compensate_repo, pre_verify, stuck, promote_repo ...) is a LedgerEntry with state APPLYING</text>
+<text x="56" y="1070.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">and no entry_id. The ledger de-duplicates on op_id:state, so only the FIRST one ("prepare") is written; the rest return False.</text>
+<text x="56" y="1084.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Checked by hand: a two-repo saga that applied one repo and compensated it left exactly one line, saga_event=prepare.</text>
+<text x="56" y="1099.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">The SagaMessageBus (in-memory, last 500 messages, saga_messages.py:145-189) does receive each step.</text>
+<text x="620.0" y="1154" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Blue: work · amber: decision / compensation · grey: off by default · green: success path · red boxes: failure terminals.</text>
+<text x="620.0" y="1176" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SAS = saga/saga_apply_strategy.py, CRV = saga/cross_repo_verifier.py; other files named in full.</text>
+</svg>

@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 900" width="1180" height="900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 93 — UAE.assess_for_operation: what each fused field actually reads">
+<title>Figure 93 — UAE.assess_for_operation: what each fused field actually reads</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1180" height="900" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 93 — UAE.assess_for_operation: what each fused field actually reads</text>
+<rect x="330" y="56" width="520" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="590.0" y="76.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">UAE.assess_for_operation(target_files, goal)</text>
+<text x="590.0" y="91.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_awareness.py:779-862; never called (no caller of the bridge method)</text>
+<path d="M470,112 L230,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M710,112 L950,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="140" width="380" height="150" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="230.0" y="168.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CAI.assess_context → ContextAssessment</text>
+<text x="230.0" y="184.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">target_files, relevant_insights</text>
+<text x="230.0" y="199.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk_factors  (fragility &gt; 0.5; prophecy &gt; 0.6)</text>
+<text x="230.0" y="215.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">suggested_context_files  (co-failures, clusters)</text>
+<text x="230.0" y="230.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">complexity_estimate ∈ CLEAR | COMPLEX | TANGLED | CRITICAL</text>
+<text x="230.0" y="246.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">confidence  (mean insight confidence, else 0.5)</text>
+<text x="230.0" y="261.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(contextual_awareness.py:99-109, :321-418)</text>
+<rect x="760" y="140" width="380" height="150" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="950.0" y="168.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SAI.assess_situation → SituationAssessment</text>
+<text x="950.0" y="184.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">target_files, timing_advice (a sentence)</text>
+<text x="950.0" y="199.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk_modifiers  (time, load, patterns, chains)</text>
+<text x="950.0" y="215.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">posture ∈ AGGRESSIVE | NORMAL | CAUTIOUS | DEFENSIVE</text>
+<text x="950.0" y="230.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">active_chains</text>
+<text x="950.0" y="246.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">confidence  (0.25 per signal source present)</text>
+<text x="950.0" y="261.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(situational_awareness.py:185-203, :381-447)</text>
+<rect x="170" y="320" width="840" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590.0" y="339.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">unified_risk_level = max(_extract_risk_level(CAI), _extract_risk_level(SAI))</text>
+<text x="590.0" y="355.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">both read an attribute named risk_level; neither dataclass has one → 'LOW' and 'LOW'</text>
+<text x="590.0" y="370.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ always LOW, whatever CAI's risk_factors say (unified_awareness.py:313-325, :815-817)</text>
+<rect x="170" y="404" width="840" height="70" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="590.0" y="423.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">unified_confidence = min of the non-zero confidences</text>
+<text x="590.0" y="439.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">both assessments carry .confidence, so this field works as documented</text>
+<text x="590.0" y="454.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(unified_awareness.py:820-829)</text>
+<rect x="170" y="488" width="840" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590.0" y="507.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">suggested_provider_tier = f(complexity, risk)</text>
+<text x="590.0" y="523.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">complexity is CAI's label lower-cased; only 'complex' counts as complex, so 'tangled' and</text>
+<text x="590.0" y="538.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">'critical' do not → tier2 for CRITICAL complexity at LOW risk (unified_awareness.py:495-509)</text>
+<rect x="170" y="572" width="840" height="70" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="590.0" y="591.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">suggested_thinking_budget = f(get_unified_state().awareness_level)</text>
+<text x="590.0" y="607.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the cached global level from the last 30 s fusion tick, not a per-op judgement</text>
+<text x="590.0" y="622.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(unified_awareness.py:835-837, :512-523)</text>
+<rect x="170" y="656" width="840" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590.0" y="675.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">awareness_prompt_injection = _format_prompt_injection(...)</text>
+<text x="590.0" y="691.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads summary, hotspot_count, coupling_detected, insights (absent on both) and risk_factors</text>
+<text x="590.0" y="706.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(CAI only; SAI's field is risk_modifiers) → level, posture, CAI risks, tier label (L1047-1129)</text>
+<path d="M105,290 L105,691" fill="none" stroke="#2f5a9e" stroke-width="1.7"/>
+<path d="M1075,290 L1075,691" fill="none" stroke="#2f5a9e" stroke-width="1.7"/>
+<path d="M105,355 L168,355" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1075,355 L1012,355" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M105,439 L168,439" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1075,439 L1012,439" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M105,523 L168,523" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1075,523 L1012,523" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M105,691 L168,691" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1075,691 L1012,691" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="112" y="306" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">CAI</text>
+<text x="1068" y="306" font-size="10.8" text-anchor="end" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">SAI</text>
+<path d="M590,726 L590,750" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="250" y="750" width="680" height="80" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="590.0" y="766.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">OperationAwareness (frozen dataclass, unified_awareness.py:205-246)</text>
+<text x="590.0" y="782.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">target_files, goal, both assessments, unified_risk_level, unified_confidence,</text>
+<text x="590.0" y="797.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">suggested_provider_tier, suggested_thinking_budget, awareness_prompt_injection, timestamp</text>
+<text x="590.0" y="813.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no code outside unified_awareness.py reads any of these fields</text>
+<rect x="40" y="852" width="22" height="16" rx="4" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="70" y="860" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">works as documented</text>
+<rect x="195.89999999999998" y="852" width="22" height="16" rx="4" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="225.89999999999998" y="860" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">field mismatch: answer is a default</text>
+<rect x="449.4" y="852" width="22" height="16" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="479.4" y="860" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">computed, never read</text>
+</svg>

@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 1080" width="1140" height="1080" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 82 — The shared safety boundary: one tool call, from policy to GATE">
+<title>Figure 82 — The shared safety boundary: one tool call, from policy to GATE</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1140" height="1080" fill="#ffffff"/>
+<text x="570.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 82 — The shared safety boundary: one tool call, from policy to GATE</text>
+<rect x="60" y="60" width="640" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="380.0" y="85.0" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Model reply parsed as a tool call (_parse_tool_call_response)</text>
+<path d="M380.0,110 L380.0,130" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="130" width="640" height="150" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="380.0" y="166.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GoverningToolPolicy.evaluate (tool_executor.py:3302), first match wins</text>
+<text x="380.0" y="181.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0   name not in manifest, not mcp_*/skill__*  → DENY</text>
+<text x="380.0" y="197.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0b  mcp_*  → ALLOW (external server owns auth)</text>
+<text x="380.0" y="212.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0d  op is_read_only and tool mutates  → DENY</text>
+<text x="380.0" y="228.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0e  edit/write_file, primary checkout, no operator marker  → DENY</text>
+<text x="380.0" y="243.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rules 1-9  path containment, protected paths, bash, ask_human tier, ...</text>
+<path d="M700,205 L760,205" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="760" y="170" width="320" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="920.0" y="189.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">DENY</text>
+<text x="920.0" y="205.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">POLICY_DENIED record +</text>
+<text x="920.0" y="220.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">[TOOL POLICY DENIAL] block in prompt</text>
+<path d="M380.0,280 L380.0,300" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="388.0" y="290" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ALLOW</text>
+<rect x="60" y="300" width="145" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="132.5" y="332.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">read tools</text>
+<text x="132.5" y="348.0" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in-process thread</text>
+<text x="132.5" y="363.5" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">under wait_for</text>
+<rect x="225" y="300" width="145" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="297.5" y="324.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">edit_file / write_file</text>
+<text x="297.5" y="340.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">must have read first;</text>
+<text x="297.5" y="355.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ASCII gate (L673);</text>
+<text x="297.5" y="371.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">disk + _record_edit</text>
+<rect x="390" y="300" width="145" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="462.5" y="324.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">run_tests</text>
+<text x="462.5" y="340.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">run_pytest_subprocess</text>
+<text x="462.5" y="355.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ contain_argv,</text>
+<text x="462.5" y="371.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate_env</text>
+<rect x="555" y="300" width="145" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="627.5" y="324.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">bash</text>
+<text x="627.5" y="340.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">allowlist + denylist;</text>
+<text x="627.5" y="355.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Docker sandbox,</text>
+<text x="627.5" y="371.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">off by default → denied</text>
+<path d="M380.0,396 L380.0,420" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="420" width="640" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="380.0" y="440.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ToolExecutionRecord per call + [TOOL OUTPUT BEGIN …] block</text>
+<text x="380.0" y="455.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">next round, until a non-tool reply → return (raw, records)</text>
+<path d="M380.0,476 L380.0,500" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="500" width="640" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="380.0" y="524.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PrimeProvider: GenerationResult(records, venom_edit_history)</text>
+<text x="380.0" y="539.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">back in GENERATERunner: seven post-generation gates (Gate 1 counts the records)</text>
+<path d="M700,532 L760,532" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="760" y="500" width="320" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="920.0" y="516.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Gate fails → GENERATE_RETRY</text>
+<text x="920.0" y="532.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">files a rejected pass wrote (if Rule 0e</text>
+<text x="920.0" y="547.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">allowed them) stay on disk</text>
+<path d="M380.0,564 L380.0,588" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="588" width="640" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="380.0" y="605.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Ledger: one SANDBOXING row per record (generate_runner.py:2880)</text>
+<text x="380.0" y="620.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">final GenerationResult only</text>
+<path d="M380.0,638 L380.0,662" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="662" width="640" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="380.0" y="679.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE: candidate tests run sealed (contain_argv, candidate_env)</text>
+<text x="380.0" y="694.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">see §13.5</text>
+<path d="M380.0,712 L380.0,736" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="736" width="640" height="130" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="380.0" y="762.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE (gate_runner.py)</text>
+<text x="380.0" y="777.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">guardian pairs: candidate files, old = git HEAD for paths Venom wrote (L628-676)</text>
+<text x="380.0" y="793.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">second pass: Venom writes not in the candidate (L818-870)</text>
+<text x="380.0" y="808.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inspected_paths → Order-2 floor (L1031) → _write_verdict (L1047)</text>
+<text x="380.0" y="824.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">undeclared file → classify again with every file; unknown → APPROVAL_REQUIRED</text>
+<text x="380.0" y="839.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">guardian crash → APPROVAL_REQUIRED (fail closed, L871)</text>
+<path d="M700,801 L760,801" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="760" y="766" width="320" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="920.0" y="785.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">tier ≥ BLOCKED</text>
+<text x="920.0" y="801.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CANCELLED gate_&lt;tier&gt;:&lt;reason&gt;</text>
+<text x="920.0" y="816.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">+ BLOCKED ledger row (L1068)</text>
+<path d="M380.0,866 L380.0,890" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="890" width="640" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="380.0" y="907.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Sentinel human floor reads gate_evidence.inspected_paths</text>
+<text x="380.0" y="922.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">autonomy/sentinel.py:409-418</text>
+<rect x="760" y="600" width="320" height="130" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="920.0" y="626.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Not inspected by GATE</text>
+<text x="920.0" y="641.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">edit history of a pass a gate rejected</text>
+<text x="920.0" y="657.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sibling draws (records, edits not merged)</text>
+<text x="920.0" y="672.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">VALIDATE_RETRY regenerations</text>
+<text x="920.0" y="688.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GATE reads ctx.generation only;</text>
+<text x="920.0" y="703.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0e is what keeps these empty</text>
+<rect x="60" y="970" width="1020" height="80" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="570.0" y="994.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Defaults</text>
+<text x="570.0" y="1010.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_DETERMINISTIC_ISOLATION_LOCK_ENABLED=true (Rule 0e) · JARVIS_CANDIDATE_ISOLATION_ENABLED=true</text>
+<text x="570.0" y="1025.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">containment required under Sentinel · JARVIS_GOVERNED_TOOL_USE_ENABLED=true · JARVIS_JPRIME_VENOM_ENABLED=true</text>
+</svg>

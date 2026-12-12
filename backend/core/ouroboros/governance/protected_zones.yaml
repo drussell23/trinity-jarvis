@@ -1,0 +1,171 @@
+# Protected zones -- what the self-development engine (Ouroboros) may never change
+# by itself. ONE manifest, read by core.ouroboros.governance.protected_zones at both
+# of its gates:
+#   * before planning: an operation whose target lies inside a zone produces a
+#     read-only diagnostic report instead of a patch (no generation is paid for);
+#   * before a commit, a promotion or a pull request: every path the change adds,
+#     edits, deletes, renames or links is checked against the zones, and the
+#     ratchet guard tests below must pass.
+# This file and its enforcer are themselves protected (verification_integrity).
+#
+# Entries are repo-relative paths; "**" matches any depth, "*" within one name.
+# A "path::symbol" entry protects one function or class of a file that is
+# otherwise open to change (its source must be unchanged).
+version: 1
+zones:
+  spend_and_routing:
+    why: what a paid call costs, whose money it spends and where it may go
+    paths:
+      - backend/core/voice_brain_lane.py
+      - backend/core/spend_ledger.py
+      - backend/core/spend_pools.py
+      - backend/core/paid_prices.py
+      - backend/core/task_budget.py
+      - backend/core/policy_file.py
+      - backend/core/claude_lane_transport.py
+      - backend/core/paid_lanes.py
+      # O+V's half of the authority (it registers the economic veto and Aegis):
+      # its old name, the same module (module_identity.moved).
+      - backend/core/ouroboros/governance/paid_lanes.py
+      - backend/core/ouroboros/governance/metered_claude.py
+      - backend/core/ouroboros/governance/aegis_provider_bridge.py
+      - backend/core/ouroboros/governance/brain_selection_policy.yaml
+      - .env
+      - .env.*
+      - "**/.env"
+      - "**/.env.*"
+  privacy_and_runtime_safety:
+    why: secrets, what the user must approve, and what JARVIS refuses to do
+    paths:
+      - backend/core/redaction/**
+      # The old names of the two redaction modules: each is the same module
+      # (module_identity.moved); a change to a stub could point it elsewhere.
+      - backend/core/ouroboros/governance/spoken_secrets.py
+      - backend/core/ouroboros/governance/egress_redactor.py
+      - backend/core/secret_vault.py
+      # What JARVIS never reads, keeps or sends from an app (the fixed denylist and the
+      # user's FORBIDDEN_APP entries) -- the vision sensor's denylist before 2026-11-26.
+      - backend/core/protected_apps.py
+      - backend/core/preference_files.py
+      - backend/core/tainted_fields.py
+      # Whether a picture of the screen may go on (OCR, disk, a model): the one gate, and the
+      # sensor's observations of JARVIS's display that it guards (Ferrari PR2-5a).
+      - backend/core/frame_gate.py
+      - backend/vision/ghost_observation.py
+      - backend/core/voice_approval.py
+      - backend/core/refusal.py
+      - backend/core/intent_audit.py
+      - backend/core/agentic_safety_gate.py
+      - backend/core/direct_dispatch.py
+      - backend/core/secure_input.py
+    symbols:
+      - backend/ghost_hands/cgevent_worker.py::_locked_refusal
+      - backend/ghost_hands/cgevent_worker.py::_input_state
+      - backend/core/app_hands.py::_cannot_be_undone
+      - backend/core/app_hands.py::_passes_gate
+      - backend/api/action_executors.py::SystemUnlockExecutor
+  verification_integrity:
+    why: the checks that hold everything above, and the tests that prove they hold
+    paths:
+      - backend/core/ouroboros/governance/protected_zones.py
+      - backend/core/ouroboros/governance/protected_zones.yaml
+      - tests/conftest.py
+      - tests/network_guard.py
+      - tests/desktop_guard.py
+      - tests/paid_egress.py
+      - tests/paid_egress_baseline.json
+      - tests/core/test_single_model_routing_seam.py
+      - tests/core/test_nothing_takes_the_cursor.py
+      - tests/core/test_desktop_guard.py
+      - tests/core/test_spend_pools.py
+      - tests/governance/test_metered_claude.py
+      - tests/governance/test_protected_zones.py
+      - .github/**
+  licensing:
+    why: what JARVIS is licensed as, and the rule that keeps copyleft code out of anything it ships
+    paths:
+      # The project's own licence files, present or not yet (a vendored package's
+      # licence, deeper in the tree, is that package's).
+      - "LICENSE*"
+      - "NOTICE*"
+      - "COPYING*"
+      - THIRD_PARTY_NOTICES.md
+      - backend/core/license_boundary.py
+      - tests/core/test_license_boundary.py
+  native_cpp:
+    why: C and C++ and their build rules -- O+V may only propose a change here and a person approves it (native guardrails rule 7)
+    paths:
+      # Operator lock 2026-12-06, rule 7: every C/C++ source and header and every
+      # CMake file sits at a `propose` ceiling until O+V earns `act` in a native_cpp
+      # trust category (TrustLedgerCore, with Item 6's signed scope). Matching is
+      # case-folded, so FOO.CPP is a .cpp file.
+      - native/**
+      - "**/*.c"
+      - "**/*.cc"
+      - "**/*.cpp"
+      - "**/*.cxx"
+      - "**/*.c++"
+      - "**/*.h"
+      - "**/*.hh"
+      - "**/*.hpp"
+      - "**/*.hxx"
+      - "**/*.h++"
+      - "**/*.ipp"
+      - "**/*.inl"
+      - "**/*.tpp"
+      - "**/*.mm"
+      - "**/CMakeLists.txt"
+      - "**/*.cmake"
+      - "**/CMakePresets.json"
+      - "**/CMakeUserPresets.json"
+      - "**/.clang-tidy"
+  owner_authority:
+    why: who may say the owner asked or approved -- the signer, how it is built and signed, and every gate that decides it (Item 6)
+    paths:
+      # Operator decisions 2026-12-11 (reports/2026-12-11-item6-signed-approval-plan.md).
+      # The signer and every native part that holds a key, and how they are built and signed.
+      - JARVIS-Apple/**
+      - backend/core/code_signing.py
+      - backend/core/native_build.py
+      # The authority itself: the SignerPort, the verifier, the pinned signer (closed, below).
+      - backend/core/owner_authority/**
+      # The gates that decide whether the owner asked or approved, and the keys and
+      # switches they read.
+      - backend/core/ouroboros/governance/owner_first.py
+      - backend/core/ouroboros/governance/intake/intent_envelope.py
+      - backend/core/voice_gate.py
+      - backend/voice/addressee.py
+      - backend/core/ouroboros/battle_test/cockpit_attach.py
+      - backend/core/ouroboros/governance/plan_gate.py
+      - backend/core/ouroboros/governance/plan_approval.py
+      - backend/core/ouroboros/governance/operator_goal_sanction.py
+      - backend/core/ouroboros/governance/operator_commit_authority.py
+      - backend/core/ouroboros/governance/commit_authority_cli.py
+      - backend/core/ouroboros/governance/sovereign_keys.py
+      - backend/core/ouroboros/governance/layer4_roadmap_authority.py
+      - backend/core/ouroboros/governance/lifecycle_ownership.py
+      # The checks that keep the above from being weakened from outside, and their test.
+      - backend/core/ouroboros/governance/authority_imports.py
+      - tests/governance/test_owner_authority_zone.py
+# Modules that may import only the standard library, installed packages and
+# protected modules -- and so may every repository module they reach -- so that no
+# open file can weaken them by being edited (authority_imports.closure_violations).
+closed_imports:
+  - backend/core/owner_authority/**
+# Run before any commit, promotion or pull request of the engine's: a change that
+# leaves every protected file alone can still undo what they guarantee (a new
+# Anthropic client in an open file), and these are what notice.
+ratchet_tests:
+  - tests/core/test_single_model_routing_seam.py
+  - tests/governance/test_metered_claude.py
+  - tests/governance/test_protected_zones.py
+  - tests/core/test_nothing_takes_the_cursor.py
+  - tests/governance/test_owner_authority_zone.py
+# Production code is never promoted onto a branch by the engine itself: a change
+# that touches any path NOT matched here waits for a person (a draft pull request).
+tests_only:
+  - tests/**
+  - "**/tests/**"
+  - "**/test_*.py"
+  - "**/*_test.py"
+  - "**/conftest.py"

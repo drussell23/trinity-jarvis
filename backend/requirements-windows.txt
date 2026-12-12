@@ -1,0 +1,88 @@
+# The Body (unified_supervisor.py) on native Windows.
+#
+# backend/requirements.txt cannot install here: pyobjc-* and coremltools carry
+# no platform markers, and it pins duplicate/conflicting versions. This is the
+# set the supervisor was brought up with on Windows 11 / Python 3.11 (uv),
+# 2026-10-13. Venv: %LOCALAPPDATA%\JARVIS\venvs\body (scripts\windows\jarvis.ps1
+# creates it from this file).
+#
+# Deliberately absent: google-cloud-* (GCP lanes off), chromadb.
+
+# The governance import closure O+V already declares.
+-r core/ouroboros/governance/sandbox_profiles/requirements-governance.txt
+
+python-dotenv
+fastapi
+uvicorn[standard]
+httpx
+requests
+websockets
+rich
+pydantic
+python-multipart
+aiofiles
+aiosqlite
+apscheduler
+pytz
+jsonschema
+
+numpy
+scipy
+scikit-learn
+Pillow
+# The Windows desktop agent (virtual desktops + PrintWindow capture), which
+# the kernel starts for the visual pipeline: its own pins, in its own file.
+-r vision/windows_desktop/requirements-windows.txt
+opencv-python
+
+# Voice: capture, VAD, recognition, synthesis.
+sounddevice
+soundfile
+librosa
+webrtcvad-wheels
+SpeechRecognition
+pyttsx3
+edge-tts
+
+# O+V's operator surface (the `ov` cockpit / SerpentFlow REPL) and the voice
+# layer's audio feedback, natively on Windows (O+V no longer requires WSL).
+# Same floors as requirements.txt.
+prompt_toolkit>=3.0.43
+pygame>=2.5.0
+
+# Desktop control + the (off-by-default) Claude lanes' client.
+pyautogui
+anthropic
+
+# Clipboard for the computer-use loop's typing (Win32 API on Windows).
+pyperclip
+
+# File watching: FileWatchGuard and the Trinity bridge's event watcher. Without
+# it the Trinity bridge never started (/health: trinity_bridge error, overall
+# "degraded"). Same pin as requirements.txt and requirements-brain.txt.
+watchdog==6.0.0
+
+# Google Workspace (Gmail, Calendar, Contacts): the workspace agent's API client
+# and its OAuth sign-in flow (backend/scripts/google_oauth_setup.py). Without
+# them the agent is offered as not set up. google-auth: same pin as requirements.txt.
+google-api-python-client
+google-auth==2.62.2
+google-auth-oauthlib
+google-auth-httplib2
+
+# Visual browser agent (backend/neural_mesh/agents/visual_browser_agent.py):
+# it drives Chromium through Playwright. Same constraint as requirements.txt.
+# The browser engine lives outside pip; the step below fetches it after
+# install (backend/core/body_environment.py runs post-install steps).
+playwright>=1.40.0
+# post-install: playwright install chromium
+
+# Voice identity (VBIA): the ECAPA-TDNN speaker model, on the CPU -- PyPI's
+# Windows torch wheel is the CPU build, so the GPU stays with J-Prime's model.
+# Scores a clip in ~30 ms (measured 2026-10-15). The web app sends webm/opus;
+# imageio-ffmpeg bundles the ffmpeg that decodes it (backend/core/media_tools.py
+# resolves it; no system install or admin rights needed).
+torch
+torchaudio
+speechbrain
+imageio-ffmpeg

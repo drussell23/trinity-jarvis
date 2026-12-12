@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900" width="1200" height="900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 62 — When a layer is off: the lookups one operation makes, and what runs without each">
+<title>Figure 62 — When a layer is off: the lookups one operation makes, and what runs without each</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1200" height="900" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 62 — When a layer is off: the lookups one operation makes, and what runs without each</text>
+<rect x="150.0" y="56" width="300" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="300.0" y="71.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Operation enters CLASSIFY</text>
+<text x="300.0" y="86.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">phase_runners/classify_runner.py</text>
+<rect x="100" y="122" width="400" height="58" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="300.0" y="136.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">bridge = getattr(stack, "consciousness_bridge")</text>
+<text x="300.0" y="151.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">None (no such field) → getattr(gls, "_consciousness_bridge", None)</text>
+<text x="300.0" y="166.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:711–716</text>
+<path d="M300,102 L300,122" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="300,193.0 400.0,230 300,267.0 200.0,230" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="300" y="230.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">bridge set?</text>
+<path d="M300,180 L300,193" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="460" y="200" width="300" height="60" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="610.0" y="215.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">assess_regression_risk(target_files)</text>
+<text x="610.0" y="230.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">high/critical → a WARNING log line only;</text>
+<text x="610.0" y="245.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the risk tier is not changed (:717–730)</text>
+<path d="M400,230 L460,230" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="408" y="218" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<text x="308" y="280" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no: skip</text>
+<polygon points="300,303.0 410.0,340 300,377.0 190.0,340" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="300" y="333.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">gls._strategic_direction</text>
+<text x="300" y="347.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">loaded?</text>
+<path d="M300,267 L300,303" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M760,260 L760,285 L320,285 L320,305" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="460" y="310" width="300" height="60" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="610.0" y="325.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">format_for_prompt() prepended to</text>
+<text x="610.0" y="340.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx.strategic_memory_prompt (:755–790)</text>
+<text x="610.0" y="355.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only the ov harness sets it (harness.py:4129)</text>
+<path d="M410,340 L460,340" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="416" y="328" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<text x="308" y="390" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no: no Manifesto block</text>
+<rect x="150.0" y="408" width="300" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="300.0" y="423.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">… ROUTE, CONTEXT_EXPANSION, PLAN …</text>
+<text x="300.0" y="438.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">see §9.3, §10.4, §11.7</text>
+<path d="M300,377 L300,408" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M760,370 L760,395 L320,395 L320,408" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="300,468.0 400.0,500 300,532.0 200.0,500" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="300" y="500.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">bridge set?</text>
+<path d="M300,454 L300,468" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="460" y="474" width="300" height="52" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="610.0" y="492.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">fragile-file memory appended</text>
+<text x="610.0" y="507.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner.py:637–655</text>
+<path d="M400,500 L460,500" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="408" y="488" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<polygon points="300,560.0 425.0,600 300,640.0 175.0,600" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="300" y="593.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">provider has tool_loop?</text>
+<text x="300" y="607.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">(TOOL_USE flag, default true)</text>
+<path d="M300,532 L300,560" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M760,526 L760,546 L320,546 L320,562" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="20" y="660" width="230" height="92" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="135.0" y="676.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Single-shot generation</text>
+<text x="135.0" y="691.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">full prompt, no tool section</text>
+<text x="135.0" y="706.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">preloaded files count as</text>
+<text x="135.0" y="721.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">exploration for the Iron Gate</text>
+<text x="135.0" y="736.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(providers.py:7630–7637)</text>
+<path d="M175,600 L135,600 L135,660" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="140" y="588" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#5b6372">no</text>
+<polygon points="420,670.0 535.0,710 420,750.0 305.0,710" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="420" y="703.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">route or call skips</text>
+<text x="420" y="717.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">the loop?</text>
+<path d="M425,600 L420,600 L420,670" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="430" y="640" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<text x="548" y="694" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">wiring_validation; metered</text>
+<text x="548" y="709" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">BACKGROUND/SPECULATIVE;</text>
+<text x="548" y="724" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">an L2 repair call</text>
+<path d="M305,710 L250,710" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="294" y="698" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#5b6372">yes</text>
+<rect x="305" y="780" width="230" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="420.0" y="793.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ToolLoopCoordinator.run</text>
+<text x="420.0" y="808.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(prompt, generate_fn, parse_fn)</text>
+<text x="420.0" y="823.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">see §12.7</text>
+<path d="M420,750 L420,780" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="428" y="766" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<rect x="800" y="56" width="370" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="985.0" y="73.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Layer off or failed: what still runs</text>
+<rect x="800" y="104" width="370" height="60" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="985.0" y="119.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">1 · Strategic Direction absent</text>
+<text x="985.0" y="134.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">No Manifesto block in the prompt.</text>
+<text x="985.0" y="149.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Supervisor-owned boots never set it.</text>
+<rect x="800" y="178" width="370" height="75" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="985.0" y="193.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">2 · Consciousness absent</text>
+<text x="985.0" y="208.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">No regression log, no fragile-file text,</text>
+<text x="985.0" y="223.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no MemoryEngine ingest at terminal.</text>
+<text x="985.0" y="238.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Risk tiers are identical either way.</text>
+<rect x="800" y="267" width="370" height="75" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="985.0" y="282.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">3 · Intake failed</text>
+<text x="985.0" y="297.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">The GLS still takes submit() from CLI,</text>
+<text x="985.0" y="312.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MCP, scheduled agents; no sensor work.</text>
+<text x="985.0" y="327.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">harness.py:4564–4565 logs and goes on.</text>
+<rect x="800" y="356" width="370" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="985.0" y="371.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">4 · Pipeline (GLS) failed</text>
+<text x="985.0" y="386.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Nothing runs: layers 2 and 1 are</text>
+<text x="985.0" y="401.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">never booted (harness.py:4137).</text>
+<rect x="800" y="430" width="370" height="60" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="985.0" y="445.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">5 · Tool loop off</text>
+<text x="985.0" y="460.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">coordinator None → every provider</text>
+<text x="985.0" y="475.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">single-shot; Iron Gate still applies.</text>
+<rect x="800" y="504" width="370" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="985.0" y="519.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">6 · ChangeEngine</text>
+<text x="985.0" y="534.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">In the stack: no stack, no writes.</text>
+<text x="985.0" y="549.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AutoCommit: JARVIS_AUTO_COMMIT_ENABLED.</text>
+<rect x="800" y="584" width="370" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="985.0" y="599.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">At the terminal (GLS _emit_terminal_events)</text>
+<text x="985.0" y="614.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bridge.is_active → record_operation_outcome</text>
+<text x="985.0" y="629.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ MemoryEngine.ingest_outcome(op_id), deduped</text>
+<text x="985.0" y="644.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(governed_loop_service.py:5107–5120)</text>
+<text x="600.0" y="882" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Every lookup returns None rather than raising, so a missing layer is skipped, never an error. Line numbers are jarvis 28cccd8633.</text>
+</svg>

@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 720" width="1180" height="720" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 134 — The §51 claims checked: three pairings and the off switches">
+<title>Figure 134 — The §51 claims checked: three pairings and the off switches</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1180" height="720" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 134 — The §51 claims checked: three pairings and the off switches</text>
+<text x="590" y="56" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Top: what each pairing in §51 needs in code, and whether it exists. Bottom: the env switch that turns each capability off, if any. Default flags, jarvis d2e5f1c302.</text>
+<text x="40" y="90" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Pairings</text>
+<rect x="40" y="106" width="760" height="84" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="420.0" y="124.75" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§44 + §49 → "read the thought log"</text>
+<text x="420.0" y="140.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rationale → SerpentTransport only (serpent_flow.py:5577-5581)</text>
+<text x="420.0" y="155.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">lessons → SerpentTransport only (:5683-5691)</text>
+<text x="420.0" y="171.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default RENDER_MODE=CLAUDE renders neither; thought log: X30</text>
+<rect x="840" y="120" width="300" height="56" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="990.0" y="148.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not by default</text>
+<path d="M800,148 L840,148" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="206" width="760" height="84" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="420.0" y="224.75" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§45 + §50 → "high-risk, high value first"</text>
+<text x="420.0" y="240.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">score fixed at admission (I/…router.py:2105), tier set later at CLASSIFY</text>
+<text x="420.0" y="255.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no queue reads the tier (intake heap, ov urgency queue, pool)</text>
+<text x="420.0" y="271.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk acts only at GATE / APPROVE (gate_runner.py:1151)</text>
+<rect x="840" y="220" width="300" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="990.0" y="248.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">No edge</text>
+<path d="M800,248 L840,248" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="306" width="760" height="84" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="420.0" y="324.75" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§46 + §47 + §48 → no conflict, read first, verify</text>
+<text x="420.0" y="340.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">claim at admission, release at terminal (:3308, GLS :7048)</text>
+<text x="420.0" y="355.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">exploration floor counts any explore call or preloaded file</text>
+<text x="420.0" y="371.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">VERIFY needs a validation runner and target files</text>
+<rect x="840" y="320" width="300" height="56" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="990.0" y="348.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Holds, with gaps</text>
+<path d="M800,348 L840,348" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="40" y="416" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Off switches ("every capability is reversible via env vars")</text>
+<rect x="40" y="434" width="540" height="52" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="452.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§44 intent</text>
+<text x="310.0" y="467.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no capture flag; display follows JARVIS_RENDER_MODE</text>
+<rect x="600" y="434" width="540" height="52" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="870.0" y="452.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§45 tiers</text>
+<text x="870.0" y="467.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">none for the tiers (by design); NOTIFY_APPLY_DELAY_S=0 skips the window</text>
+<rect x="40" y="500" width="540" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="310.0" y="518.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§46 file lock</text>
+<text x="310.0" y="533.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">none; only JARVIS_FILE_LOCK_TTL_S (300)</text>
+<rect x="600" y="500" width="540" height="52" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="870.0" y="518.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§47 exploration</text>
+<text x="870.0" y="533.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_EXPLORATION_GATE=false (generate_runner.py:1394)</text>
+<rect x="40" y="566" width="540" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="310.0" y="584.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§48 verify</text>
+<text x="310.0" y="599.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">none; JARVIS_VERIFY_TIMEOUT_S is capped at 60 s</text>
+<rect x="600" y="566" width="540" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="870.0" y="584.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§49 lessons</text>
+<text x="870.0" y="599.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">none; JARVIS_SESSION_LESSONS_MAX is floored at 5</text>
+<rect x="40" y="632" width="540" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="310.0" y="650.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§50 priority</text>
+<text x="310.0" y="665.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">none for the core terms; side terms have flags</text>
+</svg>

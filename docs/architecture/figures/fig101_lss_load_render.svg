@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 960" width="1140" height="960" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 101 — LastSessionSummary: from session directories to one prompt block">
+<title>Figure 101 — LastSessionSummary: from session directories to one prompt block</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1140" height="960" fill="#ffffff"/>
+<text x="570.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 101 — LastSessionSummary: from session directories to one prompt block</text>
+<rect x="90" y="62" width="360" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="270.0" y="83.5" font-size="11.8" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFYRunner.run → _inject_last_session_summary_impl</text>
+<text x="270.0" y="98.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">classify_runner.py:1086-1096 → orchestrator.py:1220-1277</text>
+<path d="M270,120 L270,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="90" y="140" width="360" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="270.0" y="152.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">three load() calls per op</text>
+<text x="270.0" y="167.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inject_metrics(): load() #1, format_for_prompt() → #2</text>
+<text x="270.0" y="182.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then format_for_prompt() again → #3</text>
+<text x="270.0" y="197.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:1243-1247; last_session_summary.py:856-876</text>
+<path d="M270,210 L270,230" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="270,226.0 470.0,268 270,310.0 70.0,268" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="270" y="247.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Master flag on?</text>
+<text x="270" y="261.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">JARVIS_LAST_SESSION_SUMMARY_ENABLED</text>
+<text x="270" y="275.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">code default false (L71);</text>
+<text x="270" y="289.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">production envelope sets true</text>
+<path d="M70,268 L45,268 L45,905 L110,905" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="50" y="254" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M270,310 L270,323" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="90" y="323" width="360" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="270.0" y="340.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">N = min(N_SESSIONS env, 3); default 1</text>
+<text x="270.0" y="355.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L79-82, L663-666; N ≤ 0 → []</text>
+<path d="M270,373 L270,393" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="90" y="393" width="360" height="112" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="270.0" y="411.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_lex_max_session_dirs (thread-pool offload)</text>
+<text x="270.0" y="426.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">&lt;root&gt;/.ouroboros/sessions: entries named bt-*</text>
+<text x="270.0" y="441.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sort by NAME, descending</text>
+<text x="270.0" y="456.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skip the active session id (set by the harness)</text>
+<text x="270.0" y="471.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skip dirs without summary.json</text>
+<text x="270.0" y="486.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">keep the first N   (L471-500, L566-611)</text>
+<rect x="490" y="393" width="290" height="112" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="635.0" y="411.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">name order ≠ time order</text>
+<text x="635.0" y="426.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bt-iso-&lt;epoch&gt; sorts above bt-2026-…</text>
+<text x="635.0" y="441.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">('i' &gt; '2'): an old isolation run</text>
+<text x="635.0" y="456.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">outranks newer dated sessions.</text>
+<text x="635.0" y="471.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ov status uses summary.json mtime</text>
+<text x="635.0" y="486.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">instead (L503-535)</text>
+<path d="M450,449 L490,449" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#aha8650a)"/>
+<path d="M450,575 L490,575" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#aha8650a)"/>
+<path d="M270,505 L270,525" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="90" y="525" width="360" height="100" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="270.0" y="545.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_parse_summary per dir (never raises)</text>
+<text x="270.0" y="560.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">missing / bad JSON / not a dict → skip</text>
+<text x="270.0" y="575.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">type mismatch / empty session_id → skip</text>
+<text x="270.0" y="590.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skips increment malformed_files; no refill</text>
+<text x="270.0" y="605.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">from older dirs  (L241-351, L675-694)</text>
+<rect x="490" y="525" width="290" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="635.0" y="545.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">in-flight files parse fine</text>
+<text x="635.0" y="560.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the session WAL writes summary.json</text>
+<text x="635.0" y="575.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">every 15 s with no stats key: it parses</text>
+<text x="635.0" y="590.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">as a zero-op session</text>
+<text x="635.0" y="605.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(harness.py:11309-11346)</text>
+<path d="M270,625 L270,645" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="90" y="645" width="360" height="74" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="270.0" y="659.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SessionRecord (frozen dataclass)</text>
+<text x="270.0" y="674.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">strings: sanitize_for_log(256) + redact_secrets</text>
+<text x="270.0" y="689.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cost_breakdown: sorted tuple of tuples</text>
+<text x="270.0" y="704.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ops_digest fields optional (None / "")</text>
+<path d="M270,719 L270,739" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="90" y="739" width="360" height="74" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="270.0" y="753.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_render_session (pure) + fenced block</text>
+<text x="270.0" y="768.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bt-… stop= dur= ops=A/C/F/X/Q cost=$ (prov=$)</text>
+<text x="270.0" y="783.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">[apply=M/N verify=P/T commit=h10] branch= drift= conv=</text>
+<text x="270.0" y="798.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">zero attempted ops → 2nd line "note: …"</text>
+<path d="M270,813 L270,833" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="90" y="833" width="360" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="270.0" y="853.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">cap the whole block at MAX_CHARS (4,096)</text>
+<rect x="110" y="885" width="340" height="40" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="280.0" y="905.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">None / [] → ctx unchanged</text>
+<path d="M450,853 L490,853" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="490" y="820" width="290" height="66" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="635.0" y="838.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">append to strategic_memory_prompt</text>
+<text x="635.0" y="853.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">prompt sub-gate default true (L74-76)</text>
+<text x="635.0" y="868.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">INFO line: n_sessions, hash8</text>
+<rect x="820" y="62" width="290" height="46" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="965.0" y="85.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Same parser, other readers</text>
+<rect x="820" y="122" width="290" height="60" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="965.0" y="137.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ov status (operator plane)</text>
+<text x="965.0" y="152.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">operator_digest: ungated, mtime order,</text>
+<text x="965.0" y="167.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default 3 sessions  (L801-833; ov.py:608-630)</text>
+<rect x="820" y="194" width="290" height="60" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="965.0" y="209.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Session continuity diff</text>
+<text x="965.0" y="224.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">session_continuity.py:436-470</text>
+<text x="965.0" y="239.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">load(n_sessions=1)</text>
+<rect x="820" y="266" width="290" height="60" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="965.0" y="281.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Cross-session harness / rig</text>
+<text x="965.0" y="296.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">load_sync(10) → clamped to 3</text>
+<text x="965.0" y="311.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cross_session_harness.py:408-413</text>
+<rect x="820" y="420" width="290" height="160" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="965.0" y="455.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What it never does</text>
+<text x="965.0" y="470.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">write to disk</text>
+<text x="965.0" y="485.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">run git or a subprocess</text>
+<text x="965.0" y="500.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read debug.log or memory/*.md</text>
+<text x="965.0" y="515.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cache records between calls</text>
+<text x="965.0" y="530.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">feed any gate or router</text>
+<text x="965.0" y="545.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(module docstring L16-21)</text>
+<text x="570" y="940" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Line numbers are last_session_summary.py unless named.</text>
+</svg>

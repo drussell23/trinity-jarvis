@@ -1,0 +1,14 @@
+{
+ "_doc": "Host-specific paths per file (tests/host_paths.py). Counts only go down: `python -m tests.host_paths --tighten` lowers them; nothing raises them.",
+ "kinds": {
+  "home_jarvis": "a home-anchored .jarvis (Path.home() / '.jarvis', '~/.jarvis', $HOME/.jarvis)",
+  "repo_jarvis": "a repo-relative .jarvis outside O+V (backend/core/ouroboros)",
+  "user_home": "a user's home folder (/Users/<name>/, /home/<name>/)",
+  "homebrew": "a package manager's prefix (/opt/homebrew, /usr/local/{Cellar,Homebrew,opt,Caskroom}) -- never fenced",
+  "system_prefix": "/usr/local as an install destination, outside the fenced SYSTEM_SITES",
+  "team_id": "a signing Team ID (DEVELOPMENT_TEAM / DevelopmentTeam = <10 characters>)",
+  "engine_ov_import": "the desktop engine (ENGINE) importing O+V, or naming an O+V module, outside ENGINE_OV_IMPORTS",
+  "ov_engine_import": "O+V importing the desktop engine (ENGINE) outside OV_ENGINE_READS"
+ },
+ "counts": {}
+}

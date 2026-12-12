@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 820" width="1240" height="820" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 181 — The eight checkmarks of §88 against the code at aeeea84852">
+<title>Figure 181 — The eight checkmarks of §88 against the code at aeeea84852</title>
+<defs><marker id="f1812f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="f1812e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="f181a8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="f1816b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="820" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 181 — The eight checkmarks of §88 against the code at aeeea84852</text>
+<text x="36" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Principle</text>
+<text x="250" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What §88 claimed (April)</text>
+<text x="560" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the code does today</text>
+<text x="1070" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Verdict</text>
+<rect x="30" y="86" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="119.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§1 Unified organism</text>
+<rect x="245" y="86" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="111.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">two ingress paths, one surface;</text>
+<text x="395.0" y="126.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">3rd ingress: no provider change</text>
+<rect x="555" y="86" width="500" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="111.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">hoist reads user_attachments only</text>
+<text x="805.0" y="126.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(router.py:2900-2922); drop, paste, @path use /attach</text>
+<rect x="1065" y="86" width="145" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1137.5" y="119.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">PART</text>
+<line x1="235" y1="119" x2="245" y2="119" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="119" x2="555" y2="119" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="119" x2="1065" y2="119" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<rect x="30" y="166" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="199.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§2 Progressive awakening</text>
+<rect x="245" y="166" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="191.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">kill switch sheds GENERATE;</text>
+<text x="395.0" y="206.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">sensor_classify, visual_verify untouched</text>
+<rect x="555" y="166" width="500" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="191.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">both serializer calls pass purpose=generate</text>
+<text x="805.0" y="206.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(providers.py:11564, dw:5252); other purposes no caller</text>
+<rect x="1065" y="166" width="145" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1137.5" y="199.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">PART</text>
+<line x1="235" y1="199" x2="245" y2="199" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="199" x2="555" y2="199" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="199" x2="1065" y2="199" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<rect x="30" y="246" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="279.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§3 Disciplined concurrency</text>
+<rect x="245" y="246" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="271.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">renderer O(1) in stream length;</text>
+<text x="395.0" y="286.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">non-TTY short-circuited entirely</text>
+<rect x="555" y="246" width="500" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="271.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">parse capped at 4,096 chars/tick; consumer still runs;</text>
+<text x="805.0" y="286.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">flow mode (off) rescans an open fence each tick</text>
+<rect x="1065" y="246" width="145" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1137.5" y="279.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">PART</text>
+<line x1="235" y1="279" x2="245" y2="279" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="279" x2="555" y2="279" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="279" x2="1065" y2="279" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<rect x="30" y="326" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="359.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§4 Privacy shield</text>
+<rect x="245" y="326" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="351.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">denylist not weakened; /attach uses</text>
+<text x="395.0" y="366.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">_is_protected_path; text-only switch</text>
+<rect x="555" y="326" width="500" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="351.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">list intact in protected_apps.py, read by no picture path;</text>
+<text x="805.0" y="366.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">CONTEXT_EXPANSION screenshot goes to Claude ungated</text>
+<rect x="1065" y="326" width="145" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1137.5" y="359.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">PART</text>
+<line x1="235" y1="359" x2="245" y2="359" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="359" x2="555" y2="359" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="359" x2="1065" y2="359" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<rect x="30" y="406" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="439.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§5 Tier routing</text>
+<rect x="245" y="406" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="431.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">IMMEDIATE / STANDARD defaults;</text>
+<text x="395.0" y="446.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">route stamped at intake, before hoist</text>
+<rect x="555" y="406" width="500" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="431.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">stamped in ROUTE (route_runner.py:213), after the hoist;</text>
+<text x="805.0" y="446.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">route= right because read at GENERATE</text>
+<rect x="1065" y="406" width="145" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1137.5" y="439.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">PART</text>
+<line x1="235" y1="439" x2="245" y2="439" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="439" x2="555" y2="439" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="439" x2="1065" y2="439" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<rect x="30" y="486" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="519.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§6 Iron Gate</text>
+<rect x="245" y="486" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="511.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">10 MiB cap, whitelists, hash8,</text>
+<text x="395.0" y="526.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">protected path; drops logged WARNING</text>
+<rect x="555" y="486" width="500" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="805.0" y="511.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">gates unchanged (op_context.py:552-576);</text>
+<text x="805.0" y="526.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">drops: DEBUG, silent, console or WARNING by site</text>
+<rect x="1065" y="486" width="145" height="66" rx="7" fill="#e6f3ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1137.5" y="519.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">HOLDS*</text>
+<line x1="235" y1="519" x2="245" y2="519" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="519" x2="555" y2="519" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="519" x2="1065" y2="519" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<rect x="30" y="566" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="599.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§7 Attention</text>
+<rect x="245" y="566" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="591.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">media before text in the</text>
+<text x="395.0" y="606.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Claude content list</text>
+<rect x="555" y="566" width="500" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="805.0" y="591.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">user_content = [*_image_blocks, text]</text>
+<text x="805.0" y="606.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(providers.py:11594); DoubleWord puts text first</text>
+<rect x="1065" y="566" width="145" height="66" rx="7" fill="#e6f3ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1137.5" y="599.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">HOLDS</text>
+<line x1="235" y1="599" x2="245" y2="599" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="599" x2="555" y2="599" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="599" x2="1065" y2="599" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<rect x="30" y="646" width="205" height="66" rx="7" fill="#eaf0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="132.5" y="679.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">§8 Observability</text>
+<rect x="245" y="646" width="300" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="395.0" y="671.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">every stage: INFO line with</text>
+<text x="395.0" y="686.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">op= hash8= source= route=</text>
+<rect x="555" y="646" width="500" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="805.0" y="671.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no line has all four; provider line writes op=-</text>
+<text x="805.0" y="686.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(reads operation_id, not a field: providers.py:11590)</text>
+<rect x="1065" y="646" width="145" height="66" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1137.5" y="679.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">NO</text>
+<line x1="235" y1="679" x2="245" y2="679" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="545" y1="679" x2="555" y2="679" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<line x1="1055" y1="679" x2="1065" y2="679" stroke="#6b7280" stroke-width="1.6" marker-end="url(#f1816b7280)"/>
+<text x="30" y="738" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">HOLDS* : the gates hold; §6's sentence that every drop is logged at WARNING does not. Line numbers are at aeeea84852 (router.py = governance/intake/unified_intake_router.py).</text>
+<text x="30" y="758" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Green: holds. Amber: holds in part, or for a different reason than the text gives. Grey: does not hold. See §88.1.</text>
+</svg>

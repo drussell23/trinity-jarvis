@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 810" width="1240" height="810" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 177 — The attachment substrate today: one producer, the checks at construction, and the six gates before a byte leaves">
+<title>Figure 177 — The attachment substrate today: one producer, the checks at construction, and the six gates before a byte leaves</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="810" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 177 — The attachment substrate today: one producer, the checks at construction, and the six gates before a byte leaves</text>
+<text x="30" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Producers of ctx.attachments</text>
+<text x="400" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Construction (op_context.py)</text>
+<text x="800" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">_serialize_attachments gates, in code order (providers.py)</text>
+<rect x="30" y="85" width="320" height="100" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="190.0" y="113.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Intake hoist (kind user_provided)</text>
+<text x="190.0" y="130.79999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_intake_router.py:2894-2930</text>
+<text x="190.0" y="145.39999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads evidence["user_attachments"]</text>
+<text x="190.0" y="159.99999999999997" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">/attach, or any producer calling ingest()</text>
+<rect x="30" y="205" width="320" height="80" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="190.0" y="230.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VisionSensor frame (sensor_frame)</text>
+<text x="190.0" y="248.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hoist branch retired 2026-11-29</text>
+<text x="190.0" y="262.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">commit 26eeb7499c</text>
+<rect x="30" y="305" width="320" height="80" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="190.0" y="330.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">pre_apply / post_apply frames</text>
+<text x="190.0" y="348.09999999999997" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no producer in backend/ at aeeea84852</text>
+<text x="190.0" y="362.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(add_attachment has no caller)</text>
+<rect x="400" y="85" width="340" height="120" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570.0" y="115.8" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Attachment.from_file  :661-704</text>
+<text x="570.0" y="133.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">absolute path, file exists</text>
+<text x="570.0" y="148.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">extension -&gt; mime (bytes not inspected)</text>
+<text x="570.0" y="162.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hash8 = sha256(whole file)[:8]</text>
+<text x="570.0" y="177.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">whole file read, no size cap here</text>
+<rect x="400" y="225" width="340" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570.0" y="253.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">__post_init__  :612-647</text>
+<text x="570.0" y="270.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">kind and mime whitelists, hash8 regex</text>
+<text x="570.0" y="285.40000000000003" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">path &lt;= 512 chars, ts &gt;= 0</text>
+<text x="570.0" y="300.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">app_id non-empty, &lt;= 256 chars</text>
+<rect x="400" y="345" width="340" height="90" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570.0" y="375.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">create / with_attachments</text>
+<text x="570.0" y="393.09999999999997" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">at most 8 per context (:1525, :2134)</text>
+<text x="570.0" y="407.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a 9th makes the whole hoist fail</text>
+<line x1="350" y1="135" x2="400" y2="145" stroke="#2e7d4f" stroke-width="1.5" marker-end="url(#ah2e7d4f)"/>
+<line x1="570" y1="205" x2="570" y2="225" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<line x1="570" y1="325" x2="570" y2="345" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="400" y="455" width="340" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570.0" y="482.7" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.attachments (frozen tuple)</text>
+<text x="570.0" y="500.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op_context.py:1379</text>
+<line x1="570" y1="435" x2="570" y2="455" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="400" y="545" width="340" height="80" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="570.0" y="570.4" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">visual_verify.py (I7 reader)</text>
+<text x="570.0" y="588.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">looks for pre_apply / post_apply</text>
+<text x="570.0" y="602.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">none exist: returns skipped</text>
+<line x1="570" y1="525" x2="570" y2="545" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<rect x="800" y="85" width="410" height="62" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="108.7" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">1  purpose allowed</text>
+<text x="1005.0" y="126.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sensor_classify | visual_verify | generate  (:1799)</text>
+<line x1="1005" y1="147" x2="1005" y2="161" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="1203" y="98" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">else []</text>
+<rect x="800" y="161" width="410" height="62" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="184.7" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">2  kill switch (generate only)</text>
+<text x="1005.0" y="202.39999999999998" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_GENERATE_ATTACHMENTS_ENABLED, default on (:1806)</text>
+<line x1="1005" y1="223" x2="1005" y2="237" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="1203" y="174" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">else []</text>
+<rect x="800" y="237" width="410" height="62" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="260.7" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">3  attachments non-empty</text>
+<text x="1005.0" y="278.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:1811-1813)</text>
+<line x1="1005" y1="299" x2="1005" y2="313" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="1203" y="250" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">else []</text>
+<rect x="800" y="313" width="410" height="62" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="336.7" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">4  route not background / speculative</text>
+<text x="1005.0" y="354.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">strip + lower-case (:1817-1819)</text>
+<line x1="1005" y1="375" x2="1005" y2="389" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="1203" y="326" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">else []</text>
+<rect x="800" y="389" width="410" height="62" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="412.7" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">5  provider kind known</text>
+<text x="1005.0" y="430.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">claude | doubleword | jprime, DEBUG if not (:1821-1828)</text>
+<line x1="1005" y1="451" x2="1005" y2="465" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="1203" y="402" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">else []</text>
+<rect x="800" y="465" width="410" height="62" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1005.0" y="488.7" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">6  read_bytes() per attachment</text>
+<text x="1005.0" y="506.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">size &lt;= 10 MiB, else drop that one + WARNING (:1831-1839)</text>
+<text x="1203" y="478" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">else skip one</text>
+<line x1="740" y1="490" x2="800" y2="116" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="800" y="545" width="410" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1005.0" y="563.1" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Provider blocks (Figure 178)</text>
+<text x="1005.0" y="580.8000000000001" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">base64 of the bytes read now</text>
+<text x="1005.0" y="595.4000000000001" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Claude: image | document;  DW / J-Prime: image_url,</text>
+<text x="1005.0" y="610.0000000000001" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PDF dropped with a WARNING</text>
+<line x1="1005" y1="527" x2="1005" y2="545" stroke="#2e7d4f" stroke-width="1.5" marker-end="url(#ah2e7d4f)"/>
+<rect x="30" y="650" width="1180" height="140" rx="7" fill="#fbf1e2" stroke="#a8650a" stroke-width="1.6"/>
+<text x="620.0" y="683.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Checked nowhere on this path</text>
+<text x="620.0" y="701.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Magic bytes: a PDF renamed to .png is sent to Claude as an image/png block (probe).</text>
+<text x="620.0" y="715.8000000000001" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">A per-op byte total: 8 attachments of 10 MiB serialize to 106.7 MiB of base64 (probe); Anthropic's request limit is 32 MB.</text>
+<text x="620.0" y="730.4000000000001" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hash8 at send time: read_bytes() does not re-hash; a file replaced after the hoist is sent with the old hash8 (probe).</text>
+<text x="620.0" y="745.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">The I7 test is a regex over five variable names and single-line imports; getattr(ctx, "attachments") and a</text>
+<text x="620.0" y="759.6" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">multi-line import (as in the intake router itself) pass it.</text>
+</svg>

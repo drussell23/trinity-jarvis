@@ -1,0 +1,15 @@
+# The bounds a dependency solver must never cross in the Body's venv: where a coupled
+# stack breaks but no single package's own metadata says so. Coupling a package DOES
+# declare (the otlp exporters' `opentelemetry-sdk~=1.39.0`, transformers'
+# `huggingface-hub<1.0`) is not repeated here: tests/core/test_dependency_constraints.py
+# checks every installed stack member against its own declared requirements.
+#
+# Each line names the stack it belongs to (`stack: <name>`), and each stack has a
+# dependabot group of the same name (.github/dependabot.yml), so a bump moves a stack
+# together or not at all. Used by requirements.txt (`-c constraints.txt`); pass it to any
+# manual install: `pip install -c backend/constraints.txt ...`.
+
+# stack: google-cloud. An unconstrained google-cloud-compute 1.58 pulls protobuf 7.
+# The google-cloud and grpc stacks in this venv are generated for protobuf 6
+# (measured 2026-11-27, dependabot #70720).
+protobuf<7

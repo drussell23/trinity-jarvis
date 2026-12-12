@@ -1,0 +1,128 @@
+<!-- CHECKPOINT before: ### §95.4 Knowing: the Three-Valued World -->
+<aside class="checkpoint" id="cp-s95-1">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">The world-state module's docstring says "UNKNOWN NEVER SATISFIES A PRECONDITION". Before reading on, predict what happens when a voice command's precondition gate meets an UNKNOWN screen-lock reading on a headless host: does the command block or proceed?</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>It proceeds. The precondition gates ask whether the predicate is <em>refuted</em>, and UNKNOWN refutes nothing, so only a predicate known to be false blocks. Only the post-remedy re-check uses <code>satisfies</code>, where UNKNOWN fails. The choice is deliberate: the probe is blind outside a GUI session. See §95.4.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §95.8 Stopping: Brakes, Latches and Watchdogs -->
+<aside class="checkpoint" id="cp-s95-2">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">The degradation ladder has a latched EMERGENCY_STOP after three rollbacks in an hour, and the pipeline cancels operations above mode 1. Predict how often that latch has fired in production, and why.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Never. Nothing in the production tree calls <code>evaluate()</code>, <code>record_rollback()</code> or the other drivers, so the mode stays at FULL_AUTONOMY for the life of the process. The live stops are the emergency alert levels, the cooldown, the circuit breaker, the deadman, the external watchdog and human preemption. See §95.8.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §95.11 One Spine, Many Bodies -->
+<aside class="checkpoint" id="cp-s95-3">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">In a repository O+V acts first and verifies after, because a bad commit can be reverted. Predict what has to change in that order for a system whose acts cannot be undone, such as an executed trade or a consumed lab sample.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Verification has to move before the act: simulation, envelope checks and a <code>satisfies</code> precondition. Evidence gathered after the act becomes a record of what happened rather than a way to undo it. The spine survives, but CONFIRM and ACT swap places for the irreversible subset. See §95.11.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- ENDBLOCK s95 -->
+#### Check your understanding: §95 — Trinity as a Universal Architecture
+
+<div class="engage" id="engage-s95">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. §95 argues that the Trinity's safety does not come from its model. What, concretely, does it come from, and why does that make the architecture a candidate for other domains?</summary>
+<p>From a spine of deterministic mechanisms that treat the model's output as a proposal: three-valued knowing, tier classification with floors that can only raise scrutiny, fenced and leased acting, evidence of effect, hash-chained records, isolated brakes and tighten-only learning (§95.2, §95.14). None of these mechanisms inspects what kind of act it governs; a risk tier does not know it is classifying a patch, and the air-gap guards "the act that publishes", not git specifically (§95.1). Because the model is confined to one probabilistic stage, swapping the actuator changes the sensors, the generator and the evidence, but not the governance that decides and records. That is why the structure is domain-free even though it has only been exercised in one domain.</p>
+</details>
+<details class="cq"><summary>2. Several mechanisms in §95 are well designed but not connected: the degradation ladder, the reserve-then-commit ledger, ApprovalStore. Why is this "code right but unreachable" pattern especially dangerous for a claim of universality?</summary>
+<p>Because the unconnected mechanisms are exactly the ones a physical deployment would lean on first: a latched stop after repeated rollbacks, an act-once guarantee across crashes, and a durable approval record (§95.13, §95.14). Their code and tests make them look present, so a reader of the design, or of a résumé-style summary, would count them as protections (§95.3). In a repository the cost of that error is a bad commit that can be reverted. In an irreversible domain it is an act that happened twice or a stop that never latched. The evidence ledger exists so that the claim rests on the 53 live mechanisms, and the 47 unqualified ones, not on the 63 designed ones.</p>
+</details>
+<details class="cq"><summary>3. The Watchdog Isolation Invariant and the "stop outside the loop" row of §95.11 express the same idea at different scales. State the idea and trace it from the harness to a physical system.</summary>
+<p>A stop must share nothing with the system it stops. In the harness, the wall-clock hard-kill reads only the clock and never the op-ledger, because a waiver tied to VERIFY's state would deadlock with a wedged VERIFY (§95.8). One step further, the external watchdog is a separate process, so a hung organism cannot block its own termination. In §95.11's further columns the stop moves out of software entirely: a hardware stop circuit, a broker-side kill switch, a physical interlock. Each step removes a shared resource, which is why §95.12 concludes that final authority must live outside the process it governs.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s95">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. A world-state probe times out after 2.0 s. Which statement is correct?</p>
+<ol class="mcq-options" type="A">
+<li>The reading is cached as FALSE for the TTL</li>
+<li>The reading is TRUE if the previous cached value was TRUE</li>
+<li>The reading is UNKNOWN, and the UNKNOWN is not served from cache</li>
+<li>The probe is retried until it returns a boolean</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> A timeout yields UNKNOWN, and a cached UNKNOWN is never served, so the next read probes again (§95.4).</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. Why is the reserve-then-commit ledger at-least-once across a crash?</p>
+<ol class="mcq-options" type="A">
+<li>A crash between the side effect and commit leaves RESERVED, and duplicates are checked only against COMMITTED rows</li>
+<li>SQLite in WAL mode can lose committed rows on power failure</li>
+<li>Fencing tokens are reset when the process restarts</li>
+<li>The idempotency key is regenerated on every attempt</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The row becomes EXPIRED, and <code>is_duplicate</code> only looks at COMMITTED rows, so the act can run again (§95.5).</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Which of these can make the final risk tier lower than the tier CLASSIFY produced?</p>
+<ol class="mcq-options" type="A">
+<li>Quiet hours</li>
+<li>The <code>JARVIS_RISK_CEILING</code> override</li>
+<li>Paranoia mode</li>
+<li>The REVIEW subagent's clean-approve down-level</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The clean-approve down-level is a relaxer that runs before the floors and is on by default; quiet hours, paranoia mode and the ceiling can only raise (§95.7).</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. In the training loop, when is a newly trained adapter committed?</p>
+<ol class="mcq-options" type="A">
+<li>When its training loss falls below the previous run's</li>
+<li>When it scores at least max(1, baseline − tolerance) on the same greedy tasks as the incumbent</li>
+<li>When it shows a gain on the held-out benchmark</li>
+<li>As soon as J-Prime's registry validates its GGUF header</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> The comparison gate uses the incumbent's baseline on the same tasks. The held-out benchmark is measured but not gated, and header validation happens before the comparison (§95.10).</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s95">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> An operator says "wake the screen and open my mail" to the desktop agent on a host where the screen-lock probe has no working method. Trace the request through the world state: what the precondition gate does, what happens after the remedy runs, and where an UNKNOWN reading changes the outcome.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask which of <code>refutes</code> and <code>satisfies</code> each step calls.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>With no working method, <code>_probe_screen_locked</code> returns <code>None</code>, so the reading is UNKNOWN (§95.4). The precondition gate in <code>_clear_the_way</code> blocks only on predicates the world model knows are false (<code>refutes</code>), and UNKNOWN refutes nothing, so the command proceeds to its remedy.</p>
+<p>After the remedy, the router re-checks with <code>satisfies(predicate, fresh=True)</code>. The fresh probe skips the cache and, still finding no method, returns UNKNOWN. UNKNOWN does not satisfy, so this check fails: the system cannot confirm the screen is now usable.</p>
+<p>So UNKNOWN changes the outcome at exactly one point, the post-remedy verification, which is the safety check. The precondition step, a liveness check, lets it through by design.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> A colleague proposes driving the degradation ladder from the auto-committer's reverts so that three reverts in an hour latch EMERGENCY_STOP. Using §95.8 and §95.13, list what else must change before that latch is trustworthy, and say whether the emergency alert levels make the ladder redundant.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Consider restarts, who may reset, and the mismatch noted in the preflight comment.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Driving <code>record_rollback</code> is necessary but not sufficient. The latch lives in memory, so a restart clears it; it must be persisted, ideally with the durable write path of §95.6. <code>explicit_reset</code> is not enforced as a human act; it should record the operator's identity, for example through a signed or presence-checked action. The preflight comment says REDUCED_AUTONOMY allows only SAFE_AUTO while the code admits NOTIFY_APPLY too; one of them must be corrected.</p>
+<p>On redundancy: the emergency alert levels already block at ORANGE and above until <code>confirm_resume()</code>, from decayed severity. The ladder adds rollback-count and pressure triggers and a READ_ONLY_PLANNING mode. §95.13 offers both options: make the ladder real, or delete it so the live levels are the single stop. Two half-overlapping stops are harder to reason about than one complete one.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/contracts/action_commit_ledger.py</code> in the JARVIS repository. Find the SQL that commit and abort use, and the column that stores the lease expiry. Explain from what you find why a double commit raises, and why expiry after a machine reboot is unreliable.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look for <code>WHERE commit_id = ? AND state = 'reserved'</code> and for <code>expires_at_monotonic</code>.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Commit and abort run an <code>UPDATE … WHERE commit_id = ? AND state = 'reserved'</code> (around L132–142) and raise <code>ValueError</code> when the row count is zero. After the first commit the state is 'committed', so a second commit matches no row and raises: every non-RESERVED state is terminal (§95.5).</p>
+<p>The lease expiry is stored as <code>expires_at_monotonic</code>, computed from <code>time.monotonic()</code> at reservation. A monotonic clock has an arbitrary origin that restarts at boot, so after a reboot the stored values are not comparable with the new clock, and <code>expire_stale</code> may fail to expire rows from before the crash. A durable lease needs a wall-clock time plus a boot identifier (§95.13, item 2).</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

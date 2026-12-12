@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 560" width="1120" height="560" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 120 — The three &quot;why&quot; lines and when each is made">
+<title>Figure 120 — The three "why" lines and when each is made</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb23b3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b23b3b"/></marker></defs>
+<rect x="0" y="0" width="1120" height="560" fill="#ffffff"/>
+<text x="560.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 120 — The three "why" lines and when each is made</text>
+<rect x="60" y="70" width="180" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="150.0" y="95.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY</text>
+<text x="150.0" y="115.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">emit_intent</text>
+<rect x="260" y="70" width="180" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="350.0" y="95.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE</text>
+<text x="350.0" y="115.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidates (≤3)</text>
+<rect x="460" y="70" width="180" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="95.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE</text>
+<text x="550.0" y="115.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first passing wins</text>
+<rect x="660" y="70" width="180" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="750.0" y="95.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE</text>
+<text x="750.0" y="115.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tier settled</text>
+<rect x="860" y="70" width="180" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="950.0" y="95.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPLY</text>
+<text x="950.0" y="115.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">diff lands</text>
+<path d="M240,105 L260,105" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<path d="M440,105 L460,105" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<path d="M640,105 L660,105" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<path d="M840,105 L860,105" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="60" y="185.0" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">CLAUDE mode (default)</text>
+<rect x="60" y="200" width="380" height="80" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="250.0" y="223.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">💭 intent (IntentPrompter)</text>
+<text x="250.0" y="242.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">async task at INTENT; goal + tier + target files</text>
+<text x="250.0" y="257.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">50 tokens, 5 s timeout; local lane on the deployed host</text>
+<rect x="460" y="200" width="380" height="80" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="650.0" y="223.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">🗣 tool preambles</text>
+<text x="650.0" y="242.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one per (op, round) during GENERATE's tool loop</text>
+<text x="650.0" y="257.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">model's own preamble, else a synthetic one</text>
+<text x="60" y="315.0" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">SERPENT mode (JARVIS_RENDER_MODE=SERPENT; the 💭 intent line runs here too, from op_started)</text>
+<rect x="260" y="330" width="380" height="80" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="450.0" y="353.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">set_op_reasoning(candidates[0])</text>
+<text x="450.0" y="372.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">captured from the GENERATE heartbeat</text>
+<text x="450.0" y="387.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">before VALIDATE has chosen a candidate</text>
+<rect x="860" y="330" width="200" height="80" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="960.0" y="353.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">💭 at first Update</text>
+<text x="960.0" y="372.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">shown with the diff</text>
+<text x="960.0" y="387.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">of whichever won</text>
+<path d="M640,370 L860,370" fill="none" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#ah6b7280)"/>
+<text x="750" y="355.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">may describe a sibling VALIDATE rejected</text>
+<text x="60" y="445.0" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Any mode, when a gate asks a person</text>
+<rect x="660" y="460" width="400" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="860.0" y="485.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Iron Gate dim line: rationale[:120]</text>
+<text x="860.0" y="505.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orange: validation.best_candidate; yellow: GATE's best_candidate</text>
+</svg>

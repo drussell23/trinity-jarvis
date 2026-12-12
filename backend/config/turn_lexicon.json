@@ -1,0 +1,236 @@
+{
+  "schema": "turn_lexicon.1",
+  "language": "en",
+  "_about": "What a speaker can still be in the middle of saying, by the words so far (backend/voice/turn_lexicon.py; judged in the audio daemon, JARVISAudio/TurnClause.swift). Each class has a strength: 'hold' -- a turn almost never ends on it, so only the held ceiling ends the turn; 'extend' -- it often does not (but can: 'yes I can', 'who are you talking to'), so the early end is skipped and the turn ends once the speaker has been silent past their own longest pause and the acoustic model hears an end. openers: a clause that needs another; one with resolved_by is open until one of those words follows it (anywhere in the turn), one without is open when the turn begins with it. leading: words skipped when finding how a turn begins (the assistants' names are added from agent_registry).",
+  "openers": [
+    {
+      "opens": "not only",
+      "resolved_by": [
+        "but"
+      ]
+    },
+    {
+      "opens": "either",
+      "resolved_by": [
+        "or"
+      ]
+    },
+    {
+      "opens": "neither",
+      "resolved_by": [
+        "nor"
+      ]
+    },
+    {
+      "opens": "whether",
+      "resolved_by": [
+        "or"
+      ]
+    },
+    {
+      "opens": "both",
+      "resolved_by": [
+        "and"
+      ]
+    },
+    {
+      "opens": "if",
+      "resolved_by": [
+        "then"
+      ]
+    },
+    {
+      "opens": "even though"
+    },
+    {
+      "opens": "even if"
+    },
+    {
+      "opens": "although"
+    },
+    {
+      "opens": "though"
+    },
+    {
+      "opens": "while"
+    },
+    {
+      "opens": "whereas"
+    },
+    {
+      "opens": "because"
+    },
+    {
+      "opens": "since"
+    },
+    {
+      "opens": "unless"
+    },
+    {
+      "opens": "as long as"
+    },
+    {
+      "opens": "as soon as"
+    },
+    {
+      "opens": "so that"
+    },
+    {
+      "opens": "once"
+    },
+    {
+      "opens": "until"
+    },
+    {
+      "opens": "before"
+    },
+    {
+      "opens": "after"
+    },
+    {
+      "opens": "when"
+    }
+  ],
+  "dangling_heads": {
+    "conjunction": {
+      "strength": "hold",
+      "words": [
+        "and",
+        "but",
+        "or",
+        "nor",
+        "and then",
+        "plus"
+      ]
+    },
+    "operator": {
+      "strength": "extend",
+      "words": [
+        "times",
+        "minus",
+        "multiplied",
+        "divided",
+        "over",
+        "point",
+        "modulo"
+      ]
+    },
+    "determiner": {
+      "strength": "hold",
+      "words": [
+        "the",
+        "a",
+        "an",
+        "my",
+        "your",
+        "our",
+        "their"
+      ]
+    },
+    "filler": {
+      "strength": "hold",
+      "words": [
+        "um",
+        "uh",
+        "er",
+        "erm",
+        "uhm",
+        "you know",
+        "i mean",
+        "kind of",
+        "sort of"
+      ]
+    },
+    "preposition": {
+      "strength": "extend",
+      "words": [
+        "from",
+        "to",
+        "with",
+        "about",
+        "for",
+        "of",
+        "in",
+        "on",
+        "at",
+        "into",
+        "onto",
+        "by",
+        "over",
+        "under",
+        "between",
+        "through",
+        "without",
+        "towards",
+        "toward",
+        "moving from",
+        "instead of",
+        "like"
+      ]
+    },
+    "auxiliary": {
+      "strength": "extend",
+      "words": [
+        "can",
+        "could",
+        "would",
+        "should",
+        "will",
+        "shall",
+        "may",
+        "might",
+        "must",
+        "is",
+        "are",
+        "was",
+        "were",
+        "am",
+        "do",
+        "does",
+        "did",
+        "have",
+        "has",
+        "had",
+        "i can",
+        "i want to",
+        "i need to",
+        "can you",
+        "could you",
+        "would you",
+        "will you"
+      ]
+    },
+    "interrogative": {
+      "strength": "extend",
+      "words": [
+        "what",
+        "which",
+        "who",
+        "whose",
+        "where",
+        "when",
+        "how",
+        "why",
+        "what about",
+        "how about",
+        "what if"
+      ]
+    }
+  },
+  "leading": [
+    "um",
+    "uh",
+    "er",
+    "erm",
+    "hmm",
+    "so",
+    "okay",
+    "ok",
+    "well",
+    "yeah",
+    "hey",
+    "and",
+    "like"
+  ],
+  "opener_strength": "extend"
+}

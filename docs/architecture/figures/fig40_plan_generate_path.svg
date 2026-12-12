@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 880" width="1100" height="880" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 40 — Inside generate_plan, and how the plan reaches GENERATE">
+<title>Figure 40 — Inside generate_plan, and how the plan reaches GENERATE</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="880" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 40 — Inside generate_plan, and how the plan reaches GENERATE</text>
+<rect x="40" y="56" width="600" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="63.9" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">1. Skip test  (_should_skip, plan_generator.py:780)</text>
+<text x="340.0" y="82.1" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">source vision_sensor / swe_bench_pro → always plan</text>
+<text x="340.0" y="96.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">files ≤ JARVIS_PLAN_TRIVIAL_MAX_FILES (1) and description ≤ 200 chars → trivial</text>
+<text x="340.0" y="110.7" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(trivial-op probe can overturn; JARVIS_HYPOTHESIS_PROBE_ENABLED is OFF)</text>
+<text x="340.0" y="125.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else no target files → no_target_files</text>
+<path d="M640,95 L700,95" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="670.0" y="85" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">skip</text>
+<rect x="700" y="74" width="360" height="42" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="880.0" y="87.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">skipped_result(reason)</text>
+<text x="880.0" y="102.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">complexity=trivial, implementation_plan stays ""</text>
+<path d="M340,134 L340,156" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="350" y="145.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">plan</text>
+<rect x="40" y="156" width="600" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="164.1" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">2. Phase budget  (L659–677)</text>
+<text x="340.0" y="182.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">remaining = op deadline − now</text>
+<text x="340.0" y="196.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">budget = min(0.30 × remaining, remaining − 60 s)</text>
+<text x="340.0" y="210.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">budget &lt; 5 s → skip (plan_phase_skipped:insufficient_budget)</text>
+<path d="M640,188 L700,188" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="670.0" y="178" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">&lt; 5 s</text>
+<rect x="700" y="170" width="360" height="36" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="880.0" y="188.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">skipped_result(insufficient_budget)</text>
+<path d="M340,220 L340,242" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="242" width="600" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="250.1" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">3. Prompt  (_build_plan_prompt, L822)</text>
+<text x="340.0" y="268.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">goal · each target: size, lines, top-level symbols, first 6,000 chars</text>
+<text x="340.0" y="282.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">≤ 10 context files · strategic memory · lessons · human instructions</text>
+<text x="340.0" y="296.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plan.1 schema and rules (dependency order, falsifiable outcomes)</text>
+<path d="M340,306 L340,328" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="328" width="600" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="335.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">4. Model call  (CandidateGenerator.plan, candidate_generator.py:9654)</text>
+<text x="340.0" y="353.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">wait_for(…, budget + 1 s) · route is NOT consulted</text>
+<text x="340.0" y="368.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">QUEUE_ONLY → raise · PRIMARY_READY → primary.plan, capped at 30 s</text>
+<text x="340.0" y="382.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deployed: primary = J-Prime PrimeProvider.plan (providers.py:8303):</text>
+<text x="340.0" y="396.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">expansion.1 system prompt, max_tokens=512, temperature 0</text>
+<text x="340.0" y="411.1" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">primary fails → fallback is None with paid lanes off → raise</text>
+<path d="M640,374 L700,374" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="670.0" y="364" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">raises</text>
+<path d="M340,420 L340,442" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="442" width="600" height="78" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="449.9" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">5. Parse  (_parse_plan_response, L996)</text>
+<text x="340.0" y="468.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">strip ``` fences · slice first '{' .. last '}' · json.loads</text>
+<text x="340.0" y="482.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">complexity outside the 4 values → moderate · non-dict changes dropped</text>
+<text x="340.0" y="496.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fields str-coerced · expected_outcome kept (flag ON)</text>
+<text x="340.0" y="510.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PlanResult(plan_json = the RAW slice, lists = normalised copies)</text>
+<path d="M640,481 L700,481" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="670.0" y="471" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">bad JSON</text>
+<path d="M340,520 L340,542" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="542" width="600" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="340.0" y="550.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">6. Stamp and check  (L709–714, L1093)</text>
+<text x="340.0" y="568.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ui_affected = classify_ui_affected(targets, approach)</text>
+<text x="340.0" y="582.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">coherence: no overlap with targets → WARNING · dangling dep → DEBUG</text>
+<text x="340.0" y="596.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DFS cycle check → WARNING · no topological-order check · plan kept</text>
+<path d="M340,606 L340,628" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="628" width="600" height="40" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="340.0" y="645.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">7. Publish plan_generated SSE event → /show_plan  (L728–764)</text>
+<rect x="700" y="352" width="360" height="330" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="880.0" y="457.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Any exception in 3–7</text>
+<text x="880.0" y="475.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">skipped_result("planning_failed: &lt;Type&gt;")</text>
+<text x="880.0" y="489.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_plan never raises (L767–774)</text>
+<text x="880.0" y="504.1" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="880.0" y="518.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PLANRunner's own wait_for adds</text>
+<text x="880.0" y="532.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a second bound: budget + 2 s (L214)</text>
+<text x="880.0" y="546.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="880.0" y="561.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the op continues to GENERATE</text>
+<text x="880.0" y="575.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">with implementation_plan = ""</text>
+<text x="40" y="698" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">then, in PLANRunner and the GENERATE prompt builders</text>
+<rect x="40" y="716" width="1020" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="732.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.implementation_plan = plan_json  (plan_runner.py:299–303) — a plain str on the frozen context</text>
+<text x="550.0" y="750.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the normalised lists in PlanResult are dropped here; only the model's raw JSON text travels on</text>
+<path d="M550,768 L550,788" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="788" width="1020" height="66" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="550.0" y="804.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE: json.loads again → PlanResult → to_prompt_section()  (providers.py:3733–3752, 4951–4976)</text>
+<text x="550.0" y="822.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">'## Implementation Plan (model-reasoned — follow this strategy)': approach, complexity, ordered changes with deps and expected outcome, risks, tests, notes</text>
+<text x="550.0" y="836.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">lean builder: any error → plan silently omitted · full builder: error → raw JSON block · BACKGROUND/SPECULATIVE full prompt: not injected</text>
+</svg>

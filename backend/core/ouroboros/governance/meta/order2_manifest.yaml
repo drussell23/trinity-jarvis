@@ -1,0 +1,101 @@
+# Order-2 governance manifest -- which paths are Order-2 governance code.
+#
+# An op whose target matches an entry here is classified ORDER_2_GOVERNANCE
+# (above BLOCKED): it cannot land even with REPL approval, only through the
+# operator amendment protocol (/order2 amend). Read by
+# meta/order2_manifest.py, which finds this file beside itself.
+#
+# It lives here, tracked beside its loader like protected_zones.yaml, and not
+# in .jarvis/ (gitignored runtime state). It used to be force-added there, and
+# #70787 deleted it by accident on 2026-11-08 along with the replay corpus.
+# A missing, unreadable, symlinked or invalid manifest fails CLOSED: every
+# path under the governance package is then treated as Order-2.
+#
+# Amendment policy:
+#   * Operator-only via /order2 amend <op-id>
+#   * AutoCommitter trailer: Order-2-Authorized-By: <operator>
+#   * No SAFE_AUTO eligibility ever
+#   * Editing this file directly is itself an Order-2 amendment (its own
+#     entry below).
+#
+# Entries began as the Body-only set of
+# memory/project_reverse_russian_doll_pass_b.md section 3.2.
+
+schema_version: 1
+
+entries:
+  # --- Pipeline FSM ---
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/orchestrator.py
+    rationale: 11-phase governed loop; mutating this changes O+V's cognition
+    added: "2026-04-26"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/phase_runner.py
+    rationale: PhaseRunner ABC + PhaseResult contract — frozen interface
+    added: "2026-04-26"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/phase_runners/*.py
+    rationale: Concrete phase implementations — the cognition itself
+    added: "2026-04-26"
+    added_by: operator
+
+  # --- Immune system ---
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/semantic_firewall.py
+    rationale: GENERAL cage (11 detectors, credential shapes, recursion ban)
+    added: "2026-04-26"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/semantic_guardian.py
+    rationale: Pre-APPLY pattern detector (10 patterns, raises friction)
+    added: "2026-04-26"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/scoped_tool_backend.py
+    rationale: Mutation cage (structural COUNT gate, hard-kill wrapper)
+    added: "2026-04-26"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/risk_tier_floor.py
+    rationale: 4-tier risk ladder + composing knobs — escalation authority
+    added: "2026-04-26"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/change_engine.py
+    rationale: APPLY phase write surface; AST/placeholder validation
+    added: "2026-04-26"
+    added_by: operator
+
+  # --- Priority A + E (default-claim density + structural pins, 2026-04-29) ---
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/verification/default_claims.py
+    rationale: Default-claim seed registry (Priority A.2) — changing what's mandatory is governance
+    added: "2026-04-29"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/plan_generator.py
+    rationale: trivial-op classifier — changing the threshold alters PLAN-skip surface (Priority E)
+    added: "2026-04-29"
+    added_by: operator
+
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/meta/shipped_code_invariants.py
+    rationale: Shipped-code structural pins — disabling these breaks the cage (Priority E)
+    added: "2026-04-29"
+    added_by: operator
+
+  # --- Self-reference ---
+  - repo: jarvis
+    path_glob: backend/core/ouroboros/governance/meta/order2_manifest.yaml
+    rationale: This file. Amendment requires the §7 protocol.
+    added: "2026-12-08"
+    added_by: operator

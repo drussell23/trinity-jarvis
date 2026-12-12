@@ -1,0 +1,29 @@
+[package]
+name = "jarvis_dsp_core"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.85"
+description = "JARVIS's audio DSP core: lock-free PCM ring, frame chunking, stop fades, speech level, token-to-audio timing"
+license = "MIT"
+publish = false
+
+[lib]
+name = "jarvis_dsp_core"
+# cdylib: the Python extension (maturin). rlib: `cargo test` and other Rust code.
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+pyo3 = { version = "0.30", features = ["abi3-py39"] }
+numpy = "0.30"
+
+[features]
+# Set by maturin (pyproject.toml). Left off for `cargo test`, which links libpython.
+extension-module = ["pyo3/extension-module"]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+# Not "abort": a Rust panic must reach Python as an exception, never end JARVIS.
+panic = "unwind"

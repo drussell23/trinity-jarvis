@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 820" width="1100" height="820" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 128 — VERIFY's verdict, the L2 hand-off and the scope fix">
+<title>Figure 128 — VERIFY's verdict, the L2 hand-off and the scope fix</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb42318" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs>
+<rect x="0" y="0" width="1100" height="820" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 128 — VERIFY's verdict, the L2 hand-off and the scope fix</text>
+<rect x="40" y="58" width="330" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="77.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">MultiAdapterResult (scoped run)</text>
+<text x="205.0" y="97.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or an exception from wait_for / the router</text>
+<line x1="205.0" y1="114" x2="205.0" y2="132" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="132" width="330" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="147.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">apply_context_baseline</text>
+<text x="205.0" y="167.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">drops failures VALIDATE already saw red</text>
+<text x="205.0" y="182.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(differential_validation.py:200-251)</text>
+<line x1="205.0" y1="194" x2="205.0" y2="214" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="205.0,214.0 355.0,252 205.0,290.0 55.0,252" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="205.0" y="244.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">total == 0 and failures == 0 ?</text>
+<text x="205.0" y="259.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(:1120-1121)</text>
+<line x1="355.0" y1="252" x2="410" y2="252" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="377.0" y="240" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<line x1="205.0" y1="290" x2="205.0" y2="312" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="217.0" y="301" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">no</text>
+<rect x="40" y="312" width="330" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="331.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">verdict = multi.passed</text>
+<text x="205.0" y="351.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">outer timeout or crash → FAIL</text>
+<text x="205.0" y="366.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:1122-1126, :1129-1136)</text>
+<line x1="205.0" y1="382" x2="205.0" y2="406" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="205.0,406.0 335.0,440 205.0,474.0 75.0,440" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="205.0" y="432.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">failed and</text>
+<text x="205.0" y="447.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">repair_engine set?</text>
+<line x1="205.0" y1="474" x2="205.0" y2="496" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="217.0" y="485" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<rect x="40" y="496" width="330" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="205.0" y="518.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_l2_hook(ctx, synthetic failed result)</text>
+<text x="205.0" y="538.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">failure_class='test', first 3 names (:1168-1187)</text>
+<line x1="205.0" y1="558" x2="205.0" y2="590" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="590" width="330" height="126" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="205.0" y="614.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">"break": L2 converged</text>
+<text x="205.0" y="634.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_build_change_request(ctx, candidate):</text>
+<text x="205.0" y="649.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ONE file: file_path + full_content</text>
+<text x="205.0" y="664.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ChangeEngine.execute under shield</text>
+<text x="205.0" y="679.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">success → verdict = PASS (:1188-1198)</text>
+<text x="205.0" y="694.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">scoped tests are NOT run again</text>
+<rect x="410" y="200" width="310" height="110" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="565.0" y="224.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">PASS, whatever .passed said</text>
+<text x="565.0" y="244.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no covering test · docs or config change</text>
+<text x="565.0" y="259.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pytest killed at its own wall cap (total 0)</text>
+<text x="565.0" y="274.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">budget exhausted before the adapter ran</text>
+<text x="565.0" y="289.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">also PASS: BlockedPathError (:1127-1128)</text>
+<line x1="370" y1="516" x2="410" y2="516" stroke="#b42318" stroke-width="1.6" marker-end="url(#ahb42318)"/>
+<rect x="410" y="476" width="310" height="100" rx="7" fill="#fdecea" stroke="#b42318" stroke-width="1.6"/>
+<text x="565.0" y="502.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#b42318" font-weight="700">"cancel" / "fatal": L2 gives up</text>
+<text x="565.0" y="522.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx already POSTMORTEM; return fail</text>
+<text x="565.0" y="537.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:1209-1222) before the rollback block:</text>
+<text x="565.0" y="552.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the failing change stays on disk</text>
+<polyline points="370,548 390,548 390,640 410,640" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<rect x="410" y="600" width="310" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="565.0" y="624.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">anything else: verdict stays FAIL</text>
+<text x="565.0" y="644.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">l2_retry · l2_pivot · candidate failed</text>
+<text x="565.0" y="659.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">to apply · hook raised (:1203-1227)</text>
+<polyline points="720,255 735,255 735,376" fill="none" stroke="#2e7d4f" stroke-width="1.6"/>
+<line x1="335.0" y1="440" x2="735" y2="440" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="560" y="428" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">no (passed, or no repair engine)</text>
+<line x1="720" y1="640" x2="735" y2="640" stroke="#a8650a" stroke-width="1.6"/>
+<line x1="370" y1="700" x2="735" y2="700" stroke="#2e7d4f" stroke-width="1.6"/>
+<polyline points="735,700 735,376 750,376" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="750" y="58" width="310" height="250" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="905.0" y="107.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">The scope fix (Refinement #10)</text>
+<text x="905.0" y="127.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">46eec6e423, 8 Apr 2026</text>
+<text x="905.0" y="142.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">before: on "break" the runner only set</text>
+<text x="905.0" y="157.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_verify_test_passed = True. The comment said</text>
+<text x="905.0" y="172.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"re-run scoped tests to confirm"; no code did.</text>
+<text x="905.0" y="187.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L2's candidate stayed in its sandbox and the</text>
+<text x="905.0" y="202.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op committed the unrepaired change.</text>
+<text x="905.0" y="217.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">after: change_engine.execute() writes the</text>
+<text x="905.0" y="232.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate before the verdict flips.</text>
+<text x="905.0" y="247.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">today: still no re-run, and only one file</text>
+<text x="905.0" y="262.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(a multi-file L2 repair loses its siblings)</text>
+<rect x="750" y="330" width="310" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="905.0" y="352.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Benchmark on every path (:1229)</text>
+<text x="905.0" y="372.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PatchBenchmarker: ruff, pytest-cov, radon</text>
+<text x="905.0" y="387.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">enforce_verify_thresholds: error, timeout,</text>
+<text x="905.0" y="402.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pass_rate &lt; 1.0, complexity, lint (verify_gate.py:24-77)</text>
+<line x1="905.0" y1="422" x2="905.0" y2="440" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="905.0,440.0 1045.0,476 905.0,512.0 765.0,476" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="905.0" y="468.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">threshold error, or</text>
+<text x="905.0" y="483.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">scoped verdict FAIL?</text>
+<line x1="905.0" y1="512" x2="905.0" y2="534" stroke="#b42318" stroke-width="1.6" marker-end="url(#ahb42318)"/>
+<text x="917.0" y="523" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#b42318" font-weight="700">yes</text>
+<rect x="750" y="534" width="310" height="80" rx="7" fill="#fdecea" stroke="#b42318" stroke-width="1.6"/>
+<text x="905.0" y="558.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#b42318" font-weight="700">Roll back; POSTMORTEM</text>
+<text x="905.0" y="578.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verify_regression: snapshots + git checkpoint</text>
+<text x="905.0" y="593.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:1277-1374); lesson text in §49.5</text>
+<polyline points="1045.0,476 1080,476 1080,668 1060,668" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="1066" y="464" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">no</text>
+<rect x="750" y="640" width="310" height="56" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="905.0" y="659.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Gate 2 → commit → COMPLETE</text>
+<text x="905.0" y="679.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(§16.4 steps 13-16)</text>
+<text x="550.0" y="760" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Red boxes end the op. Every route except "cancel"/"fatal" reaches the benchmark and its thresholds.</text>
+<text x="550.0" y="796" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">jarvis d2e5f1c302. Paths under backend/core/ouroboros/governance/; bare :NNN are phase_runners/slice4b_runner.py.</text>
+</svg>

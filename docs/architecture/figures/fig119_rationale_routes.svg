@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 650" width="1120" height="650" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 119 — Where the model's rationale goes">
+<title>Figure 119 — Where the model's rationale goes</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb23b3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b23b3b"/></marker></defs>
+<rect x="0" y="0" width="1120" height="650" fill="#ffffff"/>
+<text x="560.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 119 — Where the model's rationale goes</text>
+<rect x="40" y="70" width="250" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="165.0" y="94.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE succeeds</text>
+<text x="165.0" y="113.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner.py:1907–1946</text>
+<text x="165.0" y="128.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HEARTBEAT sent straight to</text>
+<text x="165.0" y="142.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each transport (_t.send)</text>
+<rect x="340" y="70" width="330" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="505.0" y="94.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Payload built from candidates[:3]</text>
+<text x="505.0" y="113.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate_rationales = rationale[:80]</text>
+<text x="505.0" y="128.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate_files = getattr(dict, ...) → ""</text>
+<text x="505.0" y="142.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate_preview → ""</text>
+<path d="M290,118 L340,118" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="830,70.0 955.0,118 830,166.0 705.0,118" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="830" y="111.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Which transport?</text>
+<text x="830" y="125.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_RENDER_MODE</text>
+<path d="M670,118 L705,118" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="250" width="330" height="110" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="205.0" y="274.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SerpentTransport (SERPENT only)</text>
+<text x="205.0" y="293.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">serpent_flow.py:5554–5581</text>
+<text x="205.0" y="307.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">show_code_preview: every path "" → no lines</text>
+<text x="205.0" y="322.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">set_op_reasoning(op, rationales[0])</text>
+<text x="205.0" y="336.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stored in _op_rationales[op]</text>
+<path d="M830,166 L830,205 L205,205 L205,250" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="470" y="196.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">SERPENT (opt-in)</text>
+<rect x="40" y="410" width="330" height="110" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="205.0" y="434.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">show_diff (first file of the op)</text>
+<text x="205.0" y="453.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">serpent_flow.py:3521–3526</text>
+<text x="205.0" y="467.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one 💭 voice line, before the Update block</text>
+<text x="205.0" y="482.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">≤ 80 chars, once per op</text>
+<text x="205.0" y="496.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">from candidates[0], not the applied one</text>
+<path d="M205,360 L205,410" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<rect x="450" y="250" width="330" height="110" rx="7" fill="#fbeaea" stroke="#b23b3b" stroke-width="1.6"/>
+<text x="615.0" y="274.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b23b3b" font-weight="700">ClaudeStyleTransport (default)</text>
+<text x="615.0" y="293.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">claude_style_transport.py:752–823</text>
+<text x="615.0" y="307.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GENERATE heartbeat has no tool_name:</text>
+<text x="615.0" y="322.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dropped unless show_heartbeats()</text>
+<text x="615.0" y="336.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate_rationales never read</text>
+<path d="M830,166 L830,230 L615,230 L615,250" fill="none" stroke="#b23b3b" stroke-width="1.6" marker-end="url(#ahb23b3b)"/>
+<text x="725" y="222.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b23b3b" font-weight="700">CLAUDE (default)</text>
+<rect x="450" y="410" width="330" height="110" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="615.0" y="434.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">What the operator sees instead</text>
+<text x="615.0" y="453.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">INTENT: opening line from the goal (op_voice)</text>
+<text x="615.0" y="467.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">💭 IntentPrompter: separate 50-token call</text>
+<text x="615.0" y="482.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">at op start (goal, tier, files only)</text>
+<text x="615.0" y="496.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">🗣 tool preambles, one per round</text>
+<path d="M615,360 L615,410" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="830" y="250" width="260" height="110" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="960.0" y="274.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Iron Gate question</text>
+<text x="960.0" y="293.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">serpent_flow.py:4834–4835</text>
+<text x="960.0" y="307.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rationale[:120] as a dim line</text>
+<text x="960.0" y="322.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">best_candidate for orange,</text>
+<text x="960.0" y="336.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the GATE candidate for yellow</text>
+<text x="960" y="232.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">separate path, at GATE / APPROVE</text>
+<rect x="830" y="410" width="260" height="110" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="960.0" y="434.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Reaches a cockpit?</text>
+<text x="960.0" y="453.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plain console.print, relayed by</text>
+<text x="960.0" y="467.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the spooled console after attach</text>
+<text x="960.0" y="482.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(spooled_console.py:256–289)</text>
+<text x="960.0" y="496.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only when a person is asked</text>
+<path d="M960,360 L960,410" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="560" y="570.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Default path on the deployed host: CLAUDE mode (red, then green). GENERATE's own rationale is not displayed for any op that no gate puts to a person.</text>
+<text x="560" y="595.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Red = the paper's capability is inert by default. Grey = still in the code, reached only with JARVIS_RENDER_MODE=SERPENT.</text>
+<text x="560" y="618.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">The 💭 line in CLAUDE mode is written before GENERATE runs: it states an intention, not the reason for the change that was made.</text>
+</svg>

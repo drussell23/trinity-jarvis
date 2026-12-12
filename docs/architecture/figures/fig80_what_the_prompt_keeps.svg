@@ -1,0 +1,130 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 610" width="1100" height="610" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 80 — What the prompt keeps: compaction as designed vs. force-truncation as run">
+<title>Figure 80 — What the prompt keeps: compaction as designed vs. force-truncation as run</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="610" fill="#ffffff"/>
+<text x="550.0" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 80 — What the prompt keeps: compaction as designed vs. force-truncation as run</text>
+<text x="550.0" y="56.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="400">Same inputs in both panels: a 20,000-char base prompt, then one 16,000-char read_file result per round (default 131,072-char budget).</text>
+<line x1="740.0" y1="80" x2="740.0" y2="200" stroke="#2f5a9e" stroke-width="1.2" stroke-dasharray="5,4"/>
+<line x1="740.0" y1="222" x2="740.0" y2="438" stroke="#2f5a9e" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="740.0" y="74.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">compaction threshold 98,304</text>
+<line x1="930.0" y1="80" x2="930.0" y2="200" stroke="#b3261e" stroke-width="1.2" stroke-dasharray="5,4"/>
+<line x1="930.0" y1="222" x2="930.0" y2="438" stroke="#b3261e" stroke-width="1.2" stroke-dasharray="5,4"/>
+<text x="930.0" y="74.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">hard cap 131,072</text>
+<text x="40.0" y="100.0" font-size="13.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">A · As designed (legacy [TOOL RESULT] framing, real _compact_prompt)</text>
+<text x="158.0" y="132.0" font-size="12" text-anchor="end" dominant-baseline="middle" fill="#1f2430" font-weight="700">round 7</text>
+<rect x="170.0" y="115.0" width="116.0" height="34.0" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="228.0" y="132.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">base</text>
+<rect x="286.0" y="115.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="332.5" y="132.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R2</text>
+<rect x="379.0" y="115.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="425.5" y="132.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R3</text>
+<rect x="472.0" y="115.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="518.5" y="132.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R4</text>
+<rect x="565.0" y="115.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="611.5" y="132.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R5</text>
+<rect x="658.0" y="115.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="704.5" y="132.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R6</text>
+<rect x="751.0" y="115.0" width="93.0" height="34.0" rx="3" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="797.5" y="132.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R7</text>
+<rect x="844.0" y="115.0" width="6.0" height="34.0" rx="3" fill="#fff4e0" stroke="#a8650a" stroke-width="1.2"/>
+<text x="858.0" y="132.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">116,379</text>
+<text x="158.0" y="177.0" font-size="12" text-anchor="end" dominant-baseline="middle" fill="#1f2430" font-weight="700">round 8</text>
+<rect x="170.0" y="160.0" width="116.0" height="34.0" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="228.0" y="177.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">base</text>
+<rect x="286.0" y="160.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="332.5" y="177.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R3</text>
+<rect x="379.0" y="160.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="425.5" y="177.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R4</text>
+<rect x="472.0" y="160.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="518.5" y="177.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R5</text>
+<rect x="565.0" y="160.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="611.5" y="177.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R6</text>
+<rect x="658.0" y="160.0" width="93.0" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="704.5" y="177.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R7</text>
+<rect x="751.0" y="160.0" width="93.0" height="34.0" rx="3" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="797.5" y="177.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R8</text>
+<rect x="844.0" y="160.0" width="6.0" height="34.0" rx="3" fill="#fff4e0" stroke="#a8650a" stroke-width="1.2"/>
+<text x="858.0" y="177.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">116,379</text>
+<text x="170.0" y="210.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">Amber sliver = [CONTEXT COMPACTED] summary (drawn at the end for scale; it sits after the base). The newest six survive.</text>
+<text x="40.0" y="250.0" font-size="13.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">B · As run (real [TOOL OUTPUT BEGIN …] framing: compaction returns the prompt unchanged)</text>
+<text x="158.0" y="282.0" font-size="12" text-anchor="end" dominant-baseline="middle" fill="#1f2430" font-weight="700">round 6</text>
+<rect x="170.0" y="265.0" width="116.0" height="34.0" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="228.0" y="282.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">base</text>
+<rect x="286.0" y="265.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="332.5" y="282.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R1</text>
+<rect x="379.1" y="265.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="425.7" y="282.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R2</text>
+<rect x="472.3" y="265.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="518.8" y="282.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R3</text>
+<rect x="565.4" y="265.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="612.0" y="282.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R4</text>
+<rect x="658.5" y="265.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="705.1" y="282.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R5</text>
+<rect x="751.7" y="265.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="798.3" y="282.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R6</text>
+<text x="852.8" y="282.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">116,384</text>
+<text x="158.0" y="327.0" font-size="12" text-anchor="end" dominant-baseline="middle" fill="#1f2430" font-weight="700">round 7</text>
+<rect x="170.0" y="310.0" width="116.0" height="34.0" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="228.0" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">base</text>
+<rect x="286.0" y="310.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="332.5" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R1</text>
+<rect x="379.1" y="310.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="425.7" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R2</text>
+<rect x="472.3" y="310.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="518.8" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R3</text>
+<rect x="565.4" y="310.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="612.0" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R4</text>
+<rect x="658.5" y="310.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="705.1" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R5</text>
+<rect x="751.7" y="310.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="798.3" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R6</text>
+<rect x="844.8" y="310.0" width="79.2" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="884.4" y="327.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R7 part</text>
+<rect x="924.1" y="310.0" width="6.0" height="34.0" rx="3" fill="#fdecea" stroke="#b3261e" stroke-width="1.2"/>
+<text x="938.1" y="327.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">130,117</text>
+<text x="158.0" y="372.0" font-size="12" text-anchor="end" dominant-baseline="middle" fill="#1f2430" font-weight="700">round 8</text>
+<rect x="170.0" y="355.0" width="116.0" height="34.0" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="228.0" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">base</text>
+<rect x="286.0" y="355.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="332.5" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R1</text>
+<rect x="379.1" y="355.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="425.7" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R2</text>
+<rect x="472.3" y="355.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="518.8" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R3</text>
+<rect x="565.4" y="355.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="612.0" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R4</text>
+<rect x="658.5" y="355.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="705.1" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R5</text>
+<rect x="751.7" y="355.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="798.3" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R6</text>
+<rect x="844.8" y="355.0" width="79.2" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="884.4" y="372.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R7 part</text>
+<rect x="924.1" y="355.0" width="6.0" height="34.0" rx="3" fill="#fdecea" stroke="#b3261e" stroke-width="1.2"/>
+<text x="938.1" y="372.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">130,118; R8 cut</text>
+<text x="158.0" y="417.0" font-size="12" text-anchor="end" dominant-baseline="middle" fill="#1f2430" font-weight="700">rounds 9-11</text>
+<rect x="170.0" y="400.0" width="116.0" height="34.0" rx="3" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="228.0" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">base</text>
+<rect x="286.0" y="400.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="332.5" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R1</text>
+<rect x="379.1" y="400.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="425.7" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R2</text>
+<rect x="472.3" y="400.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="518.8" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R3</text>
+<rect x="565.4" y="400.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="612.0" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R4</text>
+<rect x="658.5" y="400.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="705.1" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R5</text>
+<rect x="751.7" y="400.0" width="93.1" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="798.3" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R6</text>
+<rect x="844.8" y="400.0" width="79.2" height="34.0" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="884.4" y="417.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="400">R7 part</text>
+<rect x="924.1" y="400.0" width="6.0" height="34.0" rx="3" fill="#fdecea" stroke="#b3261e" stroke-width="1.2"/>
+<text x="938.1" y="417.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">R9-R11 cut</text>
+<text x="170.0" y="456.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="400">Red sliver = [CONTEXT FORCE-TRUNCATED] marker. Each round cuts the newest overflow + 1,024 chars, which is the new result itself.</text>
+<rect x="30" y="475" width="1040" height="115" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4"/>
+<text x="550.0" y="497.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">How the numbers were obtained</text>
+<text x="550.0" y="520.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252" font-weight="400">Panel A: ToolLoopCoordinator._compact_prompt run on the inputs with legacy headers (scratch script, jarvis 28cccd8633).</text>
+<text x="550.0" y="539.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252" font-weight="400">Panel B: a line-for-line copy of the force-truncation branch, tool_executor.py:7487-7496 (the branch is inline in run()).</text>
+<text x="550.0" y="577.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252" font-weight="400">"Context compacted" appears there only for unit-test ops, never for a real op.</text>
+<text x="550.0" y="558.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252" font-weight="400">Field evidence: local session logs hold 103 "Force-truncated" lines in 19 sessions, all ending at 130,117 or 130,118 chars (2026-04-11 to 08-07);</text>
+</svg>

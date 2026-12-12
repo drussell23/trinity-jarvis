@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" width="1100" height="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 92 — Where a blueprint can go after it is stored">
+<title>Figure 92 — Where a blueprint can go after it is stored</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="700" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 92 — Where a blueprint can go after it is stored</text>
+<rect x="350" y="64" width="400" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="87.5" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">DreamEngine._blueprints (dict, in memory)</text>
+<text x="550.0" y="103.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">get_blueprints(top_n): fresh ones, by priority (L440-447)</text>
+<text x="550.0" y="118.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">observers fired on store (L387-401)</text>
+<rect x="40" y="220" width="240" height="140" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="160.0" y="243.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Conception bridge observer</text>
+<text x="160.0" y="259.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">intake_layer_service.py:414-464</text>
+<text x="160.0" y="274.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_CONCEPTION_BRIDGE_ENABLED</text>
+<text x="160.0" y="290.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default false</text>
+<text x="160.0" y="305.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ EV ≥ max(0.5, batch mean), ≤ 3</text>
+<text x="160.0" y="321.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ route_proposal (inbox sanction off:</text>
+<text x="160.0" y="336.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">auto_proposed, requires_human_ack)</text>
+<path d="M550,142 L160,220" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="300" y="220" width="240" height="140" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="420.0" y="259.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">IntentDiscoverySensor</text>
+<text x="420.0" y="274.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">intent_discovery_sensor.py:250-258</text>
+<text x="420.0" y="290.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads consciousness._dream_engine;</text>
+<text x="420.0" y="305.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the attribute is _dream</text>
+<text x="420.0" y="321.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ always None: never sees one</text>
+<path d="M550,142 L420,220" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="560" y="220" width="240" height="140" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="680.0" y="259.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">UAE / sleep consolidation</text>
+<text x="680.0" y="274.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">UAE never constructed (X10)</text>
+<text x="680.0" y="290.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sleep pass: default off, and its</text>
+<text x="680.0" y="305.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default provider returns ()</text>
+<text x="680.0" y="321.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(sleep_consolidation_pass.py:160)</text>
+<path d="M550,142 L680,220" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="820" y="220" width="240" height="140" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="940.0" y="266.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Morning briefing</text>
+<text x="940.0" y="282.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">consciousness_service.py:220-262</text>
+<text x="940.0" y="297.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">top 3, once at boot</text>
+<text x="940.0" y="313.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ov: no say_fn, so silent</text>
+<path d="M550,142 L940,220" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="410" width="1020" height="120" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="550.0" y="431.2" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What does NOT happen</text>
+<text x="550.0" y="446.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">No pipeline phase looks a blueprint up by key. CLASSIFY, ROUTE, PLAN and GENERATE never call get_blueprint().</text>
+<text x="550.0" y="462.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">discard_stale() and record_blueprint_hit() have no production caller, so stale ones stay in the dict and the hit rate stays 0.</text>
+<text x="550.0" y="477.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ttl_hours (24 h) is written into every blueprint and never compared with the clock: staleness is HEAD or policy change only.</text>
+<text x="550.0" y="493.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">A blueprint reaches the organism's work only through the bridge, which is off by default, and then as a proposal that still</text>
+<text x="550.0" y="508.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">has to be signed or acknowledged.</text>
+<rect x="40" y="570" width="1020" height="86" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="597.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">On disk (~/.jarvis/.../dreams or &lt;repo&gt;/.jarvis/.../dreams)</text>
+<text x="550.0" y="613.0" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">blueprint_&lt;id&gt;.json per blueprint, job_keys.json, metrics.json, written only by stop() (L1295-1323)</text>
+<text x="550.0" y="628.5" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">start() reloads them, including the lifetime compute-minutes total that gate 5 compares with 120 (L1325-1368)</text>
+</svg>

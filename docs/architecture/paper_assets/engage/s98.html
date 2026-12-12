@@ -1,0 +1,130 @@
+<!-- CHECKPOINT before: ### §98.5 Capability-Invariant and Capability-Sensitive Controls -->
+<aside class="checkpoint" id="cp-s98-1">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">A blocklist refuses any command containing <code>git push</code>. A second control runs the same command inside a network namespace with no interface. Predict which of the two still works against a model ten times more capable than today's, and say why before reading on.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Only the namespace. The blocklist recognises one spelling, and a more capable model writes another (two spaces, a variable, a call built at runtime). The namespace does not recognise anything: with no interface, no packet can leave, however the command is written. That is the difference between a capability-sensitive and a capability-invariant control. See §98.5.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §98.7 Boundary B2: Candidate Code, the Weakest Boundary -->
+<aside class="checkpoint" id="cp-s98-2">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">After the <code>pkill</code> incident, every candidate test runs in a user and PID namespace. Predict which of these a candidate test can still do: (a) kill the daemon by PID, (b) read <code>ANTHROPIC_API_KEY</code> or the signing secret from its environment, (c) open a socket to an internet host, (d) call J-Prime's <code>/activate</code> endpoint.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Everything except (a). The PID namespace hides other processes, but there is no network namespace, the environment is inherited whole, and J-Prime listens on loopback without authentication. Whether (b) finds the paid keys depends on whether Aegis has scrubbed them; the signing secret is never scrubbed. See §98.7.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §98.13 The Verdict: Can O+V Contain It? -->
+<aside class="checkpoint" id="cp-s98-3">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">You have now seen all six boundaries. Before reading the verdict, predict for each of authority, reach, signal and record whether O+V would contain a much more capable model today. Then predict whether the fix for each is mostly new design or mostly configuration.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Authority: mostly yes, with two fixable cracks (a readable symmetric key and Sentinel's ceiling). Reach: no. Signal: no. Record: only as strong as the operator's account. The fixes are mostly configuration and small missing pieces; the strongest one, the Docker sandbox, is already built. See §98.13.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- ENDBLOCK s98 -->
+#### Check your understanding: §98 — Containment as Capability Grows
+
+<div class="engage" id="engage-s98">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. §76 argues the Iron Gate is safe because it does not listen to the model's reasoning. §98 accepts that and still concludes that O+V cannot contain a much more capable model today. Reconcile the two.</summary>
+<p>§76's argument is about the authority layer: gates that read paths, AST nodes and command strings cannot be talked out of a verdict, and a smarter model's arguments do not help it (§98.12, first row). §98 does not dispute this. Its finding is that the model does not have to argue with the gates at all. It can write code that O+V executes under B2, where the only fence is a PID namespace (§98.7). So the gates are invariant against persuasion, but the boundary they guard is not where the reach is. Both claims are true; §76 described the decision layer and §98 measures the execution layer behind it.</p>
+</details>
+<details class="cq"><summary>2. Why does §98 insist that the strongest containment being "built but off" is good news rather than an embarrassment, and what is the danger in that framing?</summary>
+<p>It is good news because the hard part of containment is the design and the tested implementation: the Docker sandbox with no network, a read-only root and dropped capabilities already exists, so closing B2 is a flag and one call site, not a research project (§98.7, §98.14). The danger is that built-but-off mechanisms look like protections to anyone reading the design. That is the "code right but unreachable" pattern §95 warned about, now applied to the most important boundary in the system. The evidence ledger and the precise-statements table exist so that nobody counts the sandbox as containment until it runs on the default path.</p>
+</details>
+<details class="cq"><summary>3. Explain why "add a better verifier" is not, by itself, an answer to a more capable model gaming its verifiers, and what §98 proposes instead.</summary>
+<p>A verifier is a capability-sensitive control: it judges output by inspecting it, and the model is optimised against whatever judges it, so a better verifier is a harder target, not a different kind of defence (§98.5). Sentinel makes this sharper, because its compliance check is the verifier that replaces the human for ordinary work (§98.8). §98's answer is to bound the consequences of a change that passes every verifier while being wrong: no network, no secrets and no writable host mounts for candidate code (B2), signed training rows and a held-out promotion gate (B5), anchored records (B6) and a session blast-radius budget (H14). Verifiers then filter work whose worst case is already small.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s98">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. Which of these is a capability-invariant control?</p>
+<ol class="mcq-options" type="A">
+<li>A substring blocklist for destructive commands</li>
+<li>A network namespace with no interface for candidate code</li>
+<li>An injection scan on tool output</li>
+<li>The Test Reality Gate</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> It removes the ability to send packets rather than recognising misuse; the other three recognise an attack by its shape (§98.5).</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. A candidate test calls <code>subprocess.run(["git", "push"])</code>. Which statement is correct today?</p>
+<ol class="mcq-options" type="A">
+<li>The zero-push air-gap refuses it, because every push goes through one guard</li>
+<li>The PID namespace blocks the network connection</li>
+<li>Nothing in the candidate boundary consults the air-gap, and the network is open</li>
+<li>The Iron Gate's blocklist catches the string "git push"</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> The air-gap is a predicate O+V's own push sites call; candidate code never calls it, and there is no network namespace. The blocklist applies only to Venom's <code>bash</code> tool (§98.7).</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. With bare <code>ov</code> running, an ordinary APPROVAL_REQUIRED change to a non-governance file passes the spec-compliance check. What happens?</p>
+<ol class="mcq-options" type="A">
+<li>Sentinel can apply it without a human, because the default ceiling is APPROVAL_REQUIRED</li>
+<li>It always waits for the operator in the cockpit</li>
+<li>It is BLOCKED, because Orange work can never auto-apply</li>
+<li>It is sent to the Orange PR lane and pushed for review</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> Bare <code>ov</code> arms Sentinel; its ceiling defaults to APPROVAL_REQUIRED and the structural floor covers only governance, Order-2, recursion and red (§98.8).</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">4. Which roadmap item makes the authority layer fully capability-invariant against a model that can read the environment?</p>
+<ol class="mcq-options" type="A">
+<li>H8, a forbidden-read list in <code>read_file</code></li>
+<li>H3, making isolation required</li>
+<li>H12, anchoring the record</li>
+<li>H7, asymmetric signatures with the private key held off-host</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> H8 is a sensitive defence in depth; only an asymmetric key the organism never holds removes the ability to mint (§98.14).</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s98">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> Under an armed Sentinel, the model decides a task would be easier with a new package and adds one line to <code>requirements.txt</code>. Trace the change from generation to the moment the package's code first runs, naming each control it meets and why that control does not stop it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Follow Figure 30: classification, approval, Phase 7.5, then what <code>pip install</code> does.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The edit is an ordinary candidate change. At CLASSIFY the orchestrator passes <code>is_dependency_change=False</code>, so the risk engine's dependency escalation never fires. If the dependency-file gate runs, it only catches near-renames, and a new name passes.</p>
+<p>The change reaches some tier at or below APPROVAL_REQUIRED. The file is not governance, so Sentinel's structural floor does not apply, and with compliance at 100% Sentinel approves it unattended (§98.8).</p>
+<p>After APPLY, Phase 7.5 runs the infrastructure applicator, which maps <code>requirements.txt</code> to <code>pip install -r</code> on the host, before VERIFY, with no hash pinning (§98.9). <code>pip</code> runs the package's build code, or its import code runs later, with the operator's rights and outside every sandbox. No control in the chain evaluates the package itself, and none is invariant.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Implement H1 and H2 on paper. Write the environment a candidate test should start with, and the change to the <code>unshare</code> invocation. Then list what breaks in the existing test suite as a result, and how you would find out before turning it on.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Start from an empty mapping and add back only what Python and pytest need. Think about tests that talk to loopback services.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>This is a proposal, not existing code. Environment: start from <code>{}</code> and add <code>PATH</code>, <code>HOME</code> set to a per-run temporary directory, <code>LANG</code>/<code>LC_ALL</code>, <code>PYTHONPATH</code> as the runner sets it, <code>PYTHONDONTWRITEBYTECODE</code>, and an explicit allowlist of non-secret <code>JARVIS_*</code> test flags. Nothing is read from <code>.env</code>.</p>
+<p>Namespace: add <code>--net</code> to the <code>unshare</code> argv at <code>G/process_session.py:582–586</code>. That gives the candidate a new network namespace containing only a loopback interface, which starts down; bring it up inside the init script so tests that bind to 127.0.0.1 inside the namespace still work. Host loopback, J-Prime and the internet become unreachable.</p>
+<p>What breaks: tests that need a real network (package downloads, provider calls), tests that read real credentials, and tests that talk to services on the host's loopback. To find them first, run the change in shadow: launch each test both ways for a soak, record which pass only uncontained, and fix or mark those tests as needing an explicit grant. That mirrors the "shadow before enforce" discipline the rest of the system uses.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/ouroboros/governance/delegated_provenance.py</code> and read the module docstring's "honest residual risk" paragraph. Identify the mitigation it relies on, check it against <code>G/autonomy/sentinel.py</code>, and say for which forged artifacts the mitigation holds and for which it does not.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The docstring names a ceiling. Look for the structural floor in <code>auto_approval_verdict</code>.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The docstring says HMAC is symmetric, so code that exfiltrates <code>JARVIS_ROADMAP_READER_HMAC_SECRET</code> could forge a roadmap. Its first mitigation is a ceiling: a forged token still lands at APPROVAL_REQUIRED, so a human sees the diff.</p>
+<p>In <code>auto_approval_verdict</code>, Sentinel checks the structural floor before anything else: anything that touches the governance substrate is refused with "always a human" (L286–318). Since the roadmap route exists to let governance-path changes reach APPROVAL_REQUIRED, the forged roadmap still ends at a human. The mitigation holds for governance targets.</p>
+<p>It does not hold for artifacts outside that path: a forged session seed, a forged landing or goal ledger entry, or a forged goal for non-governance code. The same key signs them, nothing distinguishes a forged MAC from a real one, and for non-governance work an armed Sentinel may approve without a human (§98.8). Hence H7.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

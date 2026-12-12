@@ -1,0 +1,101 @@
+<!-- ENDBLOCK s108 -->
+#### Check your understanding: §108 — Corrections from the Code Walkthroughs, Part VII
+
+<div class="engage" id="engage-s108">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Most of Part VII's machinery is in the code and runs. Why, then, do so many of its claims need correcting?</summary>
+<p>Because "it runs" and "it does what the text says" are different questions. The walkthroughs asked whether each capability is reachable with default flags and the deployed configuration, who calls it, and whether anything consumes its output. Many answers turn on wiring, not on the mechanism: the rationale is captured but the default display does not read it, the ledger scores every op but only advises, the priority score is computed but the queue <code>ov</code> reads ignores it, and the lessons writer sits behind a guard the shipped boots never satisfy. Each part works when driven directly. The drift is in how the parts are connected. See §108.1, AA2, AA16, AA31 and AA26.</p>
+</details>
+<details class="cq"><summary>2. §45 describes the yellow tier as "inform, then apply". Why does the code make the outcome depend on who has attached to the process?</summary>
+<p>A notice is only worth something if someone can receive it. The code asks an attached cockpit the same question it asks for orange, and treats silence as a no, because a person was demonstrably reachable. An operator who attached earlier and left gets a review branch whose budget is spent only in attended seconds, so the change waits for them instead of landing unseen. Only a process nobody has ever attached to keeps the plain countdown. The cost is that work raised after the operator leaves can expire to CANCELLED, and that the Sentinel under bare <code>ov</code> approves a clean yellow change with no window at all. See AA9 and §108.6, defects 9 and 13.</p>
+</details>
+<details class="cq"><summary>3. Two §104 corrections, W119 and W125, are refined here rather than edited. Why, and how does a reader find the refinement?</summary>
+<p>Published corrections are part of the record a reader may already have relied on, and the addendum policy does not edit them, as it does not edit the body (Appendix F). A refinement says what has changed or what the earlier entry missed, next to the new evidence: W119's whole-suite fallback has been off by default since <code>c0df042ed0</code>, and W125's outcome for the learning stores is never written on the shipped boots. The walkthroughs are a living layer, so the §16.4 and §17.7 texts that repeated those claims were corrected in their sources instead. See §108.3.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s108">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. In the default CLAUDE render mode, where does the model's GENERATE rationale reach a person?</p>
+<ol class="mcq-options" type="A">
+<li>As a <code>reasoning:</code> line under each <code>Update(path)</code> block</li>
+<li>Only when a gate asks the operator to approve the change</li>
+<li>In the thought log, <code>.jarvis/ouroboros_thoughts.jsonl</code></li>
+<li>In the 💭 line printed when the operation starts</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> The default transport never reads <code>candidate_rationales</code>. The 💭 line comes from a separate model call made from the goal before any candidate exists, and the thought log has no pipeline writer for it. The candidate's rationale appears only in the Iron Gate's question. See AA2 and AA36.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. With default flags, which ledger of successful calls passes the <code>moderate</code> floor of 8.0 across 3 categories?</p>
+<ol class="mcq-options" type="A">
+<li><code>read_file</code> on four different files</li>
+<li><code>read_file</code> and <code>search_code</code></li>
+<li><code>read_file</code>, <code>search_code</code> and <code>list_symbols</code></li>
+<li><code>read_file</code>, <code>list_dir</code> and <code>list_symbols</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> Its base is 4.0 over three categories, times a multiplier of 2.0, which is exactly 8.0. Option A covers one category, B scores 3.75 over two, and D scores 6.0 because <code>list_dir</code> weighs 0.5. The ledger advises by default, so the counter, not this score, gates GENERATE. See AA16–AA18 and §47.6.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. Why is the session-lessons convergence clear unable to fire in a session that starts empty?</p>
+<ol class="mcq-options" type="A">
+<li>It needs three pre-lesson ops, and the pre window holds only one</li>
+<li>Its check interval of 10 ops is never reached</li>
+<li>The buffer is capped at 5 lessons</li>
+<li>The clear is behind a flag that is off by default</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The pre window counts ops recorded while the buffer held at most one entry, which is one op when the session starts empty, and the clear also requires at least three. A probe with one success and then 40 failures did not clear. On the shipped boots the metric never counts at all, because the outcome writer returns first. See AA30 and §108.6, defects 1 and 11.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">4. Under the <code>ov</code> envelope, a dispatch of an intake envelope fails and is retried. What happens to it?</p>
+<ol class="mcq-options" type="A">
+<li>It is rescored with the full formula and dispatched next</li>
+<li>It is dead-lettered at once</li>
+<li>It is merged into the coalescing buffer</li>
+<li>It goes onto the legacy heap, which the loop no longer reads, and is not dispatched again that session</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The retry computes a reduced score and puts the envelope on the legacy heap only. With the urgency queue armed the loop reads only that queue, and the larger heap also stops the capacity re-drain. The WAL row stays pending, so the signal returns at the next boot. See AA35 and §108.6, defect 4.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s108">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> A clean two-file change reaches GATE as <code>NOTIFY_APPLY</code> in three processes: (a) a headless daemon nobody has ever attached to; (b) a bare <code>ov</code> session with its cockpit attached; (c) a process the operator attached to at start and left two hours ago. For each, say who is told, what silence means and whether the change lands.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>GATE tries four branches in order. Ask, for each process, how many remote answerers there are now and whether the attention ledger has ever been armed.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>(a) Nobody has attached, so there is no one to ask and no review budget. The plain countdown runs, 5 s by default or 8 s under the cockpit profile, on a console nobody watches, and the change lands. Only the logs record it.</p>
+<p>(b) One cockpit is attached, so the Iron Gate asks. Bare <code>ov</code> arms the Sentinel, which approves a clean yellow op at once: there is no window. If the Sentinel declined, the operator would get three numbered choices, and no answer before <code>JARVIS_APPROVAL_DEADLINE_S</code> would cancel the op as <code>notify_apply_unanswered</code>.</p>
+<p>(c) Nobody is attached now, but the ledger was armed, so the op waits on a local review branch. Its 900 s budget is spent only while someone is attached, so it is paused. At the 3,600 s wall ceiling, or earlier by its pipeline deadline, it is CANCELLED <code>review_expired</code>, and work nobody saw is discarded. See AA9 and §108.6, defects 9 and 13.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> The outcome writer returns before it writes a lesson, a success pattern, provider stats or a self-evolution record whenever the stack has no learning bridge, and neither shipped boot attaches one. Propose a fix, and say which other defect it would expose.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask which of the steps after the guard need the bridge at all. Then ask what the convergence metric does once outcomes start being counted.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Only the first step, publishing an <code>OperationOutcome</code>, needs the bridge. Move the guard so that it skips that call alone, and let the success-pattern store, provider tracking, self-evolution, the RSI trackers and the session lesson run regardless, each in its own fail-soft block as now. Log once at warning level when no bridge is attached, so its absence is visible. Building a bridge on the <code>ov</code> boot is a separate choice, since it brings the cross-session store with it.</p>
+<p>The fix would expose the convergence clear. Once lessons are written and outcomes counted, its pre-lesson window still holds one op in a session that starts empty, and the clear needs three, so it would never fire. Either count a fixed number of ops before the first lesson is injected, or compare against a withheld arm, as Part VIII Challenge 1 proposes. See AA26, AA30 and §108.6, defects 1 and 11.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> A <code>moderate</code> op's ledger holds successful <code>read_file</code> (weight 1.0), <code>list_dir</code> (0.5) and <code>list_symbols</code> (1.5) calls. Compute its score. Then add one <code>get_callers</code> call (2.5) that failed with <code>POLICY_DENIED</code>, and compute it again. What does the result say about §47.4's invariant, and what change would close the gap?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The score is the capped sum of distinct-call weights times 1 + 0.5 × (categories − 1), and only successful calls cover a category.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The three successful calls cover comprehension, discovery and structure. The base is 1.0 + 0.5 + 1.5 = 3.0, the multiplier for three categories is 2.0, and the score is 6.0, which fails the 8.0 floor. The failed <code>get_callers</code> adds its weight to the base but covers no category, so the base is 5.5, the multiplier is still 2.0, and the score is 11.0. That passes <code>moderate</code>, and the <code>complex</code> floor of 10.0 too.</p>
+<p>So the invariant holds only for coverage: a ledger made only of failures scores zero, but once one cheap call has succeeded, failures count toward the score. Counting a call's weight only when its status is success would close the gap, at the price of giving no credit to a call whose failure was itself informative. The ledger is off by default, so the gap does not decide GENERATE today. See AA19 and §108.6, defect 15.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 800" width="1180" height="800" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 106 — Recent Development Momentum: from git log to three prompt lines">
+<title>Figure 106 — Recent Development Momentum: from git log to three prompt lines</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1180" height="800" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 106 — Recent Development Momentum: from git log to three prompt lines</text>
+<rect x="40" y="64" width="480" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="79.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">load() at boot  (strategic_direction.py:132-143)</text>
+<text x="280.0" y="95.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only if _GIT_HISTORY_ENABLED, read once at import (:36-38)</text>
+<text x="280.0" y="110.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_extract_git_themes_async (:1089-1111)</text>
+<path d="M280.0,126 L280.0,146" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="146" width="480" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="161.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">git log -50 --pretty=format:%H|%ct|%s</text>
+<text x="280.0" y="177.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">subprocess.run in the 2-worker git-read pool, 5 s timeout</text>
+<text x="280.0" y="192.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(git_momentum.py:57-66, :152-182, :245-294)</text>
+<path d="M520,177 L550,177" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="550" y="146" width="120" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="610.0" y="153.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">None</text>
+<text x="610.0" y="169.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no section</text>
+<text x="610.0" y="184.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(error, timeout,</text>
+<text x="610.0" y="200.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rc != 0)</text>
+<path d="M280.0,208 L280.0,228" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="228" width="480" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="243.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">for each line: split on the first two '|'  (:199-211)</text>
+<text x="280.0" y="258.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skip malformed or empty-subject lines</text>
+<path d="M280.0,274 L280.0,296" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="280.0,296.0 430.0,332 280.0,368.0 130.0,332" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="325.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">matches type(scope): subject ?</text>
+<text x="280.0" y="339.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">(regex :85-87)</text>
+<path d="M130.0,332 L100,332 L100,386" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="106" y="320" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<rect x="40" y="386" width="225" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="152.5" y="408.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">count type, count scope</text>
+<text x="152.5" y="424.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">keep subject (prefix removed)</text>
+<text x="152.5" y="439.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first 60 chars (:218-226)</text>
+<path d="M430.0,332 L460,332 L460,386" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="454" y="320" font-size="10.8" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="295" y="386" width="225" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="407.5" y="408.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">non_conventional += 1</text>
+<text x="407.5" y="424.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">keep whole subject, 60 chars</text>
+<text x="407.5" y="439.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no histogram entry (:214-217)</text>
+<path d="M152,462 L152,486 L280.0,486 L280.0,498" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M407,462 L407,486 L280.0,486" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="498" width="480" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="520.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">MomentumSnapshot (frozen dataclass, :94-149)</text>
+<text x="280.0" y="536.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">scope_counts, type_counts, latest_subjects (newest first)</text>
+<text x="280.0" y="551.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sorted by (count desc, name asc) only when read (:136-146)</text>
+<path d="M280.0,574 L280.0,594" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="594" width="480" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="616.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">format_themes  (:356-395)</text>
+<text x="280.0" y="632.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">'Active scopes:' top 5   'Commit mix:' top 4</text>
+<text x="280.0" y="647.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">'Latest work:' newest 3 subjects joined by ' | '</text>
+<path d="M280.0,670 L280.0,690" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="690" width="480" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="280.0" y="712.5" font-size="11.8" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_format_git_themes -&gt; '## Recent Development Momentum'</text>
+<text x="280.0" y="728.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">joins the digest (:1114-1125, :144-146); the digest is cached</text>
+<text x="280.0" y="743.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">for the whole session: momentum is a boot-time snapshot</text>
+<rect x="680" y="64" width="460" height="702" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="696" y="88" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Example: this commit (43e54c0ce3), measured</text>
+<text x="696" y="116" font-size="10.8" dominant-baseline="middle" fill="#1f2430" font-weight="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">git log input, the newest three of 50 lines:</text>
+<text x="696" y="138" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">43e54c0ce3|1793930839|docs(paper): Part I</text>
+<text x="696" y="160" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">  and Part IV code walkthroughs and §105, …</text>
+<text x="696" y="182" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">793f5331c6|1793930616|fix(tools): contain</text>
+<text x="696" y="204" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">  the monitor tool, guard every file writer, …</text>
+<text x="696" y="226" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">28cccd8633|1793919514|docs(paper): Part II …</text>
+<text x="696" y="270" font-size="10.8" dominant-baseline="middle" fill="#1f2430" font-weight="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Parsed: 50 commits, 9 not conventional;</text>
+<text x="696" y="292" font-size="10.8" dominant-baseline="middle" fill="#1f2430" font-weight="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">types fix 22, docs 9, feat 4, test 3, ...;</text>
+<text x="696" y="314" font-size="10.8" dominant-baseline="middle" fill="#1f2430" font-weight="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">scopes paper 9, generation 4, ...</text>
+<text x="696" y="358" font-size="10.8" dominant-baseline="middle" fill="#1f2430" font-weight="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Rendered into the prompt:</text>
+<text x="696" y="380" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">## Recent Development Momentum</text>
+<text x="696" y="402" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">Derived deterministically from the last</text>
+<text x="696" y="424" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">commits via Conventional Commit parsing. ...</text>
+<text x="696" y="468" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">- Active scopes: paper (9), generation (4),</text>
+<text x="696" y="490" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">  cage (2), containment (2), dw (2)</text>
+<text x="696" y="512" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">- Commit mix: fix=22, docs=9, feat=4, test=3</text>
+<text x="696" y="534" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">- Latest work: Part I and Part IV code</text>
+<text x="696" y="556" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">  walkthroughs and §105, corrections f |</text>
+<text x="696" y="578" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">  contain the monitor tool, guard every</text>
+<text x="696" y="600" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">  file writer, and keep  | Part II code</text>
+<text x="696" y="622" font-size="10.8" dominant-baseline="middle" fill="#5b6372" font-family="Menlo, Consolas, monospace">  walkthroughs and §104, corrections from the wal</text>
+<text x="696" y="666" font-size="10.8" dominant-baseline="middle" fill="#1f2430" font-weight="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">Type and scope are stripped and each subject is</text>
+<text x="696" y="688" font-size="10.8" dominant-baseline="middle" fill="#1f2430" font-weight="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif">cut at 60 characters, mid-word.</text>
+</svg>

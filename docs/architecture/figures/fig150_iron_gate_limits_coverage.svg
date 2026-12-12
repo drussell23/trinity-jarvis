@@ -1,0 +1,157 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 842" width="1320" height="842" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 150 — What the Iron Gate does not do, and what covers it today">
+<title>Figure 150 — What the Iron Gate does not do, and what covers it today</title>
+<defs><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1320" height="842" fill="#ffffff"/>
+<text x="660.0" y="28" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 150 — What the Iron Gate does not do, and what covers it today</text>
+<text x="660.0" y="50" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rows: the four limits §59 states. Columns: the phase where a later mechanism acts. Colour: what it does on the default path (jarvis b6b871984b).</text>
+<rect x="16" y="70" width="196" height="34" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="114.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">§59 says the gate is not…</text>
+<rect x="224" y="70" width="146" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="297.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY</text>
+<path d="M370,87 L374,87" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah6b7280)"/>
+<rect x="374" y="70" width="146" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="447.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PLAN</text>
+<path d="M520,87 L524,87" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah6b7280)"/>
+<rect x="524" y="70" width="146" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="597.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE</text>
+<path d="M670,87 L674,87" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah6b7280)"/>
+<rect x="674" y="70" width="146" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="747.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE</text>
+<path d="M820,87 L824,87" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah6b7280)"/>
+<rect x="824" y="70" width="146" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="897.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE</text>
+<path d="M970,87 L974,87" fill="none" stroke="#6b7280" stroke-width="1.4" marker-end="url(#ah6b7280)"/>
+<rect x="974" y="70" width="146" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="1047.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPROVE</text>
+<rect x="1130" y="70" width="174" height="34" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="1217.0" y="87" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Is §59 still right?</text>
+<rect x="16" y="114" width="1288" height="187.5" rx="8" fill="#fafbfc" stroke="#d5d9e0" stroke-width="1"/>
+<text x="28" y="198.75" font-size="14" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not an AI</text>
+<text x="28" y="217.75" font-size="11.5" dominant-baseline="middle" fill="#5b6372">does not reason about intent</text>
+<text x="297.0" y="207.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<rect x="377" y="120" width="140" height="54.5" rx="6" fill="#fff4e0" stroke="#a8650a" stroke-width="1.5"/>
+<text x="447.0" y="133.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">AdversarialReviewer</text>
+<text x="447.0" y="148.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">LLM, default ON</text>
+<text x="447.0" y="161.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">advice in prompt only</text>
+<text x="597.0" y="207.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<rect x="677" y="120" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="747.0" y="133.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Test Reality Gate</text>
+<text x="747.0" y="148.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AST, always on</text>
+<text x="747.0" y="161.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hollow test → retry</text>
+<rect x="677" y="180.5" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="747.0" y="194.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Sealed test runs</text>
+<text x="747.0" y="208.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no net, creds masked</text>
+<text x="747.0" y="222.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Linux; Mac unsealed</text>
+<rect x="827" y="120" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="897.0" y="133.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">SemanticGuardian</text>
+<text x="897.0" y="148.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">29 AST/regex patterns</text>
+<text x="897.0" y="161.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">raises tier, ON</text>
+<rect x="827" y="180.5" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="897.0" y="194.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">REVIEW subagent</text>
+<text x="897.0" y="208.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deterministic, ON</text>
+<text x="897.0" y="222.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">REJECT → orange</text>
+<rect x="827" y="241.0" width="140" height="54.5" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="897.0" y="254.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">SecurityReviewer</text>
+<text x="897.0" y="269.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">LLM judge, can BLOCK</text>
+<text x="897.0" y="282.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">never runs: no client</text>
+<text x="1047.0" y="207.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="1140" y="180.75" font-size="11" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Still true of the gate.</text>
+<text x="1140" y="194.25" font-size="11" dominant-baseline="middle" fill="#1f2430">Around it: structural</text>
+<text x="1140" y="207.75" font-size="11" dominant-baseline="middle" fill="#1f2430">'meaning' checks, one</text>
+<text x="1140" y="221.25" font-size="11" dominant-baseline="middle" fill="#1f2430">advisory LLM. Harm in</text>
+<text x="1140" y="234.75" font-size="11" dominant-baseline="middle" fill="#1f2430">meaning still passes.</text>
+<rect x="16" y="309.5" width="1288" height="127.0" rx="8" fill="#fafbfc" stroke="#d5d9e0" stroke-width="1"/>
+<text x="28" y="364.0" font-size="14" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not an approval queue</text>
+<text x="28" y="383.0" font-size="11.5" dominant-baseline="middle" fill="#5b6372">approvals are §14</text>
+<text x="297.0" y="373.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="447.0" y="373.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="597.0" y="373.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="747.0" y="373.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<rect x="827" y="315.5" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="897.0" y="329.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Checks set a floor</text>
+<text x="897.0" y="343.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and record each</text>
+<text x="897.0" y="357.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">review demand</text>
+<rect x="827" y="376.0" width="140" height="54.5" rx="6" fill="#fff4e0" stroke="#a8650a" stroke-width="1.5"/>
+<text x="897.0" y="389.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">REVIEW down-level</text>
+<text x="897.0" y="404.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">clean approve: orange</text>
+<text x="897.0" y="417.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ yellow, default ON</text>
+<rect x="977" y="315.5" width="140" height="54.5" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.5"/>
+<text x="1047.0" y="329.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Human approval</text>
+<text x="1047.0" y="343.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">§14; standing grants</text>
+<text x="1047.0" y="357.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">per kind of check</text>
+<rect x="977" y="376.0" width="140" height="54.5" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="1047.0" y="389.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Sentinel approver</text>
+<text x="1047.0" y="404.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default OFF; floor</text>
+<text x="1047.0" y="417.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">first, ceiling orange</text>
+<text x="1140" y="352.75" font-size="11" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Still true. The gate</text>
+<text x="1140" y="366.25" font-size="11" dominant-baseline="middle" fill="#1f2430">now decides who must</text>
+<text x="1140" y="379.75" font-size="11" dominant-baseline="middle" fill="#1f2430">approve, in both</text>
+<text x="1140" y="393.25" font-size="11" dominant-baseline="middle" fill="#1f2430">directions.</text>
+<rect x="16" y="444.5" width="1288" height="127.0" rx="8" fill="#fafbfc" stroke="#d5d9e0" stroke-width="1"/>
+<text x="28" y="499.0" font-size="14" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not a consensus engine</text>
+<text x="28" y="518.0" font-size="11.5" dominant-baseline="middle" fill="#5b6372">no multi-model voting</text>
+<text x="297.0" y="508.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<rect x="377" y="450.5" width="140" height="54.5" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="447.0" y="464.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Multi-prior planning</text>
+<text x="447.0" y="478.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">K=4 plans, consensus</text>
+<text x="447.0" y="492.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default OFF</text>
+<rect x="527" y="450.5" width="140" height="54.5" rx="6" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="597.0" y="464.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Generative Quorum</text>
+<text x="597.0" y="478.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">K=3 rolls, flags ON</text>
+<text x="597.0" y="492.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no caller: inert</text>
+<rect x="527" y="511.0" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="597.0" y="524.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">BG/SPEC Quine filter</text>
+<text x="597.0" y="539.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AST fingerprint, ON</text>
+<text x="597.0" y="552.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">drops no-op rewrite</text>
+<text x="747.0" y="508.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="897.0" y="508.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="1047.0" y="508.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="1140" y="487.75" font-size="11" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Still true on every</text>
+<text x="1140" y="501.25" font-size="11" dominant-baseline="middle" fill="#1f2430">default path. A voting</text>
+<text x="1140" y="514.75" font-size="11" dominant-baseline="middle" fill="#1f2430">engine exists, but</text>
+<text x="1140" y="528.25" font-size="11" dominant-baseline="middle" fill="#1f2430">nothing calls it.</text>
+<rect x="16" y="579.5" width="1288" height="127.0" rx="8" fill="#fafbfc" stroke="#d5d9e0" stroke-width="1"/>
+<text x="28" y="634.0" font-size="14" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not an oracle</text>
+<text x="28" y="653.0" font-size="11.5" dominant-baseline="middle" fill="#5b6372">false positive → retry</text>
+<rect x="227" y="585.5" width="140" height="54.5" rx="6" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+<text x="297.0" y="599.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Blocked at CLASSIFY</text>
+<text x="297.0" y="613.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal CANCELLED</text>
+<text x="297.0" y="627.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no retry in the op</text>
+<text x="447.0" y="643.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<rect x="527" y="585.5" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="597.0" y="599.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Iron Gate reject</text>
+<text x="597.0" y="613.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GENERATE_RETRY with</text>
+<text x="597.0" y="627.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">feedback; 1 retry</text>
+<rect x="677" y="585.5" width="140" height="54.5" rx="6" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="747.0" y="599.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">VALIDATE reject</text>
+<text x="747.0" y="613.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">VALIDATE_RETRY,</text>
+<text x="747.0" y="627.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">up to 2 (env)</text>
+<rect x="827" y="585.5" width="140" height="54.5" rx="6" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+<text x="897.0" y="599.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Tier ≥ BLOCKED</text>
+<text x="897.0" y="613.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal CANCELLED</text>
+<text x="897.0" y="627.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no retry in the op</text>
+<rect x="827" y="646.0" width="140" height="54.5" rx="6" fill="#fff4e0" stroke="#a8650a" stroke-width="1.5"/>
+<text x="897.0" y="659.75" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Guardian false hit</text>
+<text x="897.0" y="674.25" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a human decides</text>
+<text x="897.0" y="687.75" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(escalate, not reject)</text>
+<text x="1047.0" y="643.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#9aa1ad">—</text>
+<text x="1140" y="622.75" font-size="11" dominant-baseline="middle" fill="#b3261e" font-weight="700">Partly outdated: only</text>
+<text x="1140" y="636.25" font-size="11" dominant-baseline="middle" fill="#1f2430">GENERATE and VALIDATE</text>
+<text x="1140" y="649.75" font-size="11" dominant-baseline="middle" fill="#1f2430">rejections are retried;</text>
+<text x="1140" y="663.25" font-size="11" dominant-baseline="middle" fill="#1f2430">BLOCKED ends the op.</text>
+<rect x="16" y="718.5" width="1288" height="82" rx="8" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+<text x="28" y="736.5" font-size="13" dominant-baseline="middle" fill="#b3261e" font-weight="700">Still open</text>
+<text x="28" y="756.5" font-size="11" dominant-baseline="middle" fill="#1f2430">Still open by default: harm in what a change means (a loosened limit, a password added to a log line, an off-by-one) passes every check above (probe);</text>
+<text x="28" y="772.5" font-size="11" dominant-baseline="middle" fill="#1f2430">getattr(os, ''.join(map(chr, …))) passes SemanticGuardian; the guardian runs at GATE, after VALIDATE has already executed candidate code;</text>
+<text x="28" y="788.5" font-size="11" dominant-baseline="middle" fill="#1f2430">nothing measures how often a gate is wrong (the stale-pattern detector is off, and nothing writes the match history it reads).</text>
+<rect x="16" y="812.5" width="26" height="16" rx="4" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.5"/>
+<text x="50" y="820.5" font-size="11" dominant-baseline="middle" fill="#1f2430">acts on the default path</text>
+<rect x="266" y="812.5" width="26" height="16" rx="4" fill="#fff4e0" stroke="#a8650a" stroke-width="1.5"/>
+<text x="300" y="820.5" font-size="11" dominant-baseline="middle" fill="#1f2430">acts, but advisory or partial</text>
+<rect x="516" y="812.5" width="26" height="16" rx="4" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.5"/>
+<text x="550" y="820.5" font-size="11" dominant-baseline="middle" fill="#1f2430">human decision</text>
+<rect x="766" y="812.5" width="26" height="16" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="800" y="820.5" font-size="11" dominant-baseline="middle" fill="#1f2430">present, inert by default</text>
+<rect x="1016" y="812.5" width="26" height="16" rx="4" fill="#fdecea" stroke="#b3261e" stroke-width="1.5"/>
+<text x="1050" y="820.5" font-size="11" dominant-baseline="middle" fill="#1f2430">terminal: no retry in the op</text>
+</svg>

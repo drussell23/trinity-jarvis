@@ -1,0 +1,522 @@
+# Dependencies
+node_modules/
+__pycache__/
+**/__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+ENV/
+env.bak/
+venv.bak/
+
+# Build outputs
+build/
+dist/
+*.egg-info/
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+.env.*.bak
+.env.bak
+# Dated backups (.env.bak.20260828) match neither pattern above: one is an
+# exact name, the other demands a .bak SUFFIX. An untracked file here makes the
+# tree dirty, and a dirty tree blocks battle-test accumulation branch creation.
+.env.bak*
+
+# IDE files
+# `.vscode/*`, NOT `.vscode/` — git does not descend into an ignored
+# DIRECTORY, so a negation for a file inside one can never match. The trailing
+# `/*` ignores the contents instead, which leaves the negation below reachable.
+.vscode/*
+# ...except the shared workspace settings. `.vscode/settings.json` here is not
+# a personal preference file: it excludes `.worktrees/` from project discovery,
+# and `.worktrees/` is a property of THIS repo — SubagentScheduler creates a
+# full checkout there per parallel L3 work unit. Without it every IDE that
+# opens this repo silently indexes, watches, and (for Gradle/Java) configures
+# each ephemeral worktree as its own project. That is a fact about the
+# codebase, so it belongs in the codebase.
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage/
+
+# Temporary folders
+tmp/
+temp/
+
+# Large model files
+models/
+# Exception: Allow Swift Models directories (not ML model files)
+!JARVIS-Apple/**/Models/
+!JARVIS-Apple/**/Models/**
+*.gguf
+*.ggml
+*.bin
+*.pth
+*.safetensors
+
+# Project specific
+backend/data/
+backend/checkpoints/
+backend/logs/
+backend/faiss_index/
+backend/chroma_db/
+backend/knowledge_base/
+prd/
+Notes (JARVIS)
+
+# Archived local model files (no longer used)
+backend/chatbots/_archived_local_models/
+archived_local_models/
+
+# Swift build artifacts
+backend/swift_bridge/.build/
+backend/swift_bridge/.swiftpm/
+backend/swift_bridge/Package.resolved
+backend/voice_unlock/proximity_voice_auth/swift/.build/
+backend/voice_unlock/proximity_voice_auth/swift/.swiftpm/
+*.xcodeproj
+*.xcworkspace
+DerivedData/
+
+# Swift/Xcode specific
+*.moved-aside
+*.pbxuser
+!default.pbxuser
+*.mode1v3
+!default.mode1v3
+*.mode2v3
+!default.mode2v3
+*.perspectivev3
+!default.perspectivev3
+xcuserdata/
+
+# Apple Developer certificates (install manually from Apple)
+*.cer
+DeveloperIDG2CA.cer
+
+# Native extensions build artifacts
+backend/native_extensions/build/
+backend/native_extensions/*.so
+backend/native_extensions/*.dylib
+backend/native_extensions/*.dll
+backend/native_extensions/__pycache__/
+
+# Python compiled files from Swift bridge
+backend/swift_bridge/__pycache__/
+backend/swift_bridge/*.pyc
+
+# Command pattern cache
+.jarvis/
+*.json.cache
+
+# Ouroboros session-churn artifacts — regenerated every battle-test run; tracking them
+# churns the git index and overwhelms the Cursor/VS Code Git extension. Keep .ouroboros/plugins/
+# tracked since it contains real code.
+.ouroboros/sessions/
+.ouroboros/state/
+.ouroboros/parse_failures/
+# Voice-intent write-ahead journal — runtime replay state, regenerated
+# on every command. Same churn class as sessions/state above.
+.ouroboros/intents/
+
+# Ouroboros benchmark diagnostic outputs (contain API response bodies; copy to
+# docs/benchmarks/artifacts/ explicitly if you want to include in a report)
+.ouroboros/benchmarks/
+# The organism's own runtime ledgers: DPO corpus, reachability, semantic
+# quality, sentinel arc traces. Untracked, they made every execution clone
+# "dirty", and the harness refused to create its accumulation branch at every
+# boot ("Repository ... is dirty"). Runtime DATA, not source — the corpus is
+# training data and must survive, so it is ignored, never cleaned.
+/.ouroboros/*.jsonl
+/.ouroboros/sentinel_arc_trace_*.json
+
+# Runtime training SQLite DBs (migrated to 0700/0600 StateDirs; never tracked in Git
+# so runtime writes cannot dirty the checkout or block `git reset --keep` rollbacks)
+data/training_db/*.db
+data/training_db/*.db-*
+
+# Git worktrees (development workspaces)
+.worktrees/
+
+# Leftover from aborted git filter-branch (safe to delete if present)
+.git-rewrite/
+
+# Rust build artifacts
+backend/rust_performance/target/
+backend/native_extensions/rust_processor/target/
+**/target/
+*.rlib
+*.so
+*.dylib
+*.dll
+
+# Performance test outputs
+backend/vision/*.pdf
+backend/vision/test_performance_report.pdf
+backend/vision/phase3_performance_report.pdf
+
+# Checkpoint and cache files
+backend/vision/checkpoints/
+backend/vision/*.pkl
+/tmp/jarvis_checkpoints/
+
+# Memory mapped files
+*.mmap
+
+# Test artifacts
+backend/vision/__pycache__/
+backend/vision/*.pyc
+backend/vision/test_*.tmp
+.pytest_cache/
+**/.pytest_cache/
+htmlcov/
+.coverage
+coverage.xml
+*.cover
+
+# E2E suite output. Declared as RESULTS_DIR by
+# .github/workflows/biometric-voice-unlock-e2e.yml and
+# unlock-integration-e2e.yml, which write reports here on every run --
+# so a LOCAL run of either suite permanently dirties the working tree.
+# That matters more here than it looks: the battle-test harness stashes
+# uncommitted work at boot, so an artifact directory nobody ignores becomes
+# a standing hazard to real work.
+test-results/
+
+# Testing framework artifacts
+.hypothesis/
+**/.hypothesis/
+.tox/
+*.hypothesis/
+.pytest_cache_*/
+.mypy_cache/
+.ruff_cache/
+
+# Pre-commit hooks
+.pre-commit-config.yaml.backup
+
+# Profiling data
+*.prof
+*.perf
+*.trace
+
+# Core dumps are FILES named core / core.<pid>. A directory named core is
+# source: the bare "core" pattern also matched backend/wake_word/core, and the
+# wake-word detector was never committed. "!core/" re-includes every directory
+# of that name (a trailing slash matches directories only).
+# Note: Negation must come AFTER to override
+core
+core.*
+!core/
+# Exception: Allow backend/core directory and its contents
+!backend/core/
+!backend/core/**
+!backend/core/**/*
+# Exception: Allow backend/voice_unlock/core directory (physics-aware authentication)
+!backend/voice_unlock/core/
+!backend/voice_unlock/core/**
+!backend/voice_unlock/core/**/*
+# Exception: Allow docs/core directory (documentation)
+!docs/core/
+!docs/core/**
+!docs/core/**/*
+# Exception: Allow tests/core directory (integration/unit tests for backend/core)
+!tests/core/
+!tests/core/**
+!tests/core/**/*
+# Exception: Allow tests/unit/core directory (unit tests for backend/core)
+!tests/unit/core/
+!tests/unit/core/**
+!tests/unit/core/**/*
+# Exception: Allow backend/context_intelligence/core directory
+!backend/context_intelligence/core/
+!backend/context_intelligence/core/**
+!backend/context_intelligence/core/**/*
+# Exception: Allow tests/unit/backend/core directory (unit tests for backend/core modules)
+!tests/unit/backend/core/
+!tests/unit/backend/core/**
+!tests/unit/backend/core/**/*
+# Re-exclude pyc/pycache in test directories (negations above would un-ignore them)
+tests/core/**/__pycache__/
+tests/core/**/*.pyc
+tests/unit/core/**/__pycache__/
+tests/unit/core/**/*.pyc
+tests/unit/backend/core/**/__pycache__/
+tests/unit/backend/core/**/*.pyc
+# But still ignore build artifacts and cache in backend/core/
+backend/core/__pycache__/
+backend/core/**/__pycache__/
+backend/core/build/
+backend/core/**/*.so
+backend/core/**/*.dylib
+backend/core/**/*.pyc
+# Allow model files in backend/core/models/ (small enough to track)
+# Uncomment below to ignore large model files if needed:
+# backend/core/models/*.pth
+# backend/core/models/*.bin
+# backend/core/models/*.mlpackage/
+# Ignore pycache in voice_unlock/core
+backend/voice_unlock/core/__pycache__/
+
+# Benchmark results
+benchmark_results/
+*.bench
+
+# Duplicate files prevention (macOS/editor duplicates)
+* 2.*
+* 3.*
+* 4.*
+* 5.*
+* 2
+* 3
+* 4
+* 5
+*\ 2.*
+*\ 3.*
+*\ 4.*
+*\ 5.*
+*\ 2
+*\ 3
+*\ 4
+*\ 5
+* copy.*
+* copy
+*-copy.*
+*-copy
+*(2).*
+*(3).*
+*(4).*
+*(5).*
+*(2)
+*(3)
+*(4)
+*(5)
+*\(2\).*
+*\(3\).*
+*\(4\).*
+*\(5\).*
+*\(2\)
+*\(3\)
+*\(4\)
+*\(5\)
+
+# Voice Unlock sensitive files
+backend/voice_unlock/test_*.py
+backend/voice_unlock/debug_*.py
+backend/voice_unlock/*_test.py
+backend/voice_unlock/fix_*.py
+backend/voice_unlock/.jarvis/
+backend/voice_unlock/config.json
+backend/voice_unlock/objc/bin/
+backend/voice_unlock/objc/build/
+backend/voice_unlock/objc/*.o
+backend/voice_unlock/objc/*.dylib
+/tmp/websocket_*.log
+/tmp/daemon_*.log
+/tmp/*_debug.log
+
+# Proximity Voice Auth specific
+backend/voice_unlock/proximity_voice_auth/python/venv/
+backend/voice_unlock/proximity_voice_auth/bin/
+backend/voice_unlock/proximity_voice_auth/logs/*.log
+backend/voice_unlock/proximity_voice_auth/**/__pycache__/
+backend/voice_unlock/proximity_voice_auth/**/*.pyc
+
+# Keychain passwords - NEVER commit
+**/unlock_token
+**/com.jarvis.voiceunlock
+**/*password*.txt
+**/*credentials*.txt
+backend/.jarvis_cache/
+.env.gcp
+backend/backend/.env.gcp
+cloud_sql_proxy
+
+# Certificates and keys - NEVER commit
+*.cer
+*.p12
+*.pfx
+*.key
+*.pem
+
+# Cloud SQL and GCP secrets
+**/gcp_config.json
+**/database_config.json
+**/*-key.json
+**/service-account*.json
+~/.jarvis/cloud-sql-proxy.log
+nohup.out
+
+# GitHub Actions service account (sensitive)
+/tmp/github-actions-key*.json
+
+# Model checkpoints and training data
+model_checkpoints/
+*.ckpt
+*.pt
+*.checkpoint
+
+# SpeechBrain cache and models
+.cache/jarvis/speechbrain/
+~/.cache/jarvis/speechbrain/
+
+# Voice enrollment data
+backend/voice/voice_samples/
+backend/voice/voiceprints/
+ROTATION_INSTRUCTIONS.md
+
+# Postman - Keep collections but ignore reports and secrets
+postman/reports/
+postman/*.log
+postman/newman-run-*.json
+postman/.postman/
+postman/environments/*-secrets.json
+postman/environments/*-production.json
+postman/environments/*-staging.json
+# Keep local development environment in git
+!postman/environments/JARVIS_Environment.postman_environment.json
+
+# Newman reports and output
+newman/
+newman-*.html
+newman-*.json
+.terraform/
+terraform/.terraform/
+terraform/*.tfplan
+terraform/*.tfplan2
+terraform/terraform.tfvars
+
+# Claude Code working state
+.claude/worktrees/
+.worktrees/
+
+# VisionSensor + Visual VERIFY retention / ledgers
+# Retained frame files + cost/FP ledgers are per-session local state —
+# must never land in git (privacy: ambient screen content; correctness:
+# session-scoped).
+.jarvis/vision_frames/
+.jarvis/vision_cost_ledger.json
+.jarvis/vision_sensor_fp_ledger.json
+
+# FSEventBridge sentinel liveness probe (Slice 5 T4) — lands at a
+# guard-scheduled depth-1 dir (never .jarvis/, which is excluded from the
+# watch schedule). A hard-kill mid-verify can strand it; the finally-block
+# unlink only covers soft-exit paths.
+fs_watch_sentinel.json
+
+# ─────────────────────────────────────────────────────────────────────────────
+# COMPILED-ARTIFACT INVARIANT — must remain the LAST word in this file.
+# ─────────────────────────────────────────────────────────────────────────────
+# gitignore is last-match-wins. The broad source re-includes above
+# (`!tests/core/**/*`, `!tests/unit/core/**/*`, `!docs/core/**/*`,
+# `!backend/context_intelligence/core/**/*`, `!backend/voice_unlock/core/**/*`)
+# exist to TRACK the .py source under those dirs-named-`core` (which the line-204
+# core-dump rule would otherwise exclude). But `**/*` also re-includes compiled
+# bytecode + caches under them — that is exactly how 355 .pyc files became
+# tracked (untracked in #69490). `backend/core` was hand-patched against this
+# (lines ~236-242); the test/doc trees were not. Rather than patch each tree,
+# re-assert the artifact excludes ONCE here, after every negation, so NO
+# re-include — present or future — can ever pull a build artifact back into
+# tracking. A directory exclude (`**/__pycache__/`) also blocks `**/*` re-entry
+# because git never descends into an excluded directory.
+**/__pycache__/
+**/*.pyc
+**/*.pyo
+**/.pytest_cache/
+autopsy_reports/
+.cursorrules.tmp
+
+# adversarial cognitive soak scratch artifacts
+/impl.py
+/test_impl.py
+
+# A1 Live-Fire Chaos Harness run outputs (transient)
+a1_runs/
+a1_autopsy/
+
+# Agentic scratch / SDD working dirs — never version-controlled (enforced)
+.superpowers/
+_preview*.html
+_preview*.png
+_meritfirst_resume.html
+logs/autopsies/
+proof_telemetry/
+
+# IaC / A1 runtime artifacts (regenerated each launch — never version-controlled)
+.hypervisor_state.json
+A1_LAUNCH_MANIFEST.json
+autopsy_reports/
+
+# Session/run artifacts (2026-07-04 hygiene pass) -- never commit run logs or local run dirs
+logs/
+a1_iso_runs/
+
+# Ouroboros local runtime state incl. the HMAC checkpoint key (SECRET -- never commit)
+.ouroboros/checkpoint_key
+.ouroboros/checkpoints/
+.ouroboros/stream_heartbeat.epoch
+
+# Personal documents (operator-local, not project files)
+*_resume.html
+*resume*.html
+Derek J. Russell - Resume*.pdf
+
+# Local AI-tool configs that may hold per-user credentials (never commit)
+.codex/
+
+# iCloud conflict-copy shield (2026-07-13) — generalized, placed LAST so it
+# wins over the !backend/core/**/* re-include at line ~211. Space+digit names
+# are never legitimate modules here; the .nosync rename stopped production,
+# this guards any stragglers if the tree ever lands back under sync.
+* [0-9].*
+
+# Slice 25 — fastembed ONNX weight cache (durable, not committed)
+.jarvis/fastembed_cache/
+
+# Local wiki working tree — deploy-wiki.sh clones the GitHub wiki here.
+# Tracked as an orphan gitlink until now, which broke `git submodule` and
+# any CI checkout that walks submodules.
+JARVIS-AI.wiki/
+
+# pytest basetemp left in the repo root by a misconfigured run (removed 2026-10-13)
+pytest-of-*/
+
+# A machine's own signing team (JARVIS-Apple/Signing.xcconfig includes it)
+JARVIS-Apple/Signing.local.xcconfig
+
+# Live-fire run journals: generated output. scripts/livefire_journal.py writes them
+# under the StateDirs log folder; this only catches an old copy of a script.
+/.livefire/

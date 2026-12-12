@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1010" width="1100" height="1010" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 89 — One HealthCortex poll round (_poll_once)">
+<title>Figure 89 — One HealthCortex poll round (_poll_once)</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1010" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 89 — One HealthCortex poll round (_poll_once)</text>
+<text x="330" y="54" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">consciousness/health_cortex.py (left: the round · right: what each step decides)</text>
+<rect x="60" y="70" width="540" height="72" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="90.5" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">start(): _load_trend, then two tasks (L123-128)</text>
+<text x="330.0" y="106.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_poll_loop every poll_interval_s · _flush_loop every 300 s</text>
+<text x="330.0" y="121.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">supervisor passes 30 s; the ov harness keeps the 10 s default</text>
+<rect x="660" y="74" width="410" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="865.0" y="90.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_flush_loop (L180-192, L518-538)</text>
+<text x="865.0" y="106.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rewrites the whole ring as JSONL</text>
+<text x="865.0" y="121.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rotates first if the file is ≥ 10 MB</text>
+<path d="M600,106.0 L660,106.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="606" y="96.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">every 300 s</text>
+<path d="M330.0,142 L330.0,168" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="168" width="540" height="72" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="188.5" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Call every registered subsystem at once (L198-206)</text>
+<text x="330.0" y="204.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">asyncio.gather · async call bounded at 5 s (L253-270)</text>
+<text x="330.0" y="219.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a timeout or exception comes back as a value</text>
+<rect x="660" y="172" width="410" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="865.0" y="188.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">nothing registered = nothing polled</text>
+<text x="865.0" y="204.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ov harness: subsystems={}</text>
+<text x="865.0" y="219.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">supervisor: gls, ils, iteration</text>
+<path d="M600,204.0 L660,204.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="606" y="194.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">which?</text>
+<path d="M330.0,240 L330.0,266" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="266" width="540" height="72" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="286.5" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_adapt_health: raw dict → SubsystemHealth (L276-337)</text>
+<text x="330.0" y="302.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">state active 1.0 · idle/paused 0.9 · degraded 0.5</text>
+<text x="330.0" y="317.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">failed/error/offline, exception, non-dict → unknown 0.0</text>
+<rect x="660" y="270" width="410" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="865.0" y="294.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">unknown streak per name (L213-217)</text>
+<text x="865.0" y="309.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">+1 on unknown, reset on anything else</text>
+<path d="M600,302.0 L660,302.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="606" y="292.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">count</text>
+<path d="M330.0,338 L330.0,364" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="364" width="540" height="72" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="384.5" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Fill the jarvis / prime / reactor slots (L220-222)</text>
+<text x="330.0" y="400.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a subsystem with that exact name, else a placeholder</text>
+<text x="330.0" y="415.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">placeholder = unknown, score 0.0, details {}</text>
+<rect x="660" y="368" width="410" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="865.0" y="384.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">no boot path registers these names</text>
+<text x="865.0" y="400.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the slots are always placeholders</text>
+<text x="865.0" y="415.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and are not part of the verdict</text>
+<path d="M600,400.0 L660,400.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="606" y="390.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">today</text>
+<path d="M330.0,436 L330.0,462" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="462" width="540" height="72" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="482.5" font-size="12.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Side pollers (L225-227, L397-472)</text>
+<text x="330.0" y="498.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">psutil cpu/ram/disk % → NORMAL / ELEVATED ≥70 /</text>
+<text x="330.0" y="513.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CRITICAL ≥85 / EMERGENCY ≥95 · budget from env · trust tier</text>
+<rect x="660" y="466" width="410" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="865.0" y="490.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">psutil missing or failing</text>
+<text x="865.0" y="505.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">zeros and pressure NORMAL (L399-424)</text>
+<path d="M600,498.0 L660,498.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="606" y="488.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">fallback</text>
+<path d="M330.0,534 L330.0,560" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="60" y="551" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">_compute_verdict (L353-384)</text>
+<text x="342.0" y="551" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">over the registered subsystems only; first match wins</text>
+<rect x="60" y="566" width="540" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="588.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">two or more scores == 0.0 this round?</text>
+<rect x="660" y="568" width="180" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="750.0" y="588.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">CRITICAL</text>
+<path d="M600,588 L660,588" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="606" y="578" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<path d="M330.0,610 L330.0,624" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="336.0" y="617" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<rect x="60" y="624" width="540" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="646.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">any unknown streak ≥ 3 rounds?</text>
+<rect x="660" y="626" width="180" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="750.0" y="646.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">DEGRADED</text>
+<path d="M600,646 L660,646" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="606" y="636" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<path d="M330.0,668 L330.0,682" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="336.0" y="675" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<rect x="60" y="682" width="540" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="704.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">any status degraded or unknown?</text>
+<rect x="660" y="684" width="180" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="750.0" y="704.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">DEGRADED</text>
+<path d="M600,704 L660,704" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="606" y="694" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<path d="M330.0,726 L330.0,740" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="336.0" y="733" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no</text>
+<rect x="860" y="568" width="210" height="150" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="965.0" y="604.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no subsystems at all</text>
+<text x="965.0" y="619.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verdict HEALTHY</text>
+<text x="965.0" y="635.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">score 1.0</text>
+<text x="965.0" y="650.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(L366-367, L389-390)</text>
+<text x="965.0" y="666.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">this is every ov</text>
+<text x="965.0" y="681.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">session's reading</text>
+<rect x="60" y="740" width="540" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="760.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">HEALTHY</text>
+<path d="M330.0,780 L330.0,802" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="802" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="826.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">score = plain mean · snapshot cached · ring.add (L230-247)</text>
+<text x="330.0" y="841.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HealthTrend = deque(maxlen=720): 6 h at 30 s, 2 h at 10 s (types.py:173-175)</text>
+<path d="M330.0,866 L330.0,888" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="888" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="904.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_maybe_emit_transition (L478-512)</text>
+<text x="330.0" y="920.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no comm · first round · same verdict → nothing</text>
+<text x="330.0" y="935.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">changed: HEARTBEAT "verdict_transition:A-&gt;B"</text>
+<rect x="660" y="892" width="410" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="865.0" y="912.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">&lt; 60 s since the last emission</text>
+<text x="865.0" y="927.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">transition logged at debug, dropped; not retried</text>
+<path d="M600,920 L660,920" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="606" y="910" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">debounce</text>
+</svg>

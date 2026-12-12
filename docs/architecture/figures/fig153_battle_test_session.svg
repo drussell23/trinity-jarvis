@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 153 — One battle-test session, from argv to artifacts">
+<title>Figure 153 — One battle-test session, from argv to artifacts</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="620" fill="#ffffff"/>
+<text x="550" y="28" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 153 — One battle-test session, from argv to artifacts</text>
+<rect x="30" y="55" width="320" height="135" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="75" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">1  Bootstrap (script main)</text>
+<text x="42" y="97.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">--cost-cap 0.50 USD, --idle-timeout 600 s,</text>
+<text x="42" y="113.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">--max-wall-seconds 0 (defaults, :1788-1820)</text>
+<text x="42" y="130.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">--production-soak / bare ov: 25.00, 0, 0</text>
+<text x="42" y="146.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">unless the operator set them (:1703-1730)</text>
+<text x="42" y="163.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">HarnessConfig(...) (:2559-2567)</text>
+<rect x="390" y="55" width="320" height="135" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="75" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">2  BattleTestHarness.__init__</text>
+<text x="402" y="97.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">id = bt-&lt;UTC %Y-%m-%d-%H%M%S&gt; (:1015-1016)</text>
+<text x="402" y="113.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">dir = .ouroboros/sessions/&lt;id&gt;, cwd-relative,</text>
+<text x="402" y="130.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">or parent of JARVIS_ACTIVE_SESSION_LOG;</text>
+<text x="402" y="146.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">id := dir name (:1021-1027)</text>
+<text x="402" y="163.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">CostTracker(cap, dir/cost_tracker.json)</text>
+<rect x="750" y="55" width="320" height="135" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="910.0" y="75" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">3  run(): boot</text>
+<text x="762" y="97.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">debug.log: silent boot, first thing (:1539)</text>
+<text x="762" y="113.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">git index, Oracle, governance stack, GLS</text>
+<text x="762" y="130.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">(+ Consciousness, Strategic Direction),</text>
+<text x="762" y="146.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">readiness gate, workspace, tiers, branch,</text>
+<text x="762" y="163.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">intake + sensors (:3101-3184)</text>
+<polyline points="350,122 388,122" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polyline points="710,122 748,122" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="30" y="235" width="490" height="150" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="275.0" y="255" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">4  Monitors started after boot</text>
+<text x="42" y="277.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">IdleWatchdog.start(): timeout &lt;= 0 means never fire</text>
+<text x="42" y="293.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">cost poll every 1 s: provider totals -&gt; CostTracker.record;</text>
+<text x="56" y="310.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">spend &gt;= cap sets budget_event</text>
+<text x="42" y="326.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">activity every 5 s: poke while any in-flight op is fresh</text>
+<text x="56" y="343.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">(&lt; 1200 s); none fresh -&gt; no poke; idle fires</text>
+<text x="42" y="359.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">wall clock, process memory, global breaker, restart</text>
+<rect x="570" y="235" width="500" height="150" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="820.0" y="255" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">5  Race: asyncio.wait(FIRST_COMPLETED)</text>
+<text x="582" y="277.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">six events: shutdown, budget, idle, wall clock,</text>
+<text x="582" y="293.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">process memory, session exhausted (:2666-2698)</text>
+<text x="582" y="310.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">stop_reason, in this order of precedence (:2747-2808):</text>
+<text x="582" y="326.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">restart_pending (kept) &gt; wall_clock_cap &gt;</text>
+<text x="582" y="343.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">process_memory_cap &gt; session_exhausted &gt; shutdown_signal</text>
+<text x="582" y="359.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">&gt; budget_exhausted &gt; stale_ops_detected | idle_timeout</text>
+<polyline points="800,190 800,212 275,212 275,233" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polyline points="910,190 910,233" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polyline points="520,322 568,322" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="526" y="310" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">feeds</text>
+<rect x="570" y="430" width="500" height="155" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="820.0" y="450" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">6  finally: report, then teardown</text>
+<text x="582" y="472.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">trajectory flush; _generate_report (:2934):</text>
+<text x="596" y="488.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">summary.json (also a WAL checkpoint every 15 s)</text>
+<text x="596" y="505.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">proof.json, report.ipynb, replay.html</text>
+<text x="582" y="521.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">_shutdown_components (:2940):</text>
+<text x="596" y="538.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">cost_tracker.json saved last (:11298-11299)</text>
+<text x="582" y="554.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">review_queue.jsonl only if an op was queued</text>
+<polyline points="820,385 820,428" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="30" y="430" width="490" height="155" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="275.0" y="450" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">7  Back in the script</text>
+<text x="42" y="472.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">stop_reason starts with restart_pending:</text>
+<text x="56" y="488.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">os.execv, same argv, generation +1 (cap</text>
+<text x="56" y="505.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">JARVIS_RESTART_MAX = 5) -&gt; new bt-&lt;ts&gt;, new</text>
+<text x="56" y="521.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">CostTracker, but inherited session env vars</text>
+<text x="42" y="538.0" font-size="11.5" dominant-baseline="middle" fill="#3b4252">otherwise sys.exit(0) on every clean stop (:2738)</text>
+<text x="42" y="554.5" font-size="11.5" dominant-baseline="middle" fill="#3b4252">(crashes and os._exit(75) exit non-zero)</text>
+<polyline points="570,508 522,508" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<polyline points="1070,150 1088,150 1088,540 1072,540" fill="none" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,4" marker-end="url(#ah6b7280)"/>
+<text x="1080" y="345" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" transform="rotate(90 1080 345)">gate refused or boot error: skip the race</text>
+</svg>

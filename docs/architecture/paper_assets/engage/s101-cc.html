@@ -1,0 +1,72 @@
+<!-- QUICKCHECK after: ### §101.1 The Mechanism: the Window Filled -->
+<div class="quick-check" id="qc-101-1">
+<p class="qc-label">Quick check · §101.1</p>
+<details class="qc"><summary>1. What evidence shows the window was the limit?</summary>
+<p>Every cut answer ends within 14 tokens of the 32,768-token window, no finished answer comes within 1,900, and a replayed task returned a length stop at exactly 32,768.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.2 Why the Window Filled: Prompts and Runaway Answers -->
+<div class="quick-check" id="qc-101-2">
+<p class="qc-label">Quick check · §101.2</p>
+<details class="qc"><summary>1. Why do oversized prompts not explain the cut on their own?</summary>
+<p>70 of the 91 over-ceiling prompts still finished, because a normal answer is small. The cut answers also ran far longer than normal.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.3 Why It Looked Like a Patch Failure -->
+<div class="quick-check" id="qc-101-3">
+<p class="qc-label">Quick check · §101.3</p>
+<details class="qc"><summary>1. How did a length stop become a failed patch in the record?</summary>
+<p>The stop reason was discarded, the JSON repair closed the unfinished answer, and the unfinished patch then failed to apply.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.4 The Two Fixes -->
+<div class="quick-check" id="qc-101-4">
+<p class="qc-label">Quick check · §101.4</p>
+<details class="qc"><summary>1. What separates merged from proven here?</summary>
+<p>Both fixes are merged with unit tests, and the fit was checked by re-rendering 16 prompts. Neither is deployed, and no comparison has used them.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.5 What This Changes in §99 and §100 -->
+<div class="quick-check" id="qc-101-5">
+<p class="qc-label">Quick check · §101.5</p>
+<details class="qc"><summary>1. Why does the null in §99 stand?</summary>
+<p>The run used stored prompts, and a cut answer scores 0 whether it is labelled a failed patch or a length stop.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.6 What to Do Next (Judgment) -->
+<div class="quick-check" id="qc-101-6">
+<p class="qc-label">Quick check · §101.6</p>
+<details class="qc"><summary>1. Why does a rebuilt task set need its own control run?</summary>
+<p>Its prompts differ from the stored ones, so the old control would no longer be a fair comparison.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.7 Limits -->
+<div class="quick-check" id="qc-101-7">
+<p class="qc-label">Quick check · §101.7</p>
+<details class="qc"><summary>1. Why is the cut defined by invalid JSON and not by the stop reason?</summary>
+<p>The stored runs have no stop reason, because discarding it was the defect.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-101-8">
+<p class="qc-label">Quick check · §101.8</p>
+<details class="qc"><summary>1. Why does §100's old wording stay in place?</summary>
+<p>§100 is frozen under the addendum policy. It gets a banner pointing here, and the correction quotes its words.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §101.9 Summary -->
+<div class="quick-check" id="qc-101-9">
+<p class="qc-label">Quick check · §101.9</p>
+<details class="qc"><summary>1. What is the next fix?</summary>
+<p>Bounding runaway answers, since a length stop will still occur without it.</p>
+</details>
+</div>
+<!-- END -->

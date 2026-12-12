@@ -1,0 +1,133 @@
+name: JARVIS-Apple
+options:
+  bundleIdPrefix: com.jarvis
+  deploymentTarget:
+    iOS: "17.0"
+    watchOS: "10.0"
+    macOS: "14.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+# Signing: one setting for every target. The Team ID itself is not tracked --
+# Signing.xcconfig reads it from an untracked Signing.local.xcconfig, or CI
+# passes JARVIS_DEVELOPMENT_TEAM to xcodebuild; unset, nothing names a team.
+configFiles:
+  Debug: Signing.xcconfig
+  Release: Signing.xcconfig
+settings:
+  base:
+    DEVELOPMENT_TEAM: $(JARVIS_DEVELOPMENT_TEAM)
+
+packages:
+  JARVISKit:
+    path: JARVISKit
+
+targets:
+  JARVISPhone:
+    type: application
+    platform: iOS
+    sources:
+      # `excludes` on every source root, because `generateEmptyDirectories`
+      # is on and agent tooling leaves empty `.claude/.cc-writes` scratch
+      # directories inside source trees. Git cannot see an empty directory,
+      # so one got committed into the generated project without ever
+      # appearing in `git status` — a machine-local path baked into an
+      # artefact every other machine has to reproduce byte for byte.
+      - path: JARVISPhone
+        excludes: ["**/.claude", ".claude"]
+      - path: Shared
+        excludes: ["**/.claude", ".claude"]
+    dependencies:
+      - package: JARVISKit
+    settings:
+      base:
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "JARVIS needs microphone access for voice commands"
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "JARVIS uses on-device speech recognition for voice commands"
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        PRODUCT_BUNDLE_IDENTIFIER: com.jarvis.phone
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: "YES"
+
+  JARVISWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: JARVISWatch
+        excludes: ["**/.claude", ".claude"]
+    dependencies:
+      - package: JARVISKit
+    settings:
+      base:
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "JARVIS needs microphone access for voice commands"
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "JARVIS uses on-device speech recognition for voice commands"
+        PRODUCT_BUNDLE_IDENTIFIER: com.jarvis.watch
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_STYLE: Automatic
+        WATCHOS_DEPLOYMENT_TARGET: "10.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+
+  JARVISHUD:
+    type: application
+    platform: macOS
+    sources:
+      - path: JARVISHUD
+        excludes: ["**/.claude", ".claude"]
+      - path: Shared
+        excludes: ["**/.claude", ".claude"]
+    dependencies:
+      - package: JARVISKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.jarvis.hud
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "6.0"
+        CODE_SIGN_STYLE: Automatic
+        MACOSX_DEPLOYMENT_TARGET: "14.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+        # The HUD is JARVIS's face (backend/ui/hud_face.py): it opens no
+        # microphone and no speech recogniser -- those are the supervisor's
+        # (jarvis-audiod) -- so it declares no usage of either and holds no
+        # audio-input entitlement. Generated Info.plist keys would be merged
+        # into the built app even though JARVISHUD/Info.plist omits them.
+    entitlements:
+      path: JARVISHUD/JARVISHUD.entitlements
+
+schemes:
+  JARVISPhone:
+    build:
+      targets:
+        JARVISPhone: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+
+  JARVISWatch:
+    build:
+      targets:
+        JARVISWatch: all
+    run:
+      config: Debug
+
+  JARVISHUD:
+    build:
+      targets:
+        JARVISHUD: all
+    run:
+      config: Debug
+      environmentVariables:
+        # Suppresses the OSLog firehose in the Xcode console. This existed in
+        # the .xcscheme but NOT here, so `xcodegen generate` deleted it — the
+        # generator rebuilds the scheme from this file, and anything only in
+        # the generated artefact is not a setting, it is a countdown. Recorded
+        # at the source so it survives the next regeneration.
+        OS_ACTIVITY_MODE: disable
+        JARVIS_DEVICE_ID: mac-m1-derek
+        JARVIS_DEVICE_SECRET: b110e2fd04a9baf2d5923373929af3a06e7abac06168120f063a05329de7151d
+        JARVIS_VERCEL_URL: https://jarvis-cloud-five.vercel.app

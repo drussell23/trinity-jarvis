@@ -1,0 +1,97 @@
+<!-- ENDBLOCK s111 -->
+#### Check your understanding: §111 — Corrections from the Code Walkthroughs, Part XI
+
+<div class="engage" id="engage-s111">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Part XI is a record of one day. Why does a walkthrough of a historical Part still find present-tense drift, and how is it told apart from history?</summary>
+<p>Part XI mixes two kinds of statement. Most of it reports what happened on 2026-04-15, and a report that matched the code and the record of that day stays correct, even when the code has moved since: Session O's two <code>applied</code> DECISIONs are history, though the same run would now announce <code>written</code> twice. But some sentences describe how the code works, in the present tense, such as "L2's deadline is now computed fresh at dispatch" or "<code>summary.json</code> has a known counter bug". Those are claims about the code, and when the code no longer does that they are drift (AD4, AD19). A third kind was never true: a number or an attribution the record of the day contradicts, such as Session S's 1,234 s or the commit credited with the parser fix (AD14, AD15). The test is to ask what the sentence is about and check it against the evidence of the right date: the code at today's commit for a present-tense claim, the commits and committed files of 2026-04-15 for a historical one. See §111.1.</p>
+</details>
+<details class="cq"><summary>2. §67 calls the breakthrough log a falsifiability trail. What in it can a reader check from the repository alone, and what can they not?</summary>
+<p>They can check every commit it names, with <code>git show</code>, and whether its diff does what the log says. They can order fixes against sessions, because session ids are UTC start times and commits carry UTC times, so a hypothesis committed before the session that tested it shows as such: Follow-up A was committed 2 min 34 s before Session T started. For the sessions whose <code>summary.json</code> was committed they can check durations and costs, which is how AD14 and AD16 were found. They cannot check any quoted log line, because no <code>debug.log</code> was ever committed, nor sessions the log has no entry for, such as G. So the trail is strongest for ordering and for what landed, and weakest for what the model did inside a session. See AD23 and §67.1.</p>
+</details>
+<details class="cq"><summary>3. Session W's L2 got its full 600 s timebox, and the paper credits the reconciliation fix. Given what <code>pipeline_remaining=0.0s</code> really meant, was the fix still necessary?</summary>
+<p>Yes, but for a different reason than §65.4 gives. The 0.0 meant the op had no pipeline deadline, not that the clock was drained, so without the fix L2 would not have had 0 s. It would have had the fallback <code>now + generation_timeout_s</code>, 120 s in that run, as in Session V. Either way the operator's <code>JARVIS_L2_TIMEBOX_S</code> did not set L2's deadline, and that is what the fix changed: L2 now gets <code>now</code> plus the timebox, and the op's deadline is moved out to match, so later phases see one clock. The fix reaches only the VALIDATE dispatch; L2 after VERIFY and Visual VERIFY still takes the op's deadline or 60 s. See AD17 to AD19 and §111.6, defect 5.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s111">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. Session S's committed <code>summary.json</code> gives its duration. How does it compare with §64.3?</p>
+<ol class="mcq-options" type="A">
+<li>It matches the 1,234 s §64.3 gives</li>
+<li>It gives 1,374.1 s, Session T's figure</li>
+<li>It gives 921.4 s, and 1,234 s appears in no repository file</li>
+<li>No summary for Session S was committed</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> The summary committed in <code>9e10b6b5ec</code> gives <code>duration_s</code> 921.39 and <code>idle_timeout</code>. B is Session T's real duration, which §65.1 gives as Session U's. See AD14 and AD16.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">2. With default flags today, which L2 dispatch takes its deadline from <code>now + JARVIS_L2_TIMEBOX_S</code>?</p>
+<ol class="mcq-options" type="A">
+<li>All three: VALIDATE, VERIFY and Visual VERIFY</li>
+<li>Only the one in the VALIDATE ladder</li>
+<li>Only the one after a failed post-APPLY VERIFY</li>
+<li>None; L2 always inherits the op's deadline</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> <code>53e6bd9f76</code> changed the VALIDATE dispatch, which now lives in the VALIDATE runner. The VERIFY and Visual VERIFY dispatches still pass the op's deadline, or now plus 60 s when there is none. See AD19.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Two envelopes with urgency <code>normal</code> share a key in the 30 s coalescing buffer. What urgency does the merged op carry?</p>
+<ol class="mcq-options" type="A">
+<li><code>normal</code></li>
+<li><code>high</code>, because merged work is more urgent</li>
+<li><code>critical</code></li>
+<li><code>low</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The rank map lacks <code>normal</code> and <code>critical</code>, so both rank with <code>low</code>, and the merge, which starts from <code>low</code> and replaces it only with a strictly better rank, keeps <code>low</code>. See §111.6, defect 2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. Which statement about Session J's L3 <code>READ_ONLY_PLANNING</code> switch is supported by the code?</p>
+<ol class="mcq-options" type="A">
+<li>It was logged, and nothing acted on it, then or now</li>
+<li>It cancelled Session J's L2 repair</li>
+<li>It moved the organism into read-only planning until the probes recovered</li>
+<li>It was removed by <code>5d169266d6</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The safety net posts a REQUEST_MODE_SWITCH command, and the bus's only reader logs it. <code>5d169266d6</code> made the thresholds env-tunable, which silenced the line. See AD11 and §111.6, defect 3.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s111">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> A soak with a 0.50 US dollar cap and no wall cap runs across a UTC midnight. Before midnight the Claude provider spends 0.40 US dollars, all of it recorded. After midnight it spends 0.05 US dollars on each of six calls. Trace what the cost tracker records after each call, and say when, if ever, the budget event fires.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The poller records the increase of the provider's cumulative daily counter over the last value it recorded, and only when the increase is positive. Ask what the counter reads after the first call of the new day.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The last value recorded is 0.40. At the first call of the new day the provider resets its daily counter to 0, then adds 0.05, so the counter reads 0.05, 0.10, 0.15, 0.20, 0.25 and 0.30 after the six calls. Each difference from 0.40 is negative, so nothing is recorded, and the last-seen value stays at 0.40. The tracker's total stays at 0.40 throughout, below the 0.50 cap, so the budget event never fires, although 0.70 US dollars were spent. Recording resumes only when the new day's counter passes 0.40, and then only the excess is recorded. The per-op preflight reads the same tracker, so it also allows calls it should refuse. The fix is to treat a decrease as a reset and record the new value in full, or to have the provider count a monotonic lifetime total. See §111.6, defect 1, and §61.3.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> §111.6 defect 4 is a composition helper the live GENERATE path never calls. Propose where it belongs on today's path, and say what the change must not break.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Find where the runner checks coverage, and ask what the helper needs as input and what the gate expects to see.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The helper takes the candidates of one generation and either keeps the complete ones or merges per-file siblings into one candidate with a <code>files</code> list. Its natural place is in the GENERATE runner, just before the coverage gate loops over the candidates, which is where the inline copy calls it. Then a set of siblings that covers every target becomes one candidate that passes, instead of a rejection and a retry. It must not weaken the gate: the gate still checks the composed candidate, so a set that misses a target is still rejected. It must keep the scope-containment rule, so merged siblings with paths outside the targets are still refused. It must keep its own switch, <code>JARVIS_MULTIFILE_COMPOSE_ENABLED</code>, and fail safe: if it raises, the uncomposed candidates go to the gate as now. And the change should be made where the runner and the inline twin cannot drift apart again, ideally one call that both use. See §64.5.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> Re-run a Session W-shaped op on today's defaults, with none of the battle-test overrides: four new test files, a test failure on the first VALIDATE iteration, and a 600 s <code>JARVIS_L2_TIMEBOX_S</code>. Where does it end, and why?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask what the risk engine makes of four files with its default threshold, and what the multi-file APPLY passes to the ChangeEngine.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>GENERATE accepts the <code>files</code> list and the coverage gate passes. VALIDATE fails on iteration 0 with <code>test</code>, and with the default depth of 2 the retry now regenerates the candidates rather than re-testing the same bytes, so the April flake on a re-validation is no longer the likely end. If the retries are used up, L2 is dispatched with a fresh 600 s deadline from the VALIDATE runner. The op then reaches GATE. With the default <code>OUROBOROS_MAX_FILES_THRESHOLD</code> of 2, four files make it <code>APPROVAL_REQUIRED</code> <code>too_many_files</code>. Under <code>ov</code> with the Sentinel armed and no review demand it may be approved by the machine; otherwise it waits for a person or is rejected. If it is approved, the multi-file APPLY builds one ChangeRequest per file with no approval attached, and the engine's own GATE refuses the first file as too many files, so nothing is written. Session W reached APPLY only because the arc ran with the threshold at 10. See §65.7 and §15.5.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

@@ -1,0 +1,84 @@
+<!-- QUICKCHECK after: ### §107.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-107-1">
+<p class="qc-label">Quick check · §107.1</p>
+<details class="qc"><summary>1. Which three questions did the Part VI walkthroughs ask of each provider path?</summary>
+<p>Whether it is reachable with default flags and the deployed configuration, what happens when it fails, and what its timeouts really are.</p>
+</details>
+<details class="qc"><summary>2. Part VI already carries a <em>Superseded</em> note. Which of its claims do the walkthroughs still correct?</summary>
+<p>Claims about code that still runs, or would run again if the paid lanes were switched back on. J-Prime on GCP, Claude as the IMMEDIATE primary and the per-route cost table are settled by §93.6 and are not corrected again.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.2 Corrections to §39–§40 -->
+<div class="quick-check" id="qc-107-2">
+<p class="qc-label">Quick check · §107.2</p>
+<details class="qc"><summary>1. How is a new provider added to O+V in the code, and why is that not "implement the protocol and register"?</summary>
+<p>There is no registry. The GovernedLoopService builds three classes by name into fixed seats, and the generator calls DoubleWord-only methods on its seat, so a new provider means editing the service and, beyond the primary or fallback seat, the generator (Z9, Z10).</p>
+</details>
+<details class="qc"><summary>2. After one TIMEOUT, when is the primary tried again under default flags?</summary>
+<p>At a random moment in the first 45 s. Full jitter is on by default and draws a new recovery time on every read, so the 45/90/180 ladder holds only with the jitter flag off (Z12, Z14).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.3 Corrections to §41–§43 -->
+<div class="quick-check" id="qc-107-3">
+<p class="qc-label">Quick check · §107.3</p>
+<details class="qc"><summary>1. With default flags, what happens when DoubleWord's realtime call gets a 429?</summary>
+<p>Nothing goes to batch. The batch plane is closed by default, so the temporal veto refuses every batch entry, the call ends as <code>TemporalBudgetShedError</code>, and the op cascades to the next tier (Z18, Z20).</p>
+</details>
+<details class="qc"><summary>2. A <code>test_failure</code> signal at CRITICAL urgency with <code>heavy_code</code> complexity: which route does the code give it?</summary>
+<p>IMMEDIATE. The router tests IMMEDIATE first, and critical urgency from any source qualifies. With the Claude lane off it then decays to STANDARD (Z31).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.4 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-107-4">
+<p class="qc-label">Quick check · §107.4</p>
+<details class="qc"><summary>1. Why are the outdated Part VI answers listed here instead of being corrected where they stand?</summary>
+<p>Published reader blocks and answer-key units must survive byte for byte, so a reader's answers cannot change without notice. The exercises stay as written, and the table gives the answer the code supports now.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.5 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-107-5">
+<p class="qc-label">Quick check · §107.5</p>
+<details class="qc"><summary>1. Which earlier change explains why §41's batch tiers do not run by default?</summary>
+<p><code>799a5edfff</code> (#70751, 2026-10-31), which closed DoubleWord's batch plane by default at the temporal veto. It is not a fix from this batch: none of the defects in §107.6 has been fixed.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.6 Code Defects Found and Open -->
+<div class="quick-check" id="qc-107-6">
+<p class="qc-label">Quick check · §107.6</p>
+<details class="qc"><summary>1. Why does a healthy DoubleWord stream fail at 120 s, and what does the log say?</summary>
+<p>The request's aiohttp timeout is a <code>total</code> of 120 s, which also covers reading the body, so a stream still sending tokens is cut. The error is reported as an inter-chunk rupture, "no chunk for 30s" (defect 3).</p>
+</details>
+<details class="qc"><summary>2. What masks the webhook route's weak authentication today?</summary>
+<p>Three conditions: the receiver binds to loopback, a default boot gives it no registry, and the batch plane is closed (defects 1 and 2).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.7 What This Does Not Show -->
+<div class="quick-check" id="qc-107-7">
+<p class="qc-label">Quick check · §107.7</p>
+<details class="qc"><summary>1. On what configuration is the severity order in §107.6 judged, and why not the deployed host?</summary>
+<p>A host with the paid lanes on and every other flag at its default. On the deployed host the paid lanes are off, so none of the DoubleWord and Claude paths runs there, and the order would say nothing.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-107-8">
+<p class="qc-label">Quick check · §107.8</p>
+<details class="qc"><summary>1. Why is every Part VI banner a plain one?</summary>
+<p>None of the 23 headings had a published banner, so there is no earlier reader block beneath which a further banner would have to go.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §107.9 Summary -->
+<div class="quick-check" id="qc-107-9">
+<p class="qc-label">Quick check · §107.9</p>
+<details class="qc"><summary>1. In one sentence, what does Part VI's provider machinery do on the deployed host today?</summary>
+<p>Almost nothing: the paid lanes are off, the local engine answers first on every route, and the failback machine is reached only when that local attempt produces nothing.</p>
+</details>
+</div>
+<!-- END -->

@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 155 — The unmasking ladder, then and now">
+<title>Figure 155 — The unmasking ladder, then and now</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="900" fill="#ffffff"/>
+<text x="550" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 155 — The unmasking ladder, then and now</text>
+<text x="550" y="54" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">One op, top to bottom. Each row is a limit Sessions H–N crossed (amber, 2026-04-15) and what the code does at ff5e90351b (green).</text>
+<text x="180" y="82" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Pipeline step</text>
+<text x="530" y="82" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Then: the session that hit it</text>
+<text x="895" y="82" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Now: main at ff5e90351b</text>
+<rect x="40" y="98" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="128" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Intake router</text>
+<text x="180" y="151" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">coalesce by file set</text>
+<rect x="350" y="98" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="138.0" r="14" fill="#a8650a"/><text x="374" y="139.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">N</text>
+<text x="398" y="128" font-size="11.5" dominant-baseline="middle" fill="#1f2430">WAL replay merged a stale envelope; merged</text>
+<text x="398" y="150" font-size="11.5" dominant-baseline="middle" fill="#1f2430">urgency fell to low, op routed BACKGROUND</text>
+<rect x="740" y="98" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="128" font-size="11.5" dominant-baseline="middle" fill="#1f2430">Replay re-enters via ingest (claim, dedup).</text>
+<text x="756" y="150" font-size="11.5" dominant-baseline="middle" fill="#1f2430">Merge still drops critical/normal to low</text>
+<line x1="320" y1="138.0" x2="348" y2="138.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="138.0" x2="738" y2="138.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="180" y1="178" x2="180" y2="194" stroke="#2f5a9e" stroke-width="1.8" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="196" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="226" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Worker pickup</text>
+<text x="180" y="249" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ceiling = max(base, complex…)</text>
+<rect x="350" y="196" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="236.0" r="14" fill="#a8650a"/><text x="374" y="237.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">L</text>
+<text x="398" y="226" font-size="11.5" dominant-baseline="middle" fill="#1f2430">900 s complex ceiling reaped a 928 s op;</text>
+<text x="398" y="248" font-size="11.5" dominant-baseline="middle" fill="#1f2430">fixed by env COMPLEX_S=1800</text>
+<rect x="740" y="196" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="226" font-size="11.5" dominant-baseline="middle" fill="#1f2430">Default 900 s x horizon 1.6 (4 files)</text>
+<text x="756" y="248" font-size="11.5" dominant-baseline="middle" fill="#1f2430">= 1440 s, clamp 1800; FSM extensions</text>
+<line x1="320" y1="236.0" x2="348" y2="236.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="236.0" x2="738" y2="236.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="180" y1="276" x2="180" y2="292" stroke="#2f5a9e" stroke-width="1.8" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="294" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="324" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE</text>
+<text x="180" y="347" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fallback wait_for cap</text>
+<rect x="350" y="294" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="334.0" r="14" fill="#a8650a"/><text x="374" y="335.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">M</text>
+<text x="398" y="324" font-size="11.5" dominant-baseline="middle" fill="#1f2430">180 s complex cap cut a 5-round retry</text>
+<text x="398" y="346" font-size="11.5" dominant-baseline="middle" fill="#1f2430">at 186 s; fixed by env 360</text>
+<rect x="740" y="294" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="324" font-size="11.5" dominant-baseline="middle" fill="#1f2430">max(180, thinking cap 360) = 360 s</text>
+<text x="756" y="346" font-size="11.5" dominant-baseline="middle" fill="#1f2430">for any complex-task op by default</text>
+<line x1="320" y1="334.0" x2="348" y2="334.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="334.0" x2="738" y2="334.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="180" y1="374" x2="180" y2="390" stroke="#2f5a9e" stroke-width="1.8" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="392" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="422" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE</text>
+<text x="180" y="445" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">RiskEngine.classify</text>
+<rect x="350" y="392" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="432.0" r="14" fill="#a8650a"/><text x="374" y="433.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">I</text>
+<text x="398" y="422" font-size="11.5" dominant-baseline="middle" fill="#1f2430">4 files &gt; 2 → too_many_files →</text>
+<text x="398" y="444" font-size="11.5" dominant-baseline="middle" fill="#1f2430">APPROVAL_REQUIRED; env threshold 10</text>
+<rect x="740" y="392" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="422" font-size="11.5" dominant-baseline="middle" fill="#1f2430">Unchanged: default 2 (risk_engine.py:673),</text>
+<text x="756" y="444" font-size="11.5" dominant-baseline="middle" fill="#1f2430">a 4-file op still needs approval</text>
+<line x1="320" y1="432.0" x2="348" y2="432.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="432.0" x2="738" y2="432.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="180" y1="472" x2="180" y2="488" stroke="#2f5a9e" stroke-width="1.8" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="490" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="520" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPROVE</text>
+<text x="180" y="543" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">request_execution_permission</text>
+<rect x="350" y="490" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="530.0" r="14" fill="#a8650a"/><text x="374" y="531.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">H</text>
+<text x="398" y="520" font-size="11.5" dominant-baseline="middle" fill="#1f2430">prompt_async on a missing TTY:</text>
+<text x="398" y="542" font-size="11.5" dominant-baseline="middle" fill="#1f2430">OSError Errno 22; fix auto-approved</text>
+<rect x="740" y="490" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="520" font-size="11.5" dominant-baseline="middle" fill="#1f2430">No TTY, no cockpit, no opt-in → rejected;</text>
+<text x="756" y="542" font-size="11.5" dominant-baseline="middle" fill="#1f2430">only JARVIS_APPROVAL_AUTO_APPROVE passes</text>
+<line x1="320" y1="530.0" x2="348" y2="530.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="530.0" x2="738" y2="530.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="180" y1="570" x2="180" y2="586" stroke="#2f5a9e" stroke-width="1.8" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="588" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="618" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPLY</text>
+<text x="180" y="641" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ChangeEngine.execute</text>
+<rect x="350" y="588" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="628.0" r="14" fill="#a8650a"/><text x="374" y="629.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">K</text>
+<text x="398" y="618" font-size="11.5" dominant-baseline="middle" fill="#1f2430">RollbackArtifact.capture read a file</text>
+<text x="398" y="640" font-size="11.5" dominant-baseline="middle" fill="#1f2430">that did not exist yet: Errno 2</text>
+<rect x="740" y="588" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="618" font-size="11.5" dominant-baseline="middle" fill="#1f2430">capture() returns existed=False; rollback</text>
+<text x="756" y="640" font-size="11.5" dominant-baseline="middle" fill="#1f2430">unlinks; DECISION outcome=written</text>
+<line x1="320" y1="628.0" x2="348" y2="628.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="628.0" x2="738" y2="628.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="180" y1="668" x2="180" y2="684" stroke="#2f5a9e" stroke-width="1.8" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="686" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="716" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VERIFY + L2</text>
+<text x="180" y="739" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">scoped tests, repair, re-apply</text>
+<rect x="350" y="686" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="726.0" r="14" fill="#a8650a"/><text x="374" y="727.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">J</text>
+<text x="398" y="716" font-size="11.5" dominant-baseline="middle" fill="#1f2430">L3 READ_ONLY_PLANNING logged at 5</text>
+<text x="398" y="738" font-size="11.5" dominant-baseline="middle" fill="#1f2430">probe failures (a log line only)</text>
+<rect x="740" y="686" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="716" font-size="11.5" dominant-baseline="middle" fill="#1f2430">L2 'break' → second execute →</text>
+<text x="756" y="738" font-size="11.5" dominant-baseline="middle" fill="#1f2430">second written DECISION; L3 still log-only</text>
+<line x1="320" y1="726.0" x2="348" y2="726.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="726.0" x2="738" y2="726.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="180" y1="766" x2="180" y2="782" stroke="#2f5a9e" stroke-width="1.8" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="784" width="280" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="180" y="814" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Announce</text>
+<text x="180" y="837" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_announce_verified_outcome</text>
+<rect x="350" y="784" width="360" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<circle cx="374" cy="824.0" r="14" fill="#a8650a"/><text x="374" y="825.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#ffffff" font-weight="700">O</text>
+<text x="398" y="814" font-size="11.5" dominant-baseline="middle" fill="#1f2430">Session O: two applied DECISIONs,</text>
+<text x="398" y="836" font-size="11.5" dominant-baseline="middle" fill="#1f2430">two POSTMORTEM root_cause=none</text>
+<rect x="740" y="784" width="320" height="80" rx="7" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="756" y="814" font-size="11.5" dominant-baseline="middle" fill="#1f2430">One DECISION applied (verified_landed or</text>
+<text x="756" y="836" font-size="11.5" dominant-baseline="middle" fill="#1f2430">verified_uncommitted) + one POSTMORTEM</text>
+<line x1="320" y1="824.0" x2="348" y2="824.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<line x1="710" y1="824.0" x2="738" y2="824.0" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text x="550" y="882" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">Rows follow the pipeline, not the order the sessions ran (H, I, J, K, L, M, N). Row O is the run that got through.</text>
+</svg>

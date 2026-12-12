@@ -1,0 +1,6 @@
+{
+  "schema": "spoken_names.1",
+  "language": "en",
+  "_about": "How a word the user said can be the same word as a name an action acts on, written differently (backend/core/spoken_names.py). endings: a word that is the name's word with one of these added or taken off is that word said ('a note' names Notes, 'message' names Messages) -- an inflection, not a mishearing. The words that hold a sentence together and name nothing are the turn lexicon's (backend/config/turn_lexicon.json).",
+  "endings": ["s", "es", "'s"]
+}

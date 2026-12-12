@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 815" width="1240" height="815" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 64 — How the manifesto reaches the model: Strategic Direction">
+<title>Figure 64 — How the manifesto reaches the model: Strategic Direction</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1240" height="815" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 64 — How the manifesto reaches the model: Strategic Direction</text>
+<text x="300" y="62" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Boot (once per process)</text>
+<text x="920.0" y="62" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Branches and gaps</text>
+<rect x="40" y="80" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="95.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">README.md  “### The seven principles”  (README.md:256-277)</text>
+<text x="52" y="113.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">seven bold lines **N. Title** + one sentence each; full text in</text>
+<text x="52" y="127.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">docs/architecture/MANIFESTO.md (not read by the service)</text>
+<path d="M300,144 L300,164" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="164" width="520" height="108" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="180.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">BattleTestHarness.boot_governed_loop_service  (harness.py:4120-4135)</text>
+<text x="52" y="198.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">StrategicDirectionService(repo).load()  (strategic_direction.py:101)</text>
+<text x="52" y="212.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• _extract_principles: regex \*\*(\d+)\.\s+([^*]+)\*\* in the section (:1011)</text>
+<text x="52" y="226.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• _extract_manifesto: section text, cap 4,000 chars (:1040)</text>
+<text x="52" y="240.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• OUROBOROS.md + BRAIN_ROUTING.md “## Overview”, 3,000 each (:118-127)</text>
+<text x="52" y="254.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">• git momentum, last 50 commits, off-loop (:132-143)</text>
+<rect x="640" y="164" width="560" height="108" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="652" y="187.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">unified_supervisor.py boot (Zone 6.8)</text>
+<text x="652" y="205.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">never builds StrategicDirectionService: the only assignment</text>
+<text x="652" y="219.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">to gls._strategic_direction is harness.py:4129.</text>
+<text x="652" y="233.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">On that path is_loaded is never true, so CLASSIFY injects</text>
+<text x="652" y="247.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">nothing; at most the 8-line lean essence reaches the model.</text>
+<path d="M300,272 L300,292" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="292" width="520" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="304.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Cached digest  _build_digest (:1145)</text>
+<text x="52" y="322.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">“### Core Principles” (7 titles only) + sections, each trimmed to 3,000</text>
+<text x="52" y="336.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">measured at 28cccd8633: 4,347 chars (3,789 without git momentum)</text>
+<text x="40" y="374" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Per operation</text>
+<path d="M300,350 L300,392" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="392" width="520" height="108" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="408.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFYRunner.run  (phase_runners/classify_runner.py:755-792)</text>
+<text x="52" y="426.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">await format_for_prompt(op_id)  (strategic_direction.py:167)</text>
+<text x="52" y="440.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">header “## Strategic Direction (Manifesto v4)” + digest + MANDATE line</text>
+<text x="52" y="454.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">+ posture, failure modes, outcomes, dev memory, Rust map, avoidance,</text>
+<text x="52" y="468.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">   consolidated priors, causal lineage, preference bias (each own flag)</text>
+<text x="52" y="482.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">ctx.strategic_memory_prompt = strategic + existing   (prepended)</text>
+<rect x="640" y="392" width="560" height="108" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="1.6"/>
+<text x="652" y="415.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">swe_bench_pro ops are not insulated on this path</text>
+<text x="652" y="433.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">The inline twin skips injection when should_insulate_prompt()</text>
+<text x="652" y="447.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">(orchestrator.py:4229-4233; default on, target_existence_guard.py:244).</text>
+<text x="652" y="461.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">The live CLASSIFY runner has no such check, so benchmark ops</text>
+<text x="652" y="475.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">receive the JARVIS manifesto and goal memory.</text>
+<path d="M560,446 L640,446" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M300,500 L300,520" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="520" width="520" height="94" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="536.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE → provider prompt builder</text>
+<text x="52" y="554.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">lean prompt (default; JARVIS_LEAN_PROMPT, providers.py:4264)</text>
+<text x="52" y="568.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">step 3: _build_lean_strategic_context() — 8 fixed lines (providers.py:3543, :3731)</text>
+<text x="52" y="582.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">then ctx.strategic_memory_prompt verbatim (providers.py:4038-4040)</text>
+<text x="52" y="596.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">full prompt (trivial / BG / repair): strategic_memory_prompt (:4945-4949)</text>
+<path d="M300,614 L300,634" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="634" width="520" height="46" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="647.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Model (J-Prime local lane by default)</text>
+<text x="52" y="665.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">sees the README manifesto section (titles + one sentence each) + overviews</text>
+<rect x="640" y="520" width="560" height="94" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="1.6"/>
+<text x="652" y="543.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">GENERATE_RETRY replaces, does not add</text>
+<text x="652" y="561.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">_retry_ctx_kwargs["strategic_memory_prompt"] = error feedback</text>
+<text x="652" y="575.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">(phase_runners/generate_runner.py:2751): the retry prompt</text>
+<text x="652" y="589.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">keeps only the 8-line lean essence (noted in §104 and §12.7).</text>
+<path d="M560,567 L640,567" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="600.0" y="557" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">retry</text>
+<rect x="640" y="634" width="560" height="120" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="652" y="656.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the injection is, and is not</text>
+<text x="652" y="674.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Advisory text only: no gate reads the digest, and no check</text>
+<text x="652" y="688.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">asks whether a candidate follows a principle.</text>
+<text x="652" y="702.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">One INFO line per injecting op: “Strategic direction injected</text>
+<text x="652" y="716.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">op=… principles=7 chars=…” (classify_runner.py:784-790).</text>
+<text x="652" y="730.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Measured block on the authoring checkout: 11,571 chars.</text>
+<text x="620" y="790" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Line numbers: jarvis 28cccd8633. Red: the manifesto does not reach the model on that path. Amber: it reaches it only partly or in the wrong case.</text>
+</svg>

@@ -1,0 +1,73 @@
+<!-- QUICKCHECK after: ### §104.1 What the Code Walkthroughs Are and What They Checked -->
+<div class="quick-check" id="qc-104-1">
+<p class="qc-label">Quick check · §104.1</p>
+<details class="qc"><summary>1. Why does each walkthrough name the commit its line numbers were checked against?</summary>
+<p>Line numbers move as the code changes. Naming the commit says exactly which code was read, and the later walkthroughs read a later commit for the files the fixes touched.</p>
+</details>
+<details class="qc"><summary>2. What do "reproduced" and "checked by hand" mean here?</summary>
+<p>The finding was run as a probe or small reproduction, not only read from the code. No live organism, engine or trainer was run.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §104.2 Corrections to Part II -->
+<div class="quick-check" id="qc-104-2">
+<p class="qc-label">Quick check · §104.2</p>
+<details class="qc"><summary>1. On the shipped configuration, does any operation become a saga?</summary>
+<p>No. An op is a saga only when its repo scope names more than one repo, and nothing on the default path widens it (W28).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §104.3 Corrections to Part III -->
+<div class="quick-check" id="qc-104-3">
+<p class="qc-label">Quick check · §104.3</p>
+<details class="qc"><summary>1. Name the three groups the Part III corrections fall into.</summary>
+<p>Names and sources that do not exist, paid-lane routing the deployment does not use, and behaviour the text leaves out.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §104.4 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-104-4">
+<p class="qc-label">Quick check · §104.4</p>
+<details class="qc"><summary>1. Why could the Sentinel's quality branch never approve before #70769?</summary>
+<p>It read <code>failed_test_ids</code>, a field VALIDATE does not fill, and every ordinary pass reported zero tests.</p>
+</details>
+<details class="qc"><summary>2. Which kind of op does the Sentinel still refuse after the fix?</summary>
+<p>An L2-repaired op, whose pass carries no test counts. It falls through to a person.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §104.5 Code Defects Found and Open -->
+<div class="quick-check" id="qc-104-5">
+<p class="qc-label">Quick check · §104.5</p>
+<details class="qc"><summary>1. Why can O+V not apply a JSON file while the code signature is on?</summary>
+<p>The signature adds two <code>#</code> lines at the top, which makes invalid JSON. The re-check fails and the write is rolled back.</p>
+</details>
+<details class="qc"><summary>2. Why is the cross-repo verifier's handling of a refused run a defect?</summary>
+<p>When containment is required and the host cannot seal, the refusal is caught and returned as a pass, so a failing test can pass Tiers 1 and 3.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §104.6 What This Does Not Show -->
+<div class="quick-check" id="qc-104-6">
+<p class="qc-label">Quick check · §104.6</p>
+<details class="qc"><summary>1. Does the absence of a correction for a claim confirm it?</summary>
+<p>No. The drift lists report what each walkthrough found in its scope. They are not an audit.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §104.7 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-104-7">
+<p class="qc-label">Quick check · §104.7</p>
+<details class="qc"><summary>1. Why does F16 quote the whole earlier Last updated line?</summary>
+<p>The front matter may change only if the addendum quotes the original line, so nothing is lost.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §104.8 Summary -->
+<div class="quick-check" id="qc-104-8">
+<p class="qc-label">Quick check · §104.8</p>
+<details class="qc"><summary>1. How does the deployed system differ from the one Parts II and III describe?</summary>
+<p>It runs every route on local J-Prime and never builds a saga, where the text describes a partly paid, partly multi-repo system.</p>
+</details>
+</div>
+<!-- END -->

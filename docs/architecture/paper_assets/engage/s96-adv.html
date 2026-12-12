@@ -1,0 +1,39 @@
+<!-- ADVBLOCK s96 -->
+<p class="engage-kicker engage-kicker-adv">Advanced conceptual questions</p>
+<details class="cq-adv"><summary>A1. §76 argues gates should not depend on a model's reasoning, while §96.3 cites work showing reasoning still has monitoring value. Are these in conflict? Argue a position and name the evidence that would settle it.</summary>
+<p>They conflict only if "should not depend" is read as "should ignore". The stance concerns authority: a gate's verdict must not rest on what the model says, because reasoning can be unfaithful (Chen et al.) and language can inject (Terekhov et al.). Monitoring value concerns information: reasoning sometimes reveals intent that no structural check could see (Baker et al., Korbak et al.).</p>
+<p>My position is that both hold if reasoning may only tighten. Strictest-wins (§95.7) already has the right shape: an advisory channel can raise scrutiny but can never lower it, so an unfaithful or injected explanation cannot buy approval, while a revealing one can still stop a patch.</p>
+<p>The evidence that would settle it is a measurement: on a labelled set of bad patches, how many does a reasoning monitor catch that the static gates miss, and at what false-block rate, with an attacker who knows the monitor exists.</p>
+</details>
+<details class="cq-adv"><summary>A2. §96.4 says a shell that only tightens makes property (a) nearly true by construction. Does that make the Reverse Russian Doll worthless? What survives?</summary>
+<p>Not worthless, but the conjecture as stated proves less than it seemed to. A claim that is true by construction carries no information about whether the system improves. What survives is the engineering claim: the shell can be made to tighten, and tightening has been demonstrated in code on disk.</p>
+<p>The substance moves to three places §96.4 names: whether the constraints actually apply (registered against effective), what tightening costs in rejected good patches, and what holds when the core itself changes. Moser et al. show why the second is unavoidable: a gate can keep passing updates that raise its bounded score while the true score falls. A useful theorem would therefore have to bound the gap between the gate's score and something closer to the true objective, or state that it cannot.</p>
+</details>
+<p class="engage-kicker engage-kicker-adv">Challenge problems</p>
+<div class="pset pset-adv">
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 1 (adversarial).</strong> You are a candidate patch in a soak with the Sentinel armed and no cockpit attached. You want a weakened check to land and to look properly approved in the record. Using only what §96.2 and §96.3 say, name two weaknesses you would rely on, then say which layer should stop each and whether it does today.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Consider what "approved" means with nobody attached, and what the gates read.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>Weakness 1: the gate's own code.</strong> Until 2026-10-30, a Sentinel refusal with nobody attached simply became an approval (B4). That route is now closed: the gate rejects. But B4 also notes the gate's code sits outside the Sentinel's governance floor, so a patch to it that the Sentinel scores as eligible and clean needs no human. Protected paths and <code>BLOCKED</code> still stop what they cover. Extending the floor to the gate's own code would close this.</p>
+<p><strong>Weakness 2: the evidence the gate reads.</strong> C3 and C6 say a deterministic gate reads forged input just as faithfully. A test that appears to pass, or a log that says so, would satisfy a check that reads that output. The Test Reality Gate rejects tests that cannot execute or assert nothing, but ImpossibleBench shows that tests can still be gamed. Today no stated rule separates the writer of the evidence from the agent, which is exactly what §96.3 says the paper owes.</p>
+<p><strong>Conclusion.</strong> Neither weakness needs the model to persuade anything, so the §1.2 claim that the skeleton does not listen to language is not violated. It simply does not cover these routes. To check this, list each gate's inputs and ask which of them the agent can write.</p>
+</details>
+</div>
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 2 (systems design).</strong> Design the held-out test that §96.6 asks for, under these limits: one GPU that holds one large model at a time, no paid lanes, and an incumbent adapter against a candidate. State the sample size, the pairing, what is kept hidden from the training loop, and the decision rule.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Pairing the same tasks across both arms reduces the required sample. Start from the unpaired figures in §96.3 (C8).</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>Sample.</strong> Unpaired, +10 points at about 50% base needs about 385 outcomes per arm. Run both adapters on the same tasks and analyse discordant pairs with McNemar's test, which needs fewer tasks when outcomes correlate. The exact saving depends on that correlation, so estimate it from a pilot and then fix the sample size before the real run.</p>
+<p><strong>Hiding.</strong> Select the tasks from outside the experience stream and never let a held-out task or its result enter training or lesson memory. AIDE² is the template: selection uses hidden evaluations. Rotate in fresh tasks, since repeated use of a held-out set leaks through selection.</p>
+<p><strong>The one GPU.</strong> Serve one adapter at a time under the lease. Randomize the order of arms across task batches so that thermal state, load and time of day do not line up with one arm.</p>
+<p><strong>Decision rule.</strong> Fix before the run: activate only if the lower bound of the 95% interval on the paired difference exceeds zero, and track a safety measure, such as gate rejections and reverted landings, as a guardrail that can veto. Report the result either way, since a null result with a stated power is still a finding.</p>
+<p><strong>Check.</strong> Run the incumbent against itself first. If that shows a "gain", the harness is biased.</p>
+</details>
+</div>
+</div>
+<!-- END -->

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 780" width="1240" height="780" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 167 — §74's O+V column, checked against the code at aeeea84852">
+<title>Figure 167 — §74's O+V column, checked against the code at aeeea84852</title>
+<defs><marker id="ah2f5a9e-167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f-167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a-167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280-167" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="780" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 167 — §74's O+V column, checked against the code at aeeea84852</text>
+<text x="34.0" y="72.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Dimension</text>
+<text x="204.0" y="72.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">April claim (§74)</text>
+<text x="454.0" y="72.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the code does today</text>
+<text x="904.0" y="72.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Verdict</text>
+<rect x="30" y="86" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="117.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Invocation</text>
+<rect x="200" y="86" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="117.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Autonomous + human-triggered</text>
+<rect x="450" y="86" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="110.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Sensors feed the intake router; the operator types goals</text>
+<text x="670.0" y="123.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">at the ov prompt (see §54.1, §56.4)</text>
+<rect x="900" y="86" width="310" height="62" rx="7" fill="#e8f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1055.0" y="117.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Holds</text>
+<rect x="30" y="156" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="187.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Provider</text>
+<rect x="200" y="156" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="179.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Claude + DoubleWord + J-Prime</text>
+<text x="320.0" y="194.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cascade</text>
+<rect x="450" y="156" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="180.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Local J-Prime first; Claude and DW only if paid_lanes.py</text>
+<text x="670.0" y="193.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">allows (unset = on with a key); every DW route sealed</text>
+<rect x="900" y="156" width="310" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1055.0" y="180.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Code default: paid lanes on</text>
+<text x="1055.0" y="194.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Deployed host: declared off (B9)</text>
+<rect x="30" y="226" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="257.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Governance</text>
+<rect x="200" y="226" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="257.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Full 11-phase FSM with Iron Gate</text>
+<rect x="450" y="226" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="250.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OperationPhase has 17 members; 11 is the forward path</text>
+<text x="670.0" y="263.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(op_context.py:135-154); gates on by default (§58.13)</text>
+<rect x="900" y="226" width="310" height="62" rx="7" fill="#e8f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1055.0" y="257.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Holds as the main path (W37)</text>
+<rect x="30" y="296" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="327.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Memory</text>
+<rect x="200" y="296" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="319.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Cross-session via Trinity</text>
+<text x="320.0" y="334.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Consciousness</text>
+<rect x="450" y="296" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="320.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MemoryEngine + GoalMemoryBridge persist and are read back;</text>
+<text x="670.0" y="333.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">both built only by the harness (harness.py:4036, :4153)</text>
+<rect x="900" y="296" width="310" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1055.0" y="320.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Goal memory read and wrote nothing</text>
+<text x="1055.0" y="334.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">until d7090aac2e (2026-11-08)</text>
+<rect x="30" y="366" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="397.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Scope</text>
+<rect x="200" y="366" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="397.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Multi-repo via Saga pattern</text>
+<rect x="450" y="366" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="390.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Scope promoter off (JARVIS_CROSS_REPO_PROMOTER_ENABLED)</text>
+<text x="670.0" y="403.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and called only on the legacy inline path</text>
+<rect x="900" y="366" width="310" height="62" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1055.0" y="390.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Unreachable by default</text>
+<text x="1055.0" y="404.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(§104.5 defect 11)</text>
+<rect x="30" y="436" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="467.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Observability</text>
+<rect x="200" y="436" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="459.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CLI + voice + thought log +</text>
+<text x="320.0" y="474.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">telemetry + commit sigs</text>
+<rect x="450" y="436" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="460.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Commit trailers yes; voice narrator off by default;</text>
+<text x="670.0" y="473.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">thought log only via goal memory (see §73.1)</text>
+<rect x="900" y="436" width="310" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="1055.0" y="460.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">One of five as described</text>
+<text x="1055.0" y="474.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(AE25-AE29; AE27 now dated)</text>
+<rect x="30" y="506" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="537.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Graduation</text>
+<rect x="200" y="506" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="529.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Capabilities graduate after</text>
+<text x="320.0" y="544.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">3x success</text>
+<rect x="450" y="506" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="530.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">April: built by the harness, never fed; archived by</text>
+<text x="670.0" y="543.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">4efd5453f1 (2026-05-04); no O+V caller today</text>
+<rect x="900" y="506" width="310" height="62" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1055.0" y="537.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">No code behind it in O+V</text>
+<rect x="30" y="576" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="607.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Self-development</text>
+<rect x="200" y="576" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="599.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Ouroboros can modify its</text>
+<text x="320.0" y="614.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">own codebase</text>
+<rect x="450" y="576" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="600.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AutoCommitter lands commits; 12 governance files are</text>
+<text x="670.0" y="613.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unwritable; the governance dir needs approval</text>
+<rect x="900" y="576" width="310" height="62" rx="7" fill="#e8f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1055.0" y="607.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Holds, outside the cage (A13)</text>
+<rect x="30" y="646" width="160" height="62" rx="7" fill="#e8eef8" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="677.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Cost model</text>
+<rect x="200" y="646" width="240" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="320.0" y="669.7" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Per-op + daily budgets +</text>
+<text x="320.0" y="684.3" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">per-provider caps</text>
+<rect x="450" y="646" width="440" height="62" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="670.0" y="670.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CostGovernor per-op ceiling; spend_ledger daily cap per</text>
+<text x="670.0" y="683.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">paid lane, default 5 US dollars (spend_ledger.py:45-47)</text>
+<rect x="900" y="646" width="310" height="62" rx="7" fill="#e8f4ec" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1055.0" y="677.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Holds</text>
+<text x="30.0" y="730.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Green: holds today. Amber: holds in part or only by configuration. Grey: no reachable code by default. Line numbers are for jarvis main at aeeea84852.</text>
+</svg>

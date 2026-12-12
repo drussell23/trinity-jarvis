@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1060" width="1200" height="1060" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 107 — The six-layer loop as it runs: one operation, hand-off by hand-off">
+<title>Figure 107 — The six-layer loop as it runs: one operation, hand-off by hand-off</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1060" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 107 — The six-layer loop as it runs: one operation, hand-off by hand-off</text>
+<text x="600.0" y="54" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ov path (battle-test harness), jarvis 43e54c0ce3. Left: the operation's path. Right: what the other layers hand to it.</text>
+<rect x="40" y="76" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="93.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Layer 3 · a sensor emits an IntentEnvelope</text>
+<text x="310.0" y="108.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deployed sources: WorkOrder (roadmap), GitHubIssue, AuditDrift, DeepAnalysis …</text>
+<text x="310.0" y="122.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DocStaleness off under the envelope; no writer of git_events.json</text>
+<rect x="40" y="164" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="181.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">UnifiedIntakeRouter: WAL row → _dispatch_one</text>
+<text x="310.0" y="196.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ gls.submit_background(ctx)   unified_intake_router.py:2978-2989</text>
+<text x="310.0" y="210.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pool full → row stays pending in the WAL, re-drained later</text>
+<path d="M310.0,140 L310.0,164" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="252" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="269.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GLS admission → BackgroundAgentPool</text>
+<text x="310.0" y="284.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">workers = local-lane slots under ov (code default 3), not a fixed 2</text>
+<text x="310.0" y="298.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">governed_loop_service.py:3833-3885 · background_agent_pool.py:1914</text>
+<path d="M310.0,228 L310.0,252" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="340" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="357.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Layer 4 · CLASSIFY (§9.3)</text>
+<text x="310.0" y="372.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk tier from RiskEngine only; strategic memory assembled here</text>
+<text x="310.0" y="386.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">classify_runner.py:710-792</text>
+<path d="M310.0,316 L310.0,340" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="428" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="445.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ROUTE (§9.3)</text>
+<text x="310.0" y="460.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">UrgencyRouter → route string: budgets, priority, Venom skip</text>
+<text x="310.0" y="474.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no provider call; no cascade runs here</text>
+<path d="M310.0,404 L310.0,428" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="516" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="533.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Layer 5 · GENERATE (§12.7) + Venom tool loop</text>
+<text x="310.0" y="548.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">local lane first (candidate_generator.py:5309-5311)</text>
+<text x="310.0" y="562.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">loop skipped for metered BG/SPEC, wiring_validation, every L2 call</text>
+<path d="M310.0,492 L310.0,516" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="604" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="621.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE → L2 repair (§13.5, §23)</text>
+<text x="310.0" y="636.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default on, 5 iterations / 120 s; repair calls are single-shot</text>
+<text x="310.0" y="650.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">providers.py:7850-7854</text>
+<path d="M310.0,580 L310.0,604" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="692" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="709.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Layer 6 · GATE → APPLY: ChangeEngine (§14, §15.5)</text>
+<text x="310.0" y="724.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">writes the file; ledger APPLIED {target_file, rollback_hash, …}</text>
+<text x="310.0" y="738.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">change_engine.py:1438-1449</text>
+<path d="M310.0,668 L310.0,692" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="780" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="797.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VERIFY → AutoCommitter (§16.4, §17.7)</text>
+<text x="310.0" y="812.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">scoped tests, then commit with a fixed O+V signature</text>
+<text x="310.0" y="826.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">slice4b_runner.py:1062, :1506-1512 · auto_committer.py:95-96</text>
+<path d="M310.0,756 L310.0,780" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="868" width="540" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="885.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Terminal seams → bridge.record_operation_outcome</text>
+<text x="310.0" y="900.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inline: governed_loop_service.py:5107-5124 · pool: :7053-7069</text>
+<text x="310.0" y="914.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ MemoryEngine.ingest_outcome(op_id) reads the ledger</text>
+<path d="M310.0,844 L310.0,868" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="76" width="480" height="108" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="880.0" y="93.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Boot, once (harness only, §2.1)</text>
+<text x="880.0" y="108.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS.start → attach ConsciousnessBridge (harness.py:4088-4089)</text>
+<text x="880.0" y="122.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ GoalMemoryBridge if ChromaDB imports (:4108-4118)</text>
+<text x="880.0" y="137.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ StrategicDirectionService.load() (:4120-4135)</text>
+<text x="880.0" y="151.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ intake as a concurrent task (:3118-3125, :4548-4565)</text>
+<text x="880.0" y="166.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">supervisor path: none of the three by default</text>
+<rect x="640" y="260.0" width="480" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="880.0" y="274.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Layer 1 · Strategic Direction</text>
+<text x="880.0" y="289.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">digest + MANDATE prepended to strategic_memory_prompt</text>
+<text x="880.0" y="303.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">classify_runner.py:754-792 (ov only; a retry drops it)</text>
+<path d="M640,289.0 L580,358.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="640" y="330.0" width="480" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="880.0" y="344.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Goal Memory (ChromaDB, §33)</text>
+<text x="880.0" y="359.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read at CLASSIFY (:733-752), but always returns ""</text>
+<text x="880.0" y="373.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(key mismatch, §33.2); O+V never writes to it</text>
+<path d="M640,359.0 L580,374.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="640" y="408.0" width="480" height="150" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="880.0" y="432.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Layer 2 · Trinity Consciousness (§26–§32)</text>
+<text x="880.0" y="446.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">assess_regression_risk → HIGH/CRITICAL → one WARNING line</text>
+<text x="880.0" y="461.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(classify_runner.py:717-731); the tier does not change</text>
+<text x="880.0" y="475.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="880.0" y="490.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">get_fragile_file_context at GENERATE (generate_runner.py:637-658)</text>
+<text x="880.0" y="504.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">always returns "": insight.file_path / .summary do not exist</text>
+<text x="880.0" y="519.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="880.0" y="533.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">file reputation: rarely updated, never flushed on ov</text>
+<path d="M640,432.0 L580,394.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="626" y="430.0" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a">log only</text>
+<path d="M640,522.0 L580,548.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<text x="586" y="570.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">always empty</text>
+<rect x="640" y="694.0" width="480" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="880.0" y="709.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Thought log .jarvis/ouroboros_thoughts.jsonl</text>
+<text x="880.0" y="724.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a MEMORY_RECALL line only if goal memory returns text,</text>
+<text x="880.0" y="738.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">which it never does (goal_memory_bridge.py:91, :103-108)</text>
+<path d="M580,900.0 L1060,900.0 L1060,558.0" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#aha8650a)"/>
+<text x="1048" y="922.0" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a">feedback: one insight row per op is appended;</text>
+<text x="1048" y="935.5" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a">per-file counters see a file only on multi-file ops</text>
+<path d="M40,1024 L86,1024" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="96" y="1024" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">live hand-off: produced and consumed</text>
+<path d="M355.6,1024 L401.6,1024" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="411.6" y="1024" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">live, but the output changes nothing downstream</text>
+<path d="M738.3,1024 L784.3,1024" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<text x="794.3" y="1024" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">absent: never produced, or produced and never read</text>
+</svg>

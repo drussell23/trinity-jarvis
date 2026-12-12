@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 860" width="1180" height="860" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 144 — The intake WAL: what is written, what clears it, what replays it">
+<title>Figure 144 — The intake WAL: what is written, what clears it, what replays it</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="860" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 144 — The intake WAL: what is written, what clears it, what replays it</text>
+<text x="590.0" y="56" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">File: .jarvis/intake_wal.jsonl (:1201-1202). Line numbers in I/unified_intake_router.py; wal.py is I/wal.py. jarvis 9d0399add4.</text>
+<rect x="210.0" y="79.0" width="760" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="590" y="96.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Append-only JSONL: an envelope line once, later a status_update line</text>
+<text x="590" y="111.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nothing is rewritten in place; replay folds the file into a dict by lease_id (wal.py:90-141, :219-241)</text>
+<rect x="30.0" y="197.0" width="280" height="66" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="170" y="214.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">written by ingest()</text>
+<text x="170" y="230.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">after every admission gate passed</text>
+<text x="170" y="245.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">append_async, fsync under flock (:1984)</text>
+<rect x="440.0" y="197.0" width="300" height="66" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590" y="214.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">pending</text>
+<text x="590" y="230.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">replayable; no age limit</text>
+<text x="590" y="245.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(wal.py:141)</text>
+<path d="M310,230 L440,230" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="850.0" y="155.0" width="300" height="150" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1000" y="191.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">acked  (5 writers)</text>
+<text x="1000" y="206.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pool or GLS accepted it (:2990)</text>
+<text x="1000" y="222.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">runtime task ran (:2750)</text>
+<text x="1000" y="237.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">absorbed by a coalesced merge (:2490)</text>
+<text x="1000" y="253.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ghost target at replay (:3207)</text>
+<text x="1000" y="268.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">refused on identity at re-admission (:3424)</text>
+<rect x="850.0" y="355.0" width="300" height="70" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1000" y="374.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">dead_letter</text>
+<text x="1000" y="390.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">retries exhausted (:3019-3027)</text>
+<text x="1000" y="405.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">queue full during retry (:3047)</text>
+<path d="M740,222 L850,222" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M740,250 L790,250 L790,390 L850,390" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="1000" y="445" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal set is closed: {acked, dead_letter}</text>
+<text x="1000" y="461" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(wal.py:25, :229-233)</text>
+<path d="M590,263 L590,470" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="600" y="330" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">read back by pending_entries()</text>
+<rect x="70.0" y="480.0" width="520" height="120" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330" y="501.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Replay 1 — start(), once per process (:1408-1416)</text>
+<text x="330" y="516.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_replay_wal: pending_entries() read inline (:3157-3158)</text>
+<text x="330" y="532.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sort by _rearbitration_key: human first, tier, age (:843-862, :3174)</text>
+<text x="330" y="547.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ghost check: every target missing → acked (:3193-3216)</text>
+<text x="330" y="563.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  JARVIS_WAL_TARGET_LIVENESS_ENABLED, default on (:805-809)</text>
+<text x="330" y="578.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_readmit → ingest(replayed_lease): identity gates only (:3223, :3414-3435)</text>
+<rect x="610.0" y="480.0" width="500" height="120" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="860" y="501.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Replay 2 — capacity drain, on idle ticks (:3055-3139)</text>
+<text x="860" y="516.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only if a QueueFullError set the flag (:3001, :3092)</text>
+<text x="860" y="532.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and the pool has capacity (:3097-3101)</text>
+<text x="860" y="547.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and the queue and coalescing buffers are empty, checked</text>
+<text x="860" y="563.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">before and after the off-loop read (:3104, :3126)</text>
+<text x="860" y="578.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then _replay_wal(pending=...) — same path as Replay 1 (:3135)</text>
+<path d="M590,470 L330,478" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M590,470 L860,478" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="70.0" y="680.0" width="520" height="120" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330" y="701.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Never written to this WAL</text>
+<text x="330" y="716.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pending_ack parks (:1774-1777) — lost on a crash</text>
+<text x="330" y="732.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fresh queued_behind waiters (:1779-1791) — in memory</text>
+<text x="330" y="747.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">backpressure / governor / shed refusals (before :1977)</text>
+<text x="330" y="763.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">an op after its pool hand-off: acked when queued,</text>
+<text x="330" y="778.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not when finished (:2990; §6.3)</text>
+<rect x="610.0" y="680.0" width="500" height="120" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="860" y="701.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Never runs for this file</text>
+<text x="860" y="716.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">WAL.compact() (wal.py:143-213) has no caller for the</text>
+<text x="860" y="732.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">intake WAL; it would keep pending rows anyway (:188-190)</text>
+<text x="860" y="747.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">so the file only grows, and each replay reads it whole</text>
+<text x="860" y="763.25" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no session id, no TTL on pending rows</text>
+<text x="860" y="778.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(probe: a 30-day-old pending row replayed)</text>
+</svg>

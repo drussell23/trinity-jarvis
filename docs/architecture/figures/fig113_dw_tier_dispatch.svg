@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 1060" width="1140" height="1060" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 113 — Which DoubleWord tier runs: DoublewordProvider._dispatch_internal">
+<title>Figure 113 — Which DoubleWord tier runs: DoublewordProvider._dispatch_internal</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1140" height="1060" fill="#ffffff"/>
+<text x="570.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 113 — Which DoubleWord tier runs: DoublewordProvider._dispatch_internal</text>
+<text x="570" y="56" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Default flags: JARVIS_DW_BATCH_PLANE_ENABLED=false, so the temporal veto is always on. Dashed paths run only when the batch plane is opened.</text>
+<text x="360" y="76" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">G/doubleword_provider.py unless noted</text>
+<rect x="140" y="88" width="440" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="360.0" y="105.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">generate() → _dispatch_internal()</text>
+<text x="360.0" y="120.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:3697, :3933 (called by CandidateGenerator, see §12.7)</text>
+<polygon points="360,154.0 520.0,192 360,230.0 200.0,192" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="360" y="185.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Heavy non-streaming lane?</text>
+<text x="360" y="199.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_DW_HEAVY_FN_LANE_ENABLED=false</text>
+<path d="M360,138 L360,154" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="680" y="166" width="420" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="890.0" y="184.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">complete_sync(), single shot</text>
+<text x="890.0" y="199.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only with the lane flag on (:3953-3970)</text>
+<path d="M520,192 L680,192" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<text x="560" y="182" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">on</text>
+<rect x="140" y="252" width="440" height="64" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="360.0" y="268.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Temporal veto, computed once (:3993-3999)</text>
+<text x="360.0" y="284.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plane closed ⇒ veto = True (:1472-1473)</text>
+<text x="360.0" y="299.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">force-batch selector is vetoed first (:1517-1527)</text>
+<path d="M360,230 L360,252" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="370" y="241" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">off (default)</text>
+<polygon points="360,336.0 530.0,378 360,420.0 190.0,378" fill="#ffffff" stroke="#a8650a" stroke-width="1.6"/>
+<text x="360" y="364.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">RT unusable as well?</text>
+<text x="360" y="378.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">RT disabled, model unavailable,</text>
+<text x="360" y="392.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or stream degraded (:4065-4085)</text>
+<path d="M360,316 L360,336" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="680" y="350" width="420" height="56" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="890.0" y="370.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TemporalBudgetShedError (fast-fail)</text>
+<text x="890.0" y="385.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">raised before any request is sent (:4095)</text>
+<path d="M530,378 L680,378" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="560" y="368" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<polygon points="360,454.0 520.0,492 360,530.0 200.0,492" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="360" y="485.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Realtime enabled?</text>
+<text x="360" y="499.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DOUBLEWORD_REALTIME_ENABLED=true</text>
+<path d="M360,420 L360,454" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="370" y="437" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<polygon points="360,564.0 520.0,602 360,640.0 200.0,602" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="360" y="595.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Proactive hedge race?</text>
+<text x="360" y="609.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">needs the veto off (:4143)</text>
+<path d="M360,530 L360,564" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="370" y="547" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">yes</text>
+<rect x="680" y="576" width="420" height="52" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="890.0" y="594.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">hedged_race(RT, batch)</text>
+<text x="890.0" y="609.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plane open only (:4307-4321)</text>
+<path d="M520,602 L680,602" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah2f5a9e)"/>
+<text x="560" y="592" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<rect x="140" y="664" width="440" height="70" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="360.0" y="683.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Tier 0: _generate_realtime() (:4695)</text>
+<text x="360.0" y="699.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">POST /chat/completions, stream=true (:5115, :5260)</text>
+<text x="360.0" y="714.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">watchdogs: 120 s first token, 30 s gap, 120 s total</text>
+<path d="M360,640 L360,664" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="370" y="652" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no (default)</text>
+<rect x="680" y="674" width="420" height="50" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="890.0" y="691.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GenerationResult</text>
+<text x="890.0" y="706.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">content parsed after the stream ends</text>
+<path d="M580,699 L680,699" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="596" y="689" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">returns</text>
+<polygon points="360,766.0 530.0,808 360,850.0 190.0,808" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="360" y="794.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">429 / 503, or a rupture</text>
+<text x="360" y="808.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">whose text carries a hedge marker?</text>
+<text x="360" y="822.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:4329-4356</text>
+<path d="M360,734 L360,766" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="370" y="750" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">raises</text>
+<rect x="680" y="782" width="420" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="890.0" y="800.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Error propagates to CandidateGenerator</text>
+<text x="890.0" y="815.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:4347, :4356)</text>
+<path d="M530,808 L680,808" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="560" y="798" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<polygon points="360,884.0 520.0,922 360,960.0 200.0,922" fill="#ffffff" stroke="#a8650a" stroke-width="1.6"/>
+<text x="360" y="915.0" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Veto? (chokepoint :4367)</text>
+<text x="360" y="929.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">every batch entry passes here</text>
+<path d="M360,850 L360,884" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="370" y="867" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">yes</text>
+<rect x="680" y="894" width="420" height="56" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="890.0" y="914.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TemporalBudgetShedError → TEMPORAL_SHED</text>
+<text x="890.0" y="929.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cascade with budget intact (candidate_generator.py:2681)</text>
+<path d="M520,922 L680,922" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="540" y="912" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes (default)</text>
+<rect x="140" y="990" width="440" height="50" rx="7" fill="#eef3fb" stroke="#2f5a9e" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="360.0" y="1007.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_generate_via_batch() → Tiers 1 and 2</text>
+<text x="360.0" y="1022.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:4386, :4427), see Figure 114</text>
+<path d="M360,960 L360,990" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="6 4" marker-end="url(#ah2f5a9e)"/>
+<text x="370" y="975" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">no (plane open)</text>
+<path d="M200,492 L100,492 L100,922 L200,922" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="108" y="482" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+</svg>

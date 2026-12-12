@@ -1,0 +1,182 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1150 770" width="1150" height="770" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 160 — Voice narration today: four paths, and what keeps each one silent">
+<title>Figure 160 — Voice narration today: four paths, and what keeps each one silent</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1150" height="770" fill="#ffffff"/>
+<text x="575.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 160 — Voice narration today: four paths, and what keeps each one silent</text>
+<text x="575.0" y="54" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">jarvis main 3d2cccfa94. Amber boxes are gates; the grey note under a gate is where a message stops. Defaults shown are the shipped defaults.</text>
+<text x="30" y="86" font-size="13" fill="#1f2430" font-weight="700" dominant-baseline="middle">A · Pipeline messages → VoiceNarrator (comms/voice_narrator.py): the real INTENT / DECISION / POSTMORTEM narrator</text>
+<rect x="30" y="100" width="146" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="103.0" y="118" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CommProtocol._emit</text>
+<text x="103.0" y="138" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">comm_protocol.py:178</text>
+<text x="103.0" y="152" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">awaits each transport</text>
+<text x="103.0" y="166" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in a fixed order;</text>
+<text x="103.0" y="180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">VoiceNarrator is one</text>
+<line x1="176" y1="148.0" x2="186" y2="148.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="188" y="100" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="261.0" y="118" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Narrator on?</text>
+<text x="261.0" y="138" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OUROBOROS_NARRATOR_</text>
+<text x="261.0" y="152" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ENABLED</text>
+<text x="261.0" y="166" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default false</text>
+<text x="261.0" y="180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">voice_narrator.py:60</text>
+<text x="261.0" y="211" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">no → return</text>
+<line x1="334" y1="148.0" x2="344" y2="148.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="346" y="100" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="419.0" y="118" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Type and dedup</text>
+<text x="419.0" y="138" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">INTENT, DECISION,</text>
+<text x="419.0" y="152" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">POSTMORTEM only;</text>
+<text x="419.0" y="166" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">id = sha256(op:type)</text>
+<text x="419.0" y="180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">12 hex, not yet seen</text>
+<text x="419.0" y="211" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">no → return</text>
+<line x1="492" y1="148.0" x2="502" y2="148.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="504" y="100" width="146" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="577.0" y="118" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Bounded queue</text>
+<text x="577.0" y="138" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">maxsize 50</text>
+<text x="577.0" y="152" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">full → drop oldest</text>
+<text x="577.0" y="166" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one drain task,</text>
+<text x="577.0" y="180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one message at a time</text>
+<line x1="650" y1="148.0" x2="660" y2="148.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="662" y="100" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="735.0" y="118" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">INTENT debounce</text>
+<text x="735.0" y="138" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">INTENT only: 60 s</text>
+<text x="735.0" y="152" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">since last narration</text>
+<text x="735.0" y="166" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">OUROBOROS_VOICE_</text>
+<text x="735.0" y="180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DEBOUNCE_S</text>
+<text x="735.0" y="211" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">too soon → dropped</text>
+<line x1="808" y1="148.0" x2="818" y2="148.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="820" y="100" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="893.0" y="118" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Synth wired?</text>
+<text x="893.0" y="138" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">synthesizer + arbiter</text>
+<text x="893.0" y="152" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">injected, and</text>
+<text x="893.0" y="166" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_KAREN_SYNTH_</text>
+<text x="893.0" y="180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ENABLED (default off)</text>
+<text x="893.0" y="211" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">no (always today) → silent</text>
+<line x1="966" y1="148.0" x2="976" y2="148.0" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="978" y="100" width="146" height="96" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="1051.0" y="118" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Speak (Karen)</text>
+<text x="1051.0" y="138" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">LedgerView → filler</text>
+<text x="1051.0" y="152" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">synthesized sentences</text>
+<text x="1051.0" y="166" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">strip_code, ≤ 200 chars</text>
+<text x="1051.0" y="180" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ arbiter.submit</text>
+<text x="30" y="254" font-size="13" fill="#1f2430" font-weight="700" dominant-baseline="middle">B · Inbound cross-repo events → CrossRepoNarrator (comms/cross_repo_narrator.py)</text>
+<rect x="30" y="268" width="146" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="103.0" y="286" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CrossRepoEventBus</text>
+<text x="103.0" y="306" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">IMPROVEMENT_ events:</text>
+<text x="103.0" y="320" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">REQUEST, COMPLETE,</text>
+<text x="103.0" y="334" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">FAILED</text>
+<text x="103.0" y="348" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">from Prime / Reactor</text>
+<line x1="176" y1="316.0" x2="186" y2="316.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="188" y="268" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="261.0" y="286" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Registered?</text>
+<text x="261.0" y="306" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only if event_bus is</text>
+<text x="261.0" y="320" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">passed to create_</text>
+<text x="261.0" y="334" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">governance_stack;</text>
+<text x="261.0" y="348" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no live caller does</text>
+<text x="261.0" y="379" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">no → never runs</text>
+<line x1="334" y1="316.0" x2="344" y2="316.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="346" y="268" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="419.0" y="286" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Loop guard</text>
+<text x="419.0" y="306" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">source_repo == jarvis</text>
+<text x="419.0" y="320" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ skip, because</text>
+<text x="419.0" y="334" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">EventBridge would</text>
+<text x="419.0" y="348" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">echo it back</text>
+<text x="419.0" y="379" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">jarvis → return</text>
+<line x1="492" y1="316.0" x2="502" y2="316.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="504" y="268" width="146" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="577.0" y="286" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Emit to comm</text>
+<text x="577.0" y="306" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">emit_intent /</text>
+<text x="577.0" y="320" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">emit_decision /</text>
+<text x="577.0" y="334" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">emit_postmortem</text>
+<text x="577.0" y="348" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ into lane A</text>
+<path d="M577.0,268 L577.0,230 L103.0,230 L103.0,198" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="30" y="414" font-size="13" fill="#1f2430" font-weight="700" dominant-baseline="middle">C · IntelligentVoiceNarrator (ui_integration.py): phase narration for the native self-improvement engine</text>
+<rect x="30" y="428" width="146" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="103.0" y="446" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Progress events</text>
+<text x="103.0" y="466" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ImprovementProgress</text>
+<text x="103.0" y="480" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">from the native self-</text>
+<text x="103.0" y="494" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">improvement engine</text>
+<text x="103.0" y="508" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<line x1="176" y1="476.0" x2="186" y2="476.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="188" y="428" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="261.0" y="446" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Connected?</text>
+<text x="261.0" y="466" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">UnifiedTrinity-</text>
+<text x="261.0" y="480" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Connector.initialize</text>
+<text x="261.0" y="494" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ connect_realtime_</text>
+<text x="261.0" y="508" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">broadcaster: no caller</text>
+<text x="261.0" y="539" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">no → never runs</text>
+<line x1="334" y1="476.0" x2="344" y2="476.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="346" y="428" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="419.0" y="446" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Phase message</text>
+<text x="419.0" y="466" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">initializing … failed;</text>
+<text x="419.0" y="480" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">INTENT / DECISION /</text>
+<text x="419.0" y="494" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">POSTMORTEM → None;</text>
+<text x="419.0" y="508" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">learning → None</text>
+<text x="419.0" y="539" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">None → silent</text>
+<line x1="492" y1="476.0" x2="502" y2="476.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="504" y="428" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="577.0" y="446" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Throttle</text>
+<text x="577.0" y="466" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">same phase &lt; 5 s →</text>
+<text x="577.0" y="480" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skip (CRITICAL</text>
+<text x="577.0" y="494" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bypasses); same first</text>
+<text x="577.0" y="508" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">30 chars in last 10</text>
+<text x="577.0" y="539" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">→ skip</text>
+<line x1="650" y1="476.0" x2="660" y2="476.0" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="662" y="428" width="146" height="96" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="735.0" y="446" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Speak</text>
+<text x="735.0" y="466" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">voice_system.announce</text>
+<text x="735.0" y="480" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">/ speak / say</text>
+<text x="735.0" y="494" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(the JARVIS voice</text>
+<text x="735.0" y="508" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">system passed in)</text>
+<text x="30" y="574" font-size="13" fill="#1f2430" font-weight="700" dominant-baseline="middle">D · Karen announcer (karen_voice_announcer.py, May 2026): the channel that can speak today</text>
+<rect x="30" y="588" width="146" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="103.0" y="606" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SSE broker</text>
+<text x="103.0" y="626" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">StreamEventBroker</text>
+<text x="103.0" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_IDE_STREAM_</text>
+<text x="103.0" y="654" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ENABLED default true</text>
+<text x="103.0" y="668" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">subscribe() queue</text>
+<line x1="176" y1="636.0" x2="186" y2="636.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="188" y="588" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="261.0" y="606" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Tap armed?</text>
+<text x="261.0" y="626" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">at harness boot, if</text>
+<text x="261.0" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_KAREN_VOICE_</text>
+<text x="261.0" y="654" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ENABLED</text>
+<text x="261.0" y="668" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(default false)</text>
+<text x="261.0" y="699" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">no → not armed</text>
+<line x1="334" y1="636.0" x2="344" y2="636.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="346" y="588" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="419.0" y="606" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Muted?</text>
+<text x="419.0" y="626" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">/voice mute, stdout</text>
+<text x="419.0" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not a TTY, CI env,</text>
+<text x="419.0" y="654" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or master flag off</text>
+<text x="419.0" y="668" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="419.0" y="699" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">yes → None</text>
+<line x1="492" y1="636.0" x2="502" y2="636.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="504" y="588" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="577.0" y="606" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Tier and text</text>
+<text x="577.0" y="626" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tier ≥ min_tier</text>
+<text x="577.0" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(default important);</text>
+<text x="577.0" y="654" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unknown type → silent;</text>
+<text x="577.0" y="668" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sentence must exist</text>
+<text x="577.0" y="699" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">no → None</text>
+<line x1="650" y1="636.0" x2="660" y2="636.0" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="662" y="588" width="146" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="735.0" y="606" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Per-op cooldown</text>
+<text x="735.0" y="626" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">same op_id within</text>
+<text x="735.0" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">30 s → suppress;</text>
+<text x="735.0" y="654" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then redact_sensitive</text>
+<text x="735.0" y="668" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and record</text>
+<text x="735.0" y="699" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-style="italic">within → None</text>
+<line x1="808" y1="636.0" x2="818" y2="636.0" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="820" y="588" width="146" height="96" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="893.0" y="606" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Speak (barge-in)</text>
+<text x="893.0" y="626" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">safe_say_with_barge_in</text>
+<text x="893.0" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">voice Karen, 200 wpm;</text>
+<text x="893.0" y="654" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the operator can talk</text>
+<text x="893.0" y="668" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">over it to stop it</text>
+<rect x="30" y="727" width="22" height="16" rx="3" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="60" y="735" font-size="11.5" dominant-baseline="middle" fill="#1f2430">message flow</text>
+<rect x="230" y="727" width="22" height="16" rx="3" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="260" y="735" font-size="11.5" dominant-baseline="middle" fill="#1f2430">gate (stop note below)</text>
+<rect x="430" y="727" width="22" height="16" rx="3" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="460" y="735" font-size="11.5" dominant-baseline="middle" fill="#1f2430">speech</text>
+<text x="630" y="735" font-size="11.5" dominant-baseline="middle" fill="#6b7280" font-style="italic">italic grey = where the message stops</text>
+</svg>

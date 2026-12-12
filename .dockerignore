@@ -1,0 +1,147 @@
+# Virtual environments
+venv/
+.venv/
+env/
+.env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Data and models (mounted as volumes)
+data/
+models/
+*.gguf
+*.bin
+*.safetensors
+
+# Logs
+logs/
+*.log
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# Node modules (frontend)
+node_modules/
+frontend/node_modules/
+
+# Build artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Docker files (avoid recursion)
+docker/Dockerfile.*
+
+# Documentation
+docs/
+*.md
+LICENSE
+
+# Tests
+tests/
+test_*/
+*_test.py
+test_*.py
+pytest.ini
+# Calibration seed — a blast-radius-1 system-test target the soak image MUST carry
+# so the OperationAdvisor's CALIBRATION_OVERRIDE has a real on-disk target to greenlight.
+# Re-included after the broad tests/ + test_*.py excludes above (later rules win).
+!tests/seed/
+!tests/seed/test_seed_defect.py
+.pytest_cache/
+
+# Config files not needed in container
+terraform/
+# NOTE (Slice 140): scripts/ is NOT excluded — the soak container ENTRYPOINT is
+# scripts/launch_shadow_soak.sh, so scripts/ must stay in the build context.
+.claude/
+*.tfvars
+*.tfstate*
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Credentials (should use secrets)
+credentials/
+*.json
+!package.json
+!tsconfig.json
+
+# Large model files
+*.pt
+*.pth
+*.h5
+*.hdf5
+*.pkl
+*.pickle
+
+# Cache directories
+.cache/
+.huggingface/
+
+# ── Slice 140: secrets + crypto must NEVER be baked into an image layer ──
+# They mount at RUNTIME (docker-compose.soak.yml: env_file .env + ./.jarvis volume).
+.env
+.env.*
+\!.env.example
+.jarvis/
+.claude/worktrees/
+
+# ── Battle-test / soak RUNTIME output — never needed in the image, and HUGE
+# (.ouroboros session debug.logs alone were 2.3GB, dwarfing the real context
+# and stalling `docker build` on context transfer). Pure runtime artifacts.
+.ouroboros/
+.ouroboros/**
+*.debug.log
+**/sessions/**
+
+# ── Untracked BULK that ballooned the build-context transfer to ~20GB when built
+# from a working checkout (the git-TRACKED source is only ~49MB). All of this is
+# gitignored data / build artifacts / model weights the soak image never needs —
+# we exclude the BULK while keeping the tracked .py source (vision/ has 119 tracked
+# source files the governance loop imports, buried in GB of artifacts). ──
+model_checkpoints/
+**/model_checkpoints/
+venv/
+**/venv/
+**/logs/
+**/target/                # rust/cargo build output
+**/.build/                # swift build output
+**/build/
+**/dist/
+**/.pytest_cache/
+**/.mypy_cache/
+# model weights / large binaries — never source
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.gguf
+*.rlib
+*.rmeta
+*.dylib
+*.a
+*.mlmodel
+*.mlmodelc

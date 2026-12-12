@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 1060" width="1140" height="1060" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 99 — ConversationBridge.record_turn: how one turn is admitted">
+<title>Figure 99 — ConversationBridge.record_turn: how one turn is admitted</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1140" height="1060" fill="#ffffff"/>
+<text x="570.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 99 — ConversationBridge.record_turn: how one turn is admitted</text>
+<text x="570" y="60" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">Producers (each wraps the call in try/except; none can be broken by the bridge)</text>
+<rect x="21" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="85.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SerpentFlow REPL</text>
+<text x="85.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">source="tui" → alias</text>
+<path d="M85.0,128 L85.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="158" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="222.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Chat orchestrator</text>
+<text x="222.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"tui_user"</text>
+<path d="M222.0,128 L222.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="295" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="359.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Venom ask_human</text>
+<text x="359.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"ask_human_q" / "_a"</text>
+<path d="M359.0,128 L359.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="432" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="496.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">FastPathQA</text>
+<text x="496.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"ask_human_q" / "_a"</text>
+<path d="M496.0,128 L496.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="569" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="633.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Voice ASR</text>
+<text x="633.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"voice"</text>
+<path d="M633.0,128 L633.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="706" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="770.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Karen barge-in</text>
+<text x="770.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"barge_in"</text>
+<path d="M770.0,128 L770.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="843" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="907.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Shared gaze</text>
+<text x="907.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"visual"</text>
+<path d="M907.0,128 L907.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="980" y="76" width="128" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="1044.0" y="94.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Adversarial reviewer</text>
+<text x="1044.0" y="109.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"postmortem"</text>
+<path d="M1044.0,128 L1044.0,146 L570,146 L570,160" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="400" y="160" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570.0" y="174.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">record_turn(role, text, source, op_id)</text>
+<text x="570.0" y="189.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">conversation_bridge.py:425</text>
+<path d="M570,204 L570,218" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="570,218.0 790.0,270 570,322.0 350.0,270" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570" y="249.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Master flag on?</text>
+<text x="570" y="263.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">JARVIS_CONVERSATION_BRIDGE_ENABLED</text>
+<text x="570" y="277.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">code default false (L204);</text>
+<text x="570" y="291.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">production envelope sets true</text>
+<path d="M790,270 L850,270" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="800" y="258" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="850" y="246" width="260" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="980.0" y="262.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">return — nothing stored</text>
+<text x="980.0" y="277.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no counter moves</text>
+<path d="M570,322 L570,346" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580" y="333" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<polygon points="570,346.0 810.0,410 570,474.0 330.0,410" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570" y="382.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Admissible?</text>
+<text x="570" y="396.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">"tui" → "tui_user";</text>
+<text x="570" y="410.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">source in the 7-name frozenset;</text>
+<text x="570" y="424.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">role "user" or "assistant";</text>
+<text x="570" y="438.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">text a non-empty str  (L452-461)</text>
+<path d="M810,410 L850,410" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="815" y="398" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="850" y="386" width="260" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="980.0" y="402.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">silent drop (fail-closed)</text>
+<text x="980.0" y="417.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unknown sources never enter</text>
+<path d="M570,474 L570,492" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="570,492.0 780.0,542 570,592.0 360.0,542" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570" y="528.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Sub-gate on?</text>
+<text x="570" y="542.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">ask_human / postmortem / voice</text>
+<text x="570" y="556.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">each default true (L229-251)</text>
+<path d="M780,542 L850,542" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="790" y="530" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="850" y="518" width="260" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="980.0" y="534.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">silent drop</text>
+<text x="980.0" y="549.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tui_user, barge_in, visual: no sub-gate</text>
+<path d="M570,592 L570,610" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="390" y="610" width="360" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="570.0" y="624.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">sanitize_for_log(text, max_len=4096)</text>
+<text x="570.0" y="639.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">strip \x00-\x1f and \x7f, then cut to 4,096 chars</text>
+<text x="570.0" y="654.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">secure_logging.py:20-33  (L479-482)</text>
+<path d="M750,639 L850,639" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="758" y="627" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">empty</text>
+<rect x="850" y="615" width="260" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="980.0" y="639.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">silent drop</text>
+<path d="M570,668 L570,688" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="390" y="688" width="360" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="570.0" y="702.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_redact_secrets  (if REDACT_ENABLED, default true)</text>
+<text x="570.0" y="717.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">7 regexes → [REDACTED:label], bytes counted</text>
+<text x="570.0" y="732.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L272-311, L484-486</text>
+<rect x="850" y="688" width="260" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="980.0" y="702.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">order matters</text>
+<text x="980.0" y="717.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cut first, redact second: a key</text>
+<text x="980.0" y="732.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">straddling the cap keeps a prefix</text>
+<path d="M570,746 L570,766" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="390" y="766" width="360" height="46" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570.0" y="781.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ConversationTurn (frozen) ts=time.time()</text>
+<text x="570.0" y="796.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L488-494</text>
+<path d="M570,812 L570,832" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="370" y="832" width="400" height="74" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="570.0" y="846.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">under threading.Lock</text>
+<text x="570.0" y="861.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deque.append(turn); counters; by_source[src] += 1</text>
+<text x="570.0" y="876.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">while len &gt; MAX_TURNS (10): popleft(), dropped_by_cap += 1</text>
+<text x="570.0" y="891.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one ring for ALL sources  (L497-507)</text>
+<path d="M570,906 L570,926" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="390" y="926" width="360" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="570.0" y="940.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">turn observers, outside the lock</text>
+<text x="570.0" y="955.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">render thread, ConversationLedgerObserver</text>
+<text x="570.0" y="970.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each call's exception swallowed  (L512-523)</text>
+<rect x="30" y="669" width="300" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="180.0" y="687.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">any exception in the body</text>
+<text x="180.0" y="702.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">outer except (L524-535):</text>
+<text x="180.0" y="717.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dropped_errors += 1, DEBUG log</text>
+<text x="180.0" y="732.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the turn is lost (fail-closed for it),</text>
+<text x="180.0" y="747.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the caller carries on (never raises)</text>
+<path d="M390,717 L330,717" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#aha8650a)"/>
+<text x="570" y="1012" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Admission is the only place text is cleaned: every reader of the ring sees the sanitized, redacted copy.</text>
+<text x="570" y="1034" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Grey boxes are exits that store nothing. Line numbers are conversation_bridge.py unless named.</text>
+</svg>

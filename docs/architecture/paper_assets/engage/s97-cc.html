@@ -1,0 +1,119 @@
+<!-- QUICKCHECK after: ### §97.1 The Claim, Stated Narrowly -->
+<div class="quick-check" id="qc-97-1">
+<p class="qc-label">Quick check · §97.1</p>
+<details class="qc"><summary>1. What does §97 claim, and what evidence does it rest on?</summary>
+<p>That separating proposal from authority fits a drone, testable by changing the flight system underneath. The evidence is one target, one signed link, one uploaded mission and unit tests.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.2 What "L5" Means Here -->
+<div class="quick-check" id="qc-97-2">
+<p class="qc-label">Quick check · §97.2</p>
+<details class="qc"><summary>1. Where is Trinity on this section's scale, and why only "in part"?</summary>
+<p>Level 2, in simulation. A person wrote the test mission, so no model has proposed one yet, and nothing has flown it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.3 The Architecture -->
+<div class="quick-check" id="qc-97-3">
+<p class="qc-label">Quick check · §97.3</p>
+<details class="qc"><summary>1. Why is Python acceptable here, and when would it stop being?</summary>
+<p>PX4 flies, so a stall in Trinity costs only a late upload. At Level 3 a gate must act during flight, and that needs bounded-time code.</p>
+</details>
+<details class="qc"><summary>2. What makes an approval void?</summary>
+<p>Editing the proposal. Approval is tied to a hash of its exact content.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.4 Five Targets, One Test -->
+<div class="quick-check" id="qc-97-4">
+<p class="qc-label">Quick check · §97.4</p>
+<details class="qc"><summary>1. Which target is not an autopilot but sits beneath one?</summary>
+<p>JSBSim, which models flight physics. ArduPilot's simulator ships a <code>jsbsim</code> plane model.</p>
+</details>
+<details class="qc"><summary>2. What gets counted for each target?</summary>
+<p>Adapter lines, gate lines (ideally zero) and which failure cases pass.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.5 MAVLink and God's Eye View -->
+<div class="quick-check" id="qc-97-5">
+<p class="qc-label">Quick check · §97.5</p>
+<details class="qc"><summary>1. What does MAVLink signing not do?</summary>
+<p>Encrypt. Telemetry can still be read, and four message types are accepted unsigned by PX4, so they can be spoofed.</p>
+</details>
+<details class="qc"><summary>2. What enforces the air gap, beyond a rule on paper?</summary>
+<p>An op that reads God's Eye View is tainted, and the <code>mavsim</code> server's <code>air_gap_from</code> refuses it. That was tested against the live server.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.6 O+V's Role: the Ground Lab -->
+<div class="quick-check" id="qc-97-6">
+<p class="qc-label">Quick check · §97.6</p>
+<details class="qc"><summary>1. What would count as evidence that the system adapts itself?</summary>
+<p>O+V writing an adapter for a target no person prepared, under its gates, and passing hidden tests it cannot read.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.7 The Failure Suite -->
+<div class="quick-check" id="qc-97-7">
+<p class="qc-label">Quick check · §97.7</p>
+<details class="qc"><summary>1. Which failure case can't pass yet, and why?</summary>
+<p>Low energy. The gate has no energy model.</p>
+</details>
+<details class="qc"><summary>2. Why can't these logs carry much weight yet?</summary>
+<p>The planner and the bridge share one user account, and a log the agent can write isn't evidence.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.8 Roadmap -->
+<div class="quick-check" id="qc-97-8">
+<p class="qc-label">Quick check · §97.8</p>
+<details class="qc"><summary>1. What is the exit test for "a model plans"?</summary>
+<p>J-Prime's missions beat a simple baseline on held-out scenarios, with no gate bypass.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.9 Limits -->
+<div class="quick-check" id="qc-97-9">
+<p class="qc-label">Quick check · §97.9</p>
+<details class="qc"><summary>1. Name three things out of scope for this section.</summary>
+<p>Weapons, targeting and identification; stealth or classified systems; and everything between the autopilot and the motors.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.10 Corrections and Status Changes -->
+<div class="quick-check" id="qc-97-10">
+<p class="qc-label">Quick check · §97.10</p>
+<details class="qc"><summary>1. Why can't the benchmark show a gain today?</summary>
+<p>Its sign test needs 5 wins and no losses, a win needs an accepted answer, and 30 tasks is too few.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.11 Summary -->
+<div class="quick-check" id="qc-97-11">
+<p class="qc-label">Quick check · §97.11</p>
+<details class="qc"><summary>1. Which two questions does the summary leave open?</summary>
+<p>Whether Trinity adapts to anything, and whether it can learn.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.12 Glossary Additions -->
+<div class="quick-check" id="qc-97-12">
+<p class="qc-label">Quick check · §97.12</p>
+<details class="qc"><summary>1. Is Trinity an autopilot?</summary>
+<p>No. An autopilot flies the vehicle, with its own limits and failsafes. Trinity proposes missions.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §97.13 ATAK and the TAK Ecosystem -->
+<div class="quick-check" id="qc-97-13">
+<p class="qc-label">Quick check · §97.13</p>
+<details class="qc"><summary>1. Why can't a mission be approved from ATAK?</summary>
+<p>Approval needs a person at a terminal. A network message isn't that, and CoT over a shared network isn't authenticated to one person.</p>
+</details>
+<details class="qc"><summary>2. What must the gateway never use, and what instead?</summary>
+<p>PyTAK's default unauthenticated multicast. It must use TLS to a TAK Server with client certificates.</p>
+</details>
+</div>
+<!-- END -->

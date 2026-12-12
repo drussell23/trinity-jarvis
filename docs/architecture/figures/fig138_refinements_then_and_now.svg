@@ -1,0 +1,139 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 700" width="1100" height="700" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 138 — The twelve refinements, then and now">
+<title>Figure 138 — The twelve refinements, then and now</title>
+<defs><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="700" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 138 — The twelve refinements, then and now</text>
+<text x="550.0" y="54" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">All twelve landed on 2026-04-08 in two commits twelve minutes apart (46eec6e423, 4ee74317e3). Dots mark later changes; the pill is the state on main at 9d0399add4.</text>
+<text x="30" y="88" font-size="12.5" fill="#1f2430" font-weight="700" dominant-baseline="middle">Refinement (§52)</text>
+<text x="660.0" y="88" font-size="12.5" fill="#1f2430" font-weight="700" text-anchor="middle" dominant-baseline="middle">History, April to November 2026</text>
+<text x="975" y="88" font-size="12.5" fill="#1f2430" font-weight="700" text-anchor="middle" dominant-baseline="middle">Today</text>
+<rect x="20" y="108" width="1060" height="40" fill="#fafbfc"/>
+<rect x="20" y="188" width="1060" height="40" fill="#fafbfc"/>
+<rect x="20" y="268" width="1060" height="40" fill="#fafbfc"/>
+<rect x="20" y="348" width="1060" height="40" fill="#fafbfc"/>
+<rect x="20" y="428" width="1060" height="40" fill="#fafbfc"/>
+<rect x="20" y="508" width="1060" height="40" fill="#fafbfc"/>
+<line x1="470.0" y1="108" x2="470.0" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="472.0" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">Apr</text>
+<line x1="520.0" y1="108" x2="520.0" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="522.0" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">May</text>
+<line x1="571.7" y1="108" x2="571.7" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="573.7" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">Jun</text>
+<line x1="621.7" y1="108" x2="621.7" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="623.7" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">Jul</text>
+<line x1="673.3" y1="108" x2="673.3" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="675.3" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">Aug</text>
+<line x1="725.0" y1="108" x2="725.0" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="727.0" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">Sep</text>
+<line x1="775.0" y1="108" x2="775.0" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="777.0" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">Oct</text>
+<line x1="826.7" y1="108" x2="826.7" y2="588" stroke="#e3e5e9" stroke-width="1"/>
+<text x="828.7" y="602" font-size="10.5" fill="#6b7280" dominant-baseline="middle">Nov</text>
+<line x1="495.0" y1="104" x2="495.0" y2="588" stroke="#a8650a" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text x="495.0" y="618" font-size="10.5" fill="#a8650a" text-anchor="middle" dominant-baseline="middle">paper 04-16</text>
+<line x1="835.0" y1="104" x2="835.0" y2="588" stroke="#2f5a9e" stroke-width="1.3" stroke-dasharray="4 3"/>
+<text x="835.0" y="618" font-size="10.5" fill="#2f5a9e" text-anchor="middle" dominant-baseline="middle">today 11-06</text>
+<text x="30" y="128.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R8</text>
+<text x="70" y="128.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Infra poisoning guard</text>
+<line x1="481.7" y1="128.0" x2="835.0" y2="128.0" stroke="#a8650a" stroke-width="1.8"/>
+<circle cx="481.7" cy="128.0" r="4.5" fill="#1f2430"/>
+<rect x="880" y="115" width="190" height="26" rx="13" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="975" y="128.0" font-size="11" fill="#a8650a" text-anchor="middle" dominant-baseline="middle" font-weight="700">partial: no outcome lessons</text>
+<text x="30" y="168.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R9</text>
+<text x="70" y="168.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Dependency credit (cap 3)</text>
+<line x1="481.7" y1="168.0" x2="835.0" y2="168.0" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5 4"/>
+<circle cx="481.7" cy="168.0" r="4.5" fill="#1f2430"/>
+<rect x="880" y="155" width="190" height="26" rx="13" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.4"/>
+<text x="975" y="168.0" font-size="11" fill="#6b7280" text-anchor="middle" dominant-baseline="middle" font-weight="700">inert: credit almost always 0</text>
+<text x="30" y="208.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R10</text>
+<text x="70" y="208.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Scope fix: write L2 fix in VERIFY</text>
+<line x1="481.7" y1="208.0" x2="835.0" y2="208.0" stroke="#a8650a" stroke-width="1.8"/>
+<circle cx="481.7" cy="208.0" r="4.5" fill="#1f2430"/>
+<circle cx="505.0" cy="208.0" r="5" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="513.0" y="198.0" font-size="10.5" fill="#a8650a" text-anchor="start" dominant-baseline="middle">04-22 moved to Slice4bRunner</text>
+<rect x="880" y="195" width="190" height="26" rx="13" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="975" y="208.0" font-size="11" fill="#a8650a" text-anchor="middle" dominant-baseline="middle" font-weight="700">partial: one file, no re-run</text>
+<text x="30" y="248.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R11</text>
+<text x="70" y="248.0" font-size="12" fill="#1f2430" dominant-baseline="middle">File-lock TTL</text>
+<line x1="481.7" y1="248.0" x2="795.0" y2="248.0" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5 4"/>
+<text x="678.3" y="259.0" font-size="10.5" fill="#6b7280" text-anchor="middle" dominant-baseline="middle">never fired: nothing wrote the lock map</text>
+<line x1="795.0" y1="248.0" x2="835.0" y2="248.0" stroke="#2f5a9e" stroke-width="2.2"/>
+<circle cx="481.7" cy="248.0" r="4.5" fill="#1f2430"/>
+<circle cx="795.0" cy="248.0" r="5" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="787.0" y="238.0" font-size="10.5" fill="#2f5a9e" text-anchor="end" dominant-baseline="middle">10-13 registry wired + liveness</text>
+<rect x="880" y="235" width="190" height="26" rx="13" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="975" y="248.0" font-size="11" fill="#2f5a9e" text-anchor="middle" dominant-baseline="middle" font-weight="700">acts since 10-13, lazily</text>
+<text x="30" y="288.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R12</text>
+<text x="70" y="288.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Exploration-first enforcement</text>
+<line x1="481.7" y1="288.0" x2="835.0" y2="288.0" stroke="#2f5a9e" stroke-width="1.8"/>
+<circle cx="481.7" cy="288.0" r="4.5" fill="#1f2430"/>
+<circle cx="490.0" cy="288.0" r="5" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="498.0" y="278.0" font-size="10.5" fill="#2f5a9e" text-anchor="start" dominant-baseline="middle">04-13 hard gate in GENERATE</text>
+<rect x="880" y="275" width="190" height="26" rx="13" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="975" y="288.0" font-size="11" fill="#2f5a9e" text-anchor="middle" dominant-baseline="middle" font-weight="700">acts: Iron Gate retries</text>
+<text x="30" y="328.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R13</text>
+<text x="70" y="328.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Lessons thread-safety</text>
+<line x1="481.7" y1="328.0" x2="835.0" y2="328.0" stroke="#2f5a9e" stroke-width="1.8"/>
+<circle cx="481.7" cy="328.0" r="4.5" fill="#1f2430"/>
+<circle cx="650.0" cy="328.0" r="5" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="658.0" y="318.0" font-size="10.5" fill="#2f5a9e" text-anchor="start" dominant-baseline="middle">07-18 comment becomes RLock</text>
+<rect x="880" y="315" width="190" height="26" rx="13" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="975" y="328.0" font-size="11" fill="#2f5a9e" text-anchor="middle" dominant-baseline="middle" font-weight="700">acts: RLock since 07-18</text>
+<text x="30" y="368.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R14</text>
+<text x="70" y="368.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Stale-exploration hash guard</text>
+<line x1="481.7" y1="368.0" x2="835.0" y2="368.0" stroke="#2f5a9e" stroke-width="1.8"/>
+<circle cx="481.7" cy="368.0" r="4.5" fill="#1f2430"/>
+<circle cx="593.3" cy="368.0" r="5" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="601.3" y="358.0" font-size="10.5" fill="#2f5a9e" text-anchor="start" dominant-baseline="middle">06-14 Slice 248: blocks APPLY</text>
+<rect x="880" y="355" width="190" height="26" rx="13" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="975" y="368.0" font-size="11" fill="#2f5a9e" text-anchor="middle" dominant-baseline="middle" font-weight="700">acts: blocks stale APPLY</text>
+<text x="30" y="408.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R15</text>
+<text x="70" y="408.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Signal coalescing window</text>
+<line x1="481.7" y1="408.0" x2="795.0" y2="408.0" stroke="#2e7d4f" stroke-width="1.8"/>
+<line x1="795.0" y1="408.0" x2="835.0" y2="408.0" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5 4"/>
+<circle cx="481.7" cy="408.0" r="4.5" fill="#1f2430"/>
+<circle cx="546.7" cy="408.0" r="5" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="554.7" y="398.0" font-size="10.5" fill="#2e7d4f" text-anchor="start" dominant-baseline="middle">05-17 empty-key fix</text>
+<circle cx="795.0" cy="408.0" r="5" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="787.0" y="419.0" font-size="10.5" fill="#6b7280" text-anchor="end" dominant-baseline="middle">10-13 admission claim parks same-file twins</text>
+<rect x="880" y="395" width="190" height="26" rx="13" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.4"/>
+<text x="975" y="408.0" font-size="11" fill="#6b7280" text-anchor="middle" dominant-baseline="middle" font-weight="700">inert: no merge, only the wait</text>
+<text x="30" y="448.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R16</text>
+<text x="70" y="448.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Cancel from the REPL</text>
+<line x1="481.7" y1="448.0" x2="835.0" y2="448.0" stroke="#2e7d4f" stroke-width="1.8"/>
+<circle cx="481.7" cy="448.0" r="4.5" fill="#1f2430"/>
+<rect x="880" y="435" width="190" height="26" rx="13" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="975" y="448.0" font-size="11" fill="#2e7d4f" text-anchor="middle" dominant-baseline="middle" font-weight="700">acts at three boundaries</text>
+<text x="30" y="488.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R17</text>
+<text x="70" y="488.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Yellow diff preview delay</text>
+<line x1="481.7" y1="488.0" x2="835.0" y2="488.0" stroke="#a8650a" stroke-width="1.8"/>
+<circle cx="481.7" cy="488.0" r="4.5" fill="#1f2430"/>
+<rect x="880" y="475" width="190" height="26" rx="13" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="975" y="488.0" font-size="11" fill="#a8650a" text-anchor="middle" dominant-baseline="middle" font-weight="700">countdown only unattended</text>
+<text x="30" y="528.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R18</text>
+<text x="70" y="528.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Lessons convergence metric</text>
+<line x1="481.7" y1="528.0" x2="835.0" y2="528.0" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5 4"/>
+<circle cx="481.7" cy="528.0" r="4.5" fill="#1f2430"/>
+<rect x="880" y="515" width="190" height="26" rx="13" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.4"/>
+<text x="975" y="528.0" font-size="11" fill="#6b7280" text-anchor="middle" dominant-baseline="middle" font-weight="700">inert: clear cannot fire</text>
+<text x="30" y="568.0" font-size="12" fill="#1f2430" font-weight="700" dominant-baseline="middle">R19</text>
+<text x="70" y="568.0" font-size="12" fill="#1f2430" dominant-baseline="middle">Exploration round budget</text>
+<line x1="481.7" y1="568.0" x2="835.0" y2="568.0" stroke="#2e7d4f" stroke-width="1.8"/>
+<circle cx="481.7" cy="568.0" r="4.5" fill="#1f2430"/>
+<circle cx="575.0" cy="568.0" r="5" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<circle cx="591.7" cy="568.0" r="5" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="599.7" y="558.0" font-size="10.5" fill="#2e7d4f" text-anchor="start" dominant-baseline="middle">06-13 Slices 85 and 237 add axes</text>
+<rect x="880" y="555" width="190" height="26" rx="13" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="975" y="568.0" font-size="11" fill="#2e7d4f" text-anchor="middle" dominant-baseline="middle" font-weight="700">acts; two more axes</text>
+<rect x="30" y="637" width="26" height="18" rx="9" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="64" y="646" font-size="11" fill="#1f2430" dominant-baseline="middle">acts as described</text>
+<rect x="197.7" y="637" width="26" height="18" rx="9" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="231.7" y="646" font-size="11" fill="#1f2430" dominant-baseline="middle">acts, after a later structural change</text>
+<rect x="487.4" y="637" width="26" height="18" rx="9" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="521.4" y="646" font-size="11" fill="#1f2430" dominant-baseline="middle">acts in part</text>
+<rect x="624.5999999999999" y="637" width="26" height="18" rx="9" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.4"/>
+<text x="658.5999999999999" y="646" font-size="11" fill="#1f2430" dominant-baseline="middle">code present, no effect on the shipped boots</text>
+<circle cx="40" cy="674" r="4.5" fill="#1f2430"/><text x="52" y="674" font-size="11" fill="#1f2430" dominant-baseline="middle">born 2026-04-08</text>
+<circle cx="170" cy="674" r="5" fill="#fff" stroke="#2f5a9e" stroke-width="2"/><text x="182" y="674" font-size="11" fill="#1f2430" dominant-baseline="middle">later change (commit dates; see §53.1)</text>
+<line x1="430" y1="674" x2="470" y2="674" stroke="#6b7280" stroke-width="1.8" stroke-dasharray="5 4"/><text x="478" y="674" font-size="11" fill="#1f2430" dominant-baseline="middle">dashed: present but not effective</text>
+</svg>

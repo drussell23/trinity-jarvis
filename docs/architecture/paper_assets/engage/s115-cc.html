@@ -1,0 +1,187 @@
+<!-- QUICKCHECK after: ### §115.1 The Question, Stated Narrowly -->
+<div class="quick-check" id="qc-115-1">
+<p class="qc-label">Quick check · §115.1</p>
+<details class="qc"><summary>1. What two readings of "alien technology" does §115.1 reject, and what does it keep?</summary>
+<p>It rejects a claim of novelty and a claim of capability. It keeps a quality bar: properties of the engineering that a change can pass or fail.</p>
+</details>
+<details class="qc"><summary>2. State the narrow question §115 asks of each property.</summary>
+<p>Is there a mechanism that makes a change violating it fail, and does that mechanism run without anyone remembering to run it?</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.2 The Operator's Words -->
+<div class="quick-check" id="qc-115-2">
+<p class="qc-label">Quick check · §115.2</p>
+<details class="qc"><summary>1. Why does it matter that the bar is set on one 16 GB Mac?</summary>
+<p>A design that is fast on a larger machine does not meet it. The target includes the operator's own apps open beside JARVIS.</p>
+</details>
+<details class="qc"><summary>2. How does the memory-sovereign design define "as fast as this Mac allows"?</summary>
+<p>Not cleverness: every cost is known, owned, bounded and necessary. A change that is faster but unmeasured, or clever but unreadable, does not meet it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.3 From Aspiration to Checkable Criteria -->
+<div class="quick-check" id="qc-115-3">
+<p class="qc-label">Quick check · §115.3</p>
+<details class="qc"><summary>1. What three statuses can a criterion have in Table 115-1?</summary>
+<p>Enforced by code, enforced by process (a person runs a tool wired into nothing), or an aspiration (written down, not enforced).</p>
+</details>
+<details class="qc"><summary>2. Why do "Root-Cause Only" and "DRY" not get rows of their own?</summary>
+<p>They are judgements about a design, and no mechanism in the repository decides them. Comparisons and structural one-owner tests come closest; elsewhere the rule is review.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.4 What Is Enforced Today, and What Is Not -->
+<div class="quick-check" id="qc-115-4">
+<p class="qc-label">Quick check · §115.4</p>
+<details class="qc"><summary>1. Name two things the policy file enforces, and one reason "no hardcoded values" is still an aspiration.</summary>
+<p>It refuses a key named twice, and readers refuse an invalid section by name. But many bounds, such as the memory pressure thresholds and route timeouts, are environment variables with defaults in code.</p>
+</details>
+<details class="qc"><summary>2. What are the three ways the function-length check fails a change?</summary>
+<p>A new function over the limit, a listed function that grew, or a loose baseline entry that must be tightened in the same change.</p>
+</details>
+<details class="qc"><summary>3. Why are the mutant and comparison bars counted as process?</summary>
+<p>Their tools live in <code>~/.jarvis/tools/</code>, outside the repository; nothing records that a pull request met them or stops a merge that skipped them.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.5 The Five Senses: One Engine, Five Declarations -->
+<div class="quick-check" id="qc-115-5">
+<p class="qc-label">Quick check · §115.5</p>
+<details class="qc"><summary>1. What must hold for a sense's declaration to start a sensor?</summary>
+<p>Its class imports, is a <code>Sense</code>, calls itself by its id, names an intake source not shared with another sense, and has a policy section.</p>
+</details>
+<details class="qc"><summary>2. Why does the engine wait for <code>settle_s</code> after a ledger changes?</summary>
+<p>A conversation writes many records; waiting 20 s of quiet reads them as one pass. The poll interval is only the backstop.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.6 Sense by Sense -->
+<div class="quick-check" id="qc-115-6">
+<p class="qc-label">Quick check · §115.6</p>
+<details class="qc"><summary>1. Which profile of the mask gate does the O+V vision sensor get, and which does the Mind get?</summary>
+<p>The vision sensor gets <code>strict</code>, all six checks. The Mind gets <code>tainted_fields</code> only, so a login screen stays visible to a task the user asked for.</p>
+</details>
+<details class="qc"><summary>2. Which two ledgers are not written owner-only, and what do they hold?</summary>
+<p>The turn trace and the promise audit, byte-capped JSONL rings. They hold structure and counts, no words.</p>
+</details>
+<details class="qc"><summary>3. Which senses can never reach intake today, and why?</summary>
+<p>Sight and promise: their proposals are <code>None</code> and their sources are not intake sources.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.7 What O+V May Do With a Sense -->
+<div class="quick-check" id="qc-115-7">
+<p class="qc-label">Quick check · §115.7</p>
+<details class="qc"><summary>1. Why can a sense never act on the senses themselves?</summary>
+<p>The engine only reads ledgers and calls <code>route_proposal</code>. It holds no handle to the daemon, streams or hands, and the guards are protected zones a goal may report on but not change.</p>
+</details>
+<details class="qc"><summary>2. Which autonomy stage is built but not merged, and where does it rest?</summary>
+<p>Stage 1, staged in the worktree <code>c56-autonomy-stage1</code>. It rests at <code>approval_required</code>, so nothing lands without a person.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.8 Two Loops on One Mac -->
+<div class="quick-check" id="qc-115-8">
+<p class="qc-label">Quick check · §115.8</p>
+<details class="qc"><summary>1. What distinguishes Loop A from Loop B?</summary>
+<p>Loop A changes only what the runtime has learned, in the same session, with one writer per learned thing. Loop B, O+V, changes code and policy across sessions and lands only at a restart.</p>
+</details>
+<details class="qc"><summary>2. What does O+V do when it cannot read the live-session file?</summary>
+<p>It treats the user as live and waits: "unknown waits".</p>
+</details>
+<details class="qc"><summary>3. Why is an operation preempted at most three times?</summary>
+<p>So a busy day cannot keep re-buying the same phase; after three it is allowed to finish.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.9 One Interaction, in Real Time -->
+<div class="quick-check" id="qc-115-9">
+<p class="qc-label">Quick check · §115.9</p>
+<details class="qc"><summary>1. What is the only thing that crosses from the fast loop to the slow one?</summary>
+<p>Files: the live-session state and the sense ledgers.</p>
+</details>
+<details class="qc"><summary>2. Which fast-loop step in the timeline is design only?</summary>
+<p>F11, the cockpit's per-sense turn block; the view model is built but not merged, and the turn block belongs to its Slice 4.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.10 Latency Budgets: What Is Set and What Is Not -->
+<div class="quick-check" id="qc-115-10">
+<p class="qc-label">Quick check · §115.10</p>
+<details class="qc"><summary>1. What does "learned" mean for a bound in Table 115-4?</summary>
+<p>It is computed at run time from observed timings, between a floor and a ceiling, rather than fixed.</p>
+</details>
+<details class="qc"><summary>2. Why are the slow loop's bounds measured in minutes on purpose?</summary>
+<p>Nothing in O+V's path is on the user's clock; its tightest bound, the 20 s settle, exists to delay reading until a conversation has finished writing.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.11 Under Memory Pressure -->
+<div class="quick-check" id="qc-115-11">
+<p class="qc-label">Quick check · §115.11</p>
+<details class="qc"><summary>1. At which memory tier does the kernel stop the O+V it started, and when does it come back?</summary>
+<p>At <code>CRITICAL</code>; it comes back below <code>CONSTRAINED</code>, after a cool-down that starts at 300 s and doubles up to 3,600 s.</p>
+</details>
+<details class="qc"><summary>2. Which Memory Sovereign tier would hold the voice path, and is it built?</summary>
+<p>Tier 0, never shed. It is design only.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.12 When the User Interrupts -->
+<div class="quick-check" id="qc-115-12">
+<p class="qc-label">Quick check · §115.12</p>
+<details class="qc"><summary>1. Why does barge-in need more speech while JARVIS is talking?</summary>
+<p>So that JARVIS's own voice reaching the microphone does not stop it: 600 ms instead of 120 ms, with a speaker check on the interrupting voice.</p>
+</details>
+<details class="qc"><summary>2. Why is nothing left half done when O+V is preempted?</summary>
+<p>Calls are stopped only where they wait; nothing is stopped between calls, so no write, test or file is interrupted.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.13 Failure Modes -->
+<div class="quick-check" id="qc-115-13">
+<p class="qc-label">Quick check · §115.13</p>
+<details class="qc"><summary>1. What happens to a batch of landings that fails to boot twice?</summary>
+<p>It is rolled back each time and re-applied at each restart; the quarantine that would stop the loop is design only.</p>
+</details>
+<details class="qc"><summary>2. What happens to the runtime if O+V crashes?</summary>
+<p>Nothing: the runtime never imports O+V, and the ledgers fill within their bounds until the next pass.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.14 Measured and Not Measured -->
+<div class="quick-check" id="qc-115-14">
+<p class="qc-label">Quick check · §115.14</p>
+<details class="qc"><summary>1. What did the third capture measure for first sound, and what does it say about the standard?</summary>
+<p>Median 2.9 s, worst 7.0 s over 24 turns. The fast loop is not yet smooth on the target Mac.</p>
+</details>
+<details class="qc"><summary>2. Name one thing §115 explicitly says was not measured.</summary>
+<p>Any of: end-to-end turn latency with O+V on a heavy phase; how long O+V takes to stop spending; the engine's time from ledger write to finding; the memory targets.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.15 What Would Make the Standard True -->
+<div class="quick-check" id="qc-115-15">
+<p class="qc-label">Quick check · §115.15</p>
+<details class="qc"><summary>1. Which first steps would move criteria from "process" to "code"?</summary>
+<p>Running the ratchet in CI, moving the mutant and comparison tools into the repository with their results recorded, and one schema for the policy file.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.16 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-115-16">
+<p class="qc-label">Quick check · §115.16</p>
+<details class="qc"><summary>1. Why does §115 change the Last updated line but add no front-matter row?</summary>
+<p>§113, §114 and §115 are published in one edition, which replaces the line once. F25 in §113.16 quotes the line that edition replaced, for all three; a second row would quote the same line for the same change, and a row quoting an in-between line would quote words no edition published.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §115.17 Summary -->
+<div class="quick-check" id="qc-115-17">
+<p class="qc-label">Quick check · §115.17</p>
+<details class="qc"><summary>1. In one sentence, how do the two loops share the Mac?</summary>
+<p>By process, by memory admission, and by one file that tells O+V whether the user is being served, with every change landing only at a restart.</p>
+</details>
+</div>
+<!-- END -->

@@ -1,0 +1,2384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JARVIS - Initializing</title>
+    <!-- Animated JARVIS Arc Reactor Favicon -->
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="alternate icon" href="/favicon.ico" type="image/x-icon" />
+    <meta name="theme-color" content="#000000" />
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --jarvis-green: #00ff41;
+            --jarvis-green-dark: #00aa2e;
+            --jarvis-green-glow: rgba(0, 255, 65, 0.5);
+            --jarvis-orange: #ff8c00;
+            --jarvis-red: #ff4444;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            background: #000;
+        }
+
+        body {
+            background: #000;
+            color: var(--jarvis-green);
+            font-family: 'Rajdhani', sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Prevent white flash during page transitions */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: -1;
+        }
+
+        /* Matrix Rain Background - deepest layer */
+        .matrix-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.2;
+        }
+
+        /* Particle background - above matrix */
+        .particles-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            opacity: 0.3;
+        }
+
+        .particle {
+            position: absolute;
+            background: var(--jarvis-green);
+            border-radius: 50%;
+            animation: float linear infinite;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) translateX(0);
+                opacity: 0;
+            }
+            10% {
+                opacity: 1;
+            }
+            90% {
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-100vh) translateX(50px);
+                opacity: 0;
+            }
+        }
+
+        /* v225.0: CRT Scan Line Overlay */
+        .scan-lines {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+            background: repeating-linear-gradient(
+                0deg,
+                transparent,
+                transparent 2px,
+                rgba(0, 0, 0, 0.03) 2px,
+                rgba(0, 0, 0, 0.03) 4px
+            );
+            animation: scanMove 8s linear infinite;
+        }
+
+        @keyframes scanMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 0 8px; }
+        }
+
+        /* Main container - above all background layers */
+        .loading-container {
+            text-align: center;
+            z-index: 10;
+            position: relative;
+            max-width: min(900px, 90vw);
+            width: 90%;
+            padding: clamp(1rem, 4vh, 2.5rem);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: clamp(0.5rem, 2vh, 1.5rem);
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        /* v225.0: HUD Corner Brackets */
+        .hud-frame {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .hud-corner {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            border-color: rgba(0, 255, 65, 0.25);
+            border-style: solid;
+        }
+
+        .hud-corner.top-left {
+            top: 15px;
+            left: 15px;
+            border-width: 2px 0 0 2px;
+        }
+
+        .hud-corner.top-right {
+            top: 15px;
+            right: 15px;
+            border-width: 2px 2px 0 0;
+        }
+
+        .hud-corner.bottom-left {
+            bottom: 15px;
+            left: 15px;
+            border-width: 0 0 2px 2px;
+        }
+
+        .hud-corner.bottom-right {
+            bottom: 15px;
+            right: 15px;
+            border-width: 0 2px 2px 0;
+        }
+
+        .hud-corner::after {
+            content: '';
+            position: absolute;
+            background: var(--jarvis-green);
+            border-radius: 50%;
+            width: 4px;
+            height: 4px;
+            opacity: 0.5;
+        }
+
+        .hud-corner.top-left::after { top: -2px; left: -2px; }
+        .hud-corner.top-right::after { top: -2px; right: -2px; }
+        .hud-corner.bottom-left::after { bottom: -2px; left: -2px; }
+        .hud-corner.bottom-right::after { bottom: -2px; right: -2px; }
+
+        /* v225.0: Staggered Entrance Animations */
+        .loading-container > [style*="order"] {
+            opacity: 0;
+            animation: fadeSlideIn 0.6s ease forwards;
+        }
+
+        .loading-container > [style*="order: 1"] { animation-delay: 0.05s; }
+        .loading-container > [style*="order: 2"] { animation-delay: 0.15s; }
+        .loading-container > [style*="order: 3"] { animation-delay: 0.3s; }
+        .loading-container > [style*="order: 4"] { animation-delay: 0.5s; }
+        .loading-container > [style*="order: 5"] { animation-delay: 0.6s; }
+        .loading-container > [style*="order: 6"] { animation-delay: 0.7s; }
+        .loading-container > [style*="order: 7"] { animation-delay: 0.8s; }
+        .loading-container > [style*="order: 8"] { animation-delay: 0.9s; }
+        .loading-container > [style*="order: 9"] { animation-delay: 1.0s; }
+
+        @keyframes fadeSlideIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Logo */
+        .jarvis-logo {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(2.5rem, 8vw, 5rem);
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--jarvis-green) 0%, var(--jarvis-green-dark) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 0 30px var(--jarvis-green-glow));
+            animation: pulse 2s ease-in-out infinite;
+            flex-shrink: 0;
+        }
+
+        .subtitle {
+            font-size: clamp(0.9rem, 2vw, 1.3rem);
+            color: var(--jarvis-green-dark);
+            letter-spacing: 0.3em;
+            text-transform: uppercase;
+            opacity: 0.9;
+            flex-shrink: 0;
+        }
+
+        /* Arc Reactor Wrapper */
+        .arc-reactor-wrapper {
+            --reactor-size: clamp(180px, 30vmin, 300px);
+            width: var(--reactor-size);
+            height: var(--reactor-size);
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* v225.0: SVG Circular Progress Ring */
+        .progress-ring {
+            position: absolute;
+            width: 112%;
+            height: 112%;
+            top: -6%;
+            left: -6%;
+            z-index: 1;
+            transform: rotate(-90deg);
+            pointer-events: none;
+        }
+
+        .progress-ring-bg {
+            fill: none;
+            stroke: rgba(0, 255, 65, 0.06);
+            stroke-width: 2.5;
+        }
+
+        .progress-ring-fill {
+            fill: none;
+            stroke: var(--jarvis-green);
+            stroke-width: 2.5;
+            stroke-linecap: round;
+            stroke-dasharray: 597;
+            stroke-dashoffset: 597;
+            /* No transition: the page eases progress itself (loading-manager.js);
+               a CSS easing restarted on every frame left the ring behind the number. */
+            filter: drop-shadow(0 0 6px var(--jarvis-green-glow));
+        }
+
+        /* Secondary tick marks around the ring */
+        .progress-ring-ticks {
+            fill: none;
+            stroke: rgba(0, 255, 65, 0.12);
+            stroke-width: 0.5;
+            stroke-dasharray: 2 12.4;
+        }
+
+        /* Arc Reactor */
+        .arc-reactor {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            transform-origin: center center;
+            animation: reactorFloat 4s ease-in-out infinite;
+        }
+
+        @keyframes reactorFloat {
+            0%, 100% {
+                transform: translate(-50%, -50%) translateY(0px);
+            }
+            50% {
+                transform: translate(-50%, -50%) translateY(-10px);
+            }
+        }
+
+        .reactor-ring {
+            position: absolute;
+            border: clamp(2px, 0.4vmin, 4px) solid;
+            border-radius: 50%;
+            animation: rotate linear infinite;
+            inset: 0;
+            margin: auto;
+        }
+
+        .reactor-ring:nth-child(1) {
+            width: 100%;
+            height: 100%;
+            border-color: var(--jarvis-green) transparent transparent transparent;
+            animation: rotate 3s linear infinite, ringPulse1 2s ease-in-out infinite;
+            box-shadow:
+                0 0 20px var(--jarvis-green-glow),
+                inset 0 0 20px rgba(0, 255, 65, 0.1);
+        }
+
+        .reactor-ring:nth-child(2) {
+            width: 73%;
+            height: 73%;
+            border-color: transparent var(--jarvis-green-dark) transparent transparent;
+            animation: rotate 2s linear infinite reverse, ringPulse2 2.5s ease-in-out infinite;
+            box-shadow:
+                0 0 15px var(--jarvis-green-glow),
+                inset 0 0 15px rgba(0, 255, 65, 0.1);
+        }
+
+        .reactor-ring:nth-child(3) {
+            width: 47%;
+            height: 47%;
+            border-color: transparent transparent var(--jarvis-green) transparent;
+            animation: rotate 1.5s linear infinite, ringPulse3 3s ease-in-out infinite;
+            box-shadow:
+                0 0 10px var(--jarvis-green-glow),
+                inset 0 0 10px rgba(0, 255, 65, 0.1);
+        }
+
+        @keyframes ringPulse1 {
+            0%, 100% {
+                opacity: 1;
+                filter: drop-shadow(0 0 20px var(--jarvis-green));
+            }
+            50% {
+                opacity: 0.7;
+                filter: drop-shadow(0 0 30px var(--jarvis-green));
+            }
+        }
+
+        @keyframes ringPulse2 {
+            0%, 100% {
+                opacity: 0.8;
+                filter: drop-shadow(0 0 15px var(--jarvis-green-dark));
+            }
+            50% {
+                opacity: 1;
+                filter: drop-shadow(0 0 25px var(--jarvis-green-dark));
+            }
+        }
+
+        @keyframes ringPulse3 {
+            0%, 100% {
+                opacity: 0.9;
+                filter: drop-shadow(0 0 10px var(--jarvis-green));
+            }
+            50% {
+                opacity: 1;
+                filter: drop-shadow(0 0 20px var(--jarvis-green));
+            }
+        }
+
+        .reactor-core {
+            position: absolute;
+            width: 27%;
+            height: 27%;
+            inset: 0;
+            margin: auto;
+            background: radial-gradient(circle,
+                var(--jarvis-green) 0%,
+                var(--jarvis-green) 30%,
+                var(--jarvis-green-dark) 60%,
+                rgba(0, 170, 46, 0.5) 85%,
+                transparent 100%);
+            border-radius: 50%;
+            box-shadow:
+                0 0 30px var(--jarvis-green),
+                0 0 60px var(--jarvis-green),
+                0 0 90px var(--jarvis-green-dark),
+                0 0 120px var(--jarvis-green-glow),
+                inset 0 0 30px var(--jarvis-green);
+            animation: corePulse 1.5s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        .reactor-core::before {
+            content: '';
+            position: absolute;
+            width: 62%;
+            height: 62%;
+            inset: 0;
+            margin: auto;
+            background: var(--jarvis-green);
+            border-radius: 50%;
+            box-shadow:
+                0 0 25px var(--jarvis-green),
+                0 0 50px rgba(0, 255, 65, 0.8),
+                inset 0 0 15px rgba(255, 255, 255, 0.5);
+            animation: coreGlow 2s ease-in-out infinite;
+        }
+
+        @keyframes coreGlow {
+            0%, 100% {
+                box-shadow:
+                    0 0 25px var(--jarvis-green),
+                    0 0 50px rgba(0, 255, 65, 0.8),
+                    inset 0 0 15px rgba(255, 255, 255, 0.5);
+            }
+            50% {
+                box-shadow:
+                    0 0 40px var(--jarvis-green),
+                    0 0 80px rgba(0, 255, 65, 1),
+                    inset 0 0 25px rgba(255, 255, 255, 0.8);
+            }
+        }
+
+        @keyframes rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.8; }
+        }
+
+        @keyframes corePulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 30px var(--jarvis-green), 0 0 60px var(--jarvis-green-dark);
+            }
+            50% {
+                transform: scale(1.15);
+                box-shadow: 0 0 50px var(--jarvis-green), 0 0 90px var(--jarvis-green-dark);
+            }
+        }
+
+        /* Progress percentage */
+        .progress-percentage {
+            font-size: clamp(1.8rem, 5vw, 3rem);
+            font-weight: 700;
+            color: var(--jarvis-green);
+            font-family: 'Orbitron', monospace;
+            text-shadow: 0 0 20px var(--jarvis-green-glow);
+            transition: all 0.3s ease;
+            flex-shrink: 0;
+        }
+
+        /* v225.0: ETA Display */
+        .eta-display {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(0.75rem, 1.5vw, 0.9rem);
+            color: var(--jarvis-green-dark);
+            letter-spacing: 0.12em;
+            opacity: 0.85;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .eta-label {
+            font-size: 0.65em;
+            text-transform: uppercase;
+            opacity: 0.6;
+            letter-spacing: 0.2em;
+        }
+
+        .eta-value {
+            color: var(--jarvis-green);
+            font-weight: 700;
+        }
+
+        .eta-separator {
+            width: 1px;
+            height: 12px;
+            background: rgba(0, 255, 65, 0.2);
+        }
+
+        .eta-confidence {
+            font-size: 0.6em;
+            opacity: 0.5;
+        }
+
+        /* v225.0: Phase Timeline */
+        .phase-timeline {
+            width: 100%;
+            position: relative;
+            padding: 8px 0 28px;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .timeline-track-wrapper {
+            position: absolute;
+            top: 14px;
+            left: 4%;
+            right: 4%;
+            height: 2px;
+        }
+
+        .timeline-track {
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 255, 65, 0.1);
+            border-radius: 1px;
+        }
+
+        .timeline-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--jarvis-green);
+            border-radius: 1px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 0 8px var(--jarvis-green-glow);
+        }
+
+        .timeline-dot-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            z-index: 1;
+            flex: 1;
+            max-width: 60px;
+        }
+
+        .timeline-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 255, 65, 0.2);
+            background: rgba(0, 0, 0, 0.8);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            flex-shrink: 0;
+        }
+
+        .timeline-dot.active {
+            border-color: var(--jarvis-green);
+            background: rgba(0, 255, 65, 0.15);
+            box-shadow: 0 0 10px var(--jarvis-green-glow), 0 0 20px rgba(0, 255, 65, 0.15);
+            animation: dotPulse 1.5s ease-in-out infinite;
+        }
+
+        .timeline-dot.completed {
+            border-color: var(--jarvis-green);
+            background: var(--jarvis-green);
+            box-shadow: 0 0 6px var(--jarvis-green-glow);
+        }
+
+        @keyframes dotPulse {
+            0%, 100% {
+                box-shadow: 0 0 10px var(--jarvis-green-glow), 0 0 20px rgba(0, 255, 65, 0.15);
+                transform: scale(1);
+            }
+            50% {
+                box-shadow: 0 0 16px var(--jarvis-green-glow), 0 0 30px rgba(0, 255, 65, 0.25);
+                transform: scale(1.2);
+            }
+        }
+
+        .timeline-label {
+            font-size: clamp(0.5rem, 1vw, 0.6rem);
+            color: rgba(0, 255, 65, 0.35);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+            text-align: center;
+            line-height: 1.2;
+            transition: color 0.3s;
+            white-space: nowrap;
+        }
+
+        .timeline-dot-wrapper.active .timeline-label {
+            color: var(--jarvis-green);
+        }
+
+        .timeline-dot-wrapper.completed .timeline-label {
+            color: rgba(0, 255, 65, 0.6);
+        }
+
+        @media (max-width: 600px) {
+            .timeline-label { font-size: 0.45rem; }
+            .timeline-dot { width: 8px; height: 8px; }
+        }
+
+        /* Progress bar - v225.0: Refined thinner style */
+        .progress-container {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 255, 65, 0.06);
+            border: 1px solid rgba(0, 255, 65, 0.25);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.08);
+            flex-shrink: 0;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg,
+                var(--jarvis-green-dark) 0%,
+                var(--jarvis-green) 50%,
+                var(--jarvis-green-dark) 100%);
+            background-size: 200% 100%;
+            animation: shimmer 3s infinite linear;
+            width: 0%;
+            /* Eased by the page, like the ring (no CSS transition on width). */
+            position: relative;
+            border-radius: 3px;
+            box-shadow: 0 0 8px var(--jarvis-green-glow);
+        }
+
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(90deg,
+                transparent 0%,
+                rgba(255, 255, 255, 0.3) 50%,
+                transparent 100%);
+            animation: slide 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        @keyframes slide {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        /* Status message */
+        .status-message {
+            font-size: clamp(0.9rem, 2vw, 1.2rem);
+            color: #fff;
+            min-height: clamp(24px, 4vh, 40px);
+            text-shadow: 0 0 10px var(--jarvis-green-glow);
+            font-weight: 500;
+            letter-spacing: 0.05em;
+            flex-shrink: 0;
+        }
+
+        /* Stage indicators */
+        .stages-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(clamp(100px, 15vw, 140px), 1fr));
+            gap: clamp(8px, 1.5vw, 15px);
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .stage-item {
+            padding: clamp(12px, 2vw, 20px) clamp(10px, 1.5vw, 15px);
+            background: rgba(0, 255, 65, 0.05);
+            border: 1px solid rgba(0, 255, 65, 0.25);
+            border-radius: clamp(8px, 1.5vw, 12px);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stage-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0, 255, 65, 0.2), transparent);
+            transition: left 0.6s;
+        }
+
+        .stage-item.active {
+            background: rgba(0, 255, 65, 0.15);
+            border-color: var(--jarvis-green);
+            box-shadow: 0 0 20px var(--jarvis-green-glow);
+            transform: scale(1.05);
+        }
+
+        .stage-item.active::before {
+            left: 100%;
+        }
+
+        .stage-item.completed {
+            background: rgba(0, 255, 65, 0.1);
+            border-color: var(--jarvis-green-dark);
+        }
+
+        .stage-item.failed {
+            background: rgba(255, 68, 68, 0.1);
+            border-color: var(--jarvis-red);
+        }
+
+        .stage-icon {
+            font-size: clamp(1.5rem, 4vw, 2.5rem);
+            margin-bottom: clamp(6px, 1.5vh, 12px);
+            filter: drop-shadow(0 0 5px var(--jarvis-green-glow));
+        }
+
+        .stage-label {
+            font-size: clamp(0.7rem, 1.5vw, 0.95rem);
+            text-transform: uppercase;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+        }
+
+        .stage-sublabel {
+            font-size: clamp(0.6rem, 1.2vw, 0.75rem);
+            color: var(--jarvis-green-dark);
+            margin-top: clamp(3px, 0.5vh, 5px);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .stage-item.active .stage-sublabel,
+        .stage-item.completed .stage-sublabel {
+            opacity: 1;
+        }
+
+        /* Connection status */
+        .connection-status {
+            position: fixed;
+            top: clamp(10px, 2vw, 20px);
+            right: clamp(10px, 2vw, 20px);
+            padding: clamp(6px, 1.5vw, 10px) clamp(12px, 2.5vw, 20px);
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid rgba(0, 255, 65, 0.3);
+            border-radius: clamp(6px, 1vw, 8px);
+            font-size: clamp(0.7rem, 1.5vw, 0.9rem);
+            display: flex;
+            align-items: center;
+            gap: clamp(6px, 1.5vw, 10px);
+            z-index: 100;
+        }
+
+        .status-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        .status-indicator.connecting {
+            background: var(--jarvis-orange);
+        }
+
+        .status-indicator.connected {
+            background: var(--jarvis-green);
+            animation: none;
+        }
+
+        .status-indicator.disconnected {
+            background: var(--jarvis-red);
+        }
+
+        /* New status states for loading progress */
+        .status-indicator.starting,
+        .status-indicator.loading {
+            background: var(--jarvis-orange);
+        }
+
+        .status-indicator.initializing,
+        .status-indicator.verifying {
+            background: var(--jarvis-blue, #00a8ff);
+            animation: blink 1s infinite;
+        }
+
+        .status-indicator.finalizing {
+            background: var(--jarvis-green);
+            animation: blink 0.5s infinite;
+        }
+
+        .status-indicator.ready {
+            background: var(--jarvis-green);
+            animation: none;
+            box-shadow: 0 0 10px var(--jarvis-green);
+        }
+
+        .status-indicator.waiting,
+        .status-indicator.warning {
+            background: var(--jarvis-orange);
+            animation: blink 0.8s infinite;
+        }
+
+        .status-indicator.error {
+            background: var(--jarvis-red);
+            animation: none;
+        }
+
+        /* Connection status toggle hint */
+        .connection-status {
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .connection-status:hover {
+            border-color: var(--jarvis-green);
+            background: rgba(0, 255, 65, 0.05);
+        }
+
+        .toggle-hint {
+            font-size: 0.7rem;
+            color: rgba(0, 255, 65, 0.5);
+            margin-left: 6px;
+            transition: transform 0.3s ease;
+        }
+
+        .connection-status.panel-hidden .toggle-hint {
+            transform: rotate(180deg);
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Details panel */
+        .details-panel {
+            padding: clamp(15px, 3vw, 25px);
+            background: rgba(0, 255, 65, 0.03);
+            border: 1px solid rgba(0, 255, 65, 0.15);
+            border-radius: clamp(8px, 1.5vw, 12px);
+            max-height: clamp(150px, 25vh, 250px);
+            overflow-y: auto;
+            text-align: left;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .details-panel.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Minimized state */
+        .details-panel.minimized {
+            max-height: 45px;
+            overflow: hidden;
+        }
+
+        .details-panel.minimized .panel-content {
+            display: none;
+        }
+
+        .details-panel.minimized .minimize-icon {
+            transform: rotate(180deg);
+        }
+
+        /* Hidden state - completely hide the panel */
+        .details-panel.hidden {
+            display: none !important;
+        }
+
+        /* Panel control header */
+        .panel-control-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.2);
+        }
+
+        .details-panel.minimized .panel-control-header {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .panel-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--jarvis-green);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .panel-minimize-btn {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid rgba(0, 255, 65, 0.3);
+            border-radius: 4px;
+            color: var(--jarvis-green);
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+        }
+
+        .panel-minimize-btn:hover {
+            background: rgba(0, 255, 65, 0.2);
+            border-color: var(--jarvis-green);
+            transform: scale(1.1);
+        }
+
+        .minimize-icon {
+            font-size: 0.7rem;
+            transition: transform 0.3s ease;
+        }
+
+        .panel-content {
+            transition: all 0.3s ease;
+        }
+
+        .details-panel::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .details-panel::-webkit-scrollbar-track {
+            background: rgba(0, 255, 65, 0.05);
+            border-radius: 4px;
+        }
+
+        .details-panel::-webkit-scrollbar-thumb {
+            background: var(--jarvis-green-dark);
+            border-radius: 4px;
+        }
+
+        .detail-item {
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: var(--jarvis-green-dark);
+            margin: 8px 0;
+            padding: 8px 12px;
+            background: rgba(0, 255, 65, 0.05);
+            border-left: 3px solid var(--jarvis-green);
+            border-radius: 4px;
+        }
+
+        .detail-key {
+            color: var(--jarvis-green);
+            font-weight: 700;
+        }
+
+        /* Phase and Stage headers */
+        .phase-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.2);
+        }
+
+        .phase-label {
+            font-size: 0.75rem;
+            color: rgba(0, 255, 65, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .phase-value {
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .phase-value.starting { background: rgba(255, 170, 0, 0.2); color: #ffaa00; }
+        .phase-value.cleanup { background: rgba(0, 168, 255, 0.2); color: #00a8ff; }
+        .phase-value.initialization { background: rgba(0, 255, 65, 0.2); color: var(--jarvis-green); }
+        .phase-value.ready { background: rgba(0, 255, 65, 0.3); color: var(--jarvis-green); }
+        .phase-value.complete { background: rgba(0, 255, 65, 0.4); color: var(--jarvis-green); }
+        .phase-value.error { background: rgba(255, 68, 68, 0.2); color: var(--jarvis-red); }
+
+        .stage-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .stage-icon-large {
+            font-size: 1.5rem;
+            filter: drop-shadow(0 0 8px var(--jarvis-green-glow));
+        }
+
+        .stage-name-large {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--jarvis-green);
+        }
+
+        /* Substep list */
+        .substep-list {
+            margin-bottom: 15px;
+        }
+
+        .substep {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px;
+            margin: 4px 0;
+            font-size: 0.85rem;
+            color: rgba(0, 255, 65, 0.6);
+            transition: all 0.3s ease;
+        }
+
+        .substep.active {
+            color: var(--jarvis-green);
+            background: rgba(0, 255, 65, 0.1);
+            border-radius: 4px;
+        }
+
+        .substep.completed {
+            color: rgba(0, 255, 65, 0.8);
+        }
+
+        .substep-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(0, 255, 65, 0.3);
+            flex-shrink: 0;
+        }
+
+        .substep.active .substep-indicator {
+            background: var(--jarvis-green);
+            box-shadow: 0 0 8px var(--jarvis-green-glow);
+            animation: pulse 1s infinite;
+        }
+
+        .substep.completed .substep-indicator {
+            background: var(--jarvis-green);
+        }
+
+        /* Live operations log */
+        .operations-log {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(0, 255, 65, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 15px;
+        }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.15);
+        }
+
+        .log-title {
+            font-size: 0.8rem;
+            color: var(--jarvis-green);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .log-count {
+            font-size: 0.7rem;
+            background: rgba(0, 255, 65, 0.2);
+            color: var(--jarvis-green);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+
+        .log-entries {
+            max-height: 120px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.75rem;
+        }
+
+        .log-entries::-webkit-scrollbar {
+            width: 4px;
+        }
+
+        .log-entries::-webkit-scrollbar-thumb {
+            background: rgba(0, 255, 65, 0.3);
+            border-radius: 2px;
+        }
+
+        .log-entry {
+            padding: 4px 8px;
+            margin: 2px 0;
+            border-radius: 3px;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .log-entry.supervisor { background: rgba(0, 168, 255, 0.1); border-left: 2px solid #00a8ff; }
+        .log-entry.backend { background: rgba(0, 255, 65, 0.1); border-left: 2px solid var(--jarvis-green); }
+        .log-entry.system { background: rgba(255, 170, 0, 0.1); border-left: 2px solid #ffaa00; }
+        .log-entry.error { background: rgba(255, 68, 68, 0.1); border-left: 2px solid var(--jarvis-red); }
+        .log-entry.success { background: rgba(0, 255, 65, 0.15); border-left: 2px solid var(--jarvis-green); }
+
+        .log-time {
+            color: rgba(0, 255, 65, 0.5);
+            flex-shrink: 0;
+            width: 55px;
+        }
+
+        .log-source {
+            color: var(--jarvis-green-dark);
+            flex-shrink: 0;
+            width: 80px;
+            text-transform: uppercase;
+            font-weight: 600;
+            font-size: 0.65rem;
+        }
+
+        .log-message {
+            color: rgba(0, 255, 65, 0.9);
+            flex-grow: 1;
+            word-break: break-word;
+        }
+
+        /* System info */
+        .system-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 12px;
+            background: rgba(0, 255, 65, 0.05);
+            border-radius: 4px;
+        }
+
+        .info-label {
+            font-size: 0.75rem;
+            color: rgba(0, 255, 65, 0.6);
+            text-transform: uppercase;
+        }
+
+        .info-value {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--jarvis-green);
+        }
+
+        .info-value.good { color: var(--jarvis-green); }
+        .info-value.medium { color: #ffaa00; }
+        .info-value.low { color: var(--jarvis-red); }
+        .info-value.minimal { color: #ffaa00; }
+        .info-value.full { color: var(--jarvis-green); }
+        .info-value.standard { color: var(--jarvis-green); }
+
+        /* Two-Tier Security Status Section */
+        .two-tier-security {
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0, 255, 65, 0.2);
+        }
+
+        .security-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .security-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--jarvis-green);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .security-badge {
+            font-size: 0.65rem;
+            padding: 3px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .security-badge.initializing {
+            background: rgba(255, 170, 0, 0.2);
+            color: #ffaa00;
+            border: 1px solid rgba(255, 170, 0, 0.4);
+        }
+
+        .security-badge.operational {
+            background: rgba(0, 255, 65, 0.2);
+            color: var(--jarvis-green);
+            border: 1px solid rgba(0, 255, 65, 0.4);
+            animation: security-pulse 2s ease-in-out infinite;
+        }
+
+        .security-badge.error {
+            background: rgba(255, 68, 68, 0.2);
+            color: var(--jarvis-red);
+            border: 1px solid rgba(255, 68, 68, 0.4);
+        }
+
+        @keyframes security-pulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(0, 255, 65, 0.3); }
+            50% { box-shadow: 0 0 15px rgba(0, 255, 65, 0.6); }
+        }
+
+        .security-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .security-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            background: rgba(0, 255, 65, 0.03);
+            border-radius: 6px;
+            border: 1px solid rgba(0, 255, 65, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .security-item.ready {
+            background: rgba(0, 255, 65, 0.08);
+            border-color: rgba(0, 255, 65, 0.25);
+        }
+
+        .security-item.pending {
+            background: rgba(255, 170, 0, 0.05);
+            border-color: rgba(255, 170, 0, 0.2);
+        }
+
+        .security-icon {
+            font-size: 1rem;
+            filter: drop-shadow(0 0 3px var(--jarvis-green-glow));
+            flex-shrink: 0;
+        }
+
+        .security-item.pending .security-icon {
+            filter: drop-shadow(0 0 3px rgba(255, 170, 0, 0.5));
+            animation: icon-blink 1.5s infinite;
+        }
+
+        @keyframes icon-blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+
+        .security-info {
+            flex-grow: 1;
+            min-width: 0;
+        }
+
+        .security-label {
+            font-size: 0.7rem;
+            color: rgba(0, 255, 65, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .security-status {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--jarvis-green);
+        }
+
+        .security-item.pending .security-status {
+            color: #ffaa00;
+        }
+
+        /* Tier status row */
+        .tier-status-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .tier-indicator {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 10px;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            font-weight: 600;
+        }
+
+        .tier-indicator.tier1 {
+            background: rgba(0, 168, 255, 0.1);
+            border: 1px solid rgba(0, 168, 255, 0.3);
+            color: #00a8ff;
+        }
+
+        .tier-indicator.tier2 {
+            background: rgba(0, 255, 65, 0.1);
+            border: 1px solid rgba(0, 255, 65, 0.3);
+            color: var(--jarvis-green);
+        }
+
+        .tier-indicator.inactive {
+            background: rgba(100, 100, 100, 0.1);
+            border: 1px solid rgba(100, 100, 100, 0.3);
+            color: #888;
+        }
+
+        .tier-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+        }
+
+        .tier-indicator:not(.inactive) .tier-dot {
+            animation: tier-pulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes tier-pulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 3px currentColor; }
+            50% { opacity: 0.6; box-shadow: 0 0 8px currentColor; }
+        }
+
+        /* v181.0: Trinity Components Status */
+        .trinity-components {
+            margin-top: 15px;
+            padding-top: 12px;
+            border-top: 1px solid rgba(0, 255, 65, 0.2);
+        }
+
+        .trinity-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .trinity-title {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--jarvis-green);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+        }
+
+        .trinity-badge {
+            font-size: 0.65rem;
+            padding: 3px 8px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+        }
+
+        .trinity-badge.pending {
+            background: rgba(100, 100, 100, 0.2);
+            color: #888;
+            border: 1px solid rgba(100, 100, 100, 0.4);
+        }
+
+        .trinity-badge.initializing {
+            background: rgba(255, 170, 0, 0.2);
+            color: #ffaa00;
+            border: 1px solid rgba(255, 170, 0, 0.4);
+        }
+
+        .trinity-badge.ready {
+            background: rgba(0, 255, 65, 0.2);
+            color: var(--jarvis-green);
+            border: 1px solid rgba(0, 255, 65, 0.4);
+            animation: trinity-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes trinity-pulse {
+            0%, 100% { box-shadow: 0 0 5px rgba(0, 255, 65, 0.3); }
+            50% { box-shadow: 0 0 15px rgba(0, 255, 65, 0.6); }
+        }
+
+        .trinity-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .trinity-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 6px;
+            border: 1px solid rgba(100, 100, 100, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .trinity-item.pending {
+            border-color: rgba(100, 100, 100, 0.3);
+        }
+
+        .trinity-item.running {
+            border-color: rgba(255, 170, 0, 0.5);
+            background: rgba(255, 170, 0, 0.1);
+        }
+
+        .trinity-item.ready {
+            border-color: rgba(0, 255, 65, 0.5);
+            background: rgba(0, 255, 65, 0.1);
+        }
+
+        .trinity-item.error {
+            border-color: rgba(255, 68, 68, 0.5);
+            background: rgba(255, 68, 68, 0.1);
+        }
+
+        .trinity-icon {
+            font-size: 1.2rem;
+        }
+
+        .trinity-info {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+
+        .trinity-label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--jarvis-green);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .trinity-status-text {
+            font-size: 0.6rem;
+            color: #888;
+            text-transform: uppercase;
+        }
+
+        .trinity-item.ready .trinity-status-text {
+            color: var(--jarvis-green);
+        }
+
+        .trinity-item.running .trinity-status-text {
+            color: #ffaa00;
+        }
+
+        .trinity-item.error .trinity-status-text {
+            color: var(--jarvis-red);
+        }
+
+        .trinity-progress-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .trinity-progress-bar {
+            flex: 1;
+            height: 4px;
+            background: rgba(0, 255, 65, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .trinity-progress-fill {
+            height: 100%;
+            width: 0%;
+            background: var(--jarvis-green);
+            transition: width 0.5s ease;
+        }
+
+        .trinity-progress-text {
+            font-size: 0.7rem;
+            color: var(--jarvis-green);
+            min-width: 35px;
+            text-align: right;
+        }
+
+        @media (max-width: 480px) {
+            .trinity-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Error state */
+        .error-container {
+            display: none;
+            padding: clamp(15px, 4vw, 30px);
+            background: rgba(255, 68, 68, 0.1);
+            border: 2px solid var(--jarvis-red);
+            border-radius: clamp(8px, 1.5vw, 12px);
+            animation: shake 0.5s;
+            width: 100%;
+            flex-shrink: 0;
+        }
+
+        .error-container.visible {
+            display: block;
+        }
+
+        .error-icon {
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            margin-bottom: clamp(10px, 2vh, 20px);
+        }
+
+        .error-title {
+            font-size: clamp(1.2rem, 3vw, 1.8rem);
+            color: var(--jarvis-red);
+            margin-bottom: clamp(8px, 2vh, 15px);
+            font-weight: 700;
+        }
+
+        .error-message {
+            font-size: clamp(0.85rem, 2vw, 1.1rem);
+            color: #ff8888;
+            line-height: 1.6;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Responsive - using clamp() for fluid sizing, media queries for layout changes */
+        @media (max-width: 768px) {
+            .loading-container {
+                gap: clamp(0.3rem, 1.5vh, 1rem);
+            }
+
+            .stages-container {
+                grid-template-columns: repeat(auto-fit, minmax(80px, 1fr));
+            }
+        }
+
+        /* Extra small screens */
+        @media (max-width: 480px) {
+            .loading-container {
+                padding: clamp(0.5rem, 2vw, 1rem);
+            }
+
+            .stages-container {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* Handle landscape orientation on mobile */
+        @media (max-height: 500px) and (orientation: landscape) {
+            .loading-container {
+                min-height: auto;
+                padding-top: 1rem;
+                padding-bottom: 1rem;
+            }
+
+            .arc-reactor-wrapper {
+                --reactor-size: clamp(100px, 25vmin, 180px);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Matrix Rain Background - deepest animated layer -->
+    <canvas class="matrix-canvas" id="matrix-canvas"></canvas>
+
+    <!-- Particle background - floating particles above matrix -->
+    <div class="particles-bg" id="particles"></div>
+
+    <!-- v225.0: CRT Scan Lines Overlay -->
+    <div class="scan-lines"></div>
+
+    <!-- v225.0: HUD Corner Brackets -->
+    <div class="hud-frame">
+        <div class="hud-corner top-left"></div>
+        <div class="hud-corner top-right"></div>
+        <div class="hud-corner bottom-left"></div>
+        <div class="hud-corner bottom-right"></div>
+    </div>
+
+    <!-- Connection status - v225.0: Hidden (replaced by phase timeline + progress ring) -->
+    <div class="connection-status" id="connection-status" style="display: none !important;">
+        <div class="status-indicator connecting" id="status-indicator"></div>
+        <span id="status-text">Connecting to backend...</span>
+        <span class="toggle-hint" id="toggle-hint">▼</span>
+    </div>
+
+    <!-- Main loading container - uses flexbox for responsive layout -->
+    <div class="loading-container">
+        <div class="jarvis-logo" style="order: 1;">J.A.R.V.I.S.</div>
+        <div class="subtitle" id="subtitle" style="order: 2;">STARTING</div>
+
+        <!-- Arc Reactor with SVG Progress Ring -->
+        <div class="arc-reactor-wrapper" style="order: 3;">
+            <!-- v225.0: SVG Circular Progress Ring -->
+            <svg class="progress-ring" viewBox="0 0 200 200">
+                <circle class="progress-ring-ticks" cx="100" cy="100" r="95" />
+                <circle class="progress-ring-bg" cx="100" cy="100" r="95" />
+                <circle class="progress-ring-fill" id="progress-ring-fill" cx="100" cy="100" r="95" />
+            </svg>
+            <div class="arc-reactor">
+                <div class="reactor-ring"></div>
+                <div class="reactor-ring"></div>
+                <div class="reactor-ring"></div>
+                <div class="reactor-core"></div>
+            </div>
+        </div>
+
+        <!-- Progress percentage + ETA -->
+        <div class="progress-percentage" id="progress-percentage" style="order: 4;">0%</div>
+        <div class="eta-display" id="eta-display" style="order: 4;">
+            <span class="eta-label">ETA</span>
+            <span class="eta-value" id="eta-value">--</span>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="progress-container" style="order: 5;">
+            <div class="progress-bar" id="progress-bar"></div>
+        </div>
+
+        <!-- Status message -->
+        <div class="status-message" id="status-message" style="order: 6;">Initializing JARVIS systems...</div>
+
+        <!-- Detailed status panel will be dynamically inserted here with order: 7 -->
+
+        <!-- The boot's phases, drawn from the supervisor's boot timeline
+             (loading-manager.js renderBootTimeline; backend/core/boot_timeline.py). -->
+        <div class="phase-timeline" id="phase-timeline" style="order: 8;">
+            <div class="timeline-track-wrapper">
+                <div class="timeline-track">
+                    <div class="timeline-fill" id="timeline-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Legacy stage indicators (hidden, kept for backward compat) -->
+        <div class="stages-container" id="stages-container" style="order: 8; display: none;"></div>
+
+        <!-- Details panel - v225.0: Removed (user cannot see real-time detail, replaced by phase timeline + ETA) -->
+        <div class="details-panel" id="details-panel" style="order: 9; display: none !important;">
+            <!-- Panel header with minimize button -->
+            <div class="panel-control-header">
+                <span class="panel-title">System Status</span>
+                <button class="panel-minimize-btn" id="panel-minimize-btn" title="Minimize panel" aria-label="Minimize panel">
+                    <span class="minimize-icon">▼</span>
+                </button>
+            </div>
+            
+            <!-- Collapsible content -->
+            <div class="panel-content" id="panel-content">
+                <!-- Phase indicator -->
+                <div class="phase-header">
+                    <span class="phase-label">PHASE:</span>
+                    <span id="phase-indicator" class="phase-value starting">STARTING</span>
+                </div>
+                
+                <!-- Current stage -->
+                <div class="stage-header">
+                    <span id="stage-icon" class="stage-icon-large">🔄</span>
+                    <span id="stage-name" class="stage-name-large">Initializing</span>
+                </div>
+                
+                <!-- Substeps -->
+                <div id="substep-list" class="substep-list"></div>
+                
+                <!-- Live operations log -->
+                <div class="operations-log" id="operations-log">
+                    <div class="log-header">
+                        <span class="log-title">⚡ Live Operations</span>
+                        <span class="log-count" id="log-count">0</span>
+                    </div>
+                    <div class="log-entries" id="log-entries"></div>
+                </div>
+                
+                <!-- System info -->
+                <div class="system-info">
+                    <div class="info-row" id="memory-status">
+                        <span class="info-label">Memory:</span>
+                        <span class="info-value">Analyzing...</span>
+                    </div>
+                    <div class="info-row" id="mode-indicator">
+                        <span class="info-label">Mode:</span>
+                        <span class="info-value">Detecting...</span>
+                    </div>
+                </div>
+
+                <!-- Two-Tier Security Status -->
+                <div class="two-tier-security" id="two-tier-security">
+                    <div class="security-header">
+                        <span class="security-title">🔐 Two-Tier Security</span>
+                        <span class="security-badge initializing" id="security-badge">Initializing</span>
+                    </div>
+
+                    <div class="security-grid">
+                        <div class="security-item pending" id="watchdog-status">
+                            <span class="security-icon">🛡️</span>
+                            <div class="security-info">
+                                <div class="security-label">Watchdog</div>
+                                <div class="security-status">Initializing...</div>
+                            </div>
+                        </div>
+
+                        <div class="security-item pending" id="router-status">
+                            <span class="security-icon">🎯</span>
+                            <div class="security-info">
+                                <div class="security-label">Router</div>
+                                <div class="security-status">Initializing...</div>
+                            </div>
+                        </div>
+
+                        <div class="security-item pending" id="vbia-status">
+                            <span class="security-icon">🎤</span>
+                            <div class="security-info">
+                                <div class="security-label">VBIA</div>
+                                <div class="security-status">Initializing...</div>
+                            </div>
+                        </div>
+
+                        <div class="security-item pending" id="auth-status">
+                            <span class="security-icon">🔑</span>
+                            <div class="security-info">
+                                <div class="security-label">Voice Auth</div>
+                                <div class="security-status">Initializing...</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tier-status-row">
+                        <div class="tier-indicator tier1 inactive" id="tier1-indicator">
+                            <span class="tier-dot"></span>
+                            <span>Tier 1: Gemini</span>
+                        </div>
+                        <div class="tier-indicator tier2 inactive" id="tier2-indicator">
+                            <span class="tier-dot"></span>
+                            <span>Tier 2: Claude</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- v181.0: Trinity Components Status -->
+                <div class="trinity-components" id="trinity-components">
+                    <div class="trinity-header">
+                        <span class="trinity-title">🔺 Trinity Integration</span>
+                        <span class="trinity-badge pending" id="trinity-badge">Pending</span>
+                    </div>
+
+                    <div class="trinity-grid">
+                        <div class="trinity-item pending" id="jarvis-status">
+                            <span class="trinity-icon">🦾</span>
+                            <div class="trinity-info">
+                                <div class="trinity-label">JARVIS Body</div>
+                                <div class="trinity-status-text">Pending</div>
+                            </div>
+                        </div>
+
+                        <div class="trinity-item pending" id="prime-status">
+                            <span class="trinity-icon">🧠</span>
+                            <div class="trinity-info">
+                                <div class="trinity-label">J-Prime Mind</div>
+                                <div class="trinity-status-text">Pending</div>
+                            </div>
+                        </div>
+
+                        <div class="trinity-item pending" id="reactor-status">
+                            <span class="trinity-icon">⚡</span>
+                            <div class="trinity-info">
+                                <div class="trinity-label">Reactor-Core</div>
+                                <div class="trinity-status-text">Pending</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="trinity-progress-row">
+                        <div class="trinity-progress-bar" id="trinity-progress-bar">
+                            <div class="trinity-progress-fill" id="trinity-progress-fill"></div>
+                        </div>
+                        <span class="trinity-progress-text" id="trinity-progress-text">0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Error container -->
+        <div class="error-container" id="error-container" style="order: 10;">
+            <div class="error-icon">⚠️</div>
+            <div class="error-title">Startup Failed</div>
+            <div class="error-message" id="error-message"></div>
+        </div>
+    </div>
+
+    <script src="/loading-manager.js"></script>
+
+    <!-- Matrix Rain Animation - Synced with Arc Reactor -->
+    <script>
+    (function() {
+        'use strict';
+
+        /**
+         * MatrixRain - Subtle background animation that complements the Arc Reactor
+         *
+         * Features:
+         * - Multi-layer parallax depth effect
+         * - Syncs opacity pulse with reactor core (1.5s cycle)
+         * - Uses matching JARVIS green color palette
+         * - Performance adaptive (reduces columns on mobile)
+         * - Canvas-based for smooth 60fps
+         */
+        class MatrixRain {
+            constructor() {
+                this.canvas = document.getElementById('matrix-canvas');
+                if (!this.canvas) return;
+
+                this.ctx = this.canvas.getContext('2d');
+                this.columns = [];
+                this.animationId = null;
+                this.startTime = Date.now();
+                this.lastFrameTime = 0;
+
+                // Configuration
+                this.config = {
+                    // Character sets - mix of katakana, latin, numbers for authentic Matrix look
+                    charSets: {
+                        katakana: 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン',
+                        latin: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+                        numbers: '0123456789',
+                        symbols: '@#$%&*<>[]{}|'
+                    },
+                    // Adaptive density based on screen size
+                    columnDensity: window.innerWidth < 768 ? 30 : 20,
+                    // Number of parallax layers
+                    layers: window.innerWidth < 768 ? 2 : 3,
+                    // Speed for each layer (creates depth)
+                    layerSpeeds: [0.15, 0.25, 0.4],
+                    // Opacity for each layer
+                    layerOpacities: [0.1, 0.15, 0.25],
+                    // Font sizes for each layer
+                    layerFontSizes: [8, 11, 14],
+                    // Pulse sync with reactor core (1.5s cycle from CSS)
+                    pulseSync: {
+                        enabled: true,
+                        cycleDuration: 1500, // Match reactor corePulse animation
+                        minOpacity: 0.12,
+                        maxOpacity: 0.28
+                    },
+                    // Secondary slow pulse for atmosphere
+                    atmospherePulse: {
+                        cycleDuration: 8000,
+                        minOpacity: 0.8,
+                        maxOpacity: 1.0
+                    },
+                    // Character change probability
+                    charChangeProb: 0.015,
+                    // Glow intensity
+                    glowIntensity: 0.3,
+                    // Target FPS
+                    targetFPS: 60,
+                    // Colors matching JARVIS theme
+                    colors: {
+                        primary: { r: 0, g: 255, b: 65 },      // #00ff41
+                        secondary: { r: 0, g: 170, b: 46 },    // #00aa2e
+                        head: { r: 200, g: 255, b: 200 }       // Bright head character
+                    }
+                };
+
+                // Generate combined character set
+                this.charSet = Object.values(this.config.charSets).join('');
+
+                this.init();
+            }
+
+            init() {
+                this.resize();
+                window.addEventListener('resize', () => this.resize());
+                this.animate(0);
+            }
+
+            resize() {
+                this.canvas.width = window.innerWidth;
+                this.canvas.height = window.innerHeight;
+
+                // Update config for new size
+                this.config.columnDensity = window.innerWidth < 768 ? 30 : 20;
+                this.config.layers = window.innerWidth < 768 ? 2 : 3;
+
+                // Reinitialize columns
+                this.initColumns();
+            }
+
+            initColumns() {
+                this.columns = [];
+
+                for (let layerIdx = 0; layerIdx < this.config.layers; layerIdx++) {
+                    const layerColumns = [];
+                    const fontSize = this.config.layerFontSizes[layerIdx] || 12;
+                    const columnWidth = this.config.columnDensity + (layerIdx * 5);
+                    const numColumns = Math.ceil(this.canvas.width / columnWidth);
+
+                    for (let i = 0; i < numColumns; i++) {
+                        layerColumns.push(this.createColumn(
+                            i * columnWidth + (Math.random() * 10 - 5),
+                            layerIdx
+                        ));
+                    }
+
+                    this.columns.push(layerColumns);
+                }
+            }
+
+            createColumn(x, layerIdx) {
+                const fontSize = this.config.layerFontSizes[layerIdx] || 12;
+                const maxChars = Math.ceil(this.canvas.height / fontSize) + 5;
+                const trailLength = 12 + Math.floor(Math.random() * 8);
+
+                return {
+                    x,
+                    y: Math.random() * -this.canvas.height,
+                    speed: this.config.layerSpeeds[layerIdx] * (0.7 + Math.random() * 0.6),
+                    chars: Array.from({ length: maxChars }, () => ({
+                        char: this.getRandomChar(),
+                        brightness: Math.random()
+                    })),
+                    fontSize,
+                    trailLength,
+                    layerIdx
+                };
+            }
+
+            getRandomChar() {
+                return this.charSet[Math.floor(Math.random() * this.charSet.length)];
+            }
+
+            getPulseMultiplier() {
+                const elapsed = Date.now() - this.startTime;
+
+                // Primary pulse synced with reactor core (1.5s cycle)
+                const reactorPhase = (elapsed % this.config.pulseSync.cycleDuration) / this.config.pulseSync.cycleDuration;
+                const reactorPulse = Math.sin(reactorPhase * Math.PI * 2) * 0.5 + 0.5;
+
+                // Secondary slower atmospheric pulse (8s cycle)
+                const atmosPhase = (elapsed % this.config.atmospherePulse.cycleDuration) / this.config.atmospherePulse.cycleDuration;
+                const atmosPulse = Math.sin(atmosPhase * Math.PI * 2) * 0.5 + 0.5;
+
+                // Combine pulses
+                const reactorEffect = this.config.pulseSync.minOpacity +
+                    (this.config.pulseSync.maxOpacity - this.config.pulseSync.minOpacity) * reactorPulse;
+
+                const atmosEffect = this.config.atmospherePulse.minOpacity +
+                    (this.config.atmospherePulse.maxOpacity - this.config.atmospherePulse.minOpacity) * atmosPulse;
+
+                return reactorEffect * atmosEffect;
+            }
+
+            animate(timestamp) {
+                // Frame rate limiting
+                const frameInterval = 1000 / this.config.targetFPS;
+                if (timestamp - this.lastFrameTime < frameInterval) {
+                    this.animationId = requestAnimationFrame((t) => this.animate(t));
+                    return;
+                }
+                this.lastFrameTime = timestamp;
+
+                // Clear with fade effect (creates trails)
+                this.ctx.fillStyle = 'rgba(0, 0, 0, 0.04)';
+                this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+
+                const pulseMultiplier = this.getPulseMultiplier();
+
+                // Render each layer (back to front)
+                for (let layerIdx = 0; layerIdx < this.columns.length; layerIdx++) {
+                    const layerOpacity = this.config.layerOpacities[layerIdx] * pulseMultiplier;
+                    const layerColumns = this.columns[layerIdx];
+
+                    for (const column of layerColumns) {
+                        this.renderColumn(column, layerOpacity);
+                    }
+                }
+
+                this.animationId = requestAnimationFrame((t) => this.animate(t));
+            }
+
+            renderColumn(column, layerOpacity) {
+                const { fontSize, layerIdx } = column;
+                this.ctx.font = `${fontSize}px "Courier New", monospace`;
+
+                // Update column position
+                column.y += column.speed;
+
+                // Reset when off screen
+                if (column.y > this.canvas.height + fontSize * column.trailLength) {
+                    column.y = -fontSize * column.trailLength;
+                    column.speed = this.config.layerSpeeds[layerIdx] * (0.7 + Math.random() * 0.6);
+                }
+
+                // Render characters
+                for (let i = 0; i < column.chars.length; i++) {
+                    const charData = column.chars[i];
+                    const charY = column.y + i * fontSize;
+
+                    // Skip if off screen
+                    if (charY < -fontSize || charY > this.canvas.height + fontSize) continue;
+
+                    // Calculate brightness based on trail position
+                    const trailPos = i / column.trailLength;
+                    let brightness = 1 - trailPos;
+
+                    // Head character is brightest with glow
+                    if (i === 0) {
+                        brightness = 1.3;
+                        this.ctx.shadowBlur = 10 * this.config.glowIntensity;
+                        const c = this.config.colors.primary;
+                        this.ctx.shadowColor = `rgba(${c.r}, ${c.g}, ${c.b}, ${layerOpacity * 0.8})`;
+                    } else {
+                        this.ctx.shadowBlur = 0;
+                    }
+
+                    // Random character changes
+                    if (Math.random() < this.config.charChangeProb) {
+                        charData.char = this.getRandomChar();
+                    }
+
+                    // Calculate final opacity
+                    const charOpacity = Math.max(0, brightness * layerOpacity * charData.brightness);
+
+                    // Set color
+                    if (i === 0) {
+                        // Head character is bright white-green
+                        const c = this.config.colors.head;
+                        this.ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${charOpacity})`;
+                    } else if (i < 3) {
+                        // Near-head characters are primary green
+                        const c = this.config.colors.primary;
+                        this.ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${charOpacity * 0.9})`;
+                    } else {
+                        // Trail characters are secondary (darker) green
+                        const c = this.config.colors.secondary;
+                        this.ctx.fillStyle = `rgba(${c.r}, ${c.g}, ${c.b}, ${charOpacity * 0.7})`;
+                    }
+
+                    // Draw character
+                    this.ctx.fillText(charData.char, column.x, charY);
+                }
+            }
+
+            destroy() {
+                if (this.animationId) {
+                    cancelAnimationFrame(this.animationId);
+                }
+                window.removeEventListener('resize', this.resize);
+            }
+        }
+
+        // Initialize Matrix Rain when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                window.matrixRain = new MatrixRain();
+            });
+        } else {
+            window.matrixRain = new MatrixRain();
+        }
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (window.matrixRain) {
+                window.matrixRain.destroy();
+            }
+        });
+    })();
+    </script>
+
+    <!-- Panel Minimize/Hide Functionality -->
+    <script>
+    (function() {
+        'use strict';
+
+        /**
+         * Panel Control - Minimize/Hide functionality for details panel
+         * v4.0: User can minimize or completely hide the status panel
+         */
+        class PanelController {
+            constructor() {
+                this.panel = document.getElementById('details-panel');
+                this.minimizeBtn = document.getElementById('panel-minimize-btn');
+                this.panelContent = document.getElementById('panel-content');
+                
+                if (!this.panel || !this.minimizeBtn) {
+                    console.warn('[PanelController] Required elements not found');
+                    return;
+                }
+
+                this.isMinimized = false;
+                this.isHidden = false;
+                this.clickCount = 0;
+                this.lastClickTime = 0;
+
+                // Load saved state from localStorage
+                this.loadState();
+
+                // Bind events
+                this.minimizeBtn.addEventListener('click', (e) => this.handleClick(e));
+                
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => this.handleKeydown(e));
+
+                // Connection status click to toggle panel
+                const connStatus = document.getElementById('connection-status');
+                if (connStatus) {
+                    connStatus.addEventListener('click', (e) => {
+                        // Don't trigger if clicking directly on minimize button
+                        if (e.target.closest('.panel-minimize-btn')) return;
+                        this.togglePanel();
+                    });
+                }
+
+                console.log('[PanelController] Initialized');
+            }
+
+            togglePanel() {
+                if (this.isHidden) {
+                    this.show();
+                } else {
+                    this.toggleMinimize();
+                }
+            }
+
+            loadState() {
+                try {
+                    const savedState = localStorage.getItem('jarvis_panel_state');
+                    if (savedState) {
+                        const state = JSON.parse(savedState);
+                        if (state.minimized) {
+                            this.minimize();
+                        } else if (state.hidden) {
+                            this.hide();
+                        }
+                    }
+                } catch (e) {
+                    console.debug('[PanelController] No saved state');
+                }
+            }
+
+            saveState() {
+                try {
+                    localStorage.setItem('jarvis_panel_state', JSON.stringify({
+                        minimized: this.isMinimized,
+                        hidden: this.isHidden
+                    }));
+                } catch (e) {
+                    console.debug('[PanelController] Could not save state');
+                }
+            }
+
+            handleClick(e) {
+                e.preventDefault();
+                const now = Date.now();
+                
+                // Double-click detection (within 300ms)
+                if (now - this.lastClickTime < 300) {
+                    this.clickCount++;
+                } else {
+                    this.clickCount = 1;
+                }
+                this.lastClickTime = now;
+
+                // Double-click = toggle hide completely
+                if (this.clickCount >= 2) {
+                    this.clickCount = 0;
+                    if (this.isHidden) {
+                        this.show();
+                    } else {
+                        this.hide();
+                    }
+                } else {
+                    // Single click = toggle minimize
+                    setTimeout(() => {
+                        if (this.clickCount === 1) {
+                            this.toggleMinimize();
+                        }
+                    }, 300);
+                }
+            }
+
+            handleKeydown(e) {
+                // 'M' key = toggle minimize
+                // 'H' key = toggle hide
+                // Escape = show panel if hidden
+                if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+                switch(e.key.toLowerCase()) {
+                    case 'm':
+                        if (!e.ctrlKey && !e.metaKey) {
+                            this.toggleMinimize();
+                        }
+                        break;
+                    case 'h':
+                        if (!e.ctrlKey && !e.metaKey) {
+                            if (this.isHidden) {
+                                this.show();
+                            } else {
+                                this.hide();
+                            }
+                        }
+                        break;
+                    case 'escape':
+                        if (this.isHidden) {
+                            this.show();
+                        }
+                        break;
+                }
+            }
+
+            toggleMinimize() {
+                if (this.isMinimized) {
+                    this.expand();
+                } else {
+                    this.minimize();
+                }
+            }
+
+            minimize() {
+                this.panel.classList.add('minimized');
+                this.minimizeBtn.title = 'Expand panel';
+                this.minimizeBtn.setAttribute('aria-label', 'Expand panel');
+                this.isMinimized = true;
+                this.isHidden = false;
+                this.saveState();
+            }
+
+            expand() {
+                this.panel.classList.remove('minimized');
+                this.minimizeBtn.title = 'Minimize panel (double-click to hide)';
+                this.minimizeBtn.setAttribute('aria-label', 'Minimize panel');
+                this.isMinimized = false;
+                this.saveState();
+            }
+
+            hide() {
+                this.panel.classList.add('hidden');
+                this.isHidden = true;
+                this.isMinimized = false;
+                this.saveState();
+                this.updateConnectionStatusIcon();
+                
+                // Show toast notification with restore hint
+                this.showRestoreHint();
+            }
+
+            show() {
+                this.panel.classList.remove('hidden', 'minimized');
+                this.minimizeBtn.title = 'Minimize panel (double-click to hide)';
+                this.isHidden = false;
+                this.isMinimized = false;
+                this.saveState();
+                this.updateConnectionStatusIcon();
+            }
+
+            updateConnectionStatusIcon() {
+                const connStatus = document.getElementById('connection-status');
+                if (connStatus) {
+                    if (this.isHidden) {
+                        connStatus.classList.add('panel-hidden');
+                    } else {
+                        connStatus.classList.remove('panel-hidden');
+                    }
+                }
+            }
+
+            showRestoreHint() {
+                // Create a temporary toast notification
+                const toast = document.createElement('div');
+                toast.className = 'panel-restore-hint';
+                toast.innerHTML = `
+                    <span>Panel hidden. Click status badge, press <kbd>H</kbd> or <kbd>Esc</kbd> to restore</span>
+                `;
+                toast.style.cssText = `
+                    position: fixed;
+                    bottom: 20px;
+                    right: 20px;
+                    background: rgba(0, 255, 65, 0.1);
+                    border: 1px solid rgba(0, 255, 65, 0.3);
+                    border-radius: 8px;
+                    padding: 12px 20px;
+                    color: var(--jarvis-green, #00ff41);
+                    font-size: 0.85rem;
+                    z-index: 1000;
+                    animation: fadeInUp 0.3s ease;
+                `;
+                
+                // Add fadeInUp animation if not exists
+                if (!document.getElementById('panel-hint-styles')) {
+                    const style = document.createElement('style');
+                    style.id = 'panel-hint-styles';
+                    style.textContent = `
+                        @keyframes fadeInUp {
+                            from { opacity: 0; transform: translateY(10px); }
+                            to { opacity: 1; transform: translateY(0); }
+                        }
+                        .panel-restore-hint kbd {
+                            background: rgba(0, 255, 65, 0.2);
+                            border: 1px solid rgba(0, 255, 65, 0.4);
+                            border-radius: 3px;
+                            padding: 2px 6px;
+                            font-family: monospace;
+                        }
+                    `;
+                    document.head.appendChild(style);
+                }
+                
+                document.body.appendChild(toast);
+                
+                // Remove after 3 seconds
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.3s';
+                    setTimeout(() => toast.remove(), 300);
+                }, 3000);
+            }
+        }
+
+        // Initialize when DOM is ready
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', () => {
+                window.panelController = new PanelController();
+            });
+        } else {
+            window.panelController = new PanelController();
+        }
+    })();
+    </script>
+</body>
+</html>

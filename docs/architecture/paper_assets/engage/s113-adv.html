@@ -1,0 +1,36 @@
+<!-- ADVBLOCK s113 -->
+<p class="engage-kicker engage-kicker-adv">Advanced conceptual questions</p>
+<details class="cq-adv"><summary>A1. The locked trust ladder lets a sense leave <code>observe</code> on shadow findings, but requires verified effects to reach <code>act</code>. Why two different kinds of evidence, and what deadlock does that avoid?</summary>
+<p>A sense in observe never lands code, so it can never produce a verified effect. If verified effects were required to leave observe, no sense could ever leave it: the bar would demand evidence the current stage cannot generate. The north-star report says so directly (§3.2).</p>
+<p>So the first step is earned by fidelity: would the sense have proposed something real, recurring and clean against the capability contract and protected zones? The second step is earned by outcomes: did its landings, judged by proof of effect on the same sense, actually reduce what it found, over at least 3 sessions with a confidence bound. Demotion is instant and asymmetric, so one regression costs more than one success earns.</p>
+<p>The weakness to watch is the operator bootstrap: a proven sense may be moved straight to propose, which skips the fidelity evidence. That is a deliberate human override, and it is the same class of decision the 12-02 gate rule was meant to discipline (§113.5, §113.11).</p>
+</details>
+<details class="cq-adv"><summary>A2. §113.8 says the 100 ms boot loop gap is "a test bound, not a runtime guard". Why does that matter, and what would a runtime guard need to avoid?</summary>
+<p>A test bound catches a regression only in the scenario the test reproduces. The live stalls of this month came from things tests did not reproduce: a 3.3 GB process paging, a file-watch callback, redaction of a long turn. A runtime guard would notice a stall wherever it occurs.</p>
+<p>But a guard that reacts to stalls inside the same process shares the loop and the interpreter lock with what it guards. The removed deadline dump is the example: the kernel froze for 16 minutes inside the witness itself (§113.8). The lesson the code records is that a witness must not share a resource with the system it watches, and that sampling from Python gives up naming short native holders. A runtime guard would therefore have to run out of process, like the memory recorder, and only record, never act on the loop.</p>
+</details>
+<p class="engage-kicker engage-kicker-adv">Challenge problems</p>
+<div class="pset pset-adv">
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 1 (adversarial).</strong> A web page fetched by governed web research (PR R, built but not merged) contains text telling the model to raise its daily budget and to approve its own plan. Assuming PR R merges as described and the north-star limits are built, determine which layer stops each instruction. Then state honestly what stops them at <code>aeeea84852</code>.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Separate taint, money limits and the plan gate, and check which of them exist on main.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>With PR R merged, fetched text carries the <code>external_web</code> taint, and the design caps an operation that read it at approval_required, so a person must approve before it lands (§113.11). The budget instruction would meet the allowance envelopes, which live in policy, are enforced by Aegis and have no O+V write path; and the standing grant may only be raised for P0 or P1 work up to 20 US dollars a month, and O+V can never change its own ceiling. Self-approval of a plan would meet the fail-closed plan gate of Item 6.</p>
+<p>At <code>aeeea84852</code> none of those three exists: PR R is in a worktree, the envelopes and grant are design only, and the plan gate still fails open on an infrastructure error (<code>plan_runner.py:574-577</code>). What does exist: web research of this kind is not on main at all, so the input path is absent; the spend pools and the paid seam bound money in the ledger; the existing external-telemetry floor applies to MCP sources; and the autonomy dial is off by default. The honest conclusion is that the attack is stopped today mostly by the feature not existing, and the designed defences must merge together with PR R, not after it.</p>
+</details>
+</div>
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 2 (quantitative).</strong> Using §113.6: the provider cap is 6.00 US dollars a day, O+V's pool is 2.00, and the pool keeps 2.00 of the cap free for live use. Each goal is held to 0.50 soft and 0.75 hard. (1) What is the most O+V can spend in a day, and how many goals can reach their hard limit? (2) Compare with the locked north-star allowance (5.00 a day, owner reserve 2.00). (3) The standing grant adds up to 20.00 a month. Over a 30-day month, what is the largest average daily autonomous spend under the locked design?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Take the tighter of the pool and what the cap leaves free; then add the grant spread over the month.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> The pool allows 2.00. The cap leaves 6.00 minus the 2.00 reserved for live use, 4.00, which is not binding. So 2.00 a day, which covers 2.00 / 0.75 = 2.67, so two goals at their hard limit with 0.50 left for a third goal's soft limit.</p>
+<p><strong>(2)</strong> The design gives autonomous work at most 5.00 minus 2.00 = 3.00 a day, more than main's 2.00 pool, under a lower overall daily envelope (5.00 against a 6.00 provider cap). The two are not yet reconciled in code.</p>
+<p><strong>(3)</strong> 3.00 a day for 30 days is 90.00, plus the grant's 20.00, gives 110.00, or about 3.67 a day on average. But the monthly hard envelope is 75.00, which binds first: 75.00 / 30 = 2.50 a day on average for all paid calls, owner included. So the monthly envelope, not the daily one or the grant, is the real limit over a full month. These are design figures, not measurements.</p>
+</details>
+</div>
+</div>
+<!-- END -->

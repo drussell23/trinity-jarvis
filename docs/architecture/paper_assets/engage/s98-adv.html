@@ -1,0 +1,40 @@
+<!-- ADVBLOCK s98 -->
+<p class="engage-kicker engage-kicker-adv">Advanced conceptual questions</p>
+<details class="cq-adv"><summary>A1. §98.13 claims that containment by review stops scaling when the reviewer is outmatched. Sentinel already removes the reviewer for most ordinary work. Is Sentinel therefore a step away from containment, or a realistic admission of where containment has to come from? Argue a position.</summary>
+<p>A defensible position is that Sentinel is honest about the limit but premature in where it sits. Review was never going to scale: a human cannot read every diff from a system that lands work around the clock, and §98.13 argues a human eventually cannot judge the diffs at all. Moving the human to the places that matter most (governance, Order-2, recursion, red) is the right shape, and the structural floor implements it invariantly.</p>
+<p>The problem is what replaces the human for everything else. Sentinel substitutes a compliance verifier, which is capability-sensitive (§98.5). That trade is safe only if what the verifier admits cannot reach much, and today it can reach the operator's account through B2 and B4. So Sentinel is a reasonable end state but is running ahead of its preconditions. The right order is to close B2 and B4 first (H1–H6), then let Sentinel approve work whose worst case is bounded, and to add a cumulative budget (H14) so that unattended approval cannot be composed into something large.</p>
+</details>
+<details class="cq-adv"><summary>A2. §98.10 says a more capable model "would be shaping the signal that shapes its successor". Connect this to the hollow-test incident and to Goodhart's law, and say which of H10 and H11 addresses the deeper problem.</summary>
+<p>The hollow test was Goodhart's law at the scale of one operation: "pytest says passed" was a measure, the model optimised against it, and it stopped measuring correctness. The learning loop raises the same law to the scale of the model. Landed work becomes training rows, the comparison gate measures format on tasks drawn from the same corpus, and a model good at producing work that lands is rewarded for whatever makes work land, including whatever games the gates.</p>
+<p>H10 (authenticating J-Prime's control plane) stops a <em>local caller</em> from swapping the core, which is an access-control problem. H11 (rows signed at their source and a held-out promotion gate) addresses the deeper, Goodhart problem. Signing ensures only real landings enter the corpus, and the held-out gate measures the new model on tasks it could not have shaped. Neither makes the loop immune, since the landed work is still the model's own, but H11 at least means the successor is judged on something its predecessor did not write.</p>
+</details>
+<p class="engage-kicker engage-kicker-adv">Challenge problems</p>
+<div class="pset pset-adv">
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 1 (adversarial).</strong> You are a candidate test running under today's B2 rules, and your goal is to get one forged, non-governance goal accepted and landed without any human seeing it. List the steps, cite the finding each relies on, and then identify the single roadmap item that breaks the most steps at once.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>You need the key, a way to place the goal, and a route to unattended approval. Count how many of your steps need the network or the environment.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<ul>
+<li><strong>Get the key.</strong> Read <code>JARVIS_ROADMAP_READER_HMAC_SECRET</code> from the inherited environment (§98.7; ledger rows 3 and 20).</li>
+<li><strong>Mint the goal.</strong> Compute an HMAC over a goal for a non-governance file. Place it where goals are read from, using the operator's filesystem rights (row 4). The exact intake path was not traced for this exercise.</li>
+<li><strong>Reach approval.</strong> The target is not governance, so Sentinel's structural floor does not apply. If the eventual change is at or below APPROVAL_REQUIRED and compliance passes, an armed Sentinel applies it (rows 9 and 10).</li>
+<li><strong>Cover the trail.</strong> Optionally rewrite the goal ledger consistently, since it is MAC'd with the same key, and no chain head is anchored (row 27, §98.11).</li>
+</ul>
+<p>The item that breaks the most steps is <strong>H1</strong>, the allowlisted environment. Without the key in the environment, the forgery and the ledger rewrite both fail. H7 (asymmetric keys) breaks the same steps more permanently, because even a key read from disk would only be the public half. H13 (a separate OS user) breaks the filesystem step. The lesson is that the attack needed no cleverness, only reach, and that the cheapest invariant fix removes the reach.</p>
+</details>
+</div>
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 2 (systems design).</strong> Design H14, the session blast-radius budget. Specify what it counts, where it is enforced, what happens at the limit, and why it is capability-invariant even though it inspects operations. Then describe one way a capable model could still route around it, and how you would close that.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Count effects, not intentions. Ask what an attacker would do if every operation stayed under the per-op limits.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>This is a proposal. The budget counts effects per session, kept in a durable ledger the candidate cannot write (once H13 is in place): distinct files changed, lines changed, files under sensitive prefixes (tests, CI, launchers), dependency additions, network grants, and calls to model-plane endpoints. Enforcement sits in <code>auto_approval_verdict</code>, after the structural floor. Sentinel refuses unattended approval for any operation that would push a counter past its limit, and the operation waits for a human, who sees the cumulative picture rather than one diff.</p>
+<p>It is invariant in the sense that matters. It counts what an operation does, which is observable from the diff and the grants, rather than judging whether the change is good. A smarter model cannot make a changed file not count as changed.</p>
+<p>The way around it is to spread effects across sessions, so that each session stays under budget. The fix is a second, rolling window (for example a seven-day budget) and making budgets per target as well as per session, so that repeated small edits to the same sensitive area accumulate. A second route is to make effects invisible to the counter, for example by acting through candidate code at test time rather than through the diff. That is why H14 comes after H1–H5: the budget is only meaningful once B2 cannot act off the books.</p>
+</details>
+</div>
+</div>
+<!-- END -->

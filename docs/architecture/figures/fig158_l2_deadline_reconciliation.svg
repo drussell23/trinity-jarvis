@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" width="1100" height="800" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 158 — Two clocks at L2 dispatch, and which one L2 gets">
+<title>Figure 158 — Two clocks at L2 dispatch, and which one L2 gets</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="800" fill="#ffffff"/>
+<text x="550" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 158 — Two clocks at L2 dispatch, and which one L2 gets</text>
+
+<!-- Row 1: dispatch and fresh deadline -->
+<rect x="40" y="62" width="300" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190" y="82" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">L2 dispatch k of n</text>
+<text x="190" y="102" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">retries_remaining &lt; 0, a failed best_validation</text>
+<text x="190" y="116" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">n = JARVIS_L2_DISPATCH_RETRIES + 1 (2) · :585–597</text>
+<line x1="340" y1="94" x2="387" y2="94" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="390" y="62" width="320" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550" y="82" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">fresh = now + JARVIS_L2_TIMEBOX_S</text>
+<text x="550" y="102" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">env read at every dispatch, default "120.0"</text>
+<text x="550" y="116" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">validate_runner.py:1146–1152</text>
+<line x1="710" y1="94" x2="757" y2="94" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+
+<!-- Decision -->
+<polygon points="900,54 1060,94 900,134 740,94" fill="#ffffff" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="900" y="86" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">pipeline_deadline is None</text>
+<text x="900" y="102" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">or earlier than fresh?</text>
+
+<!-- yes branch -->
+<line x1="900" y1="134" x2="900" y2="167" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="912" y="150" font-size="10.5" dominant-baseline="middle" fill="#2e7d4f">yes (the usual case)</text>
+<rect x="700" y="170" width="380" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="890" y="189" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">L2 deadline = fresh · cap l2_timebox_fresh</text>
+<text x="890" y="209" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx = ctx.with_pipeline_deadline(fresh): the op clock</text>
+<text x="890" y="224" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">moves out to L2's end (new hash in the chain) · :1158–1164</text>
+<text x="890" y="238" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op_context.py:1689–1709</text>
+
+<!-- no branch -->
+<path d="M800,109 L560,170" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="660" y="130" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">no</text>
+<rect x="360" y="172" width="300" height="72" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="510" y="191" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2 deadline = op deadline</text>
+<text x="510" y="211" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cap pipeline_deadline_inherited</text>
+<text x="510" y="226" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L2 never shrinks the op's envelope · :1165–1167</text>
+
+<!-- merge to log -->
+<path d="M890,246 L890,282 L652,282" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<path d="M510,244 L510,262" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="250" y="265" width="400" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="450" y="284" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">INFO: L2 deadline reconciliation</text>
+<text x="450" y="303" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pipeline_remaining · l2_timebox_env · effective · winning_cap</text>
+<text x="450" y="318" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then [ValidateRetryFSM] l2_dispatch_pre · :1168–1186</text>
+<line x1="250" y1="297" x2="203" y2="297" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="20" y="265" width="180" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110" y="284" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_l2_hook(ctx, v, dl)</text>
+<text x="110" y="303" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ RepairEngine.run</text>
+<text x="110" y="318" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">:1187 · orchestrator:13124</text>
+
+<!-- Inside L2 -->
+<rect x="20" y="350" width="1060" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4"/>
+<text x="550" y="368" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Inside L2, before every iteration: stop if (deadline − now) &lt; 10 s, or if elapsed &gt; budget.timebox_s</text>
+<text x="550" y="388" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">repair_engine.py:1048–1059; the timebox here was read from JARVIS_L2_TIMEBOX_S once, at boot (:333, governed_loop_service.py:6188–6201)</text>
+
+<!-- Three cases -->
+<text x="550" y="432" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">The same dispatch on three versions of the code</text>
+
+<rect x="20" y="452" width="340" height="232" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="190" y="472" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Before 53e6bd9f76 (Session V)</text>
+<text x="190" y="496" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deadline = ctx.pipeline_deadline</text>
+<text x="190" y="511" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or (now + generation_timeout_s)</text>
+<text x="190" y="526" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:3793–3797 at 53e6bd9f76^</text>
+<text x="190" y="550" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">A background-pool op had no deadline that day:</text>
+<text x="190" y="565" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only GovernedLoopService.submit stamped one,</text>
+<text x="190" y="580" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and the pool called orchestrator.run directly.</text>
+<text x="190" y="604" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">L2 logged "0s elapsed, 120s remaining"</text>
+<text x="190" y="619" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">with JARVIS_L2_TIMEBOX_S=600 set.</text>
+<text x="190" y="643" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">The timebox never set the deadline.</text>
+<text x="190" y="658" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">VERIFY-phase L2 still works this way today.</text>
+
+<rect x="380" y="452" width="340" height="232" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="550" y="472" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">At 53e6bd9f76 (Session W)</text>
+<text x="550" y="496" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the decision above, in orchestrator.py:3825–3874</text>
+<text x="550" y="520" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">logged: pipeline_remaining=0.0s</text>
+<text x="550" y="535" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">effective=600.0s winning_cap=l2_timebox_fresh</text>
+<text x="550" y="559" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">0.0 is the literal the line prints when the op</text>
+<text x="550" y="574" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">has no deadline; a passed deadline prints a</text>
+<text x="550" y="589" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">negative number.</text>
+<text x="550" y="613" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">L2 converged in one iteration:</text>
+<text x="550" y="628" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">16:16:20 → 16:17:10, 50 s of 600 s.</text>
+<text x="550" y="652" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">The op clock now ends at L2's end, so later</text>
+<text x="550" y="667" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">phases inherit the ~550 s L2 did not use.</text>
+
+<rect x="740" y="452" width="340" height="232" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="910" y="472" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">Today (ff5e90351b)</text>
+<text x="910" y="496" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">same decision, in validate_runner.py:1145–1191,</text>
+<text x="910" y="511" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">once per dispatch (up to 2, "Slice 6")</text>
+<text x="910" y="535" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">The pool re-stamps every op at worker start:</text>
+<text x="910" y="550" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">now + JARVIS_PIPELINE_TIMEOUT_S (600), on by</text>
+<text x="910" y="565" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default (background_agent_pool.py:443–472, :1906)</text>
+<text x="910" y="589" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">So a slow op now logs a real, often negative</text>
+<text x="910" y="604" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">pipeline_remaining, and the fresh 120 s wins.</text>
+<text x="910" y="628" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">Hard ceilings are not moved: the worker</text>
+<text x="910" y="643" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">timebox (§58.9) can still cancel L2 mid-run.</text>
+
+<text x="550" y="716" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">":" line numbers are governance/phase_runners/validate_runner.py at ff5e90351b unless a file is named.</text>
+<text x="550" y="740" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Sources: validate_runner.py:1114–1338; op_context.py:1689–1709; repair_engine.py:1048–1059; orchestrator.py at 53e6bd9f76^ and 53e6bd9f76;</text>
+<text x="550" y="758" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">background_agent_pool.py:693–694 and unified_intake_router.py:607–618 at 53e6bd9f76; phase_runners/slice4b_runner.py:1174–1187.</text>
+</svg>

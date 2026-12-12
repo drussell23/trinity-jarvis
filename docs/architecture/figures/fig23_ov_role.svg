@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 520" width="1100" height="520" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 23 — O+V's role: the ground lab">
+<title>Figure 23 — O+V's role: the ground lab</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="520" fill="#ffffff"/>
+<text x="550" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 23 — O+V's role: the ground lab</text>
+<rect x="40" y="90" width="180" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="130" y="122.0" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">New target</text>
+<text x="130" y="144.4" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">signed goal from</text>
+<text x="130" y="159.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the operator</text><rect x="250" y="90" width="180" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340" y="122.0" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE</text>
+<text x="340" y="144.4" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">adapter in a</text>
+<text x="340" y="159.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">new folder</text><path d="M220,140 L250,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><rect x="460" y="90" width="180" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550" y="122.0" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE</text>
+<text x="550" y="144.4" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unit tests,</text>
+<text x="550" y="159.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AST gates</text><path d="M430,140 L460,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><rect x="670" y="90" width="180" height="100" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="760" y="122.0" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Hidden suite</text>
+<text x="760" y="144.4" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">failure cases O+V</text>
+<text x="760" y="159.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cannot read</text><path d="M640,140 L670,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><rect x="880" y="90" width="180" height="100" rx="7" fill="#efeafa" stroke="#5b3fa0" stroke-width="1.6"/>
+<text x="970" y="122.0" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Human review</text>
+<text x="970" y="144.4" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">diff, results,</text>
+<text x="970" y="159.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">licence</text><path d="M850,140 L880,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><path d="M790,190 L790,245 L340,245 L340,190" fill="none" stroke="#b3261e" stroke-width="1.7" stroke-dasharray="6,4" marker-end="url(#ahb3261e)"/><text x="565" y="232.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">a failure goes back with its class, not the hidden test</text><rect x="40" y="275" width="490" height="110" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="285" y="304.6" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">On the ground, in the lab</text>
+<text x="285" y="327.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Writes adapters, tests and harnesses</text>
+<text x="285" y="341.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Measures results across targets</text>
+<text x="285" y="356.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Reactor trains on reviewed simulation data</text><rect x="570" y="275" width="490" height="110" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="815" y="304.6" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Never</text>
+<text x="815" y="327.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">On a vehicle, or during a flight</text>
+<text x="815" y="341.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Editing backend/mavsim or a gate (protected paths)</text>
+<text x="815" y="356.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Approving, arming, or sending a command</text><text x="550" y="425.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">O+V builds and tests the adapter. It does not fly anything, and it cannot lift its own limits.</text><text x="550" y="455.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Status: designed, not run. O+V's 120+ landings so far are mostly tests, so this measures how far it stretches.</text>
+</svg>

@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 900" width="1180" height="900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 83 — Part V at boot: two hosts, and what each one builds">
+<title>Figure 83 — Part V at boot: two hosts, and what each one builds</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1180" height="900" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 83 — Part V at boot: two hosts, and what each one builds</text>
+<text x="305" y="62" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ov: the battle-test harness (what `ov` runs)</text>
+<text x="850" y="62" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">python3 unified_supervisor.py: Zone 6.11 / 6.12</text>
+<rect x="40" y="80" width="530" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="305.0" y="100.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">boot_governed_loop_service, after the GLS has started</text>
+<text x="305.0" y="115.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no flag is read: Trinity Consciousness is always attempted (harness.py:3979-3980)</text>
+<path d="M305,136 L305,158" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="158" width="530" height="92" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="305.0" y="180.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Foundation engines (harness.py:3991-4013)</text>
+<text x="305.0" y="196.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MemoryEngine(ledger = the GLS ledger, &lt;repo&gt;/.jarvis/ouroboros/consciousness)</text>
+<text x="305.0" y="211.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HealthCortex(subsystems = {}) → no probes; default poll every 10 s</text>
+<text x="305.0" y="227.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ProphecyEngine(memory_engine); ConsciousnessConfig.from_env()</text>
+<path d="M305,250 L305,272" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="272" width="530" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="305.0" y="296.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">DreamEngine(lane = default_lane(), DW + Claude refs)</text>
+<text x="305.0" y="311.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any construction error → _NoOpDream stub with five no-op methods (harness.py:4018-4076)</text>
+<path d="M305,336 L305,358" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="358" width="530" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="305.0" y="382.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TrinityConsciousness(4 engines, config)</text>
+<text x="305.0" y="397.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CAI / SAI / UAE are not passed, so all three stay None (harness.py:4078-4084)</text>
+<path d="M305,422 L305,452" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="305,452.0 440.0,500 305,548.0 170.0,500" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="305" y="485.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">start() finishes</text>
+<text x="305" y="500.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">within 10 s?</text>
+<text x="305" y="514.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(harness.py:4085-4087)</text>
+<path d="M305,548 L305,578" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="313" y="563" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<rect x="150" y="578" width="310" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="305.0" y="601.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">gls._consciousness_bridge =</text>
+<text x="305.0" y="616.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ConsciousnessBridge(tc)  (harness.py:4088-4089)</text>
+<path d="M440,500 L520,500 L520,676" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="450" y="488" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">no / any exception</text>
+<rect x="380" y="676" width="190" height="82" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="475.0" y="693.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">warning logged</text>
+<text x="475.0" y="709.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no bridge is assigned:</text>
+<text x="475.0" y="724.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the layer is absent</text>
+<text x="475.0" y="740.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(harness.py:4094-4095)</text>
+<path d="M305,640 L305,658 L190,658 L190,676" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="676" width="320" height="112" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="200.0" y="701.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Read by the pipeline (Figure 84)</text>
+<text x="200.0" y="716.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CLASSIFY: regression check, logged only</text>
+<text x="200.0" y="732.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GENERATE / RETRY: fragile-file text, always ""</text>
+<text x="200.0" y="747.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal seams: MemoryEngine.ingest_outcome</text>
+<text x="200.0" y="763.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DreamEngine: conception bridge, if its flag is on</text>
+<rect x="620" y="80" width="460" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="850.0" y="100.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Zone 6.11, only after the GLS (Zone 6.8) exists</text>
+<text x="850.0" y="115.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">self._consciousness starts as None (unified_supervisor.py:63124)</text>
+<path d="M850,136 L850,152" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<polygon points="850,150.0 1025.0,200 850,250.0 675.0,200" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="850" y="185.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">JARVIS_CONSCIOUSNESS_ENABLED</text>
+<text x="850" y="200.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">is true? (default false)</text>
+<text x="850" y="214.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(unified_supervisor.py:84158-84163)</text>
+<path d="M850,250 L850,268" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="858" y="259" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">yes</text>
+<rect x="620" y="268" width="460" height="80" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="850.0" y="292.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Build the 4 engines (84190-84239)</text>
+<text x="850.0" y="308.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HealthCortex(gls, ils, iteration; poll 30 s from config)</text>
+<text x="850.0" y="323.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">store under ~/.jarvis/ouroboros/consciousness</text>
+<path d="M850,348 L850,368" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="620" y="368" width="460" height="92" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="850.0" y="390.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Zone 6.11b: build CAI, SAI, UAE (84241-84275)</text>
+<text x="850.0" y="406.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">persistence_dir=_c_persist_dir, a name assigned nowhere</text>
+<text x="850.0" y="421.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ NameError at the first constructor, logged at DEBUG</text>
+<text x="850.0" y="437.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ all three stay None</text>
+<path d="M850,460 L850,480" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="620" y="480" width="460" height="66" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="850.0" y="505.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TrinityConsciousness(…, CAI/SAI/UAE = None)</text>
+<text x="850.0" y="520.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">start() within 15 s, else _consciousness = None (84277-84302)</text>
+<path d="M850,546 L850,670" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<path d="M1025,200 L1120,200 L1120,702 L1082,702" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="1030" y="186" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no (default)</text>
+<text x="1112" y="610" font-size="10.8" text-anchor="end" dominant-baseline="middle" fill="#6b7280">_consciousness = None</text>
+<rect x="620" y="670" width="460" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="850.0" y="694.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Zone 6.12: only if ProactiveDrive starts (default on)</text>
+<text x="850.0" y="709.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ConsciousnessBridge(_consciousness) → GLS and ProactiveDrive (84354-84369)</text>
+<path d="M850,734 L850,756" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="620" y="756" width="460" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="850.0" y="780.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">By default: the bridge is present but inactive</text>
+<text x="850.0" y="795.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">every bridge method returns its no-op value (consciousness_bridge.py:29-34)</text>
+<rect x="40" y="854" width="22" height="16" rx="4" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="70" y="862" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">built and read</text>
+<rect x="165.39999999999998" y="854" width="22" height="16" rx="4" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.4"/>
+<text x="195.39999999999998" y="862" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">decision / step</text>
+<rect x="296.9" y="854" width="22" height="16" rx="4" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="326.9" y="862" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">fail-soft exit or defect</text>
+<rect x="483.29999999999995" y="854" width="22" height="16" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4"/>
+<text x="513.3" y="862" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">off by default</text>
+</svg>

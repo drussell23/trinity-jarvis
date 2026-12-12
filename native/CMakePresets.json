@@ -1,0 +1,73 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "JARVIS_SANITIZER": "none",
+        "JARVIS_CLANG_TIDY": "OFF",
+        "JARVIS_FUZZ": "OFF"
+      }
+    },
+    {
+      "name": "dev",
+      "displayName": "dev: debug build, clang-tidy on every file (rule 1)",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "JARVIS_CLANG_TIDY": "ON" }
+    },
+    {
+      "name": "asan-ubsan",
+      "displayName": "asan-ubsan: AddressSanitizer + UndefinedBehaviorSanitizer (rule 2, before merge)",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "JARVIS_SANITIZER": "asan-ubsan" }
+    },
+    {
+      "name": "tsan",
+      "displayName": "tsan: ThreadSanitizer (rule 2, before merge)",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug", "JARVIS_SANITIZER": "tsan" }
+    },
+    {
+      "name": "fuzz",
+      "displayName": "fuzz: libFuzzer under ASan + UBSan, full LLVM clang (rule 2)",
+      "inherits": "base",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/llvm-clang.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "JARVIS_SANITIZER": "asan-ubsan",
+        "JARVIS_FUZZ": "ON"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "release: optimised, guardrail warnings and hardening still on",
+      "inherits": "base",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Release" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "dev", "configurePreset": "dev" },
+    { "name": "asan-ubsan", "configurePreset": "asan-ubsan" },
+    { "name": "tsan", "configurePreset": "tsan" },
+    { "name": "fuzz", "configurePreset": "fuzz" },
+    { "name": "release", "configurePreset": "release" }
+  ],
+  "testPresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "output": { "outputOnFailure": true },
+      "execution": { "noTestsAction": "error", "stopOnFailure": false }
+    },
+    { "name": "dev", "inherits": "base", "configurePreset": "dev" },
+    { "name": "asan-ubsan", "inherits": "base", "configurePreset": "asan-ubsan" },
+    { "name": "tsan", "inherits": "base", "configurePreset": "tsan" },
+    { "name": "fuzz", "inherits": "base", "configurePreset": "fuzz", "filter": { "include": { "name": "^fuzz\\." } } },
+    { "name": "release", "inherits": "base", "configurePreset": "release" }
+  ]
+}

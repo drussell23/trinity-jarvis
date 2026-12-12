@@ -1,0 +1,100 @@
+<!-- ENDBLOCK s104 -->
+#### Check your understanding: §104 — Corrections from the Code Walkthroughs
+
+<div class="engage" id="engage-s104">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why are the walkthroughs' findings recorded in a new addendum instead of by editing §5–§17?</summary>
+<p>The body of §1–§92 is frozen, and errors are corrected in a new addendum that quotes the earlier words. A walkthrough is a living layer that reports drift without rewriting the text. §104 is the formal record: each correction quotes its claim and is tied to it in <code>corrections.json</code>, which generates the banner under the corrected heading. See §104.1 and Appendix F.</p>
+</details>
+<details class="cq"><summary>2. Most of the 134 corrections are drift, not defects. What is the difference, and why does it matter?</summary>
+<p>Drift means the text no longer describes what the code does, for example a paid-lane topology the deployment no longer uses, or a file that does not exist. A defect is the code doing something wrong, for example an apply that cannot succeed. Drift is fixed in the record, and the code is left alone. A defect needs a change to the code, which is why §104.4 and §104.5 list defects apart from the correction tables. See §104.2–§104.5.</p>
+</details>
+<details class="cq"><summary>3. Why is "checked by hand on the Mac" weaker evidence than it sounds for defect 12?</summary>
+<p>Containment depends on the host. The deployed organism runs in WSL2 beside a Windows J-Prime, not on the Mac, and a probe in isolation is not a live run. The finding shows the code path exists. It does not show how the deployed host behaves, or how often the path is taken. See §104.6.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s104">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. How many corrections does §104 record, and how are they split?</p>
+<ol class="mcq-options" type="A">
+<li>98 to Part II and 36 to Part III</li>
+<li>134, all to Part III</li>
+<li>36 to Part II and 98 to Part III</li>
+<li>59, one per corrected heading</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> W1–W36 correct §5–§7 and W37–W134 correct §8–§17. See §104.2 and §104.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. What did #70770 fix?</p>
+<ol class="mcq-options" type="A">
+<li>A red tier settled at GATE walked on into APPLY with no person asked</li>
+<li>New tests under tests/governance were blocked as the cage</li>
+<li>Exploration snippets ran with the full environment</li>
+<li>The Sentinel read a field VALIDATE does not fill</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> GATE now ends a <code>BLOCKED</code> or Order-2 op itself. The other three are #70766, #70768 and #70769. See §104.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Why can an approved op with three declared files still fail to apply?</p>
+<ol class="mcq-options" type="A">
+<li>The signature breaks every Python file</li>
+<li>The saga refuses multi-file changes</li>
+<li>APPLY writes only the first file</li>
+<li>Each file is classified with the whole op's profile and carries no approval</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The engine's own gate returns <code>APPROVAL_REQUIRED</code> <code>too_many_files</code> on file 1, and nothing is written. See §104.5, defect 2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. §9.1 already had a published banner. What happens to it?</p>
+<ol class="mcq-options" type="A">
+<li>It is rewritten to include the new corrections</li>
+<li>It stays unchanged, and a further banner beneath it points to §104.3</li>
+<li>It is removed, and one new banner replaces it</li>
+<li>Nothing, because §9.1 has no new corrections</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Published reader blocks never change, so the new corrections get their own banner. See Appendix F.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s104">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> A VERIFY run finds a regression, and L2 repair returns a <code>fatal</code> directive. Trace what is left on disk and in the ledger, and say which open defect this is.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask where the runner returns, relative to the rollback block.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The <code>fatal</code> directive returns at <code>slice4b_runner.py:1210-1222</code>, before the rollback block at <code>:1291-1354</code>. The rollback never runs.</p>
+<p>The op ends in POSTMORTEM. The change that caused the regression is still applied, and uncommitted, in the execution tree. Only soft L2 outcomes fall through to the rollback. This is defect 5. See §104.5.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Defect 1 says APPLY overwrites a file in place. Propose a change, and say which failure it prevents and which it does not.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Consider what a reader sees if the process dies halfway through a write.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Write the signed content to a temporary file in the same directory, <code>fsync</code> it, then rename it over the target. A rename within one filesystem replaces the name in one step, so a reader sees either the old file or the new one.</p>
+<p>That prevents the truncated file a killed process can leave today. It does not undo a write that succeeded but was wrong. That is still the job of the re-check, the rollback snapshots and VERIFY. See §104.5, defect 1.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> The splice adds 59 banners for 134 corrections. Explain why the numbers differ, and why a banner at a section heading such as §5 lists corrections that are also listed under §5.1.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>A banner belongs to a heading, and it covers its whole section.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>A banner is placed once per corrected heading, not once per correction, and the 134 corrections fall under 59 headings. Several corrections under one heading merge into one banner line.</p>
+<p>A banner covers its whole section, including its subsections. The §5 banner therefore names every correction anchored anywhere in §5, and the §5.1 banner names only those in §5.1. Of the 59, 58 headings are new, and §9.1 gets a further banner beside its published one. See §104.7 and Appendix F.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

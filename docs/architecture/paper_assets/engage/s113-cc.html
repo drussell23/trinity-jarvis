@@ -1,0 +1,184 @@
+<!-- QUICKCHECK after: ### §113.1 The Month at a Glance -->
+<div class="quick-check" id="qc-113-1">
+<p class="qc-label">Quick check · §113.1</p>
+<details class="qc"><summary>1. Most of this month's commits changed JARVIS rather than O+V. What drove that?</summary>
+<p>The operator used JARVIS live on the Mac, and live use exposed faults no test had caught: room speech run as commands, a voiceprint that rejected its owner, clicks that took the pointer, boot stalls, and an O+V that never started. Each was fixed at its cause.</p>
+</details>
+<details class="qc"><summary>2. What does "on main" not tell you about an item in this section?</summary>
+<p>Whether it has run live, or whether it is switched on. §113 states both separately for each item.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.2 Hearing: One Audio Process, an Evidence-Based Voiceprint, and a Recogniser That Doubts -->
+<div class="quick-check" id="qc-113-2">
+<p class="qc-label">Quick check · §113.2</p>
+<details class="qc"><summary>1. Why was the old owner check worse than useless, and what replaced its thresholds?</summary>
+<p>A boosted score of 0.57 hid a raw cosine of about 0.17, and white noise scored higher than the owner. Every boost was removed, and thresholds now come from target false-accept rates: 0.01 to read and 0.002 to act.</p>
+</details>
+<details class="qc"><summary>2. The readiness report gives an act false-accept rate of 0.19%. Why does it not count as a pass?</summary>
+<p>Its 95% upper bound is 0.43%, above the 0.2% target, and it was measured only against synthetic voices, which the report never counts as a pass on their own.</p>
+</details>
+<details class="qc"><summary>3. What may a model proposing a reading of an unsure turn not change, and who enforces it?</summary>
+<p>A word locked at high confidence. Code checks the proposal and refuses the whole of it if it touches a locked word; the model's reading does not count until that check passes.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.3 Sight and Hands: One Vision Client, the Ferrari Ladder, and Clicks That Leave the Cursor Alone -->
+<div class="quick-check" id="qc-113-3">
+<p class="qc-label">Quick check · §113.3</p>
+<details class="qc"><summary>1. How can JARVIS click a window without moving the user's pointer, and what is the catch?</summary>
+<p>It posts a mouse event addressed to one window of one process, so the pointer and the front app do not change. Some apps (Electron and Safari pages, plain AppKit views) silently drop such a click, so the hands press through Accessibility first and otherwise report that the click may be ignored.</p>
+</details>
+<details class="qc"><summary>2. In the PR2-7 cost ladder, what comes before a paid look?</summary>
+<p>A settled change or a remembered answer, then the window's text, then local OCR. Only then a paid look, inside a per-watch cap and a fair share of one budget.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.4 Senses → O+V: Structure-Only Ledgers, One Sense Engine, Held Landings -->
+<div class="quick-check" id="qc-113-4">
+<p class="qc-label">Quick check · §113.4</p>
+<details class="qc"><summary>1. The whole senses path is merged. Why has it proposed nothing?</summary>
+<p>The sense mode is <code>observe</code>, which only reports findings. Only <code>propose</code> and <code>act</code> route findings to the inbox, and an unreadable mode falls back to observe.</p>
+</details>
+<details class="qc"><summary>2. Why does a landing wait for a restart instead of applying at once?</summary>
+<p>A running kernel is never changed. A held landing is applied at <code>--restart</code>, and a witness reverts it with one <code>git reset --keep</code> if the new kernel dies before it settles, so a landing cannot brick JARVIS.</p>
+</details>
+<details class="qc"><summary>3. Why can idle time never graduate a landing under proof of effect?</summary>
+<p>The test needs exposures to the thing the sense watches, 12 of them over at least two separate sessions. Time without exposures adds no evidence.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.5 The Live Sessions: What Broke, What Was Fixed, What Was Seen -->
+<div class="quick-check" id="qc-113-5">
+<p class="qc-label">Quick check · §113.5</p>
+<details class="qc"><summary>1. What passed on 2026-12-03 for the first time, and what did not?</summary>
+<p>The kernel started its own O+V in the right interpreter, there was one O+V all session, a work burst was granted and paid lanes were verified. The operator's goal did not land.</p>
+</details>
+<details class="qc"><summary>2. Why was <code>senses.mode</code> not flipped to <code>propose</code> after that session?</summary>
+<p>The rule required sections A and B to pass with nothing from C. B and C were not run in full, so the rule was not met.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.6 Money: One Way Out for Paid Calls (PR 5) -->
+<div class="quick-check" id="qc-113-6">
+<p class="qc-label">Quick check · §113.6</p>
+<details class="qc"><summary>1. Name the steps of the one way out for a paid call, in order.</summary>
+<p>Switches, price, hold, redaction, call, settle. The hold reserves the worst-case cost in the shared ledger before the call leaves.</p>
+</details>
+<details class="qc"><summary>2. Why is a budget refusal now its own error type rather than a provider failure?</summary>
+<p>On 12-03 a goal refused at a cost estimate was reported as "all providers exhausted", which tripped a breaker and misled the operator. An economic refusal is never retried and never counted against a provider.</p>
+</details>
+<details class="qc"><summary>3. What happens to O+V's in-flight paid call when the user starts talking?</summary>
+<p>It is cancelled, settled at what it used, and the operation resumes later from its last durable phase, at most three times.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.7 Safety, Privacy and the Host -->
+<div class="quick-check" id="qc-113-7">
+<p class="qc-label">Quick check · §113.7</p>
+<details class="qc"><summary>1. The intent audit judges a plan before any step runs. Which kinds of effect ask by default?</summary>
+<p>A step that communicates, deletes, spends, touches account security or has an unknown effect, and since #71105 any step whose data impact replaces, removes or is unknown.</p>
+</details>
+<details class="qc"><summary>2. What does an empty host-path baseline mean?</summary>
+<p>No tracked file names a machine-specific path of any counted kind (a home folder, a Homebrew prefix, a Team ID, a checkout path), and a change that adds one fails.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.8 The Kernel: The Event Loop, Spawning and Restarts -->
+<div class="quick-check" id="qc-113-8">
+<p class="qc-label">Quick check · §113.8</p>
+<details class="qc"><summary>1. Moving process creation to a worker thread was not enough. Why?</summary>
+<p>A fork from a thread still holds the interpreter lock, so the loop still stalled (median 356 ms over 243 spawns). On macOS children are now made with <code>posix_spawn</code> with the lock released.</p>
+</details>
+<details class="qc"><summary>2. Why was the native "deadline dump" removed, and what does its removal cost?</summary>
+<p>The kernel froze for 16 minutes inside it. Dumps are now taken from Python, which cannot name a short native lock holder.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.9 Memory and Garbage Collection: The Memory Sovereign, Phase One -->
+<div class="quick-check" id="qc-113-9">
+<p class="qc-label">Quick check · §113.9</p>
+<details class="qc"><summary>1. Which part of the Memory Sovereign is on main, and which is still design?</summary>
+<p>The measuring (the recorder, boot markers, one CPU reading), the first boot-load rule and the GC governor are on main. The governor that decides, the tiers, standby and the verdict file are design.</p>
+</details>
+<details class="qc"><summary>2. Why should the three captures' peaks (9.27, 6.56 and 8.40 GB) not be read as a trend?</summary>
+<p>Each is a single run on one machine under the operator's everyday load, and they went down and then up. No capture after the GC governor has been reported.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.10 Engineering Rules on Main: The Function-Length Ratchet and the Event Spine -->
+<div class="quick-check" id="qc-113-10">
+<p class="qc-label">Quick check · §113.10</p>
+<details class="qc"><summary>1. Shortening a long function can fail the ratchet. How?</summary>
+<p>If the baseline is not tightened in the same change. Otherwise the slack could later be spent by growing the function back.</p>
+</details>
+<details class="qc"><summary>2. How does the event spine keep sequence numbers contiguous across two processes?</summary>
+<p>Appending takes a cross-process file lock and reads the last sequence number from the active segment file itself, then numbers the batch from there.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.11 Autonomy and the Cockpit: Decided, Built, Merged -->
+<div class="quick-check" id="qc-113-11">
+<p class="qc-label">Quick check · §113.11</p>
+<details class="qc"><summary>1. What must a sense show to move from <code>propose</code> to <code>act</code> under the locked trust ladder?</summary>
+<p>At least 12 verified effects over at least 3 sessions, a lower confidence bound above a policy bar, and a signed roadmap scope. It is also locked behind Item 6.</p>
+</details>
+<details class="qc"><summary>2. If cockpit slice 2 merged today, what would the operator see?</summary>
+<p>The old cockpit. The new <code>cockpit.mode</code> switch defaults to <code>shadow</code>, which compares the new view model without showing it.</p>
+</details>
+<details class="qc"><summary>3. Which of the seven Item 6 findings is still visible in the code at <code>aeeea84852</code>?</summary>
+<p>The plan gate fails open: on an infrastructure failure of the gate, the operation continues to GENERATE without approval (<code>plan_runner.py:574-577</code>).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.12 Three Tiers, Item by Item -->
+<div class="quick-check" id="qc-113-12">
+<p class="qc-label">Quick check · §113.12</p>
+<details class="qc"><summary>1. Where does governed web research (PR R) sit, and what would move it?</summary>
+<p>Built, not merged: staged in a local worktree. Review and merge would move it to main; until then it runs nowhere.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.13 Updated Topline (as of 2026-12-08) -->
+<div class="quick-check" id="qc-113-13">
+<p class="qc-label">Quick check · §113.13</p>
+<details class="qc"><summary>1. How many autonomous O+V landings reached main in this window, and how is that counted?</summary>
+<p>None. Landings are counted by O+V's co-author trailer on main; the count stayed at 151, the latest from 2026-10-22.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.14 What This Does Not Show -->
+<div class="quick-check" id="qc-113-14">
+<p class="qc-label">Quick check · §113.14</p>
+<details class="qc"><summary>1. Name two merged pieces that are off or observe-only by default.</summary>
+<p>Any two of: the sense mode (observe), the MishearingSensor, the autonomy dial, the voice gate's own mode (observe) and hot reload.</p>
+</details>
+<details class="qc"><summary>2. Why are some locked decisions impossible for a reader to check?</summary>
+<p>They are recorded only in the operator's working notes, outside the repository.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.15 What Comes Next -->
+<div class="quick-check" id="qc-113-15">
+<p class="qc-label">Quick check · §113.15</p>
+<details class="qc"><summary>1. Why must Item 6 come before any sense reaches <code>act</code>?</summary>
+<p>The trust ladder requires a signed roadmap scope for <code>act</code>, and the direction layer that proves who asked and signs scopes is Item 6.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.16 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-113-16">
+<p class="qc-label">Quick check · §113.16</p>
+<details class="qc"><summary>1. §93 said J-Prime was the only active lane. What does the code say now?</summary>
+<p>The paid-lane switch is on when unset, so whether paid lanes run is the operator's setting. The 12-03 session ran on paid lanes, and on 12-04 J-Prime was stopped on its host.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §113.17 Glossary Additions -->
+<div class="quick-check" id="qc-113-17">
+<p class="qc-label">Quick check · §113.17</p>
+<details class="qc"><summary>1. What is the difference between a held landing and a built-not-merged change?</summary>
+<p>A held landing is an O+V commit waiting for JARVIS to restart before it is applied. Built-not-merged code is human-directed work staged in a worktree that has not been committed, reviewed or merged.</p>
+</details>
+</div>
+<!-- END -->

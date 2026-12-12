@@ -1,0 +1,426 @@
+{
+ "schema": "audiod_models.1",
+ "about": "Pinned model weights for jarvis-audiod. Fetched ONLY by scripts/voice/setup_audio_models.py; the daemon never downloads. Hashes are Hugging Face's own: sha256 for LFS objects, git blob sha1 for small files. Each model's `loads` lists what the daemon opens, relative to `dest_dir`; every entry must be a file `dest` or the directory holding some, so the setup and the daemon read one layout.",
+ "models": [
+  {
+   "name": "silero_vad",
+   "role": "vad",
+   "repo": "FluidInference/silero-vad-coreml",
+   "revision": "b419383c55c110e2c9271fa6ee0ea83d03c70d96",
+   "dest_dir": "silero-vad",
+   "loads": [
+    "silero-vad-unified-256ms-v6.2.1.mlmodelc"
+   ],
+   "loaded_by": "FluidAudio 0.18.3 (c8b41f98eae668794dd0083bbe028fe7e6585051)",
+   "contract": {
+    "sample_rate": 16000
+   },
+   "files": [
+    {
+     "path": "silero-vad-unified-256ms-v6.2.1.mlmodelc/analytics/coremldata.bin",
+     "dest": "silero-vad-unified-256ms-v6.2.1.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "8067594eb3126ab8318af507f0c00cabfed40d5fedb8a0ee5075dd02e903d909"
+    },
+    {
+     "path": "silero-vad-unified-256ms-v6.2.1.mlmodelc/coremldata.bin",
+     "dest": "silero-vad-unified-256ms-v6.2.1.mlmodelc/coremldata.bin",
+     "size": 625,
+     "sha256": "7db35a4fd995222a7fb0129713473b15d1462572ab4a2e5e4d56bcaad9e40f41"
+    },
+    {
+     "path": "silero-vad-unified-256ms-v6.2.1.mlmodelc/metadata.json",
+     "dest": "silero-vad-unified-256ms-v6.2.1.mlmodelc/metadata.json",
+     "size": 3335,
+     "git_blob_sha1": "8ecdc26edff98896279d325d0dfffc46a65f5f53"
+    },
+    {
+     "path": "silero-vad-unified-256ms-v6.2.1.mlmodelc/model.mil",
+     "dest": "silero-vad-unified-256ms-v6.2.1.mlmodelc/model.mil",
+     "size": 176918,
+     "git_blob_sha1": "adf9d2a7d9a4c02164644ff7c5d864d08eb409a9"
+    },
+    {
+     "path": "silero-vad-unified-256ms-v6.2.1.mlmodelc/weights/weight.bin",
+     "dest": "silero-vad-unified-256ms-v6.2.1.mlmodelc/weights/weight.bin",
+     "size": 882304,
+     "sha256": "53ecc8b5081146140ab654c89109cf001f2183abddd7a2411c5081feeffff063"
+    }
+   ]
+  },
+  {
+   "name": "parakeet_eou_160ms",
+   "role": "stt",
+   "repo": "FluidInference/parakeet-realtime-eou-120m-coreml",
+   "revision": "40a23f4c0b333aa17ad8c0f2ea47ec2347f2f355",
+   "dest_dir": "parakeet-eou/160ms",
+   "loads": [
+    "streaming_encoder.mlmodelc",
+    "decoder.mlmodelc",
+    "joint_decision.mlmodelc",
+    "vocab.json"
+   ],
+   "loaded_by": "FluidAudio 0.18.3 (c8b41f98eae668794dd0083bbe028fe7e6585051)",
+   "contract": {
+    "sample_rate": 16000,
+    "chunk_ms": 160
+   },
+   "files": [
+    {
+     "path": "160ms/decoder.mlmodelc/analytics/coremldata.bin",
+     "dest": "decoder.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "3996975a8cbc1949159c55605b3132b39b2484f51acbd55d796d93c70de02b49"
+    },
+    {
+     "path": "160ms/decoder.mlmodelc/coremldata.bin",
+     "dest": "decoder.mlmodelc/coremldata.bin",
+     "size": 497,
+     "sha256": "c3ccbff963d8cf07e2be2bd56ea3384a89ea49628922c6bd95ff62e2ae57dc34"
+    },
+    {
+     "path": "160ms/decoder.mlmodelc/metadata.json",
+     "dest": "decoder.mlmodelc/metadata.json",
+     "size": 3283,
+     "git_blob_sha1": "3581673bcb062f7e0e1e0efa9f59edc5f218d50e"
+    },
+    {
+     "path": "160ms/decoder.mlmodelc/model.mil",
+     "dest": "decoder.mlmodelc/model.mil",
+     "size": 7409,
+     "git_blob_sha1": "5ead417fbdc13f8bf0c05a26039b2828503d4eca"
+    },
+    {
+     "path": "160ms/decoder.mlmodelc/weights/weight.bin",
+     "dest": "decoder.mlmodelc/weights/weight.bin",
+     "size": 7873600,
+     "sha256": "0b4cacecdcd9df79ab1e56de67230baf5a8664d2afe0bb8f3408eefa972cb2f4"
+    },
+    {
+     "path": "160ms/joint_decision.mlmodelc/analytics/coremldata.bin",
+     "dest": "joint_decision.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "5bca32ad130dcad6605cc00044c752aa5b45ef57d14c17f2d1a2fa49d6cf55b5"
+    },
+    {
+     "path": "160ms/joint_decision.mlmodelc/coremldata.bin",
+     "dest": "joint_decision.mlmodelc/coremldata.bin",
+     "size": 493,
+     "sha256": "22d4abc4625b935ee035b5f8ce7cb28d1041b9b01c12173e287bf4b5f5d99625"
+    },
+    {
+     "path": "160ms/joint_decision.mlmodelc/metadata.json",
+     "dest": "joint_decision.mlmodelc/metadata.json",
+     "size": 3181,
+     "git_blob_sha1": "a0a319857f429f5ec4b106397cd52ec354ef2e96"
+    },
+    {
+     "path": "160ms/joint_decision.mlmodelc/model.mil",
+     "dest": "joint_decision.mlmodelc/model.mil",
+     "size": 9608,
+     "git_blob_sha1": "172a7579866c84407b32b5f746b7f1ae132599d8"
+    },
+    {
+     "path": "160ms/joint_decision.mlmodelc/weights/weight.bin",
+     "dest": "joint_decision.mlmodelc/weights/weight.bin",
+     "size": 2794182,
+     "sha256": "7039b2010a269153f5a96edf28637f921a86ef8822f248f2d6712f7a6bce84b4"
+    },
+    {
+     "path": "160ms/streaming_encoder.mlmodelc/analytics/coremldata.bin",
+     "dest": "streaming_encoder.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "a981b257db79b4f86e6fa06a92562160a0ae71554746c24af24d8634b85f0356"
+    },
+    {
+     "path": "160ms/streaming_encoder.mlmodelc/coremldata.bin",
+     "dest": "streaming_encoder.mlmodelc/coremldata.bin",
+     "size": 670,
+     "sha256": "e762abc60d999bcd10aab985b68191a602f2e8e03165cf08671c60f93936037a"
+    },
+    {
+     "path": "160ms/streaming_encoder.mlmodelc/metadata.json",
+     "dest": "streaming_encoder.mlmodelc/metadata.json",
+     "size": 5327,
+     "git_blob_sha1": "32148a71ed327b665c0b11778846e2378749683d"
+    },
+    {
+     "path": "160ms/streaming_encoder.mlmodelc/model.mil",
+     "dest": "streaming_encoder.mlmodelc/model.mil",
+     "size": 639646,
+     "git_blob_sha1": "52cb37c36ef8f9be82cd6744ed43a2e13a911b40"
+    },
+    {
+     "path": "160ms/streaming_encoder.mlmodelc/weights/weight.bin",
+     "dest": "streaming_encoder.mlmodelc/weights/weight.bin",
+     "size": 212691776,
+     "sha256": "12cd781a4300b52b6687587b7d8e37e0ce5c8ccb1dbea036008275e6abf5070c"
+    },
+    {
+     "path": "160ms/vocab.json",
+     "dest": "vocab.json",
+     "size": 17437,
+     "git_blob_sha1": "462081190dbb331a0dde13e99d5cfa99b302f0a7"
+    }
+   ]
+  },
+  {
+   "name": "parakeet_eou_320ms",
+   "role": "stt",
+   "repo": "FluidInference/parakeet-realtime-eou-120m-coreml",
+   "revision": "40a23f4c0b333aa17ad8c0f2ea47ec2347f2f355",
+   "dest_dir": "parakeet-eou/320ms",
+   "loads": [
+    "streaming_encoder.mlmodelc",
+    "decoder.mlmodelc",
+    "joint_decision.mlmodelc",
+    "vocab.json"
+   ],
+   "loaded_by": "FluidAudio 0.18.3 (c8b41f98eae668794dd0083bbe028fe7e6585051)",
+   "contract": {
+    "sample_rate": 16000,
+    "chunk_ms": 320
+   },
+   "files": [
+    {
+     "path": "320ms/decoder.mlmodelc/analytics/coremldata.bin",
+     "dest": "decoder.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "3996975a8cbc1949159c55605b3132b39b2484f51acbd55d796d93c70de02b49"
+    },
+    {
+     "path": "320ms/decoder.mlmodelc/coremldata.bin",
+     "dest": "decoder.mlmodelc/coremldata.bin",
+     "size": 497,
+     "sha256": "c3ccbff963d8cf07e2be2bd56ea3384a89ea49628922c6bd95ff62e2ae57dc34"
+    },
+    {
+     "path": "320ms/decoder.mlmodelc/metadata.json",
+     "dest": "decoder.mlmodelc/metadata.json",
+     "size": 3283,
+     "git_blob_sha1": "3581673bcb062f7e0e1e0efa9f59edc5f218d50e"
+    },
+    {
+     "path": "320ms/decoder.mlmodelc/model.mil",
+     "dest": "decoder.mlmodelc/model.mil",
+     "size": 7409,
+     "git_blob_sha1": "5ead417fbdc13f8bf0c05a26039b2828503d4eca"
+    },
+    {
+     "path": "320ms/decoder.mlmodelc/weights/weight.bin",
+     "dest": "decoder.mlmodelc/weights/weight.bin",
+     "size": 7873600,
+     "sha256": "0b4cacecdcd9df79ab1e56de67230baf5a8664d2afe0bb8f3408eefa972cb2f4"
+    },
+    {
+     "path": "320ms/joint_decision.mlmodelc/analytics/coremldata.bin",
+     "dest": "joint_decision.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "5bca32ad130dcad6605cc00044c752aa5b45ef57d14c17f2d1a2fa49d6cf55b5"
+    },
+    {
+     "path": "320ms/joint_decision.mlmodelc/coremldata.bin",
+     "dest": "joint_decision.mlmodelc/coremldata.bin",
+     "size": 493,
+     "sha256": "22d4abc4625b935ee035b5f8ce7cb28d1041b9b01c12173e287bf4b5f5d99625"
+    },
+    {
+     "path": "320ms/joint_decision.mlmodelc/metadata.json",
+     "dest": "joint_decision.mlmodelc/metadata.json",
+     "size": 3181,
+     "git_blob_sha1": "a0a319857f429f5ec4b106397cd52ec354ef2e96"
+    },
+    {
+     "path": "320ms/joint_decision.mlmodelc/model.mil",
+     "dest": "joint_decision.mlmodelc/model.mil",
+     "size": 9608,
+     "git_blob_sha1": "172a7579866c84407b32b5f746b7f1ae132599d8"
+    },
+    {
+     "path": "320ms/joint_decision.mlmodelc/weights/weight.bin",
+     "dest": "joint_decision.mlmodelc/weights/weight.bin",
+     "size": 2794182,
+     "sha256": "7039b2010a269153f5a96edf28637f921a86ef8822f248f2d6712f7a6bce84b4"
+    },
+    {
+     "path": "320ms/streaming_encoder.mlmodelc/analytics/coremldata.bin",
+     "dest": "streaming_encoder.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "ae0a559f8d53c43fe13c5c142b15ca237b97812febde71a36475b7b9612baec5"
+    },
+    {
+     "path": "320ms/streaming_encoder.mlmodelc/coremldata.bin",
+     "dest": "streaming_encoder.mlmodelc/coremldata.bin",
+     "size": 670,
+     "sha256": "b57dfe32ed2acb0081f97d7a9e410117005823e3d2d995e21feb9e60775443c3"
+    },
+    {
+     "path": "320ms/streaming_encoder.mlmodelc/metadata.json",
+     "dest": "streaming_encoder.mlmodelc/metadata.json",
+     "size": 5327,
+     "git_blob_sha1": "4830f432c8a7079ceced0f4dbb661a775224824d"
+    },
+    {
+     "path": "320ms/streaming_encoder.mlmodelc/model.mil",
+     "dest": "streaming_encoder.mlmodelc/model.mil",
+     "size": 655998,
+     "git_blob_sha1": "7902d6696813c64c694517418f9a9bdd2ee40119"
+    },
+    {
+     "path": "320ms/streaming_encoder.mlmodelc/weights/weight.bin",
+     "dest": "streaming_encoder.mlmodelc/weights/weight.bin",
+     "size": 212865856,
+     "sha256": "ff553fcb4f4560cfce1e558e16bb9d856e4b4f6a4c08f800d5c126fce4196822"
+    },
+    {
+     "path": "320ms/vocab.json",
+     "dest": "vocab.json",
+     "size": 17437,
+     "git_blob_sha1": "462081190dbb331a0dde13e99d5cfa99b302f0a7"
+    }
+   ]
+  },
+  {
+   "name": "parakeet_eou_1280ms",
+   "role": "stt",
+   "repo": "FluidInference/parakeet-realtime-eou-120m-coreml",
+   "revision": "40a23f4c0b333aa17ad8c0f2ea47ec2347f2f355",
+   "dest_dir": "parakeet-eou/1280ms",
+   "loads": [
+    "streaming_encoder.mlmodelc",
+    "decoder.mlmodelc",
+    "joint_decision.mlmodelc",
+    "vocab.json"
+   ],
+   "loaded_by": "FluidAudio 0.18.3 (c8b41f98eae668794dd0083bbe028fe7e6585051)",
+   "contract": {
+    "sample_rate": 16000,
+    "chunk_ms": 1280
+   },
+   "files": [
+    {
+     "path": "1280ms/decoder.mlmodelc/analytics/coremldata.bin",
+     "dest": "decoder.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "3996975a8cbc1949159c55605b3132b39b2484f51acbd55d796d93c70de02b49"
+    },
+    {
+     "path": "1280ms/decoder.mlmodelc/coremldata.bin",
+     "dest": "decoder.mlmodelc/coremldata.bin",
+     "size": 497,
+     "sha256": "c3ccbff963d8cf07e2be2bd56ea3384a89ea49628922c6bd95ff62e2ae57dc34"
+    },
+    {
+     "path": "1280ms/decoder.mlmodelc/metadata.json",
+     "dest": "decoder.mlmodelc/metadata.json",
+     "size": 3283,
+     "git_blob_sha1": "3581673bcb062f7e0e1e0efa9f59edc5f218d50e"
+    },
+    {
+     "path": "1280ms/decoder.mlmodelc/model.mil",
+     "dest": "decoder.mlmodelc/model.mil",
+     "size": 7409,
+     "git_blob_sha1": "5ead417fbdc13f8bf0c05a26039b2828503d4eca"
+    },
+    {
+     "path": "1280ms/decoder.mlmodelc/weights/weight.bin",
+     "dest": "decoder.mlmodelc/weights/weight.bin",
+     "size": 7873600,
+     "sha256": "0b4cacecdcd9df79ab1e56de67230baf5a8664d2afe0bb8f3408eefa972cb2f4"
+    },
+    {
+     "path": "1280ms/joint_decision.mlmodelc/analytics/coremldata.bin",
+     "dest": "joint_decision.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "5bca32ad130dcad6605cc00044c752aa5b45ef57d14c17f2d1a2fa49d6cf55b5"
+    },
+    {
+     "path": "1280ms/joint_decision.mlmodelc/coremldata.bin",
+     "dest": "joint_decision.mlmodelc/coremldata.bin",
+     "size": 493,
+     "sha256": "22d4abc4625b935ee035b5f8ce7cb28d1041b9b01c12173e287bf4b5f5d99625"
+    },
+    {
+     "path": "1280ms/joint_decision.mlmodelc/metadata.json",
+     "dest": "joint_decision.mlmodelc/metadata.json",
+     "size": 3181,
+     "git_blob_sha1": "a0a319857f429f5ec4b106397cd52ec354ef2e96"
+    },
+    {
+     "path": "1280ms/joint_decision.mlmodelc/model.mil",
+     "dest": "joint_decision.mlmodelc/model.mil",
+     "size": 9608,
+     "git_blob_sha1": "172a7579866c84407b32b5f746b7f1ae132599d8"
+    },
+    {
+     "path": "1280ms/joint_decision.mlmodelc/weights/weight.bin",
+     "dest": "joint_decision.mlmodelc/weights/weight.bin",
+     "size": 2794182,
+     "sha256": "7039b2010a269153f5a96edf28637f921a86ef8822f248f2d6712f7a6bce84b4"
+    },
+    {
+     "path": "1280ms/streaming_encoder.mlmodelc/analytics/coremldata.bin",
+     "dest": "streaming_encoder.mlmodelc/analytics/coremldata.bin",
+     "size": 243,
+     "sha256": "d0a3c84022a9d2dc769d38cf8f45e93423e20734d092e3c16db11fbf6dca4004"
+    },
+    {
+     "path": "1280ms/streaming_encoder.mlmodelc/coremldata.bin",
+     "dest": "streaming_encoder.mlmodelc/coremldata.bin",
+     "size": 671,
+     "sha256": "41ce3f96c3d6b3333796fc4ed82cb0c9b4ea99396b88f8eec3ba24394ba2bb78"
+    },
+    {
+     "path": "1280ms/streaming_encoder.mlmodelc/metadata.json",
+     "dest": "streaming_encoder.mlmodelc/metadata.json",
+     "size": 5331,
+     "git_blob_sha1": "bd9ca5c8491ca0588ddec260eb9c532ffb9ef560"
+    },
+    {
+     "path": "1280ms/streaming_encoder.mlmodelc/model.mil",
+     "dest": "streaming_encoder.mlmodelc/model.mil",
+     "size": 630085,
+     "git_blob_sha1": "e87da5042d394a857c4bd11850c4ec70d6577d86"
+    },
+    {
+     "path": "1280ms/streaming_encoder.mlmodelc/weights/weight.bin",
+     "dest": "streaming_encoder.mlmodelc/weights/weight.bin",
+     "size": 213179200,
+     "sha256": "6c71acb590ceb2af449de5c7e3516e76057eaf4589d1f16edba774831db74b17"
+    },
+    {
+     "path": "1280ms/vocab.json",
+     "dest": "vocab.json",
+     "size": 17437,
+     "git_blob_sha1": "462081190dbb331a0dde13e99d5cfa99b302f0a7"
+    }
+   ]
+  },
+  {
+   "name": "smart_turn_v3_2",
+   "role": "turn",
+   "repo": "pipecat-ai/smart-turn-v3",
+   "revision": "f766f81d3cfdf7737ac64aad813d91bbfd56bf93",
+   "dest_dir": "smart-turn",
+   "loads": [
+    "smart-turn-v3.2-cpu.onnx"
+   ],
+   "loaded_by": "onnxruntime 1.19.2",
+   "contract": {
+    "sample_rate": 16000,
+    "input_seconds": 8,
+    "input_name": "input_features",
+    "mel_bins": 80,
+    "reference": "pipecat-ai/smart-turn@4786657e242dfe77dd138699ac564ee074a2a543 inference.py"
+   },
+   "files": [
+    {
+     "path": "smart-turn-v3.2-cpu.onnx",
+     "dest": "smart-turn-v3.2-cpu.onnx",
+     "size": 8679182,
+     "sha256": "2bb026316b14a660486a75b1733cd3fbab8c2fd0314dc9af7be49f8cca967e4f"
+    }
+   ]
+  }
+ ]
+}

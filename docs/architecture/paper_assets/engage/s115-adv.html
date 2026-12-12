@@ -1,0 +1,35 @@
+<!-- ADVBLOCK s115 -->
+<p class="engage-kicker engage-kicker-adv">Advanced conceptual questions</p>
+<details class="cq-adv"><summary>A1. §115 finds the strongest criteria enforced by local git hooks, and §98 argues that the last line of defence must be capability-invariant. Is a local hook a capability-invariant control for these quality criteria? Argue a position.</summary>
+<p>A defensible position is: invariant against the model, sensitive to the operator's setup. The function-length ratchet does not judge whether code looks good; it counts lines against a number, and the commit grant checks a signature against a per-machine secret. A more capable model cannot argue its way past either, so in §98.5's terms they ask "is this possible?" rather than "does this look bad?".</p>
+<p>But both depend on the hooks being installed, and §115.4 records a clone that had none. A control that exists only where someone remembered to install it is not invariant against the environment. The same holds for §98's concern: candidate code runs as the operator's user, and §98.7 showed what that user can reach. The fix §115.15 proposes, the same ratchet test in CI, adds a second place that does not depend on any one machine. The evidence that would settle it is simple: count commits on <code>main</code> that the hook would have refused.</p>
+</details>
+<details class="cq-adv"><summary>A2. The sense engine waits on files instead of a channel from the kernel, and O+V learns that the user is live the same way. What does this buy, and what does it cost in the real-time timeline?</summary>
+<p>It buys independence. The runtime never imports O+V, so a dead, slow or memory-refused O+V costs a conversation nothing, and a ledger written while O+V was stopped is read later with nothing queued (§115.5, §115.13). It also gives one rule for every crossing: the runtime writes, O+V reads.</p>
+<p>The cost is delay and a dependence on the file-change notification. The engine deliberately waits 20 s of quiet before reading, and where a file cannot be watched it falls back to its poll interval, 600 s or 1,800 s. The third capture shows the effect: the promise sense showed one finding against seven single-turn warnings, partly because it then polled every 1,800 s (§115.14). For the live-session file the cost matters more, because O+V must stop spending quickly; §115.8 handles it by treating an unreadable or stale state as live. What was not measured is how long the stop actually takes (§115.14).</p>
+</details>
+<p class="engage-kicker engage-kicker-adv">Challenge problems</p>
+<div class="pset pset-adv">
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 1 (adversarial).</strong> Construct a sequence of events in which O+V lands a change that makes every voice turn slower, and no merged mechanism in §115 notices it. Then say which designed mechanism would.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look at which latency bound is not set, and which sense would see a slower turn.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Suppose a goal from another source (not a sense) changes a module on the turn's path so that each turn spends an extra second in a stage that already had a long median. The change passes VALIDATE and the gates, because tests check behaviour, not time. It is held, then applied at the next restart. The restarted kernel settles within 300 s, so the boot watch does not roll it back.</p>
+<p>No end-to-end turn budget exists (§115.10), so no test fails. The body sense judges a stage "slow" against its own median over the kept records (§115.6), and after enough turns the new, slower timings become the median itself: a rolling baseline absorbs a step change. In <code>observe</code> mode a finding would only be reported in any case. Proof of effect does not apply, because the landing did not come from a sense.</p>
+<p>The designed mechanisms that would catch it: a learned end-to-end turn bound with a test that fails a change for making it worse (§115.15 item 6), and the standard §115.2 adopts, that every cost is known, owned and bounded, made into a test. A check of this answer: the third capture's first-sound median of 2.9 s is the kind of number such a bound would be learned from.</p>
+</details>
+</div>
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 2 (systems design).</strong> Design the step that lets a sight finding reach intake once the operator switches to <code>propose</code>, without weakening any gate in Table 115-3. State what changes and what must not.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Two things stop it today: the proposal and the source list. Consider what sight's evidence may contain.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Today <code>VisionSense.proposal()</code> returns <code>None</code> and <code>vision_sense</code> is not in the intake source list. A proposal of this kind is a new design, labelled as such. Step 1: add <code>vision_sense</code> to the valid sources and register it as a background source, as hearing, body and hands are. Step 2: give <code>VisionSense</code> a closed class of goal, for example a regression test or a finding for the operator, built only from structure (app bundle, gate reason, counts), never from observed text, which the observation ledger does not carry in any case.</p>
+<p>What must not change: the envelope still carries <code>requires_human_ack</code> and urgency <code>low</code>; the target must still pass the protected-zone check, and the screen gate, the mask gate and the policy itself remain protected zones that a sight goal may report on but not change; the strict profile for the <code>vision_sensor</code> caller stays; landings remain held until a restart. Test it with the registry's own check: <code>intake_refuses()</code> must return nothing for sight, and a structural test should assert that no proposal from sight carries observed text.</p>
+</details>
+</div>
+</div>
+<!-- END -->

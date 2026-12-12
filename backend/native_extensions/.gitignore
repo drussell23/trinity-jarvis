@@ -1,0 +1,20 @@
+# CMake build artifacts
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+install_manifest.txt
+
+# Compiled binaries
+*.so
+*.dylib
+*.dll
+*.pyd
+
+# What backend.core.native_build records a product was built from
+.*.sources.sha256
+.*.new
+
+# Build directories
+build/
+dist/

@@ -1,0 +1,109 @@
+<!-- QUICKCHECK after: ### §114.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-114-1">
+<p class="qc-label">Quick check · §114.1</p>
+<details class="qc"><summary>1. Parts XIII and XIV are mostly comparison and roadmap. What can a code walkthrough check in such a section?</summary>
+<p>Each concrete claim about O+V: a flag, a file, a mechanism, a count or an event. The walkthrough finds the code or the git history that implements or contradicts it, and says plainly where a claim has no code behind it.</p>
+</details>
+<details class="qc"><summary>2. Why could the walkthroughs not check the live-fire run's reply and timings?</summary>
+<p>The run's <code>debug.log</code> was never committed. The only committed record is its session summary, which confirms the cost and nothing else (§87.6).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.2 Corrections to Part XIII (§74–§76) -->
+<div class="quick-check" id="qc-114-2">
+<p class="qc-label">Quick check · §114.2</p>
+<details class="qc"><summary>1. Where do UserPreferenceMemory and the session summaries live?</summary>
+<p>Inside the checkout, under its own <code>.jarvis</code> and <code>.ouroboros</code> folders, not under the home folder. They are still on the operator's disk (AF5).</p>
+</details>
+<details class="qc"><summary>2. With every lane but J-Prime off, what happens when J-Prime fails three operations in a row?</summary>
+<p>The organism hibernates. One provider's outage stops it rather than degrading it (AF7).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.3 Corrections to Part XIV (§77–§81) -->
+<div class="quick-check" id="qc-114-3">
+<p class="qc-label">Quick check · §114.3</p>
+<details class="qc"><summary>1. What does the file at §81's Source path hold today?</summary>
+<p>An unrelated harness that switches allow-listed cost flags, off by default. The April graduation module was archived on 2026-05-04 (AF23).</p>
+</details>
+<details class="qc"><summary>2. Which of §79's three deferred items carried load in Session W?</summary>
+<p>Only <code>JARVIS_MAX_VALIDATE_RETRIES=0</code>. The stale phase is a log line, and the 90 s timeout sat on a path that was never reached with retries at 0 (AF17).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.4 Corrections to §82–§86 -->
+<div class="quick-check" id="qc-114-4">
+<p class="qc-label">Quick check · §114.4</p>
+<details class="qc"><summary>1. How many ingress paths into <code>ctx.attachments</code> are left?</summary>
+<p>One, the operator's <code>/attach</code>. The VisionSensor and its hoist branch were deleted on 2026-11-29, and the sight sense that replaced it proposes nothing (AF30).</p>
+</details>
+<details class="qc"><summary>2. An attached operation runs on J-Prime. What reaches the model?</summary>
+<p>The text only. <code>PrimeProvider</code> never calls the serializer, and no line records the drop (AF43).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.5 Corrections to §87–§91 and §92.11 -->
+<div class="quick-check" id="qc-114-5">
+<p class="qc-label">Quick check · §114.5</p>
+<details class="qc"><summary>1. What did the live-fire run demonstrate, and what did it not?</summary>
+<p>That Claude read a PDF sent through the attachment path and quoted it exactly. It did not show a screenshot driving a fix: the input was a PDF, the answer was a no-op, and the driver bypassed <code>/attach</code> (AF77).</p>
+</details>
+<details class="qc"><summary>2. Why do AE6 and AE27 need refining, though they were right when published?</summary>
+<p>They described <code>3d2cccfa94</code>. A fix merged the same day, <code>d7090aac2e</code>, made goal memory read and write, so the thought log now gets lines wherever the harness builds the bridge.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.6 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-114-6">
+<p class="qc-label">Quick check · §114.6</p>
+<details class="qc"><summary>1. Part XV quiz question 4 gives C, roughly 14 MiB of base64. Is C still the answer?</summary>
+<p>Yes. The reasoning holds; only the figure is off, since 10 MiB of bytes is about 13.3 MiB of base64 (AF37).</p>
+</details>
+<details class="qc"><summary>2. Why are Exercises 13.1–14.8 not in the table?</summary>
+<p>The code they cite has moved by a few lines in places but has not changed in substance since <code>9d0399add4</code>, the commit they name.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.7 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-114-7">
+<p class="qc-label">Quick check · §114.7</p>
+<details class="qc"><summary>1. Which two November commits explain most of Part XV's drift?</summary>
+<p><code>b889874d51</code>, which retired the frame server and <code>ferrari.sh</code>, and <code>26eeb7499c</code>, which retired the VisionSensor and moved its patterns to the policy.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.8 Code Defects Found and Open -->
+<div class="quick-check" id="qc-114-8">
+<p class="qc-label">Quick check · §114.8</p>
+<details class="qc"><summary>1. Why is the context-expansion screenshot ranked High, and what limits it?</summary>
+<p>It can send a capture of the whole main display to Claude with no protected-apps check, frame gate or kill switch. It runs only where an Anthropic key is present and the Claude lane is on (defect 1).</p>
+</details>
+<details class="qc"><summary>2. How does a symbolic link get past <code>/attach</code>'s protected-path check?</summary>
+<p>The check matches the path as typed, while the file checks and the reader follow the link, so the target's bytes are hoisted (defect 4).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.9 What This Does Not Show -->
+<div class="quick-check" id="qc-114-9">
+<p class="qc-label">Quick check · §114.9</p>
+<details class="qc"><summary>1. Which unread setting decides whether defect 1 can fire on a host?</summary>
+<p>Whether an Anthropic key is in the environment and the Claude paid lane is on. No <code>.env</code> file was read.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.10 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-114-10">
+<p class="qc-label">Quick check · §114.10</p>
+<details class="qc"><summary>1. Why do §74 and §75 get a further banner rather than a new one?</summary>
+<p>They already carried published banners, and published reader blocks never change. A further banner beneath each names the new corrections.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §114.11 Summary -->
+<div class="quick-check" id="qc-114-11">
+<p class="qc-label">Quick check · §114.11</p>
+<details class="qc"><summary>1. In one sentence, what is left of Part XV's two-ingress design?</summary>
+<p>The operator's <code>/attach</code> path, which works today though not in April, feeding the same attachment record and serializer, while the autonomous half was retired in November.</p>
+</details>
+</div>
+<!-- END -->

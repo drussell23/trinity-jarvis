@@ -1,0 +1,87 @@
+<!-- QUICKCHECK after: ### §108.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-108-1">
+<p class="qc-label">Quick check · §108.1</p>
+<details class="qc"><summary>1. Which three questions did the Part VII walkthroughs ask of each capability?</summary>
+<p>Whether it is reachable with default flags and the deployed configuration, who calls it and where, and whether anything consumes its output. They also checked every number the sections quote and worked each formula with the module's own functions.</p>
+</details>
+<details class="qc"><summary>2. Why do these walkthroughs point back to §5–§7, §12.7, §13.5, §14.4 and §16.4 instead of explaining those phases again?</summary>
+<p>Part VII's capabilities run inside the pipeline those walkthroughs already cover. The Part VII walkthroughs go deeper only where a capability adds something, such as the yellow window, the file lock, the ledger's scoring or the lessons buffer.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.2 Corrections to §44–§47 -->
+<div class="quick-check" id="qc-108-2">
+<p class="qc-label">Quick check · §108.2</p>
+<details class="qc"><summary>1. On a bare <code>ov</code> with a cockpit attached, what happens to a clean yellow change?</summary>
+<p>The Sentinel, which bare <code>ov</code> arms, approves it at once, with no window. Without the Sentinel the operator is asked, and no answer before the deadline cancels the op. The plain countdown runs only in a process nobody has attached to (AA9).</p>
+</details>
+<details class="qc"><summary>2. With default flags, does the ExplorationLedger decide whether GENERATE may proceed?</summary>
+<p>No. <code>JARVIS_EXPLORATION_LEDGER_ENABLED</code> is off by default, so the older counter decides. The ledger's one live consumer is the Information-Gain Governor, and only for multi-file or high-blast ops (AA16).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.3 Corrections to §48–§51 -->
+<div class="quick-check" id="qc-108-3">
+<p class="qc-label">Quick check · §108.3</p>
+<details class="qc"><summary>1. A changed Python file has no test that matches it by name or import. What does VERIFY do?</summary>
+<p>It runs no test and passes. The whole-suite fallback has been off by default since <code>c0df042ed0</code> and runs only with <code>JARVIS_TEST_SUITE_FALLBACK</code> set (AA22 and the W119 refinement).</p>
+</details>
+<details class="qc"><summary>2. Under the <code>ov</code> production envelope, which queue decides the order in which intake dispatches signals, and does it read the priority score?</summary>
+<p>The urgency queue, which orders by urgency, then arrival, with a per-urgency deadline. It does not read the composite score, which orders only the legacy heap used under code defaults (AA31).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.4 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-108-4">
+<p class="qc-label">Quick check · §108.4</p>
+<details class="qc"><summary>1. Part VII quiz question 1 gives <code>NOTIFY_APPLY</code> for one new non-core file. What does the code give, and why?</summary>
+<p><code>SAFE_AUTO</code>. The live CLASSIFY profile always says <code>MODIFY</code>, so the new-file rule never fires (AA6).</p>
+</details>
+<details class="qc"><summary>2. Why does one row in §108.4 combine findings from several walkthroughs?</summary>
+<p>Some exercises rest on more than one capability, such as Challenge 1, which runs a signal through intake, GENERATE, VERIFY and the lessons buffer. Each exercise is listed once, with every walkthrough's finding about it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.5 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-108-5">
+<p class="qc-label">Quick check · §108.5</p>
+<details class="qc"><summary>1. Why did §46's file lock never fire before 2026-10-13?</summary>
+<p>Nothing wrote the lock registry. <code>register_active_op</code> was its only writer and had no caller, so the conflict check always read an empty map. <code>60b1eb427f</code> moved the claim to intake admission (AA11).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.6 Code Defects Found and Open -->
+<div class="quick-check" id="qc-108-6">
+<p class="qc-label">Quick check · §108.6</p>
+<details class="qc"><summary>1. Why does no session lesson of the form <code>[OK]</code> or <code>[FAIL:…]</code> appear on the shipped boots?</summary>
+<p><code>_publish_outcome</code> returns as soon as the stack has no learning bridge, and neither the <code>ov</code> harness nor the supervisor attaches one. The same return also skips the success-pattern store, provider tracking, self-evolution and the RSI trackers (defect 1).</p>
+</details>
+<details class="qc"><summary>2. Why is the dependency credit almost always 0?</summary>
+<p>It is computed once, at admission, from the new signal's own claim, so it counts signals waiting on that signal, normally none. The holder they really wait on is never rescored (defect 12).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.7 What This Does Not Show -->
+<div class="quick-check" id="qc-108-7">
+<p class="qc-label">Quick check · §108.7</p>
+<details class="qc"><summary>1. Unlike §107.6, on what configuration is §108.6's severity order judged, and why?</summary>
+<p>On the deployed host: <code>ov</code> with the paid lanes off and other flags at their defaults. Part VII's capabilities run there, so their defects can be weighed where they act.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-108-8">
+<p class="qc-label">Quick check · §108.8</p>
+<details class="qc"><summary>1. Why do the new corrections use the prefix AA?</summary>
+<p>Each addendum has its own prefix, and §104–§107 used W, X, Y and Z. AA follows Z, so no earlier id is reused or renumbered.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §108.9 Summary -->
+<div class="quick-check" id="qc-108-9">
+<p class="qc-label">Quick check · §108.9</p>
+<details class="qc"><summary>1. In one sentence, what do the seven capabilities hand each other in the code?</summary>
+<p>Less than §51 says: they run on one track in a fixed order, and the one thing an operation passes to the next through them is the session-lessons buffer, which on the shipped boots holds only human rejections and poor self-critiques.</p>
+</details>
+</div>
+<!-- END -->

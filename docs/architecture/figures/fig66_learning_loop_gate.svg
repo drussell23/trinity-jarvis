@@ -1,0 +1,91 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1150" width="1240" height="1150" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 66 — The self-improvement loop and its held-out activation gate (Nov 2026)">
+<title>Figure 66 — The self-improvement loop and its held-out activation gate (Nov 2026)</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1240" height="1150" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 66 — The self-improvement loop and its held-out activation gate (Nov 2026)</text>
+<text x="620.0" y="54" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">Every exit leaves the incumbent serving. The bar is measured before the GPU is taken, on human-made tasks.</text>
+<rect x="60" y="80" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="100.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Every candidate becomes a training row</text>
+<text x="340.0" y="119.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trajectory_recorder.py:2001 record_generation; local lane draws</text>
+<text x="340.0" y="134.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">several siblings per op, each with its own VALIDATE verdict</text>
+<path d="M340.0,150 L340.0,178" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="178" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="198.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Git-proven labels: landed / surviving</text>
+<text x="340.0" y="217.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">landing_provenance.py:390 label_landings — sha256 of the landed blob</text>
+<text x="340.0" y="232.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(signature stripped) must equal the row's candidate hash</text>
+<path d="M340.0,248 L340.0,276" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="276" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="296.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Session ends gracefully; autotrain_enabled()?</text>
+<text x="340.0" y="315.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">training_trigger.py:106 — JARVIS_GRPO_AUTOTRAIN_ENABLED, default OFF</text>
+<text x="340.0" y="330.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">harness.py:2902–2903 asks only after the corpus flush</text>
+<rect x="760" y="285.75" width="430" height="50.5" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="975.0" y="303.75" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">nothing trains</text>
+<text x="975.0" y="322.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">flag off (the default), or a crash/kill stop</text>
+<path d="M620,311.0 L760,311.0" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="690.0" y="299.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M340.0,346 L340.0,374" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="374" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="394.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">training_handoff._run: refuse early, cheaply</text>
+<text x="340.0" y="413.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">training_handoff.py:1225 — organism running? enough new landings?</text>
+<text x="340.0" y="428.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verification rows chosen first, then Reactor's corpus preflight</text>
+<rect x="760" y="376.5" width="430" height="65.0" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="394.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">REFUSED</text>
+<text x="975.0" y="413.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">organism live · below batch · preflight exit 2</text>
+<text x="975.0" y="428.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:1226–1257)</text>
+<path d="M620,409.0 L760,409.0" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="690.0" y="397.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">refuse</text>
+<path d="M340.0,444 L340.0,472" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="472" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="492.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_baseline: measure the INCUMBENT first</text>
+<text x="340.0" y="511.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">training_handoff.py:1153 — format score on verification rows,</text>
+<text x="340.0" y="526.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and its held-out run on the frozen task set (:1179)</text>
+<rect x="760" y="474.5" width="430" height="65.0" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="492.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">REFUSED before training</text>
+<text x="975.0" y="511.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no frozen held-out task set (:1171–1175)</text>
+<text x="975.0" y="526.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or the incumbent could not be measured</text>
+<path d="M620,507.0 L760,507.0" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="690.0" y="495.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">no bar</text>
+<path d="M340.0,542 L340.0,570" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="570" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="590.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Lease the GPU from J-Prime → Reactor GRPO → GGUF</text>
+<text x="340.0" y="609.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_lease (:1202) · reactor-core/scripts/run_grpo_training.py (:776)</text>
+<text x="340.0" y="624.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">lease renewed while training · adapter_gguf.py conversion (:1305–1311)</text>
+<path d="M340.0,640 L340.0,668" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="668" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="688.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Publish as a TRIAL; the incumbent keeps serving</text>
+<text x="340.0" y="707.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_publish_and_verify (:1352) · J-Prime adapter_registry publish</text>
+<text x="340.0" y="722.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trial served under its own name (jarvis-prime …/adapter_registry.py:373)</text>
+<path d="M340.0,738 L340.0,766" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="766" width="560" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="789.75" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Format: accepted ≥ incumbent − tolerance (and ≥ 1)?</text>
+<text x="340.0" y="808.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">training_handoff.py:1402–1409 · _required (:949), tolerance default 0</text>
+<rect x="760" y="764.5" width="430" height="65.0" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="782.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">ROLLED_BACK: trial rejected</text>
+<text x="975.0" y="801.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">weights deleted, record kept (_reject :1455)</text>
+<text x="975.0" y="816.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">incumbent untouched</text>
+<path d="M620,797.0 L760,797.0" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="690.0" y="785.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">no</text>
+<path d="M340.0,828 L340.0,856" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="340.0,856.0 575.0,918 340.0,980.0 105.0,918" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="897" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">held-out verdict == "better"?</text>
+<text x="340.0" y="911" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">heldout_benchmark.compare (:669): paired sign test,</text>
+<text x="340.0" y="925" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">ties carry no evidence, exposed tasks excluded</text>
+<text x="340.0" y="939" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">training_handoff.py:1411–1420</text>
+<rect x="760" y="878" width="430" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="903.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">ROLLED_BACK: trial rejected</text>
+<text x="975.0" y="922.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">undecidable · no_detectable_difference · worse</text>
+<text x="975.0" y="937.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"a tie is not a win" (:1419)</text>
+<path d="M575.0,918 L760,918" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="667.5" y="906" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">no</text>
+<path d="M340.0,980 L340.0,1010" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="350.0" y="995" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">better</text>
+<rect x="60" y="1010" width="560" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="1026.25" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Activate WITH the evidence → COMMITTED</text>
+<text x="340.0" y="1045.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">training_handoff.py:1421–1433 · J-Prime refuses a trial with</text>
+<text x="340.0" y="1059.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no verification dict (adapter_registry.py:386–390)</text>
+<text x="340.0" y="1074.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(J-Prime checks presence, not the verdict)</text>
+<rect x="760" y="1013" width="430" height="70" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="975.0" y="1033.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Status at 28cccd8633</text>
+<text x="975.0" y="1052.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one adapter served, activated before this gate;</text>
+<text x="975.0" y="1067.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no held-out gain shown yet (§93.11)</text>
+</svg>

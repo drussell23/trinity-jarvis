@@ -1,0 +1,48 @@
+# native/.clang-tidy -- native guardrails rule 1 as checks (operator lock 2026-12-06).
+# Every finding is an error. The dev preset runs this on every file it compiles,
+# and the pre-merge gate (backend/core/ouroboros/governance/native_gate.py) runs it.
+#
+# What the rule asks for, and the checks that hold it:
+#   no raw new/delete, no owning raw pointers  cppcoreguidelines-owning-memory, -no-malloc
+#   no pointer arithmetic, bounds-checked       cppcoreguidelines-pro-bounds-*
+#   no C casts, no unions-as-casts              cppcoreguidelines-pro-type-*
+#   functions within the policy's line limit    readability-function-size (LineThreshold below
+#                                               equals engineering.max_function_lines; a test
+#                                               holds the two equal)
+# Turned off, each for its reason:
+#   cppcoreguidelines-pro-bounds-constant-array-index,
+#   cppcoreguidelines-pro-bounds-avoid-unchecked-container-access
+#                                        want .at(), which throws: noexcept
+#                                        code indexes with operator[], which the hardened
+#                                        standard library (jarvis_guardrails) bounds-checks
+#                                        with a trap instead
+#   modernize-use-trailing-return-type   style only
+#   readability-identifier-length        `i`, `ok` read fine
+#   bugprone-easily-swappable-parameters noisy on two size_t parameters; reviewed by hand
+#   misc-include-cleaner                 wrong about platform headers (pthread/qos.h, windows.h)
+#   cppcoreguidelines-avoid-magic-numbers, readability-magic-numbers  test literals
+#   llvmlibc-*, altera-*, fuchsia-*, google-*, android-*, abseil-*, zircon-*  other projects' rules
+Checks: >
+  -*,
+  bugprone-*,
+  -bugprone-easily-swappable-parameters,
+  cert-*,
+  clang-analyzer-*,
+  concurrency-*,
+  cppcoreguidelines-*,
+  -cppcoreguidelines-avoid-magic-numbers,
+  -cppcoreguidelines-pro-bounds-constant-array-index,
+  -cppcoreguidelines-pro-bounds-avoid-unchecked-container-access,
+  misc-*,
+  -misc-include-cleaner,
+  modernize-*,
+  -modernize-use-trailing-return-type,
+  performance-*,
+  portability-*,
+  readability-*,
+  -readability-identifier-length,
+  -readability-magic-numbers
+WarningsAsErrors: '*'
+HeaderFilterRegex: '.*/native/(include|src|tests|fuzz)/.*'
+CheckOptions:
+  readability-function-size.LineThreshold: 30

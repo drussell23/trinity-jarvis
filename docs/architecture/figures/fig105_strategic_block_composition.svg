@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1040" width="1180" height="1040" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 105 — What the Strategic Direction block is made of, and which parts can appear">
+<title>Figure 105 — What the Strategic Direction block is made of, and which parts can appear</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1180" height="1040" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 105 — What the Strategic Direction block is made of, and which parts can appear</text>
+<text x="40" y="62" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">format_for_prompt() (strategic_direction.py:167-321) appends in this order. Colour = default state on the ov path.</text>
+<rect x="40" y="76" width="18" height="14" rx="3" fill="#e8f0fa" stroke="#2f5a9e"/>
+<text x="64" y="83" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">always, once the service is loaded</text>
+<rect x="290" y="76" width="18" height="14" rx="3" fill="#e6f4ea" stroke="#2e7d4f"/>
+<text x="314" y="83" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">on by default</text>
+<rect x="470" y="76" width="18" height="14" rx="3" fill="#f3f4f6" stroke="#6b7280"/>
+<text x="494" y="83" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">off by default</text>
+<rect x="650" y="76" width="18" height="14" rx="3" fill="#fff4e0" stroke="#a8650a" stroke-dasharray="5,3"/>
+<text x="674" y="83" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">never on live callers</text>
+<rect x="40" y="104" width="420" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="124.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">## Strategic Direction (Manifesto v4)  (:219-223)</text>
+<text x="476" y="124.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">header + one fixed sentence; whole base block 4,735 chars at 43e54c0ce3</text>
+<rect x="68" y="152" width="392" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="80" y="172.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">### Core Principles</text>
+<text x="476" y="172.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">digest, built once at boot by load() (:101-151): 7 titles by regex (:1011-1037)</text>
+<rect x="68" y="200" width="392" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="80" y="220.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">## Symbiotic AI-Native Manifesto ...</text>
+<text x="476" y="220.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">the README section, cap 4,000 then 3,000 (:1040-1049, :1160-1164): 2,147 chars</text>
+<rect x="68" y="248" width="392" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="80" y="268.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">## Pipeline Architecture</text>
+<text x="476" y="268.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">'## Overview' of OUROBOROS.md: 522 chars, two paragraphs (:117-127, :1128-1143)</text>
+<rect x="68" y="296" width="392" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="80" y="316.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">## Routing Architecture</text>
+<text x="476" y="316.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">'## Overview' of BRAIN_ROUTING.md: 681 chars, the 3-tier box diagram</text>
+<rect x="68" y="344" width="392" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="80" y="364.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">## Recent Development Momentum</text>
+<text x="476" y="364.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">if JARVIS_STRATEGIC_GIT_HISTORY_ENABLED (default true, :36-38); see Figure 106</text>
+<rect x="40" y="392" width="420" height="40" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="52" y="412.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">MANDATE: Structural repair, not patches. ...  (:225-227)</text>
+<text x="476" y="412.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">fixed text in code, not read from the README</text>
+<rect x="40" y="440" width="420" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="460.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Current posture  (:229-231)</text>
+<text x="476" y="460.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">direction inferrer + posture injection both default true; empty until a reading exists</text>
+<rect x="40" y="488" width="420" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="508.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Codebase character  (:236-238)</text>
+<text x="476" y="508.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">default true (codebase_character.py:89-99); reads SemanticIndex clusters (§36.2)</text>
+<rect x="40" y="536" width="420" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="52" y="556.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Prior failure modes  (:244-249)</text>
+<text x="476" y="556.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">needs target_files AND plan; both callers pass only op_id, so it returns '' (:683-684)</text>
+<rect x="40" y="584" width="420" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="52" y="604.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Recent region outcomes  (:257-261)</text>
+<text x="476" y="604.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">needs target_files; never passed, returns ''</text>
+<rect x="40" y="632" width="420" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="652.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Developer memory  (:268-270)</text>
+<text x="476" y="652.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">JARVIS_STRATEGIC_DEV_MEMORY_ENABLED default true (:445-448); crawls memory/*.md</text>
+<rect x="40" y="680" width="420" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="700.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Rust subsystem map  (:276-278)</text>
+<text x="476" y="700.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">JARVIS_STRATEGIC_RUST_MAP_ENABLED default true (:570-572)</text>
+<rect x="40" y="728" width="420" height="40" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="52" y="748.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Recently-failing areas  (:286-288)</text>
+<text x="476" y="748.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">needs the cognitive bus, default false (cognitive_bus.py:66-73)</text>
+<rect x="40" y="776" width="420" height="40" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="52" y="796.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Consolidated strategic priors  (:293-295)</text>
+<text x="476" y="796.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">needs meta-prior learning, default false (meta_prior_learning.py:114-116)</text>
+<rect x="40" y="824" width="420" height="40" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="52" y="844.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Recent causal lineage  (:302-307)</text>
+<text x="476" y="844.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">needs session_id AND record_id; never passed, returns ''</text>
+<rect x="40" y="872" width="420" height="40" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="52" y="892.0" font-size="11.8" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Preference-ledger bias  (:312-319)</text>
+<text x="476" y="892.0" font-size="10.9" text-anchor="start" dominant-baseline="middle" fill="#5b6372">fail-soft; empty until the ledger holds verified patterns</text>
+<path d="M240,918 L240,936" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="936" width="1100" height="82" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="590.0" y="961.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY prepends the block to ctx.strategic_memory_prompt  (classify_runner.py:755-792)</text>
+<text x="590.0" y="977.0" font-size="10.9" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Only if the harness built the service (harness.py:4120-4135): the ov path. The SemanticIndex block (§36.2) is appended</text>
+<text x="590.0" y="992.5" font-size="10.9" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">after it (classify_runner.py:886-937). On GENERATE_RETRY the field is replaced by error feedback (generate_runner.py:2751). See §3.8.</text>
+</svg>

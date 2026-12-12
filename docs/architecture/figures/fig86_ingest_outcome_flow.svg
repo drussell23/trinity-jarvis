@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1010" width="1100" height="1010" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 86 — MemoryEngine.ingest_outcome, step by step">
+<title>Figure 86 — MemoryEngine.ingest_outcome, step by step</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1010" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 86 — MemoryEngine.ingest_outcome, step by step</text>
+<rect x="60" y="60" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="76.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_maybe_invalidate_on_head_change (L593-623)</text>
+<text x="320.0" y="92.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">git rev-parse HEAD (blocking subprocess, 5 s cap)</text>
+<text x="320.0" y="107.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HEAD moved since last check?</text>
+<rect x="660" y="60.0" width="400" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="860.0" y="76.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">drop every in-memory insight</text>
+<text x="860.0" y="92.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">keep only 'timing_pattern' (nothing writes one)</text>
+<text x="860.0" y="107.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">disk file untouched → reloaded next start</text>
+<path d="M580,92.0 L660,92.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="586" y="82.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">moved</text>
+<path d="M320.0,124 L320.0,160" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="160" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="184.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">await ledger.get_history(op_id) (L334-338)</text>
+<text x="320.0" y="199.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">all rows for this op, in append order</text>
+<rect x="660" y="160.0" width="400" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="860.0" y="184.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">return (no write)</text>
+<text x="860.0" y="199.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">warning logged</text>
+<path d="M580,192.0 L660,192.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="586" y="182.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">raises</text>
+<path d="M320.0,224 L320.0,250" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="250" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="274.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Any terminal row? (L340-343)</text>
+<text x="320.0" y="289.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">APPLIED · FAILED · ROLLED_BACK · BLOCKED</text>
+<rect x="660" y="250.0" width="400" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="860.0" y="274.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">return (no write)</text>
+<text x="860.0" y="289.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op not finished in the ledger</text>
+<path d="M580,282.0 L660,282.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="586" y="272.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">none</text>
+<path d="M320.0,314 L320.0,340" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="340" width="520" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="355.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_build_insight (L497-532)</text>
+<text x="320.0" y="371.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">category from the LAST terminal row: APPLIED → success,</text>
+<text x="320.0" y="386.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else failure · id = sha256(op_id:category)[:32]</text>
+<text x="320.0" y="402.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">new id → confidence 0.5, evidence 1</text>
+<path d="M320.0,418 L320.0,452" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="452" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="468.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Merge, evidence, append to insights.jsonl (L345-358)</text>
+<text x="320.0" y="484.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">replace same id or append · emit_evidence('memory_engine')</text>
+<text x="320.0" y="499.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rotate at 50 MB · OSError logged, memory kept (TC32)</text>
+<path d="M320.0,516 L320.0,552" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="552" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="568.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_extract_target_files (L177-201)</text>
+<text x="320.0" y="584.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">keys read: target_files · files · changed_files</text>
+<text x="320.0" y="599.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">patch_files · patch (dict keys) — NOT 'target_file'</text>
+<path d="M320.0,616 L320.0,652" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="652" width="520" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="667.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_update_file_reputation (L552-587)</text>
+<text x="320.0" y="683.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">per file: change_count+1, success or failure +1,</text>
+<text x="320.0" y="698.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">blast_total += number of files</text>
+<text x="320.0" y="714.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">failure with ≥2 files → co_failures[other] += 1</text>
+<path d="M320.0,730 L320.0,764" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="764" width="520" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="320.0" y="788.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">hive_emit('reputation_update') (L364-378)</text>
+<text x="320.0" y="803.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fail-soft; exceptions swallowed</text>
+<text x="328.0" y="137" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no change, or invalidation done</text>
+<rect x="660" y="552" width="400" height="168" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="860.0" y="581.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">What the ledger actually offers</text>
+<text x="860.0" y="597.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">single-file APPLY: ChangeEngine rows use 'target_file'</text>
+<text x="860.0" y="612.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(change_engine.py:980, :1173, :1440) → 0 files</text>
+<text x="860.0" y="628.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">multi-file APPLY: per-file rows go to op_id::NN;</text>
+<text x="860.0" y="643.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">parent gets 'files' only on success (orch :15138-15142)</text>
+<text x="860.0" y="659.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">FAILED rows from the pipeline name no files</text>
+<text x="860.0" y="674.8" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">submit() appends an APPLIED receipt after any</text>
+<text x="860.0" y="690.2" font-size="10.6" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal (GLS :4869-4873) → a failure reads as success</text>
+<rect x="60" y="860" width="1000" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="560.0" y="884.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">End state</text>
+<text x="560.0" y="899.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">insights.jsonl gains one line per op · reputations stay in memory: only stop() writes them (L306-316), and the ov harness never calls it</text>
+<path d="M320.0,828 L320.0,860" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="550" y="960" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Source: consciousness/memory_engine.py:322-378 and helpers; governance/change_engine.py; orchestrator.py; governed_loop_service.py.</text>
+<text x="550" y="982" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Dashed grey: quiet exits that write nothing. Amber: behaviour that loses or distorts data.</text>
+</svg>

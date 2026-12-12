@@ -1,0 +1,161 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 982" width="1240" height="982" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 179 — The multi-modal arc (UTC) and what survives at aeeea84852">
+<title>Figure 179 — The multi-modal arc (UTC) and what survives at aeeea84852</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="982" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 179 — The multi-modal arc (UTC) and what survives at aeeea84852</text>
+<text x="40" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Time (UTC)</text>
+<text x="200" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Row, commit, what it did</text>
+<text x="700" y="66" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">At aeeea84852</text>
+<line x1="170" y1="96" x2="170" y2="852" stroke="#6b7280" stroke-width="2"/>
+<text x="40" y="117.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">04-19 05:07</text>
+<circle cx="170" cy="117.0" r="6" fill="#a8650a"/>
+<rect x="190" y="100.0" width="1010" height="34" rx="6" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.2"/>
+<text x="200" y="117.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">1</text>
+<text x="236" y="117.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">820855daee</text>
+<text x="400" y="117.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">stream renderer cost, markdown_it, frame clamp</text>
+<text x="1188" y="117.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">partly live</text>
+<text x="700" y="117.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">renderer tail, markdown_it live; PIL clamp gone</text>
+<text x="40" y="159.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">05:22</text>
+<circle cx="170" cy="159.0" r="6" fill="#6b7280"/>
+<rect x="190" y="142.0" width="1010" height="34" rx="6" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.2"/>
+<text x="200" y="159.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">2</text>
+<text x="236" y="159.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">5d7ee564a4</text>
+<text x="400" y="159.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">sidecar filename latest_frame.json</text>
+<text x="1188" y="159.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">gone</text>
+<text x="700" y="159.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">frame_server.py deleted (b889874d51)</text>
+<text x="40" y="201.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">05:40</text>
+<circle cx="170" cy="201.0" r="6" fill="#6b7280"/>
+<rect x="190" y="184.0" width="1010" height="34" rx="6" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.2"/>
+<text x="200" y="201.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">3</text>
+<text x="236" y="201.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">3c9a879042</text>
+<text x="400" y="201.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">lean_loop capture adapter contract</text>
+<text x="1188" y="201.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">gone</text>
+<text x="700" y="201.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">read removed (b889874d51)</text>
+<text x="40" y="243.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">06:04</text>
+<circle cx="170" cy="243.0" r="6" fill="#6b7280"/>
+<rect x="190" y="226.0" width="1010" height="34" rx="6" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.2"/>
+<text x="200" y="243.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">4</text>
+<text x="236" y="243.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">27d7c6a603</text>
+<text x="400" y="243.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">sidecar key timestamp -&gt; ts</text>
+<text x="1188" y="243.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">gone</text>
+<text x="700" y="243.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">frame_server.py deleted (b889874d51)</text>
+<text x="40" y="285.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">06:33</text>
+<circle cx="170" cy="285.0" r="6" fill="#2e7d4f"/>
+<rect x="190" y="268.0" width="1010" height="34" rx="6" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="200" y="285.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">5</text>
+<text x="236" y="285.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">fe42166376</text>
+<text x="400" y="285.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">per-sensor env gates</text>
+<text x="1188" y="285.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">live</text>
+<text x="700" y="285.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">intake_layer_service.py:872, :933, :1131</text>
+<text x="40" y="327.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">06:49</text>
+<circle cx="170" cy="327.0" r="6" fill="#6b7280"/>
+<rect x="190" y="310.0" width="1010" height="34" rx="6" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.2"/>
+<text x="200" y="327.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">6</text>
+<text x="236" y="327.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">44305f7e96</text>
+<text x="400" y="327.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">VisionSensor silent-skip DEBUG lines</text>
+<text x="1188" y="327.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">gone</text>
+<text x="700" y="327.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">vision_sensor.py deleted (26eeb7499c)</text>
+<text x="40" y="369.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">07:16</text>
+<circle cx="170" cy="369.0" r="6" fill="#a8650a"/>
+<rect x="190" y="352.0" width="1010" height="34" rx="6" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.2"/>
+<text x="200" y="369.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">7</text>
+<text x="236" y="369.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">eaa4f6632f</text>
+<text x="400" y="369.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">OCR adapter + VisionSensor.ocr_fn</text>
+<text x="1188" y="369.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">partly live</text>
+<text x="700" y="369.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">ocr_adapter.py live; ocr_fn wiring gone (26eeb7499c)</text>
+<line x1="170" y1="397.0" x2="170" y2="425.0" stroke="#ffffff" stroke-width="5"/>
+<line x1="160" y1="405.0" x2="180" y2="399.0" stroke="#6b7280" stroke-width="1.5"/>
+<line x1="160" y1="417.0" x2="180" y2="411.0" stroke="#6b7280" stroke-width="1.5"/>
+<text x="200" y="411.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no commits for 14 h 55 min (07:16 to 22:10)</text>
+<text x="40" y="453.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">22:10</text>
+<circle cx="170" cy="453.0" r="6" fill="#2e7d4f"/>
+<rect x="190" y="436.0" width="1010" height="34" rx="6" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="200" y="453.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">8</text>
+<text x="236" y="453.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">c01f1866b8</text>
+<text x="400" y="453.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">OCR Accurate by default</text>
+<text x="1188" y="453.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">live</text>
+<text x="700" y="453.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">ocr_adapter.py:151</text>
+<text x="40" y="495.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">22:20</text>
+<circle cx="170" cy="495.0" r="6" fill="#6b7280"/>
+<rect x="190" y="478.0" width="1010" height="34" rx="6" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.2"/>
+<text x="200" y="495.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">9</text>
+<text x="236" y="495.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">fdc06ed41e</text>
+<text x="400" y="495.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">dhash as 16-char hex</text>
+<text x="1188" y="495.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">gone</text>
+<text x="700" y="495.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">frame_server.py deleted (b889874d51)</text>
+<text x="40" y="537.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">23:18</text>
+<circle cx="170" cy="537.0" r="6" fill="#a8650a"/>
+<rect x="190" y="520.0" width="1010" height="34" rx="6" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.2"/>
+<text x="200" y="537.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">10</text>
+<text x="236" y="537.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">5e84ed2e60</text>
+<text x="400" y="537.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">ctx.attachments to Claude/DW GENERATE</text>
+<text x="1188" y="537.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#a8650a" font-weight="700">partly live</text>
+<text x="700" y="537.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">serializer, multi_modal live; sensor_frame hoist gone</text>
+<text x="40" y="579.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">23:51</text>
+<circle cx="170" cy="579.0" r="6" fill="#6b7280"/>
+<rect x="190" y="562.0" width="1010" height="34" rx="6" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.2"/>
+<text x="200" y="579.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">11</text>
+<text x="236" y="579.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">df960e5490</text>
+<text x="400" y="579.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">ferrari.sh + staleness guard</text>
+<text x="1188" y="579.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">gone</text>
+<text x="700" y="579.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">ferrari.sh (b889874d51), guard (26eeb7499c)</text>
+<text x="40" y="621.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">04-20 01:18</text>
+<circle cx="170" cy="621.0" r="6" fill="#2e7d4f"/>
+<rect x="190" y="604.0" width="1010" height="34" rx="6" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="200" y="621.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">12a</text>
+<text x="236" y="621.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">d119d48cad</text>
+<text x="400" y="621.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">user_provided kind + PDF mime</text>
+<text x="1188" y="621.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">live</text>
+<text x="700" y="621.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">op_context.py:556, :562, :574</text>
+<text x="40" y="663.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">01:20</text>
+<circle cx="170" cy="663.0" r="6" fill="#2e7d4f"/>
+<rect x="190" y="646.0" width="1010" height="34" rx="6" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="200" y="663.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">12b</text>
+<text x="236" y="663.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">99b778b7a2</text>
+<text x="400" y="663.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">/attach REPL + user_attachments hoist</text>
+<text x="1188" y="663.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">live</text>
+<text x="700" y="663.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">live; /attach reaches router since f6fbafbbfb</text>
+<text x="40" y="705.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">01:24</text>
+<circle cx="170" cy="705.0" r="6" fill="#2e7d4f"/>
+<rect x="190" y="688.0" width="1010" height="34" rx="6" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="200" y="705.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">12c</text>
+<text x="236" y="705.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">35aeff50ce</text>
+<text x="400" y="705.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">target_files exemption</text>
+<text x="1188" y="705.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">live</text>
+<text x="700" y="705.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">intent_envelope.py:303-314</text>
+<text x="40" y="747.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">01:36</text>
+<circle cx="170" cy="747.0" r="6" fill="#2e7d4f"/>
+<rect x="190" y="730.0" width="1010" height="34" rx="6" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="200" y="747.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">12d</text>
+<text x="236" y="747.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">d60e6c9fa2</text>
+<text x="400" y="747.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">attach_livefire.py driver</text>
+<text x="1188" y="747.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">live</text>
+<text x="700" y="747.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">unchanged since it landed</text>
+<text x="40" y="789.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">01:48:28</text>
+<circle cx="170" cy="789.0" r="6" fill="#2f5a9e"/>
+<rect x="190" y="772.0" width="1010" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="200" y="789.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">S</text>
+<text x="236" y="789.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">bt-2026-04-20-014828</text>
+<text x="400" y="789.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">live-fire session, 139.9 s, cost 0.016506 (Claude)</text>
+<text x="1188" y="789.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">record</text>
+<text x="700" y="789.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">summary only, in notebooks/report.ipynb at cfa91c58b3</text>
+<text x="40" y="831.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">02:04:42</text>
+<circle cx="170" cy="831.0" r="6" fill="#2f5a9e"/>
+<rect x="190" y="814.0" width="1010" height="34" rx="6" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="200" y="831.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">P</text>
+<text x="236" y="831.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">d9ef58c149</text>
+<text x="400" y="831.0" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">PART XV added to the paper</text>
+<text x="1188" y="831.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">record</text>
+<text x="700" y="831.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">the paper's text of Sections 82-91</text>
+<rect x="40" y="873" width="18" height="18" rx="4" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.2"/>
+<text x="66" y="882" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">live</text>
+<rect x="190" y="873" width="18" height="18" rx="4" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.2"/>
+<text x="216" y="882" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">partly live</text>
+<rect x="340" y="873" width="18" height="18" rx="4" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.2"/>
+<text x="366" y="882" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">gone</text>
+<rect x="490" y="873" width="18" height="18" rx="4" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.2"/>
+<text x="516" y="882" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">record</text>
+<text x="40" y="916" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Not shown: 462a9cc57f, dd70da7ea3, 335b20c504 (battle-test notebook updates between rows 5-6, 6-7, 11-12a).</text>
+<text x="40" y="938" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">b889874d51 retired the frame server on 2026-11-27; 26eeb7499c retired the legacy VisionSensor on 2026-11-29 (Pacific dates).</text>
+<text x="40" y="960" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Totals for the 15 commits: 1,338 lines added, 135 removed, 15 code files; no test files.</text>
+</svg>

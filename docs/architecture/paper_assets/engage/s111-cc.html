@@ -1,0 +1,87 @@
+<!-- QUICKCHECK after: ### §111.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-111-1">
+<p class="qc-label">Quick check · §111.1</p>
+<details class="qc"><summary>1. Part XI is a dated log. When is a statement in it drift, and when is it not?</summary>
+<p>A statement that was true on 2026-04-15 is not drift, even if the code has moved since. A present-tense claim about how the code works that is now false is drift, and so is a historical claim that was never true: a wrong commit, a wrong session or a number the record does not support.</p>
+</details>
+<details class="qc"><summary>2. Why can a session id be ordered against a commit with nothing else?</summary>
+<p>The harness builds the id from the session's UTC start time, to the second, so comparing it with a commit's UTC time shows whether the fix was in place when the session ran (§61.3, §67.1).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.2 Corrections to §61–§63 -->
+<div class="quick-check" id="qc-111-2">
+<p class="qc-label">Quick check · §111.2</p>
+<details class="qc"><summary>1. Session A's shadow line read <code>score=3.00 unique=4</code>. Why could that not have been four <code>read_file</code> calls?</summary>
+<p>Under the scorer of that day each distinct successful <code>read_file</code> added 1.0, so four of them score 4.00. Two <code>read_file</code> at 1.0 and two <code>list_dir</code> at 0.5 give 3.00 with four distinct calls (AD6, the §62.1 form of AA20).</p>
+</details>
+<details class="qc"><summary>2. Raising the safety-net thresholds made Session J's L3 mode-switch line go away. Did it change what the operation did?</summary>
+<p>No. The switch is a command on a bus whose only reader logs it, then and now, so it never acted on the op. Raising the thresholds only silenced the log line (AD11).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.3 Corrections to §64–§67 -->
+<div class="quick-check" id="qc-111-3">
+<p class="qc-label">Quick check · §111.3</p>
+<details class="qc"><summary>1. Session W's reconciliation line printed <code>pipeline_remaining=0.0s</code>. What does that value mean?</summary>
+<p>That the op had no pipeline deadline. The line prints the raw difference, so a passed deadline prints a negative number, and it prints exactly 0.0 only when there is no deadline. On that day a backlog op in the worker pool had none (AD17, AD18).</p>
+</details>
+<details class="qc"><summary>2. Which commit carries the parser change that accepts a <code>files</code>-only candidate?</summary>
+<p><code>6c3cce92c6</code>, titled as a session-metrics commit, 25 minutes after <code>31504a8f12</code>. That is why Session Q, run between the two, failed with <code>missing_file_path</code> (AD15).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.4 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-111-4">
+<p class="qc-label">Quick check · §111.4</p>
+<details class="qc"><summary>1. Part XI quiz question 2 gives A: L2 got only the 120 s that VALIDATE had left. What does the code of that day say?</summary>
+<p>The op had no pipeline deadline, so L2 got the fallback <code>now + generation_timeout_s</code>, which the run had at 120 s. The point of the answer holds, that the timebox setting did not set L2's deadline, and A is still the closest option (AD17).</p>
+</details>
+<details class="qc"><summary>2. Why are three exercises that rest on Session G's 25.50 not in the table?</summary>
+<p>The repository holds no record of that decision, so the answers cannot be checked, but nothing contradicts them either. The table lists only answers the code or the record contradicts.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.5 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-111-5">
+<p class="qc-label">Quick check · §111.5</p>
+<details class="qc"><summary>1. Session O announced two <code>applied</code> DECISIONs. What would the same run announce today, and which change made the difference?</summary>
+<p>Two <code>written</code> DECISIONs, one per write, and one <code>applied</code> DECISION after VERIFY, with one POSTMORTEM. <code>60b1eb427f</code>, on 2026-10-13, left <code>applied</code> to the pipeline.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.6 Code Defects Found and Open -->
+<div class="quick-check" id="qc-111-6">
+<p class="qc-label">Quick check · §111.6</p>
+<details class="qc"><summary>1. Why does the battle-test cost meter lose Claude spend after midnight UTC?</summary>
+<p>It records the increase of a cumulative counter, and the Claude provider resets that counter to zero on a new UTC day. The difference stays negative until the new day's spend passes the old day's total, and none of that spend is recorded (defect 1).</p>
+</details>
+<details class="qc"><summary>2. Two <code>normal</code> signals are merged in the coalescing buffer. What urgency does the merge carry?</summary>
+<p><code>low</code>. The rank map knows only <code>high</code>, <code>medium</code> and <code>low</code>, and the merge starts from <code>low</code> with a strict comparison, so <code>normal</code> and <code>critical</code> can never replace it (defect 2).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.7 What This Does Not Show -->
+<div class="quick-check" id="qc-111-7">
+<p class="qc-label">Quick check · §111.7</p>
+<details class="qc"><summary>1. Why are Session G's 25.50 and Session Q's 876 s not called wrong?</summary>
+<p>No repository file records them, and no session's debug log was committed, so they can be neither confirmed nor refuted. A correction needs a record that contradicts the text.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-111-8">
+<p class="qc-label">Quick check · §111.8</p>
+<details class="qc"><summary>1. How many new banners does §111 add, and why does the banner under §61 also name the corrections to §61.1 and §61.2?</summary>
+<p>Seventeen, one under each corrected heading. A banner covers its whole section, and §61's section contains §61.1 and §61.2, so its banner names all five of §61's corrections, as the §56 banner does for §56.1 to §56.3.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §111.9 Summary -->
+<div class="quick-check" id="qc-111-9">
+<p class="qc-label">Quick check · §111.9</p>
+<details class="qc"><summary>1. In one sentence, how well does the breakthrough log hold up against the repository?</summary>
+<p>As history it holds: every commit it names exists and does what it says and every fix precedes the session that tested it, but several numbers and attributions, and the reading of Session W's 0.0 s, do not match the record.</p>
+</details>
+</div>
+<!-- END -->

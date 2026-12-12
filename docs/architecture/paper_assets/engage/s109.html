@@ -1,0 +1,98 @@
+<!-- ENDBLOCK s109 -->
+#### Check your understanding: §109 — Corrections from the Code Walkthroughs, Part VIII and Part IX
+
+<div class="engage" id="engage-s109">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Several of Part VIII's refinements are stronger in the code than §52 says, and several do nothing. What does that say about §53's lesson that structural fixes outperform patches?</summary>
+<p>That the lesson needs a test of effect, not only of presence. The code shows structure being added after April: the exploration floor became a hard gate, Refinement 13's comment became a lock, and the stale-file check now blocks APPLY. But the dependency credit is almost always 0, the convergence clear cannot fire, and the coalescing window has had nothing to merge since the file claim moved to admission. Of the three fixes §53 names, only the scope fix acts as built, and only for one file. A structural fix is shown only by its effect in a run. See AB12, §53.1 and Part VIII advanced question A3.</p>
+</details>
+<details class="cq"><summary>2. §55.2 calls the four storm layers orthogonal. For a burst of file events, which layers actually remove repeats, and why do the other two not?</summary>
+<p>FileWatchGuard's batch window and per-path merge, its md5 check on modified files, and the router's dedup key do the work, with each sensor's own filter. The guard's LRU never matches, because watchdog events carry no checksum yet and the key falls back to a timestamp. The bus's fingerprint covers the whole payload, which includes a timestamp, so no two file events match there. Both layers still work for the inputs they were built for, such as a repeated byte-identical gap event, which is why they are not removed. See AB27, AB28 and §55.4.</p>
+</details>
+<details class="cq"><summary>3. Two §109 defects come from the same October change that made the file lock work at last. Explain how fixing one mechanism changed another.</summary>
+<p>Claiming files at admission closed the window in which two ops for one file could both be admitted, and it let the lock TTL fire for the first time. The same claim parks a second same-file signal before it reaches the coalescing buffer, so the merge Refinement 15 exists for can no longer happen, while the 30 s wait remains (defect 1). The claim also puts replayed signals on wait lists, where every capacity drain adds another copy (defect 2). Each mechanism was tested alone, so the interaction was not seen. See AB7, §52.13 and §56.4.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s109">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. With default flags, what happens when a target file's hash at APPLY differs from its hash at GENERATE?</p>
+<ol class="mcq-options" type="A">
+<li>A warning and a ledger row, and the change is applied</li>
+<li>The op is sent back to GENERATE with a re-alignment prompt</li>
+<li>A ledger row, then POSTMORTEM <code>state_drift_unreconciled</code>, and the change is not applied</li>
+<li>Nothing, because the hashes are not compared any more</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> Since Slice 248 the check blocks APPLY by default. The warning and the ledger row are still written, but the op then ends in POSTMORTEM. A is the log-only mode the flag restores. B happens at GENERATE entry, for a resumed op only. See AB6.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">2. How many of the 24 sensor classes subscribe to <code>fs.changed.*</code>?</p>
+<ol class="mcq-options" type="A">
+<li>All 24</li>
+<li>Eight</li>
+<li>Sixteen</li>
+<li>None: every sensor polls</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Backlog, TodoScanner, TestFailure, OpportunityMiner, DocStaleness, CrossRepoDrift, MemoryHygiene and AuditDrift. The others are called directly, receive webhooks or only poll, and the eight keep a poll loop as a backstop. See AB13 and AB22.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. When is a row in <code>.jarvis/intake_wal.jsonl</code> removed?</p>
+<ol class="mcq-options" type="A">
+<li>When the envelope is dispatched</li>
+<li>When its TTL expires</li>
+<li>When the session ends</li>
+<li>Never: a status line is appended instead</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The file is append-only. An <code>acked</code> or <code>dead_letter</code> line closes a lease, replay folds the lines by lease id, and nothing compacts this file. See AB34 and AB35.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. Which urgency skips the 30 s coalescing buffer?</p>
+<ol class="mcq-options" type="A">
+<li>Only <code>high</code></li>
+<li><code>high</code> and <code>critical</code></li>
+<li>Every urgency except <code>low</code></li>
+<li>None: every signal waits</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The check compares with the literal string <code>high</code>, so <code>critical</code> waits the full window. A window of 0 or less also dispatches everything at once. See AB8 and §108.6, defect 5.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s109">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> Under <code>ov</code>, a <code>test_failure</code> signal and then, five seconds later, a <code>backlog</code> signal arrive, both on <code>parser.py</code>, both with urgency <code>normal</code> as written by their sensors. Nothing else is running. Trace both through the router: which questions each is asked, where each waits, and how many operations result.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>A <code>test_failure</code> signal is always <code>high</code> in the code, whatever the question says. Then ask what the file claim at admission does to the second signal.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The test-failure sensor stamps its signals <code>high</code>, so the first signal is <code>high</code>. It passes dedup, the goal claim and the human-ack check, claims <code>parser.py</code>, passes backpressure (it is exempt), the governor and the shed, gets a WAL row and a score, and is queued. The dispatch loop pops it and, because it is <code>high</code>, hands it to the pool at once, with no coalescing wait.</p>
+<p>The backlog signal has a different source, so a different dedup key. It reaches the file claim, finds <code>parser.py</code> held by the first op and is parked behind it, in memory, with no WAL row. When the first op ends, <code>release_op</code> re-admits it through <code>ingest</code>. It claims the file, is queued, and, being <code>normal</code>, waits up to 30 s in the coalescing buffer alone before it is dispatched. Two operations result; nothing merges. See AB7, AB30, AB31 and §109.6, defect 1.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> §109.6 defect 1 says the coalescing window now delays signals for a merge that cannot happen. Propose a fix, and say what it must not break.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask where the two mechanisms decide "same file", and which of them guards correctness.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The file claim at admission protects correctness: two ops must not patch one file at once. It must stay. Two fixes fit around it. The simpler is to stop buffering a signal that names files, since its key can never gain a second member, and keep the window only for signals without files, whose key is a signature. The fuller fix is to move merging to the wait list: when a signal is parked behind a holder for the same file set, fold it into a waiting sibling there, so it is admitted once at release. Either way, the WAL leases of absorbed signals must be acked, as <code>_flush_coalesced</code> does now, and the merged urgency must be computed from a rank map that knows <code>normal</code> and <code>critical</code>, or the stamped-<code>low</code> defect returns. A test should drive two signals through <code>ingest</code>, not seed the buffer by hand. See AB7, AB8 and §52.13.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> An editor saves <code>backend/foo.py</code> by writing a temporary file and renaming it over the original. A FIXME was added in the save. Under the macOS polling watcher, which consumers see the change, and which do not?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The rename gives the file a new inode. Ask what the polling snapshot reports, what the per-path merge keeps, and which sensors test the topic.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The snapshot reports a delete and a create of the same path in one batch. The per-path merge keeps the delete, so the bus carries <code>fs.changed.deleted</code> for <code>backend/foo.py</code>. TodoScanner ignores deletions, so the new FIXME is not seen until its 6 h backstop poll. OpportunityMiner forgets the file and DocStaleness ignores the event. The Merkle cartographer drops the file's leaf, so its tree now says the file is gone. The opt-in hot-reloader misses the change. A sensor that reacts to any <code>fs.changed.*</code> without testing the topic still runs, as TestFailureSensor does for its results file. The fix belongs in the merge: a delete followed by a create of the same path in one batch is a modification. See §109.6, defect 3, and §55.4.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

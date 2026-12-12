@@ -1,0 +1,97 @@
+<!-- ENDBLOCK s112 -->
+#### Check your understanding: §112 — Corrections from the Code Walkthroughs, Part XII
+
+<div class="engage" id="engage-s112">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Most of Part XII's drift was already there in April. How can an observability section be wrong on the day it was written?</summary>
+<p>Part XII describes intended surfaces in the present tense, and several were never wired as described. The thought log's six phases were never written: the April bridge had the same two writers and the same key mismatch. The <code>Generated-By</code> sample was the saga's format, not the AutoCommitter's, whose first version already used fixed lines. <code>IntelligentVoiceNarrator</code> never handled INTENT, DECISION or POSTMORTEM, and no <code>telemetry.py</code> ever existed. An observability claim is easy to write from a design and hard to notice when false, because a layer that says nothing looks the same as a layer with nothing to say. The check is to find who writes each record and whether that code is reached. See AE1, AE6, AE8 and AE12.</p>
+</details>
+<details class="cq"><summary>2. Why does a fail-soft, never-raises style make dead observability code hard to find?</summary>
+<p>Every path in Part XII swallows its own errors so that observation can never stop an operation. That is the right direction, but it also hides the defects. The bridge reads a missing key with <code>.get</code> and a default, so the mismatch looks like "no memories". The saga writer probes attribute names with <code>getattr</code> and a default, so the wrong names give "Ouroboros" quietly. The narrator returns at DEBUG when no synthesizer exists. None of these raises or logs at a level an operator sees. The remedy is a test or a probe that asserts the layer produces output for a known input, not a log line. See §69.1, §70.1 and §68.1.</p>
+</details>
+<details class="cq"><summary>3. §73 says the five layers cover different axes. What carries an operation's story today, and where is it weakest?</summary>
+<p>One bus, CommProtocol, fans each message out to nine transports in order: the log, the ops log, the durable event log, the landed counter, promotion and the renderer that the <code>ov</code> cockpit mirrors, among others. The commit, the operation ledger with its SSE stream and the session summary are written beside it. It is weakest where a producer never emits, which no transport can show, and where a transport loses or hoards what it is sent: tool events can collide in the durable log, and <code>TUITransport</code> keeps everything forever. See AE25 and §112.6, defects 1 and 3.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s112">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. With every flag at its default, what does the voice layer say when an op lands?</p>
+<ol class="mcq-options" type="A">
+<li>The sample announcement of §68, with provider and cost</li>
+<li>Nothing</li>
+<li>A one-line POSTMORTEM from <code>IntelligentVoiceNarrator</code></li>
+<li>Karen announces the completed task</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> <code>VoiceNarrator</code> is off by default and has no synthesizer even when on, <code>IntelligentVoiceNarrator</code> is never connected, and Karen is off by default and says nothing for a completed task. See AE2 and AE5.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. Which line ends every commit the AutoCommitter makes?</p>
+<ol class="mcq-options" type="A">
+<li><code>Generated-By: Ouroboros + Venom</code></li>
+<li><code>Signed-off-by: JARVIS Ouroboros</code></li>
+<li><code>Co-Authored-By: Ouroboros+Venom</code>, after a fixed signature line</li>
+<li>A line naming the subsystems that took part</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> The message ends with the fixed signature line and the co-author trailer at <code>jarvis.trinity</code>. A and B belong to the saga commit, off by default. See AE8.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. When does <code>_CommTelemetrySink</code> send a heartbeat?</p>
+<ol class="mcq-options" type="A">
+<li>On a preemption-FSM transition: a user stop or a failed preflight probe</li>
+<li>On every pipeline phase transition</li>
+<li>Once per op, when telemetry is stamped</li>
+<li>Never; it was removed</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> It serves the preemption FSM, and its heartbeat carries only the new state and a fixed 0.0, no telemetry. See AE15.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">4. An operator types the bare verb <code>pause</code>. What stops?</p>
+<ol class="mcq-options" type="A">
+<li>New op dispatch, while in-flight ops continue</li>
+<li>Every sensor</li>
+<li>The background pool</li>
+<li>Nothing, though the prompt says intake is paused</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> It sets a flag and an intake state that nothing reads. See AE22 and §112.6, defect 2.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s112">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> A daemon runs for three days and handles 600 ops, each sending about 30 CommProtocol messages. Estimate how many entries <code>TUITransport</code> holds at the end, and say what would bound it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Count the lists a message is appended to when no callback is registered.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Each message is appended to <code>messages</code> and, with no callback, to <code>_pending_drain</code>. 600 × 30 = 18,000 messages, so about 18,000 entries in each list, 36,000 in all, each holding its full payload, tool previews included. Nothing drains or trims either list. Bounds that would work: a <code>deque</code> with a maximum length for each, dropping the oldest; or not building the transport in the daemon, since nothing reads it; or draining <code>_pending_drain</code> when no consumer attaches within a time limit. A drop count, like the narrator's shed count, would keep the loss visible. See §112.6, defect 1.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Make the bare <code>pause</code> verb do what it says. Propose what it should call, and what the rewind menu needs from it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Find what admits new work: the router's dispatch and the pool's workers. Then ask what "paused" must guarantee while a list of restore points is open.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>New work enters through the intake router, which hands envelopes to the background pool. A real pause would stop the router dispatching, letting sensors keep queuing to the write-ahead log so nothing is lost, and call the pool's existing <code>pause</code> so no worker takes a new op. In-flight ops continue, as §72.2 promised. <code>status</code> should read the real state, not the flag. The rewind menu needs more: no commit may land between showing the list and running <code>/undo N</code>. So it should also wait for, or refuse while, any op is in APPLY or COMMIT, or the undo should check that HEAD is still the commit the list was built from. A test should assert that no envelope is dispatched while paused. See §112.6, defect 2.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> A fresh process runs its first op, which calls two tools. Why can the durable event log end with fewer messages than the ops log?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look at how the idempotency key is built, and where a tool heartbeat's sequence number comes from.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The key is op id, boot id, type and sequence number. The op's own heartbeats take numbers from its per-op counter, but the tool channel numbers its heartbeats from its own process-wide counter, starting at 1. In the first op the two counters overlap, so a tool heartbeat can get the same key as one of the op's phase heartbeats. The durable event log drops a repeated key; the ops log does not deduplicate. In the probe two of 22 messages were lost this way. Later ops collide less, because the tool counter runs ahead of any op's numbers. Giving tool events the op's own sequence, or a distinct type in the key, removes the collision. See §112.6, defect 3.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

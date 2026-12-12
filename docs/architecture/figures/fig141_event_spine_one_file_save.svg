@@ -1,0 +1,119 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1240" width="1100" height="1240" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 141 — One file save through the event spine">
+<title>Figure 141 — One file save through the event spine</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="1240" fill="#ffffff"/>
+<text x="550.0" y="28.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 141 — One file save through the event spine</text>
+<text x="550.0" y="52.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Main column: the path a change takes. Right: where it can be dropped. Amber = a test; grey = a test that never fires for watchdog events.</text>
+<rect x="40" y="76" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="91.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">1  watchdog observer thread</text>
+<text x="54" y="109.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">macOS default: PollingObserver, snapshot diff every 1.0 s; native elsewhere</text>
+<text x="54" y="124.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:811-823, :860</text>
+<line x1="360.0" y1="134" x2="360.0" y2="146" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="146" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="161.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">2  on_any_event builds a FileEvent</text>
+<text x="54" y="179.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">type, path, timestamp=now, checksum=None; handed to the loop thread-safely</text>
+<text x="54" y="194.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:831-855, :1718-1782</text>
+<line x1="360.0" y1="204" x2="360.0" y2="216" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="216" width="640" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="54" y="231.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">3  bounded queue (500) full?</text>
+<text x="54" y="249.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">policy DROP_NEWEST; drop is counted, warning rate-limited to 1/s</text>
+<text x="54" y="264.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:518, :1671-1716</text>
+<rect x="800" y="228" width="260" height="34" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="930" y="245.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">dropped (newest)</text>
+<line x1="680" y1="245" x2="800" y2="245" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="740.0" y="237.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">yes</text>
+<line x1="360.0" y1="274" x2="360.0" y2="286" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="286" width="640" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="54" y="301.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">4  include/ignore patterns fail?</text>
+<text x="54" y="319.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">*.py *.json *.yaml *.yml; ignore *.tmp *.swp, */.git/*, */.worktrees/* ...</text>
+<text x="54" y="334.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:1851-1882; fs_event_bridge.py:116-127</text>
+<rect x="800" y="298" width="260" height="34" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="930" y="315.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">filtered</text>
+<line x1="680" y1="315" x2="800" y2="315" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="740.0" y="307.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">yes</text>
+<line x1="360.0" y1="344" x2="360.0" y2="356" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="356" width="640" height="58" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="54" y="371.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">5  LRU: same id seen &lt; 2 s?</text>
+<text x="54" y="389.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">id = type:path:(checksum or timestamp); checksum is None here, so ids never repeat</text>
+<text x="54" y="404.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:66, :1884-1902</text>
+<rect x="800" y="368" width="260" height="34" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="930" y="385.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">never fires (probe 1)</text>
+<line x1="680" y1="385" x2="800" y2="385" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)" stroke-dasharray="5,3"/>
+<text x="740.0" y="377.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">yes</text>
+<line x1="360.0" y1="414" x2="360.0" y2="426" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="426" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="441.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">6  batch</text>
+<text x="54" y="459.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">deadline = first event + 0.3 s (not reset by later events), or flush at 10 events</text>
+<text x="54" y="474.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:1784-1828</text>
+<line x1="360.0" y1="484" x2="360.0" y2="496" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="496" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="511.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">7  merge per path</text>
+<text x="54" y="529.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">DELETED wins; CREATED only if first; MODIFIED replaces. Atomic replace -&gt; DELETED</text>
+<text x="54" y="544.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:1904-1927</text>
+<line x1="360.0" y1="554" x2="360.0" y2="566" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="566" width="640" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="54" y="581.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">8  MODIFIED and md5 unchanged?</text>
+<text x="54" y="599.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">baseline md5 per path; created/deleted events skip this test</text>
+<text x="54" y="614.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:1939-1942, :1985-2008</text>
+<rect x="800" y="578" width="260" height="34" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="930" y="595.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">dropped (same bytes)</text>
+<line x1="680" y1="595" x2="800" y2="595" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="740.0" y="587.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">yes</text>
+<line x1="360.0" y1="624" x2="360.0" y2="636" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="636" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="651.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">9  wait for stable size, call on_event</text>
+<text x="54" y="669.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">size unchanged for 0.05 s (5 s cap), then FileSystemEventBridge._on_file_event</text>
+<text x="54" y="684.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">file_watch_guard.py:1944-1956, :2010-2041</text>
+<line x1="360.0" y1="694" x2="360.0" y2="706" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="706" width="640" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="54" y="721.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">10  basename fs_watch_sentinel.json?</text>
+<text x="54" y="739.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">the bridge's own liveness probe: sets the flag, never published</text>
+<text x="54" y="754.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">fs_event_bridge.py:199-202, :374-446</text>
+<rect x="800" y="718" width="260" height="34" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="930" y="735.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">kept internal</text>
+<line x1="680" y1="735" x2="800" y2="735" stroke="#a8650a" stroke-width="1.5" marker-end="url(#aha8650a)"/>
+<text x="740.0" y="727.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">yes</text>
+<line x1="360.0" y1="764" x2="360.0" y2="776" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="776" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="791.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">11  publish_raw("fs.changed.&lt;type&gt;", payload, persist=False)</text>
+<text x="54" y="809.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">payload: path, relative_path, extension, checksum, is_test_file, ..., timestamp</text>
+<text x="54" y="824.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">fs_event_bridge.py:204-236</text>
+<line x1="360.0" y1="834" x2="360.0" y2="846" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="846" width="640" height="58" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="54" y="861.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">12  fingerprint seen &lt; 60 s?</text>
+<text x="54" y="879.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">sha256(topic:source:payload)[:16]; payload carries timestamp, so no file event repeats</text>
+<text x="54" y="894.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">trinity_event_bus.py:300-303, :1062-1077</text>
+<rect x="800" y="858" width="260" height="34" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="930" y="875.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">never fires for files</text>
+<line x1="680" y1="875" x2="800" y2="875" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)" stroke-dasharray="5,3"/>
+<text x="740.0" y="867.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">yes</text>
+<line x1="360.0" y1="904" x2="360.0" y2="916" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="916" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="931.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">13  put on the NORMAL priority queue</text>
+<text x="54" y="949.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">maxsize 10,000; full -&gt; dead-letter deque (1,000)</text>
+<text x="54" y="964.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">trinity_event_bus.py:1089-1098</text>
+<line x1="360.0" y1="974" x2="360.0" y2="986" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="986" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="1001.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">14  NORMAL processor task</text>
+<text x="54" y="1019.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">get() with a 10 ms timeout loop; expired events skipped</text>
+<text x="54" y="1034.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">trinity_event_bus.py:1366-1403</text>
+<line x1="360.0" y1="1044" x2="360.0" y2="1056" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="1056" width="640" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="54" y="1071.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">15  deliver to every matching subscription</text>
+<text x="54" y="1089.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">regex per pattern; all handlers gathered; next event waits (30 s cap each)</text>
+<text x="54" y="1104.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">trinity_event_bus.py:378-385, :1405-1475</text>
+<line x1="360.0" y1="1114" x2="360.0" y2="1126" stroke="#2f5a9e" stroke-width="1.5" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="1126" width="640" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="54" y="1141.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">16  sensor handler (e.g. TodoScannerSensor)</text>
+<text x="54" y="1159.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">scan the file, build an IntentEnvelope, await router.ingest  -&gt; §56</text>
+<text x="54" y="1174.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">todo_scanner_sensor.py:286-303, :479-530</text>
+<rect x="800" y="910" width="260" height="70" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="930" y="926.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">also: transport.send</text>
+<text x="930" y="944.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">append bus_sync/jarvis_events.jsonl</text>
+<text x="930" y="958.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">+ UDP multicast (on by default)</text>
+<text x="930" y="972.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">trinity_event_bus.py:1100-1102, :619-657</text>
+<line x1="680" y1="945" x2="800" y2="945" stroke="#6b7280" stroke-width="1.5" marker-end="url(#ah6b7280)"/>
+<text x="740.0" y="937.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">BROADCAST</text>
+<text x="40" y="1202.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Probe 2 (temp project, macOS PollingObserver): a modify was delivered 0.37 s after the write, a create 1.3 s after; two writes 50 ms apart produced one event.</text>
+<text x="40" y="1220.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Every ingest result, dedup verdict, file lock and queue decision after step 16 is the router's (§56).</text>
+</svg>

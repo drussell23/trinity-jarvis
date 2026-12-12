@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" width="1100" height="640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 18 — Deciding: strictest wins, with two exceptions">
+<title>Figure 18 — Deciding: strictest wins, with two exceptions</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="640" fill="#ffffff"/>
+<text x="550" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 18 — Deciding: strictest wins, with two exceptions</text>
+<rect x="30" y="120" width="170" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="115" y="142.1" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY</text>
+<text x="115" y="164.4" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">RiskEngine.classify</text>
+<text x="115" y="179.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ raw tier</text><rect x="250" y="100" width="220" height="120" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="360" y="122.9" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Relaxers (can LOWER)</text>
+<text x="360" y="144.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trust_calibration.maybe_relax_tier</text>
+<text x="360" y="158.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default OFF (needs two flags)</text>
+<text x="360" y="171.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="360" y="185.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">REVIEW clean-approve down-level</text>
+<text x="360" y="198.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default ON; never over a hard gate</text><rect x="520" y="80" width="240" height="160" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="640" y="116.0" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Floors (can only RAISE)</text>
+<text x="640" y="138.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_MIN_RISK_TIER + session floor</text>
+<text x="640" y="151.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">paranoia mode · quiet hours</text>
+<text x="640" y="165.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">vision · confidence · boundary</text>
+<text x="640" y="178.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">convergence · rehearsal · recursion</text>
+<text x="640" y="191.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cross-repo · trust narrowing</text>
+<text x="640" y="205.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ max(candidates)</text><rect x="810" y="100" width="150" height="120" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="885" y="143.3" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Ceiling</text>
+<text x="885" y="165.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_RISK_CEILING</text>
+<text x="885" y="178.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">raises only</text><rect x="990" y="130" width="90" height="60" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1035" y="149.5" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE</text>
+<text x="1035" y="171.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">final tier</text><path d="M200,160 L250,160" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><path d="M470,160 L520,160" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><path d="M760,160 L810,160" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><path d="M960,160 L990,160" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/><text x="550" y="300.0" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">The ladder the floors compose over (risk_tier_floor._ORDER)</text><rect x="90" y="324" width="166" height="50" rx="7" fill="#fff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="173" y="338.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">safe_auto</text>
+<text x="173" y="360.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">order 0</text><rect x="276" y="324" width="166" height="50" rx="7" fill="#fff" stroke="#7a8f1e" stroke-width="2"/>
+<text x="359" y="338.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#7a8f1e" font-weight="700">notify_apply</text>
+<text x="359" y="360.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">order 1</text><path d="M256,349 L276,349" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/><rect x="462" y="324" width="166" height="50" rx="7" fill="#fff" stroke="#a8650a" stroke-width="2"/>
+<text x="545" y="338.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">approval_required</text>
+<text x="545" y="360.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">order 2</text><path d="M442,349 L462,349" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/><rect x="648" y="324" width="166" height="50" rx="7" fill="#fff" stroke="#c2410c" stroke-width="2"/>
+<text x="731" y="338.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#c2410c" font-weight="700">critical_elevation</text>
+<text x="731" y="360.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">order 3</text><path d="M628,349 L648,349" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/><rect x="834" y="324" width="166" height="50" rx="7" fill="#fff" stroke="#b3261e" stroke-width="2"/>
+<text x="917" y="338.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">blocked</text>
+<text x="917" y="360.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">order 4</text><path d="M814,349 L834,349" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/><text x="550" y="392.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">critical_elevation maps to APPROVAL_REQUIRED at the RiskTier boundary; RiskTier itself has five members incl. ORDER_2_GOVERNANCE</text><rect x="40" y="420" width="500" height="160" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="290" y="459.6" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">The rule</text>
+<text x="290" y="482.3" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">apply_floor_to_name returns the tier unchanged when</text>
+<text x="290" y="497.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">order[floor] ≤ order[tier]; otherwise it raises it.</text>
+<text x="290" y="511.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">An exception inside the composer falls back to the env floor</text>
+<text x="290" y="526.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(fail-closed); a misconfiguration (a vision floor set weaker</text>
+<text x="290" y="541.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">than allowed) raises RiskFloorConfigError instead.</text><rect x="560" y="420" width="500" height="160" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="810" y="459.6" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Two honest exceptions</text>
+<text x="810" y="482.3" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">1. Relaxers run before the floors, so a tier CLASSIFY set can end</text>
+<text x="810" y="497.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">lower than it began; floors re-clamp only to what a floor demands.</text>
+<text x="810" y="511.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2. The main GATE call passes no signal_source or target_files,</text>
+<text x="810" y="526.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">so the vision, boundary, rehearsal and recursion floors cannot</text>
+<text x="810" y="541.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fire on that path. Strictest-wins holds among the floors evaluated.</text><text x="550" y="612.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/risk_tier_floor.py — recommended_floor (L607), apply_floor_to_name (L705); phase_runners/gate_runner.py L186, L767–790.</text>
+</svg>

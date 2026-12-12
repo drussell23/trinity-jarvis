@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 640" width="1100" height="640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 137 — The stale-file guard (Refinement 14) as it runs today">
+<title>Figure 137 — The stale-file guard (Refinement 14) as it runs today</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="640" fill="#ffffff"/>
+<text x="550.0" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 137 — The stale-file guard (Refinement 14) as it runs today</text>
+<text x="20" y="72.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE runner entry (phase_runners/generate_runner.py)</text>
+<path d="M105,100.0 L180.0,140 L105,180.0 L30.0,140 Z" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="105" y="126.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">prior hashes</text>
+<text x="105" y="140.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">on ctx?</text>
+<text x="105" y="153.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(a resumed op)</text>
+<path d="M180,140 L230,140" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="205" y="128.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<rect x="230" y="100" width="200" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="119.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">detect_drift → re-align</text>
+<text x="330.0" y="134.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">drifted files listed in a</text>
+<text x="330.0" y="148.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">RE-ALIGNMENT prompt block</text>
+<text x="330.0" y="162.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:676-697; flag default on)</text>
+<path d="M105,180 L105,215 L520,215 L520,180" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="118" y="203.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<path d="M430,140 L480,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="480" y="100" width="230" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="595.0" y="119.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">snapshot SHA-256</text>
+<text x="595.0" y="134.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">of each target under project_root;</text>
+<text x="595.0" y="148.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a missing file gets "" (new file)</text>
+<text x="595.0" y="162.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:699-707)</text>
+<path d="M710,140 L760,140" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="760" y="100" width="320" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="920.0" y="119.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">model attempts, VALIDATE, GATE</text>
+<text x="920.0" y="134.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the hashes ride on ctx.generate_file_hashes;</text>
+<text x="920.0" y="148.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a GENERATE_RETRY keeps them</text>
+<text x="920.0" y="162.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(op_context.py:1319, :1764)</text>
+<text x="20" y="231.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Pre-APPLY in Slice4bRunner (phase_runners/slice4b_runner.py:596-646)</text>
+<path d="M920,180 L920,245 L100,245 L100,285" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="20" y="285" width="160" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="100.0" y="311.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">should_block_apply</text>
+<text x="100.0" y="326.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">detect_drift(prior, root)</text>
+<text x="100.0" y="340.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">state_drift.py:57-72</text>
+<path d="M180,325 L230,325" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M300,285.0 L370.0,325 L300,365.0 L230.0,325 Z" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="300" y="318.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">any file</text>
+<text x="300" y="331.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">drifted?</text>
+<path d="M300,365 L300,415" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="312" y="393.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">no</text>
+<rect x="220" y="415" width="160" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="300.0" y="433.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">continue to APPLY</text>
+<text x="300.0" y="447.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(LiveWork gate next)</text>
+<path d="M370,325 L420,325" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="395" y="313.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<rect x="420" y="285" width="200" height="80" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="520.0" y="304.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">WARNING + ledger row</text>
+<text x="520.0" y="319.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">APPLYING:</text>
+<text x="520.0" y="333.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">stale_exploration_detected</text>
+<text x="520.0" y="347.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:613-620)</text>
+<path d="M620,325 L670,325" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M750,282.0 L830.0,325 L750,368.0 L670.0,325 Z" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="750" y="311.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VERIFY flag on?</text>
+<text x="750" y="325.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">JARVIS_STATE_DRIFT_</text>
+<text x="750" y="338.7" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">VERIFY_ENABLED</text>
+<path d="M830,325 L880,325" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="855" y="313.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="880" y="280" width="200" height="90" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="980.0" y="304.3" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">fail closed (default)</text>
+<text x="980.0" y="319.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger FAILED; POSTMORTEM</text>
+<text x="980.0" y="333.4" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">state_drift_unreconciled;</text>
+<text x="980.0" y="347.3" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">outcome published (:621-646)</text>
+<path d="M750,368 L750,415" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="762" y="393.0" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="670" y="415" width="160" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="750.0" y="433.1" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">log only, apply</text>
+<text x="750.0" y="447.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(pre-Slice-248 behaviour)</text>
+<rect x="880" y="405" width="200" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="980.0" y="419.3" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">LiveWork wait, then re-check</text>
+<text x="980.0" y="433.9" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">if APPLY waited for a human,</text>
+<text x="980.0" y="447.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the same check runs again</text>
+<text x="980.0" y="461.6" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(orchestrator.py:13504-13510)</text>
+<rect x="20" y="500" width="520" height="100" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="280.0" y="528.3" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">What is not drift (state_drift.py:112-121)</text>
+<text x="280.0" y="543.9" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">A baseline of "" (the file did not exist at GENERATE), a file now</text>
+<text x="280.0" y="558.4" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">missing, or a hashing error all count as "not drifted". Any error</text>
+<text x="280.0" y="573.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inside should_block_apply returns (False, []): it fails open.</text>
+<rect x="560" y="500" width="520" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="820.0" y="528.3" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Where it looks</text>
+<text x="820.0" y="543.9" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Both reads use orch._config.project_root, the main checkout,</text>
+<text x="820.0" y="558.4" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not the execution root a sovereignty worktree writes to</text>
+<text x="820.0" y="573.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(generate_runner.py:700, slice4b_runner.py:611; see W115, §15.5).</text>
+<text x="550" y="620.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/state_drift.py; phase_runners/generate_runner.py L660-707; phase_runners/slice4b_runner.py L596-646; orchestrator.py L13504.</text>
+</svg>

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1360" width="1180" height="1360" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 45 — GATE: ordered checks, one chokepoint for the tier">
+<title>Figure 45 — GATE: ordered checks, one chokepoint for the tier</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="1360" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 45 — GATE: ordered checks, one chokepoint for the tier</text>
+<rect x="50" y="56" width="560" height="52" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="72.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATERunner.run(ctx)   gate_runner.py:382</text>
+<text x="330.0" y="90.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk_tier in = CLASSIFY's tier (pctx or ctx, phase_dispatcher.py:446)</text>
+<path d="M330,108 L330,128" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="128" width="560" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="142.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">1  Relaxers — may LOWER the tier</text>
+<text x="330.0" y="160.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trust widening (inert by default: JARVIS_TRUST_WIDEN_ENABLED=false)</text>
+<text x="330.0" y="174.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">REVIEW subagent: reject escalates; clean approve turns orange into yellow</text>
+<path d="M330,190 L330,210" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="210" width="560" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="229.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">2  can_write(target_files)   gate_runner.py:432</text>
+<path d="M610,232 L680,232" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="645.0" y="220" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">denied</text>
+<rect x="680" y="210" width="470" height="44" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="224.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  gate_blocked:&lt;reason&gt;</text>
+<text x="915.0" y="239.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger BLOCKED; next_phase = None</text>
+<path d="M330,254 L330,274" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="274" width="560" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="289.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">3  SecurityReviewer (LLM judge)   :461</text>
+<text x="330.0" y="307.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">runs only with a prompt-style prime_client; its own error = PASS</text>
+<path d="M610,299 L680,299" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="645.0" y="287" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">BLOCK</text>
+<rect x="680" y="276" width="470" height="46" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="291.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  security_review_blocked</text>
+<text x="915.0" y="306.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">WARN only raises an alert; tier unchanged</text>
+<path d="M330,324 L330,344" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="344" width="560" height="66" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="353.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">4  Floors that can only RAISE</text>
+<text x="330.0" y="371.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">similarity of added code to the file ≥ 0.7  → orange   :517</text>
+<text x="330.0" y="385.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">frozen_autonomy_tier == observe  → orange   :561</text>
+<text x="330.0" y="399.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">operator /risk (JARVIS_RISK_CEILING)  → at least that tier   :571</text>
+<path d="M330,410 L330,430" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="430" width="560" height="128" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="449.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">5  SemanticGuardian block   :589–891</text>
+<text x="330.0" y="467.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pairs (path, old, new); old = git HEAD for files Venom wrote</text>
+<text x="330.0" y="481.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inspect_batch → recommend_tier_floor: hard → orange, soft → yellow</text>
+<text x="330.0" y="495.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">attribution scope (unresolved, tests only) → orange</text>
+<text x="330.0" y="509.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unverified external telemetry → orange   ·   value ceiling → orange</text>
+<text x="330.0" y="523.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">resolved test-only → yellow   ·   blast radius unknown → yellow</text>
+<text x="330.0" y="537.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">second pass over Venom tool writes not in the candidate</text>
+<path d="M610,494 L680,494" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="645.0" y="482" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">raises</text>
+<rect x="680" y="466" width="470" height="56" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="915.0" y="486.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">guardian crashed → FAIL CLOSED: at least orange,</text>
+<text x="915.0" y="501.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">findings = [guardian_crashed], status = crashed   :871</text>
+<path d="M330,558 L330,578" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="578" width="560" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="593.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">6  MutationGate   :901</text>
+<text x="330.0" y="611.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default OFF (JARVIS_MUTATION_GATE_ENABLED=0, mode shadow); enforce → orange / BLOCKED</text>
+<path d="M330,628 L330,648" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="648" width="560" height="66" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="657.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">7  MIN_RISK_TIER floor   :990</text>
+<text x="330.0" y="675.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">apply_floor_to_name("safe_auto"): env + session floor, paranoia,</text>
+<text x="330.0" y="689.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">quiet hours, convergence, trust narrowing — strictest wins</text>
+<text x="330.0" y="703.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">block errors → fall back to the bare JARVIS_MIN_RISK_TIER (fail closed)</text>
+<path d="M330,714 L330,734" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="734" width="560" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="749.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">8  Order-2 floor   :1031</text>
+<text x="330.0" y="767.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">declared ∪ inspected paths in .jarvis/order2_manifest.yaml → ORDER_2_GOVERNANCE (ON)</text>
+<path d="M330,784 L330,804" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="804" width="560" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="819.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">9  _write_verdict — judge what it WROTE   :272, :1047</text>
+<text x="330.0" y="837.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inspected ⊄ declared → risk engine over all of them; tier ≥ that verdict</text>
+<path d="M330,854 L330,874" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="874" width="560" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="889.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">10  _stamp_evidence → frozen GateEvidence   :323, :1054</text>
+<text x="330.0" y="907.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">review_demands merged (add-only); tier and its steps sent on HEARTBEAT</text>
+<path d="M330,924 L330,944" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="944" width="560" height="50" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="330.0" y="959.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">11  settled tier ≥ BLOCKED ?   :1060–1087</text>
+<text x="330.0" y="977.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BLOCKED or ORDER_2_GOVERNANCE end the op here (#70770)</text>
+<path d="M610,969 L680,969" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="645.0" y="957" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="680" y="946" width="470" height="46" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="961.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  gate_&lt;tier&gt;:&lt;why of the last step&gt;</text>
+<text x="915.0" y="976.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger BLOCKED with tier_steps; next_phase = None</text>
+<path d="M330,994 L330,1014" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="1014" width="560" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="1029.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">12  SAFE_AUTO and a human watching?   :1102</text>
+<text x="330.0" y="1047.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">diff on HEARTBEAT, sleep JARVIS_SAFE_AUTO_PREVIEW_DELAY_S (2 s), check cancel</text>
+<path d="M610,1039 L680,1039" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="645.0" y="1027" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">cancelled</text>
+<rect x="680" y="1016" width="470" height="46" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="1031.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  user_rejected_safe_auto_preview</text>
+<text x="915.0" y="1046.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger FAILED</text>
+<path d="M330,1064 L330,1084" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="1084" width="560" height="80" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="330.0" y="1100.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">13  NOTIFY_APPLY   :1152</text>
+<text x="330.0" y="1118.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only if a candidate exists and JARVIS_NOTIFY_APPLY_DELAY_S &gt; 0 (default 5):</text>
+<text x="330.0" y="1132.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ask an attached cockpit (Iron Gate prompt) — else review branch —</text>
+<text x="330.0" y="1146.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else rich countdown preview — else plain sleep; then check cancel</text>
+<path d="M610,1124 L680,1124" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="645.0" y="1112" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">cancelled</text>
+<rect x="680" y="1094" width="470" height="60" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="915.0" y="1116.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED  user_rejected_notify_apply |</text>
+<text x="915.0" y="1131.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">notify_apply_unanswered | notify_apply_ask_failed | review_expired</text>
+<path d="M330,1164 L330,1184" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="50" y="1184" width="560" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="1199.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">14  PhaseResult(next_phase = APPROVE)   :1322</text>
+<text x="330.0" y="1217.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">artifacts: risk_tier, risk_reason, best_candidate (ctx itself stays in GATE)</text>
+<rect x="680" y="560" width="470" height="300" rx="7" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="696" y="598.8" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Every arrow into the tier: _settle   :234</text>
+<text x="696" y="617.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">_settle(before, after, why, at_least=?, asks_human=?)</text>
+<text x="696" y="632.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="696" y="646.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">at_least: after = the floor a check demanded</text>
+<text x="696" y="661.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">   (RiskTier or name; unknown name → no change)</text>
+<text x="696" y="675.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">   result = stricter of before and floor  (.value compare)</text>
+<text x="696" y="690.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no at_least: result = after (how relaxers lower it)</text>
+<text x="696" y="704.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="696" y="719.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">if the tier moved: append (from, to, why) to _tier_steps</text>
+<text x="696" y="733.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">if the check asked for a person: append why to</text>
+<text x="696" y="748.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">   _review_demands (once each, in order)</text>
+<text x="696" y="762.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">   default rule: floor ≥ APPROVAL_REQUIRED, or a</text>
+<text x="696" y="777.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">   raise that lands at orange or above</text>
+<text x="696" y="791.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372"></text>
+<text x="696" y="806.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">RiskTier.value: SAFE_AUTO 1 · NOTIFY_APPLY 2 ·</text>
+<text x="696" y="820.5" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">APPROVAL_REQUIRED 3 · BLOCKED 4 · ORDER_2 5</text>
+<text x="590" y="1270" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Green boxes can only raise the tier; amber can lower it; red boxes are terminal exits (next_phase = None).</text>
+<text x="590" y="1292" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">The success path never advances ctx: the settled tier travels to APPROVE as an artifact.</text>
+<text x="590" y="1332" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: phase_runners/gate_runner.py (jarvis 5a4a0a8202); helpers in orchestrator.py:508–720, risk_tier_floor.py, meta/order2_classifier.py.</text>
+</svg>

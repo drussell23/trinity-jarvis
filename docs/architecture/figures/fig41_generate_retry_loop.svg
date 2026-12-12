@@ -1,0 +1,134 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 1250" width="1180" height="1250" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 41 — GENERATE: the retry loop in GENERATERunner.run">
+<title>Figure 41 — GENERATE: the retry loop in GENERATERunner.run</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="1250" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 41 — GENERATE: the retry loop in GENERATERunner.run</text>
+<rect x="44" y="58" width="530" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="309.0" y="72.0" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATERunner.run  (phase_runners/generate_runner.py:478)</text>
+<text x="309.0" y="90.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">retries_remaining = max_generate_retries (default 1, orchestrator.py:1622)</text>
+<text x="309.0" y="104.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">wiring fixture → synthetic no-op · episodic memory · session lessons</text>
+<text x="309.0" y="118.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fragile-file memory · state-drift realignment · sha256 of each target</text>
+<path d="M309,134 L309,156" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="44" y="156" width="530" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="309.0" y="168.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">for attempt in range(1 + max_generate_retries)   (:724)</text>
+<text x="309.0" y="186.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2 passes by default; a no-op already in hand breaks out at once (:734)</text>
+<path d="M574,178 L640,178" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="607.0" y="168" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">done</text>
+<rect x="640" y="152" width="500" height="52" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="890.0" y="170.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">loop ends with generation None →</text>
+<text x="890.0" y="185.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">POSTMORTEM · generation_exhausted_unrepairable  (:2853–2877)</text>
+<path d="M309,200 L309,222" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="211.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="222" width="530" height="40" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="239.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">per-op cost cap already exceeded?   (:740)</text>
+<path d="M574,242 L640,242" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="607.0" y="232" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="640" y="222" width="500" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="890.0" y="242.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED · op_cost_cap_exceeded  (:752–775)</text>
+<path d="M309,262 L309,284" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="273.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="284" width="530" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="309.0" y="298.9" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">size the clock, then call the generator   (:805–1126)</text>
+<text x="309.0" y="317.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">route table (120/220/240/180/180 s) × value-band scale, then floors:</text>
+<text x="309.0" y="331.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read-only BG/SPEC fan-out · thinking cap · force-batch · adaptive · physics</text>
+<text x="309.0" y="345.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plan_exploit fan-out (needs a plan with parallel edges) or park wrapper →</text>
+<text x="309.0" y="359.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">wait_for(generator.generate(ctx, deadline), gen_timeout + 15 s)</text>
+<path d="M309,376 L309,398" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="387.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">returns</text>
+<rect x="44" y="398" width="530" height="44" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="417.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">generation.is_noop?   (:1193)</text>
+<path d="M574,420 L640,420" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="607.0" y="410" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<rect x="640" y="392" width="500" height="56" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="890.0" y="405.7" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">declared symbols present on disk → break; after the loop:</text>
+<text x="890.0" y="420.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">COMPLETE · noop / read_only_complete  (:2910–3002)</text>
+<text x="890.0" y="434.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">missing → raise, retry with the names  (:1210–1229)</text>
+<path d="M309,442 L309,464" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="453.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="464" width="530" height="40" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="481.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no candidates?   (:1231)</text>
+<path d="M574,484 L640,484" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="607.0" y="474" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<rect x="640" y="464" width="500" height="40" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="890.0" y="484.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">raise no_candidates_returned → handler ↓</text>
+<path d="M309,504 L309,526" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="515.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="526" width="530" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="540.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">same candidate again, or $ burned with no semantic change?</text>
+<text x="309.0" y="558.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">forward-progress (:1240) · productivity detector (:1290)</text>
+<path d="M574,550 L640,550" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="607.0" y="540" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">trip</text>
+<rect x="640" y="530" width="500" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="890.0" y="550.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED · no_forward_progress / stalled_productivity</text>
+<path d="M309,574 L309,596" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="585.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="596" width="530" height="108" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="309.0" y="611.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">post-generation Iron Gates, over EVERY candidate   (:1337–1905)</text>
+<text x="309.0" y="629.9" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">1 exploration floor: tool records + preloaded files (:1356–1588)</text>
+<text x="309.0" y="644.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2 ASCII strictness, punctuation auto-repaired first (:1603–1653)</text>
+<text x="309.0" y="658.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">3 dependency-file renames  ·  3.5 target / parent dir exists (:1662–1766)</text>
+<text x="309.0" y="672.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">4.5 test-only patch (swe_bench only)  ·  4 docstring collapse (:1780–1860)</text>
+<text x="309.0" y="687.1" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">5 multi-file coverage of ctx.target_files (:1873–1905)</text>
+<path d="M574,650 L640,650" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="607.0" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">a gate fails</text>
+<rect x="640" y="630" width="500" height="40" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="890.0" y="650.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">raise with a gate-specific message → handler ↓</text>
+<path d="M309,704 L309,726" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="715.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">all pass</text>
+<rect x="44" y="726" width="530" height="44" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="309.0" y="738.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">break   (:1973)</text>
+<text x="309.0" y="756.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">after the loop: tool records → ledger (SANDBOXING rows, :2882)</text>
+<path d="M574,748 L640,748" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="607.0" y="738" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">success</text>
+<rect x="640" y="728" width="500" height="40" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="890.0" y="748.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">PhaseResult(next_phase=VALIDATE, artifacts)  (:3010)</text>
+<text x="44" y="800" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">except Exception as exc   (:1975)  — every raise above, and every provider error, lands here</text>
+<rect x="44" y="816" width="530" height="44" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="835.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">bind the partial tool records carried on the exception   (:1989)</text>
+<path d="M309,860 L309,880" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="44" y="880" width="530" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="895.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">our egress interceptor blocked an over-ceiling body?   (:2022)</text>
+<text x="309.0" y="913.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(DW lane only) re-chunk the goal into sub-goals</text>
+<path d="M574,905 L640,905" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="607.0" y="895" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="640" y="878" width="500" height="56" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="890.0" y="891.7" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">ledger state OperationState.COMPLETED does not exist:</text>
+<text x="890.0" y="906.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">AttributeError, swallowed by the fail-soft except (:2070) →</text>
+<text x="890.0" y="920.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">sub-goals injected AND this op keeps going</text>
+<path d="M309,930 L309,952" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="941.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="952" width="530" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="970.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">route-class terminal?</text>
+<text x="309.0" y="988.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">speculative_deferred (:2149) · background_* (:2173) · sovereign_route_sealed (:2224)</text>
+<path d="M574,980 L640,980" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="607.0" y="970" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="640" y="944" width="500" height="72" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="890.0" y="958.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED, ledger FAILED  (background / sealed)</text>
+<text x="890.0" y="972.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">speculative: CANCELLED, then OperationState.COMPLETED →</text>
+<text x="890.0" y="987.1" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">AttributeError escapes the runner → Orchestrator.run</text>
+<text x="890.0" y="1001.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">re-advances the STARTING ctx to POSTMORTEM</text>
+<path d="M309,1008 L309,1030" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="1019.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="1030" width="530" height="48" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="309.0" y="1044.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">foreground cooldown granted?   (:2266)</text>
+<text x="309.0" y="1062.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">provider exhaustion · ≤ 3 per op · 60–300 s backoff (foreground_cooldown.py)</text>
+<path d="M309,1078 L309,1098" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="1088.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="1098" width="530" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="309.0" y="1112.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">retries_remaining -= 1  — now below 0?   (:2292)</text>
+<text x="309.0" y="1130.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">route immediate: one direct STANDARD demotion call (:2299–2381)</text>
+<path d="M574,1122 L640,1122" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="607.0" y="1112" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="640" y="1102" width="500" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="890.0" y="1122.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED · generation_failed  (:2384–2401)</text>
+<path d="M309,1146 L309,1166" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="345" y="1156.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="44" y="1166" width="530" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="309.0" y="1178.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">build retry feedback; advance(GENERATE_RETRY)   (:2440–2819)</text>
+<text x="309.0" y="1196.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">strategic_memory_prompt REPLACED by: gate feedback + re-plan + episodic + fragile</text>
+<path d="M44,1054 L22,1054 L22,178 L44,178" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M44,1188 L22,1188 L22,178" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="14" y="640" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700" transform="rotate(-90 14 640)">next pass (back to the loop header)</text>
+<text x="582" y="1054" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes: continue — spends a pass</text>
+</svg>
+

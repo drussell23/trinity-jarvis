@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 800" width="1160" height="800" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 53 — The Trinity at run time: processes, ports and what crosses each boundary">
+<title>Figure 53 — The Trinity at run time: processes, ports and what crosses each boundary</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1160" height="800" fill="#ffffff"/>
+<text x="580.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 53 — The Trinity at run time: processes, ports and what crosses each boundary</text>
+<rect x="30" y="56" width="330" height="36" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="195.0" y="74.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS — the Body · WSL2 (Linux)</text>
+<rect x="420" y="56" width="300" height="36" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="570.0" y="74.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Shared disk (one WSL2 filesystem)</text>
+<rect x="790" y="56" width="340" height="36" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="960.0" y="74.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">J-Prime — the Mind · Windows, owns the GPU</text>
+<rect x="30" y="110" width="330" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="195.0" y="125.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ov → ouroboros_battle_test.py</text>
+<text x="195.0" y="141.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">boot: ensure_siblings, lane gate, model pin</text>
+<text x="195.0" y="156.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GovernedLoopService (owner: ov by default)</text>
+<rect x="30" y="190" width="330" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="195.0" y="205.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PrimeProvider → LocalPrimeClient</text>
+<text x="195.0" y="221.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one chat URL: /api/chat or /v1/chat/completions</text>
+<text x="195.0" y="236.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">local_inference_director.py:399</text>
+<rect x="30" y="275" width="330" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="195.0" y="290.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Training Lifecycle Handoff (detached)</text>
+<text x="195.0" y="306.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">training_handoff.py · flock single-flight</text>
+<text x="195.0" y="321.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_http(): the one client for J-Prime</text>
+<text x="195.0" y="337.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">every non-GET carries the control token</text>
+<rect x="30" y="380" width="330" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="195.0" y="395.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">repair_trajectory_emitter</text>
+<text x="195.0" y="411.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HTTP to Reactor :8090</text>
+<text x="195.0" y="426.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_REPAIR_TRAJECTORY_EMIT_ENABLED off</text>
+<rect x="30" y="465" width="330" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="195.0" y="480.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TrajectoryRecorder</text>
+<text x="195.0" y="496.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one ExperienceEvent line per candidate</text>
+<text x="195.0" y="511.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">module default off; the envelope arms it</text>
+<rect x="30" y="550" width="330" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="195.0" y="565.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">LandingProvenance</text>
+<text x="195.0" y="581.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">git-proven landed / surviving labels</text>
+<text x="195.0" y="596.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">hash-chained + HMAC, flock-appended</text>
+<rect x="420" y="465" width="300" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="570.0" y="488.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">events/experience_YYYYMMDD.jsonl</text>
+<text x="570.0" y="503.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">append-only · ~/.jarvis/trinity/events</text>
+<rect x="420" y="550" width="300" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="570.0" y="573.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">events/provenance/landing_labels.jsonl</text>
+<text x="570.0" y="588.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">{payload, prev_hash, record_hash, mac}</text>
+<text x="570.0" y="632" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">read by the receiver and the trainer:</text>
+<text x="570.0" y="647" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a file contract, not an HTTP call</text>
+<rect x="790" y="110" width="340" height="78" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="960.0" y="125.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">FastAPI engine · 127.0.0.1:8000</text>
+<text x="960.0" y="141.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inference and reads: no token</text>
+<text x="960.0" y="156.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">control routes: Authorization: Bearer</text>
+<text x="960.0" y="172.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">admission gate = lease state</text>
+<rect x="790" y="205" width="340" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="960.0" y="220.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">EnginePool</text>
+<text x="960.0" y="236.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one llama-server per resident model</text>
+<text x="960.0" y="251.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">127.0.0.1:&lt;free port&gt; · --lora per adapter</text>
+<rect x="790" y="285" width="340" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="960.0" y="300.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">J-Prime's own state on disk</text>
+<text x="960.0" y="316.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">adapters/&lt;model&gt;/versions.json (the record)</text>
+<text x="960.0" y="331.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">models.yaml (what the store serves)</text>
+<text x="960.0" y="347.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">state/control_token (0600)</text>
+<text x="960.0" y="382" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">no call between J-Prime and Reactor, either way</text>
+<rect x="790" y="400" width="340" height="36" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="960.0" y="418.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Reactor — the Soul · WSL2</text>
+<rect x="790" y="450" width="340" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="960.0" y="469.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">API server · 127.0.0.1:8090</text>
+<text x="960.0" y="485.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">mutations need Bearer REACTOR_CORE_API_KEY</text>
+<text x="960.0" y="500.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no CORS origin unless the operator lists it</text>
+<rect x="790" y="545" width="340" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="960.0" y="560.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TrinityExperienceReceiver</text>
+<text x="960.0" y="576.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">tails experience_*.jsonl by byte offset</text>
+<text x="960.0" y="591.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">TRINITY_RECEIVER_AUTOTRAIN off</text>
+<rect x="790" y="630" width="340" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="960.0" y="645.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">GRPO trainer (a subprocess)</text>
+<text x="960.0" y="661.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">scripts/run_grpo_training.py · exit 0/1/2/3</text>
+<text x="960.0" y="676.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads rows + VERIFIED labels, drops holdout</text>
+<text x="960.0" y="692.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">adapter_gguf.py: PEFT → GGUF LoRA</text>
+<path d="M360,221 L755,221 L755,150 L790,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="395" y="208" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e">generation · POST /api/chat or /v1/chat/completions</text>
+<text x="395" y="235" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">no token · no op id · no priority header</text>
+<path d="M360,300 L770,300 L770,175 L790,175" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="395" y="287" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a">control · Authorization: Bearer &lt;JPRIME_CONTROL_TOKEN&gt;</text>
+<text x="395" y="314" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">lease · publish (trial) · activate · reject · evaluation</text>
+<path d="M360,411 L780,411 L780,485 L790,485" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="395" y="398" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">optional HTTP · Bearer REACTOR_CORE_API_KEY</text>
+<path d="M360,496 L420,496" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M360,581 L420,581" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M720,496 L760,496 L760,576 L790,576" fill="none" stroke="#2e7d4f" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2e7d4f)"/>
+<path d="M720,581 L745,581 L745,669 L790,669" fill="none" stroke="#2e7d4f" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2e7d4f)"/>
+<path d="M30,330 L16,330 L16,740 L960,740 L960,708" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="40" y="756" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#a8650a">subprocess in Reactor's venv + env contract (holdout, output schemas, diff applier) → exit code and train_report.json</text>
+<text x="580.0" y="786" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Sources: trinity_siblings.py L115–146; local_inference_director.py L399; training_handoff.py L214–249, L758–780; jarvis_prime/engine/app.py, engine_pool.py L582–593; reactor_core/utils/control_plane.py.</text>
+</svg>

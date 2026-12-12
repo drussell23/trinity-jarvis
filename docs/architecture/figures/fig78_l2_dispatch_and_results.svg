@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 960" width="1100" height="960" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 78 — Where L2 is dispatched from, and what each result becomes">
+<title>Figure 78 — Where L2 is dispatched from, and what each result becomes</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="960" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 78 — Where L2 is dispatched from, and what each result becomes</text>
+<text x="300" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">VALIDATE  (phase_runners/validate_runner.py)</text>
+<text x="840" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">VERIFY  (phase_runners/slice4b_runner.py)</text>
+<rect x="60" y="66" width="500" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="310.0" y="86.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">All candidates failed and retries are spent (L1112-1113)</text>
+<text x="310.0" y="101.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">repair_engine wired at boot (governed_loop_service.py:6187-6207)</text>
+<path d="M310.0,122 L310.0,146" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="146" width="500" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="166.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Dispatch budget (L585-597, L1127-1134)</text>
+<text x="310.0" y="181.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_L2_DISPATCH_RETRIES 1 → 2 dispatches · BACKGROUND/SPEC 1</text>
+<path d="M310.0,202 L310.0,226" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="226" width="500" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="242.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Deadline reconciliation (L1145-1186)</text>
+<text x="310.0" y="258.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deadline = later of (now + JARVIS_L2_TIMEBOX_S) and the op's</text>
+<text x="310.0" y="273.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op deadline pushed out with with_pipeline_deadline</text>
+<path d="M310.0,290 L310.0,314" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="314" width="500" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="310.0" y="334.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">orch._l2_hook → repair_engine.run (orchestrator.py:13096-13124)</text>
+<text x="310.0" y="349.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">returns a directive tuple; the runner owns the phase</text>
+<path d="M80,370 L80,905" fill="none" stroke="#2f5a9e" stroke-width="1.7"/>
+<rect x="100" y="400" width="460" height="78" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="330.0" y="415.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">L2_CONVERGED → ("break", candidate, val)</text>
+<text x="330.0" y="431.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">val = synthetic pass: adapter l2-sandbox, test_total 0</text>
+<text x="330.0" y="446.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_L2_SKIP_CANONICAL_AFTER_CONVERGE on (L13207-13245)</text>
+<text x="330.0" y="462.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ post-loop checks → GATE · Sentinel sees 0 tests → a person</text>
+<path d="M80,439.0 L100,439.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="100" y="502" width="460" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="522.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED, hard prefix (L155-180, L13350-13362)</text>
+<text x="330.0" y="537.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ CANCELLED  l2_stopped</text>
+<path d="M80,530.0 L100,530.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="580" width="460" height="78" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="595.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_STOPPED, soft → ("l2_retry", ctx, reason)</text>
+<text x="330.0" y="611.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">same reason as last dispatch → CANCELLED l2_sticky_soft_stop:&lt;r&gt;</text>
+<text x="330.0" y="626.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dispatches used → CANCELLED l2_soft_stop_retries_exhausted:&lt;n&gt;</text>
+<text x="330.0" y="642.2" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else dispatch again with a fresh timebox (L1198-1295)</text>
+<path d="M80,619.0 L100,619.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="682" width="460" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="330.0" y="698.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">L2_PIVOT → _handle_l2_pivot (orchestrator.py:3379)</text>
+<text x="330.0" y="714.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ CANCELLED decomposed (sub-goals re-injected)</text>
+<text x="330.0" y="729.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or l2_unresolvable_awaiting_human / _pivot_failed</text>
+<path d="M80,714.0 L100,714.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="770" width="460" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="790.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">engine raised / was cancelled (L13125-13149)</text>
+<text x="330.0" y="805.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ POSTMORTEM  l2_fatal:&lt;T&gt;  /  l2_cancelled</text>
+<path d="M80,798.0 L100,798.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="100" y="846" width="460" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="330.0" y="866.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no engine, or no failed validation</text>
+<text x="330.0" y="881.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ CANCELLED  no_candidate_valid (L1366-1389)</text>
+<path d="M80,874.0 L100,874.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M560,619 L585,619 L585,258" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,3"/>
+<path d="M585,258 L560,258" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#aha8650a)"/>
+<text x="590" y="440" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">re-dispatch</text>
+<rect x="640" y="66" width="420" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="850.0" y="82.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Scoped VERIFY tests fail (L1168-1187)</text>
+<text x="850.0" y="98.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or Visual VERIFY fails (L1819-1840)</text>
+<text x="850.0" y="113.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">after APPLY: the change is on disk</text>
+<path d="M850.0,130 L850.0,154" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="154" width="420" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="850.0" y="170.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">deadline = ctx.pipeline_deadline, or now + 60 s</text>
+<text x="850.0" y="186.0" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inherited, not reconciled: no fresh timebox</text>
+<text x="850.0" y="201.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one dispatch, no re-dispatch loop</text>
+<path d="M850.0,218 L850.0,242" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="640" y="242" width="420" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="850.0" y="262.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">synthetic failed ValidationResult → orch._l2_hook</text>
+<text x="850.0" y="277.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the same hook; _l2_escape_terminal picks POSTMORTEM</text>
+<path d="M660,298 L660,660" fill="none" stroke="#2f5a9e" stroke-width="1.7"/>
+<rect x="680" y="330" width="380" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="870.0" y="354.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">"break" → change_engine.execute(L2 candidate)</text>
+<text x="870.0" y="369.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verdict set to passed; scoped tests not re-run</text>
+<path d="M660,362 L680,362" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="680" y="424" width="380" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="870.0" y="448.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">"cancel" / "fatal" → POSTMORTEM</text>
+<text x="870.0" y="463.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">returns before the rollback block (§104.5, defect 5)</text>
+<path d="M660,456 L680,456" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="680" y="518" width="380" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="870.0" y="542.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">"l2_retry" / "l2_pivot" not handled here</text>
+<text x="870.0" y="557.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">falls through to benchmark, verify gate, rollback</text>
+<path d="M660,550 L680,550" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="850" y="640" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">L2 itself runs the same loop either way (Figure 77).</text>
+<text x="850" y="658" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Its first iteration re-tests ctx.generation.candidates[0].</text>
+</svg>

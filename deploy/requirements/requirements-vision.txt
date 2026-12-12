@@ -1,0 +1,25 @@
+# Trinity Configuration-Aware Dependency Shard
+# Generated migration 2026-07-19 — do not hand-edit the split;
+# `trinity bootstrap-env` installs core always + voice/vision by toggle.
+# VISION — installed only when JARVIS_VISION_ENABLED/LOOP true.
+opencv-python==4.10.0.84
+# Imported by the Body but declared by no shard until 2026-11-10; pinned to the
+# version the working kernel ran (import-site audit of backend/ + unified_supervisor.py).
+pyobjc-framework-CoreMedia==12.2.1; sys_platform == "darwin"  # frame buffers (vision, neural_mesh)
+pyobjc-framework-libdispatch==12.2.1; sys_platform == "darwin"  # dispatch queues for capture (vision)
+# Build-time: the vision shard's native capture engine (backend/native_extensions) is
+# compiled against this environment's interpreter by `trinity bootstrap-env`.
+pybind11==3.1.0
+
+# Imported by LIVE backend code but declared nowhere the environment is built from
+# (2026-11-10). Pinned to one joint resolution with every pin above; each distribution
+# verified to provide the module the code imports. Comment: importing module.
+pytesseract==0.3.13  # pytesseract: core/parallel_initializer.py
+pyobjc-framework-ApplicationServices==12.2.1; sys_platform == "darwin"  # ApplicationServices: ghost_hands/yabai_aware_actuator.py
+pyobjc-framework-ScreenCaptureKit==12.2.1; sys_platform == "darwin"  # ScreenCaptureKit: vision/macos_video_capture_advanced.py
+scikit-image==0.26.0  # skimage: vision/enhanced_vision_pipeline/ml_template_generator.py
+torchvision==0.20.1  # torchvision: vision/enhanced_vision_pipeline/ml_template_generator.py
+ultralytics==8.4.210  # ultralytics: core/parallel_initializer.py
+pyatv==0.18.0  # pyatv: display/pyatv_airplay_controller.py
+zeroconf==0.154.0  # zeroconf: display/airplay_discovery.py
+pyperclip==1.11.0  # pyperclip: vision/lean_loop.py

@@ -1,0 +1,3 @@
+# Only the simulator bridge (backend/mavsim/bridge.py) needs this. It is not part
+# of the governance install, so nothing else can import a MAVLink library.
+pymavlink==2.4.50

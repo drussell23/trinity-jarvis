@@ -1,0 +1,127 @@
+<!-- CHECKPOINT before: ### §115.5 The Five Senses: One Engine, Five Declarations -->
+<aside class="checkpoint" id="cp-s115-1">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">JARVIS has five senses, and O+V should learn from all of them. Before reading on, predict how a sense's evidence should reach O+V: should the running kernel call into O+V, or should O+V read something the kernel leaves behind? Say what goes wrong with the other choice.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>O+V reads. Each sense's runtime writes its own ledger file, and O+V's one engine wakes when the file changes. There is no channel from the kernel to O+V: the file is the signal. A call from the kernel into O+V would make the runtime depend on O+V, so a slow or dead O+V could stall a conversation. With files, a stopped O+V costs the runtime nothing and the ledger is simply read later. See §115.5.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §115.8 Two Loops on One Mac -->
+<aside class="checkpoint" id="cp-s115-2">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">O+V runs in its own process, but the fact that the user is talking lives in the kernel's process. Predict how O+V can learn, within moments, that it should stop spending, without the kernel ever calling O+V.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>The same way the senses reach O+V: through a file. The kernel writes the voice surface's state (idle, hearing, thinking or speaking, never a word) to a private live-session file each time it changes; O+V follows the file and repeats the state locally. A state it cannot read counts as live, so O+V waits. See §115.8.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §115.11 Under Memory Pressure -->
+<aside class="checkpoint" id="cp-s115-3">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">On a 16 GB Mac, memory runs short while the user is mid-conversation and O+V is working. Predict which of the two loops the merged code sacrifices first, and whether anything today explicitly protects the voice path.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>O+V gives way first: its fan-out narrows, the Sentinel stops starting work, heavy phases wait for a burst that is not granted, and at the critical tier the kernel stops O+V. But nothing today explicitly protects the voice path; that is what the Memory Sovereign's Tier 0 is for, and it is design only. See §115.11.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- ENDBLOCK s115 -->
+#### Check your understanding: §115 — The Alien-Technology Standard: O+V Inside JARVIS's Five Senses, in Real Time
+
+<div class="engage" id="engage-s115">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why does §115 insist that "alien technology" is a quality bar and not a claim of novelty or capability, and what does that reading make possible?</summary>
+<p>Because every time the operator uses the phrase, he attaches it to properties of the engineering: root causes, no hard-coded values, no duplication, resilience, short functions, speed on one particular Mac. Those properties can be checked against a diff or a measurement, while novelty and capability cannot be settled by any mechanism in the repository. Reading it as a bar lets §115.3 turn the words into nine criteria and ask, for each, whether a change that violates it fails without anyone remembering to check. It also keeps the paper honest: short functions and policy files do not make a model more capable, and §96 already places O+V against the literature. See §115.1 and §115.3.</p>
+</details>
+<details class="cq"><summary>2. Four senses are enabled and the engine is merged, yet with every default O+V proposes nothing from the senses. Explain each reason, and why this is the intended state rather than a defect.</summary>
+<p><code>senses.mode</code> ships as <code>observe</code>, so findings are only logged and shown by <code>/senses</code>. Hearing's own section has <code>enabled: false</code>. Sight and promise return no proposal and their sources are not intake sources, so even in <code>propose</code> intake would refuse them. This is intended: the operator decided on 2026-11-28 that the senses ship observing, so the ledgers can be checked before anything acts on them, and the engine fails toward doing less when its mode cannot be read. The intake-source gap is the one part §115 calls a defect to close before <code>propose</code>. See §115.5–§115.7.</p>
+</details>
+<details class="cq"><summary>3. The two loops share one small Mac. Name the four merged mechanisms that keep them apart, and the one separation that does not exist.</summary>
+<p>O+V runs as a separate, tethered sibling process admitted by the memory authority; the user's state crosses to O+V only as a one-way file; O+V's spending yields the moment the voice surface leaves idle, with calls in flight stopped and the operation resumed later from its last durable phase; and no landing changes a running kernel, because promotion to <code>main</code> is off and landings wait for a restart. What does not exist is scheduler-level separation: nothing lowers O+V's operating-system priority or puts it on a background quality-of-service class. The loops are separated by process, memory admission and the live signal. See §115.8.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s115">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. Which criterion is enforced by code on every commit, but only on a machine whose git hooks are installed?</p>
+<ol class="mcq-options" type="A">
+<li>Every non-equivalent mutant is killed</li>
+<li>A change is compared with main in the same order</li>
+<li>No function over 30 executable lines</li>
+<li>Every fix works on macOS, Windows and Linux</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> The function-length ratchet runs in the pre-commit and pre-push hooks and in a test, but not in CI. Mutants and comparisons are process, and the cross-platform rule is an aspiration. See §115.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. What does the sight sense observe?</p>
+<ol class="mcq-options" type="A">
+<li>JARVIS's own display, through the kernel's observation service and the mask gate</li>
+<li>The user's main screen, every frame, through VisionSensor's frame file</li>
+<li>Whatever the cockpit renders</li>
+<li>Screenshots the operator attaches with <code>/attach</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The observation service records JARVIS's own (ghost) display only while a stream already runs, and passes each window through the strict mask gate before writing the observation ledger. See §115.6.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. The user starts talking while O+V is waiting on a paid model call. What happens?</p>
+<ol class="mcq-options" type="A">
+<li>Nothing until the call returns; then O+V pauses</li>
+<li>The operation is cancelled and sent to POSTMORTEM</li>
+<li>O+V finishes the phase, then lands the change at once</li>
+<li>The call stops, settled at what it used, and the operation later resumes from its last durable phase</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> Live preemption stops calls in flight at once and makes the operation yield; it resumes after 120 s of quiet, at most three times per operation. See §115.8 and §115.12.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. Which latency bound does §115.10 find is not set anywhere?</p>
+<ol class="mcq-options" type="A">
+<li>The silence that ends a turn</li>
+<li>The whole span from the end of speech to the first sound</li>
+<li>The wait for the speaker verdict</li>
+<li>How long a sense waits for its ledger to go quiet</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Turn end, the speaker wait and the settle time are all configured; no end-to-end turn bound exists, so no test can fail a change for making a turn slower. See §115.10.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s115">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> The hands fail to click the same button in the same app across three separate runs of JARVIS. The operator has set <code>senses.mode: propose</code>. Trace the finding from the first failed click to a change running in JARVIS, naming each gate and whether it is merged.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Follow Table 115-3 in order, and remember where a landing waits.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Each click's outcome is written to the hands causal ledger. The engine wakes on the file change, waits for 20 s of quiet, reads the ledger off the loop and clusters the failures by structure. Three runs meet <code>min_sessions</code> and the recurrence gate. Because the mode is <code>propose</code>, <code>HandsSense</code> builds a proposal against the file that carried the operation out, unless it is in a protected zone. Its source <code>hands_sense</code> is an intake source, so the router takes it, but the envelope requires a person's acknowledgement and is parked as <code>pending_ack</code>.</p>
+<p>Once acknowledged it is routed as background, generated, validated and gated by the Iron Gate and the risk tier. Approval happens in the legacy cockpit (the new view model is built, not merged). The verified landing is held while the kernel runs, JARVIS says so after 90 s of quiet, and it is applied at the next restart, rolled back if the kernel does not settle. Afterwards the hands sense's own sequential test judges whether clicks on that button now succeed. Every step is merged except the new cockpit and the trust ledger. See §115.7.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> A colleague proposes moving the Q2 ratchet from git hooks into CI only, "so it cannot be skipped". Argue for and against, using what §115.4 says about where enforcement stops.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask who each location catches, and when.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>For: today the hooks are local and installed by a script, so a clone without them (the operator's notes record the Windows clone had none) is never checked, and CI would catch every pull request regardless of the machine. Against: the hooks catch a violation before the commit exists, which is cheaper, and the commit grant (Q5) is also a hook, so the strongest criteria already rely on local enforcement.</p>
+<p>The better answer is both: keep the hooks for fast feedback and add the existing ratchet test to CI so a skipped hook is caught at merge. That is item 1 of §115.15. Either way the ratchet cannot catch the failure §115.4 names, a function split into parts that meets the count without being simpler; that stays a review judgement.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> Using Table 115-4, add up the configured bounds from the end of the user's speech to JARVIS's first sound for a turn with an open clause, assuming the speaker check and the first chunk each run to their limits before evidence exists. Then explain why the sum is not a latency budget.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Some steps run in parallel, and some bounds are floors, not ceilings.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Turn end with an open clause: up to 4,000 ms of silence. The speaker check is capped at 5.0 s, but it runs once per utterance while the brains think, so it overlaps the mind's answer. The fast brain's first chunk before any evidence may take up to its 4.0 s floor. If the check and the answer fully overlap, the configured worst case is about 4.0 + max(5.0, 4.0) = 9.0 s; if they did not overlap it would be 13.0 s.</p>
+<p>That is not a budget, for three reasons. The bounds are separate timeouts set by different files, not a single target that fails a change. Several adapt at run time, so the real values move. And the 4.0 s figure is a floor that applies only before the TTFT observer has evidence; after that the bound is learned. §115.10 states that no end-to-end bound is set, and the measured median first sound in the third capture was 2.9 s, worst 7.0 s (§115.14).</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

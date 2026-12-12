@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 985" width="1240" height="985" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 56 — Two ways in: intake → submit_background() → pool, and submit()">
+<title>Figure 56 — Two ways in: intake → submit_background() → pool, and submit()</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1240" height="985" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 56 — Two ways in: intake → submit_background() → pool, and submit()</text>
+<text x="330" y="62" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Default path: every sensor signal (UnifiedIntakeRouter + BackgroundAgentPool)</text>
+<rect x="30" y="84" width="410" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="98.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">ingest()  intake/unified_intake_router.py:1641</text>
+<text x="42" y="116.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">WAL append, status "pending"  (:1977–1992)</text>
+<text x="42" y="130.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">heap put (priority, submitted_at, tie_seq, env), max 100  (:2122)</text>
+<path d="M235,146 L235,162" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="162" width="410" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="176.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">_dispatch_loop — ONE consumer  (:2514)</text>
+<text x="42" y="194.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">urgency "high" → dispatch now  (:2616)</text>
+<text x="42" y="208.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">else coalesce by file set for 30 s, then merge  (:2629–2652)</text>
+<path d="M235,224 L235,240" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="240" width="410" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="254.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">_dispatch_one  (:2693)</text>
+<text x="42" y="272.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">OperationContext.create(...) → phase CLASSIFY  (:2828–2839)</text>
+<text x="42" y="286.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">setattr(ctx, "operator_authority") → FrozenInstanceError, swallowed</text>
+<path d="M440,286 L456,286" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="456" y="262" width="170" height="48" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="541.0" y="279.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">authority stamp is a no-op</text>
+<text x="541.0" y="293.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">(:2970–2977; see §8.3)</text>
+<path d="M235,302 L235,318" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="318" width="410" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="333.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">GLS.submit_background(ctx)  governed_loop_service.py:3833</text>
+<text x="42" y="351.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">inside wait_for(dispatch_timeout_s = 300 s)  (:2981)</text>
+<path d="M235,368 L235,384" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="384" width="410" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="398.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">_admit_routing  (:4090)</text>
+<text x="42" y="416.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">brain, telemetry, frozen tier, L4 memory, OUROBOROS.md</text>
+<path d="M440,408 L456,408" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="456" y="384" width="170" height="48" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="541.0" y="401.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED result; brain_not_</text>
+<text x="541.0" y="415.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">admitted / cost_gate  (:4142–4206)</text>
+<path d="M235,432 L235,448" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="448" width="410" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="462.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">BackgroundAgentPool.submit  background_agent_pool.py:965</text>
+<text x="42" y="480.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">priority: human &lt; resurrected &lt; signed goal &lt; route (1/3/5/7)</text>
+<text x="42" y="494.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">provider_route is still "" here → "standard" = 3  (:1003, :1021)</text>
+<path d="M440,480 L456,480" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="456" y="448" width="170" height="92" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="1.8"/>
+<text x="541.0" y="466.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">QueueFullError  (:1065, :1075)</text>
+<text x="541.0" y="480.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ordinary cap 14 of 16;</text>
+<text x="541.0" y="494.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">router leaves WAL row pending,</text>
+<text x="541.0" y="508.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">re-drains when idle + capacity</text>
+<text x="541.0" y="522.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:2992–3008, :3055–3139)</text>
+<path d="M235,510 L235,526" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="526" width="410" height="34" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="42" y="540.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">router: WAL row "acked" — at hand-off, not completion  (:2990)</text>
+<path d="M235,560 L235,576" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="576" width="410" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="590.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">_worker_loop × 3 workers  (:1491)</text>
+<text x="42" y="608.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">dequeue: 2 s poll; pause gate; skip cancelled  (:1543–1579)</text>
+<text x="42" y="622.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">register op in GLS _active_ops  (:1626, gls :7006–7009)</text>
+<text x="42" y="636.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">re-stamp deadline = now + JARVIS_PIPELINE_TIMEOUT_S  (:1906)</text>
+<path d="M235,652 L235,668" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="668" width="410" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="42" y="682.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">timebox: 360 s base, raised by category / horizon  (:1723–1880)</text>
+<text x="42" y="700.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">wait_for(shield(run), t); FSM engaged → +120 s slices, ≤ 900 s</text>
+<text x="42" y="714.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">_run_with_priority → orch.run(ctx)  (:2128–2143)  → §8.3</text>
+<path d="M440,700 L456,700" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="456" y="668" width="170" height="62" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="541.0" y="685.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">bg_timebox → op failed</text>
+<text x="541.0" y="699.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">run task cancelled</text>
+<text x="541.0" y="713.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">(:1926–1934, :1965–1987)</text>
+<path d="M235,730 L235,746" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="30" y="746" width="410" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="42" y="760.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">op.status = completed / failed / cancelled / parked / preempted</text>
+<text x="42" y="778.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">finally: task_done, unregister from _active_ops, release intake</text>
+<text x="42" y="792.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">file claims, drop recorder lease  (:2056–2118, gls :7032–7050)</text>
+<text x="940" y="62" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Foreground: CLI, MCP server, scheduled agents, intent engine</text>
+<rect x="660" y="84" width="360" height="36" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="99.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">submit(ctx, trigger_source)  :4288</text>
+<path d="M840,120 L840,134" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="134" width="360" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="148.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">dual-lane outage breaker tripped?  :4314</text>
+<path d="M1020,151 L1036,151" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="1036" y="134" width="184" height="34" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1128.0" y="151.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">dual_lane_outage_paused</text>
+<path d="M840,168 L840,180" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="180" width="360" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="194.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">state not ACTIVE / DEGRADED?  :4334</text>
+<path d="M1020,197 L1036,197" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="1036" y="180" width="184" height="34" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1128.0" y="197.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">service_not_active:&lt;STATE&gt;</text>
+<path d="M840,214 L840,226" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="226" width="360" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="240.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">len(_active_ops) ≥ 2 (pool ops count)?  :4346</text>
+<path d="M1020,243 L1036,243" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="1036" y="226" width="184" height="34" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1128.0" y="243.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">busy</text>
+<path d="M840,260 L840,272" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="272" width="360" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="286.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">op_id in flight / already completed?  :4359, :4369</text>
+<path d="M1020,289 L1036,289" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="1036" y="272" width="184" height="34" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1128.0" y="289.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">duplicate:…</text>
+<path d="M840,306 L840,318" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="318" width="360" height="34" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="332.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">a target file claimed (GLS set or router)?  :4385–4399</text>
+<path d="M1020,335 L1036,335" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="1036" y="318" width="184" height="34" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1128.0" y="335.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">file_in_flight</text>
+<path d="M840,352 L840,364" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="1128.0" y="366" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">each: CANCELLED, no ledger row</text>
+<rect x="660" y="376" width="360" height="48" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="672" y="390.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">add to _active_ops; deadline = now + 600 s  :4418, :4448</text>
+<text x="672" y="408.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">then _admit_routing (same refusals as left)  :4454</text>
+<path d="M840,424 L840,438" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="438" width="360" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="452.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">semantic triage  :4471–4555</text>
+<text x="672" y="470.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">only built when DoubleWord is wired  (:5914–5935)</text>
+<path d="M1020,462 L1036,462" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="1036" y="438" width="184" height="48" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.8"/>
+<text x="1128.0" y="455.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">NO_OP → COMPLETE</text>
+<text x="1128.0" y="469.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">semantic_triage_no_op</text>
+<path d="M840,486 L840,500" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="500" width="360" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="672" y="514.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">_preflight_check  :5202</text>
+<text x="672" y="532.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">4th touch of a file in 600 s · degradation mode ·</text>
+<text x="672" y="546.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">compute / artifact admission · &lt; 30 s budget left ·</text>
+<text x="672" y="560.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">primary probe fails while QUEUE_ONLY</text>
+<path d="M1020,538 L1036,538" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="1036" y="500" width="184" height="76" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1128.0" y="517.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED</text>
+<text x="1128.0" y="531.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">(+ ledger FAILED for budget</text>
+<text x="1128.0" y="545.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">and QUEUE_ONLY)</text>
+<text x="1128.0" y="559.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">compute mismatch raises</text>
+<path d="M840,576 L840,590" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="590" width="360" height="76" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="672" y="604.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">await orch.run(ctx), timeout 600 + 60 s  :4602</text>
+<text x="672" y="622.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">with signal bus: race wait_for_stop()  (:4622–4734)</text>
+<text x="672" y="636.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">without: shielded_wait_for  (:4741–4746)</text>
+<text x="672" y="650.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">→ §8.3 for what happens inside</text>
+<path d="M1020,628 L1036,628" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="1036" y="590" width="184" height="76" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.8"/>
+<text x="1128.0" y="607.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">CANCELLED</text>
+<text x="1128.0" y="621.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">user_stop / pipeline_timeout</text>
+<text x="1128.0" y="635.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">+ ledger FAILED</text>
+<text x="1128.0" y="649.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">(:4641–4789)</text>
+<path d="M840,666 L840,680" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="680" width="360" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="672" y="694.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">OperationResult(terminal_phase, …)  :4821–4831</text>
+<text x="672" y="712.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">record cost (only path that does)  :4792–4797</text>
+<text x="672" y="726.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">canary metrics; ledger row APPLIED for ANY terminal  :4869</text>
+<text x="672" y="740.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">terminal events; MCP hooks (12 s)  :4895–4919</text>
+<path d="M840,756 L840,770" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="660" y="770" width="360" height="48" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="672" y="784.5" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">finally  :4923–4961</text>
+<text x="672" y="802.2" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">release _active_ops, file claims, router + ingress locks, FSM ctx</text>
+<rect x="30" y="842" width="1190" height="120" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="1.6"/>
+<text x="42" y="871.5" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Shared state inside GovernedLoopService (both paths)</text>
+<text x="42" y="889.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">_active_ops: StampedOpSet (set + changed_at)  :1695 — foreground ops added by submit(), pool ops by the register hook  ·  _active_file_ops: set of canonical paths  :1707</text>
+<text x="42" y="903.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">_completed_ops: dict op_id → OperationResult (foreground only, never evicted)  :1708  ·  _file_touch_cache: dict path → deque of timestamps  :1643, :5228</text>
+<text x="42" y="917.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">_fsm_contexts: dict op_id → LoopRuntimeContext  :1588 — created in _admit_routing (:4164), removed by submit()'s finally or the pool's unregister hook</text>
+<text x="42" y="931.5" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">_cancel_requested: set (cooperative, checked by the orchestrator)  :1710  ·  _active_brain_set: frozenset, empty = gate off  :1583</text>
+</svg>
+

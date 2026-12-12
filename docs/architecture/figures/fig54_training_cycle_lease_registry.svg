@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 1010" width="1160" height="1010" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 54 — One training cycle across the boundary: the lease and the adapter registry">
+<title>Figure 54 — One training cycle across the boundary: the lease and the adapter registry</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1160" height="1010" fill="#ffffff"/>
+<text x="580.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 54 — One training cycle across the boundary: the lease and the adapter registry</text>
+<text x="115.0" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">exits</text>
+<text x="440.0" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">JARVIS · training_handoff._run / _publish_and_verify</text>
+<text x="920.0" y="52" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">J-Prime · lease.py / adapter_registry.py</text>
+<rect x="240" y="70" width="400" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="440.0" y="90.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">flock cycle.lock · no live organism?</text>
+<text x="440.0" y="105.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_single_flight L386 · _blocking_organism</text>
+<rect x="20" y="70" width="190" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="90.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">REFUSED</text>
+<text x="115.0" y="105.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">another holder / O+V running</text>
+<path d="M240,98.0 L210,98.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M440.0,126 L440.0,150" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="150" width="400" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="440.0" y="170.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">LABELING → PREFLIGHT</text>
+<text x="440.0" y="185.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">yield met · holdout.json written · preflight rc 0</text>
+<rect x="20" y="150" width="190" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="170.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">REFUSED / FAILED</text>
+<text x="115.0" y="185.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rc 2 = corpus not trainable</text>
+<path d="M240,178.0 L210,178.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M440.0,206 L440.0,230" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="230" width="400" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="440.0" y="250.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">BASELINE on the incumbent</text>
+<text x="440.0" y="265.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">format smoke + held-out run while it still serves</text>
+<rect x="20" y="230" width="190" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="250.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">REFUSED</text>
+<text x="115.0" y="265.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">incumbent not measurable</text>
+<path d="M240,258.0 L210,258.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M440.0,286 L440.0,310" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="310" width="400" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="440.0" y="330.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">LEASING · POST /v1/lease/acquire</text>
+<text x="440.0" y="345.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">{holder, purpose, ttl_s} · ttl default 900 s</text>
+<rect x="20" y="310" width="190" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="330.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">FAILED</text>
+<text x="115.0" y="345.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">refused / card not free</text>
+<path d="M240,338.0 L210,338.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M640,338 L700,338" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2f5a9e)"/>
+<rect x="700" y="296" width="440" height="84" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="920.0" y="314.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">lease: SERVING → DRAINING → RELEASED</text>
+<text x="920.0" y="330.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DRAINING: new generations get 503 + Retry-After</text>
+<text x="920.0" y="345.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in-flight finish · engines stopped · nvidia-smi shows it free</text>
+<text x="920.0" y="361.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">returns {token, freed_mib}; a failure restores serving</text>
+<path d="M440.0,366 L440.0,400" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="400" width="400" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="440.0" y="420.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">TRAINING · run_grpo_training.py</text>
+<text x="440.0" y="435.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">subprocess · renew every ttl/3 · exit 0/1/2/3</text>
+<rect x="20" y="400" width="190" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="420.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">FAILED / REFUSED</text>
+<text x="115.0" y="435.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rc ≠ 0 or no adapter saved</text>
+<path d="M240,428.0 L210,428.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="700" y="400" width="440" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="920.0" y="420.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">lease stays RELEASED while renewed</text>
+<text x="920.0" y="435.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no renewal → expiry → restore only when VRAM admits</text>
+<path d="M640,428 L700,428" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2f5a9e)"/>
+<path d="M440.0,456 L440.0,480" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="480" width="400" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="440.0" y="497.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CONVERTING · adapter_gguf.py</text>
+<text x="440.0" y="512.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PEFT adapter → GGUF LoRA, no merge</text>
+<rect x="20" y="480" width="190" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="497.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">FAILED</text>
+<text x="115.0" y="512.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">conversion rc ≠ 0</text>
+<path d="M240,505.0 L210,505.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M440.0,530 L440.0,555" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="555" width="400" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="440.0" y="575.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PUBLISHING · POST /v1/adapters/{m}/publish</text>
+<text x="440.0" y="590.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GGUF bytes · X-Adapter-SHA256 · X-Adapter-Source</text>
+<rect x="20" y="555" width="190" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="575.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">FAILED</text>
+<text x="115.0" y="590.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">refused: nothing went live</text>
+<path d="M240,583.0 L210,583.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M640,583 L700,583" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2f5a9e)"/>
+<rect x="700" y="540" width="440" height="86" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="920.0" y="559.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">registry.publish (never serves)</text>
+<text x="920.0" y="575.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">checks: sha256 · GGUF header · LoRA · architecture · base NAME</text>
+<text x="920.0" y="590.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">versions.json: + {version, status: trial} · trial = version</text>
+<text x="920.0" y="606.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">models.yaml: + &lt;model&gt;:&lt;tag&gt;-trial · the model's entry untouched</text>
+<path d="M440.0,611 L440.0,650" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="650" width="400" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="440.0" y="670.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">RESTORING · POST /v1/lease/release</text>
+<text x="440.0" y="685.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">restore_models = [trial name]</text>
+<rect x="20" y="650" width="190" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="670.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">ROLLED_BACK</text>
+<text x="115.0" y="685.8" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">release / load failed → reject</text>
+<path d="M240,678.0 L210,678.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M640,678 L700,678" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2f5a9e)"/>
+<rect x="700" y="650" width="440" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="920.0" y="670.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">lease: RESTORING → SERVING</text>
+<text x="920.0" y="685.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the trial is loaded; the incumbent loads on demand</text>
+<path d="M440.0,706 L440.0,735" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="240" y="735" width="400" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="440.0" y="751.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">VERIFYING on the trial name</text>
+<text x="440.0" y="767.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">evaluation scope open: cache_prompt off</text>
+<text x="440.0" y="782.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">format ≥ need AND held-out verdict "better"?</text>
+<rect x="20" y="735" width="190" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="115.0" y="751.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">ROLLED_BACK</text>
+<text x="115.0" y="767.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">POST …/reject: weights deleted,</text>
+<text x="115.0" y="782.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the incumbent never moved</text>
+<path d="M240,767.0 L210,767.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="237" y="758" font-size="10.5" text-anchor="end" dominant-baseline="middle" fill="#a8650a">no</text>
+<rect x="700" y="735" width="440" height="64" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="920.0" y="751.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">registry.reject</text>
+<text x="920.0" y="767.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">status rejected · file deleted · record kept</text>
+<text x="920.0" y="782.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trial entry dropped from models.yaml</text>
+<path d="M640,767 L700,767" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2f5a9e)"/>
+<path d="M440.0,799 L440.0,830" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="448.0" y="815" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">yes</text>
+<rect x="240" y="830" width="400" height="56" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="440.0" y="850.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">COMMITTED · POST /v1/adapters/{m}/activate</text>
+<text x="440.0" y="865.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">{version, verification: format + held-out evidence}</text>
+<path d="M640,858 L700,858" fill="none" stroke="#2f5a9e" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah2f5a9e)"/>
+<rect x="700" y="820" width="440" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="920.0" y="834.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">registry.activate</text>
+<text x="920.0" y="850.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a trial needs non-empty evidence, else refused</text>
+<text x="920.0" y="865.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">status verified · active = version · previous = old</text>
+<text x="920.0" y="881.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">models.yaml: &lt;model&gt; → its adapter · trial entry dropped</text>
+<rect x="20" y="915" width="1120" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="580.0" y="935.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Every exit: _exclusive's finally releases the lease (asyncio.shield).</text>
+<text x="580.0" y="950.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Engine restart: reconcile() abandons an open trial and rewrites models.yaml from versions.json, before anything is served.</text>
+<text x="580.0" y="992" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Sources: training_handoff.py L1061–1091, L1202–1433, L1455–1468; jarvis_prime/engine/lease.py L124–271; adapter_registry.py L209–447; app.py L148–165, L241–298.</text>
+</svg>

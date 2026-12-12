@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 930" width="1100" height="930" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 68 — One tool call: the policy ladder, then the handler">
+<title>Figure 68 — One tool call: the policy ladder, then the handler</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="930" fill="#ffffff"/>
+<text x="550.0" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 68 — One tool call: the policy ladder, then the handler</text>
+<text x="550" y="56.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Defaults as read with no JARVIS_* variable set. Red: the call cannot do what it asks. Amber: allowed, with conditions.</text>
+<text x="40" y="86.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">A. GoverningToolPolicy.evaluate — first match wins (tool_executor.py:3302–3913)</text>
+<rect x="40" y="104" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="126.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0: not a manifest name (29), mcp_* or skill__*</text>
+<path d="M380,126 L408,126" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="110" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="126.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY unknown_tool</text>
+<path d="M210,148 L210,162" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="162" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="184.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0b: mcp_* → ALLOW (server owns its auth)</text>
+<path d="M380,184 L408,184" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="408" y="168" width="120" height="32" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="468.0" y="184.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ALLOW</text>
+<path d="M210,206 L210,220" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="220" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="242.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0c: dispatch_subagent type + master switch</text>
+<path d="M380,242 L408,242" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="408" y="226" width="120" height="32" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="1.6"/>
+<text x="468.0" y="242.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY / ALLOW</text>
+<path d="M210,264 L210,278" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="278" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="300.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0d: read-only op and a writing tool</text>
+<path d="M380,300 L408,300" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="284" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="300.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY read_only</text>
+<path d="M210,322 L210,336" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="336" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="358.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 0e: edit/write, primary checkout, autonomous</text>
+<path d="M380,358 L408,358" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="342" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="358.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY raw_write</text>
+<path d="M210,380 L210,394" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="394" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="416.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rules 1, 2, 4–10, 13: paths inside the repo root</text>
+<path d="M380,416 L408,416" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="400" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="416.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY outside_repo</text>
+<path d="M210,438 L210,452" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="452" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="474.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 3 run_tests: flag (true), paths under tests/</text>
+<path d="M380,474 L408,474" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="458" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="474.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY test_scope</text>
+<path d="M210,496 L210,510" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="510" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="532.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 11 bash: JARVIS_TOOL_BASH_ALLOWED (true)</text>
+<path d="M380,532 L408,532" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="516" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="532.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY bash_disabled</text>
+<path d="M210,554 L210,568" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="568" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="590.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 12 edit/write/delete: flag (true), protected</text>
+<path d="M380,590 L408,590" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="574" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="590.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY protected</text>
+<path d="M210,612 L210,626" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="626" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="648.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rule 14 ask_human: risk tier NOTIFY_APPLY or above</text>
+<path d="M380,648 L408,648" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="632" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="648.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY low_risk</text>
+<path d="M210,670 L210,684" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="684" width="340" height="44" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="210.0" y="706.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Rules 15–17: delegate, monitor allowlist, task board</text>
+<path d="M380,706 L408,706" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<rect x="408" y="690" width="120" height="32" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="468.0" y="706.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DENY (args/flag)</text>
+<path d="M210,728 L210,746" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="746" width="340" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="210.0" y="763.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">No rule matched → ALLOW (:3913)</text>
+<text x="210.0" y="780.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">web_*, code_explore, hypothesize, type_check …</text>
+<path d="M380,771 L556,771 L556,120 L570,120" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="470" y="761.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ALLOW</text>
+<text x="570" y="86.0" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">B. After ALLOW: where the call runs</text>
+<rect x="570" y="100" width="500" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="820.0" y="121.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Read tools (read_file, search_code, git_* …)</text>
+<text x="820.0" y="138.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in process, thread pool, wait_for (:4293–4313)</text>
+<rect x="570" y="170" width="500" height="88" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="820.0" y="191.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">bash</text>
+<text x="820.0" y="208.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verb allowlist → redirect check → denylist (:2468–2529)</text>
+<text x="820.0" y="223.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ Docker sandbox, JARVIS_RUNTIME_SANDBOX_ENABLED</text>
+<text x="820.0" y="238.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default false → every call returns 'sandbox denied'</text>
+<rect x="570" y="270" width="500" height="88" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="820.0" y="291.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">edit_file / write_file / delete_file</text>
+<text x="820.0" y="308.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">protected path, must-have-read, ASCII, dependency</text>
+<text x="820.0" y="323.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">integrity, AST parse, in-loop SemanticGuardian;</text>
+<text x="820.0" y="338.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the write lands on disk during GENERATE</text>
+<rect x="570" y="370" width="500" height="88" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="820.0" y="391.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">run_tests (async path)</text>
+<text x="820.0" y="408.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">contain_argv: PID + network namespaces, read-only</text>
+<text x="820.0" y="423.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">state roots; candidate_env: no credentials;</text>
+<text x="820.0" y="438.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">required under Sentinel → IsolationUnavailable</text>
+<rect x="570" y="470" width="500" height="46" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="820.0" y="493.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">code_explore — contained the same way</text>
+<rect x="570" y="528" width="500" height="104" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="1.6"/>
+<text x="820.0" y="550.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">monitor (unadvertised, default on)</text>
+<text x="820.0" y="566.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">argv[0] allowlist includes python and python3</text>
+<text x="820.0" y="581.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plain subprocess: full environment, no namespaces</text>
+<text x="820.0" y="596.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">allowed on read-only ops (capability 'subprocess')</text>
+<text x="820.0" y="611.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(monitor_tool.py:72–96; background_monitor.py:169)</text>
+<rect x="570" y="644" width="500" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="820.0" y="665.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">web_fetch / web_search</text>
+<text x="820.0" y="682.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">fetch: host allowlist; both: circuit breaker (:4366–4413)</text>
+<rect x="570" y="714" width="500" height="58" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="820.0" y="735.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">web_browse / follow / cite</text>
+<text x="820.0" y="752.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_WEB_BROWSER_ENABLED default false → FAILED</text>
+<rect x="30" y="836" width="1040" height="74" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="550.0" y="857.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Not on this ladder: the risk engine and the approval gates</text>
+<text x="550.0" y="874.8" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">They judge the finished candidate after GENERATE (§9, §14). Inside the loop the op's risk tier gates one tool, ask_human;</text>
+<text x="550.0" y="890.2" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">everything else a tool call meets is on this page.</text>
+</svg>

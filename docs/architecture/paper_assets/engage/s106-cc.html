@@ -1,0 +1,76 @@
+<!-- QUICKCHECK after: ### §106.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-106-1">
+<p class="qc-label">Quick check · §106.1</p>
+<details class="qc"><summary>1. Which three questions did the Part V walkthroughs ask of every component?</summary>
+<p>Whether it is built at boot and where, whether anything reads what it produces, and which flag gates it, with what default. Much of Part V is switched off, built on one host only, or built and never read.</p>
+</details>
+<details class="qc"><summary>2. How were many of the Part V findings settled without running the organism?</summary>
+<p>With small read-only probes: the real classes imported from the checkout and called with stub collaborators, such as a <code>TrinityConsciousness</code> with stub engines inside the real <code>ConsciousnessBridge</code>.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §106.2 Corrections to §26–§31 -->
+<div class="quick-check" id="qc-106-2">
+<p class="qc-label">Quick check · §106.2</p>
+<details class="qc"><summary>1. Why are CAI, SAI and UAE absent under <code>ov</code>, and why under the supervisor?</summary>
+<p>Under <code>ov</code> the harness passes only the four core engines. The supervisor builds them only with <code>JARVIS_CONSCIOUSNESS_ENABLED</code> on, and then the construction fails on the undefined name <code>_c_persist_dir</code> (Y2, Y25 and the X10 refinement).</p>
+</details>
+<details class="qc"><summary>2. Does a high regression forecast change an operation's risk tier?</summary>
+<p>No. CLASSIFY logs a warning and nothing else (Y9, Y11, the Part V forms of W52 and X18).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §106.3 Corrections to §32–§38 and §98.6 -->
+<div class="quick-check" id="qc-106-3">
+<p class="qc-label">Quick check · §106.3</p>
+<details class="qc"><summary>1. At which phase do the ConversationBridge, LastSessionSummary and SemanticIndex blocks enter the operation?</summary>
+<p>At CLASSIFY, before ROUTE, not at CONTEXT_EXPANSION. The model reads them later, in the GENERATE prompt (Y41, Y52, Y60).</p>
+</details>
+<details class="qc"><summary>2. Why do X9, X20, W52, W81, X30 and X12 have no new entries for §38?</summary>
+<p>§38 repeats claims those entries already correct, and they apply to §38 unchanged. §38's new corrections are Y67–Y71.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §106.4 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-106-4">
+<p class="qc-label">Quick check · §106.4</p>
+<details class="qc"><summary>1. What did #70775 change in the egress redactor's entropy pass?</summary>
+<p>In text that parses as Python, a name the source does not define is now scanned like a literal, so a bare random key is caught (191 of 200, was 32), and <code>github_pat_</code> tokens join the token shapes.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §106.5 Code Defects Found and Open -->
+<div class="quick-check" id="qc-106-5">
+<p class="qc-label">Quick check · §106.5</p>
+<details class="qc"><summary>1. Why does the fragile-file note never reach the prompt?</summary>
+<p>The bridge reads <code>file_path</code> and <code>summary</code> from each insight, <code>MemoryInsight</code> has neither, and the <code>AttributeError</code> is caught and an empty string returned (defect 3).</p>
+</details>
+<details class="qc"><summary>2. Why did the egress redactor miss most bare random keys?</summary>
+<p>Text that parses as Python is scanned only in its string literals and comments. A bare token, or <code>FOO=value</code>, is valid Python whose value is a name, so it was never scanned (defect 1).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §106.6 What This Does Not Show -->
+<div class="quick-check" id="qc-106-6">
+<p class="qc-label">Quick check · §106.6</p>
+<details class="qc"><summary>1. What is the severity order in §106.5 based on?</summary>
+<p>A judgement, from reading the code, of what each defect costs on the deployed <code>ov</code> path. None was measured for how often it fires.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §106.7 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-106-7">
+<p class="qc-label">Quick check · §106.7</p>
+<details class="qc"><summary>1. Why does every Part V heading get a plain banner and none a further one?</summary>
+<p>None of the 34 headings had a published banner, so there is no earlier reader block to keep unchanged beneath which a further banner would go.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §106.8 Summary -->
+<div class="quick-check" id="qc-106-8">
+<p class="qc-label">Quick check · §106.8</p>
+<details class="qc"><summary>1. In one sentence, what does the metacognition layer do on an <code>ov</code> run today?</summary>
+<p>It is built and writes every outcome to memory, but its forecast only reaches a log line and both paths that would put memory into a prompt return an empty string.</p>
+</details>
+</div>
+<!-- END -->

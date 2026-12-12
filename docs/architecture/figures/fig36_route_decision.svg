@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 990" width="1100" height="990" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 36 — ROUTE: how UrgencyRouter.classify picks a provider route">
+<title>Figure 36 — ROUTE: how UrgencyRouter.classify picks a provider route</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="990" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 36 — ROUTE: how UrgencyRouter.classify picks a provider route</text>
+<rect x="40" y="58" width="500" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="290.0" y="76.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ROUTERunner.run  (route_runner.py:141)</text>
+<text x="290.0" y="94.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">classify() → (route, reason); no model call, no fail path</text>
+<rect x="620" y="58" width="440" height="56" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="840.0" y="76.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">classify(ctx)  (urgency_router.py:570)</text>
+<text x="840.0" y="94.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">= _apply_liquidity_elevation(_classify_inner(ctx))</text>
+<path d="M540,86 L620,86" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M290,114 L290,140" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="140" width="500" height="58" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="290.0" y="152.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Value layer: band = score_ctx(ctx) is 3 (ORACLE)?</text>
+<text x="290.0" y="170.3" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skip if critical or no targets · JARVIS_SIGNAL_VALUE_ROUTING_ENABLED (ON)</text>
+<text x="290.0" y="184.7" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ORACLE = resolved failing-test attribution in intake evidence</text>
+<rect x="620" y="150.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#2e7d4f" stroke-width="2"/>
+<text x="840.0" y="169.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f">COMPLEX if complexity is complex-class, else STANDARD</text>
+<path d="M540,169.0 L620,169.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580.0" y="159.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M290,198 L290,236" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="308" y="217.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<text x="330" y="220" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">the matrix  (_classify_matrix, L667) — first match returns</text>
+<rect x="40" y="236" width="500" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="290.0" y="251.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">P0–P0.6  an explicit override?</text>
+<text x="290.0" y="269.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pre-stamped route · envelope routing_override · wiring fixture — all OFF</text>
+<rect x="620" y="242.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="840.0" y="261.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">the declared route / WIRING_VALIDATION</text>
+<path d="M540,261.0 L620,261.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580.0" y="251.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M290,286 L290,306" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="308" y="296.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="306" width="500" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="290.0" y="321.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">P0.7–P0.75  nobody is waiting?</text>
+<text x="290.0" y="339.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">swe_bench_pro envelope (always) · headless test_failure (flag OFF)</text>
+<rect x="620" y="312.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="840.0" y="331.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e">STANDARD</text>
+<path d="M540,331.0 L620,331.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580.0" y="321.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M290,356 L290,376" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="308" y="366.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="376" width="500" height="64" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="290.0" y="398.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">P1  critical urgency · voice_human · high urgency from</text>
+<text x="290.0" y="416.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">test_failure / voice_human / operator_chat / runtime_health · or cross_repo?</text>
+<rect x="620" y="389.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="840.0" y="400.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">IMMEDIATE — then tier decay: Claude lane</text>
+<text x="840.0" y="415.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">switched off → STANDARD (tier_decay:…)</text>
+<path d="M540,408.0 L620,408.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580.0" y="398.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M290,440 L290,460" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="308" y="450.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="460" width="500" height="44" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="290.0" y="479.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">P2  source intent_discovery and urgency low/normal?</text>
+<rect x="620" y="463.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="840.0" y="482.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">SPECULATIVE</text>
+<path d="M540,482.0 L620,482.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580.0" y="472.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M290,504 L290,524" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="308" y="514.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="524" width="500" height="58" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="290.0" y="536.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">P3  background source with low urgency,</text>
+<text x="290.0" y="554.4" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or background source and complexity not complex-class</text>
+<text x="290.0" y="568.6" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ai_miner, exploration, backlog, architecture, todo_scanner, doc_staleness, …</text>
+<rect x="620" y="534.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#a8650a" stroke-width="2"/>
+<text x="840.0" y="553.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">BACKGROUND</text>
+<path d="M540,553.0 L620,553.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580.0" y="543.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M290,582 L290,602" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="308" y="592.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="40" y="602" width="500" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="290.0" y="617.4" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">P4  complexity heavy_code / complex / architectural,</text>
+<text x="290.0" y="635.5" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">or 3+ target files and complexity not trivial/simple</text>
+<rect x="620" y="608.0" width="440" height="38" rx="7" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="840.0" y="627.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e">COMPLEX</text>
+<path d="M540,627.0 L620,627.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="580.0" y="617.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">yes</text>
+<path d="M290,652 L290,680 L620,680" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="308" y="666" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="620" y="661" width="440" height="38" rx="7" fill="#ffffff" stroke="#2f5a9e" stroke-width="2"/>
+<text x="840.0" y="680.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e">P5  STANDARD  (standard:urgency:source:complexity)</text>
+<text x="40" y="714" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">then two adjustments (the clamp only on the value-layer path; liquidity on every path)</text>
+<rect x="40" y="732" width="1020" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="550.0" y="747.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Clamp (value layer): band ≤ 1 (cosmetic or indeterminate) and route not BACKGROUND/SPECULATIVE</text>
+<text x="550.0" y="765.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">and the reason is not an explicit override → BACKGROUND  (value_band=N:clamped_from_…)</text>
+<path d="M550,782 L550,802" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="802" width="1020" height="50" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="550.0" y="817.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Liquidity elevation: SPECULATIVE/BACKGROUND and DW realtime entitlement-denied and budget healthy</text>
+<text x="550.0" y="835.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ STANDARD (liquidity_lease:…) · JARVIS_LIQUIDITY_POOL_ENABLED default ON · any fault leaves the route unchanged</text>
+<path d="M550,852 L550,872" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="872" width="1020" height="66" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="888.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Stamp and hand off  (route_runner.py:213–300)</text>
+<text x="550.0" y="906.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx.provider_route / provider_route_reason set in place · decision-trace row · CommProtocol DECISION with budget profile</text>
+<text x="550.0" y="921.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">CostGovernor.start(route, complexity) · advance to CONTEXT_EXPANSION (if enabled) else PLAN</text>
+<text x="550" y="964" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/urgency_router.py classify L570–582, _classify_inner L584–665, _classify_matrix L667–900, tier decay L344–375, liquidity L378–408.</text>
+</svg>

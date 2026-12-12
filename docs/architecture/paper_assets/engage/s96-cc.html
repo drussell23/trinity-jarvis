@@ -1,0 +1,71 @@
+<!-- QUICKCHECK after: ### §96.1 Corrections to Citations -->
+<div class="quick-check" id="qc-96-1">
+<p class="qc-label">Quick check · §96.1</p>
+<details class="qc"><summary>1. Where do the five MVP-RSI conditions really come from?</summary>
+<p>This project's PRD §5.4, which introduces them with "For O+V, this translates to". Wang supplies the Markov chain, not the conditions.</p>
+</details>
+<details class="qc"><summary>2. Why does the paper now print no single SWE-Bench Pro frontier number?</summary>
+<p>The variants measure different things: public and private splits, a corrected version with answer access controlled, and estimates that many tasks are broken. Any new run must name its variant.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §96.2 Corrections to Project Claims -->
+<div class="quick-check" id="qc-96-2">
+<p class="qc-label">Quick check · §96.2</p>
+<details class="qc"><summary>1. What did the headless daemon do with approval gates before 2026-10-20, and what does it do now with nobody attached?</summary>
+<p>It auto-approved every <code>APPROVAL_REQUIRED</code> gate even with a cockpit attached, and recorded each as "operator". After that fix it still auto-approved with nobody attached, even after a Sentinel refusal. Since 2026-10-30 it rejects unless <code>JARVIS_APPROVAL_AUTO_APPROVE</code> opts in, and that never overrides a refusal.</p>
+</details>
+<details class="qc"><summary>2. Why are the older quiz questions left unchanged even though some teach corrected claims?</summary>
+<p>The policy treats them as part of the record. §96.2 names them and says that where a question and §96 disagree, §96 governs.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §96.3 Related Work and What Remains Distinctive -->
+<div class="quick-check" id="qc-96-3">
+<p class="qc-label">Quick check · §96.3</p>
+<details class="qc"><summary>1. Why should 120 landings not be compared with the other project's 1,085 commits?</summary>
+<p>The definitions differ, and the other paper gives no breakdown by commit type. They are not on one scale.</p>
+</details>
+<details class="qc"><summary>2. Which claim does §96.3 call the strongest that survives, and why?</summary>
+<p>Landings reported by type, with failures included. The closest published system gives no commit-type split, and the survey by Chen et al. calls governance-grade measurement the field's most underpopulated niche.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §96.4 The Reverse Russian Doll, Restated -->
+<div class="quick-check" id="qc-96-4">
+<p class="qc-label">Quick check · §96.4</p>
+<details class="qc"><summary>1. What replaces "deterministic entropy" in the restatement?</summary>
+<p>A refinement order on admissible patch sets: S′ refines S if everything S′ accepts, S also accepts. It can be checked, and it is probably provable for the static layers.</p>
+</details>
+<details class="qc"><summary>2. Why does Lu's positive result not apply directly to O+V?</summary>
+<p>It needs a fixed verification protocol. O+V changes its shell and, through Reactor, its core, so a theorem must say what is held fixed.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §96.5 Evidence, Provenance and the Name -->
+<div class="quick-check" id="qc-96-5">
+<p class="qc-label">Quick check · §96.5</p>
+<details class="qc"><summary>1. What can an outside reader check today, and what can they not?</summary>
+<p>They can check the external sources in Appendix H and the reasoning. They cannot check the project's own numbers, which should be read as the author's report.</p>
+</details>
+<details class="qc"><summary>2. Why does the paper claim no priority over the other Ouroboros despite earlier commits?</summary>
+<p>This evidence is not public, commit dates are not independently timestamped, the word is common, and nothing shows either project knew of the other.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §96.6 Summary -->
+<div class="quick-check" id="qc-96-6">
+<p class="qc-label">Quick check · §96.6</p>
+<details class="qc"><summary>1. Name the three measurements §96.6 says would add results.</summary>
+<p>The mutation harness re-run under runtime containment with attacker assumptions stated, a powered and paired held-out test of the adapter, and mutation kills per landing.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §96.7 Glossary Additions -->
+<div class="quick-check" id="qc-96-7">
+<p class="qc-label">Quick check · §96.7</p>
+<details class="qc"><summary>1. What is a gate's trusted computing base?</summary>
+<p>What the gate must assume is honest, such as the file it parses or the log it reads.</p>
+</details>
+</div>
+<!-- END -->

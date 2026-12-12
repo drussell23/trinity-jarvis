@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="1100" height="600" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 96 — record_operation_outcome: two terminal seams, one ingest">
+<title>Figure 96 — record_operation_outcome: two terminal seams, one ingest</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1100" height="600" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 96 — record_operation_outcome: two terminal seams, one ingest</text>
+<rect x="40" y="70" width="320" height="86" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="200.0" y="91.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Inline seam</text>
+<text x="200.0" y="111.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS._emit_terminal_events</text>
+<text x="200.0" y="125.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">awaited, wait_for 5 s</text>
+<text x="200.0" y="140.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">success = terminal_phase == COMPLETE</text>
+<rect x="740" y="70" width="320" height="86" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="900.0" y="91.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Background-pool seam</text>
+<text x="900.0" y="111.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS._bg_unregister_active</text>
+<text x="900.0" y="125.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">create_task, no bound</text>
+<text x="900.0" y="140.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">files=[], success=False</text>
+<rect x="400" y="70" width="300" height="86" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="550.0" y="98.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Caller check</text>
+<text x="550.0" y="118.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bridge present AND is_active?</text>
+<text x="550.0" y="133.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no → skip (inactive bridge)</text>
+<path d="M360,113 L400,113" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M740,113 L700,113" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="400" y="200" width="300" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="550.0" y="222.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">consciousness is None?</text>
+<text x="550.0" y="242.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">yes → return</text>
+<rect x="400" y="290" width="300" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="550.0" y="312.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">synthetic doctor probe op id?</text>
+<text x="550.0" y="332.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">yes → return, no state write</text>
+<rect x="400" y="380" width="300" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="550.0" y="402.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">op_id in last 512 seen?</text>
+<text x="550.0" y="422.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">yes → return (second seam)</text>
+<rect x="400" y="470" width="300" height="70" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="550.0" y="490.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">memory.ingest_outcome(op_id)</text>
+<text x="550.0" y="510.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">only op_id is passed;</text>
+<text x="550.0" y="525.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">engine reads the op ledger itself</text>
+<path d="M550,156 L550,200" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M550,260 L550,290" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M550,350 L550,380" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M550,440 L550,470" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="565" y="365" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e">no</text>
+<text x="565" y="455" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e">no → append id, trim to 512</text>
+<rect x="760" y="200" width="300" height="150" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="910.0" y="231.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Inside ingest_outcome</text>
+<text x="910.0" y="251.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">HEAD changed → invalidate insights</text>
+<text x="910.0" y="266.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger read fails → warning, return</text>
+<text x="910.0" y="280.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no terminal entry → return</text>
+<text x="910.0" y="295.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">build insight → append to disk</text>
+<text x="910.0" y="309.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">update reputation of ledger files</text>
+<text x="910.0" y="324.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">success = last state APPLIED</text>
+<path d="M700,505 L910,505 L910,350" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="200" width="320" height="150" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="200.0" y="246.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">Every failure is swallowed</text>
+<text x="200.0" y="266.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">bridge: except → debug line</text>
+<text x="200.0" y="280.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inline seam: timeout → debug line</text>
+<text x="200.0" y="295.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BG seam: task exception unobserved</text>
+<text x="200.0" y="309.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nothing reaches the pipeline</text>
+<rect x="40" y="390" width="320" height="110" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="200.0" y="416.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">Ignored arguments</text>
+<text x="200.0" y="436.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">files_changed, success, failure_reason</text>
+<text x="200.0" y="450.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">are used only in the debug line</text>
+<text x="200.0" y="465.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(the November signature fix: the old</text>
+<text x="200.0" y="479.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">kwargs call raised TypeError every time)</text>
+<text x="550.0" y="582" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/governed_loop_service.py L5107–5124, L7053–7068; consciousness_bridge.py L145–195; consciousness/memory_engine.py L322–373.</text>
+</svg>

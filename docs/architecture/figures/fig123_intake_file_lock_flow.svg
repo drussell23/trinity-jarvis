@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 860" width="1100" height="860" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 123 — One signal through the intake file lock">
+<title>Figure 123 — One signal through the intake file lock</title>
+<defs><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="860" fill="#ffffff"/>
+<text x="550.0" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 123 — One signal through the intake file lock</text>
+<rect x="380" y="60" width="340" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="80.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ingest(envelope)</text>
+<text x="550.0" y="99.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dedup · goal claim · human-ack park (§5–§7)</text>
+<path d="M550,116 L550,146" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="550,146.0 660.0,186 550,226.0 440.0,186" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="550" y="178.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">target_files</text>
+<text x="550" y="193.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">empty?</text>
+<path d="M660,186 L800,186" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="730" y="174.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">yes</text>
+<rect x="800" y="160" width="270" height="52" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="935.0" y="178.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no lock taken</text>
+<text x="935.0" y="197.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">straight to the load gates</text>
+<path d="M550,226 L550,256" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="566" y="241.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">no</text>
+<rect x="300" y="256" width="500" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="280.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">claim_files(op_id, files)  — ONE critical section</text>
+<text x="550.0" y="299.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">under _active_file_ops_lock, for every file (normalised by _file_key):</text>
+<text x="550.0" y="313.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_live_holder_locked(file, now) — may release an expired, dead holder</text>
+<text x="550.0" y="328.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">unified_intake_router.py:3308-3331</text>
+<path d="M550,348 L550,378" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<polygon points="550,378.0 680.0,420 550,462.0 420.0,420" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="550" y="412.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">a live holder</text>
+<text x="550" y="427.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">other than me?</text>
+<path d="M420,420 L300,420 L300,470" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="360" y="408.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">yes</text>
+<rect x="60" y="470" width="400" height="104" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="260.0" y="493.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">queued behind the holder</text>
+<text x="260.0" y="512.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_queued_behind[holder].append(envelope)</text>
+<text x="260.0" y="526.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nothing claimed, even files that were free</text>
+<text x="260.0" y="541.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no WAL row, no dedup key, kept only in memory</text>
+<text x="260.0" y="555.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">return "queued_behind"  (an admitted status)</text>
+<path d="M680,420 L800,420 L800,470" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="740" y="408.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">no</text>
+<rect x="600" y="470" width="440" height="104" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="820.0" y="493.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">every file claimed: (op_id, now)</text>
+<text x="820.0" y="512.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then backpressure · governor · shed gates</text>
+<text x="820.0" y="526.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">WAL append · dedup key · priority queue</text>
+<text x="820.0" y="541.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">return "enqueued"; any other status → ingest's finally</text>
+<text x="820.0" y="555.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">drops the claims THIS ingest took (_settle_file_claims)</text>
+<path d="M820,574 L820,604" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="600" y="604" width="440" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="820.0" y="624.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dispatch: ctx.op_id = envelope.causal_id</text>
+<text x="820.0" y="643.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BG pool worker (default) or GLS.submit fallback</text>
+<text x="820.0" y="658.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">op_is_live(op_id) is True while queued/running there</text>
+<path d="M820,674 L820,704" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="600" y="704" width="440" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="820.0" y="724.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">terminal: release_op(op_id)</text>
+<text x="820.0" y="743.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">GLS.submit finally (:4941) or BG unregister hook (:7048)</text>
+<text x="820.0" y="758.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_drop_file_claims — deletes only entries still naming op_id</text>
+<path d="M600,739 L460,739" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="704" width="400" height="70" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="260.0" y="724.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">re-admit the waiters</text>
+<text x="260.0" y="743.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pop _queued_behind[op_id]; sort by _rearbitration_key</text>
+<text x="260.0" y="758.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(human first, then source tier − urgency, then age)</text>
+<path d="M260,574 L260,704" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5,4" marker-end="url(#aha8650a)"/>
+<text x="272" y="640.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">waits here</text>
+<path d="M60,739 L30,739 L30,88 L380,88" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="40" y="300.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">each via ingest()</text>
+<text x="550" y="815.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">The first waiter re-admitted claims the freed files; the rest find it holding them and queue behind it.</text>
+<text x="550" y="840.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/intake/unified_intake_router.py — ingest (L1641), step 3 (L1779-1792), claim_files (L3308), release_op (L3384); governed_loop_service.py L4941, L7048.</text>
+</svg>

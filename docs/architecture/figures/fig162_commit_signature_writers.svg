@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 900" width="1100" height="900" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 162 — The two commit writers and the signature each one leaves">
+<title>Figure 162 — The two commit writers and the signature each one leaves</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1100" height="900" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 162 — The two commit writers and the signature each one leaves</text>
+<text x="280.0" y="62" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">Single-repo op — every O+V commit that has landed</text>
+<text x="820.0" y="62" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Cross-repo op (saga) — the only Generated-By writer</text>
+<rect x="30" y="80" width="500" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="99.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VERIFY passed → Phase 8b auto-commit</text>
+<text x="280.0" y="119.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">G/phase_runners/slice4b_runner.py:1506-1566 (30 s timeout)</text>
+<path d="M280.0,138 L280.0,166" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="30" y="168" width="500" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="280.0" y="182.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">AutoCommitter.commit gates (G/auto_committer.py:317-614)</text>
+<text x="280.0" y="201.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">generation fence (fail-closed) · JARVIS_AUTO_COMMIT_ENABLED</text>
+<text x="280.0" y="216.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(default true, :83) · no target files · OCA · sovereignty</text>
+<text x="280.0" y="230.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">· governance hash-cap · per-intent flock — see §15.5</text>
+<path d="M470,244 L470,268" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="460" y="256" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">refused → CommitResult(committed=False)</text>
+<path d="M150,244 L150,284" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="160" y="266" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">allowed</text>
+<rect x="30" y="286" width="500" height="150" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="280.0" y="308.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">_build_commit_message (:794-916)</text>
+<text x="280.0" y="327.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">&lt;type&gt;(&lt;scope&gt;): &lt;description&gt;</text>
+<text x="280.0" y="342.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Signal: &lt;source&gt; | Urgency: &lt;urgency&gt;    Why: &lt;rationale&gt;</text>
+<text x="280.0" y="356.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Op-ID · Risk · Session (if set) · Provider (+cost if &gt; 0)</text>
+<text x="280.0" y="371.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Files · Roadmap-Goal (if bound)</text>
+<text x="280.0" y="385.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Ouroboros+Venom [O+V] — Autonomous Self-Development Engine</text>
+<text x="280.0" y="400.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Co-Authored-By: Ouroboros+Venom &lt;ouroboros@jarvis.trinity&gt;</text>
+<text x="280.0" y="414.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">— both lines fixed constants, :95-96</text>
+<path d="M280.0,436 L280.0,464" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="30" y="466" width="500" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="280.0" y="487.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">git commit -m &lt;message&gt; (:1158-1174)</text>
+<text x="280.0" y="507.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">no --author, no GIT_AUTHOR_* env → the worktree's git config</text>
+<path d="M280.0,528 L280.0,556" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="30" y="558" width="500" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="280.0" y="572.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">In this repository's history</text>
+<text x="280.0" y="591.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">160 commits carry the signature line; every one is</text>
+<text x="280.0" y="606.5" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">authored by the operator's own git identity</text>
+<rect x="570" y="80" width="500" height="58" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="820.0" y="99.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ctx.cross_repo → _execute_saga_apply</text>
+<text x="820.0" y="119.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">slice4b_runner.py:578-583 → G/orchestrator.py:15152</text>
+<path d="M820.0,138 L820.0,166" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="570" y="168" width="500" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="820.0" y="189.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">JARVIS_SAGA_BRANCH_ISOLATION?</text>
+<text x="820.0" y="209.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">default "false", passed explicitly — G/orchestrator.py:15175-15185</text>
+<path d="M1010,230 L1010,256" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="1000" y="244" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#6b7280" font-weight="700">false (default) → legacy apply to HEAD, no commit</text>
+<path d="M660,230 L660,270" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="670" y="252" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">true</text>
+<rect x="570" y="272" width="500" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="820.0" y="290.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_apply_patch_bplus (G/saga/saga_apply_strategy.py:791)</text>
+<text x="820.0" y="310.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">write files, git add, then build the message (:829-854)</text>
+<path d="M820.0,328 L820.0,350" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="570" y="352" width="500" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="820.0" y="366.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">"+ Venom" if getattr(ctx, "tool_execution_records", ())</text>
+<text x="820.0" y="385.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">not an OperationContext field — it lives on ctx.generation</text>
+<text x="820.0" y="400.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">(op_context.py:328) → always () → Venom never added</text>
+<path d="M820.0,414 L820.0,436" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="570" y="438" width="500" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="820.0" y="452.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">"+ Consciousness" if self._gls / self._stack has a bridge</text>
+<text x="820.0" y="471.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">SagaApplyStrategy sets neither (:135-156) →</text>
+<text x="820.0" y="486.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">hasattr(self, "_stack") is False → never added</text>
+<path d="M820.0,500 L820.0,522" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="570" y="524" width="500" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="820.0" y="533.8" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">git commit --no-verify -m (:861)</text>
+<text x="820.0" y="553.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">[ouroboros] &lt;description&gt; · op_id · saga_id · repo · base_sha</text>
+<text x="820.0" y="567.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">provider: unknown (ctx has no provider_used) · phase · schema_version</text>
+<text x="820.0" y="582.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Generated-By: Ouroboros  ·  Signed-off-by: …@jarvis.local</text>
+<text x="820.0" y="596.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">author/committer env JARVIS Ouroboros &lt;ouroboros@jarvis.local&gt;</text>
+<text x="820.0" y="611.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">History: 0 commits with a saga_id line</text>
+<rect x="30" y="650" width="1040" height="190" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="692.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Who reads what the commit carries</text>
+<text x="550.0" y="711.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Signature and co-author line, through the accessors ov_signature_substring() / ov_coauthor_line() (:110-118, :194-196):</text>
+<text x="550.0" y="726.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">agent_fingerprint.py:105-121 · auto_commit_graduation_gate.py:395-403 · autonomy_metrics.py:134-141</text>
+<text x="550.0" y="740.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">second_order_doll_metric.py:623 · adversarial_autobiography.py:537</text>
+<text x="550.0" y="755.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">/undo keeps its own copy of the co-author line: battle_test/undo_command.py:60, :373</text>
+<text x="550.0" y="769.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">Op-ID: observability/landing_provenance.py:173-176 · Session: session_trailer_line (§67.1) · Generated-By: no reader</text>
+<text x="550.0" y="784.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">What git blame shows on a changed line: the commit author (the operator), plus the ChangeEngine's in-file comment</text>
+<text x="550.0" y="798.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#3b4252">"# [Ouroboros] Modified by Ouroboros (op=…)" — ON by default, OUROBOROS_CODE_SIGNATURE="1" (change_engine.py:336-381)</text>
+<text x="30" y="870" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280">A read-only probe built both messages in a throwaway repository (§70.1). Grey = condition that never holds on the shipped path.</text>
+</svg>

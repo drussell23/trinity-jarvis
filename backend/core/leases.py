@@ -1,0 +1,403 @@
+"""leases - a resource runs only while a reader holds it (Memory Sovereign RC1, Phase A1).
+
+WHY
+---
+Sight's main-display stream started on the first look and was never stopped
+(nothing in the kernel called ``VisionActivator.shutdown``); it copied and
+hashed frames for the rest of the session. Only the ghost display's stream
+(``ghost_sight.watching``) had a reader count and a linger, and even it held
+ONE process-wide lock across a stream's whole start (up to its first-frame
+budget), so every other display's reader waited behind it.
+
+WHAT
+----
+:class:`Leases` is that reader count and linger, once, for any keyed
+resource (a display's stream, a model, a helper):
+
+* the first lease of a key starts its resource (``start(key, *args)``), the
+  last release lets it go after ``linger_s(key)`` (read at release time, so a
+  policy change takes effect), and a lease taken during the linger keeps it;
+* each key has its OWN lock: a slow start of one key never holds another;
+  concurrent first leases of a key share one start;
+* a resource found ``failed`` is replaced by the next lease -- unless
+  ``refuse(resource)`` names why it must not be started again (the user
+  stopped it, it is not authorised), which the lease raises;
+* three ways to hold: ``async with leases.hold(key)`` (released when the
+  block ends, however it ends); :meth:`Leases.acquire` for a caller without
+  a block, released by :meth:`Lease.release` OR when the task that took it
+  ends -- done, cancelled or raised. Structured, never a timeout guess. A
+  task holds a key at most once (acquiring it again returns its lease), so a
+  loop that asks each turn does not pile up readers; and :meth:`Leases.take`
+  for an owner that outlives the task that started it (a service between its
+  ``start()`` and its ``stop()``), released only by :meth:`Lease.release`.
+  Releasing twice is harmless;
+* a registry given ``detach`` stops in two steps: ``detach(resource)`` takes
+  the running thing out of its slot at once, under the key's lock, and
+  ``stop`` is given what it returned and runs AFTER the lock is released.
+  The key's next lease then starts a new resource immediately, beside the
+  old one being stopped -- for a resource whose stop may take long and
+  whose successor shares nothing with it (a worker pool being drained);
+* :meth:`Leases.stop_all` stops every resource now; :func:`stop_every` does
+  it for every registry in the process (the kernel's shutdown).
+
+The registry is ONE loop's (its home: the loop that first used it, or the
+next one once that loop is closed). Every count change happens on the home
+loop, without an await between reading and writing, so a release is
+synchronous and can be a task's done-callback. A caller on another loop (the
+HUD's dispatch loop runs on its own thread) is served on the home loop,
+thread-safely: its start, its release and a stop all run there, so a
+resource is never started, counted or stopped from two threads at once.
+Python 3.9+.
+"""
+from __future__ import annotations
+
+import asyncio
+import concurrent.futures
+import logging
+import weakref
+from contextlib import asynccontextmanager
+from dataclasses import dataclass, field
+from typing import Any, AsyncIterator, Awaitable, Callable, Dict, Generic, Hashable, Optional, Set, Tuple, TypeVar
+
+logger = logging.getLogger(__name__)
+
+R = TypeVar("R")
+
+
+@dataclass(eq=False)
+class _Entry(Generic[R]):
+    key: Hashable
+    resource: R
+    readers: int = 0
+    linger: Optional["asyncio.Task[None]"] = None
+
+
+class Lease(Generic[R]):
+    """One reader's hold on a key's resource. :meth:`release` lets it go
+    (again: nothing). Taken with :meth:`Leases.acquire`, it is also let go
+    when the task that took it ends."""
+
+    def __init__(self, owner: "Leases[R]", entry: _Entry[R]) -> None:
+        self._owner: Optional["Leases[R]"] = owner
+        self._entry = entry
+        self._task: Optional["asyncio.Task[Any]"] = None
+
+    @property
+    def key(self) -> Hashable:
+        return self._entry.key
+
+    @property
+    def resource(self) -> R:
+        return self._entry.resource
+
+    @property
+    def released(self) -> bool:
+        return self._owner is None
+
+    def release(self) -> None:
+        owner, self._owner = self._owner, None
+        if owner is None:
+            return
+        if self._task is not None:
+            self._task.remove_done_callback(self._task_ended)
+            owner._tied.pop((self._entry.key, self._task), None)
+            self._task = None
+        owner._leave_from_anywhere(self._entry)
+
+    def _tie(self, task: "asyncio.Task[Any]") -> None:
+        self._task = task
+        task.add_done_callback(self._task_ended)
+
+    def _task_ended(self, _task: Any) -> None:
+        self.release()
+
+
+def _no_failure(_resource: Any) -> bool:
+    return False
+
+
+async def _nothing_left() -> None:
+    return None
+
+
+def _no_refusal(_resource: Any) -> Optional[BaseException]:
+    return None
+
+
+#: Every registry in this process, for :func:`stop_every` (weakly: a registry
+#: nothing else keeps is gone, and so are its resources' owners).
+_REGISTRIES: "weakref.WeakSet[Leases[Any]]" = weakref.WeakSet()
+
+
+@dataclass(eq=False)
+class Leases(Generic[R]):
+    """A keyed registry of leased resources (module docstring). *name* is
+    what its log lines say; *changed* is told after a key's resource is
+    registered or let go (so a reader woken by it reads the registry as it
+    now is)."""
+
+    name: str
+    start: Callable[..., Awaitable[R]]
+    stop: Callable[[R], Awaitable[None]]
+    linger_s: Callable[[Hashable], float]
+    failed: Callable[[R], bool] = _no_failure
+    refuse: Callable[[R], Optional[BaseException]] = _no_refusal
+    #: Given, a stop is ``stop(detach(resource))`` with the detach under the
+    #: key's lock and the stop after it (module docstring).
+    detach: Optional[Callable[[R], Any]] = None
+    changed: Callable[[], None] = lambda: None
+    #: key -> its running resource: what a reader that never starts one reads.
+    held: Dict[Hashable, R] = field(default_factory=dict)
+    _entries: Dict[Hashable, _Entry[R]] = field(default_factory=dict)
+    _locks: Dict[Hashable, asyncio.Lock] = field(default_factory=dict)
+    _tasks: Set["asyncio.Task[None]"] = field(default_factory=set)
+    _tied: Dict[Tuple[Hashable, Any], Lease[R]] = field(default_factory=dict)
+    _loop: Optional[asyncio.AbstractEventLoop] = None
+
+    def __post_init__(self) -> None:
+        _REGISTRIES.add(self)
+
+    # -- its home loop ------------------------------------------------------------------------------------
+
+    def _home(self) -> Optional[asyncio.AbstractEventLoop]:
+        """The registry's home loop when it is NOT the caller's (None: the
+        caller is home). A home that is closed or stopped is given up: the
+        caller's loop becomes home."""
+        here = asyncio.get_running_loop()
+        home = self._loop
+        if home is None or home is here or home.is_closed() or not home.is_running():
+            self._loop = here
+            return None
+        return home
+
+    async def _at_home(self, make: Callable[[], Awaitable[Any]],
+                       undo: Optional[Callable[[Any], None]] = None) -> Any:
+        """``await make()`` on the home loop. A caller cancelled while it ran
+        there: *undo* is given what it produced (a reader is never leaked) --
+        on whichever thread finishes last, so *undo* must be thread-safe."""
+        home = self._home()
+        if home is None:
+            return await make()
+        done = asyncio.run_coroutine_threadsafe(make(), home)
+        try:
+            return await asyncio.wrap_future(done)
+        except asyncio.CancelledError:
+            if undo is not None:
+                done.add_done_callback(lambda f: _undo_if_produced(f, undo))
+            raise
+
+    def _leave_from_anywhere(self, entry: _Entry[R]) -> None:
+        """:meth:`_leave` on the home loop, from whatever thread releases."""
+        home = self._loop
+        try:
+            here: Optional[asyncio.AbstractEventLoop] = asyncio.get_running_loop()
+        except RuntimeError:
+            here = None
+        if home is None or home is here or home.is_closed():
+            self._leave(entry)
+        else:
+            home.call_soon_threadsafe(self._leave, entry)
+
+    # -- holding ------------------------------------------------------------------------------------------
+
+    async def acquire(self, key: Hashable, *start_args: Any) -> Lease[R]:
+        """A lease on *key*'s resource, started if none runs, let go by
+        :meth:`Lease.release` or when the calling task ends. The task's
+        lease on *key* already held is that lease (its resource is running:
+        no second start, no second reader)."""
+        task = asyncio.current_task()
+        held = self._tied.get((key, task)) if task is not None else None
+        if held is not None and not held.released and self._entries.get(key) is held._entry \
+                and not self.failed(held.resource):
+            return held
+        if held is not None:
+            held.release()                          # its resource is gone or failed: a new one
+        lease = Lease(self, await self._enter(key, start_args))
+        if task is not None:
+            lease._tie(task)
+            self._tied[(key, task)] = lease
+        return lease
+
+    async def take(self, key: Hashable, *start_args: Any) -> Lease[R]:
+        """A lease on *key*'s resource that belongs to an OWNER, not to the
+        calling task: it lasts until :meth:`Lease.release`, however many
+        tasks come and go meanwhile. For a service whose ``start()`` and
+        ``stop()`` are separate calls (the task that booted it is long gone
+        when it stops). Each call is one more reader, so a holder releases
+        each lease it took, once; releasing again is harmless."""
+        return Lease(self, await self._enter(key, start_args))
+
+    async def give_back(self, lease: Lease[R]) -> None:
+        """Release *lease* and, when that left its key with no reader and no
+        linger, stop the resource BEFORE returning. For a caller that must
+        leave nothing running behind it (a service's ``stop()``): a plain
+        :meth:`Lease.release` only schedules that stop. A key another reader
+        still holds, or one that lingers, is left exactly as a release
+        leaves it; a lease already released is given back harmlessly."""
+        entry = lease._entry
+        lease.release()
+        await self._at_home(lambda: self._stop_if_idle(entry))
+
+    async def _stop_if_idle(self, entry: _Entry[R]) -> None:
+        async with self._lock(entry.key):           # after a start or a stop of the key under way
+            if entry.readers or self._entries.get(entry.key) is not entry or self._linger_for(entry.key) > 0.0:
+                return
+            self._cancel_linger(entry)
+            self._forget(entry)
+            finish = await self._retire(entry)
+        await finish()
+
+    async def _retire(self, entry: _Entry[R]) -> Callable[[], Awaitable[None]]:
+        """CALLED UNDER THE KEY'S LOCK, for an entry already forgotten. With
+        no ``detach`` the resource is stopped here, under the lock (a stop
+        and the next start never overlap), and what is returned does nothing.
+        With one, the resource is detached here and what is returned stops
+        what was detached: the caller awaits it once the lock is released."""
+        if self.detach is None:
+            await self._stop_quietly(entry)
+            return _nothing_left
+        try:
+            detached = self.detach(entry.resource)
+        except Exception:  # noqa: BLE001 -- nothing detached: nothing to stop, and nothing registered
+            logger.warning("[%s] detaching %s failed", self.name, entry.key, exc_info=True)
+            return _nothing_left
+        return lambda: self._stop_quietly(_Entry(entry.key, detached))
+
+    @asynccontextmanager
+    async def hold(self, key: Hashable, *start_args: Any) -> AsyncIterator[R]:
+        """*key*'s resource for the duration of the ``async with``."""
+        lease = Lease(self, await self._enter(key, start_args))
+        try:
+            yield lease.resource
+        finally:
+            lease.release()
+
+    def readers(self) -> Dict[Hashable, int]:
+        """Each running key's reader count (0: lingering)."""
+        return {key: entry.readers for key, entry in self._entries.items()}
+
+    # -- the lifecycle -------------------------------------------------------------------------------------
+
+    def _lock(self, key: Hashable) -> asyncio.Lock:
+        lock = self._locks.get(key)
+        if lock is None:
+            lock = self._locks[key] = asyncio.Lock()
+        return lock
+
+    async def _enter(self, key: Hashable, start_args: tuple) -> _Entry[R]:
+        """One more reader of *key*, counted on the home loop."""
+        return await self._at_home(lambda: self._admit(key, start_args), undo=self._leave_from_anywhere)
+
+    async def _admit(self, key: Hashable, start_args: tuple) -> _Entry[R]:
+        async with self._lock(key):
+            entry = self._entries.get(key)
+            if entry is not None and self.failed(entry.resource):
+                why = self.refuse(entry.resource)
+                if why is not None:
+                    raise why
+                await self._drop(entry)
+                entry = None
+            if entry is None:
+                entry = _Entry(key, await self.start(key, *start_args))
+                self._register(entry)
+            self._cancel_linger(entry)
+            entry.readers += 1
+            return entry
+
+    def _register(self, entry: _Entry[R]) -> None:
+        self._entries[entry.key] = entry
+        self.held[entry.key] = entry.resource
+        self.changed()
+
+    def _forget(self, entry: _Entry[R]) -> bool:
+        """*entry* out of the registry (False: it was not the key's entry)."""
+        if self._entries.get(entry.key) is not entry:
+            return False
+        del self._entries[entry.key]
+        self.held.pop(entry.key, None)
+        self.changed()
+        return True
+
+    async def _drop(self, entry: _Entry[R]) -> None:
+        """A failed resource, let go so the next lease starts a new one."""
+        self._cancel_linger(entry)
+        if self._forget(entry):
+            await (await self._retire(entry))()
+
+    def _leave(self, entry: _Entry[R]) -> None:
+        entry.readers = max(0, entry.readers - 1)
+        if entry.readers == 0 and self._entries.get(entry.key) is entry and entry.linger is None:
+            entry.linger = self._keep(self._linger(entry, self._linger_for(entry.key)))
+
+    def _linger_for(self, key: Hashable) -> float:
+        try:
+            return max(0.0, float(self.linger_s(key)))
+        except Exception as exc:  # noqa: BLE001 -- no bound: it stops with its last reader
+            logger.warning("[%s] %s: no linger, %s stops with its last reader", self.name, exc, key)
+            return 0.0
+
+    async def _linger(self, entry: _Entry[R], linger_s: float) -> None:
+        await asyncio.sleep(linger_s)
+        async with self._lock(entry.key):           # a stop and the next start of a key never overlap
+            if entry.linger is not asyncio.current_task():
+                return                              # a lease or a stop took the key over meanwhile
+            entry.linger = None
+            if entry.readers or not self._forget(entry):
+                return
+            finish = await self._retire(entry)
+        await finish()
+
+    def _cancel_linger(self, entry: _Entry[R]) -> None:
+        if entry.linger is not None:
+            entry.linger.cancel()
+            entry.linger = None
+
+    def _keep(self, work: Awaitable[None]) -> "asyncio.Task[None]":
+        task = asyncio.ensure_future(work)
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        return task
+
+    async def _stop_quietly(self, entry: _Entry[R]) -> None:
+        try:
+            await self.stop(entry.resource)
+            logger.info("[%s] stopped %s", self.name, entry.key)
+        except Exception:  # noqa: BLE001 -- a stop that fails leaves nothing registered to retry
+            logger.warning("[%s] stopping %s failed", self.name, entry.key, exc_info=True)
+
+    async def stop_all(self) -> None:
+        """Every resource, stopped now, whoever holds it (shutdown), on the
+        registry's home loop. A lease still held is let go harmlessly later."""
+        await self._at_home(self._stop_all_here)
+
+    async def _stop_all_here(self) -> None:
+        for entry in list(self._entries.values()):
+            async with self._lock(entry.key):
+                self._cancel_linger(entry)
+                finish = await self._retire(entry) if self._forget(entry) else _nothing_left
+            await finish()
+
+    def reset_for_tests(self) -> None:
+        for task in list(self._tasks):
+            task.cancel()
+        self._tasks.clear()
+        self._tied.clear()
+        self._loop = None
+        self._entries.clear()
+        self.held.clear()
+        self._locks.clear()
+
+
+def _undo_if_produced(done: "concurrent.futures.Future[Any]", undo: Callable[[Any], None]) -> None:
+    if not done.cancelled() and done.exception() is None:
+        undo(done.result())
+
+
+async def stop_every() -> None:
+    """Every resource of every registry in this process, stopped now (the
+    kernel's shutdown): a stop that fails is said and the rest go on."""
+    for registry in list(_REGISTRIES):
+        await registry.stop_all()
+
+
+__all__ = ["Lease", "Leases", "stop_every"]

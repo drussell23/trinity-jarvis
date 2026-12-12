@@ -1,0 +1,34 @@
+<script>
+/* PDF build only: questions stay in place, answers move to Appendix G. */
+document.documentElement.classList.add("print-build");
+Array.prototype.forEach.call(document.querySelectorAll("details.answer-key"), function (d) {
+  d.open = true;
+});
+</script>
+<script>
+/* PDF build only: Chrome's printer fails ("Printing failed") on color-emoji glyphs in a document this
+   long. Each emoji is drawn once to a canvas and printed as a small image instead. */
+(function () {
+  var re = /(?:[⌀-⏿☀-➿]|[\uD83C-\uD83E][\uDC00-\uDFFF])️?/g, cache = {};
+  function src(ch) {
+    if (cache[ch]) return cache[ch];
+    var c = document.createElement("canvas"); c.width = c.height = 72;
+    var x = c.getContext("2d"); x.textBaseline = "middle"; x.textAlign = "center";
+    x.font = '60px "Apple Color Emoji"'; x.fillText(ch, 36, 40);
+    return (cache[ch] = c.toDataURL("image/png"));
+  }
+  var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), nodes = [], n;
+  while ((n = w.nextNode())) { re.lastIndex = 0; if (re.test(n.nodeValue) && !n.parentNode.closest("script,style")) nodes.push(n); }
+  nodes.forEach(function (t) {
+    var s = t.nodeValue, f = document.createDocumentFragment(), last = 0, m; re.lastIndex = 0;
+    while ((m = re.exec(s))) {
+      if (m.index > last) f.appendChild(document.createTextNode(s.slice(last, m.index)));
+      var i = document.createElement("img"); i.src = src(m[0]); i.alt = m[0];
+      i.style.cssText = "height:1.05em;width:auto;vertical-align:-0.15em;border:0;margin:0;display:inline;border-radius:0";
+      f.appendChild(i); last = m.index + m[0].length;
+    }
+    if (last < s.length) f.appendChild(document.createTextNode(s.slice(last)));
+    t.parentNode.replaceChild(f, t);
+  });
+})();
+</script>

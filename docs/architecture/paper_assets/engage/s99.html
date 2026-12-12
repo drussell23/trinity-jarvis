@@ -1,0 +1,99 @@
+<!-- ENDBLOCK s99 -->
+#### Check your understanding: §99 — Fixing the Instrument
+
+<div class="engage" id="engage-s99">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why does "no detectable difference" not mean "the adapter has no effect"?</summary>
+<p>The sign test uses only the tasks where the arms differ, and only 26 did in the re-run, so a modest real effect would often be missed. The interval on mean gain runs up to +0.0330, about two-fifths of the control mean. The adapter also saw little training. See §99.3 and §99.4.</p>
+</details>
+<details class="cq"><summary>2. Why is a failure taxonomy ranked ahead of building a new edit format?</summary>
+<p>Two explanations compete for the 125 apply failures. One is a capacity limit of this model class, which the literature hints at, and the other is a scaffold defect, which the instrument finding shows existed. The right fix differs for each. Classifying the failures is cheap and decides which experiment is worth the GPU time. See §99.4 and §99.5.</p>
+</details>
+<details class="cq"><summary>3. Why does this section print how many commits carry a Claude trailer?</summary>
+<p>The project's claim is autonomy by its own engine, and much of the development was done with Claude. A careful reader would look for the ratio, and it is better printed than found. It counts commits, not size or decisions, so it is a disclosure and not a measure of contribution. See §99.11.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s99">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. Which statistic governs an adapter comparison under the protocol?</p>
+<ol class="mcq-options" type="A">
+<li>The bootstrap interval on mean gain</li>
+<li>Training reward</li>
+<li>An exact one-sided sign test at 0.05</li>
+<li>The count of accepted answers</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> <code>LEARNING_COMPARISON.md</code> names the sign test, reports the interval beside it, and never counts training reward as evidence. See §99.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. In the repair check, 125 of 200 tasks ended how?</p>
+<ol class="mcq-options" type="A">
+<li>In <code>diff_apply_failed</code></li>
+<li>Fully solved</li>
+<li>Excluded as exposed</li>
+<li>In an engine error</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The patch could not be placed. That is now the largest single loss in the funnel. See §99.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Why was Copy-as-Decode left out of the citations?</p>
+<ol class="mcq-options" type="A">
+<li>Its identifier did not resolve</li>
+<li>It is about a different model family</li>
+<li>Its results favoured a rival format</li>
+<li>Its author withdrew it from arXiv</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> arXiv's page records the withdrawal. See §99.12.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. What is the largest audited failure category that motivates JARVIS's first feature?</p>
+<ol class="mcq-options" type="A">
+<li>Slow speech recognition</li>
+<li>Feedback-blind no-ops</li>
+<li>Prompt injection through email</li>
+<li>Missing GPU memory</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> They were 29.5% of genuine failures in that audit. An action-effect check targets them without a GPU. See §99.8.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s99">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (analysis).</strong> The repair check had 22 wins and 11 losses. Compute the exact one-sided sign test p by reasoning about what it measures, then explain why this section still says "gain is not proven" when p is below 0.05.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask whether the sign-test rule in the protocol applied to this comparison, and what differed between the arms.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Of 33 differing tasks, the p is the chance of 22 or more wins from fair coin flips, which §99.3 gives as 0.040.</p>
+<p>The protocol's rule covers adapter comparisons fixed in advance. This one compared two versions of code, chosen after seeing failures, on re-rendered prompts, in one run. The interval on mean gain also includes zero. So the honest report is that acceptance rose and gain is not proven. See §99.3.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Someone proposes tuning the prompt repeatedly against the 200-task set until the sign test says <code>better</code>. Using this section, say what would go wrong and what to do first.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look at the RRSI result and at rank 3 for O+V.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Repeated selection on one set overfits it. RRSI's unregularised evolution posted the highest in-sample score without the best out-of-distribution score, and §99.11 names this threat directly.</p>
+<p>First freeze a sequestered, rotating split that is read rarely. Tune on one set, and report only on the other. See §99.5 and §99.11.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/ouroboros/governance/observability/heldout_benchmark.py</code> and find the comparison function. What verdict does it return when too few tasks differ, and why does §99.3's repeatability row not count as "no gain"?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The protocol's verdict table names the state.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>It returns <code>undecidable</code> when fewer than 5 tasks differ, since no split could then reach 0.05. The two control runs had 0 differences, which is that state.</p>
+<p>Here that is the desired outcome, because it shows greedy decoding reproduces itself. It says nothing about any adapter. See §99.3.</p>
+</details>
+</div>
+</div>
+<!-- END -->

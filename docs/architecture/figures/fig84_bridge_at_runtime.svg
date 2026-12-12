@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 920" width="1180" height="920" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 84 — The bridge at runtime: six methods, three pipeline callers">
+<title>Figure 84 — The bridge at runtime: six methods, three pipeline callers</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1180" height="920" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 84 — The bridge at runtime: six methods, three pipeline callers</text>
+<text x="220" y="62" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ConsciousnessBridge method</text>
+<text x="615" y="62" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Who calls it, and when</text>
+<text x="985" y="62" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the answer changes</text>
+<rect x="40" y="80" width="360" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="220.0" y="112.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">assess_regression_risk(files)</text>
+<text x="220.0" y="128.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">detect_regression: Prophecy + reputation</text>
+<text x="220.0" y="143.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(consciousness_bridge.py:40-75)</text>
+<rect x="450" y="80" width="330" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="615.0" y="120.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY, every op</text>
+<text x="615.0" y="135.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">phase_runners/classify_runner.py:710-731</text>
+<rect x="830" y="80" width="310" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="985.0" y="112.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">HIGH / CRITICAL → one WARNING line</text>
+<text x="985.0" y="128.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk tier unchanged; Prophecy caches</text>
+<text x="985.0" y="143.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">per-file scores as a side effect</text>
+<path d="M450,128.0 L402,128.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="425" y="117.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e">calls</text>
+<path d="M780,128.0 L828,128.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="192" width="360" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="220.0" y="224.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">get_fragile_file_context(files)</text>
+<text x="220.0" y="240.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">get_memory_for_planner: fragility &gt; 0.5</text>
+<text x="220.0" y="255.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(consciousness_bridge.py:81-108)</text>
+<rect x="450" y="192" width="330" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="615.0" y="232.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE and GENERATE_RETRY</text>
+<text x="615.0" y="247.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">generate_runner.py:637-658, :2806-2818</text>
+<rect x="830" y="192" width="310" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="985.0" y="224.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">always "" → nothing appended</text>
+<text x="985.0" y="240.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads insight.file_path / .summary, which</text>
+<text x="985.0" y="255.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">MemoryInsight lacks; AttributeError caught (:95-108)</text>
+<path d="M450,240.0 L402,240.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="425" y="229.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e">calls</text>
+<path d="M780,240.0 L828,240.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="304" width="360" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="220.0" y="336.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">record_operation_outcome(op_id, …)</text>
+<text x="220.0" y="352.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skips synthetic probes; dedupes last 512</text>
+<text x="220.0" y="367.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(consciousness_bridge.py:145-195)</text>
+<rect x="450" y="304" width="330" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="615.0" y="336.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GLS terminal seams</text>
+<text x="615.0" y="352.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_emit_terminal_events (governed_loop_service.py:5100-5124)</text>
+<text x="615.0" y="367.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">BG-pool bottom (:7053-7068)</text>
+<rect x="830" y="304" width="310" height="96" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="985.0" y="336.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">MemoryEngine.ingest_outcome(op_id)</text>
+<text x="985.0" y="352.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads the op ledger itself (see §27)</text>
+<text x="985.0" y="367.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">inline seam bounded at 5 s</text>
+<path d="M450,352.0 L402,352.0" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="425" y="341.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e">calls</text>
+<path d="M780,352.0 L828,352.0" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="416" width="360" height="96" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="220.0" y="448.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">is_system_healthy_for_exploration()</text>
+<text x="220.0" y="464.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">reads the health() labels</text>
+<text x="220.0" y="479.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(consciousness_bridge.py:114-139)</text>
+<rect x="450" y="416" width="330" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="615.0" y="448.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ProactiveDriveService tick</text>
+<text x="615.0" y="464.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">supervisor path only</text>
+<text x="615.0" y="479.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(proactive_drive_service.py:214-224)</text>
+<rect x="830" y="416" width="310" height="96" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="985.0" y="448.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">'active'.get(...) raises, is caught</text>
+<text x="985.0" y="464.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ (True, 'health check failed …')</text>
+<text x="985.0" y="479.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">never blocks exploration</text>
+<path d="M450,464.0 L402,464.0" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="425" y="453.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">calls</text>
+<path d="M780,464.0 L828,464.0" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="528" width="360" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="220.0" y="560.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">assess_operation_awareness(files, goal)</text>
+<text x="220.0" y="576.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ UAE.assess_for_operation</text>
+<text x="220.0" y="591.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(consciousness_bridge.py:213-230)</text>
+<rect x="450" y="528" width="330" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="615.0" y="568.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no caller</text>
+<text x="615.0" y="583.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">grep finds only the definition</text>
+<rect x="830" y="528" width="310" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="985.0" y="568.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">returns None</text>
+<text x="985.0" y="583.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">UAE is never built (§31.4)</text>
+<path d="M450,576.0 L402,576.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<path d="M780,576.0 L828,576.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="640" width="360" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="220.0" y="672.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">get_unified_awareness()</text>
+<text x="220.0" y="688.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">→ UAE.get_unified_state</text>
+<text x="220.0" y="703.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(consciousness_bridge.py:201-211)</text>
+<rect x="450" y="640" width="330" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="615.0" y="680.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no caller</text>
+<text x="615.0" y="695.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">grep finds only the definition</text>
+<rect x="830" y="640" width="310" height="96" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="985.0" y="680.2" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">returns None</text>
+<text x="985.0" y="695.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">UAE is never built (§31.4)</text>
+<path d="M450,688.0 L402,688.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<path d="M780,688.0 L828,688.0" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="756" width="1100" height="110" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="590.0" y="787.8" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Readers that bypass the bridge and miss</text>
+<text x="590.0" y="803.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">M9 prophecy feed looks for bridge._prophecy_engine or bridge.prophecy_engine; neither exists, so it never runs (orchestrator.py:11006-11037).</text>
+<text x="590.0" y="818.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">IntentDiscoverySensor looks for consciousness._dream_engine; TrinityConsciousness stores _dream, so it gets None (intent_discovery_sensor.py:250-258).</text>
+<text x="590.0" y="834.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">The conception bridge finds consciousness._dream correctly, when JARVIS_CONCEPTION_BRIDGE_ENABLED is on (intake_layer_service.py:325-459).</text>
+<rect x="40" y="884" width="22" height="16" rx="4" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.4"/>
+<text x="70" y="892" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">changes what the model sees or what memory stores</text>
+<rect x="378.9" y="884" width="22" height="16" rx="4" fill="#fff4e0" stroke="#a8650a" stroke-width="1.4"/>
+<text x="408.9" y="892" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">runs, but the answer is dropped</text>
+<rect x="608.0" y="884" width="22" height="16" rx="4" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.4" stroke-dasharray="5,3"/>
+<text x="638.0" y="892" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">unreachable by default</text>
+</svg>

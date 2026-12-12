@@ -1,0 +1,232 @@
+"""GoalMemoryBridge — Connects LongTermMemoryManager to Ouroboros pipeline.
+
+Queries ChromaDB-backed episodic and semantic memory for relevant context
+before code generation, and records operation outcomes after completion.
+This gives Ouroboros persistent cross-session goal awareness.
+
+Also maintains a **thought log** (`.jarvis/ouroboros_thoughts.jsonl`) that
+records the organism's reasoning process in human-readable form. This serves
+as the "conversation thread" the user can follow — Ouroboros explaining its
+decisions, what it remembers, and what it predicts.
+
+Boundary Principle (Manifesto §4 — The Synthetic Soul):
+  Deterministic: Query format, similarity thresholds, prompt injection.
+  Agentic: What the provider *does* with the memory context.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+logger = logging.getLogger(__name__)
+
+_THOUGHT_LOG_PATH = Path(
+    os.environ.get("JARVIS_THOUGHT_LOG_PATH", ".jarvis/ouroboros_thoughts.jsonl")
+)
+
+
+class GoalMemoryBridge:
+    """Thin facade connecting LongTermMemoryManager to governance pipeline.
+
+    All methods are null-safe: if the memory manager is unavailable, they
+    return empty/default values without raising. The pipeline continues
+    without goal memory in degraded mode.
+
+    Parameters
+    ----------
+    memory_manager:
+        LongTermMemoryManager instance (from ``get_long_term_memory()``).
+        Pass ``None`` for graceful degradation.
+    """
+
+    def __init__(self, memory_manager: Any = None) -> None:
+        self._memory = memory_manager
+
+    @property
+    def is_active(self) -> bool:
+        """True if the memory manager is available."""
+        return self._memory is not None
+
+    async def get_relevant_context(
+        self,
+        description: str,
+        target_files: Tuple[str, ...],
+        limit: int = 5,
+    ) -> str:
+        """Query memory for context relevant to the current operation.
+
+        Returns a formatted markdown string suitable for injection into
+        the ``strategic_memory_prompt`` field of OperationContext.
+
+        Parameters
+        ----------
+        description:
+            Operation description (used as the semantic search query).
+        target_files:
+            Files being modified (included in query for specificity).
+        limit:
+            Max memory entries to return.
+        """
+        if self._memory is None:
+            return ""
+
+        query = f"{description} {' '.join(target_files[:5])}"
+        try:
+            results: List[Dict[str, Any]] = await self._memory.query(
+                query=query,
+                memory_types=["episodes", "facts", "procedures"],
+                limit=limit,
+                min_similarity=0.4,
+            )
+        except Exception as exc:  # noqa: BLE001 — store failure, logged
+            logger.warning("[GoalMemory] Query failed: %s", exc)
+            return ""
+
+        if not results:
+            return ""
+
+        # LongTermMemoryManager.query returns each hit as
+        # {"id", "type", "content", "metadata", "similarity"}; the text is
+        # under "content" (the manager renames ChromaDB's "documents").
+        # Reading "document" here dropped every hit (§106.5 defect 4).
+        lines = ["## Goal Memory (cross-session context)", ""]
+        for r in results:
+            doc = r["content"] or ""
+            if doc:
+                lines.append(
+                    f"- [{r['type']}, sim={r['similarity']:.2f}] {doc[:300]}"
+                )
+
+        if len(lines) <= 2:
+            return ""
+
+        context = "\n".join(lines)
+        used = len(lines) - 2
+
+        # Log thought so user can follow Ouroboros' memory retrieval
+        self.log_thought(
+            op_id="pre-generate",
+            phase="MEMORY_RECALL",
+            thought=(
+                f"I found {used} relevant memories for: {description[:100]}. "
+                f"Using past experience to guide this generation."
+            ),
+            memories_used=used,
+        )
+        logger.info(
+            "[GoalMemory] Injecting %d memories (query=%.60s...)",
+            used, query,
+        )
+        return context
+
+    async def record_outcome(
+        self,
+        op_id: str,
+        description: str,
+        target_files: Tuple[str, ...],
+        success: bool,
+        failure_reason: str = "",
+    ) -> None:
+        """Record an operation outcome for future cross-session learning.
+
+        Parameters
+        ----------
+        op_id:
+            Operation identifier.
+        description:
+            What the operation was trying to do.
+        target_files:
+            Files that were modified.
+        success:
+            Whether the operation succeeded.
+        failure_reason:
+            If failed, why.
+        """
+        if self._memory is None:
+            return
+        # Trace Context Isolation: a synthetic ``ov doctor --live`` probe
+        # must never mutate a persistent store (same guard as the
+        # ConsciousnessBridge write path).
+        from backend.core.ouroboros.governance.doctor_probe import (
+            is_synthetic_trace,
+        )
+        if is_synthetic_trace(op_id=op_id):
+            logger.debug(
+                "[GoalMemory] synthetic probe %s — outcome write skipped", op_id,
+            )
+            return
+
+        outcome_text = (
+            f"Operation {op_id}: {'SUCCESS' if success else 'FAILED'}. "
+            f"Goal: {description[:200]}. "
+            f"Files: {', '.join(target_files[:5])}."
+        )
+        if failure_reason:
+            outcome_text += f" Failure: {failure_reason[:200]}."
+
+        # The manager's episodic write is ``store_episode``; there is no
+        # ``store`` (§106.5 defect 4). ChromaDB metadata values must be
+        # scalars, so the file list is stored as one comma-joined string.
+        try:
+            await self._memory.store_episode(
+                content=outcome_text,
+                metadata={
+                    "op_id": op_id,
+                    "success": bool(success),
+                    "files": ", ".join(str(f) for f in target_files[:10]),
+                },
+            )
+        except Exception as exc:  # noqa: BLE001 — store failure, logged
+            logger.warning(
+                "[GoalMemory] Record failed for op=%s: %s", op_id, exc,
+            )
+            return
+        logger.debug("[GoalMemory] Recorded outcome for op=%s", op_id)
+
+        # Log thought for user visibility
+        self.log_thought(
+            op_id=op_id,
+            phase="POST_APPLY",
+            thought=(
+                f"{'Succeeded' if success else 'Failed'}: {description[:200]}. "
+                f"{'I will remember this for next time.' if success else f'Failure: {failure_reason[:100]}. I will learn from this.'}"
+            ),
+        )
+
+    # ------------------------------------------------------------------
+    # Thought Log — visible conversation thread for the user
+    # ------------------------------------------------------------------
+
+    def log_thought(
+        self,
+        op_id: str,
+        phase: str,
+        thought: str,
+        memories_used: int = 0,
+    ) -> None:
+        """Append a reasoning step to the thought log.
+
+        The thought log at ``.jarvis/ouroboros_thoughts.jsonl`` is a
+        human-readable JSONL file that shows Ouroboros' reasoning process
+        — what it remembers, what it predicts, what it decides, and why.
+        This is the "conversation thread" the user follows.
+        """
+        entry = {
+            "timestamp": time.time(),
+            "op_id": op_id,
+            "phase": phase,
+            "thought": thought,
+            "memories_used": memories_used,
+        }
+        try:
+            _THOUGHT_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+            with _THOUGHT_LOG_PATH.open("a") as f:
+                f.write(json.dumps(entry) + "\n")
+            # Also log to stdout so battle test -v shows it
+            logger.info("[Ouroboros Thought] [%s] %s", phase, thought)
+        except Exception:
+            pass  # Thought logging is non-critical

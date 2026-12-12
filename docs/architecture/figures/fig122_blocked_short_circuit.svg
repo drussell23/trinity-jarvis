@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 640" width="1120" height="640" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 122 — BLOCKED: refusal at CLASSIFY or GATE, and what reaches the operator">
+<title>Figure 122 — BLOCKED: refusal at CLASSIFY or GATE, and what reaches the operator</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb23b3b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b23b3b"/></marker></defs>
+<rect x="0" y="0" width="1120" height="640" fill="#ffffff"/>
+<text x="560.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 122 — BLOCKED: refusal at CLASSIFY or GATE, and what reaches the operator</text>
+<rect x="40" y="70" width="300" height="120" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="99.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY</text>
+<text x="190.0" y="118.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">risk engine: kernel / security /</text>
+<text x="190.0" y="132.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cage sentinels, Rules 1–2</text>
+<text x="190.0" y="147.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PolicyEngine may also set BLOCKED</text>
+<text x="190.0" y="161.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">classify_runner.py:1195–1216</text>
+<rect x="40" y="230" width="300" height="120" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="190.0" y="259.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE (since #70770)</text>
+<text x="190.0" y="278.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_write_verdict, MutationGate enforce,</text>
+<text x="190.0" y="292.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a blocked floor → BLOCKED;</text>
+<text x="190.0" y="307.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Order-2 floor → ORDER_2_GOVERNANCE</text>
+<text x="190.0" y="321.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">gate_runner.py:1060–1087</text>
+<rect x="410" y="120" width="300" height="150" rx="7" fill="#fbeaea" stroke="#b23b3b" stroke-width="1.6"/>
+<text x="560.0" y="151.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#b23b3b" font-weight="700">Terminal exit</text>
+<text x="560.0" y="170.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ctx.advance(CANCELLED,</text>
+<text x="560.0" y="184.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal_reason_code=&lt;reason&gt;)</text>
+<text x="560.0" y="198.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ledger OperationState.BLOCKED</text>
+<text x="560.0" y="212.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">next_phase=None: APPLY never runs;</text>
+<text x="560.0" y="226.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">from CLASSIFY, GENERATE neither, and</text>
+<text x="560.0" y="240.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no INTENT is sent (exit precedes it)</text>
+<path d="M340,130 L410,170" fill="none" stroke="#b23b3b" stroke-width="1.6" marker-end="url(#ahb23b3b)"/>
+<path d="M340,290 L410,230" fill="none" stroke="#b23b3b" stroke-width="1.6" marker-end="url(#ahb23b3b)"/>
+<rect x="790" y="70" width="300" height="110" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="940.0" y="101.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">_record_ledger → _emit_terminal_decision</text>
+<text x="940.0" y="120.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:15798–15817, :15844–15950</text>
+<text x="940.0" y="134.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">DECISION outcome="escalated"</text>
+<text x="940.0" y="149.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal_state="blocked"</text>
+<path d="M710,170 L790,130" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="790" y="220" width="300" height="110" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="940.0" y="251.2" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Dispatcher terminal hook</text>
+<text x="940.0" y="270.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">phase_dispatcher.py:906–927</text>
+<text x="940.0" y="285.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">verification postmortem, persisted</text>
+<text x="940.0" y="299.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not a comm POSTMORTEM message</text>
+<path d="M710,230 L790,270" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<rect x="790" y="380" width="300" height="130" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="940.0" y="408.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">ClaudeStyleTransport</text>
+<text x="940.0" y="427.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_state_for_unannounced (no INTENT)</text>
+<text x="940.0" y="441.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"I won't change {what} on my own:</text>
+<text x="940.0" y="455.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">{reason}. If it should change,</text>
+<text x="940.0" y="469.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">that's yours to make."</text>
+<text x="940.0" y="483.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">repeat of same reason+files: silent</text>
+<path d="M1090,125 L1108,125 L1108,445 L1092,445" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="410" y="380" width="300" height="130" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="560.0" y="408.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Who is told</text>
+<text x="560.0" y="427.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">attached cockpit: the line above</text>
+<text x="560.0" y="441.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no cockpit: daemon console stream</text>
+<text x="560.0" y="455.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Discord / IDE stream / voice:</text>
+<text x="560.0" y="469.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default off (none mapped for BLOCKED)</text>
+<text x="560.0" y="483.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">nobody is asked; nothing waits</text>
+<path d="M790,445 L710,445" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="560" y="560.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">No BLOCKED POSTMORTEM is emitted on the comm wire; the closing message is a DECISION. A refusal is final: there is no override prompt.</text>
+<text x="560" y="585.0" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">SerpentTransport (opt-in mode) shows the same DECISION as an "Iron Gate Escalation … escalated to APPROVAL_REQUIRED" alert, which is wrong for a refusal.</text>
+</svg>

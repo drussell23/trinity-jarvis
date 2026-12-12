@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 826" width="1240" height="826" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 183 — The reproduction commands of Section 90 at aeeea84852">
+<title>Figure 183 — The reproduction commands of Section 90 at aeeea84852</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="826" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 183 — The reproduction commands of Section 90 at aeeea84852</text>
+<text x="40" y="70" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Sec.</text>
+<text x="90" y="70" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Command or setting</text>
+<text x="440" y="70" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What reads it today</text>
+<text x="1110" y="70" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Status</text>
+<rect x="40" y="96" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#6b7280" stroke-width="1"/>
+<text x="50" y="113.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.1</text>
+<text x="90" y="113.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">scripts/ferrari.sh start</text>
+<text x="440" y="113.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">deleted with the frame server by b889874d51 (2026-11-27); not needed for a PDF</text>
+<rect x="1040" y="101" width="140" height="24" rx="10" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.3"/>
+<text x="1110" y="113.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">FAILS</text>
+<rect x="40" y="136" width="1160" height="34" rx="5" fill="#ffffff" stroke="#a8650a" stroke-width="1"/>
+<text x="50" y="153.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.1</text>
+<text x="90" y="153.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">python3 -c '...' (PDF writer)</text>
+<text x="440" y="153.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">writes 684 bytes, not 701; title "JARVIS Smoke"; obj 4/5 offsets, /Length, startxref wrong</text>
+<rect x="1040" y="141" width="140" height="24" rx="10" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.3"/>
+<text x="1110" y="153.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">RUNS, WRONG</text>
+<rect x="40" y="176" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#c9ddd0" stroke-width="1"/>
+<text x="50" y="193.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.1</text>
+<text x="90" y="193.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">attach_livefire.py &lt;pdf&gt; &lt;prompt&gt;</text>
+<text x="440" y="193.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">exists, unchanged; needs ANTHROPIC_API_KEY and a switched-on Claude lane</text>
+<rect x="1040" y="181" width="140" height="24" rx="10" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="1110" y="193.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">WORKS*</text>
+<rect x="40" y="216" width="1160" height="34" rx="5" fill="#ffffff" stroke="#a8650a" stroke-width="1"/>
+<text x="50" y="233.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.1</text>
+<text x="90" y="233.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">expected multi_modal op=... bytes=701</text>
+<text x="440" y="233.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">code writes op=- and hash8s=[...]; driver reports it "not observed"</text>
+<rect x="1040" y="221" width="140" height="24" rx="10" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.3"/>
+<text x="1110" y="233.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">DIFFERS</text>
+<rect x="40" y="256" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#6b7280" stroke-width="1"/>
+<text x="50" y="273.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.2</text>
+<text x="90" y="273.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_VISION_SENSOR_ENABLED=true</text>
+<text x="440" y="273.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">no reader in backend/ since 26eeb7499c retired the VisionSensor</text>
+<rect x="1040" y="261" width="140" height="24" rx="10" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.3"/>
+<text x="1110" y="273.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">NO EFFECT</text>
+<rect x="40" y="296" width="1160" height="34" rx="5" fill="#ffffff" stroke="#2f5a9e" stroke-width="1"/>
+<text x="50" y="313.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.2</text>
+<text x="90" y="313.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_GENERATE_ATTACHMENTS_ENABLED=true</text>
+<text x="440" y="313.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">providers.py:1380-1383; true is already the default</text>
+<rect x="1040" y="301" width="140" height="24" rx="10" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.3"/>
+<text x="1110" y="313.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">REDUNDANT</text>
+<rect x="40" y="336" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#6b7280" stroke-width="1"/>
+<text x="50" y="353.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.2</text>
+<text x="90" y="353.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_VISION_OCR_LEVEL=accurate</text>
+<text x="440" y="353.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">ocr_adapter.py:151 (default accurate); /attach never runs OCR</text>
+<rect x="1040" y="341" width="140" height="24" rx="10" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.3"/>
+<text x="1110" y="353.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">NO EFFECT</text>
+<rect x="40" y="376" width="1160" height="34" rx="5" fill="#ffffff" stroke="#6b7280" stroke-width="1"/>
+<text x="50" y="393.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.2</text>
+<text x="90" y="393.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_PROVIDER_OVERRIDE=claude-api</text>
+<text x="440" y="393.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">read only by plan_mode.py:240, a ROUTE simulator; never picks a provider</text>
+<rect x="1040" y="381" width="140" height="24" rx="10" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.3"/>
+<text x="1110" y="393.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">NO EFFECT</text>
+<rect x="40" y="416" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#c9ddd0" stroke-width="1"/>
+<text x="50" y="433.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.2</text>
+<text x="90" y="433.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">ouroboros_battle_test.py --cost-cap --idle-timeout -v</text>
+<text x="440" y="433.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">flags at :1781, :1792, :1867</text>
+<rect x="1040" y="421" width="140" height="24" rx="10" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="1110" y="433.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">WORKS</text>
+<rect x="40" y="456" width="1160" height="34" rx="5" fill="#ffffff" stroke="#c9ddd0" stroke-width="1"/>
+<text x="50" y="473.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.2</text>
+<text x="90" y="473.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">/attach &lt;path&gt; "description"</text>
+<text x="440" y="473.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">works since f6fbafbbfb (2026-06-11); in April: "GLS._intake_router unavailable"</text>
+<rect x="1040" y="461" width="140" height="24" rx="10" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="1110" y="473.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">WORKS NOW</text>
+<rect x="40" y="496" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#c9ddd0" stroke-width="1"/>
+<text x="50" y="513.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.3</text>
+<text x="90" y="513.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">grep -c attachments_hoisted</text>
+<text x="440" y="513.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">unified_intake_router.py:2911-2919; user_provided only</text>
+<rect x="1040" y="501" width="140" height="24" rx="10" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="1110" y="513.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">MATCHES</text>
+<rect x="40" y="536" width="1160" height="34" rx="5" fill="#ffffff" stroke="#c9ddd0" stroke-width="1"/>
+<text x="50" y="553.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.3</text>
+<text x="90" y="553.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">grep -c "multi_modal op="</text>
+<text x="440" y="553.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Claude and DoubleWord lines; every one says op=-</text>
+<rect x="1040" y="541" width="140" height="24" rx="10" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="1110" y="553.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">MATCHES</text>
+<rect x="40" y="576" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#a8650a" stroke-width="1"/>
+<text x="50" y="593.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.3</text>
+<text x="90" y="593.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">kind=(sensor_frame|user_provided)</text>
+<text x="440" y="593.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">hoist lines only; sensor_frame is never produced now, so 0</text>
+<rect x="1040" y="581" width="140" height="24" rx="10" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.3"/>
+<text x="1110" y="593.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">PARTLY</text>
+<rect x="40" y="616" width="1160" height="34" rx="5" fill="#ffffff" stroke="#c9ddd0" stroke-width="1"/>
+<text x="50" y="633.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.3</text>
+<text x="90" y="633.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">mime=[^ ]+</text>
+<text x="440" y="633.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">hoist lines only (multi_modal writes mime_kinds=)</text>
+<rect x="1040" y="621" width="140" height="24" rx="10" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="1110" y="633.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">MATCHES</text>
+<rect x="40" y="656" width="1160" height="34" rx="5" fill="#fafbfc" stroke="#a8650a" stroke-width="1"/>
+<text x="50" y="673.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.3</text>
+<text x="90" y="673.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">"does not support PDF documents"</text>
+<text x="440" y="673.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">DoubleWord path only; J-Prime drops every attachment with no line</text>
+<rect x="1040" y="661" width="140" height="24" rx="10" fill="#fbf1e3" stroke="#a8650a" stroke-width="1.3"/>
+<text x="1110" y="673.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">PARTLY</text>
+<rect x="40" y="696" width="1160" height="34" rx="5" fill="#ffffff" stroke="#c9ddd0" stroke-width="1"/>
+<text x="50" y="713.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">90.3</text>
+<text x="90" y="713.0" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">.ouroboros/sessions/bt-&lt;id&gt;/debug.log</text>
+<text x="440" y="713.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">default (harness.py:1014-1023, :3578-3580); moved by JARVIS_ACTIVE_SESSION_LOG</text>
+<rect x="1040" y="701" width="140" height="24" rx="10" fill="#e7f4ec" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="1110" y="713.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">HOLDS</text>
+<text x="40" y="756" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">* the driver also needs the repository root as working directory; its proof check accepts any of four substrings anywhere in debug.log (Section 87.6).</text>
+<text x="40" y="780" font-size="11.5" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Checked by reading the code and running only the PDF writer into a scratch file; no session, provider or grep against a real log was run.</text>
+</svg>

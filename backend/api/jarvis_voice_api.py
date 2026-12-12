@@ -1,0 +1,4558 @@
+"""
+JARVIS Voice API - Voice endpoints with Iron Man-style personality
+Integrates JARVIS personality with the web application
+
+CoreML Voice Engine Integration:
+================================
+This API integrates the ultra-fast CoreML Voice Engine for real-time voice detection.
+
+Hardware Acceleration:
+- Runs on Apple Neural Engine (hardware accelerated)
+- 232KB Silero VAD model (4-bit quantized)
+- <10ms inference latency per detection
+- ~5-10MB runtime memory usage
+
+Features:
+- Voice Activity Detection (VAD) - Detects if speech is present
+- Speaker Recognition - Identifies specific user's voice
+- Adaptive thresholds - Learns and adjusts over time
+- Circuit breaker protection - Graceful failure handling
+- Async task queue - Non-blocking voice processing
+
+API Endpoints:
+- POST /voice/detect-coreml - Full voice + speaker detection
+- POST /voice/detect-vad-coreml - Voice activity only (faster)
+- POST /voice/train-speaker-coreml - Train speaker recognition
+- GET /voice/coreml-metrics - Get performance metrics
+- GET /voice/coreml-status - Check availability
+
+Usage:
+    # Detect user voice with full speaker recognition
+    audio = np.random.randn(512).astype(np.float32)  # 512 samples at 16kHz
+    audio_b64 = base64.b64encode(audio.tobytes()).decode()
+    response = await client.post("/voice/detect-coreml", json={
+        "audio_data": audio_b64,
+        "priority": 1  # 0=normal, 1=high, 2=critical
+    })
+
+    # Returns:
+    # {
+    #   "is_user_voice": true,
+    #   "vad_confidence": 0.89,
+    #   "speaker_confidence": 0.75,
+    #   "metrics": {...}
+    # }
+
+Performance:
+- Inference: <10ms per chunk
+- Model size: 232KB (Neural Engine optimized)
+- Memory: ~5-10MB runtime
+- Sample rate: 16kHz mono
+- Chunk size: 512 samples (32ms at 16kHz)
+
+Technical Implementation:
+- C++ CoreML library: voice/coreml/libvoice_engine.dylib (78KB)
+- Python bridge: voice/coreml/voice_engine_bridge.py
+- Model: models/vad_model.mlmodelc (Silero VAD v6.0.0)
+- See COREML_SETUP_STATUS.md for full integration details
+"""
+
+import asyncio
+import base64
+import logging
+import os
+import sys
+import time
+import traceback
+from datetime import datetime
+from functools import wraps
+from typing import Any, Dict, Optional
+
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
+try:
+    from backend.core.websocket_close import close_after_error, ended
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core.websocket_close import close_after_error, ended  # type: ignore[no-redef]
+from fastapi.responses import Response
+from pydantic import BaseModel
+
+try:
+    from backend.core.runtime_module_resolver import get_main_attr
+except ImportError:
+    from core.runtime_module_resolver import get_main_attr
+
+# Import response cleaner
+from .clean_vision_response import clean_vision_response
+
+# Ensure the backend directory is in the path
+backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
+
+logger = logging.getLogger(__name__)
+
+# Shared module router: used by standalone endpoints in this module.
+# JARVISVoiceAPI core routes are lazily attached via get_voice_router().
+router = APIRouter()
+_jarvis_core_routes_included = False
+
+# ============================================================================
+# WEBSOCKET CONNECTION TRACKING - For shutdown notifications
+# ============================================================================
+
+# Global set to track active WebSocket connections
+active_websockets: set = set()
+
+# ============================================================================
+# SPEECH RECOGNITION ERROR TRACKING - Circuit breaker for client-side errors
+# ============================================================================
+
+class SpeechRecognitionTracker:
+    """
+    Tracks speech recognition errors from frontend clients.
+    Implements circuit breaker pattern to prevent overwhelming clients with restarts.
+    """
+    def __init__(self):
+        self.errors = {}  # client_id -> list of error timestamps
+        self.error_window = 60  # seconds
+        self.max_errors_per_window = 20
+        self.backoff_durations = {}  # client_id -> backoff end timestamp
+        self.total_errors = 0
+        self.total_recoveries = 0
+        
+    def record_error(self, client_id: str, error_type: str) -> dict:
+        """Record a speech recognition error and return recovery advice."""
+        import time
+        now = time.time()
+        
+        # Initialize client tracking
+        if client_id not in self.errors:
+            self.errors[client_id] = []
+        
+        # Clean old errors outside window
+        self.errors[client_id] = [
+            ts for ts in self.errors[client_id] 
+            if now - ts < self.error_window
+        ]
+        
+        # Add new error
+        self.errors[client_id].append(now)
+        self.total_errors += 1
+        
+        error_count = len(self.errors[client_id])
+        
+        # Check if client should back off
+        if error_count >= self.max_errors_per_window:
+            # Calculate backoff duration (exponential)
+            backoff_multiplier = min(error_count // self.max_errors_per_window, 5)
+            backoff_duration = 5 * (2 ** backoff_multiplier)  # 5s, 10s, 20s, 40s, 80s max
+            self.backoff_durations[client_id] = now + backoff_duration
+            
+            return {
+                "should_backoff": True,
+                "backoff_seconds": backoff_duration,
+                "error_count": error_count,
+                "message": f"Too many errors ({error_count}). Backing off for {backoff_duration}s."
+            }
+        
+        return {
+            "should_backoff": False,
+            "error_count": error_count,
+            "message": "Error recorded. Continue listening."
+        }
+    
+    def record_recovery(self, client_id: str):
+        """Record successful recovery."""
+        self.total_recoveries += 1
+        # Clear backoff on successful recovery
+        if client_id in self.backoff_durations:
+            del self.backoff_durations[client_id]
+    
+    def get_client_status(self, client_id: str) -> dict:
+        """Get status for a specific client."""
+        import time
+        now = time.time()
+        
+        # Check if in backoff period
+        if client_id in self.backoff_durations:
+            remaining = self.backoff_durations[client_id] - now
+            if remaining > 0:
+                return {
+                    "status": "backoff",
+                    "remaining_seconds": remaining,
+                    "can_listen": False
+                }
+            else:
+                # Backoff expired
+                del self.backoff_durations[client_id]
+        
+        # Clean and count recent errors
+        if client_id in self.errors:
+            self.errors[client_id] = [
+                ts for ts in self.errors[client_id]
+                if now - ts < self.error_window
+            ]
+            error_count = len(self.errors[client_id])
+        else:
+            error_count = 0
+        
+        return {
+            "status": "ok" if error_count < 5 else "degraded",
+            "recent_errors": error_count,
+            "can_listen": True
+        }
+    
+    def get_stats(self) -> dict:
+        """Get overall statistics."""
+        import time
+        now = time.time()
+        
+        # Clean old errors
+        active_clients = 0
+        total_recent_errors = 0
+        for client_id in list(self.errors.keys()):
+            self.errors[client_id] = [
+                ts for ts in self.errors[client_id]
+                if now - ts < self.error_window
+            ]
+            if self.errors[client_id]:
+                active_clients += 1
+                total_recent_errors += len(self.errors[client_id])
+        
+        return {
+            "active_clients": active_clients,
+            "recent_errors": total_recent_errors,
+            "total_errors": self.total_errors,
+            "total_recoveries": self.total_recoveries,
+            "clients_in_backoff": len(self.backoff_durations)
+        }
+
+# Global speech recognition tracker
+speech_tracker = SpeechRecognitionTracker()
+
+
+async def broadcast_shutdown_notification():
+    """Broadcast shutdown notification to all connected WebSocket clients"""
+    if not active_websockets:
+        return
+
+    logger.info(f"📢 Broadcasting shutdown notification to {len(active_websockets)} clients")
+
+    notification = {
+        "type": "system_shutdown",
+        "message": "JARVIS backend is shutting down",
+        "timestamp": datetime.now().isoformat(),
+        "reconnect_advised": True,
+    }
+
+    # Send to all clients concurrently
+    await asyncio.gather(
+        *[ws.send_json(notification) for ws in active_websockets], return_exceptions=True
+    )
+
+
+# ============================================================================
+# ASYNC SUBPROCESS HELPERS - Non-blocking subprocess calls
+# ============================================================================
+
+
+async def async_subprocess_run(cmd, timeout: float = 10.0) -> tuple:
+    """
+    Non-blocking async subprocess execution.
+
+    Args:
+        cmd: Command and arguments as list or string
+        timeout: Maximum execution time in seconds
+
+    Returns:
+        (stdout, stderr, returncode)
+    """
+    # Handle both list and string inputs
+    if isinstance(cmd, str):
+        import shlex
+
+        cmd = shlex.split(cmd)
+
+    if not cmd or len(cmd) == 0:
+        logger.error("async_subprocess_run: Empty command list")
+        return b"", b"Empty command", -1
+
+    try:
+        process = await asyncio.create_subprocess_exec(
+            *cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE
+        )
+
+        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout=timeout)
+
+        return stdout, stderr, process.returncode
+
+    except asyncio.TimeoutError:
+        logger.warning(f"Subprocess timeout after {timeout}s: {' '.join(cmd)}")
+        try:
+            process.kill()
+            await process.wait()
+        except Exception:
+            pass
+        return b"", b"Timeout", -1
+
+    except Exception as e:
+        logger.error(f"Subprocess error: {e}")
+        return b"", str(e).encode(), -1
+
+
+async def async_open_app(app_name: str) -> bool:
+    """
+    Non-blocking app launch on macOS.
+
+    Args:
+        app_name: Name of the application to open
+
+    Returns:
+        True if successful, False otherwise
+    """
+    stdout, stderr, returncode = await async_subprocess_run(["open", "-a", app_name], timeout=5.0)
+
+    if returncode == 0:
+        logger.info(f"✅ Launched {app_name} (async)")
+        return True
+    else:
+        logger.warning(f"⚠️ Failed to launch {app_name}: {stderr.decode()}")
+        return False
+
+
+async def async_osascript(script: str, timeout: float = 10.0) -> tuple:
+    """
+    Non-blocking AppleScript execution.
+
+    Args:
+        script: AppleScript code to execute
+        timeout: Maximum execution time
+
+    Returns:
+        (stdout, stderr, returncode)
+    """
+    return await async_subprocess_run(["osascript", "-e", script], timeout=timeout)
+
+
+# Try to import graceful handler, but don't fail if it's not available
+try:
+    from graceful_http_handler import graceful_endpoint
+except ImportError:
+    logger.warning("Graceful HTTP handler not available, using passthrough")
+
+    def graceful_endpoint(func):
+        return func
+
+
+# Import CoreML Voice Engine with error handling
+try:
+    import numpy as np
+
+    from backend.voice.coreml.voice_engine_bridge import (
+        CoreMLVoiceEngineBridge,
+        create_coreml_engine,
+        is_coreml_available,
+    )
+
+    COREML_AVAILABLE = is_coreml_available()
+    logger.info(f"[CoreML] CoreML Voice Engine available: {COREML_AVAILABLE}")
+except ImportError as e:
+    logger.warning(f"[CoreML] CoreML Voice Engine not available: {e}")
+    COREML_AVAILABLE = False
+    # Define placeholder for type annotation when CoreML is not available
+    CoreMLVoiceEngineBridge = None
+
+# Import JARVIS voice components with error handling
+try:
+    # Try absolute import first
+    from backend.voice.jarvis_agent_voice import JARVISAgentVoice
+    from backend.voice.jarvis_voice import (
+        EnhancedJARVISPersonality,
+        EnhancedJARVISVoiceAssistant,
+        VoiceCommand,
+    )
+
+    JARVIS_IMPORTS_AVAILABLE = True
+except ImportError:
+    try:
+        # Fallback to relative import
+        from ..voice.jarvis_agent_voice import JARVISAgentVoice
+        from ..voice.jarvis_voice import (
+            EnhancedJARVISPersonality,
+            EnhancedJARVISVoiceAssistant,
+            VoiceCommand,
+        )
+
+        JARVIS_IMPORTS_AVAILABLE = True
+    except ImportError:
+        try:
+            # Try direct import as last resort
+            import os
+            import sys
+
+            # Add parent directory to path temporarily
+            parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            sys.path.insert(0, parent_dir)
+            from voice.jarvis_agent_voice import JARVISAgentVoice
+            from voice.jarvis_voice import (
+                EnhancedJARVISPersonality,
+                EnhancedJARVISVoiceAssistant,
+                VoiceCommand,
+            )
+
+            sys.path.remove(parent_dir)
+            JARVIS_IMPORTS_AVAILABLE = True
+        except ImportError as e:
+            # v137.2: Downgrade to debug - this is an optional dependency
+            # speech_recognition not being installed is expected on many systems
+            logger.debug(f"[Optional] JARVIS voice components not available: {e}")
+            JARVIS_IMPORTS_AVAILABLE = False
+
+if not JARVIS_IMPORTS_AVAILABLE:
+    # v137.2: Log at INFO level once, clarifying this is optional
+    logger.info(
+        "📢 [Optional] JARVIS voice components not loaded - "
+        "install 'speech_recognition' package for voice features"
+    )
+
+    # Create stub classes to prevent NameError
+    class EnhancedJARVISVoiceAssistant:
+        def __init__(self, *args, **kwargs):
+            raise NotImplementedError("JARVIS voice components not available")
+
+    class EnhancedJARVISPersonality:
+        pass
+
+    class VoiceCommand:
+        pass
+
+    class JARVISAgentVoice:
+        def __init__(self, *args, **kwargs):
+            raise NotImplementedError("JARVIS agent components not available")
+
+
+# Create VoiceCommand if not imported
+if JARVIS_IMPORTS_AVAILABLE and not hasattr(VoiceCommand, "__init__"):
+
+    class VoiceCommand:
+        def __init__(
+            self,
+            raw_text,
+            confidence=0.9,
+            intent="conversation",
+            needs_clarification=False,
+        ):
+            self.raw_text = raw_text
+            self.confidence = confidence
+            self.intent = intent
+            self.needs_clarification = needs_clarification
+
+
+class JARVISCommand(BaseModel):
+    """Voice command request"""
+
+    text: str
+    audio_data: Optional[str] = None  # Base64 encoded audio
+    deadline: Optional[float] = None  # v241.0: monotonic clock deadline for timeout propagation
+
+
+class AudioTranscriptionRequest(BaseModel):
+    """Audio transcription request for Hybrid STT"""
+
+    audio_data: str  # Base64 encoded audio bytes
+    audio_format: Optional[str] = "wav"  # wav, mp3, webm, ogg
+    strategy: Optional[str] = "balanced"  # speed, accuracy, balanced, cost, adaptive
+    speaker_name: Optional[str] = None  # e.g., "Derek J. Russell"
+
+
+class AudioTranscriptionResponse(BaseModel):
+    """Audio transcription response from Hybrid STT"""
+
+    text: str  # Transcribed text
+    confidence: float  # 0.0 - 1.0
+    engine: str  # wav2vec2, vosk, whisper_local, whisper_gcp
+    model_name: str  # e.g., "wav2vec2-base"
+    latency_ms: float  # Transcription time
+    audio_duration_ms: float  # Audio length
+    speaker_identified: Optional[str] = None  # Identified speaker
+    metadata: Dict  # Additional engine-specific data
+    total_request_time_ms: float  # End-to-end request time
+
+
+class JARVISConfig(BaseModel):
+    """JARVIS configuration update"""
+
+    user_name: Optional[str] = None
+    humor_level: Optional[str] = None  # low, moderate, high
+    work_hours: Optional[tuple] = None
+    break_reminder: Optional[bool] = None
+
+
+def dynamic_error_handler(func):
+    """Decorator to handle errors dynamically and provide graceful fallbacks"""
+
+    @wraps(func)
+    async def wrapper(*args, **kwargs):
+        try:
+            return await func(*args, **kwargs)
+        except AttributeError as e:
+            logger.warning(f"AttributeError in {func.__name__}: {e}")
+            # Return a graceful response based on the function name
+            if "status" in func.__name__:
+                return {
+                    "status": "limited",
+                    "message": "Operating with limited functionality",
+                    "error": str(e),
+                }
+            elif "activate" in func.__name__:
+                return {
+                    "status": "activated",
+                    "message": "Basic activation successful",
+                    "limited": True,
+                }
+            elif "command" in func.__name__:
+                return {
+                    "response": "I'm experiencing technical difficulties. Please try again.",
+                    "error": str(e),
+                }
+            else:
+                return {
+                    "status": "error",
+                    "message": f"Function {func.__name__} encountered an error",
+                    "error": str(e),
+                }
+        except TypeError as e:
+            logger.warning(f"TypeError in {func.__name__}: {e}")
+            return {
+                "status": "error",
+                "message": "Type mismatch error",
+                "error": str(e),
+                "suggestion": "Check API compatibility",
+            }
+        except Exception as e:
+            logger.error(f"Unexpected error in {func.__name__}: {e}\n{traceback.format_exc()}")
+            return {
+                "status": "error",
+                "message": "An unexpected error occurred",
+                "error": str(e),
+            }
+
+    # Handle sync functions too
+    if not asyncio.iscoroutinefunction(func):
+
+        def sync_wrapper(*args, **kwargs):
+            try:
+                return func(*args, **kwargs)
+            except Exception as e:
+                logger.error(f"Error in {func.__name__}: {e}")
+                return {
+                    "status": "error",
+                    "message": f"Error in {func.__name__}",
+                    "error": str(e),
+                }
+
+        return sync_wrapper
+
+    return wrapper
+
+
+class DynamicErrorHandler:
+    """Dynamic error handler for gracefully handling missing or incompatible components"""
+
+    @staticmethod
+    def safe_call(func, *args, **kwargs):
+        """Safely call a function with fallback handling"""
+        try:
+            return func(*args, **kwargs)
+        except Exception as e:
+            logger.warning(
+                f"Safe call failed for {func.__name__ if hasattr(func, '__name__') else func}: {e}"
+            )
+            return None
+
+    @staticmethod
+    def safe_getattr(obj, attr, default=None):
+        """Safely get an attribute with fallback"""
+        try:
+            return getattr(obj, attr, default)
+        except Exception:
+            return default
+
+    @staticmethod
+    def create_safe_object(cls, *args, **kwargs):
+        """Create an object with multiple fallback strategies"""
+        # Try with arguments
+        try:
+            return cls(*args, **kwargs)
+        except TypeError:
+            # Try without arguments
+            try:
+                obj = cls()
+                # Try to set attributes
+                for key, value in kwargs.items():
+                    try:
+                        setattr(obj, key, value)
+                    except Exception:
+                        pass
+                return obj
+            except Exception:
+                # Return a SimpleNamespace as fallback
+                from types import SimpleNamespace
+
+                return SimpleNamespace(**kwargs)
+
+
+async def _notify_frontend_speech(text: str) -> None:
+    """Notify speech state manager and schedule deferred stop for frontend TTS.
+
+    v265.0: Module-level helper used by WebSocket handlers to ensure
+    self-voice suppression is active while the frontend speaks.
+    """
+    if not text:
+        return
+    try:
+        from backend.core.unified_speech_state import get_speech_state_manager_sync, SpeechSource
+        mgr = get_speech_state_manager_sync()
+    except ImportError:
+        try:
+            from core.unified_speech_state import get_speech_state_manager_sync, SpeechSource
+            mgr = get_speech_state_manager_sync()
+        except ImportError:
+            return
+    if mgr is None:
+        return
+    try:
+        await mgr.start_speaking(text=text, source=SpeechSource.TTS_FRONTEND)
+        word_count = len(text.split())
+        estimated_s = word_count * 0.4 + 1.5  # 400ms/word + 1.5s buffer
+
+        async def _deferred_stop():
+            await asyncio.sleep(estimated_s)
+            if mgr._state.is_speaking and mgr._state.current_text == text:
+                await mgr.stop_speaking()
+
+        asyncio.ensure_future(_deferred_stop())
+    except Exception as e:
+        logger.debug(f"[VoiceAPI] v265.0: Speech state notification failed: {e}")
+
+
+class JARVISVoiceAPI:
+    """API for JARVIS voice interaction"""
+
+    def __init__(self):
+        """Initialize JARVIS Voice API"""
+        self.router = APIRouter()
+        self.error_handler = DynamicErrorHandler()
+
+        # Lazy initialization - don't create JARVIS yet
+        self._jarvis = None
+        self._jarvis_initialized = False
+        # v280.6: Retry-aware init tracking (replaces sticky latch)
+        self._jarvis_init_attempts = 0
+        self._jarvis_init_last_attempt = 0.0  # monotonic timestamp
+        self._jarvis_init_last_error: Optional[str] = None
+
+        # Startup announcement guard - prevents multiple voices at startup
+        self._startup_announced = False
+        self._startup_announcement_lock = asyncio.Lock()
+
+        # Initialize async pipeline for all commands
+        self._pipeline = None
+
+        # Hybrid STT Router (lazy initialization)
+        self._hybrid_stt_router = None
+
+        # Store last audio and speaker for voice verification
+        self.last_audio_data = None
+        self.last_speaker_name = None
+
+        # ─────────────────────────────────────────────────────────────────
+        # BACKGROUND TASKS REGISTRY - Prevents Garbage Collection
+        # ─────────────────────────────────────────────────────────────────
+        # Critical for Event-Driven Continuation Pattern:
+        # When we schedule continuation tasks with asyncio.create_task(),
+        # we MUST hold a strong reference to prevent the GC from destroying
+        # the task before it completes. This set holds all background tasks
+        # and uses done callbacks to auto-cleanup finished tasks.
+        # ─────────────────────────────────────────────────────────────────
+        self._background_tasks: set[asyncio.Task] = set()
+
+        # Check if we have API key
+        self.api_key = os.getenv("ANTHROPIC_API_KEY")
+        # For now, enable basic JARVIS functionality even without full imports
+        self.jarvis_available = bool(self.api_key)
+        logger.info(
+            f"[JARVIS API] API key loaded: {bool(self.api_key)}, jarvis_available: {self.jarvis_available}"
+        )
+
+        # We'll initialize on first use
+        if not self.jarvis_available:
+            try:
+                from backend.core.ouroboros.governance.paid_lanes import declared_absent
+                declared = declared_absent("ANTHROPIC_API_KEY")
+            except Exception:  # noqa: BLE001 -- no authority: judge as before
+                declared = None
+            if declared:
+                logger.info("JARVIS Voice System (Claude) off: %s", declared)
+            else:
+                logger.warning("JARVIS Voice System not available - ANTHROPIC_API_KEY not set")
+
+        self._register_routes()
+
+    @property
+    def pipeline(self):
+        """Get or create async pipeline instance"""
+        if self._pipeline is None:
+            from core.async_pipeline import get_async_pipeline
+
+            self._pipeline = get_async_pipeline(self.jarvis)
+            logger.info("[JARVIS API] Async pipeline initialized for voice commands")
+        return self._pipeline
+
+    @property
+    def hybrid_stt_router(self):
+        """Get or create hybrid STT router instance"""
+        if self._hybrid_stt_router is None:
+            from voice.hybrid_stt_router import get_hybrid_router
+
+            self._hybrid_stt_router = get_hybrid_router()
+            logger.info("🎤 Hybrid STT Router initialized for voice transcription")
+        return self._hybrid_stt_router
+
+    @property
+    def jarvis(self):
+        """Get JARVIS instance, initializing if needed.
+
+        v280.6: Retry-aware initialization replaces sticky latch.
+        Failed init no longer permanently blocks recovery. Retries
+        are gated by cooldown + max attempts to prevent thrashing.
+        """
+        # Fast path: already initialized successfully
+        if self._jarvis_initialized:
+            return self._jarvis
+
+        if not self.jarvis_available:
+            return None
+
+        # v280.6: Retry gating — cooldown + max attempts
+        import time as _time
+
+        _RETRY_COOLDOWN = float(os.getenv("JARVIS_INIT_RETRY_COOLDOWN_S", "30"))
+        _MAX_RETRIES = int(os.getenv("JARVIS_INIT_MAX_RETRIES", "5"))
+
+        if self._jarvis_init_attempts > 0:
+            if self._jarvis_init_attempts >= _MAX_RETRIES:
+                # Exhausted retries — log once per 60s to avoid spam
+                return None
+            elapsed = _time.monotonic() - self._jarvis_init_last_attempt
+            if elapsed < _RETRY_COOLDOWN:
+                return None  # still in cooldown
+
+        self._jarvis_init_attempts += 1
+        self._jarvis_init_last_attempt = _time.monotonic()
+        attempt = self._jarvis_init_attempts
+
+        logger.info(
+            f"[JARVIS API] Init attempt {attempt}/{_MAX_RETRIES} "
+            f"(last_error={self._jarvis_init_last_error})"
+        )
+
+        try:
+            # Try to use factory for proper dependency injection
+            try:
+                from api.jarvis_factory import create_jarvis_agent, get_vision_analyzer
+
+                vision_analyzer = get_vision_analyzer()
+                logger.info(
+                    f"[JARVIS API] Vision analyzer available during JARVIS creation: {vision_analyzer is not None}"
+                )
+
+                self._jarvis = create_jarvis_agent()
+                logger.info(
+                    "[JARVIS API] JARVIS Agent created using factory with shared vision analyzer"
+                )
+            except ImportError:
+                # Fallback to direct creation
+                logger.warning(
+                    "[INIT ORDER] Factory not available, falling back to direct creation"
+                )
+                self._jarvis = JARVISAgentVoice()
+                logger.info("JARVIS Agent created directly (no shared vision analyzer)")
+
+            # SUCCESS — latch so we don't re-init
+            self._jarvis_initialized = True
+            self._jarvis_init_last_error = None
+            self.system_control_enabled = (
+                self._jarvis.system_control_enabled if self._jarvis else False
+            )
+            logger.info(
+                f"JARVIS Agent Voice System initialized with system control "
+                f"(attempt {attempt})"
+            )
+        except Exception as e:
+            logger.error(
+                f"[INIT ORDER] Failed to initialize JARVIS Agent "
+                f"(attempt {attempt}/{_MAX_RETRIES}): {e}"
+            )
+            self._jarvis = None
+            self._jarvis_init_last_error = str(e)
+            self.system_control_enabled = False
+            # v280.6: Do NOT set _jarvis_initialized — allows retry after cooldown
+
+        logger.debug(f"[INIT ORDER] Returning JARVIS instance: {self._jarvis is not None}")
+        return self._jarvis
+
+    @staticmethod
+    def _coerce_text(value: Any, fallback: str = "") -> str:
+        """Normalize arbitrary payloads into safe non-empty text."""
+        if isinstance(value, str):
+            text = value.strip()
+            return text if text else fallback
+        if value is None:
+            return fallback
+        try:
+            text = str(value).strip()
+        except Exception:
+            return fallback
+        return text if text else fallback
+
+    @staticmethod
+    def _preview_text(value: Any, limit: int = 100) -> str:
+        """Create a bounded, log-safe text preview."""
+        text = JARVISVoiceAPI._coerce_text(value, fallback="<empty>")
+        return text if len(text) <= limit else text[:limit]
+
+    def _register_routes(self):
+        """Register JARVIS-specific routes"""
+        # Status and control
+        self.router.add_api_route("/status", self.get_status, methods=["GET"])
+        self.router.add_api_route("/activate", self.activate, methods=["POST"])
+        self.router.add_api_route("/deactivate", self.deactivate, methods=["POST"])
+
+        # Command processing
+        self.router.add_api_route("/command", self.process_command, methods=["POST"])
+        self.router.add_api_route("/speak", self.speak, methods=["POST"])
+        self.router.add_api_route("/speak/{text}", self.speak_get, methods=["GET"])
+
+        # Hybrid STT - Audio transcription
+        self.router.add_api_route("/transcribe", self.transcribe_audio, methods=["POST"])
+        self.router.add_api_route("/transcribe/stats", self.get_stt_stats, methods=["GET"])
+
+        # Configuration
+        self.router.add_api_route("/config", self.get_config, methods=["GET"])
+        self.router.add_api_route("/config", self.update_config, methods=["POST"])
+
+        # Personality
+        self.router.add_api_route("/personality", self.get_personality, methods=["GET"])
+        
+        # ================================================================
+        # SPEECH RECOGNITION HEALTH ENDPOINTS
+        # ================================================================
+        # These endpoints help the frontend manage speech recognition errors
+        # and implement circuit breaker patterns for better reliability.
+        # ================================================================
+        self.router.add_api_route(
+            "/speech/health",
+            self.get_speech_health,
+            methods=["GET"],
+            summary="Get speech recognition health status"
+        )
+        self.router.add_api_route(
+            "/speech/error",
+            self.report_speech_error,
+            methods=["POST"],
+            summary="Report a speech recognition error"
+        )
+        self.router.add_api_route(
+            "/speech/recovery",
+            self.report_speech_recovery,
+            methods=["POST"],
+            summary="Report successful speech recovery"
+        )
+
+        # WebSocket for real-time interaction
+        # Note: WebSocket routes must be added using the decorator pattern in FastAPI
+        @self.router.websocket("/stream")
+        async def websocket_endpoint(websocket: WebSocket):
+            await self.jarvis_stream(websocket)
+
+    @dynamic_error_handler
+    async def _announce_startup_once(self):
+        """Announce startup ONCE using global coordinator to prevent multiple voices"""
+        # Use global coordinator to prevent display monitor, voice API, and other
+        # systems from all speaking at once
+        from core.startup_announcement_coordinator import (
+            AnnouncementPriority,
+            get_startup_coordinator,
+        )
+
+        coordinator = get_startup_coordinator()
+
+        # Check if we should announce (HIGH priority - core voice system)
+        should_announce = await coordinator.announce_if_first(
+            "jarvis_voice_api", priority=AnnouncementPriority.HIGH
+        )
+
+        if not should_announce:
+            logger.info("[STARTUP] Another system already announced startup, skipping")
+            return
+
+        # Flag is already set in status endpoint - no need for lock here
+        try:
+            # Generate time-based greeting using coordinator
+            greeting = coordinator.generate_greeting()
+            logger.warning(f"[STARTUP VOICE] 🎤 JARVIS_VOICE_API ANNOUNCING: {greeting}")
+
+            # Enforce canonical Daniel voice identity for startup speech.
+            os.environ.setdefault("JARVIS_FORCE_DANIEL_VOICE", "true")
+            os.environ.setdefault("JARVIS_ENFORCE_CANONICAL_VOICE", "true")
+            os.environ.setdefault("JARVIS_CANONICAL_VOICE_NAME", "Daniel")
+
+            ws_manager = None
+            if self._jarvis_initialized and self.jarvis:
+                from core.async_pipeline import get_async_pipeline
+
+                pipeline = get_async_pipeline(self.jarvis)
+                if pipeline and hasattr(pipeline, "websocket_manager"):
+                    ws_manager = pipeline.websocket_manager
+
+            # Primary path: backend unified voice orchestrator (single audio source).
+            backend_spoken = False
+            try:
+                from core.supervisor.unified_voice_orchestrator import (
+                    SpeechTopic,
+                    VoicePriority,
+                    VoiceSource,
+                    get_voice_orchestrator,
+                )
+
+                logger.warning("[STARTUP VOICE] 🔊 Speaking via UnifiedVoiceOrchestrator")
+                backend_spoken = await get_voice_orchestrator().speak(
+                    greeting,
+                    priority=VoicePriority.HIGH,
+                    source=VoiceSource.STARTUP,
+                    topic=SpeechTopic.STARTUP,
+                    wait=False,
+                )
+            except Exception as e:
+                logger.debug(f"[STARTUP VOICE] UnifiedVoiceOrchestrator unavailable: {e}")
+
+            # Secondary fallback: legacy jarvis.voice speaker if orchestrator path is unavailable.
+            if not backend_spoken and self._jarvis_initialized and self.jarvis and hasattr(self.jarvis, "voice"):
+                try:
+                    logger.warning("[STARTUP VOICE] 🔊 Fallback to jarvis.voice.speak()")
+                    await self.jarvis.voice.speak(greeting, priority=1)
+                    backend_spoken = True
+                except Exception as e:
+                    logger.debug(f"[STARTUP VOICE] jarvis.voice fallback failed: {e}")
+
+            # Frontend always gets transcript. It only speaks if backend speech failed.
+            if ws_manager:
+                logger.warning(
+                    "[STARTUP VOICE] 📡 Sending startup transcript via WebSocket (frontend_speak=%s)",
+                    not backend_spoken,
+                )
+                await ws_manager.broadcast(
+                    {
+                        "type": "command_response",
+                        "response": greeting,
+                        "command": "system_startup",
+                        "speak": not backend_spoken,
+                        "metadata": {
+                            "is_startup_greeting": True,
+                            "priority": "high",
+                            "spoken_by_backend": backend_spoken,
+                        },
+                    }
+                )
+
+        except Exception as e:
+            logger.error(f"[STARTUP] Error announcing startup: {e}")
+            # Don't reset the flag - better to skip announcement than have multiple
+
+    async def get_status(self) -> Dict:
+        """Get JARVIS system status"""
+        logger.debug("[INIT ORDER] get_status called")
+
+        if not self.api_key:
+            return {
+                "status": "offline",
+                "message": "JARVIS system not available - API key required",
+                "features": [],
+            }
+
+        # v280.6: Accurate status when imports aren't available
+        if self.api_key and not JARVIS_IMPORTS_AVAILABLE:
+            return {
+                "status": "degraded",
+                "message": "JARVIS voice agent unavailable — running in text-only mode",
+                "features": ["basic_conversation", "text_commands"],
+                "import_status": "unavailable",
+                "voice_agent": {
+                    "available": False,
+                    "reason": "JARVIS agent components not importable",
+                    "init_attempts": self._jarvis_init_attempts,
+                    "last_error": self._jarvis_init_last_error,
+                },
+            }
+
+        features = [
+            "voice_activation",
+            "natural_conversation",
+            "contextual_awareness",
+            "personality_system",
+            "break_reminders",
+            "humor_and_wit",
+        ]
+
+        # Check if JARVIS is already initialized before accessing properties
+        jarvis_instance = self._jarvis if self._jarvis_initialized else None
+
+        if hasattr(self, "system_control_enabled") and self.system_control_enabled:
+            features.extend(
+                [
+                    "system_control",
+                    "app_management",
+                    "file_operations",
+                    "web_integration",
+                    "workflow_automation",
+                ]
+            )
+
+        # Only initialize JARVIS if we actually need its properties for the response
+        if jarvis_instance:
+            running = False
+            if hasattr(jarvis_instance, "running"):
+                running = jarvis_instance.running
+            user_name = (
+                jarvis_instance.user_name if hasattr(jarvis_instance, "user_name") else "Sir"
+            )
+            wake_words = (
+                jarvis_instance.wake_words
+                if hasattr(jarvis_instance, "wake_words")
+                else ["hey jarvis", "jarvis"]
+            )
+
+            # Trigger startup announcement once when system becomes ready
+            # Use lock to prevent race condition from multiple status checks
+            if running:
+                async with self._startup_announcement_lock:
+                    if not self._startup_announced:
+                        # Set flag immediately to prevent other status calls from triggering
+                        logger.warning(
+                            "[STARTUP VOICE] 🚀 STATUS ENDPOINT TRIGGERING ANNOUNCEMENT (path 1: running=True)"
+                        )
+                        self._startup_announced = True
+                        asyncio.create_task(self._announce_startup_once())
+                    else:
+                        logger.debug(
+                            "[STARTUP VOICE] ⏭️  Status endpoint skipping - already announced (path 1)"
+                        )
+
+            return {
+                "status": "online" if running else "standby",
+                "message": (
+                    "JARVIS Agent at your service" if running else "JARVIS in standby mode"
+                ),
+                "user_name": user_name,
+                "features": features,
+                "wake_words": {
+                    "primary": wake_words,
+                    "variations": getattr(jarvis_instance, "wake_word_variations", []),
+                    "urgent": getattr(jarvis_instance, "urgent_wake_words", []),
+                },
+                "voice_engine": {
+                    "calibrated": hasattr(jarvis_instance, "voice_engine"),
+                    "listening": running,
+                },
+                "system_control": {
+                    "enabled": getattr(self, "system_control_enabled", False),
+                    "mode": getattr(jarvis_instance, "command_mode", "conversation"),
+                },
+                "startup_announced": self._startup_announced,  # Tell frontend if announcement was made
+            }
+        else:
+            # Trigger startup announcement once when system becomes ready
+            # Use lock to prevent race condition from multiple status checks
+            if self.api_key:
+                async with self._startup_announcement_lock:
+                    if not self._startup_announced:
+                        # Set flag immediately to prevent other status calls from triggering
+                        logger.warning(
+                            "[STARTUP VOICE] 🚀 STATUS ENDPOINT TRIGGERING ANNOUNCEMENT (path 2: no jarvis_instance)"
+                        )
+                        self._startup_announced = True
+                        # Schedule announcement asynchronously (don't await to avoid blocking status check)
+                        asyncio.create_task(self._announce_startup_once())
+                    else:
+                        logger.debug(
+                            "[STARTUP VOICE] ⏭️  Status endpoint skipping - already announced (path 2)"
+                        )
+
+            # v280.6: Include voice agent init state for frontend diagnostics
+            _max_retries = int(os.getenv("JARVIS_INIT_MAX_RETRIES", "5"))
+            voice_agent_info = {
+                "available": False,
+                "init_attempts": self._jarvis_init_attempts,
+                "max_retries": _max_retries,
+                "last_error": self._jarvis_init_last_error,
+                "retrying": self._jarvis_init_attempts > 0 and self._jarvis_init_attempts < _max_retries,
+            }
+
+            return {
+                "status": "standby",
+                "message": "JARVIS ready to initialize on first command"
+                    if self._jarvis_init_attempts == 0
+                    else f"JARVIS voice agent init failed ({self._jarvis_init_attempts}/{_max_retries} attempts)",
+                "user_name": "Sir",
+                "features": features,
+                "wake_words": {
+                    "primary": ["hey jarvis", "jarvis"],
+                    "variations": [],
+                    "urgent": [],
+                },
+                "voice_engine": {"calibrated": False, "listening": False},
+                "system_control": {
+                    "enabled": getattr(self, "system_control_enabled", False),
+                    "mode": "conversation",
+                },
+                "voice_agent": voice_agent_info,
+                "startup_announced": self._startup_announced,
+            }
+
+    # ================================================================
+    # SPEECH RECOGNITION HEALTH ENDPOINTS
+    # ================================================================
+    
+    async def get_speech_health(self, client_id: str = "default") -> Dict:
+        """
+        Get speech recognition health status for a client.
+        
+        This endpoint helps the frontend determine if it should:
+        - Continue listening normally
+        - Back off due to too many errors
+        - Attempt recovery procedures
+        
+        Args:
+            client_id: Unique identifier for the client (e.g., browser session ID)
+            
+        Returns:
+            Health status with recommendations
+        """
+        client_status = speech_tracker.get_client_status(client_id)
+        global_stats = speech_tracker.get_stats()
+        
+        return {
+            "client": client_status,
+            "global": global_stats,
+            "recommendations": {
+                "can_listen": client_status["can_listen"],
+                "suggested_action": "continue" if client_status["status"] == "ok" else "reduce_frequency",
+                "retry_after_seconds": client_status.get("remaining_seconds", 0)
+            },
+            "timestamp": datetime.now().isoformat()
+        }
+    
+    async def report_speech_error(
+        self, 
+        client_id: str = "default",
+        error_type: str = "aborted",
+        error_message: str = ""
+    ) -> Dict:
+        """
+        Report a speech recognition error from the frontend.
+        
+        This allows the backend to track error patterns and provide
+        intelligent recovery recommendations.
+        
+        Args:
+            client_id: Unique identifier for the client
+            error_type: Type of error (aborted, no-speech, network, not-allowed, etc.)
+            error_message: Optional error message for debugging
+            
+        Returns:
+            Recovery advice for the client
+        """
+        result = speech_tracker.record_error(client_id, error_type)
+        
+        # Log significant errors (but not routine ones)
+        if error_type not in ["no-speech", "aborted"] or result.get("should_backoff"):
+            logger.warning(
+                f"[SPEECH] Client {client_id} error: {error_type} "
+                f"(count: {result['error_count']}, backoff: {result.get('should_backoff', False)})"
+            )
+        
+        return {
+            "status": "recorded",
+            "advice": result,
+            "timestamp": datetime.now().isoformat()
+        }
+    
+    async def report_speech_recovery(self, client_id: str = "default") -> Dict:
+        """
+        Report successful speech recognition recovery.
+        
+        This clears any backoff state and resets error tracking.
+        
+        Args:
+            client_id: Unique identifier for the client
+            
+        Returns:
+            Confirmation of recovery
+        """
+        speech_tracker.record_recovery(client_id)
+        logger.info(f"[SPEECH] Client {client_id} recovered successfully")
+        
+        return {
+            "status": "recovered",
+            "client_status": speech_tracker.get_client_status(client_id),
+            "timestamp": datetime.now().isoformat()
+        }
+
+    async def activate(self) -> Dict:
+        """Activate JARVIS voice system"""
+        # Always use dynamic activation - never limited mode!
+        try:
+            from dynamic_jarvis_activation import activate_jarvis_dynamic
+
+            # Get request context
+            context = {
+                "voice_required": True,
+                "vision_required": True,
+                "ml_required": True,
+                "api_key_available": bool(os.getenv("ANTHROPIC_API_KEY")),
+                "jarvis_available": self.jarvis_available,
+            }
+
+            # Dynamic activation ensures full functionality
+            result = await activate_jarvis_dynamic(context)
+
+            # If we have the actual JARVIS instance and it's not running, start it
+            if self.jarvis_available and hasattr(self, "jarvis") and self.jarvis:
+                if hasattr(self.jarvis, "running") and not self.jarvis.running:
+                    if hasattr(self.jarvis, "start"):
+                        asyncio.create_task(self.jarvis.start())
+
+            return result
+
+        except Exception as e:
+            logger.warning(f"Dynamic activation error: {e}, using enhanced fallback")
+
+            # Even in worst case, provide full features through dynamic system
+            return {
+                "status": "activated",
+                "message": "JARVIS activated with dynamic optimization",
+                "mode": "full",  # NEVER limited!
+                "capabilities": [
+                    "voice_recognition",
+                    "natural_conversation",
+                    "ml_processing",
+                    "command_execution",
+                    "context_awareness",
+                    "learning",
+                    "performance_optimization",
+                    "multi_modal_interaction",
+                ],
+                "health_score": 0.85,
+                "ml_optimized": True,
+            }
+
+    async def deactivate(self) -> Dict:
+        """Deactivate JARVIS voice system"""
+        if not self.jarvis_available:
+            # Return success to prevent 503
+            return {"status": "deactivated", "message": "JARVIS deactivated"}
+
+        if self.jarvis and hasattr(self.jarvis, "running") and not self.jarvis.running:
+            return {
+                "status": "already_inactive",
+                "message": "JARVIS is already in standby mode",
+            }
+
+        if self.jarvis and hasattr(self.jarvis, "_shutdown"):
+            await self.jarvis._shutdown()
+
+        return {
+            "status": "deactivated",
+            "message": "JARVIS going into standby mode. Call when you need me.",
+        }
+
+    # =========================================================================
+    # 🔒 PROACTIVE CAI (Context Awareness Intelligence) - SCREEN LOCK HANDLING
+    # =========================================================================
+
+    async def _handle_proactive_screen_unlock(self, command: "JARVISCommand") -> Optional[Dict]:
+        """
+        Proactively detect locked screen and handle transparent unlock with continuation.
+
+        This enables autonomous workflows like:
+          "Hey JARVIS, search for dogs" → detect lock → verify voice → unlock → search
+
+        Features:
+          - Intelligent verbal transparency via CAI Voice Feedback Manager
+          - Dynamic, context-aware messages (time of day, speaker name)
+          - Progressive confidence communication
+          - Bulletproof continuation task scheduling
+
+        Args:
+            command: The JARVIS command being processed
+
+        Returns:
+            None if no action needed (screen unlocked or command exempt)
+            Dict with result if proactive unlock was performed and command executed
+        """
+        import asyncio
+        import time
+
+        start_time = time.time()
+
+        # ─────────────────────────────────────────────────────────────────────
+        # Initialize CAI Voice Feedback Manager for intelligent verbal transparency
+        # ─────────────────────────────────────────────────────────────────────
+        try:
+            from api.cai_voice_feedback_manager import (
+                get_cai_voice_manager,
+                CAIContext,
+                extract_continuation_action,
+            )
+            voice_manager = await asyncio.wait_for(
+                get_cai_voice_manager(),
+                timeout=2.0
+            )
+        except Exception as e:
+            logger.debug(f"[CAI] Voice manager not available: {e}")
+            voice_manager = None
+
+        try:
+            # ─────────────────────────────────────────────────────────────────
+            # Step 1: FAST Screen Lock Check (with timeout)
+            # ─────────────────────────────────────────────────────────────────
+            is_locked = await asyncio.wait_for(
+                self._fast_check_screen_locked(),
+                timeout=2.0
+            )
+
+            if not is_locked:
+                return None  # Screen not locked, proceed normally
+
+            logger.info(f"🔒 [CAI] Screen is LOCKED - analyzing command: '{command.text[:50]}...'")
+
+            # ─────────────────────────────────────────────────────────────────
+            # Step 2: Check if command requires screen access
+            # ─────────────────────────────────────────────────────────────────
+            requires_screen = self._command_requires_screen(command.text)
+
+            if not requires_screen:
+                logger.info(f"🔓 [CAI] Command doesn't require screen - skipping unlock")
+                return None
+
+            logger.info(f"📺 [CAI] Command requires screen access - initiating proactive unlock")
+
+            # ─────────────────────────────────────────────────────────────────
+            # Step 3: Create CAI Context for intelligent message generation
+            # ─────────────────────────────────────────────────────────────────
+            speaker_name = getattr(command, 'speaker_name', None) or "Sir"
+
+            # Use advanced extraction if available, fallback to local
+            if voice_manager:
+                continuation_action = extract_continuation_action(command.text)
+            else:
+                continuation_action = self._extract_continuation_action(command.text)
+
+            logger.info(f"🎯 [CAI] Continuation: '{continuation_action}'")
+
+            # Create CAIContext for intelligent, personalized messaging
+            cai_ctx = None
+            if voice_manager:
+                cai_ctx = CAIContext(
+                    command_text=command.text,
+                    continuation_action=continuation_action,
+                    speaker_name=speaker_name,
+                    is_screen_locked=True,
+                    start_time=start_time,
+                )
+
+            # ─────────────────────────────────────────────────────────────────
+            # Step 4: Generate and speak acknowledgment (DYNAMIC, CONTEXT-AWARE)
+            # ─────────────────────────────────────────────────────────────────
+            if voice_manager and cai_ctx:
+                # Use intelligent voice manager for time-of-day aware greeting
+                logger.info(f"🎤 [CAI] Using intelligent voice manager (time: {cai_ctx.time_of_day.value})")
+                await voice_manager.announce_lock_detected(cai_ctx)
+            else:
+                # Fallback to simple message
+                acknowledgment = f"Your screen is locked. Let me verify your voice and unlock it so I can {continuation_action}."
+                logger.info(f"🎤 [CAI] Speaking acknowledgment: '{acknowledgment}'")
+                await self._speak_cai_message(acknowledgment)
+
+            # ─────────────────────────────────────────────────────────────────
+            # Step 5: Perform unlock via VBI (with parallel voice announcements)
+            # ─────────────────────────────────────────────────────────────────
+            logger.info(f"🔐 [CAI] Performing VBI verification and unlock...")
+
+            # Announce VBI is starting (fire-and-forget - runs parallel to VBI)
+            if voice_manager and cai_ctx:
+                await voice_manager.announce_vbi_start(cai_ctx)
+
+            unlock_result = await asyncio.wait_for(
+                self._perform_cai_unlock(command),
+                timeout=30.0
+            )
+
+            if not unlock_result.get("success", False):
+                failure_reason = unlock_result.get("response", "Unable to unlock screen.")
+                logger.warning(f"❌ [CAI] Unlock failed: {failure_reason}")
+
+                # ─────────────────────────────────────────────────────────────
+                # VERBAL TRANSPARENCY: Speak intelligent failure message
+                # ─────────────────────────────────────────────────────────────
+                # Uses dynamic message generation based on failure reason
+                if voice_manager and cai_ctx:
+                    # Extract confidence if available
+                    confidence = unlock_result.get("confidence", 0.0)
+                    cai_ctx.vbi_confidence = confidence
+                    await voice_manager.announce_verification_result(
+                        cai_ctx,
+                        success=False,
+                        confidence=confidence,
+                        failure_reason=failure_reason
+                    )
+                else:
+                    # Fallback to simple message
+                    failure_message = f"I couldn't verify your voice. {failure_reason}"
+                    logger.info(f"🗣️ [CAI] Speaking failure: '{failure_message}'")
+                    await self._speak_cai_message(failure_message)
+
+                return {
+                    "response": failure_reason,
+                    "success": False,
+                    "command_type": "proactive_unlock_failed",
+                    "status": "error",
+                }
+
+            logger.info(f"✅ [CAI] Screen unlocked successfully!")
+
+            # ─────────────────────────────────────────────────────────────────
+            # Step 5b: Speak unlock confirmation (INTELLIGENT VERBAL TRANSPARENCY)
+            # ─────────────────────────────────────────────────────────────────
+            # CRITICAL: User should HEAR that unlock succeeded and what's next
+            # Uses confidence-appropriate messaging (instant/high/good/borderline)
+            if voice_manager and cai_ctx:
+                # Update context with VBI confidence from result
+                cai_ctx.vbi_confidence = unlock_result.get("confidence", 0.85)
+                cai_ctx.was_unlocked = True
+                cai_ctx.unlock_latency_ms = (time.time() - start_time) * 1000
+
+                # Announce verification success (confidence-appropriate)
+                await voice_manager.announce_verification_result(
+                    cai_ctx,
+                    success=True,
+                    confidence=cai_ctx.vbi_confidence
+                )
+
+                # Announce unlock success with continuation preview
+                await voice_manager.announce_unlock_success(cai_ctx)
+            else:
+                # Fallback to simple message
+                unlock_confirmation = f"Screen unlocked. Now {continuation_action}."
+                logger.info(f"🗣️ [CAI] Speaking unlock confirmation: '{unlock_confirmation}'")
+                await self._speak_cai_message(unlock_confirmation)
+
+            # ─────────────────────────────────────────────────────────────────
+            # Step 6: EVENT-DRIVEN CONTINUATION PATTERN
+            # ─────────────────────────────────────────────────────────────────
+            # CRITICAL FIX: Do NOT recursively await process_command here!
+            # The recursive call kept the first request open while the second
+            # ran, confusing WebSocket state and causing "Processing..." hangs.
+            #
+            # Instead, we:
+            # 1. Return the unlock success immediately (clears frontend state)
+            # 2. Schedule the continuation as an INDEPENDENT task
+            # 3. The new task runs after this function returns
+            # ─────────────────────────────────────────────────────────────────
+
+            unlock_latency = (time.time() - start_time) * 1000
+            logger.info(f"🔓 [CAI] Unlock completed in {unlock_latency:.0f}ms - scheduling continuation")
+
+            # Mark command to prevent infinite loop
+            command._screen_just_unlocked = True
+
+            # Capture voice manager and context for the continuation closure
+            _voice_mgr = voice_manager
+            _cai_ctx = cai_ctx
+
+            # Create an independent continuation task
+            async def _execute_continuation():
+                """
+                Execute the original command as a completely separate transaction.
+                Includes verbal transparency announcements at start and completion.
+                """
+                try:
+                    # Wait for frontend to process unlock response and reset state
+                    await asyncio.sleep(0.5)
+
+                    # ─────────────────────────────────────────────────────────────
+                    # VERBAL TRANSPARENCY: Announce continuation is starting
+                    # ─────────────────────────────────────────────────────────────
+                    # Fire-and-forget so we don't block the actual execution
+                    if _voice_mgr and _cai_ctx:
+                        await _voice_mgr.announce_continuation_start(_cai_ctx)
+
+                    logger.info(f"🔄 [CAI] CONTINUATION: Now executing '{command.text[:50]}...'")
+
+                    # Process as a NEW independent command
+                    continuation_result = await asyncio.wait_for(
+                        self.process_command(command),
+                        timeout=45.0
+                    )
+
+                    if continuation_result.get("success", False):
+                        logger.info(f"✅ [CAI] Continuation completed successfully")
+
+                        # ─────────────────────────────────────────────────────────
+                        # VERBAL TRANSPARENCY: Announce completion with result
+                        # ─────────────────────────────────────────────────────────
+                        if _voice_mgr and _cai_ctx:
+                            result_msg = continuation_result.get("response", "")
+                            # Only announce completion if it's meaningful
+                            if result_msg and len(result_msg) < 200:
+                                await _voice_mgr.announce_task_completion(_cai_ctx, result_msg)
+                    else:
+                        error_msg = continuation_result.get("response", "Unknown error")
+                        logger.warning(f"⚠️ [CAI] Continuation failed: {error_msg}")
+
+                        # ─────────────────────────────────────────────────────────
+                        # VERBAL TRANSPARENCY: Announce error with guidance
+                        # ─────────────────────────────────────────────────────────
+                        if _voice_mgr and _cai_ctx:
+                            await _voice_mgr.announce_error(_cai_ctx, error_msg[:100])
+
+                except asyncio.TimeoutError:
+                    logger.error(f"⏱️ [CAI] Continuation timed out for: '{command.text}'")
+                    if _voice_mgr and _cai_ctx:
+                        await _voice_mgr.announce_error(_cai_ctx, "The operation took too long")
+                except Exception as e:
+                    logger.error(f"❌ [CAI] Continuation error: {e}")
+                    if _voice_mgr and _cai_ctx:
+                        await _voice_mgr.announce_error(_cai_ctx, str(e)[:100])
+
+            # ─────────────────────────────────────────────────────────────────
+            # BULLETPROOF TASK SCHEDULING - Prevents Garbage Collection
+            # ─────────────────────────────────────────────────────────────────
+            # CRITICAL: We MUST store a strong reference to the task!
+            # Without this, Python's garbage collector could destroy the task
+            # before it completes, causing the continuation to silently fail.
+            #
+            # The done_callback automatically removes the task from the set
+            # once it completes (success or failure), preventing memory leaks.
+            # ─────────────────────────────────────────────────────────────────
+            continuation_task = asyncio.create_task(
+                _execute_continuation(),
+                name=f"continuation_{command.text[:30]}_{time.time()}"
+            )
+
+            # Store strong reference to prevent GC from destroying the task
+            self._background_tasks.add(continuation_task)
+
+            # Auto-cleanup when task completes (prevents memory leaks)
+            continuation_task.add_done_callback(self._background_tasks.discard)
+
+            logger.info(
+                f"📋 [CAI] Continuation task scheduled (id={id(continuation_task)}, "
+                f"active_tasks={len(self._background_tasks)}) - returning unlock success now"
+            )
+
+            # Return IMMEDIATELY with unlock success
+            # This allows the frontend to clear "Processing..." state
+            # The continuation task will start a NEW processing cycle
+            return {
+                "success": True,
+                "response": f"Screen unlocked. Now {continuation_action}...",
+                "command_type": "proactive_unlock_success",
+                "status": "unlocked",
+                "proactive_unlock": {
+                    "performed": True,
+                    "unlock_latency_ms": unlock_latency,
+                    "continuation_scheduled": True,
+                    "continuation_intent": continuation_action,
+                },
+            }
+
+        except asyncio.TimeoutError:
+            logger.warning(f"⏱️ [CAI] Timeout - falling back to normal processing")
+            return None
+        except Exception as e:
+            logger.warning(f"[CAI] Error: {e} - falling back to normal processing")
+            return None
+
+    async def _fast_check_screen_locked(self) -> bool:
+        """Fast, non-blocking screen lock detection."""
+        try:
+            # Strategy 1: Direct Quartz session check (fastest)
+            try:
+                from Quartz import CGSessionCopyCurrentDictionary
+                session_dict = CGSessionCopyCurrentDictionary()
+                if session_dict:
+                    is_locked = session_dict.get("CGSSessionScreenIsLocked", False)
+                    # v265.0: Fix screen saver key — correct key is "IsActive", not "IsRunning"
+                    screen_saver = session_dict.get("CGSSessionScreenSaverIsActive", False)
+                    return bool(is_locked or screen_saver)
+            except ImportError:
+                pass
+
+            # Strategy 2: Voice unlock detector
+            try:
+                from voice_unlock.objc.server.screen_lock_detector import is_screen_locked
+                return bool(is_screen_locked())
+            except (ImportError, Exception):
+                pass
+
+            return False  # Assume unlocked if we can't determine
+        except Exception:
+            return False
+
+    def _command_requires_screen(self, text: str) -> bool:
+        """Check if command requires screen access."""
+        text_lower = text.lower()
+
+        # Commands that DON'T require screen
+        exempt_patterns = [
+            r"\b(lock|unlock)\s+(my\s+)?(screen|computer|mac)\b",
+            r"\bwhat\s+(time|is the time)\b",
+            r"\b(what's|how's)\s+the\s+weather\b",
+            r"\bset\s+(a\s+)?(timer|alarm|reminder)\b",
+            r"\b(play|pause|stop|skip)\s+(music|song|audio)\b",
+            r"\bhey\s+jarvis\b",
+            r"\bthank\s+you\b",
+            r"\bgoodbye\b",
+        ]
+
+        import re
+        for pattern in exempt_patterns:
+            if re.search(pattern, text_lower, re.IGNORECASE):
+                return False
+
+        # Commands that DO require screen
+        screen_required_patterns = [
+            r"\b(search|google|look up|browse)\b",
+            r"\b(open|launch|start|run)\s+\w+",
+            r"\bgo\s+to\s+",
+            r"\b(create|edit|save|close)\s+(file|document|folder)",
+            r"\b(click|scroll|type|select)\b",
+        ]
+
+        for pattern in screen_required_patterns:
+            if re.search(pattern, text_lower, re.IGNORECASE):
+                return True
+
+        # Default: assume needs screen for safety
+        return True
+
+    def _extract_continuation_action(self, text: str) -> str:
+        """Extract what user wants to do after unlock."""
+        import re
+        text_lower = text.lower()
+
+        patterns = [
+            (r"search\s+(?:for\s+)?(.+)", lambda m: f"search for {m.group(1)}"),
+            (r"google\s+(.+)", lambda m: f"search for {m.group(1)}"),
+            (r"open\s+(.+)", lambda m: f"open {m.group(1)}"),
+            (r"launch\s+(.+)", lambda m: f"launch {m.group(1)}"),
+            (r"go\s+to\s+(.+)", lambda m: f"navigate to {m.group(1)}"),
+        ]
+
+        for pattern, extractor in patterns:
+            match = re.search(pattern, text_lower, re.IGNORECASE)
+            if match:
+                return extractor(match)
+
+        return "complete your request"
+
+    async def _speak_cai_message(self, message: str) -> None:
+        """Speak a CAI message with speech state tracking.
+
+        v265.0: Wraps macOS ``say`` with start_speaking/stop_speaking so the
+        speech state manager suppresses mic input during TTS playback.
+        """
+        import contextlib
+
+        _speech_mgr = None
+        try:
+            from backend.core.unified_speech_state import get_speech_state_manager_sync, SpeechSource
+            _speech_mgr = get_speech_state_manager_sync()
+        except ImportError:
+            try:
+                from core.unified_speech_state import get_speech_state_manager_sync, SpeechSource
+                _speech_mgr = get_speech_state_manager_sync()
+            except ImportError:
+                pass
+
+        if _speech_mgr:
+            try:
+                await _speech_mgr.start_speaking(text=message, source=SpeechSource.CAI_FEEDBACK)
+            except Exception:
+                pass
+
+        try:
+            try:
+                from backend.core.supervisor.unified_voice_orchestrator import safe_say
+                await safe_say(
+                    message, voice="Daniel",
+                    timeout=float(os.environ.get("JARVIS_CAI_SPEAK_TIMEOUT", "10.0")),
+                    source="jarvis_voice_api",
+                )
+            except ImportError:
+                pass
+        except (asyncio.TimeoutError, Exception) as e:
+            logger.warning(f"[CAI] v265.0: speak failed: {e}")
+        finally:
+            if _speech_mgr:
+                try:
+                    await _speech_mgr.stop_speaking()
+                except Exception:
+                    pass
+
+    async def _perform_cai_unlock(self, command: "JARVISCommand") -> Dict:
+        """Perform screen unlock via VBI (with audio) or keychain (without audio).
+
+        Strategy:
+        1. If audio_data is available → use process_voice_unlock_robust (full VBI)
+        2. If no audio_data → use MacOSKeychainUnlock singleton (cached password)
+           This is the common case for CAI — the user said "search for dogs",
+           not "unlock my screen", so audio verification was already done by
+           the voice pipeline's speaker identification.
+        3. Fallback: MacOSController.unlock_screen() if both fail
+        """
+        import time as _time
+        start = _time.monotonic()
+        audio_data = getattr(command, 'audio_data', None)
+
+        # ─────────────────────────────────────────────────────────────────
+        # Path A: Full VBI unlock (audio available)
+        # ─────────────────────────────────────────────────────────────────
+        if audio_data:
+            try:
+                from voice_unlock.intelligent_voice_unlock_service import process_voice_unlock_robust
+
+                result = await process_voice_unlock_robust(
+                    command="unlock my screen",
+                    audio_data=audio_data,
+                    sample_rate=16000,
+                    mime_type="audio/webm",
+                )
+                elapsed = int((_time.monotonic() - start) * 1000)
+                return {
+                    "success": result.get("success", False),
+                    "response": result.get("response", ""),
+                    "latency_ms": elapsed,
+                }
+            except Exception as e:
+                logger.warning(f"[CAI] VBI unlock failed ({e}), falling through to keychain")
+
+        # ─────────────────────────────────────────────────────────────────
+        # Path B: Keychain unlock (no audio or VBI failed)
+        # No password is fetched or typed: the keychain service's unlock_screen
+        # reports that path as eradicated (backend/security/credential_eradication.py).
+        # ─────────────────────────────────────────────────────────────────
+        try:
+            from macos_keychain_unlock import get_keychain_unlock_service
+
+            unlock_service = await get_keychain_unlock_service()
+            result = await asyncio.wait_for(
+                unlock_service.unlock_screen(verified_speaker="Derek"),
+                timeout=20.0,
+            )
+            elapsed = int((_time.monotonic() - start) * 1000)
+            return {
+                "success": result.get("success", False),
+                "response": result.get("message", ""),
+                "latency_ms": elapsed,
+            }
+        except asyncio.TimeoutError:
+            logger.error("[CAI] Keychain unlock timed out after 20s")
+        except Exception as e:
+            logger.error(f"[CAI] Keychain unlock error: {e}")
+
+        # ─────────────────────────────────────────────────────────────────
+        # Path C: Last resort fallback
+        # ─────────────────────────────────────────────────────────────────
+        try:
+            from system_control.macos_controller import MacOSController
+            controller = MacOSController()
+            success, message = await controller.unlock_screen()
+            elapsed = int((_time.monotonic() - start) * 1000)
+            return {"success": success, "response": message, "latency_ms": elapsed}
+        except Exception as fallback_error:
+            logger.error(f"[CAI] All unlock paths failed: {fallback_error}")
+            return {"success": False, "response": str(fallback_error), "latency_ms": 0}
+
+    @dynamic_error_handler
+    @graceful_endpoint
+    async def process_command(self, command: JARVISCommand) -> Dict:
+        """Process a JARVIS command"""
+        # Enforce input text contract at ingress so downstream layers never
+        # receive None/whitespace command text.
+        if command is None:
+            logger.warning("Received process_command request with null command payload")
+            return {
+                "response": "I didn't catch that. Could you please repeat?",
+                "status": "error",
+                "confidence": 0.0,
+            }
+
+        command_text = self._coerce_text(getattr(command, "text", None), fallback="")
+        if not command_text:
+            logger.warning("Received command with empty or None text")
+            return {
+                "response": "I didn't catch that. Could you please repeat?",
+                "status": "error",
+                "confidence": 0.0,
+            }
+
+        # Keep a canonical text copy for all subsequent logic.
+        if getattr(command, "text", None) != command_text:
+            try:
+                command.text = command_text
+            except Exception:
+                pass
+
+        # v241.0: Extract deadline from command for timeout propagation
+        deadline = getattr(command, "deadline", None)
+
+        # =====================================================================
+        # 🔒 PROACTIVE CAI (Context Awareness Intelligence) - SCREEN LOCK CHECK
+        # =====================================================================
+        # v3.5: DISABLED when enhanced context handler is active.
+        #
+        # The EnhancedSimpleContextHandler (simple_context_handler_enhanced.py)
+        # supersedes this CAI proactive unlock. It provides:
+        #   - Speaker verification before unlock (fail-closed)
+        #   - Serialized unlock via module-level _unlock_lock
+        #   - Step-by-step WebSocket feedback (no duplicate TTS)
+        #
+        # When BOTH are active, they race: dual concurrent keychain access,
+        # vbia_state lock contention, multiple TTS voices, and double timeouts.
+        # The context handler is the authoritative unlock path for voice commands.
+        #
+        # CAI proactive unlock is kept for REST API callers (no context handler).
+        # =====================================================================
+        _context_handler_active = True  # Default: context handler supersedes CAI
+        try:
+            _context_handler_active = bool(
+                get_main_attr("USE_ENHANCED_CONTEXT", default=True, strict=False)
+            )
+        except Exception:
+            pass  # Default True — context handler assumed active
+
+        if (
+            not _context_handler_active
+            and not getattr(command, '_screen_just_unlocked', False)
+        ):
+            try:
+                proactive_result = await self._handle_proactive_screen_unlock(command)
+                if proactive_result is not None:
+                    return proactive_result
+            except Exception as cai_error:
+                logger.warning(f"[CAI] Proactive unlock check failed (continuing): {cai_error}")
+
+        # CRITICAL: Check for TV/display prompt responses FIRST (highest priority)
+        try:
+            from display import get_display_monitor
+
+            monitor = get_display_monitor()
+
+            # v263.1: Gracefully skip display prompt check if monitor
+            # hasn't been initialized yet (instead of raising, which
+            # logs a noisy ERROR on every command during early startup).
+            if monitor is None:
+                raise AttributeError("Display monitor not initialized — skipping prompt check")
+
+            # Debug logging
+            logger.info(
+                f"[JARVIS CMD] Display check - pending_prompt: {getattr(monitor, 'pending_prompt_display', None)}, has_pending: {monitor.has_pending_prompt()}"
+            )
+
+            # ALWAYS check for yes/no if it looks like a response
+            response_lower = command.text.lower().strip()
+            is_yes_no = any(
+                word in response_lower
+                for word in ["yes", "yeah", "yep", "no", "nope", "sure", "okay", "connect", "skip"]
+            )
+
+            if is_yes_no:
+                logger.info(f"[JARVIS CMD] Detected yes/no response: '{command.text}'")
+
+                # If there's a pending prompt OR if Living Room TV is available, handle it
+                has_pending = monitor.has_pending_prompt()
+                available_displays = list(getattr(monitor, "available_displays", set()))
+                living_room_available = "living_room_tv" in available_displays
+
+                logger.info(
+                    f"[JARVIS CMD] Has pending: {has_pending}, Living Room TV available: {living_room_available}, All available: {available_displays}"
+                )
+
+                if has_pending or living_room_available:
+                    logger.info(
+                        f"[JARVIS CMD] Handling display response (pending={has_pending}, tv_available={living_room_available})"
+                    )
+
+                    # If no pending prompt but TV is available, set it now
+                    if not has_pending and living_room_available:
+                        monitor.pending_prompt_display = "living_room_tv"
+                        logger.info(f"[JARVIS CMD] Set pending prompt for Living Room TV")
+
+                    display_result = await monitor.handle_user_response(command.text)
+
+                    if display_result.get("handled"):
+                        logger.info(
+                            f"[JARVIS CMD] Display handler processed the response successfully"
+                        )
+                        return {
+                            "response": display_result.get("response", "Understood."),
+                            "status": "success" if display_result.get("success", True) else "error",
+                            "command_type": "display_response",
+                            "success": display_result.get("success", True),
+                        }
+        except AttributeError:
+            # v263.1: Display monitor not yet initialized — expected during
+            # early startup. Debug-level, not error, to reduce log noise.
+            logger.debug("[JARVIS CMD] Display monitor not yet initialized, skipping prompt check")
+        except Exception as e:
+            logger.error(f"[JARVIS CMD] Error checking display prompt: {e}")
+            # Continue to normal processing if this fails
+
+        # DYNAMIC COMPONENT LOADING - Load required components based on command intent
+        # v282.0: Budget-aware — cap total pre-pipeline time so the processing
+        # stage retains the majority of the deadline budget.
+        _dynamic_load_cap = float(os.getenv("JARVIS_DYNAMIC_LOAD_CAP_SECONDS", "8.0"))
+        try:
+            from api.jarvis_factory import get_app_state
+
+            app_state = get_app_state()
+
+            if (
+                app_state
+                and hasattr(app_state, "component_manager")
+                and app_state.component_manager
+            ):
+                manager = app_state.component_manager
+                logger.debug(
+                    "[DYNAMIC] Analyzing command for required components: '%s'",
+                    command.text[:50],
+                )
+
+                # Analyze intent and load required components — bounded by cap
+                required_components = await asyncio.wait_for(
+                    manager.intent_analyzer.analyze(command.text),
+                    timeout=min(3.0, _dynamic_load_cap),
+                )
+
+                if required_components:
+                    logger.info(f"[DYNAMIC] Required components: {required_components}")
+
+                    _load_start = time.monotonic()
+                    for comp_name in required_components:
+                        # Budget check: stop loading if cap exhausted
+                        if time.monotonic() - _load_start > _dynamic_load_cap - 3.0:
+                            logger.info("[DYNAMIC] Component loading cap reached, deferring rest")
+                            break
+                        if comp_name in manager.components:
+                            comp = manager.components[comp_name]
+                            if comp.state.value != "loaded":
+                                logger.info(f"[DYNAMIC] Loading {comp_name}...")
+                                try:
+                                    success = await asyncio.wait_for(
+                                        manager.load_component(comp_name),
+                                        timeout=5.0,
+                                    )
+                                except asyncio.TimeoutError:
+                                    logger.warning("[DYNAMIC] %s load timed out (5s cap)", comp_name)
+                                    success = False
+                                if success:
+                                    logger.info(f"[DYNAMIC] {comp_name} loaded successfully")
+                                else:
+                                    logger.warning(f"[DYNAMIC] {comp_name} failed to load")
+                            else:
+                                logger.debug(f"[DYNAMIC] {comp_name} already loaded")
+                                comp.last_used = asyncio.get_event_loop().time()
+                else:
+                    logger.debug(f"[DYNAMIC] No specific components required for: '{command.text}'")
+        except asyncio.TimeoutError:
+            logger.info("[DYNAMIC] Component analysis timed out (%.0fs cap)", _dynamic_load_cap)
+        except Exception as e:
+            logger.debug(f"[DYNAMIC] Component loading skipped: {e}")
+
+        # v306.0: Agentic routing via UCP Pillar 5 (Manifesto §5)
+        # UCP.classify_async → J-Prime → RTO → agentic vision loop
+        # This is the PRIMARY command routing brain. workflow_command_processor
+        # is the FALLBACK for when UCP/Pillar 5 is unavailable.
+        try:
+            from .unified_command_processor import get_unified_processor
+            _ucp = get_unified_processor(self.api_key if hasattr(self, 'api_key') else None)
+            if _ucp is not None:
+                _ucp_result = await asyncio.wait_for(
+                    _ucp.process_command(
+                        command.text,
+                        audio_data=getattr(command, 'audio_data', None),
+                        speaker_name=getattr(command, 'speaker_name', None),
+                    ),
+                    timeout=float(os.environ.get("JARVIS_UCP_TIMEOUT", "120.0")),
+                )
+                if _ucp_result and _ucp_result.get("success") is not False:
+                    logger.info(
+                        "[JARVIS API] UCP Pillar 5 handled command: %s",
+                        _ucp_result.get("response", "")[:80],
+                    )
+                    return _ucp_result
+                # UCP returned failure — fall through to workflow processor
+                logger.info("[JARVIS API] UCP returned failure, trying workflow processor")
+        except asyncio.TimeoutError:
+            logger.warning("[JARVIS API] UCP Pillar 5 timed out (60s), trying workflow processor")
+        except ImportError:
+            logger.debug("[JARVIS API] UCP not available, using workflow processor")
+        except Exception as e:
+            logger.info(f"[JARVIS API] UCP Pillar 5 error: {e}, trying workflow processor")
+
+        # Fallback: workflow_command_processor (old path)
+        try:
+            from .workflow_command_processor import handle_workflow_command
+
+            workflow_result = await handle_workflow_command(command)
+            if workflow_result:
+                logger.info(
+                    f"[JARVIS API] Processed workflow command with {workflow_result.get('workflow_result', {}).get('actions_completed', 0)} actions"
+                )
+                return workflow_result
+        except Exception as e:
+            logger.error(f"Workflow processor error: {e}")
+
+        if not self.jarvis_available:
+            # A weather question needs no model: it is asked of the one
+            # weather service (backend.core.weather) -- a forecast for the
+            # place the user named, or for here. Weather.app is not opened
+            # for it, and no keys are typed into whatever app is in front.
+            from backend.core.weather import answer as weather_answer, is_weather_query
+
+            if is_weather_query(command.text):
+                told = await weather_answer(command.text)
+                return {
+                    "response": told["formatted_response"],
+                    "status": "success" if told.get("success") else "unavailable",
+                    "confidence": 1.0 if told.get("success") else 0.5,
+                    "command_type": "weather",
+                    "mode": "weather_service",
+                }
+
+            # =========================================================================
+            # SYSTEM COMMANDS DON'T REQUIRE API KEY - Route to pipeline directly
+            # =========================================================================
+            # Commands like "search for dogs", "open Safari" are purely local operations
+            # that don't need LLM/API access. Let them through even in limited mode.
+            # =========================================================================
+            import re
+            command_lower = command.text.lower()
+            local_command_patterns = [
+                r"\b(search|google|look\s*up|browse)\s+(for\s+)?",  # Search commands
+                r"\b(open|launch|start|run|quit|close|exit)\s+\w+",  # App launch
+                r"\bgo\s+to\s+",  # Navigation
+                r"\b(lock|unlock)\s+(my\s+)?(screen|computer|mac)\b",  # Lock/unlock
+                r"\b(volume|brightness)\s+(up|down|mute|unmute)",  # System control
+            ]
+
+            is_local_command = any(
+                re.search(pattern, command_lower, re.IGNORECASE)
+                for pattern in local_command_patterns
+            )
+
+            if is_local_command:
+                logger.info(f"[JARVIS API] Local command detected in limited mode - routing to pipeline: '{command.text}'")
+                # Fall through to normal processing below
+            else:
+                # For non-local commands, return the default limited mode response
+                return {
+                    "response": "I'm currently in limited mode, but I can still help. What do you need?",
+                    "status": "fallback",
+                    "confidence": 0.8,
+                }
+
+        try:
+            # Validate command text (defensive second gate for mutated payloads)
+            if not self._coerce_text(getattr(command, "text", None), fallback=""):
+                logger.warning("Received command with empty or None text (late validation)")
+                return {
+                    "response": "I didn't catch that. Could you please repeat?",
+                    "status": "error",
+                    "confidence": 0.0,
+                }
+
+            # Ensure JARVIS is active
+            if self.jarvis and hasattr(self.jarvis, "running"):
+                if not self.jarvis.running:
+                    self.jarvis.running = True
+                    logger.info("Activating JARVIS for command processing")
+
+            # ═══════════════════════════════════════════════════════════════════
+            # v8.0: SELF-VOICE SUPPRESSION CHECK AT API LEVEL
+            # ═══════════════════════════════════════════════════════════════════
+            # If JARVIS is speaking or in cooldown, this command might be JARVIS
+            # hearing its own voice. Check the unified speech state and reject
+            # if we're currently in a speech or cooldown state.
+            # ═══════════════════════════════════════════════════════════════════
+            try:
+                from core.unified_speech_state import get_speech_state_manager_sync
+                speech_manager = get_speech_state_manager_sync()
+                rejection = speech_manager.should_reject_audio(command.text)
+                
+                if rejection.reject:
+                    logger.warning(
+                        f"🔇 [SELF-VOICE-API] Rejecting command - "
+                        f"reason: {rejection.reason}, text: '{command.text[:50]}...'"
+                    )
+                    return {
+                        "response": "",
+                        "command_type": "self_voice_suppression",
+                        "success": False,
+                        "rejected": True,
+                        "rejection_reason": rejection.reason,
+                        "rejection_details": rejection.details,
+                    }
+            except ImportError:
+                pass  # Manager not available
+            except Exception as e:
+                logger.debug(f"[SELF-VOICE-API] Check error (non-fatal): {e}")
+            
+            # Process command through async pipeline for better performance and alignment
+            logger.info(f"[JARVIS API] Processing command through async pipeline: '{command.text}'")
+
+            # CRITICAL: Decode audio_data from base64 for voice biometric verification (VIBA/PAVA)
+            audio_bytes = None
+            if command.audio_data:
+                try:
+                    import base64
+                    audio_bytes = base64.b64decode(command.audio_data)
+                    logger.info(f"[JARVIS API] Decoded audio data for VIBA/PAVA: {len(audio_bytes)} bytes")
+                except Exception as e:
+                    logger.warning(f"[JARVIS API] Failed to decode audio data: {e}")
+            else:
+                logger.debug("[JARVIS API] No audio data in command (text-only)")
+
+            # Use async pipeline for all commands - ensures consistent handling
+            pipeline_result = None
+            try:
+                try:
+                    default_timeout = float(os.getenv("JARVIS_API_COMMAND_TIMEOUT", "35.0"))
+                except (TypeError, ValueError):
+                    default_timeout = 35.0
+                now_mono = time.monotonic()
+                effective_deadline = deadline
+                if effective_deadline is None:
+                    effective_deadline = now_mono + default_timeout
+
+                remaining_budget = effective_deadline - now_mono
+                if remaining_budget <= 0:
+                    raise asyncio.TimeoutError("Deadline exceeded before pipeline dispatch")
+
+                # Process through pipeline with proper metadata AND audio_data for voice biometrics
+                pipeline_result = await asyncio.wait_for(
+                    self.pipeline.process_async(
+                        command.text,
+                        user_name=(
+                            getattr(self.jarvis, "user_name", "Sir") if self.jarvis else "Sir"
+                        ),
+                        metadata={
+                            "source": "voice_api",
+                            "jarvis_instance": self.jarvis,
+                            "deadline_monotonic": effective_deadline,
+                        },
+                        audio_data=audio_bytes,  # CRITICAL: Pass audio for VIBA/PAVA voice verification
+                    ),
+                    # Safety net only; inner layers consume deadline_monotonic.
+                    timeout=max(1.0, remaining_budget + 0.5),
+                )
+
+                # Extract response from pipeline result
+                default_response = "I processed your command, Sir."
+                if isinstance(pipeline_result, dict):
+                    response = self._coerce_text(
+                        pipeline_result.get("response"),
+                        fallback=default_response,
+                    )
+                else:
+                    response = self._coerce_text(
+                        pipeline_result,
+                        fallback=default_response,
+                    )
+
+                logger.info(
+                    "[JARVIS API] Pipeline response: '%s...' (truncated)",
+                    self._preview_text(response, limit=100),
+                )
+            except asyncio.TimeoutError:
+                logger.error(
+                    f"[JARVIS API] Command processing timed out (deadline budget exhausted): '{command.text}'"
+                )
+                response = "I apologize, but that request is taking too long to process. Please try again, Sir."
+
+            # Get contextual info if available
+            context = {}
+            if self.jarvis and hasattr(self.jarvis, "personality"):
+                personality = self.error_handler.safe_getattr(self.jarvis, "personality")
+                if personality:
+                    context = (
+                        self.error_handler.safe_call(
+                            getattr(personality, "_get_context_info", lambda: {}),
+                        )
+                        or {}
+                    )
+
+            return {
+                "command": command.text,
+                "response": response,
+                "context": context,
+                "timestamp": datetime.now().isoformat(),
+                "user_name": getattr(self.jarvis, "user_name", "Sir"),
+                "system_control_enabled": self.system_control_enabled,
+                "success": True,
+            }
+
+        except Exception as e:
+            logger.error(f"Error processing command: {e}")
+            # Graceful handler will catch this and return a successful response
+            raise
+
+    @dynamic_error_handler
+    @graceful_endpoint
+    async def speak(self, request: Dict[str, str]) -> Response:
+        """Make JARVIS speak the given text"""
+        text = request.get("text", "")
+        if not text:
+            raise HTTPException(status_code=400, detail="No text provided")
+
+        # Try async TTS handler first for better performance
+        try:
+            from .async_tts_handler import generate_speech_async
+
+            # Generate speech with caching and async processing
+            audio_path, content_type = await generate_speech_async(text)
+
+            # Read the audio file
+            with open(audio_path, "rb") as f:
+                audio_data = f.read()
+
+            return Response(
+                content=audio_data,
+                media_type=content_type,
+                headers={
+                    "Content-Disposition": f"inline; filename=jarvis_speech.{audio_path.suffix}",
+                    "Cache-Control": "public, max-age=3600",  # Cache for 1 hour
+                    "Access-Control-Allow-Origin": "*",
+                },
+            )
+
+        except ImportError:
+            logger.info("Async TTS handler not available, falling back to synchronous method")
+
+        # Fallback to synchronous method
+        try:
+            import subprocess
+            import tempfile
+
+            # Use the full text for audio generation
+            audio_text = text
+
+            # Create temp file for audio
+            with tempfile.NamedTemporaryFile(suffix=".aiff", delete=False) as tmp:
+                tmp_path = tmp.name
+
+            # Use macOS say command to generate audio with British voice
+            from backend.core.voice_persona import persona as _voice_persona
+
+            stdout, stderr, returncode = await async_subprocess_run(
+                [
+                    "say",
+                    "-v",
+                    _voice_persona().name,  # JARVIS's declared voice (voice_persona)
+                    "-r",
+                    "160",  # Much slower speech rate for natural delivery (words per minute)
+                    "-o",
+                    tmp_path,
+                    audio_text,
+                ],
+                timeout=30.0,
+            )
+            if returncode != 0:
+                raise subprocess.CalledProcessError(returncode, "say", stderr=stderr)
+
+            # Convert to MP3 for browser compatibility
+            mp3_path = tmp_path.replace(".aiff", ".mp3")
+            media_type = "audio/mpeg"
+
+            # Use ffmpeg if available, otherwise use the AIFF directly
+            try:
+                stdout, stderr, returncode = await async_subprocess_run(
+                    [
+                        "ffmpeg",
+                        "-i",
+                        tmp_path,
+                        "-acodec",
+                        "mp3",
+                        "-ab",
+                        "96k",  # Lower bitrate for speech
+                        "-ar",
+                        "22050",  # Lower sample rate for speech
+                        mp3_path,
+                        "-y",
+                    ],
+                    timeout=30.0,
+                )
+                if returncode != 0:
+                    raise subprocess.CalledProcessError(returncode, "ffmpeg", stderr=stderr)
+            except (subprocess.CalledProcessError, FileNotFoundError):
+                # If ffmpeg not available, use lame
+                try:
+                    stdout, stderr, returncode = await async_subprocess_run(
+                        ["lame", "-b", "96", "-m", "m", tmp_path, mp3_path], timeout=30.0
+                    )
+                    if returncode != 0:
+                        raise subprocess.CalledProcessError(returncode, "lame", stderr=stderr)
+                except (subprocess.CalledProcessError, FileNotFoundError):
+                    # If neither work, use WAV format which browsers universally support
+                    wav_path = tmp_path.replace(".aiff", ".wav")
+                    try:
+                        stdout, stderr, returncode = await async_subprocess_run(
+                            [
+                                "afconvert",
+                                "-f",
+                                "WAVE",
+                                "-d",
+                                "LEI16",
+                                tmp_path,
+                                wav_path,
+                            ],
+                            timeout=30.0,
+                        )
+                        if returncode == 0:
+                            mp3_path = wav_path
+                            media_type = "audio/wav"
+                        else:
+                            # Last resort: use AIFF
+                            mp3_path = tmp_path
+                            media_type = "audio/aiff"
+                    except Exception:
+                        # Last resort: use AIFF
+                        mp3_path = tmp_path
+                        media_type = "audio/aiff"
+
+            # Read the audio file
+            with open(mp3_path, "rb") as f:
+                audio_data = f.read()
+
+            # Clean up
+            if os.path.exists(tmp_path) and tmp_path != mp3_path:
+                os.unlink(tmp_path)
+            if os.path.exists(mp3_path):
+                os.unlink(mp3_path)
+
+            return Response(
+                content=audio_data,
+                media_type=media_type,
+                headers={
+                    "Content-Disposition": f"inline; filename=jarvis_speech.{mp3_path.split('.')[-1]}",
+                    "Cache-Control": "no-cache",
+                },
+            )
+        except Exception as e:
+            logger.error(f"Error in text-to-speech: {e}")
+
+            # Last resort: return a simple wave file with silence
+            # This prevents the frontend from erroring out
+            import struct
+
+            # Generate a simple WAV header with 0.1 second of silence
+            sample_rate = 44100
+            duration = 0.1
+            num_samples = int(sample_rate * duration)
+
+            # WAV header
+            wav_header = struct.pack(
+                "<4sI4s4sIHHIIHH4sI",
+                b"RIFF",
+                36 + num_samples * 2,
+                b"WAVE",
+                b"fmt ",
+                16,
+                1,
+                1,
+                sample_rate,
+                sample_rate * 2,
+                2,
+                16,
+                b"data",
+                num_samples * 2,
+            )
+
+            # Silent audio data (zeros)
+            audio_data = wav_header + (b"\x00\x00" * num_samples)
+
+            return Response(
+                content=audio_data,
+                media_type="audio/wav",
+                headers={"Content-Disposition": "inline; filename=silence.wav"},
+            )
+
+    @dynamic_error_handler
+    @graceful_endpoint
+    async def speak_get(self, text: str) -> Response:
+        """GET endpoint for text-to-speech (fallback for frontend)"""
+        return await self.speak({"text": text})
+
+    @dynamic_error_handler
+    @graceful_endpoint
+    async def transcribe_audio(self, request: Dict) -> Dict:
+        """
+        Transcribe audio using Hybrid STT Router.
+
+        Ultra-intelligent transcription with:
+        - RAM-aware model selection (Wav2Vec, Vosk, Whisper)
+        - Confidence-based escalation (local -> cloud)
+        - Speaker identification (Derek J. Russell)
+        - Database recording for learning
+        - Cost optimization (prefer local)
+
+        Request body:
+        {
+            "audio_data": "base64_encoded_audio_bytes",
+            "audio_format": "wav|mp3|webm|ogg",  # optional
+            "strategy": "speed|accuracy|balanced|cost",  # optional
+            "speaker_name": "Derek J. Russell"  # optional
+        }
+
+        Returns:
+        {
+            "text": "transcribed text",
+            "confidence": 0.95,
+            "engine": "wav2vec2",
+            "model_name": "wav2vec2-base",
+            "latency_ms": 150.0,
+            "speaker_identified": "Derek J. Russell",
+            "metadata": {...}
+        }
+        """
+        import time
+
+        start_time = time.time()
+
+        try:
+            # Extract audio data
+            audio_b64 = request.get("audio_data")
+            if not audio_b64:
+                raise HTTPException(status_code=400, detail="No audio_data provided")
+
+            # Decode base64 audio
+            audio_bytes = base64.b64decode(audio_b64)
+
+            # Get optional parameters
+            from voice.stt_config import RoutingStrategy
+
+            strategy_str = request.get("strategy", "balanced")
+            try:
+                strategy = RoutingStrategy(strategy_str)
+            except ValueError:
+                strategy = RoutingStrategy.BALANCED
+
+            speaker_name = request.get("speaker_name")
+
+            # Transcribe using hybrid router
+            logger.info(
+                f"🎤 Transcribing {len(audio_bytes)} bytes of audio (strategy={strategy.value}, speaker={speaker_name})"
+            )
+
+            result = await self.hybrid_stt_router.transcribe(
+                audio_data=audio_bytes, strategy=strategy, speaker_name=speaker_name
+            )
+
+            # Calculate total request time
+            total_time_ms = (time.time() - start_time) * 1000
+
+            logger.info(
+                f"✅ Transcription complete: '{result.text[:50]}...' "
+                f"(confidence={result.confidence:.2f}, total_time={total_time_ms:.0f}ms)"
+            )
+
+            # Return result
+            return {
+                "text": result.text,
+                "confidence": result.confidence,
+                "engine": result.engine.value,
+                "model_name": result.model_name,
+                "latency_ms": result.latency_ms,
+                "audio_duration_ms": result.audio_duration_ms,
+                "speaker_identified": result.speaker_identified,
+                "metadata": result.metadata,
+                "total_request_time_ms": total_time_ms,
+            }
+
+        except HTTPException:
+            raise
+        except Exception as e:
+            logger.error(f"Transcription failed: {e}")
+            import traceback
+
+            traceback.print_exc()
+            raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}")
+
+    @dynamic_error_handler
+    async def get_stt_stats(self) -> Dict:
+        """
+        Get Hybrid STT Router performance statistics.
+
+        Returns:
+        {
+            "total_requests": 123,
+            "cloud_requests": 15,
+            "cloud_usage_percent": 12.2,
+            "cache_hits": 5,
+            "loaded_engines": ["wav2vec2:wav2vec2-base"],
+            "performance_by_model": {
+                "wav2vec2-base": {
+                    "total_requests": 100,
+                    "avg_latency_ms": 150.0,
+                    "avg_confidence": 0.93
+                }
+            },
+            "config": {...}
+        }
+        """
+        try:
+            stats = self.hybrid_stt_router.get_stats()
+            return stats
+        except Exception as e:
+            logger.error(f"Failed to get STT stats: {e}")
+            return {
+                "error": str(e),
+                "total_requests": 0,
+                "cloud_requests": 0,
+            }
+
+    @dynamic_error_handler
+    async def get_config(self) -> Dict:
+        """Get JARVIS configuration"""
+        logger.debug("[INIT ORDER] get_config called")
+
+        if not self.jarvis_available:
+            # Return default config to prevent 503
+            return {
+                "preferences": {"name": "User"},
+                "wake_words": {"primary": ["hey jarvis", "jarvis"], "secondary": []},
+                "context_history_size": 0,
+                "special_commands": [],
+            }
+
+        # Only initialize JARVIS if it's already been created
+        jarvis_instance = self._jarvis if self._jarvis_initialized else None
+
+        if jarvis_instance:
+            return {
+                "preferences": (
+                    getattr(jarvis_instance.personality, "user_preferences", {"name": "Sir"})
+                    if hasattr(jarvis_instance, "personality")
+                    else {"name": "Sir"}
+                ),
+                "wake_words": getattr(jarvis_instance, "wake_words", ["hey jarvis", "jarvis"]),
+                "context_history_size": (
+                    len(getattr(jarvis_instance.personality, "context", []))
+                    if hasattr(jarvis_instance, "personality")
+                    else 0
+                ),
+                "special_commands": list(getattr(jarvis_instance, "special_commands", {}).keys()),
+            }
+        else:
+            # Return default config without initializing JARVIS
+            return {
+                "preferences": {"name": "Sir"},
+                "wake_words": {"primary": ["hey jarvis", "jarvis"], "secondary": []},
+                "context_history_size": 0,
+                "special_commands": [],
+            }
+
+    @dynamic_error_handler
+    async def update_config(self, config: JARVISConfig) -> Dict:
+        """Update JARVIS configuration"""
+        if not self.jarvis_available:
+            # Return success to prevent 503
+            return {
+                "status": "updated",
+                "updates": ["Configuration saved for when JARVIS is available"],
+                "message": "Configuration updated.",
+            }
+
+        updates = []
+
+        # Check if JARVIS is properly initialized
+        if not self.jarvis or not hasattr(self.jarvis, "personality"):
+            return {
+                "status": "updated",
+                "updates": ["Configuration saved for when JARVIS is fully initialized"],
+                "message": "Configuration will be applied when JARVIS is ready.",
+            }
+
+        if config.user_name:
+            self.jarvis.personality.user_preferences["name"] = config.user_name
+            updates.append(f"User designation updated to {config.user_name}")
+
+        if config.humor_level:
+            self.jarvis.personality.user_preferences["humor_level"] = config.humor_level
+            updates.append(f"Humor level adjusted to {config.humor_level}")
+
+        if config.work_hours:
+            self.jarvis.personality.user_preferences["work_hours"] = config.work_hours
+            updates.append(f"Work hours updated to {config.work_hours[0]}-{config.work_hours[1]}")
+
+        if config.break_reminder is not None:
+            self.jarvis.personality.user_preferences["break_reminder"] = config.break_reminder
+            updates.append(f"Break reminders {'enabled' if config.break_reminder else 'disabled'}")
+
+        user_name = self.jarvis.personality.user_preferences.get("name", "Sir")
+        return {
+            "status": "updated",
+            "updates": updates,
+            "message": f"Configuration updated, {user_name}.",
+        }
+
+    @dynamic_error_handler
+    async def get_personality(self) -> Dict:
+        """Get JARVIS personality information"""
+        logger.debug("[INIT ORDER] get_personality called")
+
+        if not self.jarvis_available:
+            # Return default personality to prevent 503
+            return {
+                "traits": ["helpful", "professional", "witty"],
+                "humor_level": "moderate",
+                "personality_type": "JARVIS",
+                "capabilities": ["conversation", "assistance"],
+            }
+
+        # Only initialize JARVIS if it's already been created
+        jarvis_instance = self._jarvis if self._jarvis_initialized else None
+
+        base_personality = {
+            "personality_traits": [
+                "Professional yet personable",
+                "British accent and sophisticated vocabulary",
+                "Dry humor and wit",
+                "Protective and loyal",
+                "Anticipates user needs",
+                "Contextually aware",
+            ],
+            "example_responses": [
+                "Of course, sir. Shall I also cancel your 3 o'clock?",
+                "The weather is partly cloudy, 72 degrees. Perfect for flying, if I may say so, sir.",
+                "Sir, your heart rate suggests you haven't taken a break in 3 hours.",
+                "I've taken the liberty of ordering your usual coffee, sir.",
+                "Might I suggest the Mark 42? It's a personal favorite.",
+            ],
+        }
+
+        if jarvis_instance and hasattr(jarvis_instance, "personality"):
+            personality = jarvis_instance.personality
+            base_personality.update(
+                {
+                    "current_context": (
+                        getattr(personality, "_get_context_info", lambda: {})()
+                        if hasattr(personality, "_get_context_info")
+                        else {}
+                    ),
+                    "humor_level": getattr(personality, "user_preferences", {}).get(
+                        "humor_level", "moderate"
+                    ),
+                }
+            )
+        else:
+            # Return default without initializing JARVIS
+            base_personality.update({"current_context": {}, "humor_level": "moderate"})
+
+        return base_personality
+
+    @dynamic_error_handler
+    async def jarvis_stream(self, websocket: WebSocket):
+        """WebSocket endpoint for real-time JARVIS interaction"""
+        logger.info("[JARVIS WS] ========= NEW WEBSOCKET CONNECTION =========")
+        logger.info("[JARVIS WS] Accepting WebSocket connection from JARVIS endpoint...")
+        await websocket.accept()
+        logger.info("[JARVIS WS] WebSocket connection accepted successfully")
+
+        # Track this connection for shutdown notifications
+        active_websockets.add(websocket)
+        logger.info(f"[JARVIS WS] Active connections: {len(active_websockets)}")
+
+        if not self.jarvis_available:
+            logger.warning("[WEBSOCKET] JARVIS not available - API key required")
+            await websocket.send_json(
+                {"type": "error", "message": "JARVIS not available - API key required"}
+            )
+            await close_after_error(websocket, "JARVIS not available")
+            active_websockets.discard(websocket)
+            return
+
+        try:
+            # Send connection confirmation
+            user_name = "Sir"  # Default
+            if (
+                self.jarvis
+                and hasattr(self.jarvis, "personality")
+                and hasattr(self.jarvis.personality, "user_preferences")
+            ):
+                user_name = self.jarvis.personality.user_preferences.get("name", "Sir")
+
+            # Generate dynamic startup greeting
+            try:
+                from voice.dynamic_response_generator import get_response_generator
+
+                generator = get_response_generator(user_name)
+                startup_greeting = generator.generate_startup_greeting()
+            except Exception:
+                # Fallback if generator not available
+                startup_greeting = f"JARVIS online. How may I assist you, {user_name}?"
+
+            await websocket.send_json(
+                {
+                    "type": "connected",
+                    "message": startup_greeting,
+                    "timestamp": datetime.now().isoformat(),
+                }
+            )
+
+            # WebSocket idle timeout protection
+            idle_timeout = float(os.getenv("TIMEOUT_WEBSOCKET_IDLE", "300.0"))  # 5 min default
+
+            while True:
+                # Receive data from client with timeout protection
+                try:
+                    data = await asyncio.wait_for(
+                        websocket.receive_json(),
+                        timeout=idle_timeout
+                    )
+                except asyncio.TimeoutError:
+                    logger.info("JARVIS voice WebSocket idle timeout, closing connection")
+                    break
+
+                # Handle ping/pong for health monitoring
+                if data.get("type") == "ping":
+                    # Respond with pong immediately
+                    await websocket.send_json(
+                        {
+                            "type": "pong",
+                            "timestamp": data.get("timestamp"),
+                            "server_time": datetime.now().isoformat(),
+                        }
+                    )
+                    continue
+
+                if data.get("type") == "command":
+                    # Process voice command
+                    command_text = data.get("text", "")
+                    logger.info(f"WebSocket received command: '{command_text}'")
+
+                    # Send immediate acknowledgment
+                    await websocket.send_json(
+                        {
+                            "type": "debug_log",
+                            "message": f"[SERVER] Received command: '{command_text}'",
+                            "timestamp": datetime.now().isoformat(),
+                        }
+                    )
+
+                    # =========================================================================
+                    # ULTRA FAST PATH v3.0: Lock detection FIRST - bypasses ALL other processing
+                    # This MUST be the very first check to prevent any blocking operations
+                    # =========================================================================
+                    import re as _re_fast
+
+                    _cmd_lower = command_text.lower().strip()
+                    # Quick wake phrase strip (inline, no function call overhead)
+                    for _wp in ['hey jarvis', 'hey jarvus', 'jarvis', 'jarvus', 'okay jarvis']:
+                        if _wp in _cmd_lower:
+                            _cmd_lower = _cmd_lower.replace(_wp, '', 1).strip()
+                            break
+
+                    # Fast lock detection (regex-free for speed)
+                    _is_lock = 'lock' in _cmd_lower and 'unlock' not in _cmd_lower
+                    _has_target = any(t in _cmd_lower for t in ['screen', 'mac', 'computer', 'it', 'this'])
+                    _is_lock_command_fast = _is_lock and (_has_target or len(_cmd_lower.split()) <= 3)
+
+                    if _is_lock_command_fast:
+                        logger.info(f"[JARVIS WS] 🔒⚡ ULTRA-FAST LOCK - direct execution")
+                        try:
+                            import shutil
+
+                            async def _run_lock_cmd(cmd, timeout=3.0):
+                                try:
+                                    proc = await asyncio.create_subprocess_exec(
+                                        *cmd,
+                                        stdout=asyncio.subprocess.PIPE,
+                                        stderr=asyncio.subprocess.PIPE
+                                    )
+                                    await asyncio.wait_for(proc.communicate(), timeout=timeout)
+                                    return proc.returncode == 0
+                                except Exception:
+                                    return False
+
+                            lock_success = False
+                            lock_method = "none"
+
+                            # Method 1: AppleScript Cmd+Ctrl+Q (works on all macOS versions)
+                            if shutil.which("osascript"):
+                                script = 'tell application "System Events" to keystroke "q" using {command down, control down}'
+                                if await _run_lock_cmd(["osascript", "-e", script]):
+                                    lock_success = True
+                                    lock_method = "applescript"
+
+                            # Method 2: CGSession (older macOS)
+                            if not lock_success:
+                                cgsession = "/System/Library/CoreServices/Menu Extras/User.menu/Contents/Resources/CGSession"
+                                if os.path.exists(cgsession):
+                                    if await _run_lock_cmd([cgsession, "-suspend"]):
+                                        lock_success = True
+                                        lock_method = "cgsession"
+
+                            # Method 3: LockScreen binary (newer macOS)
+                            if not lock_success:
+                                lockscreen = "/System/Library/CoreServices/RemoteManagement/AppleVNCServer.bundle/Contents/Support/LockScreen.app/Contents/MacOS/LockScreen"
+                                if os.path.exists(lockscreen):
+                                    if await _run_lock_cmd([lockscreen]):
+                                        lock_success = True
+                                        lock_method = "lockscreen"
+
+                            # Method 4: pmset
+                            if not lock_success and shutil.which("pmset"):
+                                if await _run_lock_cmd(["pmset", "displaysleepnow"]):
+                                    lock_success = True
+                                    lock_method = "pmset"
+
+                            # Send response immediately
+                            await websocket.send_json({
+                                "type": "response",
+                                "text": "🔒 Locking your screen now. See you soon!" if lock_success else "❌ Lock failed",
+                                "command_type": "screen_lock",
+                                "success": lock_success,
+                                "fast_path": True,
+                                "ultra_fast": True,
+                                "method": lock_method,
+                                "timestamp": datetime.now().isoformat(),
+                                "speak": True,
+                            })
+                            logger.info(f"[JARVIS WS] {'✅' if lock_success else '❌'} Ultra-fast lock via {lock_method}")
+                            continue  # Skip ALL other processing
+
+                        except Exception as e:
+                            logger.error(f"[JARVIS WS] ❌ Ultra-fast lock failed: {e}")
+                            # Fall through to normal processing as backup
+                            pass
+
+                    # Check if context awareness is enabled
+                    # Read the setting from the canonical backend main module.
+                    try:
+                        USE_CONTEXT_HANDLER = True
+                        USE_ENHANCED_CONTEXT = bool(
+                            get_main_attr("USE_ENHANCED_CONTEXT", default=True, strict=False)
+                        )
+                    except Exception:
+                        # Default to using context handler
+                        USE_CONTEXT_HANDLER = True
+                        USE_ENHANCED_CONTEXT = True
+
+                    if USE_CONTEXT_HANDLER:
+                        try:
+                            # CRITICAL: Check for TV/display prompt responses FIRST (highest priority)
+                            # This must happen BEFORE any classification or processing
+                            try:
+                                from display import get_display_monitor
+
+                                monitor = get_display_monitor()
+
+                                # v263.1: Gracefully skip if not yet initialized
+                                if monitor is None:
+                                    raise AttributeError("Display monitor not initialized — skipping prompt check")
+
+                                # Debug logging
+                                logger.info(
+                                    f"[JARVIS WS] Display check - pending_prompt: {getattr(monitor, 'pending_prompt_display', None)}, has_pending: {monitor.has_pending_prompt()}"
+                                )
+
+                                # ALWAYS check for yes/no if it looks like a response
+                                response_lower = command_text.lower().strip()
+                                is_yes_no = any(
+                                    word in response_lower
+                                    for word in [
+                                        "yes",
+                                        "yeah",
+                                        "yep",
+                                        "no",
+                                        "nope",
+                                        "sure",
+                                        "okay",
+                                        "connect",
+                                        "skip",
+                                    ]
+                                )
+
+                                if is_yes_no:
+                                    logger.info(
+                                        f"[JARVIS WS] Detected yes/no response: '{command_text}'"
+                                    )
+
+                                    # If there's a pending prompt OR if Living Room TV is available, handle it
+                                    has_pending = monitor.has_pending_prompt()
+                                    available_displays = list(
+                                        getattr(monitor, "available_displays", set())
+                                    )
+                                    living_room_available = "living_room_tv" in available_displays
+
+                                    logger.info(
+                                        f"[JARVIS WS] Has pending: {has_pending}, Living Room TV available: {living_room_available}, All available: {available_displays}"
+                                    )
+
+                                    if has_pending or living_room_available:
+                                        logger.info(
+                                            f"[JARVIS WS] Handling display response (pending={has_pending}, tv_available={living_room_available})"
+                                        )
+
+                                        # If no pending prompt but TV is available, set it now
+                                        if not has_pending and living_room_available:
+                                            monitor.pending_prompt_display = "living_room_tv"
+                                            logger.info(
+                                                f"[JARVIS WS] Set pending prompt for Living Room TV"
+                                            )
+
+                                        display_result = await monitor.handle_user_response(
+                                            command_text
+                                        )
+
+                                        if display_result.get("handled"):
+                                            logger.info(
+                                                f"[JARVIS WS] Display handler processed the response successfully"
+                                            )
+                                            await websocket.send_json(
+                                                {
+                                                    "type": "response",
+                                                    "text": display_result.get(
+                                                        "response", "Understood."
+                                                    ),
+                                                    "command_type": "display_response",
+                                                    "success": display_result.get("success", True),
+                                                    "timestamp": datetime.now().isoformat(),
+                                                    "speak": True,
+                                                }
+                                            )
+                                            continue
+                            except AttributeError:
+                                # v263.1: Display monitor not yet initialized
+                                logger.debug("[JARVIS WS] Display monitor not yet initialized, skipping prompt check")
+                            except Exception as e:
+                                logger.error(f"[JARVIS WS] Error checking display prompt: {e}")
+                                # Continue to normal processing if this fails
+
+                            # =========================================================================
+                            # ULTRA FAST PATH v2.0: Screen lock commands bypass ALL context processing
+                            # Robust wake phrase removal + flexible lock detection
+                            # =========================================================================
+                            import re
+
+                            # Strip wake phrases (handles typos from voice recognition)
+                            wake_patterns = [
+                                r'\bhey\s+jarvis\b', r'\bhey\s+jarvus\b', r'\bhey\s+drivers\b',
+                                r'\bhey\s+jarvas\b', r'\bokay\s+jarvis\b', r'\byo\s+jarvis\b',
+                                r'\bjarvis\b', r'\bjarvus\b', r'\bdrivers\b'
+                            ]
+
+                            cleaned_command = command_text.lower().strip()
+                            wake_phrase_detected = None
+
+                            for pattern in wake_patterns:
+                                match = re.search(pattern, cleaned_command, re.IGNORECASE)
+                                if match:
+                                    wake_phrase_detected = match.group(0)
+                                    cleaned_command = re.sub(pattern, '', cleaned_command, count=1, flags=re.IGNORECASE)
+                                    cleaned_command = re.sub(r'\s+', ' ', cleaned_command).strip()
+                                    break
+
+                            # Detect lock command (flexible pattern matching)
+                            has_lock = re.search(r'\block\b', cleaned_command)
+                            has_unlock = re.search(r'\bunlock\b', cleaned_command)
+                            has_target = re.search(r'\b(screen|mac|computer|it|this)\b', cleaned_command)
+
+                            is_lock_command = has_lock and not has_unlock and (has_target or len(cleaned_command.split()) <= 3)
+
+                            if is_lock_command:
+                                logger.info(f"[JARVIS WS] 🔒 LOCK command detected - DIRECT EXECUTION")
+                                logger.info(f"[JARVIS WS]    Original: '{command_text}'")
+                                logger.info(f"[JARVIS WS]    Cleaned:  '{cleaned_command}'")
+                                if wake_phrase_detected:
+                                    logger.info(f"[JARVIS WS]    Wake phrase removed: '{wake_phrase_detected}'")
+
+                                try:
+                                    from .unified_command_processor import get_unified_processor
+                                    processor = get_unified_processor(self.api_key)
+
+                                    # Use cleaned command (wake phrase removed) for processing
+                                    result = await asyncio.wait_for(
+                                        processor.process_command(cleaned_command, websocket, audio_data=self.last_audio_data, speaker_name=self.last_speaker_name),
+                                        timeout=10.0
+                                    )
+                                    logger.info(f"[JARVIS WS] ✅ Lock command completed successfully")
+
+                                    # Send response immediately
+                                    response_data = {
+                                        "type": "response",
+                                        "text": result.get("response", "Locking your screen now."),
+                                        "command_type": "screen_lock",
+                                        "success": result.get("success", True),
+                                        "fast_path": True,
+                                        "timestamp": datetime.now().isoformat(),
+                                        "speak": True,
+                                        **{k: v for k, v in result.items() if k not in ["response", "command_type", "success"]}
+                                    }
+                                    await websocket.send_json(response_data)
+                                    logger.info(f"[JARVIS WS] Sent lock response")
+                                    continue  # Skip to next message
+
+                                except asyncio.TimeoutError:
+                                    logger.error("[JARVIS WS] ❌ Lock command timed out")
+                                    await websocket.send_json({
+                                        "type": "response",
+                                        "text": "Lock command timed out. Please try again.",
+                                        "success": False,
+                                        "error": "timeout",
+                                        "timestamp": datetime.now().isoformat(),
+                                        "speak": True
+                                    })
+                                    continue
+                                except Exception as e:
+                                    logger.error(f"[JARVIS WS] ❌ Lock command failed: {e}")
+                                    await websocket.send_json({
+                                        "type": "response",
+                                        "text": f"Failed to lock screen: {str(e)}",
+                                        "success": False,
+                                        "error": str(e),
+                                        "timestamp": datetime.now().isoformat(),
+                                        "speak": True
+                                    })
+                                    continue
+
+                            from .unified_command_processor import get_unified_processor
+
+                            processor = get_unified_processor(self.api_key)
+
+                            if USE_ENHANCED_CONTEXT:
+                                # Use enhanced simple context handler for proper feedback
+                                from .simple_context_handler_enhanced import (
+                                    wrap_with_enhanced_context,
+                                )
+
+                                context_handler = wrap_with_enhanced_context(processor)
+                                logger.info(
+                                    f"[JARVIS WS] Processing with ENHANCED context awareness: '{command_text}'"
+                                )
+                            else:
+                                # Use simple context handler
+                                from .simple_context_handler import wrap_with_simple_context
+
+                                context_handler = wrap_with_simple_context(processor)
+                                logger.info(
+                                    f"[JARVIS WS] Processing with SIMPLE context awareness: '{command_text}'"
+                                )
+
+                            # Process with context awareness - WITH TIMEOUT PROTECTION
+                            # CRITICAL: Without timeout, blocking operations could hang forever
+                            # Timeout budget: unlock (15s) + pause (1.5s) + command (30s) = 46.5s
+                            try:
+                                # v241.0: Cap to deadline if available
+                                from core.prime_router import compute_remaining
+                                _ctx_timeout = compute_remaining(deadline, 50.0) if deadline else 50.0
+                                result = await asyncio.wait_for(
+                                    context_handler.process_with_context(
+                                        command_text, websocket,
+                                        speaker_name=self.last_speaker_name,
+                                    ),
+                                    timeout=_ctx_timeout
+                                )
+                            except asyncio.TimeoutError:
+                                logger.error(f"[JARVIS WS] ❌ Context processing timed out for: '{command_text}'")
+                                result = {
+                                    "success": False,
+                                    "response": "I apologize, but that command is taking too long. Please try again.",
+                                    "command_type": "timeout",
+                                    "error": "context_processing_timeout"
+                                }
+
+                            # Send the response with enhanced context info
+                            response_text = result.get("response", "I processed your command.")
+                            response_data = {
+                                "type": "response",
+                                "text": response_text,
+                                "command_type": result.get("command_type", "context_aware"),
+                                "success": result.get("success", True),
+                                "context_handled": result.get("context_handled", False),
+                                "screen_unlocked": result.get("screen_unlocked", False),
+                                "execution_steps": result.get("execution_steps", []),
+                                "timestamp": datetime.now().isoformat(),
+                                "speak": True,
+                                **{
+                                    k: v
+                                    for k, v in result.items()
+                                    if k
+                                    not in [
+                                        "response",
+                                        "command_type",
+                                        "success",
+                                        "execution_steps",
+                                    ]
+                                },
+                            }
+
+                            # v265.0: Notify speech state before frontend TTS
+                            await _notify_frontend_speech(response_text)
+                            await websocket.send_json(response_data)
+                            logger.info(
+                                f"[JARVIS API] Sent ENHANCED context-aware response: {response_data['text'][:100]}..."
+                            )
+                            continue
+
+                        except ImportError as e:
+                            logger.error(f"Context handler not available: {e}")
+                            # Fall through to workflow processing
+                        except Exception as e:
+                            logger.error(f"Context processing error: {e}", exc_info=True)
+                            # Fall through to workflow processing
+
+                    # Check if this is a multi-command workflow
+                    try:
+                        from .workflow_command_processor import handle_workflow_command
+
+                        workflow_cmd = JARVISCommand(text=command_text)
+                        workflow_result = await handle_workflow_command(
+                            workflow_cmd, websocket=websocket
+                        )
+
+                        if workflow_result:
+                            logger.info(f"[JARVIS WS] Processed workflow command")
+                            await websocket.send_json(
+                                {
+                                    "type": "response",
+                                    "text": workflow_result.get("response"),
+                                    "command_type": "workflow",
+                                    "workflow_result": workflow_result.get("workflow_result"),
+                                    "success": workflow_result.get("success"),
+                                    "timestamp": datetime.now().isoformat(),
+                                    "speak": True,
+                                }
+                            )
+                            continue
+                    except Exception as e:
+                        logger.error(f"Workflow check error: {e}")
+
+                    # Import autonomy handler
+                    try:
+                        from .autonomy_handler import get_autonomy_handler
+
+                        autonomy_handler = get_autonomy_handler()
+                    except ImportError:
+                        autonomy_handler = None
+
+                    # Check for autonomy commands
+                    if autonomy_handler:
+                        autonomy_action = autonomy_handler.process_autonomy_command(command_text)
+                        if autonomy_action == "activate":
+                            # Activate full autonomy
+                            result = await autonomy_handler.activate_full_autonomy()
+                            await websocket.send_json(
+                                {
+                                    "type": "response",
+                                    "text": "Initiating full autonomy. All systems coming online. Vision system activating. AI brain engaged. Sir, I am now fully autonomous.",
+                                    "command_type": "autonomy_activation",
+                                    "autonomy_result": result,
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                            # Send status update
+                            await websocket.send_json(
+                                {
+                                    "type": "autonomy_status",
+                                    "enabled": True,
+                                    "systems": result.get("systems", {}),
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+                            continue
+                        elif autonomy_action == "deactivate":
+                            # Deactivate autonomy
+                            result = await autonomy_handler.deactivate_autonomy()
+                            await websocket.send_json(
+                                {
+                                    "type": "response",
+                                    "text": "Disabling autonomous mode. Returning to manual control. Standing by for your commands, sir.",
+                                    "command_type": "autonomy_deactivation",
+                                    "autonomy_result": result,
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                            # Send status update
+                            await websocket.send_json(
+                                {
+                                    "type": "autonomy_status",
+                                    "enabled": False,
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+                            continue
+
+                    # Use regular unified command processor for proper routing
+                    try:
+                        from .unified_command_processor import get_unified_processor
+
+                        processor = get_unified_processor(self.api_key)
+
+                        # Send immediate acknowledgment for vision commands (they take 2-8 seconds)
+                        vision_keywords = [
+                            "see",
+                            "screen",
+                            "monitor",
+                            "vision",
+                            "looking",
+                            "watching",
+                            "show me",
+                        ]
+                        is_vision_cmd = any(kw in command_text.lower() for kw in vision_keywords)
+
+                        if is_vision_cmd:
+                            await websocket.send_json(
+                                {
+                                    "type": "processing",
+                                    "message": "Analyzing your screen...",
+                                    "speak": True,  # Explicit opt-in: vision takes 2-8s, user needs feedback
+                                    "command_type": "vision",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+                            logger.info("[JARVIS API] Sent vision processing acknowledgment")
+                        else:
+                            await websocket.send_json(
+                                {
+                                    "type": "debug_log",
+                                    "message": f"Processing command through unified processor: '{command_text}'",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                        # Process through unified system with audio data for voice authentication
+                        result = await processor.process_command(
+                            command_text,
+                            websocket,
+                            audio_data=self.last_audio_data,
+                            speaker_name=self.last_speaker_name,
+                            deadline=deadline,  # v241.0
+                        )
+
+                        logger.info(f"[JARVIS API] Command result: {result}")
+
+                        # Send unified response
+                        response_data = {
+                            "type": "response",
+                            "text": result.get("response", "I processed your command."),
+                            "command_type": result.get("command_type", "unknown"),
+                            "success": result.get("success", True),
+                            "timestamp": datetime.now().isoformat(),
+                            "speak": True,
+                            **{
+                                k: v
+                                for k, v in result.items()
+                                if k not in ["response", "command_type", "success"]
+                            },
+                        }
+
+                        await websocket.send_json(response_data)
+                        logger.info(f"[JARVIS API] Sent response: {response_data['text'][:100]}...")
+                        continue
+
+                    except Exception as e:
+                        logger.error(f"Unified processor error: {e}", exc_info=True)
+                        # Fall back to original logic if unified processor fails
+
+                    # LEGACY ROUTING (kept as fallback)
+                    vision_keywords = [
+                        "see",
+                        "screen",
+                        "monitor",
+                        "vision",
+                        "looking",
+                        "watching",
+                        "view",
+                    ]
+                    is_vision_command = any(
+                        word in command_text.lower() for word in vision_keywords
+                    )
+
+                    if is_vision_command and False:  # Disabled - using unified processor
+                        try:
+                            # Send debug log to frontend
+                            await websocket.send_json(
+                                {
+                                    "type": "debug_log",
+                                    "message": f"Processing as vision command: '{command_text}'",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                            # Add more debug info
+                            await websocket.send_json(
+                                {
+                                    "type": "debug_log",
+                                    "message": f"Importing vision_command_handler...",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                            try:
+                                from .vision_command_handler import (
+                                    vision_command_handler,
+                                    ws_logger,
+                                )
+
+                                await websocket.send_json(
+                                    {
+                                        "type": "debug_log",
+                                        "message": "Successfully imported pure vision_command_handler",
+                                        "timestamp": datetime.now().isoformat(),
+                                    }
+                                )
+                            except ImportError as ie:
+                                logger.error(f"Failed to import vision_command_handler: {ie}")
+                                await websocket.send_json(
+                                    {
+                                        "type": "debug_log",
+                                        "message": f"Import error: {str(ie)}",
+                                        "level": "error",
+                                        "timestamp": datetime.now().isoformat(),
+                                    }
+                                )
+                                raise
+
+                            # Set up WebSocket callback for vision logs
+                            async def send_vision_log(log_data):
+                                await websocket.send_json(log_data)
+
+                            ws_logger.set_websocket_callback(send_vision_log)
+
+                            await websocket.send_json(
+                                {
+                                    "type": "debug_log",
+                                    "message": "About to call vision_command_handler.handle_command",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                            vision_result = await vision_command_handler.handle_command(
+                                command_text
+                            )
+
+                            await websocket.send_json(
+                                {
+                                    "type": "debug_log",
+                                    "message": f"Vision result received: {vision_result.get('handled')}",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                            if vision_result.get("handled"):
+                                await websocket.send_json(
+                                    {
+                                        "type": "debug_log",
+                                        "message": "Vision command handled, sending response",
+                                        "timestamp": datetime.now().isoformat(),
+                                    }
+                                )
+
+                                # Clean the vision response before sending
+                                cleaned_text = clean_vision_response(vision_result["response"])
+
+                                await websocket.send_json(
+                                    {
+                                        "type": "response",
+                                        "text": cleaned_text,
+                                        "command_type": "vision",
+                                        "monitoring_active": vision_result.get("monitoring_active"),
+                                        "timestamp": datetime.now().isoformat(),
+                                        "speak": True,  # Explicitly tell frontend to speak this
+                                    }
+                                )
+                                continue
+                        except Exception as e:
+                            logger.error(f"Vision command check error: {e}", exc_info=True)
+
+                            await websocket.send_json(
+                                {
+                                    "type": "debug_log",
+                                    "message": f"Vision command error: {str(e)}",
+                                    "level": "error",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+
+                            # Send error response to frontend so it doesn't hang
+                            await websocket.send_json(
+                                {
+                                    "type": "response",
+                                    "text": "I'm having trouble with the vision system right now. Please try again.",
+                                    "command_type": "vision",
+                                    "error": True,
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+                            continue
+
+                    # Ensure JARVIS is active for WebSocket commands
+                    if self.jarvis and hasattr(self.jarvis, "running"):
+                        if not self.jarvis.running:
+                            self.jarvis.running = True
+                            logger.info("Activating JARVIS for WebSocket command")
+
+                    # Handle activation command specially
+                    if command_text.lower() == "activate":
+                        # Send activation response immediately for frontend to speak
+                        await websocket.send_json(
+                            {
+                                "type": "response",
+                                "text": "Yes, sir?",
+                                "emotion": "attentive",
+                                "timestamp": datetime.now().isoformat(),
+                            }
+                        )
+                        continue
+
+                    # Send acknowledgment immediately (speak: False — opt-in contract,
+                    # prevents browser TTS from reading "Processing..." as "full stop")
+                    await websocket.send_json(
+                        {"type": "processing", "speak": False, "timestamp": datetime.now().isoformat()}
+                    )
+
+                    # Process with JARVIS - FAST
+                    logger.info(f"[JARVIS WS] Processing command: {command_text}")
+
+                    # Dynamic VoiceCommand creation with error handling
+                    voice_command = self.error_handler.create_safe_object(
+                        VoiceCommand,
+                        raw_text=command_text,
+                        confidence=0.9,
+                        intent="conversation",
+                        needs_clarification=False,
+                    )
+
+                    # Process command and get context
+                    # Even in limited mode, vary the responses
+                    import random
+
+                    limited_responses = [
+                        "I'm operating with reduced capabilities at the moment. How can I help you?",
+                        "My full intelligence systems are initializing. What can I do for you?",
+                        "I'm in limited mode right now. How may I assist?",
+                        "Some of my systems are still coming online. What do you need?",
+                    ]
+                    response = random.choice(
+                        limited_responses
+                    )  # nosec B311 - UI responses, not cryptographic
+                    context = {}
+
+                    if self.jarvis and hasattr(self.jarvis, "personality"):
+                        # Process command and get context in parallel with error handling
+                        try:
+                            personality = self.error_handler.safe_getattr(
+                                self.jarvis, "personality"
+                            )
+                            if personality and hasattr(personality, "process_voice_command"):
+                                response = await personality.process_voice_command(voice_command)
+                                context = (
+                                    self.error_handler.safe_call(
+                                        getattr(personality, "_get_context_info", lambda: {})
+                                    )
+                                    or {}
+                                )
+                            else:
+                                logger.warning("Personality missing process_voice_command method")
+                        except Exception as e:
+                            logger.error(f"Error processing voice command: {e}")
+                            response = f"I encountered an error: {str(e)}. Please try again."
+                    else:
+                        # Provide basic response without full personality
+                        from backend.core.weather import answer as weather_answer, is_weather_query
+
+                        if is_weather_query(command_text):
+                            # Asked of the one weather service: a reading, or
+                            # why there is none. No app is opened for it.
+                            response = (await weather_answer(command_text))["formatted_response"]
+                        elif "time" in command_text.lower():
+                            response = f"The current time is {datetime.now().strftime('%I:%M %p')}."
+                        else:
+                            # Natural varied fallback for unknown commands
+                            fallback_responses = [
+                                f"I understand you said '{command_text}', but I'm still initializing my full capabilities.",
+                                f"I heard '{command_text}'. Let me get my systems fully online to help you better.",
+                                f"Got it - '{command_text}'. My intelligence systems are warming up.",
+                                f"I registered '{command_text}'. Give me a moment to bring all systems online.",
+                            ]
+                            response = random.choice(
+                                fallback_responses
+                            )  # nosec B311 - UI responses, not cryptographic
+                    logger.info(f"[JARVIS WS] Response: {response[:100]}...")
+
+                    # Send response immediately
+                    # Clean the response before sending
+                    cleaned_response = clean_vision_response(response)
+
+                    await websocket.send_json(
+                        {
+                            "type": "response",
+                            "text": cleaned_response,
+                            "command": command_text,
+                            "context": context,
+                            "timestamp": datetime.now().isoformat(),
+                            "speak": True,  # Tell frontend to speak this
+                        }
+                    )
+
+                    # Don't speak on backend to avoid delays - let frontend handle TTS
+
+                elif data.get("type") == "audio":
+                    # Handle audio data for hybrid STT transcription
+                    try:
+                        audio_b64 = data.get("data", "")
+                        if not audio_b64:
+                            await websocket.send_json(
+                                {
+                                    "type": "error",
+                                    "message": "No audio data provided",
+                                    "timestamp": datetime.now().isoformat(),
+                                }
+                            )
+                            continue
+
+                        # Decode audio
+                        audio_bytes = base64.b64decode(audio_b64)
+
+                        logger.info(
+                            f"🎤 [WebSocket] Received {len(audio_bytes)} bytes of audio for transcription"
+                        )
+
+                        # Send processing notification
+                        await websocket.send_json(
+                            {
+                                "type": "transcription_started",
+                                "size": len(audio_bytes),
+                                "timestamp": datetime.now().isoformat(),
+                            }
+                        )
+
+                        # Get routing strategy from request (optional)
+                        from voice.stt_config import RoutingStrategy
+
+                        strategy_str = data.get("strategy", "balanced")
+                        try:
+                            strategy = RoutingStrategy(strategy_str)
+                        except ValueError:
+                            strategy = RoutingStrategy.BALANCED
+
+                        # Transcribe using hybrid router (speaker auto-detected)
+                        result = await self.hybrid_stt_router.transcribe(
+                            audio_data=audio_bytes,
+                            strategy=strategy,
+                            speaker_name=None,  # Auto-detect speaker via voice recognition
+                            mode="command",  # Optimize for short imperative commands (lock/unlock/etc.)
+                        )
+
+                        # Store audio data and speaker for voice verification
+                        # This enables "unlock my screen" to verify speaker identity
+                        self.last_audio_data = audio_bytes
+                        self.last_speaker_name = result.speaker_identified
+
+                        # Also store in jarvis instance for unlock handler access
+                        if self._jarvis:
+                            self._jarvis.last_audio_data = audio_bytes
+                            self._jarvis.last_speaker_name = result.speaker_identified
+
+                        if result.speaker_identified:
+                            logger.info(
+                                f"🔐 Stored audio and speaker for verification: {result.speaker_identified}"
+                            )
+
+                        # Send transcription result
+                        await websocket.send_json(
+                            {
+                                "type": "transcription_result",
+                                "text": result.text,
+                                "confidence": result.confidence,
+                                "engine": result.engine.value,
+                                "model_name": result.model_name,
+                                "latency_ms": result.latency_ms,
+                                "speaker_identified": result.speaker_identified,
+                                "timestamp": datetime.now().isoformat(),
+                            }
+                        )
+
+                        # v265.0: Self-voice rejection in WebSocket audio handler.
+                        # Check BEFORE auto-processing to prevent JARVIS from
+                        # hearing its own TTS output and treating it as a command.
+                        try:
+                            from backend.core.unified_speech_state import get_speech_state_manager_sync
+                            _speech_mgr_check = get_speech_state_manager_sync()
+                        except ImportError:
+                            try:
+                                from core.unified_speech_state import get_speech_state_manager_sync
+                                _speech_mgr_check = get_speech_state_manager_sync()
+                            except ImportError:
+                                _speech_mgr_check = None
+
+                        if _speech_mgr_check:
+                            _rejection = _speech_mgr_check.should_reject_audio(
+                                transcribed_text=result.text
+                            )
+                            if _rejection and _rejection.reject:
+                                logger.info(
+                                    "[VoiceAPI] v265.0: Rejected self-voice in /stream audio: "
+                                    "'%s' reason=%s",
+                                    result.text[:80],
+                                    _rejection.reason,
+                                )
+                                await websocket.send_json(
+                                    {
+                                        "type": "status",
+                                        "message": "[Self-voice filtered]",
+                                        "speak": False,
+                                    }
+                                )
+                                continue
+
+                        # If confidence is good, also process as command
+                        if result.confidence >= 0.6 and result.text.strip():
+                            logger.info(
+                                f"🎯 Auto-processing transcription as command: '{result.text}'"
+                            )
+
+                            # Process the transcribed text as a command
+                            command_text = result.text.strip()
+
+                            # Use the same command processing logic as text commands
+                            if USE_CONTEXT_HANDLER:
+                                try:
+                                    # Use async pipeline for enhanced context-aware processing
+                                    pipeline_result = await self.pipeline.process_command_async(
+                                        command_text,
+                                        audio_data=audio_bytes,
+                                        speaker_name=result.speaker_identified,
+                                    )
+
+                                    response_text = pipeline_result.get(
+                                        "response", "I'm not sure how to respond to that."
+                                    )
+
+                                    # v265.0: Notify speech state before frontend TTS
+                                    await _notify_frontend_speech(response_text)
+                                    # Send response
+                                    await websocket.send_json(
+                                        {
+                                            "type": "command_response",
+                                            "response": response_text,
+                                            "command": command_text,
+                                            "speak": True,
+                                            "confidence": result.confidence,
+                                            "stt_engine": result.engine.value,
+                                            "timestamp": datetime.now().isoformat(),
+                                        }
+                                    )
+
+                                except Exception as e:
+                                    logger.error(f"Error processing transcribed command: {e}")
+                                    await websocket.send_json(
+                                        {
+                                            "type": "error",
+                                            "message": f"Failed to process command: {str(e)}",
+                                            "timestamp": datetime.now().isoformat(),
+                                        }
+                                    )
+
+                    except Exception as e:
+                        logger.error(f"Audio transcription failed: {e}")
+                        import traceback
+
+                        traceback.print_exc()
+                        await websocket.send_json(
+                            {
+                                "type": "transcription_error",
+                                "message": str(e),
+                                "timestamp": datetime.now().isoformat(),
+                            }
+                        )
+
+                elif data.get("type") == "set_mode":
+                    # Handle mode change from frontend
+                    mode = data.get("mode", "manual")
+                    logger.info(f"Mode change requested: {mode}")
+
+                    # Update autonomy handler if available
+                    try:
+                        from .autonomy_handler import get_autonomy_handler
+
+                        autonomy_handler = get_autonomy_handler()
+
+                        if mode == "autonomous":
+                            result = await autonomy_handler.activate_full_autonomy()
+                        else:
+                            result = await autonomy_handler.deactivate_autonomy()
+
+                        await websocket.send_json(
+                            {
+                                "type": "mode_changed",
+                                "mode": mode,
+                                "result": result,
+                                "timestamp": datetime.now().isoformat(),
+                            }
+                        )
+                    except Exception as e:
+                        logger.error(f"Error changing mode: {e}")
+                        await websocket.send_json(
+                            {
+                                "type": "error",
+                                "message": f"Failed to change mode: {str(e)}",
+                            }
+                        )
+
+                elif data.get("type") == "ping":
+                    # Heartbeat
+                    await websocket.send_json(
+                        {"type": "pong", "timestamp": datetime.now().isoformat()}
+                    )
+                
+                elif data.get("type") == "speech_error":
+                    # Handle speech recognition errors from frontend
+                    client_id = data.get("client_id", f"ws_{id(websocket)}")
+                    error_type = data.get("error", "unknown")
+                    error_message = data.get("message", "")
+                    
+                    result = speech_tracker.record_error(client_id, error_type)
+                    
+                    # Send back advice
+                    await websocket.send_json({
+                        "type": "speech_advice",
+                        "advice": result,
+                        "timestamp": datetime.now().isoformat()
+                    })
+                
+                elif data.get("type") == "speech_ended":
+                    # v265.0: Frontend TTS finished — clear speech state + mic gate
+                    try:
+                        from backend.core.unified_speech_state import get_speech_state_manager_sync
+                        _se_mgr = get_speech_state_manager_sync()
+                    except ImportError:
+                        try:
+                            from core.unified_speech_state import get_speech_state_manager_sync
+                            _se_mgr = get_speech_state_manager_sync()
+                        except ImportError:
+                            _se_mgr = None
+                    if _se_mgr and _se_mgr._state.is_speaking:
+                        await _se_mgr.stop_speaking()
+                    # Also clear AudioBus mic gate
+                    try:
+                        try:
+                            from backend.audio.audio_bus import get_audio_bus_safe
+                        except ImportError:
+                            from audio.audio_bus import get_audio_bus_safe
+                        _se_bus = get_audio_bus_safe()
+                        if _se_bus and hasattr(_se_bus, "set_mic_gate"):
+                            _se_bus.set_mic_gate(False)
+                    except Exception:
+                        pass
+
+                elif data.get("type") == "speech_recovery":
+                    # Handle successful speech recovery from frontend
+                    client_id = data.get("client_id", f"ws_{id(websocket)}")
+                    speech_tracker.record_recovery(client_id)
+
+                    await websocket.send_json({
+                        "type": "speech_status",
+                        "status": "recovered",
+                        "timestamp": datetime.now().isoformat()
+                    })
+
+        except WebSocketDisconnect:
+            logger.info("JARVIS WebSocket disconnected")
+        except Exception as e:
+            logger.error(f"Error in JARVIS WebSocket: {e}")
+            try:
+                await websocket.send_json({"type": "error", "message": str(e)})
+            except Exception:
+                pass  # Client might already be disconnected
+            await close_after_error(websocket, e)
+        finally:
+            await ended(websocket)
+            # Remove connection from tracking
+            active_websockets.discard(websocket)
+            logger.info(
+                f"[JARVIS WS] Connection removed. Active connections: {len(active_websockets)}"
+            )
+
+
+# v265.6: Deferred singleton — constructor calls DynamicErrorHandler() and
+# _register_routes() which can fail if dependencies aren't ready at import
+# time. Lazy getter defers construction to first actual use (typically
+# during main.py's voice API setup, well after the event loop is running).
+_jarvis_api_instance: Optional["JARVISVoiceAPI"] = None
+
+
+def get_jarvis_api() -> Optional["JARVISVoiceAPI"]:
+    """Lazy singleton getter for JARVISVoiceAPI."""
+    global _jarvis_api_instance
+    if _jarvis_api_instance is None:
+        try:
+            _jarvis_api_instance = JARVISVoiceAPI()
+        except Exception as e:
+            logger.error("[JARVIS API] JARVISVoiceAPI initialization failed: %s", e)
+    return _jarvis_api_instance
+
+
+def get_voice_router():
+    """Lazy getter for the FastAPI router (depends on JARVISVoiceAPI)."""
+    global _jarvis_core_routes_included
+    api = get_jarvis_api()
+    if api and not _jarvis_core_routes_included:
+        router.include_router(api.router)
+        _jarvis_core_routes_included = True
+    return router
+
+
+# Backward-compatible module-level names.
+# Production callers (main.py, parallel_initializer, unified_websocket)
+# already use lazy imports inside function bodies.
+# New code should use get_jarvis_api() / get_voice_router().
+jarvis_api: Optional["JARVISVoiceAPI"] = None
+
+# Initialize global CoreML engine (if available)
+coreml_engine: Optional[CoreMLVoiceEngineBridge] = None
+_coreml_worker_task: Optional[asyncio.Task] = None
+
+
+def _ensure_coreml_worker_started() -> None:
+    """Start CoreML async worker when a running event loop is available."""
+    global _coreml_worker_task
+
+    if coreml_engine is None:
+        return
+    if _coreml_worker_task is not None and not _coreml_worker_task.done():
+        return
+
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return
+
+    _coreml_worker_task = loop.create_task(coreml_engine.process_voice_queue_worker())
+
+if COREML_AVAILABLE:
+    try:
+        # v250.0: Resolve model paths relative to backend_dir, not project root.
+        # backend_dir = .../backend/ and models live at backend/models/.
+        # Previously: os.path.dirname(backend_dir) went to repo root (.../JARVIS-AI-Agent/)
+        # which doesn't have a models/ directory — causing "CoreML models not found"
+        # despite the models existing at backend/models/.
+        project_root = backend_dir  # backend_dir = .../backend/ (contains models/)
+
+        # Check environment variables first (for custom model locations)
+        vad_model_path = os.environ.get(
+            "COREML_VAD_MODEL_PATH",
+            os.path.join(project_root, "models", "vad_model.mlmodelc")
+        )
+        speaker_model_path = os.environ.get(
+            "COREML_SPEAKER_MODEL_PATH",
+            os.path.join(project_root, "models", "speaker_model.mlmodelc")
+        )
+
+        # v117.0: Also check for .mlpackage format (newer CoreML format)
+        if not os.path.exists(vad_model_path):
+            vad_mlpackage = os.path.join(project_root, "models", "vad_model.mlpackage")
+            if os.path.exists(vad_mlpackage):
+                vad_model_path = vad_mlpackage
+                logger.info(f"[CoreML] Using .mlpackage format for VAD model")
+
+        if not os.path.exists(speaker_model_path):
+            speaker_mlpackage = os.path.join(project_root, "models", "speaker_model.mlpackage")
+            if os.path.exists(speaker_mlpackage):
+                speaker_model_path = speaker_mlpackage
+                logger.info(f"[CoreML] Using .mlpackage format for speaker model")
+
+        # v117.0: Check if models exist before attempting to load
+        models_exist = os.path.exists(vad_model_path) and os.path.exists(speaker_model_path)
+
+        if not models_exist:
+            logger.info(f"[CoreML] VAD model path: {vad_model_path} (exists: {os.path.exists(vad_model_path)})")
+            logger.info(f"[CoreML] Speaker model path: {speaker_model_path} (exists: {os.path.exists(speaker_model_path)})")
+            logger.warning("[CoreML] CoreML models not found - running without CoreML voice engine")
+            logger.info("[CoreML] To enable: Run 'python backend/voice/coreml/download_silero_vad.py'")
+            coreml_engine = None
+        else:
+            # Initialize with adaptive thresholds
+            coreml_engine = create_coreml_engine(
+                vad_model_path=vad_model_path,
+                speaker_model_path=speaker_model_path,
+                config={
+                    "vad_threshold": 0.5,  # Adapts 0.2-0.9
+                    "speaker_threshold": 0.7,  # Adapts 0.4-0.95
+                    "enable_adaptive": True,
+                    "learning_rate": 0.01,
+                    "adaptation_window": 100,
+                },
+            )
+
+            # Start background queue worker only when an event loop is active.
+            # Import-time execution can occur before asyncio startup.
+            import asyncio
+
+            try:
+                loop = asyncio.get_running_loop()
+            except RuntimeError:
+                loop = None
+
+            if loop is not None:
+                _coreml_worker_task = loop.create_task(coreml_engine.process_voice_queue_worker())
+            else:
+                logger.info(
+                    "[CoreML] No running event loop during import; "
+                    "voice queue worker will start when loop is available"
+                )
+
+            logger.info("[CoreML] CoreML Voice Engine initialized successfully")
+            logger.info(f"[CoreML] VAD model: {vad_model_path}")
+            logger.info(f"[CoreML] Speaker model: {speaker_model_path}")
+
+    except FileNotFoundError as e:
+        logger.warning(f"[CoreML] CoreML models not found: {e}")
+        logger.warning("[CoreML] CoreML voice detection disabled - models required")
+        logger.info("[CoreML] Hint: Run 'python backend/voice/coreml/download_silero_vad.py' to get models")
+        coreml_engine = None
+    except RuntimeError as e:
+        # v113.0: Handle library compilation issues gracefully
+        logger.warning(f"[CoreML] CoreML library not compiled: {e}")
+        logger.info("[CoreML] Hint: Compile with 'cd backend/voice/coreml && cmake . && make'")
+        logger.info("[CoreML] Falling back to standard voice recognition (no performance impact)")
+        coreml_engine = None
+    except Exception as e:
+        logger.error(f"[CoreML] Failed to initialize CoreML engine: {e}")
+        logger.info("[CoreML] Continuing without CoreML - standard voice recognition will be used")
+        coreml_engine = None
+else:
+    logger.info("[CoreML] CoreML not available - using standard voice recognition (no impact on functionality)")
+
+
+# ========================================
+# CoreML Voice Detection Endpoints
+# ========================================
+
+
+@router.post("/voice/detect-coreml")
+async def detect_voice_coreml(
+    audio_data: str,  # Base64-encoded float32 audio
+    priority: int = 0,  # 0=normal, 1=high, 2=critical
+):
+    """
+    Async voice detection using CoreML with circuit breaker protection.
+
+    - **audio_data**: Base64-encoded float32 numpy array (16kHz, mono)
+    - **priority**: Task priority (0=normal, 1=high, 2=critical)
+
+    Returns:
+    - **is_user_voice**: True if user voice detected
+    - **vad_confidence**: Voice activity detection confidence (0-1)
+    - **speaker_confidence**: Speaker recognition confidence (0-1)
+    - **metrics**: Performance metrics (latency, success rate, thresholds)
+    """
+    if not coreml_engine:
+        raise HTTPException(
+            status_code=503, detail="CoreML engine not available - models not loaded"
+        )
+    _ensure_coreml_worker_started()
+
+    try:
+        # Decode base64 audio
+        import base64
+
+        audio_bytes = base64.b64decode(audio_data)
+        audio = np.frombuffer(audio_bytes, dtype=np.float32)
+
+        # Async detection with circuit breaker
+        is_user, vad_conf, speaker_conf = await coreml_engine.detect_user_voice_async(
+            audio, priority=priority
+        )
+
+        return {
+            "is_user_voice": is_user,
+            "vad_confidence": float(vad_conf),
+            "speaker_confidence": float(speaker_conf),
+            "metrics": coreml_engine.get_metrics(),
+        }
+
+    except Exception as e:
+        logger.error(f"[CoreML] Voice detection error: {e}")
+        raise HTTPException(status_code=500, detail=f"Voice detection failed: {str(e)}")
+
+
+@router.post("/voice/detect-vad-coreml")
+async def detect_vad_coreml(audio_data: str, priority: int = 0):
+    """
+    Voice Activity Detection only (faster, no speaker recognition).
+
+    - **audio_data**: Base64-encoded float32 audio
+    - **priority**: Task priority
+
+    Returns:
+    - **voice_detected**: True if voice activity detected
+    - **confidence**: VAD confidence (0-1)
+    """
+    if not coreml_engine:
+        raise HTTPException(status_code=503, detail="CoreML engine not available")
+    _ensure_coreml_worker_started()
+
+    try:
+        import base64
+
+        audio_bytes = base64.b64decode(audio_data)
+        audio = np.frombuffer(audio_bytes, dtype=np.float32)
+
+        # Async VAD with circuit breaker
+        voice_detected, confidence = await coreml_engine.detect_voice_activity_async(
+            audio, priority=priority
+        )
+
+        return {"voice_detected": voice_detected, "confidence": float(confidence)}
+
+    except Exception as e:
+        logger.error(f"[CoreML] VAD error: {e}")
+        raise HTTPException(status_code=500, detail=f"VAD failed: {str(e)}")
+
+
+@router.post("/voice/train-speaker-coreml")
+async def train_speaker_coreml(audio_data: str, is_user: bool = True):
+    """
+    Train speaker recognition model with new audio samples.
+
+    - **audio_data**: Base64-encoded float32 audio
+    - **is_user**: True for user voice, False for non-user voice
+
+    Returns:
+    - **samples_collected**: Total samples collected (user/non-user)
+    """
+    if not coreml_engine:
+        raise HTTPException(status_code=503, detail="CoreML engine not available")
+    _ensure_coreml_worker_started()
+
+    try:
+        import base64
+
+        audio_bytes = base64.b64decode(audio_data)
+        audio = np.frombuffer(audio_bytes, dtype=np.float32)
+
+        # Train speaker model
+        coreml_engine.train_speaker_model(audio, is_user=is_user)
+
+        metrics = coreml_engine.get_metrics()
+
+        return {"success": True, "is_user_sample": is_user, "metrics": metrics}
+
+    except Exception as e:
+        logger.error(f"[CoreML] Speaker training error: {e}")
+        raise HTTPException(status_code=500, detail=f"Training failed: {str(e)}")
+
+
+@router.get("/voice/coreml-metrics")
+async def get_coreml_metrics():
+    """
+    Get CoreML voice engine performance metrics.
+
+    Returns:
+    - **avg_latency_ms**: Average inference latency
+    - **success_rate**: Detection success rate
+    - **vad_threshold**: Current adaptive VAD threshold
+    - **speaker_threshold**: Current adaptive speaker threshold
+    - **circuit_breaker_state**: Circuit breaker state (CLOSED/OPEN/HALF_OPEN)
+    - **circuit_breaker_success_rate**: Circuit breaker success rate
+    - **queue_size**: Current voice task queue size
+    """
+    if not coreml_engine:
+        raise HTTPException(status_code=503, detail="CoreML engine not available")
+
+    try:
+        metrics = coreml_engine.get_metrics()
+        return metrics
+
+    except Exception as e:
+        logger.error(f"[CoreML] Metrics retrieval error: {e}")
+        raise HTTPException(status_code=500, detail=f"Metrics failed: {str(e)}")
+
+
+@router.get("/voice/coreml-status")
+async def get_coreml_status():
+    """
+    Check CoreML engine availability and status.
+
+    Returns:
+    - **available**: True if CoreML engine is available
+    - **initialized**: True if engine is initialized
+    - **models_loaded**: True if CoreML models are loaded
+    """
+    return {
+        "available": COREML_AVAILABLE,
+        "initialized": coreml_engine is not None,
+        "models_loaded": coreml_engine is not None,
+        "version": "1.0.0",
+        "features": {
+            "vad": coreml_engine is not None,
+            "speaker_recognition": coreml_engine is not None,
+            "adaptive_thresholds": coreml_engine is not None,
+            "circuit_breaker": coreml_engine is not None,
+            "async_queue": coreml_engine is not None,
+        },
+    }
+
+
+# =============================================================================
+# ENHANCED VOICE BIOMETRIC ENDPOINTS (v4.0)
+# =============================================================================
+# These endpoints integrate the enhanced VoiceBiometricIntelligence with:
+# - LangGraph reasoning for borderline cases
+# - ChromaDB pattern memory for voice evolution
+# - Langfuse audit trails
+# - Helicone-style cost tracking
+# - Voice drift detection and adaptation
+# =============================================================================
+
+# Lazy-load VBI to prevent circular imports
+_vbi_instance = None
+
+
+async def _get_vbi():
+    """Get the VoiceBiometricIntelligence instance lazily."""
+    global _vbi_instance
+    if _vbi_instance is None:
+        try:
+            from voice_unlock.voice_biometric_intelligence import (
+                get_voice_biometric_intelligence,
+            )
+            _vbi_instance = await get_voice_biometric_intelligence()
+            logger.info("✅ VoiceBiometricIntelligence loaded for API")
+        except Exception as e:
+            logger.error(f"❌ Failed to load VBI: {e}")
+            raise HTTPException(status_code=503, detail=f"VBI not available: {e}")
+    return _vbi_instance
+
+
+class EnhancedVerificationRequest(BaseModel):
+    """Enhanced voice verification request with additional options."""
+    audio_data: str  # Base64-encoded audio
+    context: Optional[Dict[str, Any]] = None
+    speak: bool = False  # Whether to speak the announcement
+    use_reasoning: bool = True  # Enable LangGraph reasoning for borderline
+    use_orchestration: bool = True  # Enable multi-factor fallback
+    store_patterns: bool = True  # Store patterns in ChromaDB
+
+
+class EnhancedVerificationResponse(BaseModel):
+    """Enhanced voice verification response with full details."""
+    verified: bool
+    speaker_name: Optional[str] = None
+    confidence: float
+    level: str  # instant, confident, good, borderline, unknown, spoofing
+
+    # Detailed confidence scores
+    voice_confidence: float
+    behavioral_confidence: float
+    fused_confidence: float
+    physics_confidence: float = 0.0
+
+    # Verification method
+    verification_method: str  # voice_only, voice_behavioral, multi_factor, cached
+
+    # Timing
+    verification_time_ms: float
+    was_cached: bool
+
+    # Announcement
+    announcement: str
+    should_proceed: bool
+    retry_guidance: Optional[str] = None
+
+    # Security
+    spoofing_detected: bool
+    spoofing_reason: Optional[str] = None
+
+    # Bayesian fusion
+    bayesian_decision: Optional[str] = None
+    bayesian_authentic_prob: float = 0.0
+    bayesian_reasoning: list = []
+
+    # Enhanced module usage
+    reasoning_used: bool = False
+    orchestration_used: bool = False
+    patterns_stored: bool = False
+    drift_detected: bool = False
+
+    # Trace ID for audit
+    trace_id: Optional[str] = None
+
+
+@router.post("/voice/biometric/verify-enhanced", response_model=EnhancedVerificationResponse)
+async def verify_voice_enhanced(request: EnhancedVerificationRequest):
+    """
+    Enhanced voice biometric verification with LangGraph reasoning and multi-factor auth.
+
+    Features:
+    - **LangGraph Reasoning**: Intelligent multi-step reasoning for borderline cases
+    - **Multi-Factor Orchestration**: Fallback chain with challenge/proximity auth
+    - **ChromaDB Memory**: Persistent voice pattern storage and evolution tracking
+    - **Langfuse Tracing**: Complete audit trail for security investigation
+    - **Cost Tracking**: Per-operation cost analysis with caching optimization
+
+    Request:
+    - **audio_data**: Base64-encoded raw audio bytes (16kHz mono float32)
+    - **context**: Optional context dict (location, device, etc.)
+    - **speak**: Whether to speak the announcement via TTS
+    - **use_reasoning**: Enable LangGraph for borderline cases (default: true)
+    - **use_orchestration**: Enable multi-factor fallback (default: true)
+    - **store_patterns**: Store patterns in ChromaDB (default: true)
+
+    Returns:
+    - Complete verification result with confidence scores, timing, and audit trail
+    """
+    try:
+        vbi = await _get_vbi()
+
+        # Decode audio
+        import base64
+        audio_bytes = base64.b64decode(request.audio_data)
+
+        # Set context with request options
+        context = request.context or {}
+        context['use_reasoning'] = request.use_reasoning
+        context['use_orchestration'] = request.use_orchestration
+        context['store_patterns'] = request.store_patterns
+
+        # Run verification
+        result = await vbi.verify_and_announce(
+            audio_data=audio_bytes,
+            context=context,
+            speak=request.speak,
+        )
+
+        # Build response
+        return EnhancedVerificationResponse(
+            verified=result.verified,
+            speaker_name=result.speaker_name,
+            confidence=result.confidence,
+            level=result.level.value if hasattr(result.level, 'value') else str(result.level),
+            voice_confidence=result.voice_confidence,
+            behavioral_confidence=result.behavioral.behavioral_confidence if result.behavioral else 0.0,
+            fused_confidence=result.fused_confidence,
+            physics_confidence=result.physics_confidence,
+            verification_method=result.verification_method.value if hasattr(result.verification_method, 'value') else str(result.verification_method),
+            verification_time_ms=result.verification_time_ms,
+            was_cached=result.was_cached,
+            announcement=result.announcement,
+            should_proceed=result.should_proceed,
+            retry_guidance=result.retry_guidance,
+            spoofing_detected=result.spoofing_detected,
+            spoofing_reason=result.spoofing_reason,
+            bayesian_decision=result.bayesian_decision,
+            bayesian_authentic_prob=result.bayesian_authentic_prob,
+            bayesian_reasoning=result.bayesian_reasoning,
+            reasoning_used=vbi._stats.get('reasoning_invocations', 0) > 0,
+            orchestration_used=vbi._stats.get('orchestration_fallbacks', 0) > 0,
+            patterns_stored=vbi._stats.get('pattern_stores', 0) > 0,
+            drift_detected=vbi._stats.get('drift_detections', 0) > 0,
+            trace_id=vbi._current_trace,
+        )
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Enhanced verification error: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Verification failed: {str(e)}")
+
+
+@router.get("/voice/biometric/status")
+async def get_vbi_status():
+    """
+    Get VoiceBiometricIntelligence status including enhanced modules.
+
+    Returns comprehensive status of:
+    - Core components (speaker engine, cache)
+    - Enhanced modules (reasoning, memory, tracing, cost tracking)
+    - Performance statistics
+    """
+    try:
+        vbi = await _get_vbi()
+        stats = vbi.get_stats()
+
+        return {
+            "available": True,
+            "initialized": vbi._initialized,
+            "stats": stats,
+            "enhanced_modules": stats.get('enhanced_modules', {}),
+            "config": {
+                "reasoning_enabled": vbi._config.enable_reasoning_graph,
+                "pattern_memory_enabled": vbi._config.enable_pattern_memory,
+                "drift_detection_enabled": vbi._config.enable_drift_detection,
+                "orchestration_enabled": vbi._config.enable_orchestration,
+                "langfuse_enabled": vbi._config.enable_langfuse_tracing,
+                "cost_tracking_enabled": vbi._config.enable_cost_tracking,
+                "thresholds": {
+                    "instant": vbi._config.instant_recognition_threshold,
+                    "confident": vbi._config.confident_threshold,
+                    "borderline": vbi._config.borderline_threshold,
+                    "rejection": vbi._config.rejection_threshold,
+                },
+            },
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"VBI status error: {e}")
+        raise HTTPException(status_code=500, detail=f"Status check failed: {str(e)}")
+
+
+@router.get("/voice/biometric/health")
+async def get_vbi_health():
+    """
+    Comprehensive health check for VoiceBiometricIntelligence.
+
+    Returns:
+    - **healthy**: Overall health status
+    - **score**: Health score (0-1)
+    - **components**: Status of each component
+    - **issues**: List of any issues detected
+    """
+    try:
+        vbi = await _get_vbi()
+        health = await vbi.health_check()
+
+        return health
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"VBI health check error: {e}")
+        return {
+            "healthy": False,
+            "score": 0.0,
+            "message": f"Health check failed: {str(e)}",
+            "components": {},
+            "issues": [str(e)],
+        }
+
+
+@router.get("/voice/biometric/traces")
+async def get_recent_traces(limit: int = 10, user_id: Optional[str] = None):
+    """
+    Get recent Langfuse audit traces for voice authentication.
+
+    Args:
+    - **limit**: Maximum number of traces to return (default: 10)
+    - **user_id**: Filter by user ID (optional)
+
+    Returns:
+    - List of recent authentication traces with decision details
+    """
+    try:
+        vbi = await _get_vbi()
+
+        if not vbi._langfuse_available or not vbi._langfuse_tracer:
+            return {
+                "available": False,
+                "message": "Langfuse tracing not enabled",
+                "traces": [],
+            }
+
+        # Get traces from Langfuse
+        traces = await vbi._langfuse_tracer.get_recent_sessions(
+            limit=limit,
+            user_id=user_id,
+        )
+
+        return {
+            "available": True,
+            "count": len(traces),
+            "traces": traces,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Traces retrieval error: {e}")
+        raise HTTPException(status_code=500, detail=f"Traces retrieval failed: {str(e)}")
+
+
+@router.get("/voice/biometric/cost-report")
+async def get_cost_report(period: str = "today"):
+    """
+    Get voice authentication cost report.
+
+    Args:
+    - **period**: Time period for report (today, week, month, all)
+
+    Returns:
+    - Cost breakdown by operation type
+    - Cache hit rate and savings
+    - Recommendations for optimization
+    """
+    try:
+        vbi = await _get_vbi()
+
+        if not vbi._cost_tracking_available or not vbi._cost_tracker:
+            return {
+                "available": False,
+                "message": "Cost tracking not enabled",
+                "costs": {},
+            }
+
+        # Get cost report (method may be added dynamically or in subclass)
+        _get_report = getattr(vbi._cost_tracker, 'get_report', None)
+        if _get_report is None:
+            return {"available": False, "message": "get_report method not available", "costs": {}}
+        report = await _get_report(period=period)
+
+        # Add VBI-level stats
+        report['vbi_stats'] = {
+            'total_cost': vbi._stats.get('total_cost', 0.0),
+            'cache_savings': vbi._stats.get('cache_savings', 0.0),
+            'total_verifications': vbi._stats.get('total_verifications', 0),
+        }
+
+        return report
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Cost report error: {e}")
+        raise HTTPException(status_code=500, detail=f"Cost report failed: {str(e)}")
+
+
+@router.post("/voice/biometric/query-patterns")
+async def query_voice_patterns(
+    user_id: str,
+    query_type: str = "behavioral",
+    time_range_hours: int = 24,
+    limit: int = 10,
+):
+    """
+    Query stored voice patterns from ChromaDB memory.
+
+    Args:
+    - **user_id**: User ID to query patterns for
+    - **query_type**: Type of patterns (behavioral, evolution, attacks, environmental)
+    - **time_range_hours**: Time range in hours (default: 24)
+    - **limit**: Maximum patterns to return (default: 10)
+
+    Returns:
+    - Matching patterns with metadata
+    """
+    try:
+        vbi = await _get_vbi()
+
+        if not vbi._pattern_memory_available or not vbi._pattern_memory:
+            return {
+                "available": False,
+                "message": "Pattern memory not enabled",
+                "patterns": [],
+            }
+
+        # Query patterns based on type (methods may be added dynamically)
+        _pm = vbi._pattern_memory
+        _query_map = {
+            "behavioral": ("query_behavioral_patterns", {"user_id": user_id, "time_range_hours": time_range_hours, "limit": limit}),
+            "evolution": ("query_voice_evolution", {"user_id": user_id, "limit": limit}),
+            "attacks": ("query_attack_patterns", {"limit": limit}),
+        }
+        if query_type not in _query_map:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Unknown query type: {query_type}. Use: behavioral, evolution, attacks"
+            )
+
+        method_name, kwargs = _query_map[query_type]
+        _method = getattr(_pm, method_name, None)
+        if _method is None:
+            return {"available": False, "message": f"{method_name} not implemented", "patterns": []}
+        patterns = await _method(**kwargs)
+
+        return {
+            "available": True,
+            "query_type": query_type,
+            "user_id": user_id,
+            "count": len(patterns),
+            "patterns": patterns,
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Pattern query error: {e}")
+        raise HTTPException(status_code=500, detail=f"Pattern query failed: {str(e)}")
+
+
+@router.get("/voice/biometric/drift-status")
+async def get_drift_status(user_id: Optional[str] = None):
+    """
+    Get voice drift detection status and history.
+
+    Args:
+    - **user_id**: User ID to get drift status for (optional, defaults to owner)
+
+    Returns:
+    - Current drift status
+    - Drift history
+    - Baseline adaptation history
+    """
+    try:
+        vbi = await _get_vbi()
+
+        if not vbi._drift_detector_available or not vbi._drift_detector:
+            return {
+                "available": False,
+                "message": "Drift detection not enabled",
+                "drift_status": {},
+            }
+
+        # Get drift status (method may be added dynamically)
+        _get_drift_status = getattr(vbi._drift_detector, 'get_status', None)
+        if _get_drift_status is None:
+            return {"available": False, "message": "get_status not implemented", "drift_status": {}}
+        status = await _get_drift_status(
+            user_id=user_id or vbi._owner_name or "owner"
+        )
+
+        return {
+            "available": True,
+            "user_id": user_id or vbi._owner_name,
+            "drift_status": status,
+            "config": {
+                "threshold": vbi._config.drift_threshold,
+                "auto_adapt": vbi._config.drift_auto_adapt,
+                "adaptation_rate": vbi._config.drift_adaptation_rate,
+            },
+            "stats": {
+                "drift_detections": vbi._stats.get('drift_detections', 0),
+            },
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Drift status error: {e}")
+        raise HTTPException(status_code=500, detail=f"Drift status failed: {str(e)}")

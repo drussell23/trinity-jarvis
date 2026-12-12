@@ -1,0 +1,115 @@
+<!-- CHECKPOINT before: ### §97.5 MAVLink and God's Eye View -->
+<aside class="checkpoint" id="cp-s97-1">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">An unsigned ARM is ignored after a signing key is set. Before reading on, predict what else you would need to see before concluding that signing is what stopped it.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>A positive control: a correctly signed ARM, in the same conditions, has to succeed. Without one, the refusal could have another cause, and in an earlier run PX4 was also reporting a preflight failure. See §97.5.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §97.6 O+V's Role: the Ground Lab -->
+<aside class="checkpoint" id="cp-s97-2">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">O+V is a self-development engine, and this is a drone. Predict what O+V is allowed to do here, and the one place it must never run.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>It works in the ground lab: it writes adapters and tests, and it is judged by hidden tests with a human reviewing the result. It never runs on a vehicle or during a flight, and it cannot edit the bridge or a gate. See §97.6.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- ENDBLOCK s97 -->
+#### Check your understanding: §97 — Trinity on Autonomous Drones
+
+<div class="engage" id="engage-s97">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why does §97 refuse to call this a roadmap to L5?</summary>
+<p>No agreed L5 exists for drones: SAE J3016 describes road vehicles, ALFUS uses several factors and not one number, and a secondary source reports that EASA found no common understanding. On this section's own scale Trinity is partly at Level 2 in simulation. Promising L5 would claim something nobody can check, so §97.8 sets stages with exit tests. See §97.2 and §97.8.</p>
+</details>
+<details class="cq"><summary>2. God's Eye View shows live aircraft. Why can't a drone use it to avoid them?</summary>
+<p>Its data is public, unverified and late: its flight layer runs about one poll interval behind, around 30 seconds, and its own disclaimer warns against safety-critical use. Collision avoidance needs certified sensing. It also stays out of the flight path for a second reason: a public track as a mission goal turns a map into a targeting tool. See §97.5.</p>
+</details>
+<details class="cq"><summary>3. Why do the five targets make a better test than running PX4 five ways?</summary>
+<p>Each breaks a different assumption: another autopilot on the same protocol, different physics, no autopilot or MAVLink at all, and no aircraft at all. Counting what changes shows where the design holds. If only the adapter changes, the universality claim gets stronger; if the gate has to change, that marks its limit. See §97.4.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s97">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. Why can't the bridge send an ARM command?</p>
+<ol class="mcq-options" type="A">
+<li>PX4 ignores ARM from any companion computer</li>
+<li>Its outbound allowlist contains no command message</li>
+<li>The planner removes commands before they arrive</li>
+<li>Signing blocks every command message</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> <code>send_guarded</code> allows four message types, and <code>COMMAND_LONG</code> and <code>COMMAND_INT</code> are not among them. See §97.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. Why is PX4 pinned to a v1.18 beta commit and not release v1.17.0?</p>
+<ol class="mcq-options" type="A">
+<li>The release is licensed differently</li>
+<li>The release can't run in a simulator</li>
+<li>The signing tests ran on that commit, and the release lacks its signing control code</li>
+<li>The release does not speak MAVLink</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> Pinning the release would have silently invalidated the signing result. See §97.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. What is true of the Lattice SDK in this section?</p>
+<ol class="mcq-options" type="A">
+<li>It replaces PX4 as the autopilot</li>
+<li>It was downloaded and tested</li>
+<li>It speaks MAVLink to the bridge</li>
+<li>It was not downloaded, because using it accepts a licence a person must read first</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> It is command and control, not flight control, and it stays out until a person accepts its terms. See §97.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. What does correction D1 change?</p>
+<ol class="mcq-options" type="A">
+<li>The 1/30 to 3/30 result came from prompt formats on one adapter, so it is not a learning result</li>
+<li>The cage's escape rate was lower than reported</li>
+<li>Reactor showed a significant learning gain</li>
+<li>The benchmark now uses about 200 tasks</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The served model solved 0 of 30, and as far as this checkout shows no learning comparison has been run. See §97.10.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s97">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> A model proposes a mission with one waypoint inside the geofence, and a person approves it. Then the telemetry stops. Trace what happens at upload, and say why.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The bridge re-runs the check at the moment of the act.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The proposal passes the planner's check and waits. Approval records its hash. At upload the bridge re-runs <code>validate_proposal</code>, and the snapshot's age now exceeds the limit, so <code>telemetry_state</code> returns <code>stale</code>. The bridge logs the reason and holds the proposal. Approval is not enough: a position nobody can vouch for doesn't count as known. See §97.3 and §97.7.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> You want O+V to add ArduPilot support. Using §97.6, say where its code goes, how it is judged, what it may never touch, and why a failure must not return the hidden test.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Think about what an agent learns if it can read its own exam.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The adapter goes in a new folder, because <code>backend/mavsim/</code> is protected. It passes O+V's normal gates and then a hidden failure suite, and a human reviews the diff, the results and the licence: ArduPilot is GPL-3.0, so it stays a separate process. O+V never gets a key, an approval or a command path. A failure returns its class only, because the DGM paper found that exposing checks can raise objective hacking. An agent that can read the test can pass it without doing the work. See §97.6.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>flight_targets/manifest.json</code>. Find the entry that isn't fetched, the reason given, and the target whose role says it must never be linked into Trinity. Then state what <code>fetch.sh</code> does to each repository's code besides downloading it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Read the header comment of <code>scripts/flight_targets/fetch.sh</code> too.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The Lattice SDK is under <code>not_fetched</code>, because using it accepts Anduril's licence, which a person must read first. ArduPilot's role says to run it only as a separate process, because of GPL-3.0. <code>fetch.sh</code> runs none of the code: it has no build or install step, and it disables git hooks while fetching and checking out.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

@@ -1,0 +1,73 @@
+<!-- QUICKCHECK after: ### §105.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-105-1">
+<p class="qc-label">Quick check · §105.1</p>
+<details class="qc"><summary>1. How do the vision walkthroughs (§1.4–§4.1) differ from the Part IV walkthroughs?</summary>
+<p>The vision walkthroughs are maps: for each claim §1–§4 make, they name the code that implements it or say that none does, and point to §5.5–§17.7 for the machinery. The Part IV walkthroughs read the Venom code itself line by line.</p>
+</details>
+<details class="qc"><summary>2. Why do these walkthroughs already describe the four fixes in §104.4?</summary>
+<p>They read <code>28cccd8633</code>, the commit that merged §104, and the four fixes had landed before it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §105.2 Corrections to Part I -->
+<div class="quick-check" id="qc-105-2">
+<p class="qc-label">Quick check · §105.2</p>
+<details class="qc"><summary>1. §1.2 says every phase transition is written to an append-only ledger. What does the ledger record?</summary>
+<p>Coarse lifecycle states, written by individual call sites. A phase transition only notifies in-memory observers (X6, the §1.2 form of W42).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §105.3 Corrections to Part IV -->
+<div class="quick-check" id="qc-105-3">
+<p class="qc-label">Quick check · §105.3</p>
+<details class="qc"><summary>1. What are the default round cap and the number of tools in the manifest today?</summary>
+<p>Fifteen rounds, not five (X39), and 29 tools, not sixteen (X46).</p>
+</details>
+<details class="qc"><summary>2. Where else does the tool loop run, besides GENERATE?</summary>
+<p>In VALIDATE, when VALIDATE_RETRY regenerates candidates through the same generator (X93).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §105.4 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-105-4">
+<p class="qc-label">Quick check · §105.4</p>
+<details class="qc"><summary>1. Which earlier fix do the Part IV walkthroughs see on the <code>code_explore</code> path?</summary>
+<p>#70768. The snippet runs through the helper it contained, under <code>process_session</code> containment with the credential-free <code>candidate_env</code>.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §105.5 Code Defects Found and Open -->
+<div class="quick-check" id="qc-105-5">
+<p class="qc-label">Quick check · §105.5</p>
+<details class="qc"><summary>1. Why does a refused tool call look to the model like an empty file?</summary>
+<p>The result formatter shows only the output and never the error, so a refusal that sets an error with an empty output reaches the prompt as an empty output block (defect 1).</p>
+</details>
+<details class="qc"><summary>2. If compaction never folds a real result, what keeps the prompt inside its budget?</summary>
+<p>Force-truncation. It keeps the first part of the tool history and cuts the tail, so after its first cut the newest results are the ones removed (defect 3).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §105.6 What This Does Not Show -->
+<div class="quick-check" id="qc-105-6">
+<p class="qc-label">Quick check · §105.6</p>
+<details class="qc"><summary>1. Why does defect 5 not matter on a primary checkout?</summary>
+<p>Rule 0e refuses in-loop edits and writes there, so the edit histories GATE would miss are empty. It matters in a linked worktree or with an operator-presence marker.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §105.7 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-105-7">
+<p class="qc-label">Quick check · §105.7</p>
+<details class="qc"><summary>1. Why does §1.2 get a further banner instead of an updated one?</summary>
+<p>It already carried a published banner for §96's corrections, and published reader blocks never change. The new corrections get a banner of their own beneath it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §105.8 Summary -->
+<div class="quick-check" id="qc-105-8">
+<p class="qc-label">Quick check · §105.8</p>
+<details class="qc"><summary>1. In one sentence, how does Part IV's tool loop differ from the code?</summary>
+<p>Part IV describes it as first designed, with five rounds, sixteen tools, a rulebook with rate limits and a web rule, and a working compactor, and none of those holds today.</p>
+</details>
+</div>
+<!-- END -->

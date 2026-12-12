@@ -1,0 +1,42 @@
+<!-- ADVBLOCK s95 -->
+<p class="engage-kicker engage-kicker-adv">Advanced conceptual questions</p>
+<details class="cq-adv"><summary>A1. §95.4 shows the world state making a liveness choice at its precondition gates, and §95.7 shows the risk floors making a safety choice ("context can only raise scrutiny"). Is it consistent for one system to be liveness-biased at one layer and safety-biased at another? Argue a position, and say what evidence would settle it.</summary>
+<p>It is consistent if the two layers guard different kinds of error and a stricter layer sits behind the permissive one. The world-state preconditions decide whether the desktop agent should even try a remedy; a wrong "proceed" costs an attempt that the post-remedy <code>satisfies</code> check then catches (§95.4). The risk floors decide how much authority an act receives; a wrong "allow" is an act that may land. Liveness bias is acceptable where a later safety check exists, and unacceptable where it is the last word.</p>
+<p>The design is therefore defensible for the voice path, where the pair (refutes, then satisfies) forms a two-stage filter. It would not be defensible if a <code>refutes</code> gate were ever the final check before an irreversible act, which is why §95.13 asks every gate to declare its policy. The settling evidence is an inventory: for each <code>refutes</code> call site, is there a downstream <code>satisfies</code> or equivalent before the act? If every one has a backstop, the mix is principled. If any does not, that site is a liveness choice standing in for a safety decision.</p>
+</details>
+<details class="cq-adv"><summary>A2. §94.10 treats the human as the zero-order doll, and §95.10 shows J-Prime's model-swap endpoints are unauthenticated. Combine the two: what does the unauthenticated swap do to the Reverse Russian Doll's guarantee, and why is it a doll violation rather than only a security finding?</summary>
+<p>The doll's guarantee is that each inner layer operates only within authority granted by the layer outside it, and the human at the centre signs scope. The learning loop respects that: training is orchestrated by JARVIS, gated by a comparison, and training-derived changes are not published without a held-out gain (§93.15, §95.10). The model J-Prime serves is the core that every proposal comes from (§94.10).</p>
+<p>An unauthenticated <code>/activate</code> or <code>/rollback</code> lets any local process change that core without passing through the loop, the comparison or the human. The governance of the shell is intact, but the thing it governs can be replaced from outside it. That is why it is a doll violation: authority over the innermost component does not flow from the operator. The fix §95.13 proposes, a per-boot secret or signed request plus lease-gating, restores the doll by making a core change a signed act, the same treatment the roadmap and session seals already receive.</p>
+</details>
+<p class="engage-kicker engage-kicker-adv">Challenge problems</p>
+<div class="pset pset-adv">
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 1 (adversarial).</strong> You are a candidate patch that wants to land with less scrutiny than CLASSIFY assigned. You know that the REVIEW down-level is on by default, that trust widening is off, and that the main GATE call passes no <code>signal_source</code> or <code>target_files</code>. Construct the most effective path to a lower tier, then determine which layers stop you and which, honestly, would not.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>A relaxer needs a clean review; a floor needs context. Ask which floors still fire without context and what a hard gate does to the down-level.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The only default-on way down is the REVIEW clean-approve down-level, APPROVAL_REQUIRED to NOTIFY_APPLY (§95.7). To use it the patch must obtain a clean approve from the review subagent, and no hard gate may own the tier. Trust widening is off, and it needs two flags.</p>
+<p>What stops it. A hard SemanticGuardian finding (for example a collapsed function body or a loosened permission) makes a hard gate own the tier, and the down-level is refused. Any context-free floor still applies: the operator minimum, paranoia mode, quiet hours and the ceiling all fire on the main GATE call, because they do not need call-site arguments. Order-2 changes and the cage always escalate. The Iron Gate and the Test Reality Gate act regardless of tier.</p>
+<p>What would not stop it. If the patch touches a path that only the boundary or recursion floor would catch, and those floors need <code>target_files</code>, the main GATE call cannot raise it on that basis. That is exception 2. The honest conclusion is that a clean review plus a path covered only by context-dependent floors yields NOTIFY_APPLY where a fully contextual call might have demanded APPROVAL_REQUIRED. The fix is §95.13 item 6: pass the context at the GATE call.</p>
+</details>
+</div>
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 2 (systems design).</strong> Redesign the reserve-then-commit ledger so that it is safe for an irreversible act (say, dispensing from a unique sample) on a machine that may lose power at any moment. Constraints: you may use the world state, <code>durable_io</code> and SQLite; you may not assume exactly-once delivery. Specify the states, what happens at boot, and how you would test it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Choose at-most-once, and give "outcome unknown" its own state that only a fresh <code>satisfies</code> reading can resolve.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>This is a proposal, built from the mechanisms in §95.4–§95.6.</p>
+<ul>
+<li><strong>States.</strong> RESERVED → EXECUTING → COMMITTED | ABORTED, plus UNRESOLVED. The EXECUTING row is written and fsynced immediately before the side effect.</li>
+<li><strong>Schema.</strong> Add a UNIQUE index on the idempotency key, so the database refuses a second reservation for the same act. Store a wall-clock expiry plus the boot identifier, not a monotonic reading.</li>
+<li><strong>At boot.</strong> RESERVED rows can safely become ABORTED, because the act never started. EXECUTING rows become UNRESOLVED: the act may or may not have happened.</li>
+<li><strong>Resolving UNRESOLVED.</strong> Read the world with <code>satisfies</code> on the act's postcondition ("volume dispensed equals the target"), fresh and uncached. Known TRUE: mark COMMITTED. Known FALSE: mark ABORTED and allow a retry. UNKNOWN: escalate to a human and never retry automatically. That is at-most-once for the irreversible act.</li>
+</ul>
+<p>Write the state transitions through the full five-step durable path of §95.6, so that EXECUTING is on disk before the act begins.</p>
+<p>Testing: inject a crash (SIGKILL) at each point: before EXECUTING is durable, after it is durable but before the act, after the act but before commit. Assert the boot outcome in each case. A property test over random crash points checks the invariant that no idempotency key ever reaches two acts. Finally, check that UNKNOWN never leads to a retry. A crash after the act should yield COMMITTED or a human escalation, never a second dispense.</p>
+</details>
+</div>
+</div>
+<!-- END -->

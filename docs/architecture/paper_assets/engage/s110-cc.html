@@ -1,0 +1,87 @@
+<!-- QUICKCHECK after: ### §110.1 What the Walkthroughs Covered and What They Checked -->
+<div class="quick-check" id="qc-110-1">
+<p class="qc-label">Quick check · §110.1</p>
+<details class="qc"><summary>1. The Iron Gate is not one module. What did the §58 walkthrough ask of each of the twelve gates?</summary>
+<p>Whether it is still in the code and where, whether it is on by default and where that default is read, who calls it and at what moment, what happens on a hit, and whether it fails closed.</p>
+</details>
+<details class="qc"><summary>2. How many deterministic checks does the code have that §58 does not name, and can you give three?</summary>
+<p>Eighteen. Among them are SemanticGuardian, the Test Reality Gate, the risk-tier floor, candidate containment, the Sentinel's human floor and the remote push air-gap (§58.13).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.2 Corrections to §57–§58 -->
+<div class="quick-check" id="qc-110-2">
+<p class="qc-label">Quick check · §110.2</p>
+<details class="qc"><summary>1. Gate 1 is said to reject paths containing <code>..</code>. What does the code actually check?</summary>
+<p>It resolves the path, following <code>..</code> and symlinks, and requires the result to lie inside the repo root by path components. A literal <code>..</code> is refused only in <code>search_code</code>'s glob, so <code>pkg/../pkg/a.py</code> is allowed (AC3).</p>
+</details>
+<details class="qc"><summary>2. With default settings, which webhooks have their signatures checked?</summary>
+<p>None. GitHub and DoubleWord deliveries are checked only when their secrets are set, and both default to empty. The CI and generic routes are never checked (AC12).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.3 Corrections to §59–§60 -->
+<div class="quick-check" id="qc-110-3">
+<p class="qc-label">Quick check · §110.3</p>
+<details class="qc"><summary>1. A yellow op passes every gate while a cockpit is attached. Does it auto-apply?</summary>
+<p>No. Since 2026-10-22 it is put to the attached cockpit through the Iron Gate, and no answer is a rejection. It applies after a countdown only when nobody is attached (AC16).</p>
+</details>
+<details class="qc"><summary>2. Why does §110.3 refine B4 rather than edit it?</summary>
+<p>Published corrections are not edited. B4 still holds: the unattended opt-in never overrides a Sentinel refusal. But with the Sentinel off nothing is refused, and the opt-in then approves an op that a check put to a person, so the refinement adds that.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.4 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-110-4">
+<p class="qc-label">Quick check · §110.4</p>
+<details class="qc"><summary>1. Part X quiz question 2 gives D, CANCELLED after 600s. What does the code do under <code>ov</code>?</summary>
+<p>It waits <code>JARVIS_APPROVAL_DEADLINE_S</code>, 1800 s by default, and treats no answer as a rejection, so the op ends CANCELLED <code>approval_rejected</code>. Only the plain provider uses 600 s, and it ends the op in EXPIRED. D is still the closest option (AC10).</p>
+</details>
+<details class="qc"><summary>2. Why are Exercises 10.3 and 10.4(c) corrected in their source, while the quiz is only listed?</summary>
+<p>The exercises are a living layer, regenerated with each edition. Quizzes, quick checks and problems are published reader blocks, which must survive byte for byte, so their changed answers are given in the table instead.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.5 Code Defects Found and Fixed -->
+<div class="quick-check" id="qc-110-5">
+<p class="qc-label">Quick check · §110.5</p>
+<details class="qc"><summary>1. Which change made the Sentinel refuse an orange op that a check had put to a person?</summary>
+<p><code>f474f17f17</code>, on 2026-11-04. Since then the Sentinel also refuses an orange op for which GATE recorded no evidence.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.6 Code Defects Found and Open -->
+<div class="quick-check" id="qc-110-6">
+<p class="qc-label">Quick check · §110.6</p>
+<details class="qc"><summary>1. Why can <code>.GIT/config</code> be written on a Mac when <code>.git/config</code> cannot?</summary>
+<p>The protected-path checks are case-sensitive substring tests, and macOS's default file system is case-insensitive, so the two spellings name the same file but only one matches the pattern (defect 1).</p>
+</details>
+<details class="qc"><summary>2. The SecurityReviewer is an LLM judge at GATE that can block an op. Why has it never blocked one since April?</summary>
+<p>It looks for a <code>prime_client</code> on the <code>GovernanceStack</code>, which has no such field, and nothing assigns one, so the reviewer is always disabled (defect 4).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.7 What This Does Not Show -->
+<div class="quick-check" id="qc-110-7">
+<p class="qc-label">Quick check · §110.7</p>
+<details class="qc"><summary>1. Does defect 1 apply to the host the organism runs on?</summary>
+<p>Not to the WSL2 clone of W2, whose file system is case-sensitive, so the variants there are different files. It applies on a case-insensitive file system, such as the Mac the probes ran on. Whether any deployment runs on one was not checked.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-110-8">
+<p class="qc-label">Quick check · §110.8</p>
+<details class="qc"><summary>1. How many new banners does §110 add, and why are none of them further banners?</summary>
+<p>Fifteen, one under §57, each of §58.1 to §58.12, §59 and §60. None of those headings had a banner before, so each gets a plain one.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §110.9 Summary -->
+<div class="quick-check" id="qc-110-9">
+<p class="qc-label">Quick check · §110.9</p>
+<details class="qc"><summary>1. In one sentence, what keeps §60's bargain in the code?</summary>
+<p>GATE records why a person is needed as review demands, and the Sentinel, armed by a bare <code>ov</code>, answers the orange operations that nothing flags, so passing the gate alone never decides it.</p>
+</details>
+</div>
+<!-- END -->

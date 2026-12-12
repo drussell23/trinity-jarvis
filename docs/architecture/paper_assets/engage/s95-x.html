@@ -1,0 +1,38 @@
+<!-- XBLOCK s95 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Formal logic: Kleene's strong three-valued logic).</strong> The world state's <code>Truth</code> maps UNKNOWN to UNKNOWN under negation (§95.4). In Kleene's strong logic K3, conjunction is the minimum and disjunction the maximum under the order FALSE &lt; UNKNOWN &lt; TRUE. (1) Write the K3 truth tables for AND and OR over the three values. (2) A command has two preconditions, "screen unlocked" (UNKNOWN) and "network up" (TRUE). Evaluate their conjunction, then say what <code>satisfies</code> and <code>refutes</code> would return for the combined predicate. (3) Explain why <code>unmet()</code>, which lists every reading that is not TRUE, is the right primitive for a safety check over many preconditions.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>min(UNKNOWN, TRUE) is UNKNOWN; a conjunction is satisfied only if every term is known TRUE.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> AND = min. Any conjunction with FALSE is FALSE. TRUE AND UNKNOWN is UNKNOWN, UNKNOWN AND UNKNOWN is UNKNOWN, and TRUE AND TRUE is TRUE. OR = max. Any disjunction with TRUE is TRUE. FALSE OR UNKNOWN is UNKNOWN, UNKNOWN OR UNKNOWN is UNKNOWN, and FALSE OR FALSE is FALSE.</p>
+<p><strong>(2)</strong> UNKNOWN AND TRUE = min(UNKNOWN, TRUE) = UNKNOWN. A satisfies-style check on the combined predicate returns false, because it is not known TRUE. A refutes-style check also returns false, because it is not known FALSE. So a safety gate blocks and a liveness gate proceeds: the same split as for a single predicate.</p>
+<p><strong>(3)</strong> Under K3, a conjunction of preconditions is TRUE exactly when every term is TRUE. That is the case exactly when <code>unmet()</code> returns an empty list, since it lists every term that is FALSE or UNKNOWN. Using <code>unmet()</code> also says <em>which</em> terms prevent the safety check from passing, and treats UNKNOWN exactly like FALSE for that purpose. A check that tested only for FALSE terms would compute the refutes question instead, and quietly turn a safety gate into a liveness gate.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Probability: crash windows and duplicate acts).</strong> Model the reserve-then-commit ledger of §95.5. Each action spends a time w between the end of its side effect and its commit, and process crashes arrive as a Poisson process with rate λ, independent of the actions. Take w = 50 ms and one crash per 30 days. Assume, for illustration, an agent performing 10,000 actions per day. (1) What is the probability that a given action is interrupted inside its window? (2) What is the expected number of duplicated acts per year under the current at-least-once ledger? (3) How does the at-most-once redesign of Challenge 2 change the answer, and what does it trade for it?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>For a Poisson process the probability of at least one event in a short interval w is 1 − e^(−λw), approximately λw.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> λ = 1 crash per 30 days = 1 / (30 × 86,400 s) ≈ 3.86 × 10^−7 per second. Then λw = 3.86 × 10^−7 × 0.05 ≈ 1.93 × 10^−8 per action.</p>
+<p><strong>(2)</strong> Actions per year = 10,000 × 365 = 3.65 × 10^6. Expected interrupted actions per year = 3.65 × 10^6 × 1.93 × 10^−8 ≈ 0.07, about one every fourteen years. Under the current ledger each of these can be repeated, so that is also the expected number of duplicates. The figure depends on assumed numbers: it scales linearly with action rate, crash rate and window length.</p>
+<p><strong>(3)</strong> The redesign turns each interrupted action into an UNRESOLVED record that is resolved by a fresh postcondition reading. Duplicates become zero by construction, provided UNKNOWN never retries. The trade is availability: the same 0.07 events per year become escalations to a human (when the reading is UNKNOWN) or delayed completions. The arithmetic also explains why the risk is easy to underrate. It is tiny per action but not zero, and for an irreversible act a once-a-decade duplicate can be unacceptable, which is why §95.5 asks for at-most-once rather than a smaller window.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 3 (Control theory: an exponential brake with a ceiling).</strong> The per-target cooldown of §95.8 doubles on each consecutive failure: after n failures the delay is min(b × 2^(n−1), C), where b is a base delay and C is a ceiling equal to the session's wall-clock budget. Assume b = 30 s (the module's floor) and a 6-hour session, so C = 21,600 s. (1) After how many consecutive failures does the delay reach the ceiling? (2) What is the total time spent waiting across those failures before the ceiling? (3) Compare with a fixed 30 s retry, and explain what the ceiling prevents.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Solve 30 × 2^(n−1) ≥ 21,600, then sum a geometric series.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 30 × 2^(n−1) ≥ 21,600 gives 2^(n−1) ≥ 720. 2^9 = 512 is too small and 2^10 = 1,024 is enough, so n − 1 = 10 and n = 11. The eleventh consecutive failure is capped at 21,600 s.</p>
+<p><strong>(2)</strong> The first ten delays are 30 × (2^0 + … + 2^9) = 30 × 1,023 = 30,690 s, about 8.5 hours. That is longer than the session, so in practice the target receives roughly ten attempts in a 6-hour run before it is effectively retired for the rest of it.</p>
+<p><strong>(3)</strong> A fixed 30 s retry would make 720 attempts in 6 hours on a target that keeps failing. That is the "spinning" failure the docstring calls the dangerous one. The exponential brake cuts this to about ten. The ceiling stops the delay from growing past the run itself, so the ledger cannot retire a target for longer than the session. Seen as a control loop, the brake applies negative feedback whose gain grows with each repeated error, and the ceiling bounds that gain.</p>
+</details>
+</div>
+</div>
+<!-- END -->

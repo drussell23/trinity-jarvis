@@ -1,0 +1,105 @@
+# =============================================================================
+# Sovereign Cognitive Crucible overlay — the Immortal Graduation Cadence.
+#
+# Layered ON TOP of docker-compose.prod.yml + docker-compose.gcp.yml to convert
+# a node from "perpetual battle-test" into a "graduation cadence" node:
+#
+#   docker compose -f docker-compose.prod.yml \
+#                  -f docker-compose.gcp.yml \
+#                  -f docker-compose.crucible.yml up -d --build
+#
+# What it changes vs the GCP soak node:
+#   - entrypoint → scripts/crucible_cadence.sh (one soak at a time → propose PR
+#     → GCS sync → sleep), instead of a single perpetual battle-test.
+#   - turns ON the 7 graduation master flags (Crucible armed).
+#   - keeps SHADOW MODE ON (PR-proposes; no autonomous .env auto-flip — the
+#     Order-2 cage's human/OCA merge gate is preserved).
+#   - wires GCS amnesia-proofing (Evidence Vault gcs backend target) + the JIT
+#     GH token passthrough (read from .env, written by the startup script from
+#     instance metadata / Secret Manager — never in git, never in the image).
+# =============================================================================
+services:
+  jarvis-prod:
+    entrypoint: ["bash", "scripts/crucible_cadence.sh"]
+    command: []
+    environment:
+      # --- The 7 Crucible master flags (ARM the autonomic graduation loop) ---
+      JARVIS_GRADUATION_LEDGER_ENABLED: "true"
+      JARVIS_AUTONOMOUS_GRADUATION_ENGINE_ENABLED: "true"
+      JARVIS_LIVE_FIRE_GRADUATION_SOAK_ENABLED: "true"
+      JARVIS_LIVE_FIRE_USE_GRADUATION_CONTRACT: "true"
+      JARVIS_LIVE_FIRE_TELEMETRY_ARBITER_ENABLED: "true"
+      JARVIS_PHASE9_ORCHESTRATOR_ENABLED: "true"
+      JARVIS_CRUCIBLE_GRADUATION_PR_ENABLED: "true"
+      # Cage preserved: shadow mode ON → the override ledger never flips a flag
+      # in .env autonomously. The ONLY autonomous write surface is the
+      # source-of-truth [SOVEREIGN GRADUATION] PR (human/OCA merges it).
+      JARVIS_GRADUATION_SHADOW_MODE: "true"
+      # --- Amnesia-proofing: Evidence Vault → GCS (preemption resume) ---
+      JARVIS_STATE_BACKUP_ENABLED: "true"
+      JARVIS_BACKUP_BACKEND: "gcs"
+      JARVIS_BACKUP_TARGET: "gs://jarvis-473803-deployments/crucible-state/.jarvis"
+      JARVIS_BACKUP_SRC: "/app/.jarvis"
+      # --- TTFT/AST veto thresholds (env-tunable; defaults explicit) ---
+      JARVIS_CRUCIBLE_TTFT_CEILING_MS: "30000"
+      JARVIS_CRUCIBLE_TTFT_DEGRADE_RATIO: "1.5"
+      # --- Autonomous Fleet Latency & Entitlement Discovery (Layer 2) ---
+      # Arm the topology sentinel so entitlement_blocked (403) models flip to
+      # TERMINAL_OPEN and the selector EXCLUDES them; arm the heavy probe so it
+      # autonomously discovers entitlement/latency health BEFORE generation
+      # dispatches to a dead/slow model. Latency quarantine (cold-storage skip)
+      # is default-on in code. No hardcoded model whitelist — the fleet adapts.
+      JARVIS_TOPOLOGY_SENTINEL_ENABLED: "true"
+      JARVIS_TOPOLOGY_HEAVY_PROBE_ENABLED: "true"
+      JARVIS_DW_LATENCY_QUARANTINE_ENABLED: "true"
+      # --- Sovereign Transport Profiler & Batch Exemption Matrix (2026-06-20) ---
+      # Learn-then-detach: a batch-only model (RT yields done_before_content) is
+      # learned immortally (dw_transport_profile, GCS-backed), then every op for it
+      # is tagged ASYNC_BATCH_PAYLOAD before the budget layer → extended batch
+      # budget + Zero-Shot quarantine immunity + active park-detachment (frees the
+      # worker, resumes on BatchFutureRegistry webhook/poll). JARVIS_BG_PARK_ENABLED
+      # is the ONLY non-default flip — the park substrate exists but defaults off
+      # per §33.1; the rest default-on (failure-path-only, byte-identical when idle).
+      JARVIS_DW_TRANSPORT_PROFILE_ENABLED: "true"
+      JARVIS_BG_PARK_ENABLED: "true"
+      # Infinite-Horizon Batch Matrix: a PARKED batch op (worker freed, zero CPU)
+      # may wait the full async-batch SLA horizon for DW rather than being severed
+      # at the 300s/330s legacy budget. Mirrors the poll horizon (DOUBLEWORD_MAX_WAIT_S).
+      # Bounded by the session wall-clock cap (OUROBOROS_BATTLE_MAX_WALL_SECONDS).
+      JARVIS_DW_BATCH_SLA_HORIZON_S: "3600"
+      # Wall-cap shutdown with parked batch continuations + DW background loops to
+      # drain takes longer than the 30s default — the wall_clock_cap graceful
+      # _generate_report (which stamps session_outcome=complete) was being cut by
+      # the BoundedShutdownWatchdog os._exit at 30s, leaving only a partial
+      # in_flight summary → graded infra despite state=applied. Give the drain a
+      # bounded-but-sufficient window (well under the 2700s live_fire_soak wait) so
+      # the COMPLETE summary lands and the wall-cap soak grades clean.
+      JARVIS_BATTLE_SHUTDOWN_DEADLINE_S: "180"
+      # --- Sovereign GitOps Identity Matrix (2026-06-21) ---
+      # Autonomous git identity — git inherits these env vars directly (NO
+      # `git config`). Inherit from host env if set, else Ouroboros default.
+      GIT_AUTHOR_NAME: "${GIT_AUTHOR_NAME:-Ouroboros Sovereign Crucible}"
+      GIT_AUTHOR_EMAIL: "${GIT_AUTHOR_EMAIL:-ouroboros@jarvis.ai}"
+      GIT_COMMITTER_NAME: "${GIT_COMMITTER_NAME:-Ouroboros Sovereign Crucible}"
+      GIT_COMMITTER_EMAIL: "${GIT_COMMITTER_EMAIL:-ouroboros@jarvis.ai}"
+      # Trust the auto-provisioned workspace via git ENV-config (no global mutation).
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: "safe.directory"
+      GIT_CONFIG_VALUE_0: "*"
+      # Self-provisioning graduation workspace (clone-if-missing / reset-if-stale).
+      JARVIS_GRADUATION_WORKSPACE_ENABLED: "true"
+      JARVIS_AUTO_COMMIT_WORKSPACE: "/graduation_workspace"
+      JARVIS_GRADUATION_GIT_REMOTE: "${JARVIS_GRADUATION_GIT_REMOTE:-github.com/drussell23/JARVIS-AI-Agent.git}"
+      # --- Sovereign Ephemeral Self-Termination Matrix (2026-06-21) ---
+      # This is an EPHEMERAL crucible node — the instant it opens a graduation PR,
+      # it flushes state to GCS and self-deletes its own GCE VM (metadata-server SA
+      # + Compute REST API; no gcloud, no external watcher). Gated here ONLY; the
+      # base image defaults this OFF so non-ephemeral deployments never self-destruct.
+      JARVIS_SOVEREIGN_SELF_TERMINATE_ENABLED: "true"
+      # --- Cadence tuning ---
+      JARVIS_CRUCIBLE_CADENCE_SLEEP_S: "30"
+      OUROBOROS_BATTLE_COST_CAP: "1.00"
+      OUROBOROS_BATTLE_MAX_WALL_SECONDS: "2400"
+      # GH_TOKEN flows in via env_file: .env (startup script writes it from
+      # instance metadata `jarvis-gh-token`). Declared here for visibility;
+      # the real value never lives in this file.

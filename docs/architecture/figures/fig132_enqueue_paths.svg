@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 942" width="1180" height="942" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 132 — Every way an envelope reaches dispatch, and whether it is scored">
+<title>Figure 132 — Every way an envelope reaches dispatch, and whether it is scored</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1180" height="942" fill="#ffffff"/>
+<text x="590.0" y="30" font-size="18" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 132 — Every way an envelope reaches dispatch, and whether it is scored</text>
+<text x="590" y="56" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Green: full _compute_priority via ingest(). Amber: reduced, bypassed or broken. Grey: bypass or off by default. I/unified_intake_router.py unless noted.</text>
+<rect x="40" y="78" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="97.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Fresh ingest</text>
+<text x="230.0" y="112.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sensors, roadmap daemon, headless CLI, remote intake</text>
+<rect x="470" y="78" width="670" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="805.0" y="97.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">full score at :2105</text>
+<text x="805.0" y="112.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">legacy put :2122, urgency mirror :2142</text>
+<path d="M420,105 L470,105" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="144" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="163.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Human-ack release</text>
+<text x="230.0" y="178.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">acknowledge(idempotency_key) :2378</text>
+<rect x="470" y="144" width="670" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="805.0" y="163.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">rebuilt envelope → ingest (:2414)</text>
+<text x="805.0" y="178.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">full score</text>
+<path d="M420,171 L470,171" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="210" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="229.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Queued behind a holder</text>
+<text x="230.0" y="244.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">release_op at the holder's terminal :3384</text>
+<rect x="470" y="210" width="670" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="805.0" y="229.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_readmit → ingest (:3405-3412): full score</text>
+<text x="805.0" y="244.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">waiters re-admitted in _rearbitration_key order</text>
+<path d="M420,237 L470,237" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="276" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="295.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">WAL replay at start()</text>
+<text x="230.0" y="310.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_replay_wal :3146 (called from start :1415)</text>
+<rect x="470" y="276" width="670" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="805.0" y="295.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">sorted by _rearbitration_key (:3174)</text>
+<text x="805.0" y="310.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then _readmit → ingest (:3223): full score</text>
+<path d="M420,303 L470,303" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="342" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="361.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Capacity-deferred re-drain</text>
+<text x="230.0" y="376.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_drain_capacity_deferred :3055 (idle tick)</text>
+<rect x="470" y="342" width="670" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="805.0" y="361.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_replay_wal(pending) → ingest (:3135)</text>
+<text x="805.0" y="376.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">skipped while legacy qsize &gt; 0 (:3104, :3126)</text>
+<path d="M420,369 L470,369" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="408" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="427.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">FSM checkpoint resume</text>
+<text x="230.0" y="442.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_hydrate_fsm_checkpoints :1418</text>
+<rect x="470" y="408" width="670" height="54" rx="7" fill="#ecf6f0" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="805.0" y="427.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">make_envelope → ingest (:1464-1465)</text>
+<text x="805.0" y="442.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">source fsm_resume is unmapped: base 99</text>
+<path d="M420,435 L470,435" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="40" y="474" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="493.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">QoS starvation pump</text>
+<text x="230.0" y="508.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_maybe_pump_qos_starvation :2165</text>
+<rect x="470" y="474" width="670" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="805.0" y="493.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ingest (:2187)</text>
+<text x="805.0" y="508.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">JARVIS_QOS_ESCALATION_ENABLED default off</text>
+<path d="M420,501 L470,501" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="540" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="559.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Dispatch retry</text>
+<text x="230.0" y="574.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_dispatch_one, non-capacity failure :3009</text>
+<rect x="470" y="540" width="670" height="54" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="559.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_compute_priority(envelope): no credit, no repo root (:3032)</text>
+<text x="805.0" y="574.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">legacy heap only: stranded when the urgency queue is on</text>
+<path d="M420,567 L470,567" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="606" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="625.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Coalesced merge</text>
+<text x="230.0" y="640.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_flush_expired_coalesce_buffers :2640</text>
+<rect x="470" y="606" width="670" height="54" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="625.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">dispatched directly, never re-queued</text>
+<text x="805.0" y="640.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a merged critical group is stamped low (:2472-2478)</text>
+<path d="M420,633 L470,633" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<rect x="40" y="672" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="691.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Direct GLS.submit()</text>
+<text x="230.0" y="706.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">loop_cli :85, mcp_server :94, scheduled_agents :569, intent :391</text>
+<rect x="470" y="672" width="670" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="805.0" y="691.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">no intake queue at all</text>
+<text x="805.0" y="706.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">file claim only (governed_loop_service.py:4385-4399)</text>
+<path d="M420,699 L470,699" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="738" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="757.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Pool-only submits</text>
+<text x="230.0" y="772.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">meta-goal flush, resurrection resubmit</text>
+<rect x="470" y="738" width="670" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="805.0" y="757.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">BackgroundAgentPool.submit</text>
+<text x="805.0" y="772.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">route / tier priority only (pool :1002-1073)</text>
+<path d="M420,765 L470,765" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="40" y="804" width="380" height="54" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="230.0" y="823.25" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CapabilityGapSensor</text>
+<text x="230.0" y="838.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">capability_gap_sensor.py:167</text>
+<rect x="470" y="804" width="670" height="54" rx="7" fill="#fbf3e6" stroke="#a8650a" stroke-width="1.6"/>
+<text x="805.0" y="823.25" font-size="11.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">calls router.submit(), which does not exist</text>
+<text x="805.0" y="838.75" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">AttributeError is logged; the signal is lost</text>
+<path d="M420,831 L470,831" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="590" y="888" font-size="11.2" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Paper §50.3 names three paths (initial, retry, WAL replay). Retry is the one that does not get the same score.</text>
+</svg>

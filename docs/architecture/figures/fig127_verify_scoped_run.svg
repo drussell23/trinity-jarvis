@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 790" width="1100" height="790" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 127 — How VERIFY chooses and runs its scoped tests">
+<title>Figure 127 — How VERIFY chooses and runs its scoped tests</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb42318" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b42318"/></marker></defs>
+<rect x="0" y="0" width="1100" height="790" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 127 — How VERIFY chooses and runs its scoped tests</text>
+<rect x="40" y="58" width="500" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="290.0" y="80.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Changed files = exec_root / target   (slice4b_runner.py:1077-1079)</text>
+<text x="290.0" y="100.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">exec_root = the tree APPLY wrote (session worktree under isolation)</text>
+<line x1="290.0" y1="120" x2="290.0" y2="138" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="138" width="500" height="74" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="290.0" y="159.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_scoped_verify_runner(exec_root)   (orchestrator.py:12766-12799)</text>
+<text x="290.0" y="179.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">exec_root == project_root  →  boot runner, sandbox_dir = None</text>
+<text x="290.0" y="194.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">otherwise  →  LanguageRouter rooted at exec_root: python + cpp only</text>
+<line x1="290.0" y1="212" x2="290.0" y2="230" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="230" width="500" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="290.0" y="245.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">_route: first matching rule per file, union   (test_runner.py:316-455)</text>
+<text x="290.0" y="265.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">mlforge/ bindings/ → python + cpp · reactor_core/ tests/ → python</text>
+<text x="290.0" y="280.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">*.js/ts → javascript · *.rs → rust · *.go → go · anything else → python</text>
+<text x="290.0" y="295.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">adapter not registered → warning, skipped (:1009-1013)</text>
+<text x="290.0" y="310.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">path outside repo / declared sandbox → BlockedPathError</text>
+<line x1="290.0" y1="322" x2="290.0" y2="340" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="340" width="500" height="150" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="290.0" y="361.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">resolve_affected_tests: per file, first match wins   (:1635-1844)</text>
+<text x="290.0" y="381.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">0  the file is itself test_*.py                       (:1715)</text>
+<text x="290.0" y="396.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">1  test_&lt;name&gt; in the nearest tests/ walking up       (:1726)</text>
+<text x="290.0" y="411.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">2  test_&lt;stem&gt;.py or test_&lt;stem&gt;_*.py in any test root (:1738)</text>
+<text x="290.0" y="426.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">3  a test file whose AST imports the module (exact)    (:1754)</text>
+<text x="290.0" y="441.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">4  nothing: no whole-suite run unless</text>
+<text x="290.0" y="456.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">    JARVIS_TEST_SUITE_FALLBACK is set (default off, :79-83, :1798)</text>
+<text x="290.0" y="471.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">discovery reads the authoritative tree, then rebases (:1695, :1832)</text>
+<line x1="290.0" y1="490" x2="290.0" y2="508" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="508" width="500" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="290.0" y="530.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Cap at JARVIS_TEST_MAX_FILES = 50   (:68, :1838)</text>
+<text x="290.0" y="550.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then _bound_targets: directories refused, ≤ 50 files (:101-160, :531)</text>
+<line x1="290.0" y1="570" x2="290.0" y2="596" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="290.0,596.0 405.0,630 290.0,664.0 175.0,630" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="290.0" y="622.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">any test file left?</text>
+<text x="290.0" y="637.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(PythonAdapter.run :541)</text>
+<polyline points="175.0,630 80,630 80,690" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="110" y="618" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no</text>
+<rect x="30" y="690" width="230" height="62" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="145.0" y="705.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">no_covering_test</text>
+<text x="145.0" y="725.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">passed=False, total=0, failed=0</text>
+<text x="145.0" y="740.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pytest never starts (:546-562)</text>
+<polyline points="405.0,630 560,630 560,120 590,120" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="530" y="618" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<rect x="590" y="70" width="470" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="825.0" y="89.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Timeout plan   (test_timeout_derivation.py:341)</text>
+<text x="825.0" y="109.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">budget = min(60, JARVIS_VERIFY_TIMEOUT_S) minus time already</text>
+<text x="825.0" y="124.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">spent resolving (slice4b_runner.py:1091-1094; test_runner.py:1019)</text>
+<text x="825.0" y="139.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">invocation wall ≤ budget · per-test cap 15 s at 60 s (probe)</text>
+<text x="825.0" y="154.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">outer asyncio.wait_for = budget + 5 s (slice4b_runner.py:1096-1105)</text>
+<line x1="825.0" y1="170" x2="825.0" y2="190" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="590" y="190" width="470" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="825.0" y="212.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">pytest subprocess, cwd = exec_root   (:1990-2003)</text>
+<text x="825.0" y="232.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">python -m pytest --timeout=&lt;per-test&gt; --json-report …</text>
+<text x="825.0" y="247.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sandbox_dir is ignored by PythonAdapter: rooting the</text>
+<text x="825.0" y="262.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">router at exec_root is what makes imports see the patch</text>
+<line x1="825.0" y1="282" x2="825.0" y2="306" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="825.0,306.0 950.0,342 825.0,378.0 700.0,342" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="825.0" y="334.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">first run passed?</text>
+<text x="825.0" y="349.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(TestRunner.run :1897)</text>
+<polyline points="950.0,342 1050,342 1050,640" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="1020" y="330" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">yes</text>
+<line x1="825.0" y1="378" x2="825.0" y2="404" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<text x="839.0" y="391" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">no</text>
+<rect x="590" y="404" width="410" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="795.0" y="423.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Killed at its wall cap?   (:1901, :2014-2029)</text>
+<text x="795.0" y="443.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">yes → no retry; TestResult(passed=False,</text>
+<text x="795.0" y="458.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">      total=0, failed=0, timed_out=True)</text>
+<text x="795.0" y="473.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no  → retry once (JARVIS_TEST_RETRY_ENABLED, default on)</text>
+<text x="795.0" y="488.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">      retry green → passed, flake_suspected=True (:1925-1935)</text>
+<line x1="795.0" y1="504" x2="795.0" y2="528" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="590" y="528" width="410" height="92" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="795.0" y="550.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">AdapterResult.failure_class   (:603-614)</text>
+<text x="795.0" y="570.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">none (green) · test (assertion, or a hang inside repo code)</text>
+<text x="795.0" y="585.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">infra (killed at the cap, no repo frame on the stack)</text>
+<text x="795.0" y="600.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no_covering_test · budget exhausted before run → infra</text>
+<polyline points="795.0,620 795.0,640 1050,640" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="590" y="660" width="470" height="74" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="825.0" y="681.0" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">MultiAdapterResult → VERIFY's verdict (Figure 128)</text>
+<text x="825.0" y="701.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">passed only if every adapter passed (:1036-1045)</text>
+<text x="825.0" y="716.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">VERIFY then reads totals, not just .passed</text>
+<line x1="1050" y1="640" x2="1050" y2="660" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<polyline points="260,721 580,721" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="550.0" y="768" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">jarvis d2e5f1c302. Paths under backend/core/ouroboros/governance/; bare :NNN are test_runner.py unless named.</text>
+</svg>

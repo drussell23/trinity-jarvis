@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 1150" width="1240" height="1150" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 65 — The §4 invariant in code: one unattended pass, from evidence to local main">
+<title>Figure 65 — The §4 invariant in code: one unattended pass, from evidence to local main</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1240" height="1150" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 65 — The §4 invariant in code: one unattended pass, from evidence to local main</text>
+<text x="620.0" y="54" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">Left column = what happens when every check says yes. Amber exits stop the op; grey exits mean nothing moves.</text>
+<rect x="60" y="80" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="100.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">`ov` arms the Sentinel and Goal Discovery</text>
+<text x="340.0" y="119.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cli/ov.py:486 arm_sentinel · both flags default OFF in code</text>
+<text x="340.0" y="134.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">harness.py:5531 _start_sentinel_loop needs BOTH (:5552)</text>
+<path d="M340.0,150 L340.0,180" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="180" width="560" height="84" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="200.25" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">SentinelLoop.run_once → goal_discovery.discover()</text>
+<text x="340.0" y="219.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sentinel_loop.py:370, :388 · goal_discovery.py:1419</text>
+<text x="340.0" y="233.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">signed roadmap goals &gt; ambient red tests &gt; uncovered modules</text>
+<text x="340.0" y="248.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">&gt; model proposals (weight capped below every fact)</text>
+<rect x="760" y="192" width="430" height="60" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="975.0" y="214.75" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">idle for one interval</text>
+<text x="975.0" y="233.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no candidate, or none dispatchable (sentinel_loop.py:397–430)</text>
+<path d="M620,222 L760,222" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<text x="690.0" y="210" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">nothing to do</text>
+<path d="M340.0,264 L340.0,294" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="294" width="560" height="72" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="315.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">synthesize_and_sign(work)  — the ONE signer</text>
+<text x="340.0" y="334.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">goal_discovery.py:1696 → operator_goal_sanction.py:280</text>
+<text x="340.0" y="349.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a discovered goal is signed exactly like a typed /goal</text>
+<rect x="508" y="300" width="80.0" height="20" rx="10" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="548.0" y="310.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">SANCTIONED</text>
+<rect x="760" y="300" width="430" height="60" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="322.75" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">lesson + cooldown on that target</text>
+<text x="975.0" y="341.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sanction refused (sentinel_loop.py:442–470)</text>
+<path d="M620,330 L760,330" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="690.0" y="318" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">refused</text>
+<path d="M340.0,366 L340.0,396" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="396" width="560" height="70" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="416.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Intake → the pipeline (see §8.3–§17.7)</text>
+<text x="340.0" y="435.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">candidate code runs sealed: process_session.py:683, :688</text>
+<text x="340.0" y="450.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">isolation REQUIRED whenever the Sentinel is on</text>
+<path d="M340.0,466 L340.0,500" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<polygon points="340.0,500.0 550.0,570 340.0,640.0 130.0,570" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="542" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">auto_approval_verdict</text>
+<text x="340.0" y="556" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">floor? red? above ceiling?</text>
+<text x="340.0" y="570" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">review demand? no gate evidence?</text>
+<text x="340.0" y="584" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">compliance &lt; 100%?</text>
+<text x="340.0" y="598" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">sentinel.py:311</text>
+<rect x="760" y="520" width="430" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="541.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">a person decides</text>
+<text x="975.0" y="560.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">human_floor_reason (sentinel.py:421): cage, Order-2,</text>
+<text x="975.0" y="574.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">recursion, untrusted telemetry — no flag lifts it</text>
+<text x="975.0" y="589.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no terminal, no cockpit → REJECTED</text>
+<text x="975.0" y="603.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(battle_test/serpent_flow.py:4685)</text>
+<path d="M550.0,570 L760,570" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="655.0" y="558" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">any yes</text>
+<rect x="70" y="506" width="80.0" height="20" rx="10" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="110.0" y="516.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">SANCTIONED</text>
+<path d="M340.0,640 L340.0,676" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<text x="352.0" y="658" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">all no → auto-approved</text>
+<rect x="60" y="676" width="560" height="84" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="696.25" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPLY in a sovereignty worktree, then AutoCommit</text>
+<text x="340.0" y="715.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">branch ouroboros/auto/&lt;session&gt; (autonomous_workspace.py:237)</text>
+<text x="340.0" y="729.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">snapshot before write (see §15) · '# [Ouroboros] Modified by' line</text>
+<text x="340.0" y="744.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">in each file (change_engine.py:341) · Op-ID/Session/Files trailers</text>
+<rect x="516" y="682" width="72.8" height="20" rx="10" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="552.4" y="692.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">AUDITABLE</text>
+<path d="M340.0,760 L340.0,794" fill="none" stroke="#2f5a9e" stroke-width="1.6" marker-end="url(#ah2f5a9e)"/>
+<rect x="60" y="794" width="560" height="84" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="814.25" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Promotion gate on the exact landing</text>
+<text x="340.0" y="833.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">accumulation_promotion_gate.py:636 verify_commit:</text>
+<text x="340.0" y="847.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">provenance · structure · semantic delta · test integrity</text>
+<text x="340.0" y="862.25" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">(:207–221) · covering tests run (:542)</text>
+<rect x="508" y="800" width="80.0" height="20" rx="10" fill="#ffffff" stroke="#2e7d4f" stroke-width="1.3"/>
+<text x="548.0" y="810.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">REVERSIBLE</text>
+<rect x="760" y="806" width="430" height="60" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="828.75" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">quarantine branch, nothing moves</text>
+<text x="975.0" y="847.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">a fast-forward either happens or no ref moves (:888)</text>
+<path d="M620,836 L760,836" fill="none" stroke="#a8650a" stroke-width="1.6" marker-end="url(#aha8650a)"/>
+<text x="690.0" y="824" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">any check fails</text>
+<path d="M340.0,878 L340.0,912" fill="none" stroke="#2e7d4f" stroke-width="1.6" marker-end="url(#ah2e7d4f)"/>
+<rect x="60" y="912" width="560" height="66" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="937.75" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Fast-forward LOCAL main</text>
+<text x="340.0" y="956.75" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">main_promoter.py:229 promote_landing · reports commits unpushed</text>
+<path d="M340.0,978 L340.0,1010" fill="none" stroke="#6b7280" stroke-width="1.6" marker-end="url(#ah6b7280)"/>
+<rect x="60" y="1010" width="560" height="66" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="340.0" y="1028.5" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Push?  remote_push_guard.airgap_engaged()</text>
+<text x="340.0" y="1047.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">remote_push_guard.py:80 — default TRUE: every push refused;</text>
+<text x="340.0" y="1062.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">publishing to GitHub is the operator's act</text>
+<rect x="760" y="940" width="430" height="120" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="975.0" y="971.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Afterwards: a revert counts</text>
+<text x="975.0" y="990.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trust_calibration.py: a git revert of an O+V commit</text>
+<text x="975.0" y="1004.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">narrows that scope's risk floor (risk_tier_floor.py:689)</text>
+<text x="975.0" y="1019.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default ON (trust_calibration.py:81);</text>
+<text x="975.0" y="1033.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">widening needs two opt-ins (:88)</text>
+</svg>

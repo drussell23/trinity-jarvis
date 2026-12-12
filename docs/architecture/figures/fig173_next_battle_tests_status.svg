@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 720" width="1240" height="720" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 173 — The five §80 milestones against the code and the record">
+<title>Figure 173 — The five §80 milestones against the code and the record</title>
+<defs><marker id="f173ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="f173ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="f173aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="f173ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker></defs>
+<rect x="0" y="0" width="1240" height="720" fill="#ffffff"/>
+<text x="620.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 173 — The five §80 milestones against the code and the record</text>
+<text x="36" y="70" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">Milestone (§80)</text>
+<text x="286" y="70" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the code has for it at aeeea84852</text>
+<text x="746" y="70" font-size="13" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">What the record shows</text>
+<rect x="30" y="88" width="240" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="150.0" y="130.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">1. Refactor existing files</text>
+<text x="150.0" y="145.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">rollback of existing files</text>
+<rect x="280" y="88" width="450" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="505.0" y="123.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">snapshots from the execution root before APPLY</text>
+<text x="505.0" y="138.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(slice4b_runner.py:752-770); restore or unlink</text>
+<text x="505.0" y="153.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">on first failure (orchestrator.py:15228-15264)</text>
+<rect x="740" y="88" width="470" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="123.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">3 two-file landings on existing test files,</text>
+<text x="975.0" y="138.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">2026-09-07: one trivial test appended to each;</text>
+<text x="975.0" y="153.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">no production refactor, no rollback in git</text>
+<rect x="30" y="200" width="240" height="100" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="150.0" y="235.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">2. Dependency-aware edits</text>
+<text x="150.0" y="250.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">"coverage gate's topological</text>
+<text x="150.0" y="265.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ordering"</text>
+<rect x="280" y="200" width="450" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="505.0" y="235.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">coverage gate is set membership, no ordering</text>
+<text x="505.0" y="250.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">(multi_file_coverage_gate.py:190-270);</text>
+<text x="505.0" y="265.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">APPLY writes files in the model's order</text>
+<rect x="740" y="200" width="470" height="100" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="975.0" y="242.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">none: no landing edits an importer</text>
+<text x="975.0" y="257.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">together with what it imports</text>
+<rect x="30" y="312" width="240" height="100" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="150.0" y="354.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">3. Schema migration</text>
+<text x="150.0" y="369.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">all consumers updated</text>
+<rect x="280" y="312" width="450" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="505.0" y="347.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">blast radius and reverse-dependency scans feed</text>
+<text x="505.0" y="362.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">risk and prompts (operation_advisor.py,</text>
+<text x="505.0" y="377.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">reverse_dep_resolver.py); nothing forces coverage</text>
+<rect x="740" y="312" width="470" height="100" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="975.0" y="354.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">none: 5 production landings,</text>
+<text x="975.0" y="369.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">each a single file (§93.10)</text>
+<rect x="30" y="424" width="240" height="100" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6"/>
+<text x="150.0" y="466.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">4. Breaking-change rollout</text>
+<text x="150.0" y="481.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">deprecate, coexist, remove</text>
+<rect x="280" y="424" width="450" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="505.0" y="459.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">promotion gate refuses any commit that drops</text>
+<text x="505.0" y="474.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">a public symbol (accumulation_promotion_gate</text>
+<text x="505.0" y="489.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">.py:394-430); the branch goes to quarantine</text>
+<rect x="740" y="424" width="470" height="100" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="975.0" y="474.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">none recorded</text>
+<rect x="30" y="536" width="240" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="150.0" y="578.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">5. Eight hours or more</text>
+<text x="150.0" y="593.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">dozens of ops, no human</text>
+<rect x="280" y="536" width="450" height="100" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="505.0" y="571.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">--max-wall-seconds cap, supervised soak</text>
+<text x="505.0" y="586.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">launcher, production envelope; nothing</text>
+<text x="505.0" y="601.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">measures "no human intervention"</text>
+<rect x="740" y="536" width="470" height="100" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="975.0" y="571.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">bt-2026-10-09-154724: 50 trailer commits,</text>
+<text x="975.0" y="586.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">15:55 to 00:44 UTC (8 h 49 min); 48 new</text>
+<text x="975.0" y="601.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#1f2430">test files + 2 docs; one session, single-file</text>
+<text x="30" y="658" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">Goal: all five, three consecutive successes each (§80). Met so far: none. Two have partial evidence (amber).</text>
+<rect x="30" y="682" width="18" height="18" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="56" y="691" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">partial evidence</text>
+<rect x="230" y="682" width="18" height="18" rx="7" fill="#f1f2f4" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="6 4"/>
+<text x="256" y="691" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">no evidence</text>
+<rect x="430" y="682" width="18" height="18" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="456" y="691" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#1f2430">code that would be exercised</text>
+</svg>

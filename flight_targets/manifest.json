@@ -1,0 +1,69 @@
+{
+  "_comment": "Exact versions of the outside flight projects Trinity is tested against. Moving a pin is a review decision: read the diff first. Fetched outside the repo by scripts/flight_targets/fetch.sh, so O+V's sensors never scan them.",
+  "targets": {
+    "px4": {
+      "repo": "https://github.com/PX4/PX4-Autopilot.git",
+      "commit": "aed118e45a8dbfce10efcb4c1b9dcce4c5d4f3bc",
+      "version": "v1.18.0-beta1-212",
+      "license": "BSD-3-Clause",
+      "role": "Autopilot. Speaks MAVLink. The baseline target. Pinned to the commit in the SITL image the signing tests ran against: release v1.17.0 has no signing control code under src/modules/mavlink."
+    },
+    "ardupilot": {
+      "repo": "https://github.com/ArduPilot/ardupilot.git",
+      "commit": "fb773567896014da007bca58358704d4a0d8516f",
+      "version": "Plane-4.7.2",
+      "license": "GPL-3.0",
+      "role": "Second autopilot. Speaks MAVLink. Run only as a separate process: never link it into Trinity."
+    },
+    "jsbsim": {
+      "repo": "https://github.com/JSBSim-Team/jsbsim.git",
+      "commit": "66f7fafc07fe13e7ede9db20873030fed2881713",
+      "version": "v1.3.3",
+      "license": "LGPL-2.1",
+      "role": "Flight dynamics model, underneath an autopilot. Not an autopilot."
+    },
+    "fprime": {
+      "repo": "https://github.com/nasa/fprime.git",
+      "commit": "558b7ef48edd5d25f3bdddcbbe7afddb9cc22d09",
+      "version": "v4.4.1",
+      "license": "Apache-2.0",
+      "role": "Flight software framework. Assumes no autopilot and no MAVLink."
+    },
+    "mavlink": {
+      "repo": "https://github.com/mavlink/mavlink.git",
+      "commit": "6bf60db460579d3e98c40b8581a51f579ec1b33c",
+      "version": "master at 2026-10-28",
+      "license": "MIT for generated libraries; see the repository",
+      "role": "Message definitions. Reference only: backend/mavsim uses standard messages through pymavlink."
+    },
+    "pytak": {
+      "repo": "https://github.com/snstac/pytak.git",
+      "commit": "8ee576b0c5bf691addee425633e7dacdfee7c1f7",
+      "version": "v7.6.1",
+      "license": "Apache-2.0",
+      "role": "Python library for Cursor on Target. How a Trinity gateway would talk to TAK. Never use its default unauthenticated multicast URL."
+    },
+    "atak-civ": {
+      "repo": "https://github.com/TAK-Product-Center/atak-civ.git",
+      "commit": "9f6893dd657feacc35ec5de03dad721c2e44170e",
+      "version": "HEAD at 2025-12-01",
+      "license": "GPL-3.0",
+      "role": "ATAK for civilian use, an Android map for people. Reference only: talk to it over the network and never link it into Trinity."
+    },
+    "tak-server": {
+      "repo": "https://github.com/TAK-Product-Center/Server.git",
+      "commit": "5187abd46d827d37cfc5708805eced197a837e49",
+      "version": "HEAD at 2026-04-03",
+      "license": "GPL-3.0",
+      "role": "TAK Server. Separate process, reached over TLS. Never link it into Trinity."
+    }
+  },
+  "not_fetched": {
+    "lattice-sdk": {
+      "package": "anduril-lattice-sdk",
+      "version": "5.4.0",
+      "license": "Anduril Lattice SDK License Agreement",
+      "reason": "Using the SDK is accepting Anduril's licence, which limits its use and restricts copying and modifying it. A person must read and accept that first, then install it with pip."
+    }
+  }
+}

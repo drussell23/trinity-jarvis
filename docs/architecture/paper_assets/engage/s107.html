@@ -1,0 +1,100 @@
+<!-- ENDBLOCK s107 -->
+#### Check your understanding: §107 — Corrections from the Code Walkthroughs, Part VI
+
+<div class="engage" id="engage-s107">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Part VI already says it is superseded (§93.6). Why correct it at all?</summary>
+<p>The note settles the topology, not the code. The providers, the failback machine, the batch tiers, the router and the seal are all still in the code, and the paid lanes come back by configuration alone. A reader who switches them back on gets the code, not the April text, so the claims about how that code behaves still need to be right. The walkthroughs therefore skip what §93.6 settles and correct the rest. See §107.1.</p>
+</details>
+<details class="cq"><summary>2. Full jitter exists to stop many clients retrying in lockstep. Why does the way it is wired into the failback machine weaken the backoff instead?</summary>
+<p>Jitter works when each client draws one delay per failure and then waits it out. The machine draws a new delay on every read of the recovery time, and the primary is read up to three times per op, so the question "has the backoff passed?" gets a fresh random answer each time. Across many ops the primary is tried more and more often inside its window. The fix is to draw once, at the failure, and store the result. See Z12, Z14 and §107.6, defect 4.</p>
+</details>
+<details class="cq"><summary>3. Several Part VI exercises now have answers the code contradicts. Why is listing them better than editing them?</summary>
+<p>An answer that changes silently breaks the reader's record: someone who answered from the paper, or checks their answer against Appendix G, could no longer see what the paper said. The integrity check enforces this by requiring every published reader block and answer-key unit to survive byte for byte. A list keeps both answers visible, with the evidence for the new one. See §107.4.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s107">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. With default flags and the plane closed, what does DoubleWord's realtime path do on HTTP 503?</p>
+<ol class="mcq-options" type="A">
+<li>Submits the operation as a webhook-driven batch</li>
+<li>Raises <code>TemporalBudgetShedError</code>, and the op cascades to the next tier</li>
+<li>Retries the realtime call every 2 s up to a 30 s cap</li>
+<li>Queues the operation until a probe succeeds</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> The closed batch plane makes the temporal veto true for every op, so the batch chokepoint sheds the call instead of submitting it. See Z18 and Z20.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">2. In a default boot, what resolves a DoubleWord batch future when the batch plane is open?</p>
+<ol class="mcq-options" type="A">
+<li>A signed webhook from DoubleWord's servers</li>
+<li>The GLS copy of the event-channel server</li>
+<li>Nothing; the future waits out its TTL</li>
+<li>The adaptive poll, which runs on every batch</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> Every wait races the poll against the webhook, and the receiver IntakeLayer starts has no registry, so it answers "OK (no registry)" and resolves nothing. See Z21, Z24 and §107.6, defect 2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. What is the default cap on a call in the fallback seat, and where is it set?</p>
+<ol class="mcq-options" type="A">
+<li>120 s, in the generator's fallback call, for whatever provider holds the seat</li>
+<li>60 s, in the Claude provider</li>
+<li>20 s, the fallback reserve of the deadline split</li>
+<li>None; the fallback runs until the operation's deadline</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> <code>JARVIS_FALLBACK_MAX_TIMEOUT_S</code> defaults to 120 s in <code>CandidateGenerator._call_fallback</code>. COMPLEX gets 180 s and a call likely to think at least 360 s. See Z5.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">4. A YAML route is given <code>block_mode: shadow_with_claude_cascade</code>, as the YAML's own plan suggests. What happens?</p>
+<ol class="mcq-options" type="A">
+<li>The route runs DoubleWord in shadow beside Claude</li>
+<li>The topology loader refuses the YAML and every route opens</li>
+<li>The value is rewritten to <code>cascade_to_claude</code> with no log line</li>
+<li>The route switches to <code>skip_and_queue</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> Only <code>cascade_to_claude</code> and <code>skip_and_queue</code> are accepted, and anything else is silently coerced to the first. No shadow mode exists in code. See Z41 and §107.6, defect 12.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s107">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> On a host with the paid lanes on and default flags, DoubleWord is the primary and Claude the fallback. A DoubleWord call times out, and a moment later the Claude call fails with an HTTP/2 disconnect that the classifier reads as TRANSIENT_TRANSPORT. Trace the failback machine's state and say when the next operation can run.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Follow <code>record_primary_failure</code>, then <code>record_fallback_failure</code> from FALLBACK_ACTIVE, then ask which side the probe loop probes.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The primary's TIMEOUT moves the machine from PRIMARY_READY to FALLBACK_ACTIVE with one failure counted and a 45 s bound, drawn at random under full jitter. The fallback's failure arrives in FALLBACK_ACTIVE with TRANSIENT_TRANSPORT, which is not one of the five modes that stay, so the machine moves to QUEUE_ONLY. There every dispatch path raises <code>all_providers_exhausted:queue_only_*</code>, so no operation runs, whatever its route.</p>
+<p>Only the primary is probed. The machine leaves QUEUE_ONLY when a DoubleWord probe succeeds, which moves it to PRIMARY_DEGRADED, and operations go to the primary once the recovery time has passed. If Claude recovered a second later and DoubleWord stayed down, nothing would notice. A 50 ms flap on the fallback has stopped all work until the primary answers. See Z13 and §107.6, defect 6.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> The DoubleWord webhook route accepts an unsigned POST when no secret is set, and accepts a replayed one when a secret is set. Propose changes that close both gaps without making the route useless on a host with no secret configured.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask what the route should do when it cannot authenticate, and what the signed timestamp is for.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Fail closed: with no secret, refuse every delivery with 401 and log it once at warning level. The poll already resolves every batch, so nothing is lost, and the route then cannot be used to resolve or reject a future by anyone who reaches the port. With a secret, compare the signed timestamp with the clock and refuse anything outside a short window, such as five minutes, and keep the <code>webhook-id</code> of recent deliveries so a replay inside the window is refused too. Add the same rate limit the GitHub, CI and generic routes use.</p>
+<p>The first change also removes the need to rely on three unrelated conditions, the loopback bind, the missing registry and the closed plane, each of which an operator could change for another reason. See §107.6, defects 1 and 2, and Z22, Z29.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> §42.6 promises the fallback "at least 20 seconds of runway". Using §107.3 and the worked example in §42.7, explain what the fallback actually gets for a <code>moderate</code> STANDARD op on a paid host with STANDARD unsealed for DoubleWord, as in that example, and which timer decides it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Find the one timer that can cancel <code>generate()</code> as a whole, and compare its end with the fallback's own deadline.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>A <code>moderate</code> op is likely to use extended thinking, so the route window is raised from 220 s to 360 s and then to 399 s by the adaptive budget, and the outer gate is 15 s later, at 414 s. Tier 0 takes 90 s, plus up to 30 s if DoubleWord is still streaming. The fallback then asks for 360 s, its thinking cap, starting from where the cascade stands, so its own deadline lies past the gate.</p>
+<p>The outer <code>wait_for</code> decides: it cancels the fallback at 414 s, leaving it 294 to 324 s. That is far more than 20 s, but it is not the 360 s the fallback asked for, and no part of the split guaranteed it. The reserves are shares of the total, not fixed floors, and the fallback sets its own budget. See Z32–Z34, §42.7 and §107.6, defect 11.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

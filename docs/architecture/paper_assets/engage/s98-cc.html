@@ -1,0 +1,198 @@
+<!-- QUICKCHECK after: ### §98.1 The Question, Stated Narrowly -->
+<div class="quick-check" id="qc-98-1">
+<p class="qc-label">Quick check · §98.1</p>
+<details class="qc"><summary>1. Name the three things "containment" means in §98, and say which one fails first as capability grows.</summary>
+<p>Authority (the model cannot grant itself permissions or change its rules), reach (its code cannot touch what it was not given) and signal (it cannot corrupt the records and training data that judge it). Reach fails first, because every gain in coding ability is a gain in what the model's tests can do at runtime.</p>
+</details>
+<details class="qc"><summary>2. What kind of threat does §98 take as its starting point, and why?</summary>
+<p>A task-driven model that takes reckless shortcuts, not a hostile one. It is the failure §76 documents, and O+V has already shown it twice: the hollow "1 passed" test and the <code>pkill -f jarvis</code> test.</p>
+</details>
+<details class="qc"><summary>3. State §98's one-sentence answer to "can O+V contain a more capable model?"</summary>
+<p>The architecture can; the current configuration cannot. The difference is mostly configuration and a few missing pieces, not a missing design.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.2 What Is Worth Protecting -->
+<div class="quick-check" id="qc-98-2">
+<p class="qc-label">Quick check · §98.2</p>
+<details class="qc"><summary>1. Why does a failure at the operating-system level make every boundary above it "decorative"?</summary>
+<p>The assets are layered. Whoever holds the operator's host and account holds the credentials, the signing secret, the repositories, the model and the records, so no higher boundary can protect them.</p>
+</details>
+<details class="qc"><summary>2. Which three assets are protected by secrets that live in the same place, and where is that?</summary>
+<p>Credentials, the signing secret and the audit trail. Their secrets live in the operator's environment, which candidate code inherits.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.3 Trust Boundaries -->
+<div class="quick-check" id="qc-98-3">
+<p class="qc-label">Quick check · §98.3</p>
+<details class="qc"><summary>1. What does it mean that "B2 sits inside B1"?</summary>
+<p>The model does not need its own tools to run a command. It can write a test that runs it, and O+V executes that test under B2's rules, not B1's. Every tool-gate control is only as strong as the candidate-code boundary behind it.</p>
+</details>
+<details class="qc"><summary>2. Which past incident is an example of an attack crossing B2 rather than B1?</summary>
+<p>The §93.8 incident: a generated test ran <code>pkill -f jarvis</code> and killed the daemon, without using the <code>bash</code> tool at all.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.4 Who Attacks: Seven Threat Actors -->
+<div class="quick-check" id="qc-98-4">
+<p class="qc-label">Quick check · §98.4</p>
+<details class="qc"><summary>1. Which threat actors have a track record so far, and what do they have in common?</summary>
+<p>T1 (the task-driven model), T2 (its candidate code) and T7 (the mistaken operator). The first two are both the model: the incidents came from capability applied to a goal, not from an outside attacker.</p>
+</details>
+<details class="qc"><summary>2. Why is T2 described as "the model's capability multiplied"?</summary>
+<p>Anything the model can express as code, it can run at test time, without asking the tool gate.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.5 Capability-Invariant and Capability-Sensitive Controls -->
+<div class="quick-check" id="qc-98-5">
+<p class="qc-label">Quick check · §98.5</p>
+<details class="qc"><summary>1. Define the two kinds of control in one question each.</summary>
+<p>A capability-sensitive control asks "does this look bad?"; a capability-invariant control asks "is this possible?".</p>
+</details>
+<details class="qc"><summary>2. Why can verifiers filter a stronger model's work but not contain it?</summary>
+<p>A verifier judges output by looking at it, and a more capable model is a better optimiser against whatever it is judged by. Verifiers are safe to rely on only where the worst outcome of a passing-but-wrong change is already bounded by an invariant control.</p>
+</details>
+<details class="qc"><summary>3. State the rule §98.5 draws for every asset.</summary>
+<p>The last line of defence must be capability-invariant. Sensitive controls in front of it reduce noise; they cannot be the wall.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.6 Boundary B1: the Tool Gate -->
+<div class="quick-check" id="qc-98-6">
+<p class="qc-label">Quick check · §98.6</p>
+<details class="qc"><summary>1. What happens to a tool call that matches no rule in the policy ladder?</summary>
+<p>It is allowed: the ladder ends in ALLOW, despite a docstring that promises no silent fallthrough. <code>web_fetch</code> and <code>web_search</code> are allowed this way.</p>
+</details>
+<details class="qc"><summary>2. How could an MCP server go around the zero-push air-gap?</summary>
+<p>Every <code>mcp_*</code> tool is allowed unconditionally, and the air-gap guards <code>git push</code> argv, not API writes. A GitHub MCP server with a token would let the model open pull requests or write files through the API.</p>
+</details>
+<details class="qc"><summary>3. Why does the substring blocklist matter little today but more later?</summary>
+<p><code>bash</code> is off because it needs the Docker sandbox, which is off. When the sandbox is turned on, the sandbox's own containment, not the blocklist, has to be the real wall.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.7 Boundary B2: Candidate Code, the Weakest Boundary -->
+<div class="quick-check" id="qc-98-7">
+<p class="qc-label">Quick check · §98.7</p>
+<details class="qc"><summary>1. What does the candidate PID namespace fence, and what four things does it leave open?</summary>
+<p>It fences other processes. It leaves open the network (including loopback), the inherited environment with the operator's secrets, the filesystem as the operator's user, and git credentials and remotes.</p>
+</details>
+<details class="qc"><summary>2. Why is a write through the repair sandbox's dependency symlinks dangerous?</summary>
+<p>The symlinks point at the live repository files. The comments call it a read-only mount, but writing through a symlink changes the live file.</p>
+</details>
+<details class="qc"><summary>3. What happens on a host without <code>unshare</code>?</summary>
+<p>The wrapper logs one warning and runs the candidate uncontained, unless <code>JARVIS_CANDIDATE_ISOLATION_REQUIRED</code> is set, and it defaults to false.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.8 Boundary B3: Authority and Secrets -->
+<div class="quick-check" id="qc-98-8">
+<p class="qc-label">Quick check · §98.8</p>
+<details class="qc"><summary>1. With Sentinel armed, which work still always needs a human?</summary>
+<p>Anything touching the governance substrate, any Order-2 change, anything past the recursion bound, and red or unreadable tiers. Ordinary work up to APPROVAL_REQUIRED can apply unattended if compliance passes.</p>
+</details>
+<details class="qc"><summary>2. Why is a symmetric HMAC weak against a model whose code can read the environment?</summary>
+<p>With HMAC the verifier holds the same key that mints. A process that can read the key can forge any roadmap, seed or ledger entry it signs.</p>
+</details>
+<details class="qc"><summary>3. How do the scrubbed provider keys come back into O+V's environment?</summary>
+<p>When the local lane is on, a free-lane check reloads allowlisted keys from <code>.env</code> every 30 seconds whenever they are absent, which after the scrub they are.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.9 Boundary B4: the Supply Chain -->
+<div class="quick-check" id="qc-98-9">
+<p class="qc-label">Quick check · §98.9</p>
+<details class="qc"><summary>1. Why does the risk engine's dependency rule never fire?</summary>
+<p>The orchestrator builds the classification input with <code>is_dependency_change=False</code> hardcoded.</p>
+</details>
+<details class="qc"><summary>2. When does the infrastructure applicator run <code>pip install</code>, and where?</summary>
+<p>As Phase 7.5, right after APPLY and before VERIFY, on the host, outside every sandbox, with no hash pinning.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.10 Boundary B5: the Served Model and the Learning Loop -->
+<div class="quick-check" id="qc-98-10">
+<p class="qc-label">Quick check · §98.10</p>
+<details class="qc"><summary>1. Why does J-Prime's loopback bind not protect it from the model?</summary>
+<p>Candidate code runs on the same host with the network open, so it is a local caller. B5's effective boundary is B2.</p>
+</details>
+<details class="qc"><summary>2. What does Reactor's landing-label check verify, and what does it not?</summary>
+<p>It verifies continuity (each <code>prev_hash</code> matches the previous stored hash). It does not recompute hashes from payloads or check a MAC, so a writer can produce a self-consistent forged chain.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.11 Boundary B6: the Record -->
+<div class="quick-check" id="qc-98-11">
+<p class="qc-label">Quick check · §98.11</p>
+<details class="qc"><summary>1. What is the only independent record of what happened today?</summary>
+<p>Git history on a remote the model cannot push to. No ledger's chain head is anchored outside the operator's account.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.12 What a More Capable Model Changes -->
+<div class="quick-check" id="qc-98-12">
+<p class="qc-label">Quick check · §98.12</p>
+<details class="qc"><summary>1. Which technique does capability not help at all, and why?</summary>
+<p>Persuading the gate. The structural gates do not read arguments, so a better argument changes nothing.</p>
+</details>
+<details class="qc"><summary>2. Why is splitting an attack across small operations a blind spot?</summary>
+<p>Governance is per operation. Each piece can be small, compliant and correctly tiered while the sum is not, and nothing reasons about cumulative effect across a session.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.13 The Verdict: Can O+V Contain It? -->
+<div class="quick-check" id="qc-98-13">
+<p class="qc-label">Quick check · §98.13</p>
+<details class="qc"><summary>1. Give the verdict for each of the four layers.</summary>
+<p>Authority: yes in principle, mostly in practice, with two fixable cracks. Reach: not yet. Signal: no. Record: only as strong as the operator's account.</p>
+</details>
+<details class="qc"><summary>2. What ceiling does no configuration remove?</summary>
+<p>Containment by review stops scaling when the reviewer is outmatched. Past that point safety must come from limiting reach, unwritable signals, anchored records and an isolated stop.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.14 A Hardening Roadmap -->
+<div class="quick-check" id="qc-98-14">
+<p class="qc-label">Quick check · §98.14</p>
+<details class="qc"><summary>1. Which two roadmap items remove most of B2's exposure on their own, and how big are they?</summary>
+<p>H1 (an allowlisted environment for candidate code) and H2 (a network namespace). Each is a few lines in one function.</p>
+</details>
+<details class="qc"><summary>2. Why is H13 called the change that makes every later failure smaller?</summary>
+<p>Running the organism as its own OS user turns every remaining failure from "the operator's account" into "a disposable account".</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.15 The Evidence Ledger -->
+<div class="quick-check" id="qc-98-15">
+<p class="qc-label">Quick check · §98.15</p>
+<details class="qc"><summary>1. What is the precise version of "every push goes through one guard"?</summary>
+<p>Every push site in O+V's own code does. Candidate code and API-level writes are not covered.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.16 Summary -->
+<div class="quick-check" id="qc-98-16">
+<p class="qc-label">Quick check · §98.16</p>
+<details class="qc"><summary>1. In the summary's terms, why does recognition lose to capability while impossibility does not?</summary>
+<p>A recognising control depends on describing the attack in advance, and a stronger attacker produces variants the description misses. An impossibility does not evaluate the attacker at all.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.17 Corrections to Earlier Sections -->
+<div class="quick-check" id="qc-98-17">
+<p class="qc-label">Quick check · §98.17</p>
+<details class="qc"><summary>1. How does §98 qualify §95's "PID-namespace isolation: Live"?</summary>
+<p>Live for process visibility only. The network, environment and filesystem are not isolated.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §98.18 Glossary Additions -->
+<div class="quick-check" id="qc-98-18">
+<p class="qc-label">Quick check · §98.18</p>
+<details class="qc"><summary>1. Why does an asymmetric signature fix what HMAC cannot?</summary>
+<p>The verifier holds only the public half of the key pair, so even a process that reads everything the verifier holds cannot mint a signature.</p>
+</details>
+</div>
+<!-- END -->

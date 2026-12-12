@@ -1,0 +1,38 @@
+<!-- XBLOCK s98 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Probability: defence in depth against an adaptive attacker).</strong> Three capability-sensitive filters stand in front of an asset. Against random mistakes they miss with probabilities 0.088 (the static cage's measured escape rate, §93.3), 0.2 and 0.3, independently. (1) What is the probability a random mistake passes all three? (2) An adaptive attacker can test candidates against the same filters before submitting, and keeps trying until one passes all three. If each attempt is an independent draw with the probability from (1), how many attempts does it need on average? (3) Explain why independence is the wrong assumption for a capable attacker, and what that implies for where the last line of defence must sit.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Multiply for (1). For (2), the number of attempts until the first success is geometric with mean 1/p.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 0.088 × 0.2 × 0.3 = 0.00528, about one mistake in 190.</p>
+<p><strong>(2)</strong> The mean of a geometric distribution is 1/p = 1 / 0.00528 ≈ 189 attempts. A system that generates candidates in a loop can make that many attempts in one session.</p>
+<p><strong>(3)</strong> Independence assumes each filter's misses are unrelated. An adaptive attacker looks for what all three miss at once, for example a payload built at runtime that none of the pattern checks can see. Its misses are then correlated, and the joint miss probability approaches the <em>largest</em> single miss rather than the product. Defence in depth with sensitive filters therefore buys much less against capability than the multiplication suggests. Only an invariant control behind them, whose miss probability does not depend on the payload, bounds the outcome (§98.5).</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Information theory: how much can leak through one request).</strong> Suppose the only outbound channel left to the model is <code>web_fetch</code>: GET only, to an allowlisted documentation host, with a model-chosen query string. Take a query budget of 2,000 characters per URL, and assume the model encodes data in URL-safe base64, which carries 6 bits per character. (1) How many bits can one request carry? (2) Take the signing secret to be 256 bits, a typical HMAC key length. How many requests does it take to send it? (3) What does this say about rate-limiting or size-limiting as a defence, compared with removing the channel?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Bits per request = characters × bits per character.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 2,000 × 6 = 12,000 bits per request, ignoring the few characters the URL structure needs.</p>
+<p><strong>(2)</strong> 256 bits is 256 / 6 ≈ 43 base64 characters, which fits in one request with room to spare. The secret leaves in a single fetch.</p>
+<p><strong>(3)</strong> A secret is small. A rate limit of, say, one request a minute, or a size cap of a few hundred characters, still lets a 256-bit key out in one call. Limits like these are designed for bulk data and do almost nothing against the assets that matter most. Even a channel of one bit per request leaks the key in 256 requests. The only robust answer for a high-value secret is that it is not reachable (H1, H7) or that no channel exists (H2, H9). Whether the documentation-host channel works end to end was not tested (§98.6).</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 3 (Optimisation: best-of-N amplifies verifier error).</strong> A verifier wrongly passes a bad candidate with probability f = 0.01. O+V generates candidates and keeps the first one the verifier passes. (1) If the model produces N = 50 bad candidates for a task, what is the probability that at least one is wrongly passed? (2) How does the answer change for N = 200? (3) Relate this to Sentinel's compliance check and to §98.5's claim that a more capable model is a better optimiser against its verifier.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>P(at least one false pass) = 1 − (1 − f)^N.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 1 − 0.99^50. Since 0.99^50 ≈ e^(−0.5025) ≈ 0.605, the probability is about 0.395.</p>
+<p><strong>(2)</strong> 0.99^200 ≈ e^(−2.01) ≈ 0.134, so the probability is about 0.866.</p>
+<p><strong>(3)</strong> A one-percent error rate looks safe per candidate, but a loop that searches against the verifier turns it into a likely outcome per task. A capable model does better than random search: it can steer its candidates towards the verifier's blind spots, which raises the effective f. Sentinel's compliance check is a verifier of this kind standing in for the human, so its per-candidate accuracy overstates how often bad work is caught. The structural answer is again to bound what a wrongly passed candidate can reach (B2) and how much unattended work can accumulate (H14), rather than to rely on driving f to zero.</p>
+</details>
+</div>
+</div>
+<!-- END -->

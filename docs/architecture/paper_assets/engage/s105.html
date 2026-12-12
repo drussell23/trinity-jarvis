@@ -1,0 +1,100 @@
+<!-- ENDBLOCK s105 -->
+#### Check your understanding: §105 — Corrections from the Code Walkthroughs, Part IV and the Vision Sections
+
+<div class="engage" id="engage-s105">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. The vision sections make claims about the whole system. Why does checking them against the code need a map rather than a line-by-line reading?</summary>
+<p>A claim such as "every model call is recorded with its cost" is not about one function. It is true or false across many call sites, so the walkthrough has to find every place that could implement it and say what each does. The line-by-line reading for each phase is already in §5.5–§17.7, and the vision walkthroughs point there instead of repeating it. See §105.1.</p>
+</details>
+<details class="cq"><summary>2. Most of Part IV's defects are at the boundary between the model and its tools. Why is that boundary harder to get right than a phase?</summary>
+<p>A phase acts on data the pipeline built. A tool acts on arguments the model chose, so every argument is untrusted input. The policy checks names and a few arguments, the handler checks others, and the two are written apart. A tool that does more than its declared capability, or an argument neither checks, falls between them. See §105.5.</p>
+</details>
+<details class="cq"><summary>3. Defect 3 says compaction has never folded a real result, yet its unit tests pass. What does that say about the tests?</summary>
+<p>They build their prompts with the old <code>[TOOL RESULT]</code> header that the reader looks for, not the header the writer produces. They test the compactor against an input the system never gives it, so they cannot see the mismatch. A test that used the real writer to build its input would have failed on the first day. See §105.5 and X90.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s105">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. How many corrections does §105 record, and how are they split?</p>
+<ol class="mcq-options" type="A">
+<li>64 to Part I and 32 to Part IV</li>
+<li>32 to Part I and 64 to Part IV</li>
+<li>96, all to Part IV</li>
+<li>44, one per corrected heading</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> X1–X32 correct §1–§4 and X33–X96 correct §18–§25. See §105.2 and §105.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">2. With default settings, what happens when the model calls <code>bash</code>?</p>
+<ol class="mcq-options" type="A">
+<li>The command runs in Reactor Core with syscall filtering</li>
+<li>The command runs on the host shell</li>
+<li>The policy denies the call</li>
+<li>The policy allows it, and the Docker sandbox, which is off, refuses it</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The policy allows <code>bash</code>, but its last gate is a Docker sandbox that is off by default, so every call returns "sandbox denied". See X33 and X58.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. Why can two ordinary <code>syntax</code> failures make L2 stop at the first real hang?</p>
+<ol class="mcq-options" type="A">
+<li>The hang detector counts them as a repeat and is never reset</li>
+<li>Syntax failures are classified as hangs</li>
+<li>The provider timeout is shared across iterations</li>
+<li>The sandbox is rebuilt only after a hang</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> Non-hang iterations are observed as <code>no-hang:&lt;signature&gt;</code>, two equal signatures trip the detector, and nothing resets it before the run ends. See §105.5, defect 7.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">4. Which MCP transport works today?</p>
+<ol class="mcq-options" type="A">
+<li>SSE over TLS only</li>
+<li>SSE and stdio</li>
+<li>stdio only</li>
+<li>None, because MCP needs a <code>JARVIS_*</code> master switch</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> An <code>sse</code> server is reported available if it has a URL but is never connected. Only stdio servers offer tools. See X45, X78 and §105.5, defect 6.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s105">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> The model calls <code>read_file</code> on a path that is a symlink inside the repository. Trace the call through the policy and the handler, and say what the model sees.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The policy and the handler resolve paths differently, and the result formatter reads only one field.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The policy resolves the path, follows the link, finds the target inside the root and allows the call. The handler checks <code>is_symlink()</code> before resolving and refuses it with a <code>BlockedPathError</code>, which <code>execute</code> turns into <code>error="Path blocked: …"</code> with an empty output.</p>
+<p>The result formatter shows only the output, so the model sees an empty output block, the same as an empty file. The refusal reaches the operator's narration and the record, not the model. See §20.9, §21.4 and §105.5, defect 1.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Propose a fix for defect 3 that keeps the bound on the prompt, and say how a test should be written so that the mismatch could not return.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>There are two problems: the reader's header, and which end force-truncation cuts.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Make the compactor split on the header the writer produces, taken from one shared constant, so the two cannot disagree again. Then compaction folds old results into a summary and keeps the newest, as §24.4 describes. Change force-truncation, the fallback, to cut from the oldest part of the tool history rather than the tail, so the newest result survives when a single fold is not enough.</p>
+<p>The test should build its prompt with the real writer, <code>_format_tool_result</code>, rather than a hand-written header, and assert that a newer result survives and an older one is summarized. See §24.6 and §105.5, defect 3.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> Defect 5 says GATE inspects only the final generation's tool writes. Explain why the deployed layout masks it, and which change to the layout would expose it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask which rule refuses in-loop writes, and where.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>On a primary checkout, during an autonomous run, Rule 0e refuses <code>edit_file</code> and <code>write_file</code>, so no pass leaves edits for GATE to miss. The masking is a property of the layout, not of GATE.</p>
+<p>Running the tool loop in a linked worktree, or with a valid operator-presence marker, lets in-loop writes through. Then a file written by a pass a gate rejected stays on disk, the next pass's history replaces it, and APPLY's tree holds a change GATE never saw. See §25.1 and §105.6.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

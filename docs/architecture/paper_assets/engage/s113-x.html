@@ -1,0 +1,27 @@
+<!-- XBLOCK s113 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Statistics: an upper bound on a rare rate).</strong> §113.2 reports an act false-accept rate of 0.19% with a 95% upper bound of 0.43%, against a 0.2% target. Assume, as a given not stated in the paper, that the rate was estimated from about 2,700 impostor clips. (1) How many false accepts does 0.19% correspond to? (2) Using the rule that with k observed events the one-sided 95% upper bound on a Poisson count is roughly k + 1.645 √k + 2 for small k, estimate the upper bound on the rate, and compare it with 0.43%. (3) How many impostor clips with zero false accepts would be needed for the 95% upper bound to fall below 0.2%?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>For zero events, the 95% upper bound on a count is about 3 (the "rule of three").</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 0.0019 × 2,700 ≈ 5 false accepts.</p>
+<p><strong>(2)</strong> With k = 5: 5 + 1.645 × 2.24 + 2 ≈ 10.7 events, so about 10.7 / 2,700 ≈ 0.40%. That is close to the reported 0.43%; the small difference is consistent with an exact binomial bound and a slightly different clip count. This is a derived check, not the project's own method.</p>
+<p><strong>(3)</strong> With zero events, the bound is about 3 / n. For 3 / n &lt; 0.002 we need n &gt; 1,500 clips with no false accept; with a few false accepts the requirement grows quickly. And these are synthetic impostors, so even a passing bound would say little about real other speakers, which is why the readiness report never counts synthetic voices alone as a pass.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Probability: sequential testing).</strong> Proof of effect (§113.4) uses a sequential Wald test with α = 0.05 and β = 0.10. (1) Compute Wald's stopping thresholds A ≈ (1 − β)/α and B ≈ β/(1 − α) on the likelihood ratio, and their logarithms. (2) Suppose a landing claims to cut a sense's failure rate per exposure from p0 = 0.3 to p1 = 0.1, and each exposure is a success or a failure. What does one exposure without the failure add to the log likelihood ratio, and one with it? (3) With no failures at all, how many exposures reach the upper threshold, and how does that compare with the policy's minimum of 12?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The log ratio for one exposure is ln(P under the fix / P under no fix) of what was observed.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> A ≈ 0.9 / 0.05 = 18, ln A ≈ 2.89. B ≈ 0.1 / 0.95 ≈ 0.105, ln B ≈ −2.25.</p>
+<p><strong>(2)</strong> No failure: ln(0.9 / 0.7) ≈ 0.251. A failure: ln(0.1 / 0.3) ≈ −1.099.</p>
+<p><strong>(3)</strong> 2.89 / 0.251 ≈ 11.5, so 12 clean exposures reach the threshold. The policy's minimum of 12 exposures over two sessions therefore matches what the test needs in the best case, and any failure along the way costs about four clean exposures to recover. These numbers assume the stated rates; the project has not reported a live run of the test.</p>
+</details>
+</div>
+</div>
+<!-- END -->

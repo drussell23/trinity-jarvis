@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 850" width="1100" height="850" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 38 — What bounds the exploration">
+<title>Figure 38 — What bounds the exploration</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker></defs>
+<rect x="0" y="0" width="1100" height="850" fill="#ffffff"/>
+<text x="550.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 38 — What bounds the exploration</text>
+<rect x="40" y="62" width="360" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="220.0" y="85.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Oracle graph (NetworkX DiGraph)</text>
+<text x="220.0" y="100.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">depth-1 edges of the target files only</text>
+<text x="430" y="84" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">one set per category, edges back into targets skipped, then sorted</text>
+<text x="430" y="104" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">oracle.py:4894-4980</text>
+<path d="M220,124 L220,146" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="146" width="360" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="220.0" y="169.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Prompt neighbourhood</text>
+<text x="220.0" y="184.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">7 structural categories + semantic_support</text>
+<text x="430" y="168" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">≤ 10 shown per category (MAX_FILES_PER_CATEGORY), "... and N more"</text>
+<text x="430" y="188" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">context_expander.py:418-436</text>
+<path d="M220,208 L220,230" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="230" width="360" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="220.0" y="253.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Model call, per round</text>
+<text x="220.0" y="268.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">names only, no file contents</text>
+<text x="430" y="252" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">PrimeProvider.plan: max_tokens 512, temperature 0; both rounds share 30 s</text>
+<text x="430" y="272" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">providers.py:8317 · runner L191</text>
+<path d="M220,292 L220,314" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="314" width="360" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="220.0" y="337.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Parse reply</text>
+<text x="220.0" y="352.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">schema_version must be expansion.1</text>
+<text x="430" y="336" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">first 5 path strings (MAX_FILES_PER_ROUND), before any path is checked</text>
+<text x="430" y="356" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">context_expander.py:444-486</text>
+<path d="M220,376 L220,398" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="398" width="360" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="220.0" y="421.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Resolve paths</text>
+<text x="220.0" y="436.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">containment, then existence</text>
+<text x="430" y="420" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">_safe_context_path + exists(); keeps the model's own strings</text>
+<text x="430" y="440" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">context_expander.py:632-653</text>
+<path d="M220,460 L220,482" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="482" width="360" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="220.0" y="505.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">Rounds</text>
+<text x="220.0" y="520.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">range(MAX_ROUNDS), MAX_ROUNDS = 2</text>
+<text x="430" y="504" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">≤ 10 paths in total; round 2 sees round 1's names, not a new graph</text>
+<text x="430" y="524" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">context_expander.py:172</text>
+<path d="M220,544 L220,566" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<rect x="40" y="566" width="360" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="220.0" y="589.2" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">expanded_context_files</text>
+<text x="220.0" y="604.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">list (order) + seen set → tuple</text>
+<text x="430" y="588" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430">exact-string de-dup; a new hash-chain link (with_expanded_files)</text>
+<text x="430" y="608" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">context_expander.py:325-333</text>
+<path d="M220,628 L220,660 L160,660 L160,690" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M220,660 L530,660 L530,690" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<path d="M530,660 L900,660 L900,690" fill="none" stroke="#6b7280" stroke-width="1.7" stroke-dasharray="5,3" marker-end="url(#ah6b7280)"/>
+<text x="560" y="646" font-size="10.8" text-anchor="start" dominant-baseline="middle" fill="#5b6372">who reads it</text>
+<rect x="40" y="690" width="280" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="180.0" y="712.5" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PLAN prompt</text>
+<text x="180.0" y="728.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">names only, first 10</text>
+<text x="180.0" y="743.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">plan_generator.py:869-874</text>
+<rect x="360" y="690" width="340" height="76" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="530.0" y="704.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Full GENERATE prompt</text>
+<text x="530.0" y="720.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">each file read, ≤ 20,000 chars</text>
+<text x="530.0" y="735.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">not on BACKGROUND / SPECULATIVE</text>
+<text x="530.0" y="751.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">providers.py:4624-4646, L5012</text>
+<rect x="740" y="690" width="320" height="76" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6" stroke-dasharray="5,3"/>
+<text x="900.0" y="704.8" font-size="12.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Lean GENERATE prompt</text>
+<text x="900.0" y="720.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">local lane with tool loop on:</text>
+<text x="900.0" y="735.8" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">expanded files not used</text>
+<text x="900.0" y="751.2" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">providers.py:3665-4191</text>
+<text x="550" y="798" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Beside it: dependency_summary — at most 3 targets × 8 dependents (6 shown), shared dependents once (seen_files set).</text>
+<text x="550" y="816" font-size="10.8" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">orchestrator.py:12285-12357 · read by both GENERATE prompts</text>
+</svg>

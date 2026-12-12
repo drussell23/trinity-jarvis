@@ -1,0 +1,603 @@
+/**
+ * MicrophonePermissionHelper v4.0 Styles
+ *
+ * Enhanced styling with:
+ * - Multiple status states
+ * - Platform-specific help sections
+ * - Device list display
+ * - Troubleshooting sections
+ * - Responsive design
+ */
+
+/* =========================================================================
+   Base Container
+   ========================================================================= */
+.microphone-permission-helper {
+  background: linear-gradient(135deg, rgba(0, 0, 0, 0.9), rgba(20, 20, 40, 0.95));
+  border: 2px solid #00d4ff;
+  border-radius: 12px;
+  padding: 24px;
+  margin: 20px 0;
+  font-family: 'Orbitron', 'Segoe UI', monospace;
+  animation: fadeIn 0.5s ease-in;
+  box-shadow: 0 4px 20px rgba(0, 212, 255, 0.2);
+}
+
+.permission-status {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+/* =========================================================================
+   Minimize control and minimized pill
+   ========================================================================= */
+.microphone-permission-helper {
+  position: relative;
+}
+
+.mic-helper-minimize {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(0, 212, 255, 0.4);
+  border-radius: 6px;
+  background: transparent;
+  color: #00d4ff;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.mic-helper-minimize:hover,
+.mic-helper-minimize:focus-visible {
+  border-color: #00d4ff;
+  box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+}
+
+.microphone-permission-helper.minimized {
+  padding: 0;
+  margin: 12px auto;
+  border: none;
+  background: none;
+  box-shadow: none;
+  display: flex;
+  justify-content: center;
+}
+
+.mic-helper-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  padding: 6px 14px;
+  background: rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 20px;
+  color: #cfefff;
+  font-family: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.mic-helper-pill:hover,
+.mic-helper-pill:focus-visible {
+  border-color: #00d4ff;
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.25);
+}
+
+.mic-helper-pill-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mic-helper-pill-action {
+  color: #00d4ff;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* =========================================================================
+   Status States
+   ========================================================================= */
+.status-checking,
+.status-prompt,
+.status-denied,
+.status-no-device,
+.status-device-busy,
+.status-security-error,
+.status-unsupported,
+.status-error {
+  padding: 16px;
+}
+
+.status-checking .spinner,
+.status-prompt .icon,
+.status-denied .icon,
+.status-no-device .icon,
+.status-device-busy .icon,
+.status-security-error .icon,
+.status-unsupported .icon,
+.status-error .icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  display: block;
+}
+
+.status-checking h3,
+.status-prompt h3,
+.status-denied h3,
+.status-no-device h3,
+.status-device-busy h3,
+.status-security-error h3,
+.status-unsupported h3,
+.status-error h3 {
+  color: #00d4ff;
+  margin-bottom: 8px;
+  font-size: 1.4em;
+}
+
+.status-checking p,
+.status-prompt p,
+.status-denied p,
+.status-no-device p,
+.status-device-busy p,
+.status-security-error p,
+.status-unsupported p,
+.status-error p {
+  color: #aaa;
+  margin: 8px 0;
+}
+
+/* =========================================================================
+   Spinner Animation
+   ========================================================================= */
+.spinner {
+  border: 4px solid rgba(0, 212, 255, 0.2);
+  border-top: 4px solid #00d4ff;
+  border-radius: 50%;
+  width: 48px;
+  height: 48px;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 16px;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* =========================================================================
+   Buttons
+   ========================================================================= */
+.permission-button,
+.help-button,
+.retry-button,
+.open-settings-btn {
+  background: linear-gradient(135deg, #00d4ff, #00a8cc);
+  color: #000;
+  border: none;
+  padding: 12px 24px;
+  border-radius: 6px;
+  font-family: 'Orbitron', monospace;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  margin: 10px 5px;
+  font-size: 0.95em;
+}
+
+.permission-button:hover,
+.help-button:hover,
+.retry-button:hover,
+.open-settings-btn:hover {
+  background: linear-gradient(135deg, #00f0ff, #00d4ff);
+  transform: scale(1.02);
+  box-shadow: 0 0 20px rgba(0, 212, 255, 0.5);
+}
+
+.permission-button:disabled,
+.retry-button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.permission-button.primary {
+  padding: 14px 32px;
+  font-size: 1.1em;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 212, 255, 0.4); }
+  50% { box-shadow: 0 0 20px 10px rgba(0, 212, 255, 0); }
+}
+
+.help-button {
+  background: transparent;
+  color: #00d4ff;
+  border: 1px solid #00d4ff;
+}
+
+.help-button:hover {
+  background: rgba(0, 212, 255, 0.1);
+}
+
+.retry-button {
+  background: linear-gradient(135deg, #ffa500, #ff8c00);
+}
+
+.retry-button:hover {
+  background: linear-gradient(135deg, #ffb733, #ffa500);
+  box-shadow: 0 0 20px rgba(255, 165, 0, 0.5);
+}
+
+.open-settings-btn {
+  background: linear-gradient(135deg, #9b59b6, #8e44ad);
+  margin-top: 16px;
+}
+
+.open-settings-btn:hover {
+  background: linear-gradient(135deg, #a569bd, #9b59b6);
+  box-shadow: 0 0 20px rgba(155, 89, 182, 0.5);
+}
+
+/* =========================================================================
+   Device Info & Lists
+   ========================================================================= */
+.device-info {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #333;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 16px;
+  text-align: left;
+}
+
+.device-info strong {
+  color: #00d4ff;
+  display: block;
+  margin-bottom: 8px;
+}
+
+.device-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.device-list li {
+  padding: 6px 0;
+  color: #aaa;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.9em;
+}
+
+.device-list li:last-child {
+  border-bottom: none;
+}
+
+.device-list li::before {
+  content: "🎤 ";
+}
+
+.device-checking {
+  color: #888;
+  font-style: italic;
+}
+
+.no-devices {
+  color: #ff6b6b;
+}
+
+.device-hint {
+  color: #666;
+  font-size: 0.85em;
+}
+
+/* =========================================================================
+   Platform Help Sections
+   ========================================================================= */
+.platform-help {
+  background: rgba(0, 0, 0, 0.4);
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+  text-align: left;
+}
+
+.platform-help h4 {
+  color: #ffd700;
+  margin-bottom: 12px;
+}
+
+.platform-help ol {
+  margin-left: 20px;
+  color: #ccc;
+}
+
+.platform-help li {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+
+.platform-help.macos {
+  border-left: 3px solid #ffd700;
+}
+
+.platform-help.windows {
+  border-left: 3px solid #0078d7;
+}
+
+/* =========================================================================
+   Browser Instructions
+   ========================================================================= */
+.browser-instructions {
+  background: rgba(0, 212, 255, 0.1);
+  border: 1px solid #00d4ff;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+  text-align: left;
+  animation: fadeIn 0.3s ease;
+}
+
+.browser-instructions h4 {
+  color: #00d4ff;
+  margin-bottom: 12px;
+}
+
+.browser-instructions ol {
+  margin-left: 20px;
+  color: #ccc;
+}
+
+.browser-instructions li {
+  margin: 6px 0;
+}
+
+/* =========================================================================
+   Suggestions
+   ========================================================================= */
+.suggestions {
+  background: rgba(255, 165, 0, 0.1);
+  border: 1px solid #ffa500;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+  text-align: left;
+}
+
+.suggestions h4 {
+  color: #ffa500;
+  margin-bottom: 12px;
+}
+
+.suggestions ul {
+  margin-left: 20px;
+  color: #ccc;
+}
+
+.suggestions li {
+  margin: 6px 0;
+}
+
+/* =========================================================================
+   Security Warning
+   ========================================================================= */
+.security-warning {
+  background: rgba(255, 0, 0, 0.1);
+  border: 1px solid #ff4444;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+  text-align: left;
+}
+
+.security-warning strong {
+  color: #ff6b6b;
+}
+
+.security-warning p {
+  margin-top: 8px;
+}
+
+/* =========================================================================
+   Troubleshooting
+   ========================================================================= */
+.troubleshooting-section {
+  background: rgba(0, 0, 0, 0.4);
+  border: 1px solid #666;
+  border-radius: 8px;
+  padding: 16px;
+  margin: 16px 0;
+  text-align: left;
+}
+
+.troubleshooting-section h4 {
+  color: #00d4ff;
+  margin-bottom: 12px;
+}
+
+.troubleshooting-steps {
+  margin-left: 20px;
+}
+
+.troubleshooting-steps li {
+  margin: 12px 0;
+  color: #ccc;
+}
+
+.troubleshooting-steps li strong {
+  color: #ffa500;
+  display: block;
+}
+
+.troubleshooting-steps .step-action {
+  color: #aaa;
+  display: block;
+  margin-left: 0;
+  font-size: 0.95em;
+}
+
+.troubleshooting-steps .step-detail {
+  color: #888;
+  font-size: 0.85em;
+  margin-top: 4px;
+}
+
+.troubleshooting-steps li.priority-1 {
+  border-left: 3px solid #ff4444;
+  padding-left: 12px;
+}
+
+.troubleshooting-steps li.priority-2 {
+  border-left: 3px solid #ffa500;
+  padding-left: 12px;
+}
+
+.troubleshooting-steps li.priority-3 {
+  border-left: 3px solid #00d4ff;
+  padding-left: 12px;
+}
+
+/* =========================================================================
+   Advanced Troubleshooting (Collapsible)
+   ========================================================================= */
+.troubleshooting-tips {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid #444;
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-top: 20px;
+}
+
+.troubleshooting-tips details {
+  cursor: pointer;
+}
+
+.troubleshooting-tips summary {
+  color: #888;
+  font-size: 0.9em;
+  outline: none;
+  user-select: none;
+}
+
+.troubleshooting-tips summary:hover {
+  color: #aaa;
+}
+
+.troubleshooting-tips ul {
+  margin-left: 20px;
+  margin-top: 12px;
+  color: #666;
+  font-size: 0.85em;
+}
+
+.troubleshooting-tips li {
+  margin: 6px 0;
+}
+
+.troubleshooting-tips code {
+  background: rgba(0, 0, 0, 0.5);
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #00d4ff;
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 0.9em;
+}
+
+/* =========================================================================
+   Error States
+   ========================================================================= */
+.error-detail {
+  background: rgba(255, 0, 0, 0.1);
+  border: 1px solid #ff4444;
+  border-radius: 4px;
+  padding: 8px 12px;
+  color: #ff6b6b;
+  font-size: 0.9em;
+  margin: 12px 0;
+  text-align: left;
+}
+
+.icon.error {
+  color: #ff4444;
+}
+
+.icon.warning {
+  color: #ffa500;
+}
+
+/* =========================================================================
+   Browser List
+   ========================================================================= */
+.browser-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.browser-list li {
+  padding: 8px 0;
+  color: #aaa;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.browser-list li:last-child {
+  border-bottom: none;
+}
+
+.browser-list li::before {
+  content: "✓ ";
+  color: #00d4ff;
+}
+
+/* =========================================================================
+   Auto-retry Note
+   ========================================================================= */
+.auto-retry-note {
+  color: #666;
+  font-size: 0.85em;
+  font-style: italic;
+  margin-top: 16px;
+}
+
+/* =========================================================================
+   Responsive
+   ========================================================================= */
+@media (max-width: 600px) {
+  .microphone-permission-helper {
+    padding: 16px;
+    margin: 12px 0;
+  }
+
+  .permission-button,
+  .help-button,
+  .retry-button {
+    width: 100%;
+    margin: 8px 0;
+  }
+
+  .platform-help,
+  .suggestions,
+  .browser-instructions {
+    padding: 12px;
+  }
+}

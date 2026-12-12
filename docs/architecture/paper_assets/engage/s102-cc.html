@@ -1,0 +1,80 @@
+<!-- QUICKCHECK after: ### §102.1 What Is Deployed -->
+<div class="quick-check" id="qc-102-1">
+<p class="qc-label">Quick check · §102.1</p>
+<details class="qc"><summary>1. Why was J-Prime down when §101 was written?</summary>
+<p>Task Manager in another account's console session logged off the Windows session it ran under. It was a logoff, not a crash.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.2 The Tokenize Route, Live -->
+<div class="quick-check" id="qc-102-2">
+<p class="qc-label">Quick check · §102.2</p>
+<details class="qc"><summary>1. What does the live count prove, and what does it leave open?</summary>
+<p>It proves O+V's client gets the model's true count through the route. It leaves open whether fitted prompts work in a generation, since none has used one.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.3 The Bound -->
+<div class="quick-check" id="qc-102-3">
+<p class="qc-label">Quick check · §102.3</p>
+<details class="qc"><summary>1. Why not set the cap just above the control arm's longest finished answer?</summary>
+<p>That would tune it on the 200 tasks and would cut finished adapter answers. The output reserve comes from the window and leaves all of them alone.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.4 Replaying Stored Tasks -->
+<div class="quick-check" id="qc-102-4">
+<p class="qc-label">Quick check · §102.4</p>
+<details class="qc"><summary>1. Why compare the new text with the stored answer, not just the token count?</summary>
+<p>Equal counts could hide a different answer. Byte-identical text shows the request was unchanged, and a matching beginning shows a runaway was only stopped sooner.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.5 Watching How Answers End -->
+<div class="quick-check" id="qc-102-5">
+<p class="qc-label">Quick check · §102.5</p>
+<details class="qc"><summary>1. What does <code>finish_unreported</code> protect against?</summary>
+<p>A run whose engine names no stop reason would show zero cuts. This count shows that the zero cannot be trusted.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.6 Tests -->
+<div class="quick-check" id="qc-102-6">
+<p class="qc-label">Quick check · §102.6</p>
+<details class="qc"><summary>1. How were the 8 failures shown not to come from this change?</summary>
+<p>The same 8 fail on the earlier commit <code>bbf68e12e5</code>, which does not have it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.7 What This Does Not Show -->
+<div class="quick-check" id="qc-102-7">
+<p class="qc-label">Quick check · §102.7</p>
+<details class="qc"><summary>1. What does the bound buy, if a stopped runaway still scores 0?</summary>
+<p>Time. The model stops generating a failed answer sooner.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.8 What to Do Next (Judgment) -->
+<div class="quick-check" id="qc-102-8">
+<p class="qc-label">Quick check · §102.8</p>
+<details class="qc"><summary>1. Why not switch the benchmark to production's cap right now?</summary>
+<p>It would change what the 200 tasks measure, so it belongs with a rebuilt set and its own control run.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.9 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-102-9">
+<p class="qc-label">Quick check · §102.9</p>
+<details class="qc"><summary>1. Why is J3 different from J1 and J2?</summary>
+<p>J1 and J2 were true when written and have since changed. J3 was misleading as written.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §102.10 Summary -->
+<div class="quick-check" id="qc-102-10">
+<p class="qc-label">Quick check · §102.10</p>
+<details class="qc"><summary>1. Where must the next real evidence come from?</summary>
+<p>A generation that uses fitted prompts.</p>
+</details>
+</div>
+<!-- END -->

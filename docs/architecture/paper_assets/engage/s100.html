@@ -1,0 +1,99 @@
+<!-- ENDBLOCK s100 -->
+#### Check your understanding: §100 — Why the Patches Failed
+
+<div class="engage" id="engage-s100">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why replay failures through the real applier instead of labelling the logged errors?</summary>
+<p>The replay confirms the classifier sees the same failures the run did: every candidate failed. It also tests each hunk alone, which shows how many hunks place and which ones block a patch. See §100.1.</p>
+</details>
+<details class="cq"><summary>2. Why does this result lean toward capacity without clearing the scaffold?</summary>
+<p>Omitted lines touch few tasks, and most hunks fail to reproduce code that was shown. But the cut-off answers are unexplained and may depend on how large files are presented. See §100.3.</p>
+</details>
+<details class="cq"><summary>3. Why is one failing hunk not a reason to apply the rest of the patch?</summary>
+<p>A partial patch leaves a half-made edit, and many failing hunks cite lines the file does not have. Loosening placement to save them risks silent wrong edits. See §100.4.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s100">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. What is the largest primary class in the control arm?</p>
+<ol class="mcq-options" type="A">
+<li>Output cut off</li>
+<li>Copying</li>
+<li>Prompt text copied</li>
+<li>No anchors</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Copying accounts for 45 of the 125 tasks. See §100.2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. How many of the 98 uncut control tasks have a best candidate that uses an omitted line?</p>
+<ol class="mcq-options" type="A">
+<li>59</li>
+<li>27</li>
+<li>10</li>
+<li>125</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> That is why target cutting is called a small cause. See §100.2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. What sets the cut-off answers apart?</p>
+<ol class="mcq-options" type="A">
+<li>Much larger target files</li>
+<li>They only occur with the adapter</li>
+<li>They name the wrong file</li>
+<li>A confirmed output limit</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> Their median target has 3,669 lines, against 868 for the rest. The reason they stop is not confirmed. See §100.2.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">4. Why is this classification not a pre-registered test?</p>
+<ol class="mcq-options" type="A">
+<li>It used a GPU</li>
+<li>It ignored the adapter arm</li>
+<li>Its replay disagreed with the runs</li>
+<li>Its classes were written after the failures were seen</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> So it describes the failures and suggests experiments, and it does not prove a cause. See §100.1.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s100">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (analysis).</strong> Using §100.2, estimate the most control tasks that fixing all omitted lines could rescue, and explain why the true figure may be lower.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>A task needs every hunk to place, and the omitted-line count says only that a hunk used such a line.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Among uncut tasks, the upper estimate is 10 of 98, since only those best candidates use an omitted line.</p>
+<p>The true figure may be lower because those tasks may have other unplaced hunks, and a patch that places may still fail hidden tests. Cut-off answers are excluded from this count and could add more, which is why it is only an estimate. See §100.2 and §100.5.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Design a comparison of an anchored edit format against <code>2b.1-diff</code> that avoids the weaknesses in §99 and §100.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Think about the split, the governing test, and what counts as success beyond placing a patch.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Fix the rules first, tune on one split and report on a sequestered one, and pair by task. Keep the sign test on gain from hidden tests as the governing measure, and use enough tasks for the power table in §99.4.</p>
+<p>Report placement separately, and count silent wrong edits, since a format can place more patches and solve no more tasks. Send every format through one applier. See §99.4, §99.5 and §100.4.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (code reading).</strong> Open <code>backend/core/ouroboros/governance/diff_apply.py</code> and read <code>place</code>. List its tiers, then say which class in §100.2 no tier can rescue.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Compare what each tier needs from the file with what a rewritten context line provides.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>It tries the stated position, then a bounded offset search, and then anchored alignment through <code>align_hunk</code>.</p>
+<p>Each tier needs the hunk's lines to correspond to lines the file has. When most of a hunk's context does not exist in the file, as in the rewrote-context class, there is nothing reliable to align to. Making that succeed would mean guessing the location. See §100.2 and §100.4.</p>
+</details>
+</div>
+</div>
+<!-- END -->

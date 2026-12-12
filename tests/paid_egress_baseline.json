@@ -1,0 +1,356 @@
+{
+ "backend/agi_os/agi_os_coordinator.py": {
+  "key_read": 1
+ },
+ "backend/agi_os/jarvis_integration.py": {
+  "key_read": 1
+ },
+ "backend/api/jarvis_voice_api.py": {
+  "key_read": 3
+ },
+ "backend/api/unified_command_processor.py": {
+  "key_read": 3
+ },
+ "backend/api/vision_command_handler.py": {
+  "key_read": 3
+ },
+ "backend/autonomy/autonomous_agent.py": {
+  "key_read": 1
+ },
+ "backend/autonomy/autonomous_behaviors.py": {
+  "key_read": 1
+ },
+ "backend/autonomy/reactor_core_integration.py": {
+  "model_id": 1
+ },
+ "backend/autonomy/unified_data_flywheel.py": {
+  "model_id": 1
+ },
+ "backend/chatbots/claude_chatbot.py": {
+  "key_read": 1
+ },
+ "backend/chatbots/claude_vision_chatbot.py": {
+  "key_read": 1
+ },
+ "backend/context_intelligence/automation/claude_streamer.py": {
+  "key_read": 2
+ },
+ "backend/context_intelligence/managers/api_network_manager.py": {
+  "key_read": 1
+ },
+ "backend/context_intelligence/managers/multi_monitor_manager.py": {
+  "key_read": 1
+ },
+ "backend/core/agentic_config.py": {
+  "key_read": 7
+ },
+ "backend/core/async_pipeline.py": {
+  "key_read": 1
+ },
+ "backend/core/coding_council/config.py": {
+  "key_read": 1
+ },
+ "backend/core/doubleword_ucp_adapter.py": {
+  "client": 1
+ },
+ "backend/core/gcp_hybrid_prime_router.py": {
+  "key_read": 1
+ },
+ "backend/core/jarvis_prime_client.py": {
+  "key_read": 1
+ },
+ "backend/core/mind_client.py": {
+  "key_read": 1
+ },
+ "backend/core/parallel_initializer.py": {
+  "key_read": 2
+ },
+ "backend/core/prime_client.py": {
+  "key_read": 1
+ },
+ "backend/core/prime_router.py": {
+  "key_read": 1
+ },
+ "backend/core/proactive_command_detector.py": {
+  "key_read": 1
+ },
+ "backend/core/resilience/unified_resilience_engine.py": {
+  "endpoint": 1
+ },
+ "backend/core/secret_manager.py": {
+  "key_read": 1
+ },
+ "backend/debug_video_streaming.py": {
+  "key_read": 1
+ },
+ "backend/debug_vision_response.py": {
+  "key_read": 1
+ },
+ "backend/demo_whatsapp_fix.py": {
+  "key_read": 1
+ },
+ "backend/display/debug_vision_click.py": {
+  "key_read": 3
+ },
+ "backend/display/test_vision_navigation.py": {
+  "key_read": 1
+ },
+ "backend/dynamic_jarvis_activation.py": {
+  "key_read": 1
+ },
+ "backend/fix_vision_import.py": {
+  "key_read": 1
+ },
+ "backend/intelligence/local_llm_inference.py": {
+  "model_id": 1
+ },
+ "backend/intelligence/unified_model_serving.py": {
+  "key_read": 1
+ },
+ "backend/main.py": {
+  "client": 1
+ },
+ "backend/minimal_to_full_upgrader.py": {
+  "key_read": 4
+ },
+ "backend/ml_memory_manager.py": {
+  "model_id": 1
+ },
+ "backend/neural_mesh/agents/predictive_planning_agent.py": {
+  "key_read": 1
+ },
+ "backend/neural_mesh/agents/visual_browser_agent.py": {
+  "key_read": 1
+ },
+ "backend/start_backend.py": {
+  "key_read": 1
+ },
+ "backend/start_backend_debug.py": {
+  "key_read": 1
+ },
+ "backend/start_minimal_with_upgrader.py": {
+  "key_read": 3
+ },
+ "backend/start_system_parallel.py": {
+  "key_read": 1
+ },
+ "backend/system/messaging_router.py": {
+  "endpoint": 1,
+  "key_read": 1
+ },
+ "backend/system_control/vision_action_handler.py": {
+  "key_read": 1
+ },
+ "backend/test_vision_multispace_intelligence.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/deprecated/test_jarvis_debug.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/deprecated/test_jarvis_direct.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/deprecated/test_jarvis_monitoring_command.py": {
+  "key_read": 2
+ },
+ "backend/tests/archive/deprecated/test_jarvis_purple.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/deprecated/test_multispace_fix.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/deprecated/test_video_streaming_direct.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/deprecated/test_vision_command_fix.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_api_key_flow.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_chatbot_direct.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_efficient_vision_api.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_integrated_proactive_vision.py": {
+  "key_read": 2
+ },
+ "backend/tests/archive/legacy/test_main_startup.py": {
+  "key_read": 2
+ },
+ "backend/tests/archive/legacy/test_multi_space_implementation.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_multispace_final.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_proactive_cursor_update.py": {
+  "key_read": 2
+ },
+ "backend/tests/archive/legacy/test_pure_intelligence.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_real_claude_vision.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_real_doc_generation.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_screen_monitoring.py": {
+  "key_read": 3
+ },
+ "backend/tests/archive/legacy/test_video_api.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_video_permissions.py": {
+  "key_read": 1
+ },
+ "backend/tests/archive/legacy/test_vision_analysis.py": {
+  "key_read": 1
+ },
+ "backend/tests/test_trinity_integration.py": {
+  "key_read": 1
+ },
+ "backend/training/dpo_scorer.py": {
+  "endpoint": 1,
+  "key_read": 1
+ },
+ "backend/utils/centralized_model_manager.py": {
+  "key_read": 1
+ },
+ "backend/verify_michael_jackson_essay.py": {
+  "key_read": 1
+ },
+ "backend/vision/claude_vision_analyzer_main.py": {
+  "endpoint": 1,
+  "key_read": 6
+ },
+ "backend/vision/debug_intelligent_system.py": {
+  "key_read": 1
+ },
+ "backend/vision/diagnose_vision_capture.py": {
+  "key_read": 2
+ },
+ "backend/vision/example_integrated_usage.py": {
+  "key_read": 6
+ },
+ "backend/vision/example_memory_safe_usage.py": {
+  "key_read": 1
+ },
+ "backend/vision/intelligence/test_activity_recognition.py": {
+  "key_read": 1
+ },
+ "backend/vision/intelligence/test_goal_inference.py": {
+  "key_read": 1
+ },
+ "backend/vision/jarvis_sliding_window_example.py": {
+  "key_read": 1
+ },
+ "backend/vision/omniparser_core.py": {
+  "key_read": 2
+ },
+ "backend/vision/screen_capture_fallback.py": {
+  "key_read": 2
+ },
+ "backend/vision/screen_vision.py": {
+  "key_read": 3
+ },
+ "backend/vision/test_all_integrated_components.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_comprehensive_vision.py": {
+  "key_read": 2
+ },
+ "backend/vision/test_core_vision.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_enhanced_vision_integration.py": {
+  "key_read": 2
+ },
+ "backend/vision/test_integrated_vision.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_integration_architecture.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_integration_quick.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_memory_usage.py": {
+  "key_read": 2
+ },
+ "backend/vision/test_purple_indicator.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_purple_indicator_auto.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_quadtree_spatial.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_real_world_scenarios.py": {
+  "key_read": 2
+ },
+ "backend/vision/test_scenarios_fixed.py": {
+  "key_read": 2
+ },
+ "backend/vision/test_screen_sharing.py": {
+  "key_read": 2
+ },
+ "backend/vision/test_unified_vision.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_video_simple.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_video_streaming.py": {
+  "key_read": 2
+ },
+ "backend/vision/test_vision_intelligence_integration.py": {
+  "key_read": 1
+ },
+ "backend/vision/test_vision_simple.py": {
+  "key_read": 2
+ },
+ "backend/vision/window_analysis.py": {
+  "key_read": 1
+ },
+ "backend/vision/window_detector.py": {
+  "key_read": 1
+ },
+ "backend/vision/yabai_space_detector.py": {
+  "key_read": 1
+ },
+ "backend/voice/example_with_picovoice.py": {
+  "key_read": 1
+ },
+ "backend/voice/intelligent_command_handler.py": {
+  "key_read": 1
+ },
+ "backend/voice/jarvis_agent_voice.py": {
+  "key_read": 1
+ },
+ "backend/voice/jarvis_voice.py": {
+  "key_read": 1
+ },
+ "backend/voice/ml_enhanced_voice_system.py": {
+  "key_read": 1
+ },
+ "backend/voice/optimized_voice_system.py": {
+  "key_read": 1
+ },
+ "backend/voice/setup_picovoice.py": {
+  "key_read": 1
+ },
+ "backend/voice/voice_ml_trainer.py": {
+  "key_read": 1
+ },
+ "backend/voice_unlock/security/visual_context_integration.py": {
+  "key_read": 1
+ },
+ "unified_supervisor.py": {
+  "key_read": 2
+ }
+}

@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1050" width="1200" height="1050" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 50 — After a landing: main_promoter and the accumulation promotion gate">
+<title>Figure 50 — After a landing: main_promoter and the accumulation promotion gate</title>
+<defs><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1200" height="1050" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 50 — After a landing: main_promoter and the accumulation promotion gate</text>
+<text x="340" y="52" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-weight="700">main_promoter.py  →  accumulation_promotion_gate.py  →  worktree_manager.py</text>
+<rect x="70" y="64" width="540" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="82.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CommProtocol HEARTBEAT phase="commit" (slice4b_runner.py:1570)</text>
+<text x="340.0" y="100.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">one announcement both commit paths already make</text>
+<path d="M340,120 L340,144" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="144" width="540" height="70" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="155.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">MainPromotionTransport.send   :314-335</text>
+<text x="340.0" y="173.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">gate_enabled()? (JARVIS_ACCUMULATION_PROMOTION_ENABLED: default off, ov sets it)</text>
+<text x="340.0" y="187.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">sha already in the 256-entry seen window (deque + set)?</text>
+<text x="340.0" y="201.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else put_nowait on the per-loop asyncio.Queue</text>
+<path d="M610,179 L700,179" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<text x="655.0" y="167" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">off / seen</text>
+<rect x="700" y="159" width="470" height="40" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="935.0" y="179.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">ignored (nothing logged, nothing moved)</text>
+<path d="M340,214 L340,238" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="238" width="540" height="56" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="256.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ONE worker drains the queue in landing order   :356-369</text>
+<text x="340.0" y="274.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">promote_landing(sha): never raises   :229-266</text>
+<path d="M340,294 L340,318" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="318" width="540" height="62" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="332.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">resolve target and source branch   :165-205</text>
+<text x="340.0" y="350.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">target: JARVIS_ACCUMULATION_PROMOTION_TARGET, else origin/HEAD</text>
+<text x="340.0" y="364.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">source: exactly ONE ouroboros/auto/&lt;Session&gt;-* branch contains sha</text>
+<path d="M610,349 L700,349" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="337" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">not found</text>
+<rect x="700" y="329" width="470" height="40" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="349.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">verdict no_target | no_source_branch</text>
+<path d="M340,380 L340,404" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="404" width="540" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="419.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">detached_checkout(sha)  (worktree_manager.py:672)</text>
+<text x="340.0" y="437.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">the post-promotion tree; removed on every exit</text>
+<path d="M340,454 L340,478" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="478" width="540" height="130" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="491.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">verify_commit over the RANGE base..sha   gate :636-661</text>
+<text x="340.0" y="509.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">base = refs/heads/&lt;target&gt;  (:776-777)</text>
+<text x="340.0" y="523.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_static_checks (process pool)   :207-221</text>
+<text x="340.0" y="537.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  exists → provenance → structure → semantic_delta → test_integrity</text>
+<text x="340.0" y="551.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">_check_coverage   :542-594</text>
+<text x="340.0" y="565.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  tests/**/test_&lt;stem&gt;.py, run contained; FAILED/ERROR or rc≠0 refuses</text>
+<text x="340.0" y="579.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">  rc 0 but 0 passed (all skipped) refuses: non-vacuous cover</text>
+<text x="340.0" y="593.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">any exception → Finding("gate", False)</text>
+<path d="M340,608 L340,636" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="636" width="540" height="56" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="654.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">any Finding with passed=False and blocking?   :784</text>
+<text x="340.0" y="672.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">semantic_delta refusal is prefixed trivial_change_violation</text>
+<path d="M610,664 L700,664" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="652" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">yes</text>
+<rect x="700" y="636" width="470" height="56" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="656.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">verdict refused  (:785-799)</text>
+<text x="935.0" y="671.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">LessonMemory row, phase PROMOTE · source branch untouched</text>
+<path d="M340,692 L340,720" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<text x="356" y="706" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">no</text>
+<rect x="70" y="720" width="540" height="76" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="340.0" y="734.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#a8650a" font-weight="700">_fast_forward → fast_forward_branch   gate :888, wm :1493</text>
+<text x="340.0" y="752.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">target checked out somewhere: promote_commits(ff_only=True) in that tree</text>
+<text x="340.0" y="766.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">else: base is ancestor AND base..last == verified shas exactly</text>
+<text x="340.0" y="780.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">then update-ref &lt;target&gt; &lt;last&gt; &lt;old&gt;  (compare-and-swap)</text>
+<path d="M610,758 L700,758" fill="none" stroke="#b3261e" stroke-width="1.7" marker-end="url(#ahb3261e)"/>
+<text x="655.0" y="746" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">refused</text>
+<rect x="700" y="730" width="470" height="56" rx="7" fill="#ffffff" stroke="#b3261e" stroke-width="2"/>
+<text x="935.0" y="750.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#b3261e">verdict &lt;state&gt;  e.g. diverged — "rebase"</text>
+<text x="935.0" y="765.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no merge, no cherry-pick, no ref moved · LessonMemory row</text>
+<path d="M340,796 L340,824" fill="none" stroke="#2e7d4f" stroke-width="1.7" marker-end="url(#ah2e7d4f)"/>
+<rect x="70" y="824" width="540" height="62" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="340.0" y="838.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">promoted: local &lt;target&gt; now at sha</text>
+<text x="340.0" y="856.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">delete_branch_if_merged(source) · prune merged ouroboros/auto/* branches</text>
+<text x="340.0" y="870.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">schedule_live_label(sha): landing provenance (fire-and-forget)</text>
+<path d="M340,886 L340,910" fill="none" stroke="#6b7280" stroke-width="1.7" marker-end="url(#ah6b7280)"/>
+<rect x="70" y="910" width="540" height="62" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="340.0" y="924.5" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PromotionRecord.record + HEARTBEAT promotion_success|_refused</text>
+<text x="340.0" y="942.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">frozen PromotionSnapshot under a lock: total, sha, unpushed, state</text>
+<text x="340.0" y="956.5" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">cockpit token: main ← 06b35c990f · 3 unpushed   (:122-142)</text>
+<rect x="700" y="870" width="470" height="102" rx="7" fill="#ffffff" stroke="#6b7280" stroke-width="2"/>
+<text x="935.0" y="899.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#6b7280">Never here: git push (zero-push air-gap)</text>
+<text x="935.0" y="913.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Durable record of a landing: git itself (the ref) and</text>
+<text x="935.0" y="928.2" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">goal_reconciliation_ledger; refusals: LessonMemory.</text>
+<text x="935.0" y="942.8" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">PromotionRecord is in memory: last outcome + a counter.</text>
+<text x="600.0" y="1010" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Every function on this path returns a verdict instead of raising; an unfinished check is a refusal.</text>
+<text x="600.0" y="1030" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">Line numbers are main_promoter.py unless "gate" (accumulation_promotion_gate.py) or "wm" (worktree_manager.py) is named.</text>
+</svg>

@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 770" width="1200" height="770" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 33 — The phase state machine (PHASE_TRANSITIONS)">
+<title>Figure 33 — The phase state machine (PHASE_TRANSITIONS)</title>
+<defs><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ah2e7d4f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2e7d4f"/></marker><marker id="ah6b7280" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker></defs>
+<rect x="0" y="0" width="1200" height="770" fill="#ffffff"/>
+<text x="600.0" y="30" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 33 — The phase state machine (PHASE_TRANSITIONS)</text>
+<rect x="22" y="48" width="1172" height="410" rx="10" fill="none" stroke="#6b7280" stroke-width="1.2" stroke-dasharray="4 4"/>
+<text x="34" y="452" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#6b7280" font-style="italic">non-terminal phases (13)</text>
+<rect x="40" y="90" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="110.0" y="115.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CLASSIFY</text>
+<rect x="230" y="90" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="300.0" y="115.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">ROUTE</text>
+<rect x="420" y="90" width="200" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="520.0" y="115.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CONTEXT_EXPANSION</text>
+<rect x="670" y="90" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="740.0" y="115.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PLAN</text>
+<rect x="860" y="90" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="930.0" y="115.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE</text>
+<rect x="1040" y="90" width="150" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1115.0" y="115.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GENERATE_RETRY</text>
+<rect x="860" y="260" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="930.0" y="285.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE</text>
+<rect x="1040" y="260" width="150" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="1115.0" y="285.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VALIDATE_RETRY</text>
+<rect x="670" y="260" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="740.0" y="285.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">GATE</text>
+<rect x="480" y="260" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="550.0" y="285.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPROVE</text>
+<rect x="290" y="260" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="360.0" y="285.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">APPLY</text>
+<rect x="100" y="260" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="170.0" y="285.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VERIFY</text>
+<rect x="100" y="390" width="140" height="50" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="170.0" y="415.0" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">VISUAL_VERIFY</text>
+<path d="M180,115 L228,115" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M370,115 L418,115" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M620,115 L668,115" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M810,115 L858,115" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1000,115 L1038,115" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M300,90 Q520,40 738,90" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="520" y="58" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">expansion disabled</text>
+<path d="M300,140 Q590,205 878,141" fill="none" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<path d="M560,140 Q720,180 880,141" fill="none" stroke="#6b7280" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#ah6b7280)"/>
+<path d="M1095,90 C1095,58 1140,58 1140,88" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1150,260 C1150,230 1182,230 1182,258" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M950,140 L950,258" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1080,140 L992,258" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M1000,285 L1038,285" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M860,285 L812,285" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M670,285 L622,285" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M480,285 L432,285" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M290,285 L242,285" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M740,260 Q550,212 362,258" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<text x="550" y="222" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">no approval needed</text>
+<path d="M1080,310 L1080,345 L740,345 L740,312" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M170,310 L170,388" fill="none" stroke="#2f5a9e" stroke-width="1.7" marker-end="url(#ah2f5a9e)"/>
+<path d="M240,415 L1150,415 L1150,312" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<text x="700" y="403" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#a8650a">visual check failed → repair loop</text>
+<rect x="100" y="560" width="170" height="50" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="185.0" y="577.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">COMPLETE</text>
+<text x="185.0" y="592.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal: no outgoing edges</text>
+<rect x="380" y="560" width="170" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="465.0" y="577.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">CANCELLED</text>
+<text x="465.0" y="592.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal: no outgoing edges</text>
+<rect x="660" y="560" width="170" height="50" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
+<text x="745.0" y="577.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">EXPIRED</text>
+<text x="745.0" y="592.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal: no outgoing edges</text>
+<rect x="940" y="560" width="200" height="50" rx="7" fill="#fbeaea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1040.0" y="577.5" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#b3261e" font-weight="700">POSTMORTEM</text>
+<text x="1040.0" y="592.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">terminal: no outgoing edges</text>
+<path d="M170,440 L170,558" fill="none" stroke="#2e7d4f" stroke-width="2" marker-end="url(#ah2e7d4f)"/>
+<path d="M100,285 L62,285 L62,585 L98,585" fill="none" stroke="#2e7d4f" stroke-width="2" marker-end="url(#ah2e7d4f)"/>
+<text x="76" y="500" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#2e7d4f">pass</text>
+<path d="M465,458 L465,558" fill="none" stroke="#6b7280" stroke-width="2.4" marker-end="url(#ah6b7280)"/>
+<path d="M745,458 L745,558" fill="none" stroke="#6b7280" stroke-width="2.4" marker-end="url(#ah6b7280)"/>
+<path d="M1040,458 L1040,558" fill="none" stroke="#b3261e" stroke-width="2.6" marker-end="url(#ahb3261e)"/>
+<text x="475" y="508" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">any phase</text>
+<text x="755" y="508" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#6b7280">any phase</text>
+<text x="1050" y="498" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b3261e">any phase: exception,</text>
+<text x="1050" y="513" font-size="10.5" text-anchor="start" dominant-baseline="middle" fill="#b3261e">cancel token, failure</text>
+<text x="40" y="646" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Solid blue: an edge a phase runner actually takes.   Dashed grey: legal in PHASE_TRANSITIONS, but no runner takes it (ROUTERunner and ContextExpansionRunner always go on to PLAN).</text>
+<text x="40" y="668" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Thick arrows: terminal escapes added at import. _inject_terminal_reachability adds all four terminals to every non-terminal phase (op_context.py:255–265), and _verify_terminal_invariant refuses to load</text>
+<text x="40" y="686" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">the module if any are missing (op_context.py:268–295). COMPLETE is reachable from every phase too, which is what a no-op exit uses.</text>
+<text x="40" y="708" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">Red: an exception that escapes _run_pipeline is turned into advance(POSTMORTEM) by Orchestrator.run (orchestrator.py:3613–3643). A set CancelToken sends the dispatcher to POSTMORTEM (phase_dispatcher.py:879–899).</text>
+<text x="40" y="730" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">These are not phases: BLOCKED is a RiskTier and a ledger OperationState (a BLOCKED op exits CLASSIFY to CANCELLED). FAILED_PERMANENT belongs to preemption_fsm.py.</text>
+<text x="600.0" y="756" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Source: governance/op_context.py — OperationPhase (L135), PHASE_TRANSITIONS (L165), TERMINAL_PHASES (L227), advance (L1582).</text>
+</svg>

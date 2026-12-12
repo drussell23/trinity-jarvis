@@ -1,0 +1,166 @@
+"""Sovereign Terminal UI — glyph vocabulary / print_fit / pulse unit tests."""
+import sys
+
+import backend.core.ouroboros.battle_test.presentation_restraint as PR
+from backend.core.ouroboros.ui import theme
+
+
+class _FakeStdout:
+    """Minimal stdout stand-in carrying a settable ``encoding`` (the real
+    ``sys.stdout.encoding`` is a readonly C attribute, so we replace the whole
+    object to exercise the genuine encoding-detection path)."""
+
+    def __init__(self, encoding):
+        self.encoding = encoding
+
+    def write(self, *_a):
+        return 0
+
+    def flush(self):
+        pass
+
+
+# --------------------------------------------------------------------------- glyphs
+# The glyphs come from the ONE design-language table (`theme._GLYPHS`) and
+# degrade with it, for the terminal that will DISPLAY them — the theme asks
+# an attached cockpit before the local locale. The spinner is local and
+# still keys off stdout.
+def test_glyphs_utf8(monkeypatch):
+    monkeypatch.setattr(theme, "supports_unicode", lambda env=None: True)
+    g = PR.glyphs()
+    assert g["action"] == theme._GLYPHS["action"][0] and g["result"] == "⎿"
+    monkeypatch.setattr(sys, "stdout", _FakeStdout("utf-8"))
+    assert PR.spinner_name() == "dots"
+
+
+def test_glyphs_ascii_fallback(monkeypatch):
+    monkeypatch.setattr(theme, "supports_unicode", lambda env=None: False)
+    g = PR.glyphs()
+    assert g["action"] == "*" and g["result"] == "-"   # the table's ASCII forms
+    monkeypatch.setattr(sys, "stdout", _FakeStdout("ascii"))
+    assert PR.spinner_name() == "line"
+
+
+def test_glyphs_are_the_theme_marks(monkeypatch):
+    for want in (True, False):
+        monkeypatch.setattr(theme, "supports_unicode", lambda env=None, _w=want: _w)
+        assert PR.glyphs() == {
+            "action": theme.mark("action", unicode=want),
+            "result": theme.mark("detail", unicode=want),
+        }
+
+
+def test_spinner_none_encoding_is_safe(monkeypatch):
+    monkeypatch.setattr(sys, "stdout", _FakeStdout(None))   # encoding can be None
+    assert PR.spinner_name() == "line"
+
+
+def test_spinner_missing_stdout_is_safe(monkeypatch):
+    monkeypatch.setattr(sys, "stdout", object())  # no .encoding attr at all
+    assert PR.spinner_name() == "line"            # fail-safe to ASCII
+
+
+# --------------------------------------------------------------------------- print_fit
+from io import StringIO  # noqa: E402
+from rich.console import Console  # noqa: E402
+
+
+def _con(width):
+    return Console(file=StringIO(), width=width, force_terminal=False, color_system=None)
+
+
+def test_print_fit_wraps_within_width_and_loses_nothing():
+    """SUPERSEDED 2026-10-08 (block layout): print_fit used to CROP with an
+    ellipsis, losing every character past the edge. It now wraps the content
+    beneath its own column: no line exceeds the width, nothing is lost, and
+    the continuation stays indented under the glyph."""
+    con = _con(40)
+    PR.print_fit(con, "  ⎿ " + ("x/" * 80))            # far wider than 40
+    lines = con.file.getvalue().rstrip("\n").split("\n")
+    assert all(len(ln.rstrip()) <= 40 for ln in lines)          # never exceeds width
+    assert "".join(ln.strip() for ln in lines).count("x/") == 80  # nothing cropped
+    assert len(lines) > 1 and all(ln.startswith(" " * 4) for ln in lines[1:])
+
+
+def test_print_fit_short_line_unchanged():
+    con = _con(80)
+    PR.print_fit(con, "⏺ applied")
+    out = con.file.getvalue()
+    assert "applied" in out and "…" not in out
+
+
+def test_print_fit_folds_an_unbreakable_token_inside_its_column():
+    """SUPERSEDED 2026-10-08: a token longer than the line used to be cropped
+    to one line. It now folds inside the column to the right of the glyph."""
+    con = _con(20)
+    token = "verylongtokenwithoutspaces" * 4
+    PR.print_fit(con, "● " + token)
+    lines = con.file.getvalue().rstrip("\n").split("\n")
+    assert all(len(ln.rstrip()) <= 20 for ln in lines)
+    assert "".join(ln[2:].rstrip() for ln in lines) == token        # folded, not cut
+
+
+def test_print_fit_failsoft_on_bad_console():
+    class _Boom:
+        width = 30
+        def print(self, *a, **k):
+            raise RuntimeError("nope")
+    PR.print_fit(_Boom(), "anything")                  # must not raise
+
+
+# --------------------------------------------------------------------------- pulse
+import asyncio  # noqa: E402
+from unittest.mock import MagicMock  # noqa: E402
+
+
+def test_pulse_noop_when_not_tty(monkeypatch):
+    monkeypatch.setattr(PR, "real_stdout_isatty", lambda: False)
+    con = MagicMock()
+    ran = {}
+
+    async def go():
+        async with PR.pulse(con, "⏺ synthesizing"):
+            ran["body"] = True
+
+    asyncio.run(go())
+    assert ran["body"] is True
+    con.status.assert_not_called()             # no spinner in headless
+
+
+def test_pulse_starts_stops_and_restores_cursor(monkeypatch):
+    monkeypatch.setattr(PR, "real_stdout_isatty", lambda: True)
+    con = MagicMock()
+    status = MagicMock()
+    con.status.return_value = status
+
+    async def go():
+        async with PR.pulse(con, "⏺ synthesizing"):
+            pass
+
+    asyncio.run(go())
+    status.start.assert_called_once()
+    status.stop.assert_called_once()
+    con.show_cursor.assert_called_with(True)   # cursor armor
+
+
+def test_pulse_restores_cursor_on_exception(monkeypatch):
+    monkeypatch.setattr(PR, "real_stdout_isatty", lambda: True)
+    con = MagicMock()
+    status = MagicMock()
+    con.status.return_value = status
+
+    async def go():
+        async with PR.pulse(con, "⏺ x"):
+            raise ValueError("boom")
+
+    with pytest_raises(ValueError):
+        asyncio.run(go())
+    status.stop.assert_called_once()           # stopped despite exception
+    con.show_cursor.assert_called_with(True)
+
+
+import pytest as _pytest  # noqa: E402
+
+
+def pytest_raises(exc):
+    return _pytest.raises(exc)

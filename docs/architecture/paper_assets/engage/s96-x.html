@@ -1,0 +1,27 @@
+<!-- XBLOCK s96 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Statistics: power and intervals).</strong> Reactor's held-out result went from 1/30 to 3/30, and Slice 95e measured a cage escape rate of 8.91% on 1,566 mutations against a 4.4% gate. (1) Using the normal approximation, compute the 95% interval for the escape rate and say whether it excludes the gate. (2) Using n = (1.96 + 0.84)² × (p₁q₁ + p₂q₂) / (p₂ − p₁)², find the outcomes per arm needed to detect a rise from 50% to 60% at 80% power, and then from 50% to 55%. (3) Explain why these two results point in opposite directions.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The standard error of a proportion is the square root of p(1 − p)/n. Halving the effect roughly quadruples the sample.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> The standard error is the square root of 0.0891 × 0.9109 / 1,566, about 0.0072. The interval is 0.0891 ± 1.96 × 0.0072, about 7.5% to 10.3%, so it excludes 4.4%. The failure is real, not noise.</p>
+<p><strong>(2)</strong> (1.96 + 0.84)² = 7.84. For 50% to 60%: 7.84 × (0.25 + 0.24) / 0.01, about 385 per arm. For 50% to 55%: 7.84 × (0.25 + 0.2475) / 0.0025, about 1,560 per arm.</p>
+<p><strong>(3)</strong> The cage sample is large, so its failure is well measured. The held-out sample of 30 per arm is far below what any plausible effect needs, and Fisher's exact test on 1/30 against 3/30 gives p of about 0.61. One result establishes a shortfall and the other establishes nothing, so "no gain shown" must not be read as "no gain". Note that both 1/30 and 3/30 sit far from the 50% base used here, so (2) is illustrative for the design and is not a power calculation for that run.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Formal logic: orders and monotonicity).</strong> §96.4 defines a refinement order: S′ refines S if every patch S′ accepts, S also accepts. Treat a shell as its set of accepted patches A(S). (1) Show that this is a partial order on those sets. (2) Show that if every shell refines its predecessor, the sequence A(S₀), A(S₁), … is decreasing, and give the smallest element it could reach. (3) Say what this implies for a claim that the system stays bounded, and name one thing that would make the order false of a deployed system.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Refinement here is the subset relation. Consider the shell that accepts nothing.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> S′ refines S exactly when A(S′) is a subset of A(S). Subset inclusion is reflexive, antisymmetric on sets and transitive, so this is a partial order on accepted sets. On shells it is only a preorder, since two different shells can accept the same set.</p>
+<p><strong>(2)</strong> Each A(Sₙ₊₁) is a subset of A(Sₙ), so the sequence decreases. The smallest possible element is the empty set: a shell that rejects everything.</p>
+<p><strong>(3)</strong> The empty shell is perfectly "bounded" and useless, so boundedness alone is trivial here, which is the §96.4 objection. A real claim must pair the order with a measure of what remains acceptable. The order fails on a deployed system whenever acceptance can widen: §95.7 documents relaxers, and a flag can disarm a gate without any code being removed. The order must therefore be stated over effective constraints at a given configuration, not over code on disk.</p>
+</details>
+</div>
+</div>
+<!-- END -->

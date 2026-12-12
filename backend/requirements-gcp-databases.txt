@@ -1,0 +1,22 @@
+# GCP Centralized Database Support
+# Install with: pip install -r requirements-gcp-databases.txt
+
+# PostgreSQL drivers
+asyncpg>=0.29.0  # Async driver for production
+psycopg2-binary>=2.9.0  # Sync driver for health checks and admin tasks
+
+# Cloud SQL Python Connector (recommended for secure connections)
+cloud-sql-python-connector[asyncpg]>=1.7.0
+
+# Google Cloud Storage (for ChromaDB)
+google-cloud-storage>=2.19.0
+
+# Google Cloud Compute Engine (for Spot VM management)
+google-cloud-compute>=1.58.0
+
+# Environment management
+python-dotenv>=1.0.0
+
+# Already in main requirements but listed for reference:
+# aiosqlite - for local SQLite support
+# chromadb - for vector embeddings

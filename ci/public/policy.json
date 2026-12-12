@@ -1,0 +1,8 @@
+{
+  "linux_shards": 20,
+  "python": "3.11",
+  "requirements": ["requirements.txt"],
+  "system_packages": ["portaudio19-dev", "libsndfile1", "ffmpeg"],
+  "file_timeout_s": 900,
+  "test_timeout_s": 120
+}

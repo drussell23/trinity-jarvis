@@ -86,19 +86,27 @@ jobs:
           name: plan
       - name: Install
         run: python3 ci/public/install.py
-      # Anything but main is judged against main: its tree is fetched beside the workspace
-      # (never inside it, where a test that walks the tree would find it).
-      - name: Base tree
-        if: github.event_name == 'pull_request' || github.ref != 'refs/heads/main'
+      # The trees the tests run in are fetched beside the workspace (never inside it, where a
+      # test that walks the tree would find them), this one and the base by one recipe, so
+      # the two differ in their files and in nothing else. Anything but main is judged
+      # against main.
+      - name: Trees
         env:
-          BASE: ${{ github.base_ref || 'main' }}
-        run: git clone --quiet --depth=1 --branch "$BASE" "https://github.com/${GITHUB_REPOSITORY}.git" "$RUNNER_TEMP/base-tree"
+          BASE: ${{ (github.event_name == 'pull_request' || github.ref != 'refs/heads/main') && (github.base_ref || 'main') || '' }}
+        run: |
+          tree() {
+            git init --quiet "$3"
+            git -C "$3" fetch --quiet --depth=1 "https://github.com/${GITHUB_REPOSITORY}.git" "$1"
+            git -C "$3" checkout --quiet -B "$2" FETCH_HEAD
+          }
+          tree "$GITHUB_SHA" "$GITHUB_REF_NAME" "$RUNNER_TEMP/head-tree"
+          if [ -n "$BASE" ]; then tree "$BASE" "$BASE" "$RUNNER_TEMP/base-tree"; fi
       - name: Test
         run: |
           mkdir -p "$RUNNER_TEMP/trees"
           base=""
           if [ -d "$RUNNER_TEMP/base-tree" ]; then base="$RUNNER_TEMP/base-tree"; fi
-          python3 ci/public/run_shard.py --plan plan.json --shard "${{ matrix.shard }}" --out "result-${{ matrix.shard }}.json" --base "$base" --base-results base-results.json --work "$RUNNER_TEMP/trees"
+          python3 ci/public/run_shard.py --plan plan.json --shard "${{ matrix.shard }}" --out "result-${{ matrix.shard }}.json" --head "$RUNNER_TEMP/head-tree" --base "$base" --base-results base-results.json --work "$RUNNER_TEMP/trees"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Run one shard's test files, one pytest process per file, and judge each failure.
 
-    python ci/public/run_shard.py --plan plan.json --shard N --out result-N.json [--base FOLDER]
+    python ci/public/run_shard.py --plan plan.json --shard N --out result-N.json --head FOLDER [--base FOLDER]
 
-Each worker runs in its own copy of the tree. A file that fails is run again and,
-when a base tree is given, in the base tree on this same machine. The verdicts:
+Each worker runs in its own copy of the tree. A file that fails there, and that the
+base's record does not explain, is judged in a new pair of copies (this tree and the
+base tree, built the same way) that nothing else has run in. The verdicts:
 
     passed        it passed
     flake         it failed, then passed when run again (also: in any later pair)
@@ -21,16 +22,19 @@ The step itself always succeeds: the report job decides the run.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import queue
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 POLICY = Path(__file__).with_name("policy.json")
 # A failing test's signature: its id and the kind of exception, as pytest's short summary
@@ -84,6 +88,31 @@ def settled(path: str, policy: Dict[str, Any], trees: "Trees", seen: List[Dict[s
     return against_base(seen[0], seen[-1], base_seen[-1] if all(run["exit"] != 0 for run in base_seen) else None)
 
 
+def suspected(path: str, policy: Dict[str, Any], clean: "Trees", first: Dict[str, Any]) -> Dict[str, Any]:
+    """The verdict for a file that failed and that the base's record does not explain.
+
+    Every further run is in *clean*, a pair of trees nothing else has run in, so the two
+    sides differ in their files and in nothing else; the first run, in a tree other files
+    had already run in, only raised the suspicion and is not part of the judgement.
+    """
+    again = first if first["exit"] == -1 else one(path, policy, clean.head)      # a timeout is not waited for twice
+    if again["exit"] == 0:
+        return {"verdict": "flake"}
+    if clean.base is None:
+        return {"verdict": "failed"}
+    if not (clean.base / path).is_file():
+        return {"verdict": "branch_only", "judged_by": "new file"}
+    on_base = one(path, policy, clean.base)
+    verdict = against_base(again, again, on_base)
+    runs, base_runs = [again], [on_base]
+    if verdict != "pre_existing" and first["exit"] != -1:
+        verdict = settled(path, policy, clean, runs, base_runs)
+    return {"verdict": verdict, "judged_by": "run", "runs": len(runs), "base_runs": len(base_runs),
+            "clean_bad": sorted(set().union(*(run["bad"] for run in runs))), "base_exit": on_base["exit"],
+            "base_bad": sorted(set().union(*(run["bad"] for run in base_runs))),
+            "base_seconds": round(sum(run["seconds"] for run in base_runs), 2)}
+
+
 def judged(path: str, policy: Dict[str, Any], trees: "Trees", recorded: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     """One file's result with its verdict."""
     first = one(path, policy, trees.head)
@@ -92,43 +121,40 @@ def judged(path: str, policy: Dict[str, Any], trees: "Trees", recorded: Dict[str
     known = recorded.get(path)
     if known and known["exit"] != 0 and against_base(first, first, known) == "pre_existing":
         return {**first, "verdict": "pre_existing", "judged_by": "recorded"}
-    again = first if first["exit"] == -1 else one(path, policy, trees.head)      # a timeout is not waited for twice
-    if again["exit"] == 0:
-        return {**first, "verdict": "flake"}
-    if trees.base is None:
-        return {**first, "verdict": "failed"}
-    if not (trees.base / path).is_file():
-        return {**first, "verdict": "branch_only", "judged_by": "new file"}
-    on_base = one(path, policy, trees.base)
-    verdict = against_base(first, again, on_base)
-    runs, base_runs = [first, again], [on_base]
-    if verdict != "pre_existing" and first["exit"] != -1:
-        verdict = settled(path, policy, trees, runs, base_runs)
-    return {**first, "verdict": verdict, "judged_by": "run", "runs": len(runs), "base_runs": len(base_runs),
-            "base_exit": on_base["exit"], "base_bad": sorted(set().union(*(run["bad"] for run in base_runs))),
-            "base_seconds": round(sum(run["seconds"] for run in base_runs), 2)}
+    with trees.fresh() as clean:
+        return {**first, **suspected(path, policy, clean, first)}
 
 
 class Trees:
-    """One worker's own copy of this tree and of the base tree.
+    """One worker's own copy of this tree and of the base tree, both built the same way.
 
     Test files run side by side, and a test may write state inside its tree (the suite's own
     guard reports a tree that changed under a test). A copy per worker keeps one file's
     writes out of another's sight, as the suite expects.
     """
 
-    def __init__(self, head: Path, base: Optional[Path]) -> None:
-        self.head, self.base = head, base
+    def __init__(self, sources: Tuple[Path, Optional[Path]], folder: Path) -> None:
+        self.sources, self.folder = sources, folder
+        self.head, self.base = folder / "head", folder / "base" if sources[1] else None
+        folder.mkdir(parents=True, exist_ok=True)
+        for source, copy in zip(sources, (self.head, self.base)):
+            if copy is not None:
+                subprocess.run(["cp", "-R", str(source), str(copy)], check=True)
+
+    @contextlib.contextmanager
+    def fresh(self) -> Iterator["Trees"]:
+        """A new copy of both trees for judging one file, removed afterwards."""
+        folder = Path(tempfile.mkdtemp(dir=self.folder))
+        try:
+            yield Trees(self.sources, folder / "pair")
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
 
     @classmethod
-    def copies(cls, count: int, head: Path, base: Optional[Path], into: Path) -> "queue.Queue[Trees]":
+    def copies(cls, count: int, sources: Tuple[Path, Optional[Path]], into: Path) -> "queue.Queue[Trees]":
         ready: "queue.Queue[Trees]" = queue.Queue()
         for index in range(count):
-            mine = [into / f"head-{index}", into / f"base-{index}" if base else None]
-            for source, copy in zip((head, base), mine):
-                if copy is not None:
-                    subprocess.run(["cp", "-R", str(source), str(copy)], check=True)
-            ready.put(cls(mine[0], mine[1]))
+            ready.put(cls(sources, into / f"worker-{index}"))
         return ready
 
 
@@ -154,6 +180,7 @@ def main() -> None:
     parser.add_argument("--plan", required=True)
     parser.add_argument("--shard", required=True)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--head", required=True, help="a folder holding this tree, outside the workspace")
     parser.add_argument("--base", default="", help="a folder holding the base tree, to judge failures against")
     parser.add_argument("--base-results", default="", help="the base's own recorded results (merged.json), if any")
     parser.add_argument("--work", required=True, help="an empty folder outside the workspace for the workers' tree copies")
@@ -163,7 +190,7 @@ def main() -> None:
     files: List[str] = json.loads(Path(args.plan).read_text())["files"][str(args.shard)]
     recorded = recorded_results(args.base_results) if base else {}
     workers = os.cpu_count() or 2
-    ready = Trees.copies(workers, Path.cwd(), base, Path(args.work))
+    ready = Trees.copies(workers, (Path(args.head).resolve(), base), Path(args.work))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         results = list(pool.map(lambda path: in_own_trees(path, policy, ready, recorded), files))
     Path(args.out).write_text(json.dumps({"shard": args.shard, "base": bool(base), "results": results}, indent=1))

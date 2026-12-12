@@ -8,9 +8,10 @@ tree on this same machine. The verdicts:
 
     passed        it passed
     flake         it failed, then passed when run again
-    pre_existing  the base fails too, and fails every test this tree fails (by the
-                  base's own recorded run when there is one, else by running it here)
-    changed       the base fails too, but this tree fails tests the base does not
+    pre_existing  the base fails too, with every failure this tree has: the same test
+                  and the same kind of exception (by the base's own recorded run when
+                  there is one, else by running it here)
+    changed       the base fails too, but this tree has a failure the base does not
     branch_only   the base passes (or has no such file) and this tree fails twice
     failed        it failed twice and there is no base to ask
 
@@ -30,7 +31,10 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 POLICY = Path(__file__).with_name("policy.json")
-BAD = re.compile(r"^(FAILED|ERROR) (\S+)", re.M)
+# A failing test's signature: its id and the kind of exception, as pytest's short summary
+# gives them ("FAILED tests/x.py::test_y - AssertionError: ..."). Two trees fail the same
+# way only when the signatures match, not merely the file or the test.
+BAD = re.compile(r"^(?:FAILED|ERROR) (\S+)(?: - ([A-Za-z_][\w.]*))?", re.M)
 COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 
 
@@ -45,7 +49,8 @@ def one(path: str, policy: Dict[str, Any], root: Path) -> Dict[str, Any]:
     except subprocess.TimeoutExpired as late:
         code, output = -1, COLOUR.sub("", str(late.stdout or ""))
     return {"file": path, "exit": code, "seconds": round(time.monotonic() - started, 2),
-            "bad": sorted({found.group(2) for found in BAD.finditer(output)}), "tail": output[-1500:] if code else ""}
+            "bad": sorted({f"{found.group(1)} - {found.group(2) or '?'}" for found in BAD.finditer(output)}),
+            "tail": output[-1500:] if code else ""}
 
 
 def against_base(first: Dict[str, Any], again: Dict[str, Any], base: Optional[Dict[str, Any]]) -> str:

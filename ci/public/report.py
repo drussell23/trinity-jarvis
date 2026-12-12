@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Every shard's results as one summary (Markdown) and one merged file.
+"""Every shard's results as one summary (Markdown), one merged file and one verdict.
 
     python ci/public/report.py RESULTS_FOLDER
 
-Writes RESULTS_FOLDER/merged.json and RESULTS_FOLDER/timings.json, prints the
-summary, and exits 0: a comparison of two runs decides pass or fail, not one run.
+Writes RESULTS_FOLDER/merged.json and RESULTS_FOLDER/timings.json and prints the
+summary. Exits 1 when a file failed here and not on the base (``branch_only``
+or ``changed``), or when a shard's results are missing; otherwise 0. A run with
+no base to compare against reports and exits 0.
 """
 from __future__ import annotations
 
@@ -14,8 +16,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List
 
-EXITS = {0: "passed", 1: "tests failed", 2: "interrupted or collection error", 3: "internal error", 4: "usage error",
-         5: "no tests collected", -1: "timed out"}
+BLOCKING = ("branch_only", "changed")
 
 
 def merged(folder: Path) -> List[Dict[str, Any]]:
@@ -25,26 +26,35 @@ def merged(folder: Path) -> List[Dict[str, Any]]:
     return sorted(results, key=lambda result: result["file"])
 
 
-def summary(results: List[Dict[str, Any]], show: int = 40) -> str:
-    kinds = collections.Counter(EXITS.get(result["exit"], f"exit {result['exit']}") for result in results)
-    lines = [f"## {len(results)} test files, {sum(result['seconds'] for result in results) / 60:.0f} machine-minutes", ""]
-    lines += [f"- {kind}: {count}" for kind, count in kinds.most_common()]
+def listed(title: str, results: List[Dict[str, Any]], show: int) -> List[str]:
+    lines = ["", f"### {title} ({len(results)})", ""]
+    lines += [f"- `{result['file']}`: exit {result['exit']}, {len(result['bad'])} test(s) named" for result in results[:show]]
+    return lines + ([f"- ... and {len(results) - show} more"] if len(results) > show else [])
+
+
+def summary(results: List[Dict[str, Any]], expected: int, show: int = 40) -> str:
+    verdicts = collections.Counter(result["verdict"] for result in results)
+    minutes = sum(result["seconds"] + result.get("base_seconds", 0.0) for result in results) / 60
+    lines = [f"## {len(results)} of {expected} test files judged, {minutes:.0f} machine-minutes", ""]
+    lines += [f"- {verdict}: {count}" for verdict, count in verdicts.most_common()]
+    for verdict in BLOCKING + ("flake",):
+        found = [result for result in results if result["verdict"] == verdict]
+        lines += listed(verdict, found, show) if found else []
     slow = sorted(results, key=lambda result: -result["seconds"])[:10]
-    lines += ["", "### Slowest files", ""] + [f"- `{result['file']}` {result['seconds']:.0f} s" for result in slow]
-    bad = [result for result in results if result["exit"] != 0]
-    lines += ["", f"### Files that did not pass ({len(bad)}; first {show})", ""]
-    lines += [f"- `{result['file']}`: {EXITS.get(result['exit'], result['exit'])}, {len(result['bad'])} test(s) named"
-              for result in bad[:show]]
-    return "\n".join(lines)
+    return "\n".join(lines + ["", "### Slowest files", ""] + [f"- `{r['file']}` {r['seconds']:.0f} s" for r in slow])
 
 
-def main() -> None:
+def main() -> int:
     folder = Path(sys.argv[1])
     results = merged(folder)
+    plan = folder / "plan.json"
+    expected = sum(len(files) for files in json.loads(plan.read_text())["files"].values()) if plan.is_file() else len(results)
     (folder / "merged.json").write_text(json.dumps(results, indent=1))
     (folder / "timings.json").write_text(json.dumps({result["file"]: result["seconds"] for result in results}, indent=1))
-    print(summary(results))
+    print(summary(results, expected))
+    blocked = any(result["verdict"] in BLOCKING for result in results) or len(results) != expected
+    return 1 if blocked else 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

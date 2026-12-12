@@ -11,5 +11,9 @@
     "ffmpeg"
   ],
   "file_timeout_s": 900,
-  "test_timeout_s": 120
+  "test_timeout_s": 120,
+  "system_package_lists": [
+    "sources.list.d/ubuntu.sources",
+    "sources.list"
+  ]
 }

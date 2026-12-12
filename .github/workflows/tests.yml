@@ -167,9 +167,11 @@ jobs:
 
   # Waits for the native build, and runs even when it failed: a part that could not be built
   # then fails its tests (JARVIS_NATIVE_TESTS_REQUIRED) instead of their being left out.
+  # (!cancelled(), not always(): a job under always() cannot be cancelled, and holds the
+  # next run of the branch in the queue.)
   test-macos:
     needs: [plan, native]
-    if: always() && needs.plan.result == 'success' && needs.plan.outputs.macos != '[]'
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.macos != '[]' }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:
@@ -191,7 +193,7 @@ jobs:
 
   report:
     needs: [plan, test-linux, test-macos]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

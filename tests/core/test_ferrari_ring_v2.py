@@ -46,7 +46,7 @@ def test_no_python_opens_shared_memory_itself():
     found = []
     for path in _tracked("backend/*.py", "tests/*.py"):
         if path.name in ("test_ferrari_ring_v2_native.py", "test_ferrari_ring_v3_native.py",
-                         "test_window_settle_native.py") \
+                         "test_window_settle_native.py", "test_capture_filter_gate_native.py") \
                 or path == Path(__file__).resolve():
             continue
         try:

@@ -4,6 +4,7 @@
  */
 
 #include "fast_capture_stream.h"
+#include <cctype>
 #include <cmath>
 #include <iostream>
 #include <sstream>
@@ -18,6 +19,9 @@
 #include <memory>  // v29.0: For std::shared_ptr in DelegateSharedState
 #include <cstdlib>  // v29.0: For getenv() in configurable shutdown timeout
 #include "shm_frame_bridge.h"  // Zero-copy shared memory bridge
+#include "capture_filter_gate.h"  // which content filter a frame was captured under
+#include <stdexcept>
+#include <unordered_set>
 
 #ifdef __APPLE__
 #import <Foundation/Foundation.h>
@@ -28,6 +32,7 @@
 #import <ImageIO/ImageIO.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 #include <dispatch/dispatch.h>
+#include <mach/mach_time.h>
 
 // ===== Streaming Delegate =====
 
@@ -96,6 +101,9 @@ struct DelegateSharedState {
 @property (nonatomic, assign) id<MTLDevice> metalDevice;
 // Zero-copy shared memory writer (optional, nil if not enabled)
 @property (nonatomic, assign) jarvis::vision::shm::ShmFrameWriter* shmWriter;
+// The stream's filter gate (capture_filter_gate.h): a frame captured while a
+// change of the content filter is in flight is not kept.
+@property (nonatomic, assign) jarvis::vision::scope::FilterGate* filterGate;
 @end
 
 @implementation JARVISStreamingDelegate
@@ -274,6 +282,18 @@ struct CallbackGuard {
                   "the ring's complete status is ScreenCaptureKit's");
     bool complete = !info.status_given || info.status == jarvis::vision::shm::STATUS_COMPLETE;
     info.changed = jarvis::vision::shm::picture_changed(info);   // the one rule (shm_frame_bridge.h)
+    if (_filterGate) {
+        // Under which content filter this frame was captured -- or that it
+        // cannot be said (a change of the filter is in flight): then it is
+        // quarantined here, before a pixel of it is read or written.
+        info.filter_epoch = _filterGate->admit(info.display_time);
+        if (_shmWriter && _shmWriter->is_open()) {
+            _shmWriter->set_filter(_filterGate->applied(), _filterGate->quarantined());
+        }
+        if (info.filter_epoch == 0) {
+            return frame;                            // heartbeat only: no frame for anyone
+        }
+    }
     if (_skipIdleFrames && !info.changed) {
         return frame;                                // heartbeat only: no frame for the ring
     }
@@ -525,8 +545,17 @@ public:
 
     // Zero-copy shared memory bridge — Python reads without GIL
     jarvis::vision::shm::ShmFrameWriter shm_writer;
-    // Why the last start failed, when it knows.
+    // Why the last start (or change of scope) failed, when it knows.
     std::string last_error;
+
+    // The capture scope (StreamConfig::capture_scope, lowercased) and the
+    // gate that keeps no frame while a change of it is in flight. One change
+    // at a time (scope_mutex); the gate is shared with the capture source's
+    // completion block, which may answer after this stream is gone.
+    // (declared below, with its type: Scope scope)
+    std::mutex scope_mutex;
+    std::shared_ptr<jarvis::vision::scope::FilterGate> filter_gate =
+        std::make_shared<jarvis::vision::scope::FilterGate>();
 
     Impl(uint32_t wid, const StreamConfig& cfg)
         : window_id(wid), config(cfg),
@@ -547,9 +576,8 @@ public:
             -1
         );
         capture_queue = dispatch_queue_create("com.jarvis.stream.capture", attr);
-
-        // Fetch shareable content
-        refresh_content();
+        // (What can be shared is read when it is needed -- capturable_applications,
+        // the filter's build -- never here: the read takes most of a second.)
 #endif
     }
 
@@ -601,6 +629,8 @@ public:
             dispatch_release(capture_queue);
             capture_queue = nil;
         }
+        [shareable_content release];
+        shareable_content = nil;
 
         // v29.0: Final invalidation of shared state (callbacks will early-exit)
         if (shared_state) {
@@ -610,21 +640,58 @@ public:
     }
 
 #ifdef __APPLE__
-    void refresh_content() {
-        __block SCShareableContent *fetchedContent = nil;
-        dispatch_semaphore_t sem = dispatch_semaphore_create(0);
-
-        [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent * _Nullable content, NSError * _Nullable error) {
-            if (content) {
-                fetchedContent = [content retain];
-            } else if (error && error_callback) {
-                error_callback("Failed to get shareable content: " + std::string(error.localizedDescription.UTF8String));
-            }
-            dispatch_semaphore_signal(sem);
+    /** Ask the capture source what can be shared, waiting at most timeout_ms.
+     *  nil with *why when it does not say. An answer that comes after the
+     *  wait gave up is dropped, not kept. */
+    static SCShareableContent* fetch_content(uint32_t timeout_ms, std::string* why) {
+        struct Answer { std::mutex guard; bool abandoned = false; SCShareableContent* content = nil; std::string error; };
+        auto answer = std::make_shared<Answer>();
+        dispatch_semaphore_t answered = dispatch_semaphore_create(0);
+        [SCShareableContent getShareableContentWithCompletionHandler:^(SCShareableContent* _Nullable content,
+                                                                       NSError* _Nullable error) {
+            std::lock_guard<std::mutex> lock(answer->guard);
+            if (content && !answer->abandoned) answer->content = [content retain];
+            else if (error) answer->error = error.localizedDescription.UTF8String ?: "";
+            dispatch_semaphore_signal(answered);
         }];
+        long late = dispatch_semaphore_wait(
+            answered, dispatch_time(DISPATCH_TIME_NOW, (int64_t)timeout_ms * (int64_t)NSEC_PER_MSEC));
+        dispatch_release(answered);                 // the block keeps its own hold
+        std::lock_guard<std::mutex> lock(answer->guard);
+        answer->abandoned = true;
+        if (!answer->content) {
+            *why = late != 0 ? "the capture source did not say what can be shared within "
+                                   + std::to_string(timeout_ms) + " ms"
+                             : "the capture source did not say what can be shared: " + answer->error;
+        }
+        return answer->content;                     // retained: the caller's
+    }
 
-        dispatch_semaphore_wait(sem, dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC));
-        shareable_content = fetchedContent;
+    /** Read what can be shared now, in place of what was read before. False
+     *  with *why when the source does not say (what was read before is gone:
+     *  nothing is built from an old answer). */
+    bool refresh_content(std::string* why) {
+        [shareable_content release];
+        shareable_content = fetch_content(config.content_timeout_ms, why);
+        content_listed = false;
+        return shareable_content != nil;
+    }
+
+    /** CaptureStream::capturable_applications. */
+    std::vector<std::pair<std::string, int32_t>> list_applications() {
+        std::lock_guard<std::mutex> one_change(scope_mutex);
+        std::vector<std::pair<std::string, int32_t>> applications;
+        std::string why;
+        @autoreleasepool {
+            if (!refresh_content(&why)) throw std::runtime_error(why);
+            content_listed = true;                  // the next filter is built from this answer
+            for (SCRunningApplication* app in shareable_content.applications) {
+                NSString* bundle = app.bundleIdentifier;
+                if (!bundle || bundle.length == 0) continue;
+                applications.emplace_back(std::string(bundle.UTF8String), (int32_t)app.processID);
+            }
+        }
+        return applications;
     }
 
     SCWindow* find_window() {
@@ -652,11 +719,211 @@ public:
         return nil;
     }
 
+    static std::string lowered(const std::string& text) {
+        std::string out(text);
+        std::transform(out.begin(), out.end(), out.begin(),
+                       [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+        return out;
+    }
+
+    /** A capture scope: the applications that may be seen (bundle ids,
+     *  lowercased) and the windows left out although their application may. */
+    struct Scope {
+        std::unordered_set<std::string> bundles;
+        std::vector<uint32_t> except;
+        bool excepts(uint32_t window) const {
+            return std::find(except.begin(), except.end(), window) != except.end();
+        }
+    };
+
+    static Scope scope_of(const std::vector<std::string>& bundles, const std::vector<uint32_t>& except) {
+        Scope made;
+        for (const auto& bundle : bundles) {
+            if (!bundle.empty()) made.bundles.insert(lowered(bundle));
+        }
+        made.except = except;
+        return made;
+    }
+
+    /** Whether *wanted* takes anything OUT of the scope in force: an
+     *  application no longer named, or a window newly left out. */
+    bool narrows(const Scope& wanted) const {
+        for (const auto& bundle : scope.bundles) {
+            if (!wanted.bundles.count(bundle)) return true;
+        }
+        for (uint32_t window : wanted.except) {
+            if (!scope.excepts(window)) return true;
+        }
+        return false;
+    }
+
+    Scope scope;                                    // the scope in force (scope_mutex)
+    bool content_listed = false;                    // shareable_content is capturable_applications' answer, not yet built from
+
+    void refuse(const std::string& why) {
+        last_error = why;
+        if (error_callback) error_callback(why);
+    }
+
+#ifdef __APPLE__
+    static bool in_scope(const Scope& of, SCRunningApplication* app) {
+        NSString* bundle = app ? app.bundleIdentifier : nil;
+        if (!bundle || bundle.length == 0) return false;      // an application that cannot be named is never in a scope
+        return of.bundles.count(lowered(std::string(bundle.UTF8String))) > 0;
+    }
+
+    /** The running applications in *of* (from the content last read). */
+    NSArray<SCRunningApplication*>* scoped_applications(const Scope& of) const {
+        NSMutableArray<SCRunningApplication*>* apps = [NSMutableArray array];
+        for (SCRunningApplication* app in shareable_content.applications) {
+            if (in_scope(of, app)) [apps addObject:app];
+        }
+        return apps;
+    }
+
+    /** The excepted windows of *of* that belong to an application in it. An
+     *  excepted window of an application OUTSIDE the scope would be SHOWN by
+     *  the filter (SCContentFilter: an exception inverts), so it is never passed. */
+    NSArray<SCWindow*>* excepted_windows(const Scope& of) const {
+        NSMutableArray<SCWindow*>* windows = [NSMutableArray array];
+        for (SCWindow* window in shareable_content.windows) {
+            if (of.excepts((uint32_t)window.windowID) && in_scope(of, window.owningApplication)) {
+                [windows addObject:window];
+            }
+        }
+        return windows;
+    }
+
+    /** The filter for this stream under *of*; nil (with last_error) when what
+     *  it captures cannot be found or is outside the scope. Built from what
+     *  capturable_applications just read (the answer the scope was decided
+     *  from), else from content read now. A display: only the scope's
+     *  applications, minus the excepted windows. A window: itself, when its
+     *  application is in the scope. */
+    SCContentFilter* scoped_filter(const Scope& of, SCDisplay** display_out, SCWindow** window_out) {
+        std::string why;
+        if (!content_listed && !refresh_content(&why)) { refuse(why); return nil; }
+        content_listed = false;                     // one answer builds one filter
+        if (window_id == 0) {
+            SCDisplay* display = find_display();
+            if (!display) { refuse("Display not found for screen capture: " + std::to_string(config.display_id)); return nil; }
+            if (display_out) *display_out = display;
+            return [[[SCContentFilter alloc] initWithDisplay:display
+                                       includingApplications:scoped_applications(of)
+                                            exceptingWindows:excepted_windows(of)] autorelease];
+        }
+        SCWindow* window = find_window();
+        if (!window) { refuse("Window not found: " + std::to_string(window_id)); return nil; }
+        if (of.excepts(window_id) || !in_scope(of, window.owningApplication)) {
+            refuse("window " + std::to_string(window_id) + " is outside the capture scope: it is not captured");
+            return nil;
+        }
+        if (window_out) *window_out = window;
+        return [[[SCContentFilter alloc] initWithDesktopIndependentWindow:window] autorelease];
+    }
+
+    /** How far a frame's display time may run ahead of the moment the frame
+     *  was composed, in host time. The capture source stamps a frame with the
+     *  screen refresh it is shown at, which is up to one refresh interval
+     *  after it was composed (measured 2026-12-11: frames arrive up to 8.6 ms
+     *  BEFORE their display time on a 60 Hz panel). So a frame composed under
+     *  the old filter can carry a display time that much later than the new
+     *  filter's confirmation. The longer of the display's refresh interval
+     *  and this stream's own frame interval. */
+    uint64_t display_lead() const {
+        double interval_s = 1.0 / std::max(1, config.target_fps);
+        CGDirectDisplayID display = config.display_id ? config.display_id : CGMainDisplayID();
+        CGDisplayModeRef mode = CGDisplayCopyDisplayMode(display);
+        double hz = mode ? CGDisplayModeGetRefreshRate(mode) : 0.0;
+        if (mode) CGDisplayModeRelease(mode);
+        if (hz > 0) interval_s = std::max(interval_s, 1.0 / hz);
+        mach_timebase_info_data_t base;
+        mach_timebase_info(&base);
+        return (uint64_t)(interval_s * 1e9 * base.denom / base.numer);
+    }
+
+    /** Ask the capture source for *filter* and wait for its answer. Only its
+     *  confirmation opens the gate for *epoch* (even when it answers after
+     *  this wait gave up) -- and only for frames displayed more than
+     *  display_lead() after it: those can only have been composed under the
+     *  new filter. */
+    bool apply_filter(SCContentFilter* filter, uint64_t epoch, uint32_t timeout_ms) {
+        std::shared_ptr<jarvis::vision::scope::FilterGate> gate = filter_gate;
+        uint64_t lead = display_lead();
+        dispatch_semaphore_t answered = dispatch_semaphore_create(0);
+        __block NSError* failure = nil;
+        [stream updateContentFilter:filter completionHandler:^(NSError* _Nullable error) {
+            if (error) failure = [error retain];
+            else gate->confirm(epoch, mach_absolute_time() + lead);
+            dispatch_semaphore_signal(answered);
+        }];
+        long late = dispatch_semaphore_wait(
+            answered, dispatch_time(DISPATCH_TIME_NOW, (int64_t)timeout_ms * (int64_t)NSEC_PER_MSEC));
+        dispatch_release(answered);                 // the block keeps its own hold
+        if (late != 0) {
+            refuse("the capture source did not confirm the new filter within " + std::to_string(timeout_ms) + " ms");
+            return false;
+        }
+        if (failure) {
+            refuse(std::string("the capture source refused the new filter: ") + failure.localizedDescription.UTF8String);
+            [failure release];
+            return false;
+        }
+        return true;
+    }
+#endif
+
+    void publish_filter() {
+        if (shm_writer.is_open()) shm_writer.set_filter(filter_gate->applied(), filter_gate->quarantined());
+    }
+
+    /** CaptureStream::set_scope. What the new scope takes OUT is in no frame
+     *  from this call on (the gate shuts before anything slower); what it only
+     *  adds waits for the filter's swap, and only that swap is quarantined. A
+     *  change that fails once the gate is shut leaves it shut. */
+    uint64_t change_scope(const std::vector<std::string>& bundles, const std::vector<uint32_t>& except,
+                          uint32_t timeout_ms) {
+        std::lock_guard<std::mutex> one_change(scope_mutex);
+        last_error.clear();
+#ifdef __APPLE__
+        if (!active.load() || !stream) { refuse("the stream is not running: its scope cannot be changed"); return 0; }
+        Scope wanted = scope_of(bundles, except);
+        if (narrows(wanted)) filter_gate->request();
+        uint64_t epoch = 0;
+        @autoreleasepool {
+            SCContentFilter* filter = scoped_filter(wanted, nullptr, nullptr);
+            if (filter) epoch = filter_gate->request();
+            if (!filter || !apply_filter(filter, epoch, timeout_ms)) { publish_filter(); return 0; }
+        }
+        publish_filter();
+        if (filter_gate->applied() != epoch) {       // a quarantine asked for meanwhile: it stands
+            refuse("a quarantine was asked for while the filter changed: no frame is kept");
+            return 0;
+        }
+        scope = wanted;
+        config.capture_scope = bundles;
+        config.scope_except_windows = except;
+        return epoch;
+#else
+        refuse("ScreenCaptureKit not available on this platform");
+        return 0;
+#endif
+    }
+
     bool start_stream() {
         if (active.load()) {
             return true;  // Already active
         }
         last_error.clear();
+        // Nothing is captured without a scope: who may be seen is said by the
+        // caller (StreamConfig::capture_scope), never assumed here.
+        if (!config.capture_scope) {
+            refuse("no capture scope was given: nothing is captured");
+            return false;
+        }
+        std::lock_guard<std::mutex> one_change(scope_mutex);
+        scope = scope_of(*config.capture_scope, config.scope_except_windows);
+        filter_gate->request();                      // shut while the filter is built: nothing is kept yet
 
 #ifdef __APPLE__
         @autoreleasepool {
@@ -664,34 +931,12 @@ public:
             SCDisplay *target_display = nil;
             SCWindow *target_window = nil;
 
-            if (window_id == 0) {
-                // Display capture mode: window_id=0 captures the whole display config.display_id names
-                refresh_content();
-                target_display = find_display();
-                if (!target_display) {
-                    if (error_callback) {
-                        error_callback("Display not found for screen capture: " + std::to_string(config.display_id));
-                    }
-                    return false;
-                }
-                // Capture entire display, excluding no windows
-                filter = [[SCContentFilter alloc] initWithDisplay:target_display excludingWindows:@[]];
-            } else {
-                // Window capture mode: capture a specific window by ID
-                target_window = find_window();
-                if (!target_window) {
-                    refresh_content();
-                    target_window = find_window();
-                }
-
-                if (!target_window) {
-                    if (error_callback) {
-                        error_callback("Window not found: " + std::to_string(window_id));
-                    }
-                    return false;
-                }
-
-                filter = [[SCContentFilter alloc] initWithDesktopIndependentWindow:target_window];
+            // What this stream captures, under its scope: a display shows
+            // only the windows of the scope's applications; a window is
+            // captured only when its application is in the scope.
+            filter = scoped_filter(scope, &target_display, &target_window);
+            if (!filter) {
+                return false;                       // said why (last_error, the error callback)
             }
 
             // Configure stream
@@ -752,6 +997,7 @@ public:
             // cannot be made) stops the start with the reason -- never a
             // stream that silently writes nothing where its reader waits. A
             // stream that names none delivers its frames to get_frame().
+            delegate.filterGate = filter_gate.get();
             delegate.shmWriter = nullptr;
             if (!config.shm_name.empty()) {
                 if (!shm_writer.open(scaled_width, scaled_height, 4)) {
@@ -790,6 +1036,13 @@ public:
                 return false;
             }
 
+            // The stream begins under this filter, and the gate says so BEFORE
+            // the source is started: its first frame arrives before the start
+            // is answered, and for a window that does not change it is the
+            // only one (live 2026-12-11: every static window stream had no
+            // frame at all -- its one frame was refused in that moment).
+            filter_gate->begin();
+
             // Start capture
             __block bool started = false;
             dispatch_semaphore_t start_sem = dispatch_semaphore_create(0);
@@ -817,6 +1070,7 @@ public:
             }
 
             if (started) {
+                publish_filter();
                 active.store(true);
                 stream_start_time = std::chrono::steady_clock::now();
 
@@ -828,6 +1082,7 @@ public:
                 return true;
             }
 
+            filter_gate->request();                  // it did not start: nothing is open
             return false;
         }
 #else
@@ -853,6 +1108,9 @@ public:
      * 8. Invalidate shared state (final safety)
      */
     void stop_stream() {
+        // Never while a change of the scope is using the stream (bounded: a
+        // change waits for the capture source at most its own timeout).
+        std::lock_guard<std::mutex> one_change(scope_mutex);
         if (!active.load()) {
             return;
         }
@@ -1062,6 +1320,33 @@ void CaptureStream::reset_stats() {
     pImpl->total_bytes = 0;
 }
 
+uint64_t CaptureStream::set_scope(const std::vector<std::string>& bundle_ids,
+                                  const std::vector<uint32_t>& except_windows, uint32_t timeout_ms) {
+    return pImpl->change_scope(bundle_ids, except_windows, timeout_ms);
+}
+
+std::vector<std::pair<std::string, int32_t>> CaptureStream::capturable_applications() {
+#ifdef __APPLE__
+    return pImpl->list_applications();
+#else
+    throw std::runtime_error("ScreenCaptureKit not available on this platform");
+#endif
+}
+
+uint64_t CaptureStream::quarantine() {
+    uint64_t epoch = pImpl->filter_gate->request();
+    pImpl->publish_filter();
+    return epoch;
+}
+
+uint64_t CaptureStream::filter_epoch() const {
+    return pImpl->filter_gate->applied();
+}
+
+uint64_t CaptureStream::quarantined() const {
+    return pImpl->filter_gate->quarantined();
+}
+
 void CaptureStream::update_config(const StreamConfig& config) {
     bool was_active = is_active();
     if (was_active) {
@@ -1086,6 +1371,9 @@ uint32_t CaptureStream::get_window_id() const {
 WindowInfo CaptureStream::get_window_info() const {
     WindowInfo info;
 #ifdef __APPLE__
+    std::lock_guard<std::mutex> one_change(pImpl->scope_mutex);
+    std::string why;
+    if (!pImpl->shareable_content) pImpl->refresh_content(&why);
     SCWindow *window = pImpl->find_window();
     if (window) {
         info.window_id = (uint32_t)window.windowID;

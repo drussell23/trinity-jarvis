@@ -150,6 +150,15 @@ def sections() -> Dict[str, Any]:
     return dict(_whole())
 
 
+def refresh() -> None:
+    """Look at the file now (a ``stat``, and a parse when it changed), so the
+    next lookup answers from it as it is on disk -- for a reader that was told
+    the file changed and must not answer from the copy the follow has yet to
+    re-parse. Blocking: call it off the loop. RAISES when the file cannot be
+    read or parsed (a half-written file): the copy then stays as it was."""
+    _load()
+
+
 def switch(env_value: Any, declared: bool) -> bool:
     """A section's ``enabled``, unless the environment says otherwise."""
     said = str(env_value or "").strip().lower()
@@ -250,4 +259,4 @@ def reset_for_tests() -> None:
             pass                                        # its loop is already closed
 
 
-__all__ = ["DuplicatePolicyKeyError", "parse_strict", "section", "sections", "switch"]
+__all__ = ["DuplicatePolicyKeyError", "parse_strict", "refresh", "section", "sections", "switch"]

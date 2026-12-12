@@ -934,7 +934,7 @@ def capture_stream() -> Artifact:
     return Artifact(
         name="fast-capture-stream", title="the screen capture extension", product=product,
         sources=(ext / "src" / "fast_capture_stream.mm", ext / "src" / "python_stream_bindings.cpp",
-                 ext / "src" / "shm_frame_bridge.h", ext / "include", ext / "CMakeLists.txt", script),
+                 ext / "src" / "shm_frame_bridge.h", ext / "src" / "capture_filter_gate.h", ext / "include", ext / "CMakeLists.txt", script),
         command=("bash", str(script)), cwd=ext, tools=("cmake",), env={"JARVIS_CAPTURE_PYTHON": sys.executable},
         jobs_env="JARVIS_CAPTURE_BUILD_JOBS", suffixes=(".mm", ".cpp", ".h", ".txt", ".sh"),
         expected=lambda: built,

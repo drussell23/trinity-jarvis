@@ -56,9 +56,9 @@ def ring():
 
 
 # ------------------------------------------------------------------ the layout
-def test_the_layout_is_v4_and_each_slot_says_which_frame_it_holds():
+def test_the_layout_keeps_v4_and_each_slot_says_which_frame_it_holds():
     layout = ext().ring_layout()
-    assert layout["version"] == 4
+    assert layout["version"] >= 4                      # v5 kept every v4 field (test_capture_filter_gate_native)
     assert layout["flags"]["picture_changed"] not in (layout["flags"]["dirty_overflow"],
                                                        layout["flags"]["status_given"],
                                                        layout["flags"]["dirty_given"])
@@ -193,7 +193,7 @@ def pipeline_harness(monkeypatch, tmp_path):
     window_settle.reset_for_tests()
     writers = []
 
-    def start_thread(self):
+    def start_thread(self, target_fps, buffer_frames):
         writer = ext().RingWriter(self._ring.decode())
         assert writer.open(W, H, 4), writer.last_error
         writers.append(writer)

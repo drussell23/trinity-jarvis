@@ -18,7 +18,7 @@ import os
 import sys
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterable, Optional
 
 import numpy as np
 
@@ -279,8 +279,13 @@ class FramePipeline:
         motion_debounce_ms: int = _DEFAULT_DEBOUNCE_MS,
         display_id: int = 0,
         skip_idle_frames: bool = False,
+        granted_apps: Iterable[str] = (),
     ) -> None:
         from backend.vision.shm_frame_reader import ring_name
+        #: Applications this stream's owner was granted for the stream's
+        #: lifetime, beside the policy's allow list (capture_scope.may_be_seen).
+        #: Never a protected one; gone when the stream is.
+        self._granted_apps = tuple(granted_apps)
         self._use_sck = use_sck
         self._motion_detect = motion_detect
         self._window_id = window_id
@@ -298,6 +303,11 @@ class FramePipeline:
         self.failure_terminal = False
         #: The SHM stream's liveness (stream_liveness), while it runs.
         self.liveness: Any = None
+        #: What the stream may see (capture_scope): the scope it started
+        #: under, and the keeper that keeps it true while it runs (made with
+        #: the native stream; none where there is no native stream).
+        self._scope: Any = frozenset()
+        self.scope_keeper: Any = None
         self._native_stream: Any = None
         self._start_error = ""
         self._start_state = ""
@@ -733,6 +743,45 @@ class FramePipeline:
 
         return desktop_watch.get_desktop_watch().subscribe(told)
 
+    def _native_config(self, target_fps: int, buffer_frames: int) -> Any:
+        """The native stream's config: this pipeline's ring, display and cadence."""
+        config = self._extension.StreamConfig()
+        config.target_fps = target_fps
+        config.max_buffer_size = buffer_frames
+        config.output_format = "raw"
+        config.use_gpu_acceleration = True
+        config.drop_frames_on_overflow = True
+        config.display_id = self._display_id
+        config.shm_name = self._ring.decode()
+        config.skip_idle_frames = self._skip_idle_frames
+        return config
+
+    def _keep_scope(self) -> None:
+        """Start keeping the native stream's capture scope true while it runs:
+        an app that starts, quits or becomes off limits changes what the
+        stream may see (capture_scope). The keeper was made with the stream,
+        by the thread that owns it; none where there is no native stream."""
+        if self.scope_keeper is not None:
+            self.scope_keeper.start()
+
+    async def _end_native_stream(self) -> None:
+        """Stop keeping the stream's scope, then tell its thread to stop it."""
+        keeper, self.scope_keeper = self.scope_keeper, None
+        if keeper is not None:
+            await keeper.stop()
+        if hasattr(self, "_sck_thread_stop"):
+            self._sck_thread_stop.set()
+
+    def _scoped_stream(self, target_fps: int, buffer_frames: int) -> Any:
+        """This pipeline's native stream made with its capture scope, not yet
+        started, and that scope. What it may see: only the running apps that
+        are named (or granted to this pipeline) and not protected
+        (capture_scope). Not decided, no stream starts. Blocking."""
+        from backend.vision import capture_scope
+
+        return capture_scope.scoped_stream(self._extension, self._window_id,
+                                           self._native_config(target_fps, buffer_frames), self._granted_apps)
+
     def _start_sck_background_thread(self, target_fps: int, buffer_frames: int) -> bool:
         """Start SCK capture in a dedicated daemon thread, at most
         *target_fps* frames a second (the policy's, read by the caller).
@@ -748,18 +797,8 @@ class FramePipeline:
         def _sck_thread():
             try:
                 fast_capture_stream = self._extension          # loaded current (capture_extension)
-
-                config = fast_capture_stream.StreamConfig()
-                config.target_fps = target_fps
-                config.max_buffer_size = buffer_frames
-                config.output_format = "raw"
-                config.use_gpu_acceleration = True
-                config.drop_frames_on_overflow = True
-                config.display_id = self._display_id
-                config.shm_name = self._ring.decode()
-                config.skip_idle_frames = self._skip_idle_frames
-
-                stream = fast_capture_stream.CaptureStream(self._window_id, config)
+                from backend.vision import capture_scope
+                stream, self._scope = self._scoped_stream(target_fps, buffer_frames)
                 if not stream.start():
                     # Said at once, with the stream's own reason and state (a
                     # refused permission is not a failure to retry).
@@ -772,6 +811,8 @@ class FramePipeline:
                     ready_event.set()
                     return
                 self._native_stream = stream
+                # Made with the stream it keeps (started on the loop that reads it).
+                self.scope_keeper = capture_scope.ScopeKeeper(stream, self._scope, self._granted_apps)
 
                 logger.info(
                     "[FramePipeline] SCK thread running — target %dfps, "
@@ -885,6 +926,7 @@ class FramePipeline:
         ring_commits.opened(self._ring)
         ended_why = "the capture stream stopped"
         unsubscribe = self._subscribe_suspensions(self.liveness)
+        self._keep_scope()
 
         logger.info(
             "[FramePipeline] SHM capture running "
@@ -948,8 +990,7 @@ class FramePipeline:
             stream_liveness.unregister(self._ring, self.liveness)
             self.liveness.save()
             reader.close()
-            if hasattr(self, "_sck_thread_stop"):
-                self._sck_thread_stop.set()
+            await self._end_native_stream()
 
     async def _windows_desktop_capture_loop(self) -> None:
         """Frames of the CURRENT Windows virtual desktop, from the desktop agent.

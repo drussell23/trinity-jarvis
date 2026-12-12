@@ -298,7 +298,11 @@ def test_the_pipeline_builds_the_extension_first_and_waits_on_evidence():
     assert "asyncio.sleep(" not in loop and "adaptive_poll" not in loop and "has_new_frame()" not in loop
     assert "loop.add_reader(wake_fd, woken.set)" in loop and "reader.ack()" in loop
     thread = inspect.getsource(fp.FramePipeline._start_sck_background_thread)
-    assert "config.display_id = self._display_id" in thread and "config.shm_name = self._ring.decode()" in thread
+    assert "self._scoped_stream(target_fps, buffer_frames)" in thread          # made with its capture scope
+    scoped = inspect.getsource(fp.FramePipeline._scoped_stream)
+    assert "self._native_config(target_fps, buffer_frames)" in scoped
+    config = inspect.getsource(fp.FramePipeline._native_config)
+    assert "config.display_id = self._display_id" in config and "config.shm_name = self._ring.decode()" in config
 
 
 def test_the_capture_extension_is_a_kernel_artifact_built_for_this_interpreter():

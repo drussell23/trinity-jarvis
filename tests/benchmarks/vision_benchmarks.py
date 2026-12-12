@@ -49,6 +49,8 @@ if str(_PROJECT_ROOT) not in sys.path:
 if str(_NATIVE_EXT) not in sys.path:
     sys.path.insert(0, str(_NATIVE_EXT))
 
+from backend.vision import capture_scope  # noqa: E402 -- after the path is set: a stream is made with its scope
+
 # ---------------------------------------------------------------------------
 # Constants
 # ---------------------------------------------------------------------------
@@ -328,7 +330,8 @@ def bench_sck_to_shm(
             config.use_gpu_acceleration = True
             config.drop_frames_on_overflow = True
 
-            stream = fast_capture_stream.CaptureStream(window_id, config)
+            # Made with its capture scope (only apps that are not protected): without one it does not start.
+            stream, _scope = capture_scope.scoped_stream(fast_capture_stream, window_id, config)
             if not stream.start():
                 thread_error[0] = "stream.start() returned False"
                 return

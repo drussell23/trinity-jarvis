@@ -44,7 +44,7 @@ def harness(monkeypatch, tmp_path):
     desktop_watch.reset_for_tests()
     writers = []
 
-    def start_thread(self):
+    def start_thread(self, target_fps, buffer_frames):
         writer = ext().RingWriter(self._ring.decode())
         assert writer.open(32, 16, 4), writer.last_error
         writers.append(writer)
@@ -181,7 +181,7 @@ def test_a_capture_not_authorised_is_terminal_and_no_other_backend_stands_in(mon
     monkeypatch.setenv("VISION_CAPTURE_BACKEND", "auto")
     fallbacks = []
 
-    def refused(self):
+    def refused(self, target_fps, buffer_frames):
         self._start_state, self._start_error = "permission_denied", "the stream did not start: declined (-3801)"
         return False
 

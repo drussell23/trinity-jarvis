@@ -938,6 +938,23 @@ vision_loop:
     coregraphics_fps: 3              # the screencapture fallback: one subprocess per frame
     windows_desktop_fps: 1           # Windows: one PrintWindow composite from the desktop agent per frame
     buffer_frames: 3                 # frames a native stream may hold before it drops the oldest
+    # The capture scope (backend/vision/capture_scope.py): a stream captures ONLY the windows of the
+    # running apps NAMED in allowed_apps. An app nobody named is never captured. Denial wins: an app
+    # that is protected (protected_apps: the fixed denylist, the sensitive classes in
+    # vision_egress.mask_gate, the user's forbidden apps) is never captured even if it is named here.
+    # While a change of the filter is in flight no frame is kept (capture_filter_gate.h).
+    # Missing or malformed: the stream does not start. An empty list: nothing is captured.
+    scope:
+      mode: allowlist                # the one mode there is; anything else stops every stream
+      # Exact bundle ids (any case), never a pattern. The operator's list (2026-12-11). No browser is
+      # on it: a browser window can show a bank or a mailbox, so browsers wait for the per-window
+      # exclusion of protected pages (Privacy Layer 1b).
+      allowed_apps:
+        - com.apple.Terminal
+        - com.sublimetext.4
+        - com.apple.finder
+      list_timeout_ms: 2000          # the longest the capture source may take to say what is running
+      update_timeout_ms: 2000        # the longest it may take to confirm a changed filter (then: no frames)
   stagnation:
     stall_repeats: 3                 # the same screen this many turns running (A-A-A)
     cycle_repeats: 2                 # two screens alternating, each seen this often (A-B-A-B)
@@ -1043,8 +1060,14 @@ vision_egress:
     # Apps whose windows are never read, beside protected_apps.py's fixed denylist (bundle ids;
     # * matches any run of characters). Read by protected_apps, the one answer for every reader
     # (the screen gate, the activity timeline, the desktop's truth); malformed: every app protected.
+    # The second group is the system's own surfaces (operator lock 2026-12-11): notification banners
+    # and alerts (incoming messages, one-time codes), password and Touch ID prompts, the login window.
+    # They are never in a captured frame; taking one out of this list is the opt-in.
     sensitive_app_classes: [com.apple.keychainaccess, com.apple.Passwords*, com.1password.*, com.agilebits.*,
-                            com.bitwarden.*, com.lastpass.*, com.dashlane.*, org.keepassxc.*]
+                            com.bitwarden.*, com.lastpass.*, com.dashlane.*, org.keepassxc.*,
+                            com.apple.notificationcenterui, com.apple.UserNotificationCenter,
+                            com.apple.SecurityAgent, com.apple.LocalAuthentication.UIAgent,
+                            com.apple.NetAuthAgent, com.apple.loginwindow]
   # What one observation of JARVIS's display may hold and keep (backend/vision/ghost_observation.py).
   observation:
     display_scope: ghost_only          # JARVIS's own display; never the user's screen

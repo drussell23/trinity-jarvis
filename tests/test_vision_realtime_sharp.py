@@ -28,6 +28,8 @@ from typing import Dict, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from backend.vision import capture_scope  # noqa: E402 -- after the path is set: a stream is made with its scope
+
 try:
     from dotenv import load_dotenv
     _root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -161,7 +163,8 @@ async def _start_sck_stream(wid: int) -> bool:
             config.drop_frames_on_overflow = True
 
             # Full screen capture (window_id=0) — proven 23fps
-            stream = fast_capture_stream.CaptureStream(0, config)
+            # Made with its capture scope (only apps that are not protected): without one it does not start.
+            stream, _scope = capture_scope.scoped_stream(fast_capture_stream, 0, config)
             if not stream.start():
                 print("  SCK thread: stream.start() returned False")
                 return

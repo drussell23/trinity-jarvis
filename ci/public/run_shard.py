@@ -28,6 +28,7 @@ import os
 import queue
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -48,21 +49,46 @@ COLOUR = re.compile(r"\x1b\[[0-9;]*m")
 SKIPPED = re.compile(r"(\d+) skipped")
 
 
+# Runs pytest exactly as ``python -m pytest`` would, after arming faulthandler's watchdog thread:
+# at the given second it writes every thread's stack to stderr and lets the process go on. No
+# signal is involved, so nothing is aborted and no crash report is written; and it covers a hang
+# outside any test (collection, teardown, interpreter exit), which pytest's own timeouts do not.
+HANG_WATCH = ("import faulthandler, runpy, sys; faulthandler.dump_traceback_later(float(sys.argv.pop(1)), exit=False); "
+              "sys.argv[0] = 'pytest'; runpy.run_module('pytest', run_name='__main__', alter_sys=True)")
+
+
+def pytest_run(arguments: List[str], root: Path, env: Dict[str, str], policy: Dict[str, Any]) -> Tuple[int, str]:
+    """pytest with *arguments*, in its own process group. Every thread's stack is written
+    ``hang_dump_lead_s`` before ``file_timeout_s``; a file still running at the timeout is
+    asked to stop (SIGTERM), then, after ``stop_grace_s``, stopped (SIGKILL). Exit -1 then."""
+    dump_at = max(1.0, policy["file_timeout_s"] - policy["hang_dump_lead_s"])
+    child = subprocess.Popen([sys.executable, "-c", HANG_WATCH, str(dump_at), *arguments], cwd=root, env=env,
+                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True)
+    try:
+        output, _ = child.communicate(timeout=policy["file_timeout_s"])
+        return child.returncode, output
+    except subprocess.TimeoutExpired:
+        for stop in (signal.SIGTERM, signal.SIGKILL):
+            os.killpg(child.pid, stop)
+            try:
+                output, _ = child.communicate(timeout=policy["stop_grace_s"])
+                break
+            except subprocess.TimeoutExpired:
+                output = ""
+        return -1, "--- still running at the file timeout (stacks above the marker) ---\n" + (output or "")
+
+
 def one(path: str, policy: Dict[str, Any], root: Path) -> Dict[str, Any]:
     """One file in its own pytest process, in the tree at *root*, with its pool's environment."""
-    command = [sys.executable, "-m", "pytest", path, "-q", "-rfE", "-p", "no:cacheprovider",
-               "--color=no", f"--timeout={policy['test_timeout_s']}"]
+    arguments = [path, "-q", "-rfE", "-p", "no:cacheprovider", "--color=no", f"--timeout={policy['test_timeout_s']}"]
     started = time.monotonic()
-    try:
-        done = subprocess.run(command, capture_output=True, text=True, timeout=policy["file_timeout_s"], cwd=root,
-                              env={**os.environ, **policy["pool_env"]})
-        code, output = done.returncode, COLOUR.sub("", done.stdout + done.stderr)
-    except subprocess.TimeoutExpired as late:
-        code, output = -1, COLOUR.sub("", str(late.stdout or ""))
+    code, raw = pytest_run(arguments, root, {**os.environ, **policy["pool_env"]}, policy)
+    output = COLOUR.sub("", raw)
+    last = output.rstrip().splitlines()[-1] if output.strip() else ""
     return {"file": path, "exit": code, "seconds": round(time.monotonic() - started, 2),
             "bad": sorted({f"{found.group(1)} - {found.group(2) or '?'}" for found in BAD.finditer(output)}),
             "said": {found.group(1): (found.group(2) or "")[:policy["said_chars"]] for found in SAID.finditer(output)},
-            "skipped": sum(int(found.group(1)) for found in SKIPPED.finditer(output.splitlines()[-1] if output else "")),
+            "skipped": sum(int(found.group(1)) for found in SKIPPED.finditer(last)),
             "tail": output[-policy["tail_chars"]:] if code else ""}
 
 

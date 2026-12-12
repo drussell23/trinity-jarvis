@@ -8,7 +8,7 @@
   "test_timeout_s": 120,
   "settle_pairs": 3,
   "said_chars": 400,
-  "tail_chars": 4000,
+  "tail_chars": 12000,
   "pools": {
     "linux": {
       "runner": "ubuntu-latest",
@@ -55,5 +55,7 @@
       "macos": 5
     },
     "min_shard_work_s": 60
-  }
+  },
+  "hang_dump_lead_s": 30,
+  "stop_grace_s": 15
 }

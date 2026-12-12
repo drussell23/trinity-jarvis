@@ -1,10 +1,10 @@
-# Design-doc checklist, with proposed additions (2026-12-09, updated 2026-12-10 and 2026-12-11)
+# Design-doc checklist, with proposed additions (2026-12-09, updated 2026-12-10, 2026-12-11 and 2026-12-12)
 
-Derek J. Russell · December 9th, 2026 · updated December 10th and 11th, 2026
+Derek J. Russell · December 9th, 2026 · updated December 10th, 11th and 12th, 2026
 
 **🔷 Names (12-11):** L4 and L5 are rungs of one autonomy ladder; L5 is reached through L4, sense by sense. The cockpit spec's §0 maps them to the North Star tiers and separates them from autonomy stages (capability gates), the §17 locks (now Lock 1–6) and memory tiers.
 
-**Key:** ✅ merged on main · 🟡 built, not merged · 🟠 partly done · 📝 decided, design only · ❌ not started · ❔ unverified · 🆕 changed since 12-08 · 🔄 changed 12-10 · 🔷 changed 12-11 · 💡 PROPOSED, not yet in any doc: needs your OK before it counts
+**Key:** ✅ merged on main · 🟡 built, not merged · 🟠 partly done · 📝 decided, design only · ❌ not started · ❔ unverified · 🆕 changed since 12-08 · 🔄 changed 12-10 · 🔷 changed 12-11 · 🔶 changed 12-12 · 💡 PROPOSED, not yet in any doc: needs your OK before it counts
 
 Totals below count only items already in the three docs. 💡 items are listed separately in each section and counted at the end.
 
@@ -28,7 +28,8 @@ Totals below count only items already in the three docs. 💡 items are listed s
 - 12-10: #71284 comparison sizing, #71283 plan gate fails closed, #71286 turn spine, #71285 sight leases, #71287 screen privacy, #71289 comparison base reuse, #71290 Order-2 manifest and fail-closed floor.
 - 12-11: #71292 Fix 1 (invariant fact cache), then #71293 attachments.
 - 12-11, on the operator's decision: the nine remaining branches were compared once, together, as one stacked tree against main (2,906 test files: 0 branch-only, 0 changed failures), then merged in order as #71294–#71302. Main is `228c008665`, and its tree is the one that was compared.
-- Next: Fix 2 (hermetic intake), then the comparison slot ledger, then PR R (web research).
+- 🔶 Since: Fix 2 (hermetic intake) merged as #71309. The comparison slot ledger's policy is #71311, open: it waits on your answer about `max_stale_merges`. PR R (web research) is a local branch (`feat/ov-governed-web-research`), not yet a PR.
+- 🔶 No cockpit PR merged on 12-12, so the cockpit items below are as they were on 12-11.
 
 **Layout and theme (§2–§3)**
 - ✅ 🔷 §2 grid contract (columns, wrapping, one dim echo) (#71299)
@@ -229,7 +230,7 @@ Status for O+V today: ✅ exists and on · 🟠 exists but off, partly done, or 
 - If you don't answer, the default is always to **not act**.
 
 **What L4 still needs (in dependency order):**
-1. 🟠 🔄 Item 6: the plan gate fails closed (6e ✅ #71283); an approval is bound to its plan's digest (🟡 #71288, open); signed approval 6a–6d 📝.
+1. 🟠 🔄 Item 6: the plan gate fails closed (6e ✅ #71283); an approval is bound to its plan's digest (🟡 #71288, open); 🔶 6a-0, the owner-authority zone, merged (#71310), and the plan re-made against main (#71307); signed approval 6a–6d 📝.
 2. ❌ Allowance envelopes and the owner reserve.
 3. 💡 Taint from every sense.
 4. 💡 Approvals bound to the diff hash; escape-code stripping.
@@ -333,7 +334,7 @@ Claude Code has none of these.
 - ❌ hearing back on
 
 **Decisions**
-- 🟠 🔄 Item 6a–6e: 6e, the plan gate fails closed, merged (#71283); plan-digest binding open (#71288); 6a–6d design only
+- 🟠 🔄 Item 6a–6e: 6e, the plan gate fails closed, merged (#71283); plan-digest binding open (#71288); 🔶 6a-0, the owner-authority zone (signer, build, gates and pin protected), merged (#71310); 6a–6d design only
 - 📝 roadmap scopes widen toward L5
 - 📝 §6.1 envelope values ($5 / $1.50 / $1 / $50–75)
 - 📝 §6.2 ask only when nothing fits
@@ -491,18 +492,41 @@ The doc already covers swap, the compressor, true footprint, memory held by syst
 - ✅ 🔷 #71298 green-main hygiene: no loop spins, no work on a dead loop, a failed start lets go of its port
 - ✅ 🔷 comparison engine (tools, outside the repo): only pytest's own failure lines count as failures; results kept under the old rule are read by today's rule
 
+- ✅ 🔶 #71304 spine tests start from the policy's own section, so a new required key can't break them
+- ✅ 🔶 #71305 exercise 15.5 teaches the admission authority (type from the bytes, send rules per provider)
+- ✅ 🔶 #71306 names: one autonomy ladder; "L" means only L4/L5; the cockpit spec's locks are Lock 1–6
+- ✅ 🔶 #71307 Item 6 re-planned against main (four findings change the 12-02 plan)
+- ✅ 🔶 #71309 Fix 2: a stopped intake leaves nothing running; one hermetic intake fixture for tests
+- ✅ 🔶 #71310 Item 6a-0: the owner-authority zone (signer, build, gates and pin protected)
+- ✅ 🔶 #71308 the sight benchmark spec (`reports/2026-12-11-sight-benchmark-spec.md`)
+- ✅ 🔶 #71312 sight Step 1a: capture only allowed apps; protected apps' windows never captured
+- ✅ 🔶 #71313 sight Phase 0: the instrument fixes and the benchmark harness core
+- ✅ 🔶 #71316 comparisons sized by what a test reaches, not by package or file name
+- ✅ 🔶 #71317 the O+V work follower ends with its O+V and never answers its own answer
+
 **In flight (not counted)**
-- 🟡 🔷 Fix 2, hermetic intake: rebased onto Wave 2. It also holds the security-audit sensor's lookups so a stop leaves none running. Its gating comparison is next
 - 🟡 #71288 an approval binds to one plan, and every wait is on the spine (open)
-- 🟡 🔷 comparison tooling: the machine-wide slot ledger is reviewed (173 of 173 mutants killed). It is installed after Fix 2, with policy values you set
-- 🟡 PR R, governed web research: rebased after Wave 2
+- 🟡 🔶 #71311 the comparison slot ledger's policy (open; waits on your `max_stale_merges` answer). The ledger code itself is reviewed (173 of 173 mutants killed) and not installed
+- 🟡 🔶 #71314 sight Step 1b part 1: the protected-web-page rules (open; its comparison is next)
+- 🟡 🔶 #71318 every input a native build needs is declared and fetchable: the ONNX Runtime archive from a checksum-pinned mirror (Microsoft's host serves the wrong certificate), pybind11 declared. Proven on a clean GitHub Mac: all three native parts built (open; its comparison is next)
+- 🟡 PR R, governed web research: a local branch, rebased after Wave 2, not yet a PR
+- 🟡 🔶 the comparison tool's next version (follows child processes, carries unchanged branch results): its suite passes; its 75 mutants run on GitHub (`trinity-cmp-tools`) before it is installed
 - 🔷 Withdrawn: the `JARVIS_PROJECT_ROOT` scan fix. #71296 fixes the same pin, with an identical scan over all 3,939 backend files
 
+**🔶 Testing moved to GitHub (12-12; not counted)**
+- Public snapshot repos (`trinity-jarvis`, `-prime`, `-reactor`: text only, no history; the originals stay private) run every comparison on GitHub: about 2,900 files on Linux machines, and the files Linux cannot judge on up to 5 GitHub Macs with the Mac's own Xcode (27.2), within GitHub's 20 machines at once. Machines per pool are chosen per run from measured times.
+- The Mac stays the merge gate until GitHub's verdicts match its own: no false green, no unjudged file, and a run of exact matches. The first pairs (#71317, #71313) count as diagnostic only, not toward the switch.
+
 **🔷 Follow-ups found during Wave 2 (not counted)**
-- the semantic index's background build outlives a stopped router, leaving a `git log` child (also on main before Wave 2). It needs a build that can be abandoned, on Fix 2's `owned_work`, so it comes after Fix 2
-- paper exercise 15.5 still teaches attachments typed by extension; its reference solution and fixtures need the admission authority's rules (type from the bytes)
-- three spine test files hard-code every `event_spine` setting, so a newly required key breaks them; they will start from the policy's own section
+- the semantic index's background build outlives a stopped router, leaving a `git log` child (also on main before Wave 2). It needs a build that can be abandoned, on Fix 2's `owned_work`; 🔶 Fix 2 is merged (#71309), so it can be built now
+- ✅ 🔶 paper exercise 15.5 taught attachments typed by extension: fixed in #71305
+- ✅ 🔶 three spine test files hard-coded every `event_spine` setting: fixed in #71304
 - the comparison engine rewrites its 84 MB timing file after every batch
+
+**🔶 Follow-ups found 12-12 (not counted)**
+- the audio daemon's package says it builds with Swift 6.0 or later (`swift-tools-version: 6.0`), but the Xcode 16 compiler rejects two lines that newer Swift accepts (`Models.swift:175` sends a non-Sendable stream; `Diagnostics.swift:184` is too slow to type-check). Either the declared version rises or the two lines change
+- the ONNX Runtime archive comes from a mirror until Microsoft's `download.onnxruntime.ai` serves a certificate for its own name; the URL then points back and the checksum stays (`VENDORED.md`)
+- GitHub's native build job reports one result for both trees; it should report the branch and the base separately, so a broken base never reads as a broken branch
 
 ---
 

@@ -82,8 +82,11 @@ def test_the_shipped_policy_declares_the_three_pools_and_the_engines_goal_profil
     from backend.core import task_budget
 
     pools = sp.pools()
-    assert set(pools) == {"live_interactive", "benchmark", "ouroboros_autonomous", "diagnostics"} \
-        and pools["live_interactive"].default
+    assert set(pools) == {"live_interactive", "benchmark", "ouroboros_autonomous", "diagnostics",
+                          "sight_benchmark"} and pools["live_interactive"].default
+    # the sight benchmark's paid calls: the operator's $5.00 baseline (2026-12-11), never the live runway
+    sight = pools["sight_benchmark"]
+    assert (sight.daily_cap_usd, tuple(sight.jobs)) == (5.00, ("sight_bench",)) and sight.keeps_for_live_usd > 0
     # the key check's probe: its own small share, never taken for the user being served
     probe = pools["diagnostics"]
     assert probe.daily_cap_usd and probe.keeps_for_live_usd > 0 and probe.yields_to_live_s == 0

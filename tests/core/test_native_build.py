@@ -198,6 +198,9 @@ def test_what_cannot_be_built_is_a_reason_and_nothing_runs(tmp_path: Path, monke
     monkeypatch.delenv(nb.MODE_ENV)
     no_tool = nb.Artifact(**{**artifact.__dict__, "tools": ("definitely-not-a-compiler",)})
     assert "definitely-not-a-compiler not found" in nb.can_build(no_tool)
+    no_module = nb.Artifact(**{**artifact.__dict__, "modules": ("definitely_not_a_build_module",)})
+    assert "definitely_not_a_build_module not found" in nb.can_build(no_module)
+    assert nb.can_build(nb.Artifact(**{**artifact.__dict__, "modules": ("json",)})) == ""
     monkeypatch.setattr(sys, "platform", "linux")
     assert "on the Mac" in nb.can_build(artifact)
 

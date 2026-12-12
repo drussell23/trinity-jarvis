@@ -237,7 +237,7 @@ The `_mean_luminance()` function was also optimized with 8x subsampling (every 8
 | `backend/vision/shm_frame_reader.py` | 163 | SHM ring buffer reader — pure Python mmap, zero-copy |
 | `backend/vision/realtime/frame_pipeline.py` | 730 | FramePipeline — SHM capture mode, motion detection, queue |
 | `backend/native_extensions/macos_sck_stream.py` | 100 | AsyncCaptureStream Python wrapper |
-| `tests/bench_shm_60fps.py` | 285 | Standalone SHM delivery rate benchmark |
+| `scripts/benchmarks/sight/` | — | The sight benchmark (`sight_bench.v1`): level 0 measures capture into the ring; it replaced `tests/bench_shm_60fps.py`, which started a stream with no ring |
 | `tests/benchmarks/vision_benchmarks.py` | 1205 | Comprehensive 7-component benchmark suite |
 | `notebooks/vision_60fps_progression.ipynb` | 21 cells | Jupyter notebook with progression charts |
 | `docs/vision_60fps_architecture.md` | this file | Architecture documentation |
@@ -263,7 +263,7 @@ This is optimal behavior — no wasted compute on identical frames. The SHM read
 
 ### Quick benchmark (SHM delivery rate)
 ```bash
-python3 tests/bench_shm_60fps.py --duration 10 --target-fps 60
+python -m scripts.benchmarks.sight level0 --condition quiet --scene video --fps 60
 ```
 
 ### Full component suite (7 benchmarks, JSON output)

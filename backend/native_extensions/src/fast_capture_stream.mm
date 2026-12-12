@@ -254,7 +254,8 @@ struct CallbackGuard {
         NSNumber* status = frame_info[SCStreamFrameInfoStatus];
         if (status) { info.status = (uint32_t)status.integerValue; info.status_given = true; }
         NSNumber* display_time = frame_info[SCStreamFrameInfoDisplayTime];
-        if (display_time) info.display_time = display_time.unsignedLongLongValue;
+        // Mach absolute time, put on the ring's clock: one clock for every time of a frame.
+        if (display_time) info.display_time_ns = jarvis::vision::shm::host_time_ns(display_time.unsignedLongLongValue);
         NSNumber* scale = frame_info[SCStreamFrameInfoScaleFactor];
         if (scale) info.scale_factor = scale.floatValue;
         NSNumber* content_scale = frame_info[SCStreamFrameInfoContentScale];
@@ -281,12 +282,13 @@ struct CallbackGuard {
     static_assert((uint32_t)SCFrameStatusComplete == jarvis::vision::shm::STATUS_COMPLETE,
                   "the ring's complete status is ScreenCaptureKit's");
     bool complete = !info.status_given || info.status == jarvis::vision::shm::STATUS_COMPLETE;
-    info.changed = jarvis::vision::shm::picture_changed(info);   // the one rule (shm_frame_bridge.h)
+    info.changed = jarvis::vision::shm::picture_changed(                // the one rule (shm_frame_bridge.h)
+        info, _shmWriter && _shmWriter->is_open() && _shmWriter->has_picture());
     if (_filterGate) {
         // Under which content filter this frame was captured -- or that it
         // cannot be said (a change of the filter is in flight): then it is
         // quarantined here, before a pixel of it is read or written.
-        info.filter_epoch = _filterGate->admit(info.display_time);
+        info.filter_epoch = _filterGate->admit(info.display_time_ns);
         if (_shmWriter && _shmWriter->is_open()) {
             _shmWriter->set_filter(_filterGate->applied(), _filterGate->quarantined());
         }
@@ -331,8 +333,7 @@ struct CallbackGuard {
     bool shm_active = _shmWriter && _shmWriter->is_open();
 
     if (shm_active && _outputFormat == "raw") {
-        auto ts = std::chrono::steady_clock::now().time_since_epoch();
-        uint64_t ts_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(ts).count();
+        uint64_t ts_ns = now_ns;                     // when the frame arrived, on the ring's clock
 
         // The ring was opened at the size this stream asked ScreenCaptureKit
         // for; a frame of exactly that size is copied, a whole multiple of it
@@ -823,38 +824,36 @@ public:
     }
 
     /** How far a frame's display time may run ahead of the moment the frame
-     *  was composed, in host time. The capture source stamps a frame with the
+     *  was composed, in ns. The capture source stamps a frame with the
      *  screen refresh it is shown at, which is up to one refresh interval
      *  after it was composed (measured 2026-12-11: frames arrive up to 8.6 ms
      *  BEFORE their display time on a 60 Hz panel). So a frame composed under
      *  the old filter can carry a display time that much later than the new
      *  filter's confirmation. The longer of the display's refresh interval
      *  and this stream's own frame interval. */
-    uint64_t display_lead() const {
+    uint64_t display_lead_ns() const {
         double interval_s = 1.0 / std::max(1, config.target_fps);
         CGDirectDisplayID display = config.display_id ? config.display_id : CGMainDisplayID();
         CGDisplayModeRef mode = CGDisplayCopyDisplayMode(display);
         double hz = mode ? CGDisplayModeGetRefreshRate(mode) : 0.0;
         if (mode) CGDisplayModeRelease(mode);
         if (hz > 0) interval_s = std::max(interval_s, 1.0 / hz);
-        mach_timebase_info_data_t base;
-        mach_timebase_info(&base);
-        return (uint64_t)(interval_s * 1e9 * base.denom / base.numer);
+        return (uint64_t)(interval_s * 1e9);
     }
 
     /** Ask the capture source for *filter* and wait for its answer. Only its
      *  confirmation opens the gate for *epoch* (even when it answers after
      *  this wait gave up) -- and only for frames displayed more than
-     *  display_lead() after it: those can only have been composed under the
-     *  new filter. */
+     *  display_lead_ns() after it, on the ring's clock: those can only have
+     *  been composed under the new filter. */
     bool apply_filter(SCContentFilter* filter, uint64_t epoch, uint32_t timeout_ms) {
         std::shared_ptr<jarvis::vision::scope::FilterGate> gate = filter_gate;
-        uint64_t lead = display_lead();
+        uint64_t lead_ns = display_lead_ns();
         dispatch_semaphore_t answered = dispatch_semaphore_create(0);
         __block NSError* failure = nil;
         [stream updateContentFilter:filter completionHandler:^(NSError* _Nullable error) {
             if (error) failure = [error retain];
-            else gate->confirm(epoch, mach_absolute_time() + lead);
+            else gate->confirm(epoch, jarvis::vision::shm::steady_now_ns() + lead_ns);
             dispatch_semaphore_signal(answered);
         }];
         long late = dispatch_semaphore_wait(
@@ -940,7 +939,9 @@ public:
             }
 
             // Configure stream
-            SCStreamConfiguration *streamConfig = [[SCStreamConfiguration alloc] init];
+            // Autoreleased: the stream keeps its own copy, and every way out of here
+            // (there are several) lets go of this one. It was never released before.
+            SCStreamConfiguration *streamConfig = [[[SCStreamConfiguration alloc] init] autorelease];
 
             // Apply resolution scaling — source dimensions depend on capture mode
             int source_width, source_height;
@@ -952,6 +953,12 @@ public:
                 // Window mode: use window frame
                 source_width = (int)target_window.frame.size.width;
                 source_height = (int)target_window.frame.size.height;
+                if (source_width <= 0 || source_height <= 0) {
+                    // Listed, but with no size: a window that is not on screen yet (one
+                    // just made) or no longer. There is nothing of it to capture.
+                    refuse("Window " + std::to_string(window_id) + " has no size: it is not on screen");
+                    return false;
+                }
             }
             int scaled_width = (int)(source_width * config.resolution_scale);
             int scaled_height = (int)(source_height * config.resolution_scale);
@@ -1194,6 +1201,24 @@ public:
         }
     }
 
+    /** A ring stream's statistics are the ring's own: the frames it
+     *  committed, their bytes, and how long after its display time each
+     *  arrived (one clock; negative for a frame that arrived before the
+     *  refresh it is shown at).
+     *  (The delegate's frame counter and get_frame()'s latency samples are
+     *  the buffer path's: a ring frame passes neither.) */
+    void ring_statistics(StreamStats& stats) const {
+        const auto& said = shm_writer.deliveries();
+        stats.total_frames = shm_writer.committed();
+        stats.bytes_processed = stats.total_frames * shm_writer.frame_size();
+        stats.early_frames = said.early.load(std::memory_order_relaxed);
+        uint64_t timed = said.timed.load(std::memory_order_relaxed);
+        if (timed == 0) return;
+        stats.avg_latency_ms = said.latency_sum_ns.load(std::memory_order_relaxed) / (double)timed / 1e6;
+        stats.min_latency_ms = said.latency_min_ns.load(std::memory_order_relaxed) / 1e6;
+        stats.max_latency_ms = said.latency_max_ns.load(std::memory_order_relaxed) / 1e6;
+    }
+
     StreamStats get_statistics() const {
         StreamStats stats;
         stats.total_frames = frame_counter.load();
@@ -1222,12 +1247,13 @@ public:
             }
         }
 
-        // Calculate FPS
-        auto uptime = std::chrono::duration_cast<std::chrono::seconds>(
-            std::chrono::steady_clock::now() - stream_start_time
-        );
-        if (uptime.count() > 0) {
-            stats.actual_fps = stats.total_frames / (double)uptime.count();
+        if (shm_writer.is_open()) ring_statistics(stats);
+
+        // Frames a second since the stream started (to the microsecond: a
+        // whole-second count read 0 for the first second and stepped after).
+        double uptime_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - stream_start_time).count();
+        if (uptime_s > 0) {
+            stats.actual_fps = stats.total_frames / uptime_s;
         }
 
         return stats;

@@ -150,8 +150,21 @@ def task_scope(task_id: Optional[str] = None, profile: Optional[str] = None) -> 
         _current.reset(reset)
 
 
+@contextmanager
+def frame_scope(budget: TaskBudget) -> Iterator[TaskBudget]:
+    """Run inside *budget*, a frame its owner made itself -- one whose id is
+    chosen, so that work done in several processes draws from the same frame
+    in the ledger (a benchmark's baseline: ``scripts/benchmarks/sight/budget``).
+    Everything started inside sees it; the frame before is back after."""
+    reset = _current.set(budget)
+    try:
+        yield budget
+    finally:
+        _current.reset(reset)
+
+
 def current() -> Optional[TaskBudget]:
     return _current.get()
 
 
-__all__ = ["TaskBudget", "current", "limits", "task_scope"]
+__all__ = ["TaskBudget", "current", "frame_scope", "limits", "task_scope"]

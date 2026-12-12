@@ -169,7 +169,8 @@ class Artifact:
       under a directory with one of ``suffixes``, product directories
       skipped);
     * ``command`` is the build, run in ``cwd``; ``tools`` are the programs it
-      needs on PATH.
+      needs on PATH, ``modules`` the Python packages it imports from the
+      interpreter running JARVIS (the one it builds for).
     """
     name: str
     title: str
@@ -178,13 +179,14 @@ class Artifact:
     command: Tuple[str, ...]
     cwd: Path
     tools: Tuple[str, ...] = ()
+    modules: Tuple[str, ...] = ()
     suffixes: Tuple[str, ...] = (".swift",)
     env: Dict[str, str] = field(default_factory=dict)
     #: How the build is told its job count: an option put after the command
     #: (``("-j",)`` -> ``-j N``), or the environment variable its script reads.
     jobs_option: Tuple[str, ...] = ()
     jobs_env: str = ""
-    #: What to tell the operator when one of ``tools`` is not installed.
+    #: What to tell the operator when one of ``tools`` or ``modules`` is not installed.
     tools_hint: str = "install Xcode's command line tools"
     #: Where the product is once built (whether or not it is there now): where
     #: a cached product is restored to. None: found only after it is built
@@ -327,7 +329,10 @@ def stale_reason(artifact: Artifact, current: Optional[str] = None) -> str:
 
 
 def missing_tools(artifact: Artifact) -> List[str]:
-    return [tool for tool in artifact.tools if shutil.which(tool) is None]
+    """The tools and Python modules *artifact*'s build needs that are not here."""
+    import importlib.util
+    return ([tool for tool in artifact.tools if shutil.which(tool) is None]
+            + [module for module in artifact.modules if importlib.util.find_spec(module) is None])
 
 
 def operator_built() -> Tuple[str, ...]:
@@ -935,7 +940,10 @@ def capture_stream() -> Artifact:
         name="fast-capture-stream", title="the screen capture extension", product=product,
         sources=(ext / "src" / "fast_capture_stream.mm", ext / "src" / "python_stream_bindings.cpp",
                  ext / "src" / "shm_frame_bridge.h", ext / "src" / "capture_filter_gate.h", ext / "include", ext / "CMakeLists.txt", script),
-        command=("bash", str(script)), cwd=ext, tools=("cmake",), env={"JARVIS_CAPTURE_PYTHON": sys.executable},
+        # pybind11: CMakeLists.txt finds it through the interpreter it builds for.
+        command=("bash", str(script)), cwd=ext, tools=("cmake",), modules=("pybind11",),
+        tools_hint="install CMake, and the build's Python packages: pip install -r requirements-native-build.txt",
+        env={"JARVIS_CAPTURE_PYTHON": sys.executable},
         jobs_env="JARVIS_CAPTURE_BUILD_JOBS", suffixes=(".mm", ".cpp", ".h", ".txt", ".sh"),
         expected=lambda: built,
     )
@@ -960,7 +968,7 @@ def dsp_core() -> Artifact:
         name="jarvis-dsp-core", title="the audio DSP extension", product=product,
         sources=(crate / "src", crate / "Cargo.toml", crate / "Cargo.lock", crate / "pyproject.toml", script),
         command=("bash", str(script)), cwd=ext, tools=("cargo", "maturin"),
-        tools_hint="install Rust (rustup.rs) and maturin (pip install maturin)",
+        tools_hint="install Rust (rustup.rs), and maturin: pip install -r requirements-native-build.txt",
         env={"JARVIS_DSP_PYTHON": sys.executable}, jobs_env="JARVIS_DSP_BUILD_JOBS",
         suffixes=(".rs", ".toml", ".lock", ".sh"), expected=lambda: built,
     )

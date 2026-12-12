@@ -1,5 +1,7 @@
 # Sight benchmark spec: real-time screen sight with DoubleWord and Claude (2026-12-11, main 248deee456)
 
+**Status (2026-12-12).** Step 1a is merged (#71312) and Phase 0 is merged (#71313; main `14d35b7ef7`). Step 1b part 1, the protected-web-page rules, is #71314 (open, its comparison next). Next, in the locked order: the Phase 1 baseline, run with the operator at the Mac (screen on, mains power, nothing else running), then Step 1b part 2 (browser windows and protected domains, with the Chrome and Safari probes the operator runs). Nothing of Phase 2 is built before the baseline is in.
+
 ## The goal
 
 JARVIS sees the operator's screen in real time: it notices a change the moment it happens, knows what changed, and understands it through DoubleWord (primary) and Claude (fallback). This spec says how we measure that, level by level, and what the measurements decide. It is the first of six benchmark specs: sight first, then hearing, hands, body and promise one at a time, then all five together on one Mac.
@@ -349,7 +351,7 @@ These answer what building Steps 1a and 2 left open.
 - **Hedge on a learned tail.** Claude Haiku (first token in 0.4 to 0.5 s in the development runs) is started only when DoubleWord passes its own learned tail quantile (`hedge_quantile`, policy); the slower stream is cancelled. The quantile is kept online (the P² estimator) on top of `sense_baseline.py`, which today learns a median and a robust spread per key, so the rule is not written a second time.
 - **Budget controller.** A damped proportional-integral controller moves the salience bar so that spending tracks the hourly ceiling smoothly.
 
-## Step 1a as built: the capture scope (branch `feat/sight-capture-exclusion`)
+## Step 1a as built: the capture scope (merged as #71312, 2026-12-12)
 
 Privacy Layer 1 is built stricter than lock 1 words it. The lock says to exclude protected apps; the build captures only apps that are allowed.
 
@@ -368,7 +370,7 @@ Privacy Layer 1 is built stricter than lock 1 words it. The lock says to exclude
 - **What you will see.** The wallpaper and the Dock are not in the picture (they belong to no allowed app), and the menu bar is off. A newly started app appears about a second after it starts.
 - **Not in 1a:** browser private windows and protected domains (lock 1's second half). The mechanism for leaving single windows out is built and tested (`scope_except_windows`). Deciding which windows needs two things first: measured Accessibility facts for each browser with a private window open, and a protected-domain list in policy. That is Step 1b.
 
-## Phase 0 as built: the instrument fixes and the harness core (branch `feat/sight-bench-phase0`, on top of Step 1a)
+## Phase 0 as built: the instrument fixes and the harness core (merged as #71313, 2026-12-12)
 
 **The instrument defects.**
 
@@ -490,6 +492,13 @@ Privacy Layer 1 is built stricter than lock 1 words it. The lock says to exclude
 12. The lane's Claude transport drops pictures from a request (`_text_blocks` keeps text only). A hedge of a vision call to Claude through it would answer blind. Level 3 does not use it; the engine must fix it before it hedges.
 13. A run from a worktree has no `.env`, so DoubleWord answered 401. A run names the checkout's file with `JARVIS_ENV_FILE` (read by `env_bootstrap`, never sourced).
 14. DoubleWord's vision models answer positions on a 0 to 1000 grid (J-Prime's declaration, used here); Claude answers in the pixels of the picture it was sent.
+
+**Found 2026-12-12, building the native parts on a clean machine** (GitHub's Macs; #71318).
+
+15. The capture extension could not be built on a machine set up from the repository alone: its CMake build finds `pybind11` through the interpreter it builds for, and nothing declared it. The builder now names the Python modules each build needs, and `requirements-native-build.txt` pins them.
+16. The audio daemon could not be built anywhere new: ONNX Runtime's only published host, `download.onnxruntime.ai`, presents a certificate for `*.azureedge.net`. The archive now comes from an unmodified mirror under the same SHA-256, which SwiftPM enforces.
+17. The audio daemon needs a newer Swift than its package declares (see the status checklist's 12-12 follow-ups). GitHub's macOS pool therefore builds with Xcode 27.2, the Mac's own build, on a macOS 27 image.
+18. The sight benchmark itself still runs on the Mac: it needs the operator's screen, Screen Recording permission and a real display, which a GitHub Mac does not have [inferred; the first macOS-pool run of the native capture tests will show which of them a GitHub Mac can run].
 
 ## Still open (after the baseline)
 

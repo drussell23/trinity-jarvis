@@ -112,7 +112,12 @@ struct StreamConfig {
 };
 
 /**
- * Stream statistics
+ * Stream statistics. For a stream that writes a frame ring (shm_name) they
+ * are the ring's own: total_frames and bytes_processed are the frames it
+ * committed, and the latencies are how long after its display time a frame
+ * arrived (both on the ring's one clock) -- negative for a frame that arrived
+ * before the screen refresh it is shown at. For the buffer path they are
+ * get_frame()'s.
  */
 struct StreamStats {
     uint64_t total_frames = 0;
@@ -124,6 +129,8 @@ struct StreamStats {
     size_t current_buffer_size = 0;
     size_t peak_buffer_size = 0;
     uint64_t bytes_processed = 0;
+    // Ring frames that arrived before their display time (the refresh they are shown at).
+    uint64_t early_frames = 0;
     std::chrono::steady_clock::time_point stream_start_time;
     bool is_active = false;
 };

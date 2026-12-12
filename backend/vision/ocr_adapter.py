@@ -137,51 +137,49 @@ def recognize_image_bytes(data: bytes) -> str:
 
 def _recognize_source(source: object) -> str:
     """OCR of an image source's first picture: the one recognizer both entry points share."""
-    mods = _vision_modules
     try:
         if source is None:
             return ""
-        image = mods["CGImageSourceCreateImageAtIndex"](source, 0, None)
-        if image is None:
-            return ""
+        image = _vision_modules["CGImageSourceCreateImageAtIndex"](source, 0, None)
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("[OCRAdapter] the picture could not be decoded: %s", exc)
+        return ""
+    return recognize_cgimage(image)
 
-        request = mods["VNRecognizeTextRequest"].alloc().init()
-        # Recognition level: Accurate by default (~700ms/frame warm) vs Fast
-        # (~100ms/frame). Accurate is required for sparse-text screens
-        # (e.g., a traceback in the top-left of an otherwise-black terminal
-        # window) — empirically Fast mode silently drops such regions. The
-        # caller runs OCR off the event loop, so the extra latency never
-        # blocks it (§3 Disciplined Concurrency).
-        # Env tunable for offline/batch use cases: JARVIS_VISION_OCR_LEVEL=fast
-        _level_name = os.environ.get("JARVIS_VISION_OCR_LEVEL", "accurate").strip().lower()
-        _level_key = (
-            "VNRequestTextRecognitionLevelFast"
-            if _level_name == "fast"
-            else "VNRequestTextRecognitionLevelAccurate"
-        )
-        request.setRecognitionLevel_(mods[_level_key])
-        request.setUsesLanguageCorrection_(False)
 
-        handler = mods["VNImageRequestHandler"].alloc().initWithCGImage_options_(
-            image, {},
-        )
-        # performRequests_error_ may return (bool, NSError) tuple in
-        # some PyObjC versions and bool-only in others. Wrap so both
-        # shapes are tolerated.
-        try:
-            handler.performRequests_error_([request], None)
-        except Exception as exc:  # noqa: BLE001
-            logger.debug("[OCRAdapter] performRequests raised: %s", exc)
-            return ""
+def _text_request() -> Any:
+    """A text request at the level asked for. Accurate by default (~700ms/frame warm) against
+    Fast (~100ms/frame): Accurate is required for sparse-text screens (a traceback in the
+    top-left of an otherwise-black terminal window) -- empirically Fast silently drops such
+    regions. The caller runs OCR off the event loop, so the extra latency never blocks it
+    (§3 Disciplined Concurrency). ``JARVIS_VISION_OCR_LEVEL=fast`` selects Fast."""
+    mods = _vision_modules
+    request = mods["VNRecognizeTextRequest"].alloc().init()
+    fast = os.environ.get("JARVIS_VISION_OCR_LEVEL", "accurate").strip().lower() == "fast"
+    request.setRecognitionLevel_(mods["VNRequestTextRecognitionLevelFast" if fast
+                                      else "VNRequestTextRecognitionLevelAccurate"])
+    request.setUsesLanguageCorrection_(False)
+    return request
 
-        results = request.results() or []
+
+def recognize_cgimage(image: object) -> str:
+    """The same OCR on a picture that is already decoded (a ``CGImage``): what a reader of
+    pixels held in memory hands over, with no encoding in between. Empty string on any
+    failure path; never raises."""
+    if image is None or not _load_vision_framework():
+        return ""
+    try:
+        request = _text_request()
+        handler = _vision_modules["VNImageRequestHandler"].alloc().initWithCGImage_options_(image, {})
+        # (performRequests_error_ returns (bool, NSError) in some PyObjC versions and a bool
+        # in others: its results are read from the request either way.)
+        handler.performRequests_error_([request], None)
         lines = []
-        for observation in results:
+        for observation in request.results() or []:
             candidates = observation.topCandidates_(1)
-            if candidates and len(candidates) > 0:
-                text = candidates[0].string()
-                if text:
-                    lines.append(str(text))
+            text = candidates[0].string() if candidates and len(candidates) > 0 else None
+            if text:
+                lines.append(str(text))
         return "\n".join(lines)
     except Exception as exc:  # noqa: BLE001
         logger.debug("[OCRAdapter] recognition failed: %s", exc)

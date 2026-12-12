@@ -46,10 +46,13 @@ let package = Package(
         .target(name: "JARVISAudioRT", path: "Sources/JARVISAudioRT"),
         // ONNX Runtime 1.19.2, pinned by checksum: SwiftPM refuses any other
         // bytes and keeps the verified archive in its artifact cache, so
-        // every clone and worktree builds from the same runtime.
+        // every clone and worktree builds from the same runtime. Fetched from
+        // an unmodified mirror: Microsoft's host (download.onnxruntime.ai)
+        // presents a certificate for another name, so no fresh machine could
+        // fetch it (VENDORED.md). The checksum is Microsoft's own.
         .binaryTarget(
             name: "onnxruntime",
-            url: "https://download.onnxruntime.ai/pod-archive-onnxruntime-c-1.19.2.zip",
+            url: "https://github.com/drussell23/trinity-jarvis/releases/download/mirror-onnxruntime-c-1.19.2/pod-archive-onnxruntime-c-1.19.2.zip",
             checksum: "28787ee2f966a2c47eb293322c733c5dc4b5e3327cec321c1fe31a7c698edf68"
         ),
         // Its Objective-C API, vendored at the commit 1.19.2 was released

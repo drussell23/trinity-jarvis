@@ -292,6 +292,8 @@ When the operator talks to JARVIS, the cockpit shows the turn as it happens:
 
 ## 12. Build slices and acceptance
 Each slice is its own PR, with the full test, mutant and comparison bar.
+
+**Status (2026-12-12):** slices 1–3 merged (#71299, #71300; the event stream earlier). Slice 4: the agent list and hint states merged (#71301); the five-senses turn blocks are slice 4b (§18.1), next. Slice 5 and slice 7 not started; slice 6 partly done. Item-by-item status is in `reports/2026-12-09-status-checklist-and-l4-additions.md`.
 1. The event stream with shared IDs (§9), and the supervisor log writing from it.
 2. `CockpitViewModel` plus `render()` with golden tests on the §2 grid (fixes 1–3).
 3. Op blocks, `Task(…)` blocks, tool-call formatting (§2.1), the spinner and the snake frame (fix 6).
@@ -527,7 +529,7 @@ Added after research on the built Slice 4 branch (`c56-cockpit-hints`, with Slic
 
 **Privacy:** the words never go on the spine or into the supervisor log. Only the owner's verified cockpit reads them, from the 0600 turn-trace file, and only when `words_kept` allows. The supervisor log line is `t-212 Sight read 2.3s (usual 1.2s) · f-36`.
 
-**Build order** (on top of `c56-waveform`, after Track A merges): (1) the turn ID, spine kinds and ledger stamps; (2) the baseline service extracted from `body_sense`; (3) `Sense.turn_line`, findings on the spine, the snake from the registry; (4) view model, renderer and golden tests at 60/80/120/200 columns, with the full test, mutant and comparison bar.
+**Build order** (on main; the waveform, PR W, merged as #71302): (1) the turn ID, spine kinds and ledger stamps (merged, #71286); (2) the baseline service extracted from `body_sense` (it exists and body and hands use it, #71286; its context keys and "only when surprising" remain); (3) `Sense.turn_line`, findings on the spine, the snake from the registry; (4) view model, renderer and golden tests at 60/80/120/200 columns, with the full test, mutant and comparison bar.
 
 **Open for the operator:**
 1. The quote line: the exact words (read on this machine only) or a derived summary ("You asked JARVIS to open Calendar")?

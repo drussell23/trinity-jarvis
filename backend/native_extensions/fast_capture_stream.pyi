@@ -5,7 +5,7 @@ from __future__ import annotations
 import collections.abc
 import datetime
 import typing
-__all__: list[str] = ['CaptureStream', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
+__all__: list[str] = ['CaptureStream', 'FilterGate', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
 class StreamFrame:
     def __init__(self) -> None:
         ...
@@ -98,6 +98,30 @@ class StreamConfig:
         """
     @output_format.setter
     def output_format(self, arg0: str) -> None:
+        ...
+    @property
+    def capture_scope(self) -> list[str] | None:
+        """
+        The applications this stream may capture (bundle ids); None: the stream does not start
+        """
+    @capture_scope.setter
+    def capture_scope(self, arg0: collections.abc.Sequence[str] | None) -> None:
+        ...
+    @property
+    def scope_except_windows(self) -> list[int]:
+        """
+        Windows left out although their application is in the scope (window ids)
+        """
+    @scope_except_windows.setter
+    def scope_except_windows(self, arg0: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> None:
+        ...
+    @property
+    def content_timeout_ms(self) -> int:
+        """
+        The longest the capture source may take to say what can be shared (ms)
+        """
+    @content_timeout_ms.setter
+    def content_timeout_ms(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
     def skip_idle_frames(self) -> bool:
@@ -212,6 +236,26 @@ class CaptureStream:
         """
         What the stream's ring says it is doing (ring_layout()['states'])
         """
+    def capturable_applications(self) -> list[tuple[str, int]]:
+        """
+        [(bundle id, pid)] of the applications the capture source can share now -- and what the next filter (start, set_scope) is built from; RuntimeError when the source does not say
+        """
+    def set_scope(self, bundle_ids: collections.abc.Sequence[str], except_windows: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex], timeout_ms: typing.SupportsInt | typing.SupportsIndex) -> int:
+        """
+        Change the running stream's capture scope; every frame is quarantined until the capture source confirms it. The change's epoch, or 0 (last_error() says why): the stream then delivers nothing
+        """
+    def quarantine(self) -> int:
+        """
+        Keep no frame from now on, until a later set_scope is confirmed. Never blocks
+        """
+    def filter_epoch(self) -> int:
+        """
+        The newest change of the scope the capture source confirmed (0: none)
+        """
+    def quarantined(self) -> int:
+        """
+        Frames quarantined so far
+        """
     def reset_stats(self) -> None:
         """
         Reset statistics
@@ -287,6 +331,38 @@ class StreamManager:
         """
         Set maximum number of concurrent streams
         """
+class FilterGate:
+    """
+    Which content filter a frame was captured under, and whether it may be kept (capture_filter_gate.h)
+    """
+    def __init__(self) -> None:
+        ...
+    def admit(self, display_time: typing.SupportsInt | typing.SupportsIndex) -> int:
+        """
+        The epoch a frame displayed at *display_time* is kept under; 0: quarantined
+        """
+    def applied(self) -> int:
+        ...
+    def begin(self) -> int:
+        """
+        A stream starts under a filter: its epoch, confirmed already (called before the source is started)
+        """
+    def confirm(self, epoch: typing.SupportsInt | typing.SupportsIndex, host_time: typing.SupportsInt | typing.SupportsIndex) -> bool:
+        """
+        The source applied the filter of *epoch* at *host_time*; False when a newer change was asked for since
+        """
+    def open(self) -> bool:
+        """
+        Whether the newest change is confirmed
+        """
+    def quarantined(self) -> int:
+        ...
+    def request(self) -> int:
+        """
+        A change of the filter is asked for: its epoch. Shuts the gate
+        """
+    def requested(self) -> int:
+        ...
 class RingReader:
     """
     Reads a frame ring: refuses one of another layout, and returns only whole frames (seqlock), copied
@@ -295,6 +371,14 @@ class RingReader:
         ...
     def close(self) -> None:
         ...
+    def filter_epoch(self) -> int:
+        """
+        The newest content filter the capture source confirmed (0: none said)
+        """
+    def quarantined(self) -> int:
+        """
+        Frames refused while a change of the content filter was in flight
+        """
     def counter(self) -> int:
         """
         Frames committed so far
@@ -384,11 +468,15 @@ class RingWriter:
         """
         The capture source delivered (a frame written or not): the heartbeat moves
         """
+    def set_filter(self, applied_epoch: typing.SupportsInt | typing.SupportsIndex, quarantined: typing.SupportsInt | typing.SupportsIndex) -> None:
+        """
+        What the stream's filter gate says: the newest filter confirmed, and the frames refused so far
+        """
     def set_state(self, state: typing.SupportsInt | typing.SupportsIndex, error_code: typing.SupportsInt | typing.SupportsIndex = 0) -> None:
         """
         What the stream is doing now; readers are woken to see it
         """
-    def write(self, pixels: collections.abc.Buffer, timestamp_ns: typing.SupportsInt | typing.SupportsIndex = 0, status: typing.Any = None, dirty: typing.Any = None, source_size: typing.Any = None, content_rect: typing.Any = None, content_scale: typing.SupportsFloat = 0.0, scale_factor: typing.SupportsFloat = 0.0) -> None:
+    def write(self, pixels: collections.abc.Buffer, timestamp_ns: typing.SupportsInt | typing.SupportsIndex = 0, status: typing.Any = None, dirty: typing.Any = None, source_size: typing.Any = None, content_rect: typing.Any = None, content_scale: typing.SupportsFloat = 0.0, scale_factor: typing.SupportsFloat = 0.0, display_time: typing.SupportsInt | typing.SupportsIndex = 0, filter_epoch: typing.SupportsInt | typing.SupportsIndex = 0) -> None:
         """
         Commit one tight frame of the ring's size, with what the source said of it (the stream's rule for a change applies)
         """

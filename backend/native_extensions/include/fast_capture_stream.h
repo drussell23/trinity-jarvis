@@ -15,7 +15,11 @@
 #define JARVIS_FAST_CAPTURE_STREAM_H
 
 #include "fast_capture.h"
+#include <optional>
 #include <queue>
+#include <string>
+#include <utility>
+#include <vector>
 #include <atomic>
 #include <condition_variable>
 
@@ -85,6 +89,22 @@ struct StreamConfig {
     // the main display's ring is written only by the stream that names it
     // (frame_pipeline, through shm_frame_reader.ring_name()).
     std::string shm_name;
+
+    // The capture scope: the applications whose windows this stream may
+    // capture, as bundle identifiers (compared without case). A display
+    // stream shows ONLY the windows of the running applications named here --
+    // an application that is not named (one just started, one whose windows
+    // must never be seen) is not in the picture at all, from its first frame;
+    // a window stream starts only when its window's application is named.
+    // NOT SET (the default): the stream does not start -- nothing is captured
+    // without a scope. Who may be named is the caller's authority
+    // (backend/vision/capture_scope.py: protected_apps), never this code's.
+    std::optional<std::vector<std::string>> capture_scope;
+    // Windows left out although their application is in the scope (window ids).
+    std::vector<uint32_t> scope_except_windows;
+    // The longest the capture source may take to say what can be shared
+    // (applications, windows, displays), in milliseconds.
+    uint32_t content_timeout_ms = 1000;
 
     // Callbacks
     std::function<void(const StreamFrame&)> frame_callback;  // Called on each frame
@@ -162,6 +182,45 @@ public:
     // ===== Statistics =====
     StreamStats get_stats() const;
     void reset_stats();
+
+    // ===== Capture scope =====
+
+    /**
+     * The applications the capture source can share now, each as (bundle
+     * identifier as macOS spells it, process id); those without a bundle
+     * identifier are left out (they can never be named in a scope). What the
+     * source answered is also what the NEXT filter is built from -- start()
+     * or set_scope() -- so a scope decided from this answer costs one
+     * question, not two. Blocks at most StreamConfig::content_timeout_ms;
+     * throws std::runtime_error when the source does not say.
+     */
+    std::vector<std::pair<std::string, int32_t>> capturable_applications();
+
+    /**
+     * Change the running stream's capture scope (StreamConfig::capture_scope,
+     * scope_except_windows). What the new scope takes OUT -- an application
+     * no longer named, a window newly left out -- is in no frame from this
+     * call on; what it only adds waits for the filter's swap. While the
+     * capture source swaps the filter, and until a frame displayed after its
+     * confirmation arrives, every frame is quarantined: never written, never
+     * readable (capture_filter_gate.h). Returns the change's epoch, or 0 with
+     * last_error(): once the gate is shut (something was taken out, or the
+     * swap was asked for) a failed change leaves it shut, and the stream
+     * delivers nothing until a later change succeeds.
+     */
+    uint64_t set_scope(const std::vector<std::string>& bundle_ids,
+                       const std::vector<uint32_t>& except_windows,
+                       uint32_t timeout_ms);
+    /**
+     * Keep no frame from now on, until a later set_scope is confirmed: for a
+     * caller that has just learned the scope is wrong (an application in it
+     * became off limits) and has yet to work out the new one. Never blocks.
+     */
+    uint64_t quarantine();
+    // The newest change of the scope the capture source confirmed (0: none).
+    uint64_t filter_epoch() const;
+    // Frames quarantined so far.
+    uint64_t quarantined() const;
 
     // ===== Configuration =====
     void update_config(const StreamConfig& config);
@@ -247,6 +306,7 @@ private:
  * Requires macOS 12.3+
  */
 bool is_screencapturekit_available();
+
 
 /**
  * Get recommended FPS based on window size and system capabilities

@@ -82,6 +82,7 @@ class AsyncCaptureStream:
         self._native_stream: Optional[fast_capture_stream.CaptureStream] = None
         self._running = False
         self._frame_callback: Optional[Callable] = None
+        self._scope_keeper = None                      # keeps the stream's capture scope true while it runs
 
         logger.info(f"AsyncCaptureStream created for window {window_id}")
 
@@ -91,18 +92,21 @@ class AsyncCaptureStream:
             return True
 
         try:
-            # Create native stream
+            # Create native stream. What it may see: only the running apps
+            # that are named and not protected (capture_scope); undecided, it does not start.
+            from backend.vision import capture_scope
             native_config = self.config.to_native_config()
-            self._native_stream = fast_capture_stream.CaptureStream(
-                self.window_id,
-                native_config
-            )
+            self._native_stream, scope = await asyncio.to_thread(
+                capture_scope.scoped_stream, fast_capture_stream, self.window_id, native_config)
 
             # Start capture
             success = await asyncio.to_thread(self._native_stream.start)
 
             if success:
                 self._running = True
+                # Kept true while it runs (an app that becomes off limits stops being seen).
+                self._scope_keeper = capture_scope.ScopeKeeper(self._native_stream, scope)
+                self._scope_keeper.start()
                 logger.info(f"Stream started for window {self.window_id} @ {self.config.target_fps} FPS")
             else:
                 logger.error(f"Failed to start stream for window {self.window_id}")
@@ -119,6 +123,9 @@ class AsyncCaptureStream:
             return
 
         try:
+            if self._scope_keeper is not None:
+                await self._scope_keeper.stop()
+                self._scope_keeper = None
             await asyncio.to_thread(self._native_stream.stop)
             self._running = False
             logger.info(f"Stream stopped for window {self.window_id}")

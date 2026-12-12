@@ -310,13 +310,32 @@ def test_reset_forgets_the_build_it_loaded(build):
     assert ce._LOADED_STAMP is None
 
 
-def test_the_stream_module_says_whether_capture_is_available_from_the_loader(build, monkeypatch, caplog):
+@pytest.fixture
+def stream_module():
+    """macos_sck_stream loaded afresh for one test and gone after it. What a test loads under the
+    stand-in build must not be what the next test finds: loaded here for the first time, the
+    module used to stay behind saying capture is not available."""
+    import backend.native_extensions as package
+    name, short = "backend.native_extensions.macos_sck_stream", "macos_sck_stream"
+    before, had = sys.modules.pop(name, None), package.__dict__.pop(short, None)
+
+    def load():
+        __import__(name)                # not importlib.import_module: the stand-in build replaces it
+        return sys.modules[name]
+
+    yield load
+    sys.modules.pop(name, None)
+    package.__dict__.pop(short, None)
+    if before is not None:
+        sys.modules[name] = before
+    if had is not None:
+        setattr(package, short, had)
+
+
+def test_the_stream_module_says_whether_capture_is_available_from_the_loader(build, stream_module, caplog):
     import importlib
     build.stale = "its sources changed since it was built"
-    import backend.native_extensions.macos_sck_stream as sck
-    for name in ("fast_capture_stream", "SCK_AVAILABLE", "_why"):     # put back as it was, after the reloads
-        if hasattr(sck, name):
-            monkeypatch.setattr(sck, name, getattr(sck, name))
+    sck = stream_module()
     caplog.set_level(logging.WARNING)
     sys.modules.pop(ce.MODULE, None)
     ce.reset_for_tests()

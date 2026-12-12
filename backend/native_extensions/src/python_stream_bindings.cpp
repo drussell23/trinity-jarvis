@@ -13,6 +13,7 @@
 
 #include "fast_capture_stream.h"
 #include "shm_frame_bridge.h"
+#include "capture_filter_gate.h"
 
 namespace py = pybind11;
 using namespace jarvis::vision;
@@ -102,6 +103,12 @@ PYBIND11_MODULE(fast_capture_stream, m) {
         .def_readwrite("shm_name", &StreamConfig::shm_name,
                       "This stream's own shared-memory ring (POSIX shm name, at most 31 "
                       "characters); empty (the default): no ring, frames reach get_frame()")
+        .def_readwrite("capture_scope", &StreamConfig::capture_scope,
+                      "The applications this stream may capture (bundle ids); None: the stream does not start")
+        .def_readwrite("scope_except_windows", &StreamConfig::scope_except_windows,
+                      "Windows left out although their application is in the scope (window ids)")
+        .def_readwrite("content_timeout_ms", &StreamConfig::content_timeout_ms,
+                      "The longest the capture source may take to say what can be shared (ms)")
         .def("set_frame_callback", [](StreamConfig& self, py::function callback) {
             self.frame_callback = [callback](const StreamFrame& frame) {
                 py::gil_scoped_acquire acquire;
@@ -194,6 +201,29 @@ PYBIND11_MODULE(fast_capture_stream, m) {
              "Reset statistics")
 
         // Configuration
+        .def("capturable_applications", [](CaptureStream& self) {
+                std::vector<std::pair<std::string, int32_t>> applications;
+                {
+                    py::gil_scoped_release release;       // waits for the capture source's answer
+                    applications = self.capturable_applications();
+                }
+                return applications;
+            },
+            "[(bundle id, pid)] of the applications the capture source can share now -- and what the next "
+            "filter (start, set_scope) is built from; RuntimeError when the source does not say")
+        .def("set_scope", [](CaptureStream& self, const std::vector<std::string>& bundle_ids,
+                             const std::vector<uint32_t>& except_windows, uint32_t timeout_ms) {
+                py::gil_scoped_release release;           // waits for the capture source's answer
+                return self.set_scope(bundle_ids, except_windows, timeout_ms);
+            },
+            py::arg("bundle_ids"), py::arg("except_windows"), py::arg("timeout_ms"),
+            "Change the running stream's capture scope; every frame is quarantined until the capture source "
+            "confirms it. The change's epoch, or 0 (last_error() says why): the stream then delivers nothing")
+        .def("quarantine", &CaptureStream::quarantine,
+             "Keep no frame from now on, until a later set_scope is confirmed. Never blocks")
+        .def("filter_epoch", &CaptureStream::filter_epoch,
+             "The newest change of the scope the capture source confirmed (0: none)")
+        .def("quarantined", &CaptureStream::quarantined, "Frames quarantined so far")
         .def("update_config", &CaptureStream::update_config,
              py::arg("config"),
              "Update stream configuration (restarts stream)")
@@ -289,6 +319,22 @@ PYBIND11_MODULE(fast_capture_stream, m) {
     m.def("is_screencapturekit_available", &is_screencapturekit_available,
           "Check if ScreenCaptureKit is available (requires macOS 12.3+)");
 
+    // The gate itself, so its rule is tested as the stream runs it.
+    py::class_<scope::FilterGate>(m, "FilterGate",
+            "Which content filter a frame was captured under, and whether it may be kept (capture_filter_gate.h)")
+        .def(py::init<>())
+        .def("begin", &scope::FilterGate::begin,
+             "A stream starts under a filter: its epoch, confirmed already (called before the source is started)")
+        .def("request", &scope::FilterGate::request, "A change of the filter is asked for: its epoch. Shuts the gate")
+        .def("confirm", &scope::FilterGate::confirm, py::arg("epoch"), py::arg("host_time"),
+             "The source applied the filter of *epoch* at *host_time*; False when a newer change was asked for since")
+        .def("admit", &scope::FilterGate::admit, py::arg("display_time"),
+             "The epoch a frame displayed at *display_time* is kept under; 0: quarantined")
+        .def("requested", &scope::FilterGate::requested)
+        .def("applied", &scope::FilterGate::applied)
+        .def("quarantined", &scope::FilterGate::quarantined)
+        .def("open", &scope::FilterGate::open, "Whether the newest change is confirmed");
+
     m.def("get_recommended_fps", &get_recommended_fps,
           py::arg("width"),
           py::arg("height"),
@@ -313,6 +359,10 @@ PYBIND11_MODULE(fast_capture_stream, m) {
         .def("heartbeat_ns", &shm::ShmFrameReader::heartbeat_ns,
              "The writer's last delivery from the capture source, on its steady clock (0: none yet)")
         .def("content_seq", &shm::ShmFrameReader::content_seq, "Frames whose picture changed so far")
+        .def("filter_epoch", &shm::ShmFrameReader::filter_epoch,
+             "The newest content filter the capture source confirmed (0: none said)")
+        .def("quarantined", &shm::ShmFrameReader::quarantined,
+             "Frames refused while a change of the content filter was in flight")
         .def("beat_count", &shm::ShmFrameReader::beat_count, "Deliveries from the source so far, a frame written or not")
         .def("take_beat_gap_max_ns", &shm::ShmFrameReader::take_beat_gap_max_ns,
              "The longest gap between two deliveries since last taken (ns); taking it resets it")
@@ -351,6 +401,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
                 info["content_seq"] = meta.content_seq;
                 info["capture_ns"] = meta.capture_ns;
                 info["display_time"] = meta.display_time;
+                info["filter_epoch"] = meta.filter_epoch;
                 info["slot"] = meta.slot;
                 info["status"] = meta.status;
                 info["flags"] = meta.flags;
@@ -388,6 +439,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
                     py::dict e;
                     e["counter"] = c.counter;
                     e["capture_ns"] = c.capture_ns;
+                    e["filter_epoch"] = c.filter_epoch;
                     e["status"] = c.status;
                     e["flags"] = c.flags;
                     e["status_given"] = (c.flags & shm::FLAG_STATUS_GIVEN) != 0;
@@ -427,7 +479,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
         .def_property_readonly("last_error", &shm::ShmFrameWriter::last_error)
         .def("write", [](shm::ShmFrameWriter& writer, py::buffer pixels, uint64_t timestamp_ns, py::object status,
                          py::object dirty, py::object source_size, py::object content_rect, float content_scale,
-                         float scale_factor) {
+                         float scale_factor, uint64_t display_time, uint64_t filter_epoch) {
                 py::buffer_info view = pixels.request();
                 auto* data = static_cast<const uint8_t*>(view.ptr);
                 auto size = static_cast<uint32_t>(view.size * view.itemsize);
@@ -448,6 +500,8 @@ PYBIND11_MODULE(fast_capture_stream, m) {
                 }
                 info.content_scale = content_scale;
                 info.scale_factor = scale_factor;
+                info.display_time = display_time;
+                info.filter_epoch = filter_epoch;
                 if (!status.is_none()) { info.status = status.cast<uint32_t>(); info.status_given = true; }
                 if (!dirty.is_none()) {
                     info.dirty_given = true;
@@ -464,8 +518,11 @@ PYBIND11_MODULE(fast_capture_stream, m) {
             py::arg("pixels"), py::arg("timestamp_ns") = 0, py::arg("status") = py::none(),
             py::arg("dirty") = py::none(), py::arg("source_size") = py::none(),
             py::arg("content_rect") = py::none(), py::arg("content_scale") = 0.0f, py::arg("scale_factor") = 0.0f,
+            py::arg("display_time") = 0, py::arg("filter_epoch") = 0,
             "Commit one tight frame of the ring's size, with what the source said of it (the stream's rule for "
             "a change applies)")
+        .def("set_filter", &shm::ShmFrameWriter::set_filter, py::arg("applied_epoch"), py::arg("quarantined"),
+             "What the stream's filter gate says: the newest filter confirmed, and the frames refused so far")
         .def("beat", &shm::ShmFrameWriter::beat, py::arg("now_ns"),
              "The capture source delivered (a frame written or not): the heartbeat moves")
         .def("set_state", &shm::ShmFrameWriter::set_state, py::arg("state"), py::arg("error_code") = 0,
@@ -512,6 +569,8 @@ PYBIND11_MODULE(fast_capture_stream, m) {
             offsets["beat_count"] = offsetof(shm::RingHeader, beat_count);
             offsets["stream_state"] = offsetof(shm::RingHeader, stream_state);
             offsets["last_error_code"] = offsetof(shm::RingHeader, last_error_code);
+            offsets["filter_epoch"] = offsetof(shm::RingHeader, filter_epoch);
+            offsets["quarantined"] = offsetof(shm::RingHeader, quarantined);
             offsets["slots"] = offsetof(shm::RingHeader, slots);
             offsets["slot_seq"] = offsetof(shm::SlotMeta, seq);          // within each slot's meta
             py::dict slot;                                                // each field's offset in a slot's meta
@@ -519,6 +578,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
             slot["counter"] = offsetof(shm::SlotMeta, counter);
             slot["capture_ns"] = offsetof(shm::SlotMeta, capture_ns);
             slot["display_time"] = offsetof(shm::SlotMeta, display_time);
+            slot["filter_epoch"] = offsetof(shm::SlotMeta, filter_epoch);
             slot["width"] = offsetof(shm::SlotMeta, width);
             slot["height"] = offsetof(shm::SlotMeta, height);
             slot["source_width"] = offsetof(shm::SlotMeta, source_width);

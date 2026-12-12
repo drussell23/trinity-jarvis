@@ -4,7 +4,10 @@
  * Python side never spells an offset: it reads through RingReader (bound in
  * python_stream_bindings.cpp), so the two sides cannot drift apart.
  *
- * Layout v4 (v3 plus, per slot, the number of the frame in it and whether
+ * Layout v5 (v4 plus the content filter each frame was captured under: the
+ * epoch in its slot, the newest epoch applied and the count of frames refused
+ * while a change of the filter was in flight -- capture_filter_gate.h). v4
+ * added, per slot, the number of the frame in it and whether
  * its picture changed -- so a reader can ask what changed since a frame,
  * every frame of it, without copying a pixel: changes_since). v3 added the
  * stream's lifecycle state, its last error, the count of deliveries, and each
@@ -19,6 +22,8 @@
  *     heartbeat_ns    -- the writer's last delivery from the capture source,
  *                        a frame written or not (filled from part 2)
  *     content_seq     -- frames whose picture changed (filled from part 2)
+ *     filter_epoch    -- the newest change of the content filter the source confirmed
+ *     quarantined     -- frames refused while a change of the filter was in flight
  *     slots[RING_SIZE] -- per slot: its seqlock and what the frame is
  *   [slot 0 .. slot RING_SIZE-1: frame_size bytes each]
  *
@@ -74,7 +79,7 @@
 namespace jarvis { namespace vision { namespace shm {
 
 static constexpr uint32_t RING_MAGIC = 0x4A465242;   // "JFRB"
-static constexpr uint32_t RING_VERSION = 4;
+static constexpr uint32_t RING_VERSION = 5;
 static constexpr uint32_t RING_SIZE = 5;              // slots: headroom for ScreenCaptureKit's bursts
 static constexpr uint32_t MAX_DIRTY_RECTS = 16;       // per frame; more set FLAG_DIRTY_OVERFLOW
 
@@ -137,6 +142,7 @@ struct SlotMeta {
     float scale_factor;              // display backing scale (0: not given)
     uint32_t dirty_count;            // valid entries of dirty[]
     uint32_t reserved;
+    uint64_t filter_epoch;           // the content filter the frame was captured under (0: not said)
     DirtyRect dirty[MAX_DIRTY_RECTS];
 };
 
@@ -159,6 +165,8 @@ struct RingHeader {
     std::atomic<uint64_t> beat_count;        // deliveries from the source, a frame written or not
     std::atomic<uint32_t> stream_state;      // StreamState
     std::atomic<int32_t> last_error_code;    // the source's error code with the last stop (0: none)
+    std::atomic<uint64_t> filter_epoch;      // the newest content filter the source confirmed (0: none said)
+    std::atomic<uint64_t> quarantined;       // frames refused while a change of the filter was in flight
     SlotMeta slots[RING_SIZE];
 };
 
@@ -225,6 +233,7 @@ struct FrameInfo {
     bool status_given = false;
     bool dirty_given = false;        // the source said which regions changed (dirty_count may be 0)
     uint64_t display_time = 0;
+    uint64_t filter_epoch = 0;       // the content filter it was captured under (capture_filter_gate.h; 0: not said)
     float content_x = 0, content_y = 0, content_w = 0, content_h = 0;
     float content_scale = 0, scale_factor = 0;
     uint32_t dirty_count = 0;        // entries of dirty[] filled (the ring's pixels)
@@ -451,6 +460,14 @@ public:
 
     uint32_t state() const { return shm_ptr_ ? header()->stream_state.load(std::memory_order_acquire) : 0; }
 
+    /** What the stream's filter gate says (capture_filter_gate.h): the newest
+     *  filter the source confirmed, and how many frames were refused so far. */
+    void set_filter(uint64_t applied_epoch, uint64_t quarantined) {
+        if (!shm_ptr_) return;
+        header()->filter_epoch.store(applied_epoch, std::memory_order_release);
+        header()->quarantined.store(quarantined, std::memory_order_release);
+    }
+
     void close() {
 #ifdef __APPLE__
         if (shm_ptr_) {
@@ -511,6 +528,7 @@ private:
         meta->source_height = said.source_height;
         meta->status = said.status;
         meta->display_time = said.display_time;
+        meta->filter_epoch = said.filter_epoch;
         meta->flags = (said.dirty_overflow ? FLAG_DIRTY_OVERFLOW : 0u) | (said.status_given ? FLAG_STATUS_GIVEN : 0u)
                       | (said.dirty_given ? FLAG_DIRTY_GIVEN : 0u) | (said.changed ? FLAG_PICTURE_CHANGED : 0u);
         meta->content_x = said.content_x; meta->content_y = said.content_y;
@@ -555,6 +573,7 @@ struct ReadMeta {
     uint64_t content_seq = 0;  // frames whose picture changed, when this one was read
     uint64_t capture_ns = 0;
     uint64_t display_time = 0;
+    uint64_t filter_epoch = 0; // the content filter the frame was captured under (0: not said)
     uint32_t slot = 0;
     uint32_t status = 0;
     uint32_t flags = 0;
@@ -571,6 +590,7 @@ struct ReadMeta {
 struct FrameChange {
     uint64_t counter = 0;      // the frame's number
     uint64_t capture_ns = 0;
+    uint64_t filter_epoch = 0; // the content filter it was captured under (0: not said)
     uint32_t status = 0;
     uint32_t flags = 0;        // FLAG_* (FLAG_PICTURE_CHANGED: a new picture, not a heartbeat)
     float content_x = 0, content_y = 0, content_w = 0, content_h = 0;
@@ -637,6 +657,16 @@ public:
         return shm_ptr_ ? header()->frame_counter.load(std::memory_order_acquire) : 0;
     }
 
+    /** The newest content filter the capture source confirmed (0: none said). */
+    uint64_t filter_epoch() const {
+        return shm_ptr_ ? header()->filter_epoch.load(std::memory_order_acquire) : 0;
+    }
+
+    /** Frames refused while a change of the content filter was in flight. */
+    uint64_t quarantined() const {
+        return shm_ptr_ ? header()->quarantined.load(std::memory_order_acquire) : 0;
+    }
+
     /**
      * Copy the newest committed frame into *dst* -- BGRA as written, or RGB
      * (alpha dropped) when *to_rgb* -- only when it is newer than *after*.
@@ -673,6 +703,7 @@ public:
             read.content_seq = h->content_seq.load(std::memory_order_acquire);
             read.capture_ns = meta.capture_ns;
             read.display_time = meta.display_time;
+            read.filter_epoch = meta.filter_epoch;
             read.slot = idx;
             read.status = meta.status;
             read.flags = meta.flags;
@@ -720,6 +751,7 @@ public:
                 FrameChange c;
                 c.counter = meta.counter;
                 c.capture_ns = meta.capture_ns;
+                c.filter_epoch = meta.filter_epoch;
                 c.status = meta.status;
                 c.flags = meta.flags;
                 c.content_x = meta.content_x; c.content_y = meta.content_y;

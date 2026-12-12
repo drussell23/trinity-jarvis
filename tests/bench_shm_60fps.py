@@ -71,7 +71,9 @@ def _start_sck_thread(
             config.use_gpu_acceleration = True
             config.drop_frames_on_overflow = True
 
-            stream = fast_capture_stream.CaptureStream(window_id, config)
+            # Made with its capture scope (only apps that are not protected): without one it does not start.
+            from backend.vision import capture_scope
+            stream, _scope = capture_scope.scoped_stream(fast_capture_stream, window_id, config)
             if not stream.start():
                 error_msg[0] = "stream.start() returned False"
                 print(f"[SCK] {error_msg[0]}")

@@ -83,7 +83,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
 from backend.core.module_identity import unify as _unify_module_identity
 from backend.core.owned_process import MODE_OFF, float_env, mode_from_env
@@ -731,18 +731,34 @@ def closure(product: Path) -> List[Path]:
     return out
 
 
+def _files(entries: Sequence[Path]) -> List[Path]:
+    """Every regular file under *entries* (an entry may be one file), sorted."""
+    out: List[Path] = []
+    for entry in entries:
+        out += [entry] if entry.is_file() and not entry.is_symlink() else \
+            sorted(p for p in entry.rglob("*") if p.is_file() and not p.is_symlink())
+    return out
+
+
+def _modes(base: Path, entries: Sequence[Path]) -> Dict[str, int]:
+    """The permission bits of every file under *entries*, keyed as
+    :func:`_digests` keys them. Kept in the manifest because a product's
+    modes are part of it (an executable is one only with its execute bit),
+    and not every way a cache travels keeps them: a GitHub artifact does not
+    (the shards' restored jarvis-audiod could not run, 2026-12-12)."""
+    import stat
+    return {str(f.relative_to(base)): stat.S_IMODE(f.stat().st_mode) for f in _files(entries)}
+
+
 def _digests(base: Path, entries: Sequence[Path]) -> Dict[str, str]:
     """sha256 of every file under *entries*, keyed by its path relative to *base*."""
     out: Dict[str, str] = {}
-    for entry in entries:
-        files = [entry] if entry.is_file() and not entry.is_symlink() else \
-            sorted(p for p in entry.rglob("*") if p.is_file() and not p.is_symlink())
-        for f in files:
-            h = hashlib.sha256()
-            with f.open("rb") as fh:
-                for chunk in iter(lambda: fh.read(1 << 20), b""):
-                    h.update(chunk)
-            out[str(f.relative_to(base))] = h.hexdigest()
+    for f in _files(entries):
+        h = hashlib.sha256()
+        with f.open("rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        out[str(f.relative_to(base))] = h.hexdigest()
     return out
 
 
@@ -820,7 +836,7 @@ def _keep(home: Path, key: str, parts: Dict[str, object], product: Path, entries
         kept = [tmp / e.name for e in entries]
         manifest = {"schema": CACHE_SCHEMA, "key": key, "parts": parts, "sources": current, "created": time.time(),
                     "entries": [e.name for e in entries], "product": str(product.relative_to(base)),
-                    "files": _digests(tmp, kept)}
+                    "files": _digests(tmp, kept), "modes": _modes(tmp, kept)}
         (tmp / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True), encoding="utf-8")
         try:
             os.rename(tmp, home / key)
@@ -984,14 +1000,26 @@ def _verified_entry(artifact: Artifact, current: str) -> Tuple[Path, Dict[str, o
     return entry, manifest
 
 
-def _place(entry: Path, names: Sequence[str], base: Path) -> None:
-    """Copy each of *names* from *entry* into *base*, each staged beside its
-    target and renamed over it (what it replaces is removed after)."""
+def _set_modes(staged: Path, name: str, modes: Mapping[str, int]) -> None:
+    """Give the files of the entry *name*, staged at *staged*, the permission
+    bits the manifest recorded for them (an entry kept before modes were
+    recorded keeps the ones it arrived with)."""
+    for rel, mode in modes.items():
+        head, _, rest = rel.partition("/")
+        if head == name:
+            os.chmod(staged / rest if rest else staged, int(mode))
+
+
+def _place(entry: Path, names: Sequence[str], base: Path, modes: Mapping[str, int]) -> None:
+    """Copy each of *names* from *entry* into *base*, with its recorded modes,
+    each staged beside its target and renamed over it (what it replaces is
+    removed after)."""
     import uuid
     base.mkdir(parents=True, exist_ok=True)
     for name in names:
         staged = base / f".{name}.restoring-{uuid.uuid4().hex}"
         _copy(entry / name, staged)
+        _set_modes(staged, name, modes)
         target = base / name
         old = None
         if target.exists() or target.is_symlink():
@@ -1009,7 +1037,8 @@ def _restore(artifact: Artifact, current: str) -> Dict[str, object]:
     if expected is None:
         raise _NotRestored("its product has no expected place here")
     entry, manifest = _verified_entry(artifact, current)
-    _place(entry, list(manifest.get("entries") or []), sealed_root(expected).parent)
+    _place(entry, list(manifest.get("entries") or []), sealed_root(expected).parent,
+           dict(manifest.get("modes") or {}))
     if artifact.product() is None:
         raise _NotRestored("it was placed, but its product is not found where it was placed")
     stamp = artifact.stamp_path()

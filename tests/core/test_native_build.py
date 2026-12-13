@@ -511,6 +511,39 @@ def test_a_tree_with_the_same_sources_restores_instead_of_building(tmp_path: Pat
     assert os.access(out / "product", os.X_OK)
 
 
+def test_a_cache_that_lost_its_modes_in_transit_restores_them(tmp_path: Path, monkeypatch) -> None:
+    """A GitHub artifact keeps bytes, not modes: the kept files arrive 0644.
+    The manifest's recorded modes make the restored product executable again
+    (the shards' jarvis-audiod "was placed, but its product is not found")."""
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    modes = _manifest(tmp_path)["modes"]
+    assert modes["product"] & 0o111 and not modes["Res.bundle/data"] & 0o111
+    for f in entry.rglob("*"):
+        if f.is_file() and f.name != "manifest.json":
+            f.chmod(0o644)
+    second = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    result = asyncio.run(nb.ensure(second))
+    assert result.ok and not result.built and runs(second) == 0
+    out = second.cwd / "out"
+    assert os.access(out / "product", os.X_OK)
+    assert {rel: (out / rel).stat().st_mode & 0o7777 for rel in modes} == modes
+
+
+def test_an_entry_kept_before_modes_were_recorded_keeps_the_modes_it_has(tmp_path: Path, monkeypatch) -> None:
+    import json
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    manifest = json.loads((entry / "manifest.json").read_text())
+    manifest.pop("modes")
+    (entry / "manifest.json").write_text(json.dumps(manifest))
+    second = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    assert asyncio.run(nb.ensure(second)).reason.startswith("restored from the build cache")
+    assert os.access(second.cwd / "out" / "product", os.X_OK)
+
+
 def test_changed_sources_or_another_toolchain_are_built_not_restored(tmp_path: Path, monkeypatch) -> None:
     asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
     edited = cached(tmp_path, "b", monkeypatch=monkeypatch)

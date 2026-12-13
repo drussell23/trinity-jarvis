@@ -375,6 +375,7 @@ tests/core/test_state_dirs.py
 tests/core/test_streaming_speech.py
 tests/core/test_synthetic_audio_probe.py
 tests/core/test_truthful_generation.py
+tests/core/test_turn_act_app.py
 tests/core/test_turn_spine.py
 tests/core/test_voice_two_brain.py
 tests/core/test_window_fullscreen.py
@@ -2024,6 +2025,7 @@ tests/governance/test_semantic_triage_auth_header.py
 tests/governance/test_sense_provenance.py
 tests/governance/test_sense_registry.py
 tests/governance/test_sense_sensor.py
+tests/governance/test_sense_turns.py
 tests/governance/test_senses_wake_on_ledger_change.py
 tests/governance/test_sensor_construction_liveness.py
 tests/governance/test_sensor_governor.py
@@ -2892,6 +2894,7 @@ tests/unit/synthesis/test_registry_gap_emission.py
 tests/vision/test_ghost_observation.py
 tests/vision/test_loop_step_hands_ledger.py
 tests/vision/test_observation_service.py
+tests/vision/test_protected_domains.py
 tests/vision/test_sight_leases.py
 tests/vision/test_vision_through_the_mind.py
 tests/vision/test_window_settle.py

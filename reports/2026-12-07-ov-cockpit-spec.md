@@ -531,10 +531,18 @@ Added after research on the built Slice 4 branch (`c56-cockpit-hints`, with Slic
 
 **Build order** (on main; the waveform, PR W, merged as #71302): (1) the turn ID, spine kinds and ledger stamps (merged, #71286); (2) the baseline service extracted from `body_sense` (it exists and body and hands use it, #71286; its context keys and "only when surprising" remain); (3) `Sense.turn_line`, findings on the spine, the snake from the registry; (4) view model, renderer and golden tests at 60/80/120/200 columns, with the full test, mutant and comparison bar.
 
-**Open for the operator:**
-1. The quote line: the exact words (read on this machine only) or a derived summary ("You asked JARVIS to open Calendar")?
-2. Quiet senses: hidden (§8's rule, as shown) or folded into one dim line (`Body ok · Promise —`)?
+**Decided by the operator (2026-12-12):**
+1. **The quote line is derived, never the words:** `⏺ You spoke to JARVIS → open_app(Calendar), check_calendar`. It names each capability the turn ran (declared code names, as a tool call is shown in §2.1) and, inside the brackets, only an argument the action's contract declares as naming an **app** (`ActionContract.names`). Never a window, a file or a person.
+2. **Quiet senses are folded into one dim line:** `Body ok · Promise —`. `ok` means the sense watches turns and this one had nothing of it; `—` means the sense has no turn line.
 3. ~~The dark snake~~ Decided 2026-12-09: fixed in `c56-cockpit-ops` (Slice 3) before it merges, not in 4b.
+
+**4b part 1 as built (each sense says its part of a turn):**
+- **An action keeps the app it acted in.** `turn_trace.acted(..., app=)`: the orchestrator passes the value of the first argument the action's contract names as an `app` (`runtime_task_orchestrator._app`). Kept in `turn.act` and in the settled turn's `acts`.
+- **One reader, no per-sense code.** `governance/sense_turns.py` reads the spine in O+V's process (held by the intake layer with its sensors). On each `turn.settled` it publishes one `sense.turn` event per sense that the policy's `sense_turns.senses` declares, in `senses.declared` order, under the sense's own name (so the snake lights from a real sense event), with `refs: [v-N]` and `of` (how many lines the turn has, so the cockpit knows when the block is whole).
+- **A sense's part is declared, not coded.** Each entry names the turn stages that are the sense's (a name ending in `.` is a family: `hands.`, `screen.`) or the milestone it reads (`first_sound`), and its words (`says`, with one `{t}`). Its time is the span its stages cover; nested stages count once.
+- **Lines come from the turn's structure, not the sense ledgers.** The ledgers are written on their own schedule (hands off the loop, hearing only for unsure hearings) and the senses read them only after `senses.settle_s` of quiet: too late for a block drawn as the turn ends.
+- **"Usually" only when surprising.** Learned per app (when enough turns acted in it) and over every turn, from the last `recent_turns` settled turns in the kernel's turn ledger, by `sense_baseline` under the section's own rule. The turn itself is never its own history.
+- Not built in part 1: the view model, the renderer and the golden tests (part 2); the live per-sense lines while a turn runs (the spinner line carries the turn until it settles); findings on the spine (`finding.opened`).
 
 ### 18.2 The improvement loop: O+V writing code to improve a sense
 Every fix to a sense is one chain, and each step is one block on the §2 grid:

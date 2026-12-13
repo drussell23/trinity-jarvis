@@ -161,7 +161,7 @@ def look(ref: Optional[str], seen: Mapping[str, Any]) -> bool:
 
 
 def act(ref: Optional[str], done: Mapping[str, Any]) -> bool:
-    """An action ``turn_trace.acted`` recorded (a capability's name and two flags)."""
+    """An action ``turn_trace.acted`` recorded (a capability's name, the app it acted in, two flags)."""
     return publish(ref, ACT, f"{done.get('action')} {'done' if done.get('ok') else 'failed'}", done)
 
 

@@ -1276,28 +1276,7 @@ class IntakeLayerService:
         except Exception as exc:
             logger.debug("[IntakeLayer] IntentDiscoverySensor skipped: %s", exc)
 
-        # ---- The senses (sensors/sense_sensor.py: one engine, a sense per declaration) ----
-        # Each sense reads its runtime ledger (never writes it; nothing of the
-        # runtime imports O+V) and proposes through the proposal inbox, as every
-        # producer of model-proposed work does. WHICH senses there are is
-        # senses.declared in the policy (governance/sense_registry.py), the one
-        # list proof of effect and /senses read too; each is inert until its
-        # own section enables it, and what it may do with a finding is
-        # senses.mode. A declaration that does not hold is said, never guessed.
-        try:
-            from backend.core.ouroboros.governance import sense_registry
-            from backend.core.ouroboros.governance.intake.sensors.sense_sensor import SenseSensor
-            for _problem in sense_registry.problems():
-                logger.warning("[IntakeLayer] sense not started: %s", _problem)
-            for _sense in sense_registry.entries():
-                try:
-                    self._sensors.append(SenseSensor(_sense.make(), router=self._router, repo="jarvis",
-                                                     project_root=self._config.project_root))
-                    logger.info("[IntakeLayer] SenseSensor added: %s (%s)", _sense.id, _sense.section)
-                except Exception as exc:
-                    logger.warning("[IntakeLayer] SenseSensor (%s) not started: %s", _sense.id, exc)
-        except Exception as exc:
-            logger.warning("[IntakeLayer] the senses were not started: %s", exc)
+        self._mount_senses()
 
         # ---- WorkOrderSensor (P0.2: the operator's OWN roadmap as work orders) ----
         # Reads operator-declared roadmap artifacts (progress.md NEXT: markers,
@@ -1546,6 +1525,35 @@ class IntakeLayerService:
         # Stage-1 standalone sidecar on Stage-2 nodes). Same fail-soft
         # ownership style as the EventChannelServer block above.
         await self._maybe_start_organism_bus_host()
+
+    def _mount_senses(self) -> None:
+        """The senses, and the reader that says each one's part of a spoken turn."""
+        # The senses (sensors/sense_sensor.py: one engine, a sense per declaration).
+        # Each sense reads its runtime ledger (never writes it; nothing of the
+        # runtime imports O+V) and proposes through the proposal inbox, as every
+        # producer of model-proposed work does. WHICH senses there are is
+        # senses.declared in the policy (governance/sense_registry.py), the one
+        # list proof of effect and /senses read too; each is inert until its
+        # own section enables it, and what it may do with a finding is
+        # senses.mode. A declaration that does not hold is said, never guessed.
+        try:
+            from backend.core.ouroboros.governance import sense_registry
+            from backend.core.ouroboros.governance.intake.sensors.sense_sensor import SenseSensor
+            for _problem in sense_registry.problems():
+                logger.warning("[IntakeLayer] sense not started: %s", _problem)
+            for _sense in sense_registry.entries():
+                try:
+                    self._sensors.append(SenseSensor(_sense.make(), router=self._router, repo="jarvis",
+                                                     project_root=self._config.project_root))
+                    logger.info("[IntakeLayer] SenseSensor added: %s (%s)", _sense.id, _sense.section)
+                except Exception as exc:
+                    logger.warning("[IntakeLayer] SenseSensor (%s) not started: %s", _sense.id, exc)
+            # Each sense's line for a spoken turn, said as the turn settles (cockpit
+            # spec 18.1): a spine reader, started and stopped with the sensors.
+            from backend.core.ouroboros.governance.sense_turns import SenseTurns
+            self._sensors.append(SenseTurns())
+        except Exception as exc:
+            logger.warning("[IntakeLayer] the senses were not started: %s", exc)
 
     async def _maybe_start_organism_bus_host(self) -> None:
         """Start the ``OrganismBusHost`` when the distributed bus is on.

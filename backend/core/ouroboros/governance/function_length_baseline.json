@@ -3532,7 +3532,7 @@
 "backend/core/ouroboros/governance/intake/fs_event_bridge.py::FileSystemEventBridge._verify_pipeline_live": 57,
 "backend/core/ouroboros/governance/intake/fs_event_bridge.py::FileSystemEventBridge.start": 42,
 "backend/core/ouroboros/governance/intake/intake_layer_service.py::IntakeLayerConfig.from_env": 40,
-"backend/core/ouroboros/governance/intake/intake_layer_service.py::IntakeLayerService._build_components": 542,
+"backend/core/ouroboros/governance/intake/intake_layer_service.py::IntakeLayerService._build_components": 529,
 "backend/core/ouroboros/governance/intake/intake_layer_service.py::IntakeLayerService._gated_stagger_activate": 31,
 "backend/core/ouroboros/governance/intake/intake_layer_service.py::IntakeLayerService._maybe_start_event_channel_server": 108,
 "backend/core/ouroboros/governance/intake/intake_layer_service.py::IntakeLayerService._maybe_start_organism_bus_host": 36,

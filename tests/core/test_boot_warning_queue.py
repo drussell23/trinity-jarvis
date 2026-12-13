@@ -490,3 +490,44 @@ def test_no_cloud_sql_password_search_without_cloud_sql(monkeypatch):
     monkeypatch.setattr(cda, "SECRET_MANAGER_AVAILABLE", True, raising=False)
     cfg = cda.DatabaseConfig()
     assert asked == [] and cfg.db_type == "sqlite"
+
+
+def _bare_quantizer(mq):
+    q = mq.MemoryQuantizer.__new__(mq.MemoryQuantizer)
+    q._tier_measured, q.current_tier, q._thrash_state = False, mq.MemoryTier.OPTIMAL, "healthy"
+    return q
+
+
+@pytest.mark.parametrize("verdict, expected", [("GREEN", "OPTIMAL"), ("ELEVATED", "ELEVATED"),
+                                               ("HIGH", "CONSTRAINED"), ("CRITICAL", "CRITICAL")])
+def test_a_fresh_memory_verdict_sets_the_quantizers_tier(monkeypatch, verdict, expected):
+    """The machine's one memory verdict decides; the host percentage (78% here, CONSTRAINED
+    with the kernel unknown) does not, and tier_source says so."""
+    from backend.core import memory_quantizer as mq, sovereign_state
+    from backend.core.memory_types import PressurePolicy
+    monkeypatch.setattr(sovereign_state, "fresh_tier", lambda: (verdict, f"memory verdict {verdict}"))
+    q = _bare_quantizer(mq)
+    assert q._calculate_tier_macos(mq.MemoryPressure.UNKNOWN, 78.0, PressurePolicy.for_ram_gb(32.0)) \
+        == mq.MemoryTier[expected]
+    assert q.tier_source == f"memory verdict {verdict}"
+
+
+def test_with_a_fresh_verdict_the_kernel_and_paging_still_escalate_and_abundant_survives(monkeypatch):
+    from backend.core import memory_quantizer as mq, sovereign_state
+    from backend.core.memory_types import PressurePolicy
+    monkeypatch.setattr(sovereign_state, "fresh_tier", lambda: ("GREEN", "memory verdict GREEN"))
+    q, policy = _bare_quantizer(mq), PressurePolicy.for_ram_gb(32.0)
+    assert q._calculate_tier_macos(mq.MemoryPressure.CRITICAL, 10.0, policy) == mq.MemoryTier.EMERGENCY
+    assert q._calculate_tier_macos(mq.MemoryPressure.NORMAL, 5.0, policy) == mq.MemoryTier.ABUNDANT
+    q._thrash_state = "thrashing"
+    assert q._calculate_tier_macos(mq.MemoryPressure.NORMAL, 5.0, policy) == mq.MemoryTier.CONSTRAINED
+
+
+def test_without_a_fresh_verdict_the_host_percentage_decides_and_says_why(monkeypatch):
+    from backend.core import memory_quantizer as mq, sovereign_state
+    from backend.core.memory_types import PressurePolicy
+    monkeypatch.setattr(sovereign_state, "fresh_tier", lambda: (None, "no fresh memory verdict: lease expired"))
+    q = _bare_quantizer(mq)
+    assert q._calculate_tier_macos(mq.MemoryPressure.NORMAL, 78.0, PressurePolicy.for_ram_gb(32.0)) \
+        == mq.MemoryTier.ELEVATED
+    assert q.tier_source == "host percentage (no fresh memory verdict: lease expired)"

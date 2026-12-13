@@ -2,9 +2,11 @@
 
 A backend is a module offering ``NAME``, ``all_pids``, ``child_pids``, ``info``, ``argv``,
 ``exe_path``, ``usage``, ``threads``, ``memory``, ``power``, ``mapped_files`` and
-``Watch`` (see ``darwin``). macOS has one. Linux (``/proc``, ``pidfd``) and
-Windows (``psapi``, ``WaitForMultipleObjects``) plug in here; until they
-exist the observer says the OS has no backend and JARVIS boots without it.
+``Watch`` (see ``darwin``), and optionally ``cpu_ticks``, ``gpu_memory`` and
+``boot_session``. macOS (``darwin``), Linux (``linux``: ``/proc``,
+``pidfd``) and Windows (``windows``: Toolhelp, psapi, PDH,
+``WaitForMultipleObjects``) each have one. Where none exists the observer
+says the OS has no backend and JARVIS boots without it.
 """
 from __future__ import annotations
 
@@ -13,7 +15,7 @@ import sys
 from typing import Any, Optional, Tuple
 
 #: ``sys.platform`` -> the sibling module that reads it.
-BACKENDS = {"darwin": "darwin"}
+BACKENDS = {"darwin": "darwin", "linux": "linux", "win32": "windows"}
 
 
 def load(platform: str = "") -> Tuple[Optional[Any], str]:

@@ -24,6 +24,13 @@ NAME = "darwin"
 _SYSTEM_LIBRARY = "/usr/lib/libSystem.B.dylib"
 _OBJC_LIBRARY = "/usr/lib/libobjc.A.dylib"
 _FOUNDATION = "/System/Library/Frameworks/Foundation.framework/Foundation"
+_IOKIT = "/System/Library/Frameworks/IOKit.framework/IOKit"
+_CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+_CF_UTF8 = 0x08000100                                    # kCFStringEncodingUTF8
+_CF_SINT64 = 4                                           # kCFNumberSInt64Type
+#: The GPU driver's own count of the unified memory it has in use
+#: (IOAccelerator's PerformanceStatistics; the number ``ioreg`` shows).
+_GPU_STATS, _GPU_IN_USE = b"PerformanceStatistics", b"In use system memory"
 
 _PIDTBSDINFO, _BSDINFO_SIZE = 3, 136                    # proc_bsdinfo
 _BSD_PPID_AT, _BSD_COMM_AT, _BSD_START_AT = 16, 48, 120
@@ -273,6 +280,58 @@ def memory() -> Dict[str, Any]:
             "pressure_level": struct.unpack("i", _sysctl("kern.memorystatus_vm_pressure_level", 4))[0],
             "free_pct": struct.unpack("i", _sysctl("kern.memorystatus_level", 4))[0],
             "counters": {name: pages[name] for name in ("pageins", "pageouts", "swapins", "swapouts")}}
+
+
+def boot_session() -> str:
+    """This boot's id (``kern.bootsessionuuid``): a new one at every boot."""
+    return _sysctl("kern.bootsessionuuid", 64).split(b"\0", 1)[0].decode("ascii")
+
+
+def _iokit() -> Any:
+    """IOKit and CoreFoundation with the calls :func:`gpu_memory` makes, typed once."""
+    if "iokit" not in _cache:
+        io, cf, ptr = ctypes.CDLL(_IOKIT), ctypes.CDLL(_CORE_FOUNDATION), ctypes.c_void_p
+        io.IOServiceMatching.restype = ptr
+        io.IOServiceGetMatchingServices.argtypes = [ctypes.c_uint32, ptr, ctypes.POINTER(ctypes.c_uint32)]
+        io.IOIteratorNext.restype = ctypes.c_uint32
+        io.IORegistryEntryCreateCFProperty.argtypes = [ctypes.c_uint32, ptr, ptr, ctypes.c_uint32]
+        io.IORegistryEntryCreateCFProperty.restype = ptr
+        cf.CFStringCreateWithCString.argtypes, cf.CFStringCreateWithCString.restype = [ptr, ctypes.c_char_p,
+                                                                                        ctypes.c_uint32], ptr
+        cf.CFDictionaryGetValue.argtypes, cf.CFDictionaryGetValue.restype = [ptr, ptr], ptr
+        cf.CFNumberGetValue.argtypes = [ptr, ctypes.c_int, ptr]
+        cf.CFRelease.argtypes = [ptr]
+        keys = [cf.CFStringCreateWithCString(None, key, _CF_UTF8) for key in (_GPU_STATS, _GPU_IN_USE)]
+        _cache["iokit"] = (io, cf, keys)
+    return _cache["iokit"]
+
+
+def _in_use(io: Any, cf: Any, keys: List[int], service: int) -> int:
+    stats = io.IORegistryEntryCreateCFProperty(service, keys[0], None, 0)
+    if not stats:
+        return 0
+    try:
+        number, value = cf.CFDictionaryGetValue(stats, keys[1]), ctypes.c_int64(0)
+        return value.value if number and cf.CFNumberGetValue(number, _CF_SINT64, ctypes.byref(value)) else 0
+    finally:
+        cf.CFRelease(stats)
+
+
+def gpu_memory() -> Dict[str, float]:
+    """The unified memory the GPU drivers have in use, in MB (wired: not
+    reclaimable while in use, and not in any process's footprint)."""
+    io, cf, keys = _iokit()
+    found = ctypes.c_uint32(0)
+    if io.IOServiceGetMatchingServices(0, io.IOServiceMatching(b"IOAccelerator"), ctypes.byref(found)) != 0:
+        raise OSError("IOServiceGetMatchingServices refused")
+    total = 0
+    try:
+        while service := io.IOIteratorNext(found):
+            total += _in_use(io, cf, keys, service)
+            io.IOObjectRelease(service)
+    finally:
+        io.IOObjectRelease(found)
+    return {"gpu_in_use_mb": round(total / _MB, 1)}
 
 
 def _process_info() -> Any:

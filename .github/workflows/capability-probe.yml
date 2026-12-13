@@ -1,0 +1,64 @@
+name: capability probe
+
+# What GitHub's macOS machines can do for the test suite: display, screen
+# capture and accessibility permission, Secure Enclave, audio devices, and
+# whether a virtual loopback driver appears after the audio service restarts
+# (no reboot). Reads only; no secrets.
+on:
+  push:
+    branches: ["probe/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-15]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Machine
+        run: |
+          mkdir -p probe-out
+          { sw_vers; uname -m; xcodebuild -version | head -1; sysctl -n machdep.cpu.brand_string; } > probe-out/machine.txt 2>&1
+          cat probe-out/machine.txt
+          brew install portaudio >/dev/null
+          python -m pip install --quiet sounddevice
+      - name: Probe before the loopback driver
+        run: |
+          swift ci/public/probe/capabilities.swift > probe-out/before_system.json
+          python ci/public/probe/portaudio_devices.py > probe-out/before_portaudio.json
+          cat probe-out/before_system.json probe-out/before_portaudio.json
+      - name: Install a virtual loopback driver
+        id: driver
+        continue-on-error: true
+        run: |
+          brew install --cask blackhole-2ch 2>&1 | tail -5
+          ls -d /Library/Audio/Plug-Ins/HAL/BlackHole*.driver
+      - name: Restart the audio service (no reboot)
+        if: steps.driver.outcome == 'success'
+        run: |
+          sudo launchctl kickstart -k system/com.apple.audio.coreaudiod
+          for i in $(seq 1 30); do pgrep -x coreaudiod >/dev/null && break; sleep 1; done
+          pgrep -x coreaudiod
+      - name: Probe after the loopback driver
+        if: steps.driver.outcome == 'success'
+        run: |
+          swift ci/public/probe/capabilities.swift > probe-out/after_system.json
+          python ci/public/probe/portaudio_devices.py > probe-out/after_portaudio.json
+          cat probe-out/after_system.json probe-out/after_portaudio.json
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-${{ matrix.runner }}
+          path: probe-out

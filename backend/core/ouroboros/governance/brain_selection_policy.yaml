@@ -3668,6 +3668,44 @@ comparison:
     - pytest_jsonreport
     - metadata
 
+# ci -- the environment every test file starts in, the same on the Mac and on GitHub's machines
+# (operator locks 2026-12-12). A test file is started by scripts/ci/cleanroom.py from an EMPTY
+# environment; nothing from the caller's shell reaches it unless named here. (A shell profile that
+# exported JARVIS_REPO_PATH made 13 battle_test files write outside their tree on the Mac and pass,
+# where GitHub's machines, without that variable, failed them.)
+#   expected_xcode_version: the Xcode the macOS pool builds with (its image's default may differ).
+#   runtime_env.pass_through: names copied from the caller's environment when the caller has them:
+#     PATH to find tools, DEVELOPER_DIR to keep the pinned Xcode, and what the callers themselves
+#     own -- the comparison engine's probe path and plugin path, the native products' cache and log
+#     folders (a fresh HOME would otherwise make the native cache look empty), and the pool's
+#     native-test switches.
+#   runtime_env.set: fixed values, the same on every machine.
+#   runtime_env.per_file_dirs: each a new empty folder for each test file, inside the caller's
+#     scratch folder (the caller removes it).
+#   The comparison's thread caps (comparison.thread_caps) are set too; a caller may pass its own
+#   value for one of those names.
+ci:
+  expected_xcode_version: "27.2"
+  runtime_env:
+    pass_through:
+      - PATH
+      - DEVELOPER_DIR
+      - PYTHONPATH
+      - CMP_PROBE_OUT
+      - JARVIS_NATIVE_CACHE_DIR
+      - JARVIS_LOG_DIR
+      - JARVIS_NATIVE_TESTS_REQUIRED
+      - JARVIS_CI_FORBID_NATIVE_REBUILD
+    set:
+      TZ: UTC
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      PYTHONHASHSEED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+    per_file_dirs:
+      - HOME
+      - TMPDIR
+
 # How big each PR's comparison is (operator rule 2026-12-09). The sizer reads this section from the
 # BASE commit, so a change never sizes itself by its own rules. Every tier keeps one pytest process
 # per file and the live main-then-branch rerun of any branch-only failure; the tier only decides

@@ -57,6 +57,22 @@ jobs:
           swift ci/public/probe/capabilities.swift > probe-out/after_system.json
           python ci/public/probe/portaudio_devices.py > probe-out/after_portaudio.json
           cat probe-out/after_system.json probe-out/after_portaudio.json
+      - name: The same checks inside the cleanroom (env -i + ci.runtime_env)
+        if: steps.driver.outcome == 'success'
+        run: |
+          # The pool's pinned Xcode, from the pool's own declaration (only xcode-27 pins one).
+          if [ "${{ matrix.runner }}" = "$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["pools"]["macos"]["runner"])')" ]; then
+            export DEVELOPER_DIR="$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["pools"]["macos"]["env"]["DEVELOPER_DIR"])')"
+          fi
+          python -m pip install --quiet pyyaml
+          scratch="$RUNNER_TEMP/cleanroom"
+          run() { JARVIS_REPO_PATH=/must/not/reach SOMETHING=else python -m scripts.ci.cleanroom --scratch "$scratch" -- "$@"; }
+          run /usr/bin/env > probe-out/cleanroom_env.txt
+          run xcodebuild -version > probe-out/cleanroom_xcode.txt 2>&1
+          run swift ci/public/probe/capabilities.swift > probe-out/cleanroom_system.json
+          run "$(command -v python)" ci/public/probe/portaudio_devices.py > probe-out/cleanroom_portaudio.json
+          sed 's/=.*//' probe-out/cleanroom_env.txt | sort | tr '\n' ' '; echo
+          cat probe-out/cleanroom_xcode.txt probe-out/cleanroom_system.json probe-out/cleanroom_portaudio.json
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

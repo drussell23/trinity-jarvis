@@ -28,11 +28,20 @@ def _isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.delenv(nb.FORBID_REBUILD_ENV, raising=False)
     monkeypatch.setattr(sys, "platform", "darwin")
     monkeypatch.setattr(nb, "_REFUSED", {})
+    monkeypatch.setattr(nb, "_TOOL_IDS", {})
+    # The test artifacts' toolchain: one that names its version on every OS
+    # (a host's ``sh`` does not -- dash has no --version -- and a tool that
+    # says nothing makes every key unknown, so nothing would be kept).
+    tools = tmp_path / "toolchain"
+    tools.mkdir()
+    (tools / "nbtool").write_text('#!/bin/sh\necho "nbtool 1.0"\n')
+    (tools / "nbtool").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ.get('PATH', '')}")
     nb.reset_builder()
 
 
 def make(tmp_path: Path, *, script: str = "printf built > out/product && chmod +x out/product",
-         tools: tuple = ("sh",)) -> nb.Artifact:
+         tools: tuple = ("nbtool",)) -> nb.Artifact:
     src = tmp_path / "pkg" / "Sources"
     src.mkdir(parents=True, exist_ok=True)
     (tmp_path / "pkg" / "out").mkdir(exist_ok=True)
@@ -761,7 +770,7 @@ def test_a_forbidden_rebuild_names_the_part_that_differs_at_once(tmp_path: Path,
     assert time.monotonic() - began < 1.0
     assert not result.ok and not result.built and runs(other) == 0
     assert result.reason.startswith("MissingPrebuiltArtifactError: ")
-    assert "differs in: tools.sh (here " in result.reason and "99.0" not in result.reason
+    assert "differs in: tools.nbtool (here " in result.reason and "99.0" not in result.reason
 
 
 def test_a_part_this_machine_cannot_name_is_said(tmp_path: Path, monkeypatch) -> None:
@@ -770,7 +779,7 @@ def test_a_part_this_machine_cannot_name_is_said(tmp_path: Path, monkeypatch) ->
     monkeypatch.setattr(nb, "tool_identity", lambda tool: "")                   # the tool said nothing
     _forbid(monkeypatch, "1")
     result = asyncio.run(nb.ensure(other))
-    assert "cannot name its key part(s): tools.sh" in result.reason and runs(other) == 0
+    assert "cannot name its key part(s): tools.nbtool" in result.reason and runs(other) == 0
 
 
 def test_an_entry_kept_before_parts_were_recorded_is_said(tmp_path: Path, monkeypatch) -> None:

@@ -36,7 +36,24 @@ def test_continues_still_reads_the_contract(monkeypatch):
     assert RTO._continues("watch_and_alert") is False
 
 
-def test_a_real_contract_names_its_app_argument():
-    """open_app's own contract declares which argument names the app (no fake here)."""
+def _app_binding():
+    """The binding that declares open_app, whatever host this is."""
+    from backend.core.agent_bindings import get_agent_bindings
+    return next(b for b in get_agent_bindings().values() if "open_app" in {c.lower() for c in b.capabilities})
+
+
+def test_a_real_contract_names_its_app_argument(monkeypatch):
+    """open_app's own contract declares which argument names the app (no fake here): read on a host
+    of the platform its agent declares, so the declaration is checked on every machine."""
+    monkeypatch.setattr("sys.platform", (_app_binding().platforms or [__import__("sys").platform])[0])
     found = RTO._contract("open_app")
     assert found is not None and "app" in dict(getattr(found, "names", {}) or {}).values()
+
+
+def test_a_host_that_cannot_open_apps_reads_no_contract(monkeypatch):
+    """Where no binding can serve open_app (its agent is declared for macOS), the turn has no app
+    to read, rather than one from an agent that cannot run here."""
+    declared = _app_binding().platforms
+    elsewhere = next(name for name in ("linux", "win32", "darwin") if not any(name.startswith(p) for p in declared))
+    monkeypatch.setattr("sys.platform", elsewhere)
+    assert RTO._contract("open_app") is None

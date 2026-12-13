@@ -48,7 +48,7 @@ import uuid
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Protocol, Tuple
+from typing import Any, Dict, List, Mapping, Optional, Protocol, Tuple
 
 from backend.core import ghost_watch
 from backend.core.action_contract import agent_action
@@ -1126,24 +1126,40 @@ class RuntimeTaskOrchestrator:
         except (StepNotRun, CommandInterrupted, asyncio.CancelledError):
             raise
         except Exception:
-            turn_trace.acted(action=capability, ok=False)
+            turn_trace.acted(action=capability, ok=False, app=self._app(capability, step))
             raise
         failed = self._result_failure(result) or self._postcondition_failure(step, result)
-        turn_trace.acted(action=capability, ok=not failed, continues=self._continues(capability))
+        turn_trace.acted(action=capability, ok=not failed, continues=self._continues(capability),
+                         app=self._app(capability, step))
         return result
 
     @staticmethod
-    def _continues(capability: str) -> bool:
-        """Whether *capability*'s action declares it goes on after it returns
-        (``ActionContract.continues``); False when it declares nothing."""
+    def _contract(capability: str) -> Any:
+        """The contract *capability*'s action declares; None when it cannot be resolved."""
         if not capability:
-            return False
+            return None
         try:
             from backend.core.agent_bindings import resolve_action
-            contract = resolve_action(capability).contract
+            return resolve_action(capability).contract
         except Exception:  # noqa: BLE001 -- an action that cannot be resolved declares nothing
-            return False
-        return bool(getattr(contract, "continues", False))
+            return None
+
+    @classmethod
+    def _continues(cls, capability: str) -> bool:
+        """Whether *capability*'s action declares it goes on after it returns
+        (``ActionContract.continues``); False when it declares nothing."""
+        return bool(getattr(cls._contract(capability), "continues", False))
+
+    @classmethod
+    def _app(cls, capability: str, step: Mapping[str, Any]) -> str:
+        """The application *step* acts on, by its action's own declaration: the
+        value of the first argument its contract names as an ``app``
+        (``ActionContract.names``). Never a window, a file or a person: those
+        name what the user is doing, an app only where. "" when none."""
+        names = getattr(cls._contract(capability), "names", None) or {}
+        args = step.get("args") if isinstance(step.get("args"), Mapping) else {}
+        return next((str(args[arg]).strip() for arg, kind in names.items()
+                     if kind == "app" and str(args.get(arg) or "").strip()), "")
 
     async def _run_hooked(self, hooks: Any, index: int, step: Dict[str, Any],
                           parents: Dict[int, Any], dispatch: Any) -> Any:

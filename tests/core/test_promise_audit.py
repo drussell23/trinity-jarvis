@@ -64,13 +64,18 @@ def test_a_turn_keeps_what_its_steps_did_and_only_a_success_goes_on():
             tt.acted(action="watch_and_alert", ok=False, continues=True)       # a refused watch goes on nowhere
             tt.acted(action="look_at_screen", ok=True)
             tt.acted(action="  ", ok=True)                                     # no action: nothing
+            tt.acted(action="open_app", ok=True, app=" Calendar ")             # the app it acted in, trimmed
+            tt.acted(action="open_app", ok=True, app="  ")                     # no app named: no key
             return tt._current().acts
     acts = go(run())
     assert [(a["action"], a["ok"], a["continues"]) for a in acts] == [
-        ("watch_and_alert", True, True), ("watch_and_alert", False, False), ("look_at_screen", True, False)]
+        ("watch_and_alert", True, True), ("watch_and_alert", False, False), ("look_at_screen", True, False),
+        ("open_app", True, False), ("open_app", True, False)]
+    assert [a.get("app") for a in acts] == [None, None, None, "Calendar", None]
     tt.acted(action="look_at_screen", ok=True)                                 # outside a turn: nothing, no error
     shape = tt.structure({"acts": acts + [{"action": "x", "ok": True, "continues": False, "words": "private"}]})
-    assert "private" not in json.dumps(shape) and shape["acts"][0] == {k: acts[0][k] for k in tt._ACT_STRUCTURE}
+    assert "private" not in json.dumps(shape) and shape["acts"][0] == {k: acts[0][k] for k in tt._ACT_STRUCTURE if k in acts[0]}
+    assert shape["acts"][3]["app"] == "Calendar"
 
 
 @pytest.fixture
@@ -109,10 +114,10 @@ def test_the_dispatch_seam_keeps_each_outcome_by_the_rule_that_decides_a_step_fa
         go(rto._acting("keep_watch", {}, broken()))
     with pytest.raises(StepNotRun):
         go(rto._acting("keep_watch", {}, not_run()))
-    assert kept == [{"action": "keep_watch", "ok": True, "continues": True},
-                    {"action": "keep_watch", "ok": False, "continues": True},
-                    {"action": "look_at_screen", "ok": True, "continues": False},
-                    {"action": "keep_watch", "ok": False}]                    # a step not run is no outcome
+    assert kept == [{"action": "keep_watch", "ok": True, "continues": True, "app": ""},
+                    {"action": "keep_watch", "ok": False, "continues": True, "app": ""},
+                    {"action": "look_at_screen", "ok": True, "continues": False, "app": ""},
+                    {"action": "keep_watch", "ok": False, "app": ""}]        # a step not run is no outcome
 
 
 def test_every_step_the_executor_runs_passes_the_seam():

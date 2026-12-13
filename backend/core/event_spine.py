@@ -86,6 +86,7 @@ KINDS: Tuple[str, ...] = (
     "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment",
     "backlog.filed", "backlog.taken",
     "turn.opened", "turn.milestone", "turn.look", "turn.act", "turn.settled",
+    "sense.turn",
     "spine.dropped",
 )
 

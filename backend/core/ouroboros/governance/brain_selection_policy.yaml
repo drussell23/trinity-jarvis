@@ -2761,6 +2761,34 @@ senses:
       declaration: backend.core.ouroboros.governance.intake.sensors.hands_sense:HandsSense
       section: hands_sense
 
+# Each sense's line in the cockpit's turn block (governance/sense_turns.py, cockpit spec 18.1): said
+# under the sense's own name the moment a spoken turn settles, from the turn's STRUCTURE (never its
+# words). A sense declares the stages of a turn that are its own (a name ending in "." is a family of
+# stages), or the milestone it reads, and its words: `says` with one {t}, the time. A sense not listed
+# here has no turn line (drawn as "—"); one listed that had no part in a turn is drawn as "ok".
+#   slow_factor / slow_excess_s / baseline_min_samples: "usually ..." is said only when the turn is this
+#   slow against the sense's own median over its last recent_turns settled turns (per app when enough
+#   turns acted in it, else over all of them). Never a fixed budget.
+sense_turns:
+  enabled: true
+  slow_factor: 3.0
+  slow_excess_s: 1.0
+  baseline_min_samples: 8
+  recent_turns: 400
+  senses:
+    hearing:
+      stages: [voice_gate, speaker_embedding, self_voice_check]
+      says: "checked your voice in {t}"
+    hands:
+      stages: [hands., app.]
+      says: "worked in {t}"
+    sight:
+      stages: [screen., vision.]
+      says: "looked in {t}"
+    body:
+      milestone: first_sound
+      says: "first sound at {t}"
+
 # The body's sense (intake/sensors/body_sense.py): what recurs in the turn trace across separate runs --
 # unnamed time, failed stages, late milestones, and stages slow against their OWN median over the kept
 # turns (never a fixed budget). In senses.mode propose/act a finding is proposed against the file that

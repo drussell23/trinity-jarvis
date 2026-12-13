@@ -748,14 +748,16 @@ def looked(turn_id: str = "", *, caller: str, profile: str, reason: str, role: s
         logger.debug("[TurnTrace] look not recorded", exc_info=True)
 
 
-def acted(turn_id: str = "", *, action: str, ok: bool, continues: bool = False) -> None:
+def acted(turn_id: str = "", *, action: str, ok: bool, continues: bool = False, app: str = "") -> None:
     """A step of turn *turn_id* (default: the current one) carried out
     *action* -- the capability it ran under -- and it succeeded (*ok*) or
     not, and whether, succeeding, it left something working for the user
     after the turn (*continues*: the action's contract declares it,
-    ``ActionContract.continues``). A stage's status says only whether it
-    RAISED; a refused or failed action returns, and is "ok" there. Structure
-    only: a capability's name and two flags. Outside a turn, nothing.
+    ``ActionContract.continues``), and the application it acted in (*app*:
+    an argument its contract names as an app, never a window, file or
+    person). A stage's status says only whether it RAISED; a refused or
+    failed action returns, and is "ok" there. Structure only: a capability's
+    name, an app's name and two flags. Outside a turn, nothing.
     NEVER raises."""
     entry = _of(turn_id) if turn_id else _current()
     if entry is None or not str(action or "").strip():
@@ -763,6 +765,8 @@ def acted(turn_id: str = "", *, action: str, ok: bool, continues: bool = False) 
     try:
         act = {"at_ms": entry.at(), "action": str(action).strip(), "ok": bool(ok),
                "continues": bool(ok) and bool(continues)}
+        if str(app or "").strip():
+            act["app"] = str(app).strip()
         entry.acts.append(act)
         if entry.span is not None:
             entry.span.add_event("acted", {k: str(v) for k, v in act.items()})
@@ -1107,7 +1111,7 @@ _STAGE_PLACE = "opened_in"
 #: What of a look is structure (:func:`looked`): all of it -- names, a closed
 #: reason, numbers. Named so a field added to a look is not read by accident.
 _LOOK_STRUCTURE = ("at_ms", "caller", "profile", "reason", "role", "ms", "ok", "failure")
-_ACT_STRUCTURE = ("at_ms", "action", "ok", "continues")
+_ACT_STRUCTURE = ("at_ms", "action", "ok", "continues", "app")
 
 
 def structure(record: Mapping[str, Any]) -> Dict[str, Any]:

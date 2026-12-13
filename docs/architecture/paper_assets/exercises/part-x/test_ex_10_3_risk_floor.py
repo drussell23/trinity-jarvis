@@ -64,14 +64,10 @@ def test_quiet_hours_follow_the_operator_zone_across_dst():
     assert quiet_minutes("1-2", at(2026, 10, 31, 19), 25) == 120
 
 
-def test_env_floor_and_session():
+def test_env_floor():
     assert m.env_floor({}) is None
     assert m.env_floor({m.ENV_MIN_TIER: " Notify_Apply "}) == "notify_apply"
     assert m.env_floor({m.ENV_MIN_TIER: "bogus"}) is None
-    assert m.env_floor({m.ENV_MIN_TIER: "bogus"}, session="notify_apply") == "notify_apply"
-    assert m.env_floor({m.ENV_MIN_TIER: "approval_required"}, session="notify_apply") == "approval_required"
-    assert m.env_floor({m.ENV_MIN_TIER: "notify_apply"}, session="BLOCKED") == "blocked"
-    assert m.env_floor({}, session="nonsense") is None
     assert m.env_floor({m.ENV_MIN_TIER: "critical_elevation"}) == "critical_elevation"
 
 
@@ -153,22 +149,19 @@ def test_random_composition_against_a_model():
 @pytest.fixture
 def real(monkeypatch):
     f = pytest.importorskip("backend.core.ouroboros.governance.risk_tier_floor")
-    srf = pytest.importorskip("backend.core.ouroboros.governance.session_risk_floor")
     for k in ("_confidence_floor_for_op", "_governance_boundary_floor", "_convergence_floor",
               "_rehearsal_floor", "_recursion_depth_floor", "_cross_repo_elevation_floor",
               "_trust_narrowing_floor"):
         monkeypatch.setattr(f, k, lambda *a, **kw: None)
     monkeypatch.setattr(f, "get_active_tier_order", lambda: dict(f._ORDER))
-    state = {"session": None}
-    monkeypatch.setattr(srf, "session_floor", lambda: state["session"])
     for k in (m.ENV_MIN_TIER, m.ENV_PARANOIA, m.ENV_QUIET_HOURS, m.ENV_QUIET_HOURS_TZ, m.ENV_VISION_FLOOR):
         monkeypatch.delenv(k, raising=False)
-    return f, state
+    return f
 
 
 @pytest.mark.oracle
 def test_oracle_constants(real):
-    f, _ = real
+    f = real
     assert m.TIER_ORDER == f._ORDER and m.TRUTHY == f._TRUTHY
     assert (m.VISION_SOURCE, m.VISION_HARD_FLOOR) == (f._VISION_SENSOR_SOURCE, f._VISION_SENSOR_HARD_FLOOR)
     assert (m.ENV_MIN_TIER, m.ENV_PARANOIA, m.ENV_QUIET_HOURS, m.ENV_QUIET_HOURS_TZ, m.ENV_VISION_FLOOR) == \
@@ -177,7 +170,7 @@ def test_oracle_constants(real):
 
 @pytest.mark.oracle
 def test_oracle_same_verdicts_on_random_settings(real, monkeypatch):
-    f, state = real
+    f = real
     rng = random.Random(57)
     names = list(m.TIER_ORDER)
     zones = ["", "UTC", LA, "Asia/Kolkata", "Europe/London", "Not/AZone"]
@@ -195,7 +188,6 @@ def test_oracle_same_verdicts_on_random_settings(real, monkeypatch):
             env[m.ENV_QUIET_HOURS_TZ] = rng.choice(zones)
         if rng.random() < 0.3:
             env[m.ENV_VISION_FLOOR] = rng.choice(names[1:] + ["junk"])
-        session = rng.choice([None, None, "notify_apply", "approval_required", "blocked"])
         source = rng.choice(["", "vision_sensor", "backlog"])
         now = start + timedelta(minutes=rng.randrange(365 * 24 * 60))
         if rng.random() < 0.2:
@@ -205,21 +197,20 @@ def test_oracle_same_verdicts_on_random_settings(real, monkeypatch):
             monkeypatch.delenv(k, raising=False)
         for k, v in env.items():
             monkeypatch.setenv(k, v)
-        state["session"] = session
         assert m.quiet_hours_active(env, now) == f.quiet_hours_active(now), (env, now)
-        assert m.env_floor(env, session) == f._env_floor()
+        assert m.env_floor(env) == f._env_floor()
         try:
             want = f.apply_floor_to_name(tier, now=now, signal_source=source)
         except f.RiskFloorConfigError:
             with pytest.raises(m.RiskFloorConfigError):
-                m.apply_floor_to_name(tier, env, now, signal_source=source, session=session)
+                m.apply_floor_to_name(tier, env, now, signal_source=source)
             continue
-        assert m.apply_floor_to_name(tier, env, now, signal_source=source, session=session) == want, (env, tier)
+        assert m.apply_floor_to_name(tier, env, now, signal_source=source) == want, (env, tier)
 
 
 @pytest.mark.oracle
 def test_oracle_fail_closed_fallback_drops_paranoia(real, monkeypatch):
-    f, _ = real
+    f = real
 
     def boom(*a, **kw):
         raise RuntimeError("helper fault")

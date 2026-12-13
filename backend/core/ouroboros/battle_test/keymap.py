@@ -847,6 +847,22 @@ def bind_action(
         return False
 
 
+def bind_cycle_trust(kb: Any, send: Callable[[str], Any]) -> bool:
+    """Shift+Tab (``app:cycleTrust``, remappable) sends ``/trust cycle``
+    through *send*, the surface's own path for a typed line: the one
+    autonomy dial, cycled the same way on every surface (cockpit spec §11
+    fix 1). NEVER raises; True when a key was bound."""
+    from backend.core.ouroboros.governance.trust_repl import CYCLE_LINE
+
+    def _cycle(event: Any) -> None:
+        try:
+            send(CYCLE_LINE)
+        except Exception:  # noqa: BLE001 -- a keystroke never breaks the prompt
+            logger.debug("[Keymap] trust cycle not sent", exc_info=True)
+    return bind_action(kb, "app:cycleTrust", ("shift+tab",), _cycle, context="Chat",
+                       description=f"cycle the autonomy trust dial ({CYCLE_LINE})")
+
+
 # ===========================================================================
 # Introspection — the /keys verb reads these
 # ===========================================================================

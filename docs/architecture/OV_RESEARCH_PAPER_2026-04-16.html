@@ -6211,7 +6211,7 @@ pushes.</td>
 </tr>
 <tr>
 <td><code>trust_calibration.py</code>,
-<code>risk_tier_floor.py:689</code></td>
+<code>risk_tier_floor.py:673</code></td>
 <td>trust narrowing</td>
 <td>A revert of an O+V commit tightens the risk floor for that
 scope.</td>
@@ -6411,7 +6411,7 @@ unless the operator set them
 (<code>scripts/ouroboros_battle_test.py:1723–1730</code>).</li>
 </ul>
 <p>The quiet-hours knob works the other way: it <em>raises</em> the risk
-floor during set hours (<code>risk_tier_floor.py:267</code>). It is
+floor during set hours (<code>risk_tier_floor.py:251</code>). It is
 unset by default.</p>
 <p><strong>Claim 3 — discipline must be structural.</strong> The
 structure is the subject of most of this paper: risk tiers and
@@ -6512,7 +6512,7 @@ refuses all pushes by default (Key code 4).</li>
 automatically. Reverting is the operator&#39;s <code>git revert</code>. The
 code does <em>learn</em> from reverts: a revert of an O+V commit
 tightens the risk floor for that scope
-(<code>risk_tier_floor.py:689–697</code>;
+(<code>risk_tier_floor.py:673–681</code>;
 <code>trust_calibration.py:81</code>, default ON).</li>
 </ul>
 <p>Side effects outside the repository (a process killed, a socket
@@ -13352,7 +13352,7 @@ BLOCKED=4, ORDER_2_GOVERNANCE=5 (<code>G/risk_engine.py:68-72</code>;
 checked by hand). Floors compare
 <code>risk_tier.value &lt; RiskTier.APPROVAL_REQUIRED.value</code>
 (<code>G/orchestrator.py:571</code>,
-<code>G/risk_tier_floor.py:804</code>), so &quot;raise to at least X&quot; is one
+<code>G/risk_tier_floor.py:788</code>), so &quot;raise to at least X&quot; is one
 integer comparison. <em>Rejected alternatives:</em> free strings, which
 cannot be ordered and let a typo create a new tier, and
 <code>IntEnum</code>, which would let a tier compare equal to a bare
@@ -18953,7 +18953,7 @@ method that stamps both and re-hashes.</td>
 entry.</td>
 </tr>
 <tr>
-<td><code>risk_tier_floor.py:705</code>, <code>:843</code></td>
+<td><code>risk_tier_floor.py:689</code>, <code>:843</code></td>
 <td><code>apply_floor_to_name</code>,
 <code>apply_operator_risk_override</code></td>
 <td>The MIN_RISK_TIER / paranoia / quiet-hours floor, and the
@@ -19102,7 +19102,7 @@ orange (<code>:561–568</code>).</li>
 <li><strong>Operator <code>/risk</code>.</strong> The override is read
 once as &quot;what it demands of <code>SAFE_AUTO</code>&quot;. An op already at
 the floor is therefore still recorded as put to a person
-(<code>:571–586</code>, <code>risk_tier_floor.py:843–868</code>).</li>
+(<code>:571–586</code>, <code>risk_tier_floor.py:827–852</code>).</li>
 </ul></li>
 <li><p><strong>SemanticGuardian block
 (<code>:589–891</code>).</strong></p>
@@ -19152,7 +19152,7 @@ score raises the tier to orange or sets <code>BLOCKED</code>
 (<code>gate_runner.py:901–987</code>).</p></li>
 <li><p><strong>MIN_RISK_TIER floor.</strong>
 <code>apply_floor_to_name(&quot;safe_auto&quot;)</code> composes the following and
-keeps the strictest (<code>risk_tier_floor.py:607–702</code>): the env
+keeps the strictest (<code>risk_tier_floor.py:591–686</code>): the env
 floor (<code>JARVIS_MIN_RISK_TIER</code>) together with the Shift+Tab
 session floor, paranoia mode, quiet hours, the convergence engine and
 trust narrowing. GATE passes no <code>signal_source</code>,
@@ -19746,7 +19746,7 @@ pass (<code>:817–870</code>) and are reclassified by
 <li><strong>The MIN_RISK_TIER composer errors.</strong> GATE re-applies
 the bare env floor (<code>:1009–1023</code>). Inside the composer, a
 vision-floor misconfiguration is re-raised, not swallowed
-(<code>risk_tier_floor.py:745–752</code>). GATE never passes a vision
+(<code>risk_tier_floor.py:729–736</code>). GATE never passes a vision
 source, so that path cannot arise there.</li>
 <li><strong>An op already orange when a check fires.</strong> The tier
 does not move, but the demand is recorded (the <code>at_least</code>
@@ -19786,7 +19786,7 @@ the tier <code>is RiskTier.APPROVAL_REQUIRED</code>
 boundary passes <code>target_files</code> (<code>:179–184</code>), so
 that floor&#39;s recursion-depth rule can return <code>&quot;blocked&quot;</code>,
 which maps to <code>RiskTier.BLOCKED</code>
-(<code>risk_tier_floor.py:797–805</code>). Such an op would skip the
+(<code>risk_tier_floor.py:781–789</code>). Such an op would skip the
 person and reach <code>advance(APPLY)</code>. APPLY&#39;s
 <code>ChangeEngine</code> re-classifies only the declared targets
 (<code>orchestrator.py:14903</code>, <code>:14991</code>). The recursion
@@ -66335,7 +66335,7 @@ tier-lowering verdict, the REVIEW down-level, is AST arithmetic
 (<code>shadow_enforce.py:219-252</code>;
 <code>agentic_review_subagent.py:45-67</code>). The only LLM step can
 only block, and it is dormant. Model output can make the gate stricter
-through the confidence floor (<code>risk_tier_floor.py:353-409</code>),
+through the confidence floor (<code>risk_tier_floor.py:337-393</code>),
 but never more lenient. No correction.</p></li>
 <li><p><strong>&quot;Deterministic — the same input produces the same output
 every time.&quot;</strong> This holds if &quot;input&quot; is read broadly. Several
@@ -66345,7 +66345,7 @@ gates take inputs beyond the candidate:</p>
 a retry with no tool calls can pass after an earlier attempt explored
 (<code>generate_runner.py:1414-1421</code>);</li>
 <li>quiet hours read the clock, though they are unset by default
-(<code>risk_tier_floor.py:267-309</code>);</li>
+(<code>risk_tier_floor.py:251-293</code>);</li>
 <li>the stale-file guards read the disk.</li>
 </ul>
 <p>None of them samples. No correction.</p></li>
@@ -67405,7 +67405,7 @@ the floor to <code>APPROVAL_REQUIRED</code>),
 GATE <code>G/phase_runners/gate_runner.py:588-700</code>, and again
 before each ChangeEngine write. <em>Not in §58.</em></li>
 <li><strong>Risk-tier floor</strong> (<code>JARVIS_MIN_RISK_TIER</code>,
-paranoia mode, quiet hours), <code>G/risk_tier_floor.py:705-763</code>,
+paranoia mode, quiet hours), <code>G/risk_tier_floor.py:689-747</code>,
 at GATE <code>G/phase_runners/gate_runner.py:989-1023</code>. <em>Not in
 §58.</em></li>
 <li><strong>Sentinel live-human floor</strong> (governance substrate,
@@ -69033,7 +69033,7 @@ records a review demand.</td>
 <td>What GATE saw, carried to whoever approves.</td>
 </tr>
 <tr>
-<td><code>G/risk_tier_floor.py:607–702</code>, <code>:705–763</code>,
+<td><code>G/risk_tier_floor.py:591–686</code>, <code>:705–763</code>,
 <code>:766–837</code>, <code>:843–868</code></td>
 <td><code>recommended_floor</code>, <code>apply_floor_to_name</code>,
 <code>apply_floor_to_risk_tier</code>,
@@ -69206,7 +69206,7 @@ floors come from <code>apply_floor_to_name(&quot;safe_auto&quot;)</code>
 (<code>:998</code>):</p>
 <ul>
 <li><code>JARVIS_MIN_RISK_TIER</code>, joined by the Shift+Tab session
-floor when that is stricter (<code>G/risk_tier_floor.py:178–210</code>).
+floor when that is stricter (<code>G/risk_tier_floor.py:178–194</code>).
 Unset by default.</li>
 <li><code>JARVIS_PARANOIA_MODE=1</code> means &quot;at least
 <code>notify_apply</code>&quot; (<code>:174–175</code>,
@@ -69432,7 +69432,7 @@ fires first</td>
 <tr>
 <td>GATE</td>
 <td><code>JARVIS_MIN_RISK_TIER</code> + session floor
-(<code>G/risk_tier_floor.py:178–210</code>)</td>
+(<code>G/risk_tier_floor.py:178–194</code>)</td>
 <td>unset</td>
 <td><code>approval_required</code>: orange plus a demand, so the
 Sentinel will not answer</td>
@@ -69886,11 +69886,11 @@ The tier does not move, but the demand is recorded (P2: steps
 check, but <code>_settle</code> drops it, so GATE leaves a green op
 green with no step and no demand (P2, P3). The APPROVE boundary maps it
 to <code>APPROVAL_REQUIRED</code> with no demand
-(<code>G/risk_tier_floor.py:797–806</code>), and the Sentinel may then
+(<code>G/risk_tier_floor.py:781–790</code>), and the Sentinel may then
 approve it. This is still open, as found in Exercise 10.6(b).</li>
 <li><strong>An unknown <code>JARVIS_MIN_RISK_TIER</code> value</strong>
 such as <code>bogus</code> is ignored, logged only at DEBUG
-(<code>G/risk_tier_floor.py:204–209</code>, P3).</li>
+(<code>G/risk_tier_floor.py:188–193</code>, P3).</li>
 <li><strong>A <code>notify_apply</code> floor at night with nobody
 attached.</strong> Paranoia mode and quiet hours make a green op yellow.
 Unattended yellow applies after the countdown (step 6b), so these floors
@@ -70282,7 +70282,7 @@ your understanding: PART X — The Iron Gate: Safety Philosophy</h4>
 </div><!-- /exercise -->
 <div class="exercise" id="ex-10-4" data-kind="logic" data-level="3">
 <p class="ex-title"><strong>Exercise 10.4</strong> · Bound · ★★★ · How long is a night? Quiet hours across DST, and the UTC default</p>
-<p>Let <code>JARVIS_AUTO_APPLY_QUIET_HOURS=22-7</code> and <code>JARVIS_AUTO_APPLY_QUIET_HOURS_TZ=America/Los_Angeles</code>. <code>quiet_hours_active</code> looks only at the local hour (<code>risk_tier_floor.py:302-309</code>). In 2026, Los Angeles springs forward on 8 March (02:00 PST becomes 03:00 PDT) and falls back on 1 November (02:00 PDT becomes 01:00 PST). (a) How much real time, from local noon to the next local noon, does the floor force <code>notify_apply</code> on the night of 7 to 8 March, on the night of 31 October to 1 November, and on an ordinary night? (b) Generalise. For a window W, given as a set of local hours, give the real quiet time on each transition night and over a calendar year. Evaluate it for <code>2-3</code>, <code>1-2</code> and <code>1-3</code>, and bound the deviation from the nominal length for any zone. (c) The operator lives in Los Angeles but leaves the zone unset, so UTC applies (<code>:21-23</code>). Which local hours are quiet in January, and which in July? For how many of the operator&#39;s sleeping hours, 23:00 to 07:00 local, does a SAFE_AUTO op stay green, with no yellow window at all? (d) A caller passes a naive <code>datetime.now()</code> from a machine set to Pacific time, at 23:30 local on 15 January (<code>:296-300</code>). What does the function decide with the zone set to Los Angeles, and what with the zone unset? Does this affect the GATE path?</p>
+<p>Let <code>JARVIS_AUTO_APPLY_QUIET_HOURS=22-7</code> and <code>JARVIS_AUTO_APPLY_QUIET_HOURS_TZ=America/Los_Angeles</code>. <code>quiet_hours_active</code> looks only at the local hour (<code>risk_tier_floor.py:286-293</code>). In 2026, Los Angeles springs forward on 8 March (02:00 PST becomes 03:00 PDT) and falls back on 1 November (02:00 PDT becomes 01:00 PST). (a) How much real time, from local noon to the next local noon, does the floor force <code>notify_apply</code> on the night of 7 to 8 March, on the night of 31 October to 1 November, and on an ordinary night? (b) Generalise. For a window W, given as a set of local hours, give the real quiet time on each transition night and over a calendar year. Evaluate it for <code>2-3</code>, <code>1-2</code> and <code>1-3</code>, and bound the deviation from the nominal length for any zone. (c) The operator lives in Los Angeles but leaves the zone unset, so UTC applies (<code>:21-23</code>). Which local hours are quiet in January, and which in July? For how many of the operator&#39;s sleeping hours, 23:00 to 07:00 local, does a SAFE_AUTO op stay green, with no yellow window at all? (d) A caller passes a naive <code>datetime.now()</code> from a machine set to Pacific time, at 23:30 local on 15 January (<code>:296-300</code>). What does the function decide with the zone set to Los Angeles, and what with the zone unset? Does this affect the GATE path?</p>
 <details class="ex-hint"><summary>Hint</summary><p>Every instant has exactly one local wall-clock time. The map from real time to local hour is one-to-one, except that one local hour is missing on the spring night and one local hour happens twice on the autumn night. Count real minutes, not local ones.</p></details>
 <details class="ex-sol"><summary>Solution</summary><p><strong>(a)</strong> An ordinary night has 9 quiet local hours (22, 23 and 0 to 6), and each lasts one real hour, so 9 h. On the spring night, local 02:00 to 02:59 does not exist and lies inside the window, so 8 h. On the autumn night, local 01:00 to 01:59 happens twice, once in PDT and once in PST, and both are inside the window, so 10 h. Counting minute by minute with the real function gives 8.0, 10.0 and 9.0.</p><p><strong>(b)</strong> The spring night loses local hour 2, and the autumn night repeats local hour 1. So the real quiet time is |W| − [2 ∈ W] on the spring night, |W| + [1 ∈ W] on the autumn night and |W| on every other night. Over a year of 365 nights, that is 365|W| − [2 ∈ W] + [1 ∈ W]. It holds because the preimage of each local hour is an interval of real length 1, except for the skipped hour (length 0) and the repeated hour (length 2). For <code>2-3</code>: 0 h on the spring night, when the window never happens at all, 1 h in autumn, and 364 h in the year. For <code>1-2</code>: 1 h, 2 h and 366 h. For <code>1-3</code>: 1 h, 3 h and 730 h, so the two transitions cancel. All six transition-night figures match the real function. In general, the deviation on a night is at most the size of that night&#39;s offset change: one hour in Los Angeles, 30 minutes on Lord Howe Island. A window that lies entirely inside the skipped interval is empty for that night.</p><p><strong>(c)</strong> In UTC the window is 22:00 to 06:59. In January (PST, UTC−8) that is local 14:00 to 22:59. In July (PDT, UTC−7) it is local 15:00 to 23:59. Probing the real function gives hours 14 to 22 and 15 to 23. So in January the floor covers none of the eight sleeping hours: SAFE_AUTO ops stay green for all 8. In July it covers only 23:00 to 23:59, leaving 7. Even inside the window the floor does not stop an apply. It makes the op yellow, and with nobody attached, which is the case while the operator sleeps, a yellow op still applies after the countdown (<code>phase_runners/gate_runner.py:1169</code>, <code>review_coordinator.py:391-397</code>). Quiet hours buy a notice, not a halt; only <code>JARVIS_MIN_RISK_TIER=approval_required</code> stops unattended applies. The floor is instead active through the afternoon, when the operator is watching. The UTC default is deliberate (<code>:21-23</code>: &quot;clarity over convenience&quot;), but it is correct only for an operator whose zone is UTC. The error is the full UTC offset, so the floor protects the wrong part of the day.</p><p><strong>(d)</strong> A naive value is treated as UTC. With the zone set to Los Angeles, 23:30 becomes 15:30 PST, which is outside the window, although the operator&#39;s clock reads 23:30, which is inside it. With the zone unset, hour 23 is inside 22-7 in UTC, so the function says quiet: the answer is right, but only by coincidence. The error is always the machine&#39;s UTC offset, 8 h here. It is a caller bug the contract makes silent. GATE is not affected: it calls <code>apply_floor_to_name</code> without <code>now</code> (<code>phase_runners/gate_runner.py:998</code>), so the function itself reads <code>datetime.now(tz=tz)</code> (<code>:295</code>), and the hour is correct.</p></details>
 </div><!-- /exercise -->
@@ -70295,7 +70295,7 @@ your understanding: PART X — The Iron Gate: Safety Philosophy</h4>
 </div><!-- /exercise -->
 <div class="exercise" id="ex-10-6" data-kind="logic" data-level="3">
 <p class="ex-title"><strong>Exercise 10.6</strong> · Proof and counterexample · ★★★ · A floor the enum cannot spell</p>
-<p>Use <code>_settle</code> as in Exercise 10.5, and the GATE order listed in <code>phase_runners/gate_runner.py:11-24</code>. (a) Assume that every check called without <code>at_least</code> returns a tier at least as strict as its input, except the two that run first: trust widening (<code>:388-404</code>) and the review verdict (<code>:406-418</code>). Prove that the tier GATE settles on is at least every floor passed with <code>at_least=True</code> that <code>_as_tier</code> can read. Prove also that every such floor of APPROVAL_REQUIRED or above, passed without an explicit <code>asks_human</code>, leaves a review demand. (b) The MIN_RISK_TIER block (<code>:990-1023</code>) calls <code>apply_floor_to_name(&quot;safe_auto&quot;)</code> and passes the returned name to <code>_settle</code>. Show that <code>JARVIS_MIN_RISK_TIER=critical_elevation</code>, which <code>_env_floor</code> accepts (<code>risk_tier_floor.py:204</code>, <code>_ORDER</code> at <code>:106-120</code>), leaves a SAFE_AUTO op at SAFE_AUTO after GATE with no review demand. Where is it caught, at what tier, and what is lost on the way? (c) Turn on <code>JARVIS_RISK_TIER_FLOOR_LOAD_ADAPTED_TIERS</code> with one approved adapted tier, <code>notify_apply_hardened_network_egress</code>, inserted above <code>notify_apply</code> (<code>adaptation/adapted_risk_tier_loader.py</code>), and set MIN_RISK_TIER to it. Show that neither GATE nor the APPROVE-side re-assertion (<code>phase_runners/slice4b_runner.py:163-191</code>, which calls <code>apply_floor_to_risk_tier</code>, <code>risk_tier_floor.py:766-837</code>) raises a SAFE_AUTO op. (d) Show that the fail-closed fallback in <code>apply_floor_to_name</code> (<code>:753-758</code>) drops paranoia mode. (e) Design: should an unspellable floor be ignored, or rounded up to a tier the enum has? Defend your answer from §57 and §60.</p>
+<p>Use <code>_settle</code> as in Exercise 10.5, and the GATE order listed in <code>phase_runners/gate_runner.py:11-24</code>. (a) Assume that every check called without <code>at_least</code> returns a tier at least as strict as its input, except the two that run first: trust widening (<code>:388-404</code>) and the review verdict (<code>:406-418</code>). Prove that the tier GATE settles on is at least every floor passed with <code>at_least=True</code> that <code>_as_tier</code> can read. Prove also that every such floor of APPROVAL_REQUIRED or above, passed without an explicit <code>asks_human</code>, leaves a review demand. (b) The MIN_RISK_TIER block (<code>:990-1023</code>) calls <code>apply_floor_to_name(&quot;safe_auto&quot;)</code> and passes the returned name to <code>_settle</code>. Show that <code>JARVIS_MIN_RISK_TIER=critical_elevation</code>, which <code>_env_floor</code> accepts (<code>risk_tier_floor.py:188</code>, <code>_ORDER</code> at <code>:106-120</code>), leaves a SAFE_AUTO op at SAFE_AUTO after GATE with no review demand. Where is it caught, at what tier, and what is lost on the way? (c) Turn on <code>JARVIS_RISK_TIER_FLOOR_LOAD_ADAPTED_TIERS</code> with one approved adapted tier, <code>notify_apply_hardened_network_egress</code>, inserted above <code>notify_apply</code> (<code>adaptation/adapted_risk_tier_loader.py</code>), and set MIN_RISK_TIER to it. Show that neither GATE nor the APPROVE-side re-assertion (<code>phase_runners/slice4b_runner.py:163-191</code>, which calls <code>apply_floor_to_risk_tier</code>, <code>risk_tier_floor.py:750-821</code>) raises a SAFE_AUTO op. (d) Show that the fail-closed fallback in <code>apply_floor_to_name</code> (<code>:753-758</code>) drops paranoia mode. (e) Design: should an unspellable floor be ignored, or rounded up to a tier the enum has? Defend your answer from §57 and §60.</p>
 <details class="ex-hint"><summary>Hint</summary><p>For (a), use induction over the steps after the second, with the invariant &quot;the current tier is at least every readable floor seen so far&quot;. For (b) and (c), follow the string from <code>_env_floor</code> to the place where it must become an enum member, and look at what happens when the lookup fails.</p></details>
 <details class="ex-sol"><summary>Solution</summary><p><strong>(a)</strong> Number GATE&#39;s settle calls 1, 2, …, n, and let t<sub>k</sub> be the tier after call k. Let F<sub>k</sub> be the set of floors that <code>_as_tier</code> can read and that were passed with <code>at_least</code> at calls 3 to k. The claim is that t<sub>k</sub> ≥ max F<sub>k</sub> for k ≥ 2, where the maximum of an empty set is the bottom. The base case k = 2 is trivial. Now take step k + 1. If it is a floor call with a readable floor f, the code sets t<sub>k+1</sub> = max(f, t<sub>k</sub>), which is at least f and at least t<sub>k</sub> ≥ max F<sub>k</sub>. If it is a floor call with an unreadable floor, then t<sub>k+1</sub> = t<sub>k</sub> and F does not grow. If it is any other call, t<sub>k+1</sub> ≥ t<sub>k</sub> by the assumption, and F does not grow. So t<sub>n</sub> ≥ every readable floor. Trust widening and the review verdict can lower the tier only because they run before every floor. That is why the comments at <code>:388-394</code> and <code>:406-413</code> insist on that order. For the demands: with <code>asks_human</code> left None, a readable floor f ≥ APPROVAL_REQUIRED sets <code>asks_human</code> to True before the maximum is taken, and every GATE reason string is a non-empty literal or f-string, so the reason is appended. The one floor call that passes <code>asks_human</code> explicitly is the undeclared-writes verdict (<code>:1049-1050</code>), whose demand depends on the classification&#39;s <code>requires_human</code>.</p><p><strong>(b)</strong> <code>_env_floor</code> returns <code>critical_elevation</code> because it is a key of <code>_ORDER</code>. <code>recommended_floor</code> picks it, and <code>apply_floor_to_name(&quot;safe_auto&quot;)</code> returns <code>(&quot;critical_elevation&quot;, &quot;critical_elevation&quot;)</code>. GATE calls <code>_settle(risk_tier, &quot;critical_elevation&quot;, ..., at_least=True)</code>. <code>RiskTier</code> has no CRITICAL_ELEVATION member, so <code>_as_tier</code> returns None and <code>_settle</code> returns <code>before</code>, recording neither a step nor a demand. This was confirmed by calling the real functions: the result is SAFE_AUTO, with <code>[]</code> and <code>[]</code>. The op is caught at APPROVE, where <code>apply_floor_to_risk_tier</code> maps <code>critical_elevation</code> to APPROVAL_REQUIRED (<code>:797-803</code>), as confirmed. What is lost is everything GATE should have recorded: the risk-path step, the tier announcement, and the review demand in the stamped evidence. The Sentinel&#39;s rule is that an orange op whose GATE evidence exists and carries no demand may be auto-approved, if it meets the ceiling and compliance checks (<code>autonomy/sentinel.py:348-375</code>). So with Sentinel mode on, a floor meaning &quot;hard halt for the operator&quot; reaches an approver that is allowed to say yes on the operator&#39;s behalf. That last step is established by reading the code; it was not run.</p><p><strong>(c)</strong> With the adapted ladder loaded, <code>get_active_tier_order</code> contains the new name, so <code>_env_floor</code> accepts it, and <code>apply_floor_to_name(&quot;safe_auto&quot;)</code> returns it. At GATE, <code>_as_tier</code> again gives None, so the floor is ignored. At APPROVE, the name-to-enum map in <code>apply_floor_to_risk_tier</code> has no entry for it, <code>tgt</code> is None, and the function returns its input (<code>:804-806</code>): SAFE_AUTO. Confirmed with the real functions and the ladder stubbed. The operator raised the floor and got less than <code>notify_apply</code>: no floor at all. The flag is off by default, so the hole is latent, but it is exactly the configuration the adapted ladder exists to produce.</p><p><strong>(d)</strong> If <code>recommended_floor</code> raises anything other than <code>RiskFloorConfigError</code>, the fallback is <code>_env_floor()</code>. With MIN_RISK_TIER unset that is None, so the result is <code>(&quot;safe_auto&quot;, None)</code>, even with <code>JARVIS_PARANOIA_MODE=1</code>. Quiet hours and the vision floor are lost the same way. Confirmed by making one helper raise. Every real helper catches its own faults, so a raise needs a fault in <code>recommended_floor</code>&#39;s own lines, for example a non-string <code>signal_source</code>. The live callers pass a string, so this is a narrowing of &quot;fail-closed&quot;, not a reachable bypass. A fallback that also adds <code>notify_apply</code> when paranoia mode or quiet hours are on costs two environment reads.</p><p><strong>(e)</strong> Round up. An unspellable floor is still the operator saying &quot;at least X&quot;. Ignoring it makes the verdict depend on whether the enum happens to have a member, which is a fail-open path through configuration. §57&#39;s gate must not be talked out of a decision, and it must not drop one quietly either. Rounding up is monotone, so strictest-wins and the proof in (a) survive. It costs autonomy only for ops the operator chose to floor, so §60&#39;s dividend for everything else is unchanged. The comment at <code>:813-817</code> warns against escalating to the strictest tier on a configuration error, and rounding to the nearest tier that is not weaker avoids that. A concrete rule is one shared mapping used at GATE and at APPROVE: known names map as in <code>:797-803</code>, where <code>critical_elevation</code> is the documented &quot;orange with a hard merge halt&quot;. Any other name maps to the weakest enum tier whose rank in <code>get_active_tier_order()</code> is at least the floor&#39;s, so the adapted tier above maps to APPROVAL_REQUIRED.</p></details>
 </div><!-- /exercise -->
@@ -82060,7 +82060,7 @@ repo</td>
 <tr>
 <td>Self-development</td>
 <td><code>G/change_engine.py:111-124</code>, <code>:253-323</code>;
-<code>G/risk_tier_floor.py:412-437</code></td>
+<code>G/risk_tier_floor.py:396-421</code></td>
 <td>Twelve unwritable governance files; governance-dir targets need
 approval</td>
 <td>On, no off-switch for the twelve</td>
@@ -82164,7 +82164,7 @@ raises for any target matching
 (<code>G/change_engine.py:111-124</code>, <code>:296-308</code>, Key
 code 3). Any other target inside <code>G/</code> forces
 <code>approval_required</code>
-(<code>G/risk_tier_floor.py:412-437</code>, gate on by default,
+(<code>G/risk_tier_floor.py:396-421</code>, gate on by default,
 <code>G/governance_boundary_gate.py:123-135</code>). A13 already says no
 landing has touched a safety gate.</p></li>
 <li><p><strong>Cost model: &quot;Per-op + daily budgets + per-provider
@@ -82600,7 +82600,7 @@ paths</td>
 </tr>
 <tr>
 <td>Neuroplastic</td>
-<td><code>G/risk_tier_floor.py:412-437</code>;
+<td><code>G/risk_tier_floor.py:396-421</code>;
 <code>G/governance_boundary_gate.py:123-135</code></td>
 <td>Any target under <code>G/</code> floors the op at
 <code>approval_required</code></td>
@@ -82694,7 +82694,7 @@ and the change engine itself (<code>G/change_engine.py:111-124</code>,
 <code>:296-308</code>). No environment variable turns it off.</li>
 <li><code>recommended_floor</code> forces <code>approval_required</code>
 for any target under <code>G/</code>
-(<code>G/risk_tier_floor.py:412-437</code>). The probe returns
+(<code>G/risk_tier_floor.py:396-421</code>). The probe returns
 <code>approval_required</code> for
 <code>backend/core/ouroboros/governance/foo.py</code> and
 <code>None</code> for <code>backend/foo.py</code>.</li>
@@ -82938,7 +82938,7 @@ publicly discussed…&quot; is A12. &quot;The operator owns the state, owns the
 model cache, owns the logs&quot; holds.</p>
 <p>Earlier corrections this code refines: <strong>A13</strong> can name
 the mechanism: <code>change_engine.py:111-124</code>,
-<code>risk_tier_floor.py:412-437</code>, <code>sentinel.py:22-31</code>.
+<code>risk_tier_floor.py:396-421</code>, <code>sentinel.py:22-31</code>.
 <strong>B9</strong> (&quot;paid lanes are off&quot;) describes a declaration, not
 the code default; that difference is what makes item 2 above true.</p>
 <h4 id="verification-notes-57">Verification notes</h4>
@@ -83315,7 +83315,7 @@ PID namespace instead (§93.8; Part XIII Challenge 2).</li>
 <li><strong>The governance-boundary floor fails open.</strong>
 <code>_governance_boundary_floor</code> returns <code>None</code>, &quot;no
 floor&quot;, if importing or evaluating the boundary gate raises
-(<code>G/risk_tier_floor.py:427-436</code>). The twelve-file block in
+(<code>G/risk_tier_floor.py:411-420</code>). The twelve-file block in
 the change engine still applies, so the hardcoded core stays unwritable,
 but other <code>G/</code> files would lose their
 <code>approval_required</code> floor without any log line.</li>
@@ -110612,7 +110612,7 @@ recursion-depth rule, and such an op would reach
 chains of governance-touching APPLYs, which CLASSIFY&#39;s cage normally
 blocks first. Not probed.</td>
 <td><code>slice4b_runner.py:200</code>, <code>:179–184</code>;
-<code>risk_tier_floor.py:797–805</code></td>
+<code>risk_tier_floor.py:781–789</code></td>
 <td>§14.4</td>
 </tr>
 <tr>
@@ -121386,7 +121386,7 @@ loosest legal one.</strong> An unrecognised
 <td><em>Low.</em> <strong>A mistyped <code>JARVIS_MIN_RISK_TIER</code>
 is ignored, and logged only at DEBUG.</strong> A typo in a safety floor
 is silent at the default log level. Probe confirmed.</td>
-<td><code>risk_tier_floor.py:204-209</code></td>
+<td><code>risk_tier_floor.py:188-193</code></td>
 <td>§60.1</td>
 </tr>
 <tr>
@@ -128580,7 +128580,7 @@ unset, the code allows a paid lane whenever its key is present
 rewriting its own governance: twelve unwritable files
 (<code>governance/change_engine.py:111-124</code>,
 <code>:296-308</code>), the governance-directory floor
-(<code>governance/risk_tier_floor.py:412-437</code>) and the Sentinel
+(<code>governance/risk_tier_floor.py:396-421</code>) and the Sentinel
 floor (<code>autonomy/sentinel.py:22-31</code>). The Order-2 manifest
 that sat above them is missing (§114.8, defect 2).</li>
 <li><strong>C6</strong> says the gate&#39;s verdict is deterministic. It is,
@@ -129348,7 +129348,7 @@ direct producer such as the live-fire driver skips it. The hoist is one
 <td><em>Low.</em> <strong>The governance-boundary floor fails open in
 silence.</strong> If the boundary gate&#39;s import or evaluation raises, it
 returns no floor and logs nothing.</td>
-<td><code>risk_tier_floor.py:427-436</code></td>
+<td><code>risk_tier_floor.py:411-420</code></td>
 <td>§76.1</td>
 </tr>
 <tr>

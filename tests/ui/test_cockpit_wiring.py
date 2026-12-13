@@ -494,15 +494,8 @@ def test_serve_runs_the_model_and_cleans_up_when_cancelled(monkeypatch):
 
     class _Tally:
         def __init__(self, governor):
-            self.governor, self.attached = governor, False
+            self.governor = governor
             tallies.append(self)
-
-        def attach(self):
-            self.attached = True
-            return True
-
-        def detach(self):
-            self.attached = False
 
         def spend(self):
             return None
@@ -516,7 +509,7 @@ def test_serve_runs_the_model_and_cleans_up_when_cancelled(monkeypatch):
     with pytest.raises(asyncio.CancelledError):
         asyncio.run(cockpit_live.serve(sleep=sleep))
     assert isinstance(seen[0], cockpit_live.CockpitLive) and seen[0].mode == "v2"
-    assert isinstance(tallies[0].governor, cockpit_live._LateGovernor) and not tallies[0].attached
+    assert isinstance(tallies[0].governor, cockpit_live._LateGovernor)
     assert closed == [1] and cockpit_live.current() is None
 
 
@@ -557,10 +550,10 @@ def test_the_late_governor_is_the_registered_one_when_there_is_one(monkeypatch):
     from backend.core.ouroboros.governance import cost_governor
     monkeypatch.setattr(cost_governor, "get_default_cost_governor", lambda: None)
     late = cockpit_live._LateGovernor()
-    assert late.snapshot_all_phase_breakdowns() == {} and late.summary("op") is None
-    real = SimpleNamespace(snapshot_all_phase_breakdowns=lambda: {"op": {}}, summary=lambda op: {"cumulative_usd": 1})
+    assert late.spend_by_op() == {}
+    real = SimpleNamespace(spend_by_op=lambda: {"op": 1.0})
     monkeypatch.setattr(cost_governor, "get_default_cost_governor", lambda: real)
-    assert late.snapshot_all_phase_breakdowns() == {"op": {}} and late.summary("op") == {"cumulative_usd": 1}
+    assert late.spend_by_op() == {"op": 1.0}
 
 
 # -- the screen ------------------------------------------------------------------------------------------

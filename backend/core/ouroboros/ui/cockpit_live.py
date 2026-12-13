@@ -128,13 +128,9 @@ class _LateGovernor:
         from backend.core.ouroboros.governance.cost_governor import get_default_cost_governor
         return get_default_cost_governor()
 
-    def snapshot_all_phase_breakdowns(self) -> Any:
+    def spend_by_op(self) -> Any:
         found = self._now()
-        return found.snapshot_all_phase_breakdowns() if found is not None else {}
-
-    def summary(self, op_id: str) -> Any:
-        found = self._now()
-        return found.summary(op_id) if found is not None else None
+        return found.spend_by_op() if found is not None else {}
 
 
 class CockpitLive:
@@ -345,7 +341,6 @@ async def serve(publish: Optional[Callable[[Dict[str, Any]], Any]] = None,
         logger.info("[cockpit] legacy: the view-model cockpit is not built")
         return
     tally = cockpit_sources.SpendTally(_LateGovernor())
-    tally.attach()
     live = CockpitLive(mode, found, publish=publish, local=local, legacy=read_legacy, tally=tally)
     follower = None
     try:
@@ -359,7 +354,6 @@ async def serve(publish: Optional[Callable[[Dict[str, Any]], Any]] = None,
         logger.warning("[cockpit] the view-model cockpit stopped", exc_info=True)
     finally:
         _current = None
-        tally.detach()
         if follower is not None:
             await asyncio.to_thread(follower.close)
 

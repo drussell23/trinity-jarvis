@@ -1570,8 +1570,6 @@
 "backend/core/model_manager.py::ModelManager.load_model": 45,
 "backend/core/model_profile.py::_fit_thinking": 69,
 "backend/core/native_build.py::NativeBuilder._build": 40,
-"backend/core/native_build.py::NativeBuilder._ensure": 37,
-"backend/core/native_build.py::restore_from_cache": 46,
 "backend/core/native_spawn.py::NativePopen._execute_child": 66,
 "backend/core/nlp/implicit_reference_resolver.py::QueryAnalyzer.__init__": 41,
 "backend/core/nlp/implicit_reference_resolver.py::QueryAnalyzer._extract_references": 34,

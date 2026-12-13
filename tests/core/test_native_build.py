@@ -25,12 +25,23 @@ def _isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv(nb.PRIORITY_ENV, "normal")
     monkeypatch.setenv("JARVIS_LOCK_DIR", str(tmp_path / "locks"))
     monkeypatch.delenv(nb.MODE_ENV, raising=False)
+    monkeypatch.delenv(nb.FORBID_REBUILD_ENV, raising=False)
     monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setattr(nb, "_REFUSED", {})
+    monkeypatch.setattr(nb, "_TOOL_IDS", {})
+    # The test artifacts' toolchain: one that names its version on every OS
+    # (a host's ``sh`` does not -- dash has no --version -- and a tool that
+    # says nothing makes every key unknown, so nothing would be kept).
+    tools = tmp_path / "toolchain"
+    tools.mkdir()
+    (tools / "nbtool").write_text('#!/bin/sh\necho "nbtool 1.0"\n')
+    (tools / "nbtool").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}{os.pathsep}{os.environ.get('PATH', '')}")
     nb.reset_builder()
 
 
 def make(tmp_path: Path, *, script: str = "printf built > out/product && chmod +x out/product",
-         tools: tuple = ("sh",)) -> nb.Artifact:
+         tools: tuple = ("nbtool",)) -> nb.Artifact:
     src = tmp_path / "pkg" / "Sources"
     src.mkdir(parents=True, exist_ok=True)
     (tmp_path / "pkg" / "out").mkdir(exist_ok=True)
@@ -509,6 +520,39 @@ def test_a_tree_with_the_same_sources_restores_instead_of_building(tmp_path: Pat
     assert os.access(out / "product", os.X_OK)
 
 
+def test_a_cache_that_lost_its_modes_in_transit_restores_them(tmp_path: Path, monkeypatch) -> None:
+    """A GitHub artifact keeps bytes, not modes: the kept files arrive 0644.
+    The manifest's recorded modes make the restored product executable again
+    (the shards' jarvis-audiod "was placed, but its product is not found")."""
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    modes = _manifest(tmp_path)["modes"]
+    assert modes["product"] & 0o111 and not modes["Res.bundle/data"] & 0o111
+    for f in entry.rglob("*"):
+        if f.is_file() and f.name != "manifest.json":
+            f.chmod(0o644)
+    second = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    result = asyncio.run(nb.ensure(second))
+    assert result.ok and not result.built and runs(second) == 0
+    out = second.cwd / "out"
+    assert os.access(out / "product", os.X_OK)
+    assert {rel: (out / rel).stat().st_mode & 0o7777 for rel in modes} == modes
+
+
+def test_an_entry_kept_before_modes_were_recorded_keeps_the_modes_it_has(tmp_path: Path, monkeypatch) -> None:
+    import json
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    manifest = json.loads((entry / "manifest.json").read_text())
+    manifest.pop("modes")
+    (entry / "manifest.json").write_text(json.dumps(manifest))
+    second = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    assert asyncio.run(nb.ensure(second)).reason.startswith("restored from the build cache")
+    assert os.access(second.cwd / "out" / "product", os.X_OK)
+
+
 def test_changed_sources_or_another_toolchain_are_built_not_restored(tmp_path: Path, monkeypatch) -> None:
     asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
     edited = cached(tmp_path, "b", monkeypatch=monkeypatch)
@@ -691,3 +735,183 @@ def test_the_operator_built_list_comes_from_the_policy(monkeypatch: pytest.Monke
         assert nb.can_build(make(tmp_path)) == ""                              # a mistyped list refuses nothing else
     _owner_authority(monkeypatch, {"operator_built_artifacts": ["other"]})
     assert nb.can_build(make(tmp_path)) == ""
+
+
+# -- prebuilt only ----------------------------------------------------------------------
+#    2026-12-12: the first file of every macOS CI shard spent its whole 900 s
+#    compiling a daemon the run's native job had already built, and said
+#    nothing of why the shard's key missed it.
+
+def _forbid(monkeypatch: pytest.MonkeyPatch, names: str = "thing") -> None:
+    monkeypatch.setenv(nb.FORBID_REBUILD_ENV, names)
+
+
+def _manifest(tmp_path: Path) -> dict:
+    import json
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    return json.loads((entry / "manifest.json").read_text())
+
+
+def test_each_kept_product_records_the_parts_of_its_key(tmp_path: Path, monkeypatch) -> None:
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    manifest = _manifest(tmp_path)
+    assert manifest["parts"] == nb.key_parts(first, nb.fingerprint(first))
+    assert manifest["key"] == nb.key_of(manifest["parts"]) == nb.cache_key(first, nb.fingerprint(first))
+
+
+def test_a_forbidden_rebuild_names_the_part_that_differs_at_once(tmp_path: Path, monkeypatch) -> None:
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    other = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    monkeypatch.setattr(nb, "tool_identity", lambda tool: f"{tool} 99.0")        # another toolchain here
+    _forbid(monkeypatch)
+    began = time.monotonic()
+    result = asyncio.run(nb.ensure(other))
+    assert time.monotonic() - began < 1.0
+    assert not result.ok and not result.built and runs(other) == 0
+    assert result.reason.startswith("MissingPrebuiltArtifactError: ")
+    assert "differs in: tools.nbtool (here " in result.reason and "99.0" not in result.reason
+
+
+def test_a_part_this_machine_cannot_name_is_said(tmp_path: Path, monkeypatch) -> None:
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    other = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    monkeypatch.setattr(nb, "tool_identity", lambda tool: "")                   # the tool said nothing
+    _forbid(monkeypatch, "1")
+    result = asyncio.run(nb.ensure(other))
+    assert "cannot name its key part(s): tools.nbtool" in result.reason and runs(other) == 0
+
+
+def test_an_entry_kept_before_parts_were_recorded_is_said(tmp_path: Path, monkeypatch) -> None:
+    import json
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    manifest = _manifest(tmp_path)
+    del manifest["parts"]
+    (entry / "manifest.json").write_text(json.dumps(manifest))
+    other = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    (other.cwd / "Sources" / "main.swift").write_text("print(2)\n")                # other sources: no entry
+    _forbid(monkeypatch)
+    assert "1 kept before key parts were recorded" in asyncio.run(nb.ensure(other)).reason
+
+
+def test_an_entry_kept_without_parts_gets_them_from_the_machine_it_restores_on(tmp_path: Path, monkeypatch) -> None:
+    """A restore under the same key proves the parts that made it: the entry
+    records them, so the next machine that misses it can say what differs."""
+    import json
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    manifest = _manifest(tmp_path)
+    del manifest["parts"]
+    (entry / "manifest.json").write_text(json.dumps(manifest))
+    second = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    assert asyncio.run(nb.ensure(second)).reason.startswith("restored from the build cache")
+    assert _manifest(tmp_path)["parts"] == nb.key_parts(second, nb.fingerprint(second))
+    assert [p.name for p in entry.iterdir() if p.name.startswith(".")] == []        # written whole, nothing left
+
+
+def _refused(tmp_path: Path, monkeypatch, spoil) -> str:
+    """Keep a product, *spoil* the second tree's restore, forbid its rebuild:
+    the reason the forbidden rebuild gives."""
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    other = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    spoil(other)
+    _forbid(monkeypatch)
+    result = asyncio.run(nb.ensure(other))
+    assert not result.built and runs(other) == 0 and result.reason.startswith("MissingPrebuiltArtifactError")
+    assert "; the last restore here: " in result.reason
+    return result.reason
+
+
+def test_a_kept_file_that_changed_is_named(tmp_path: Path, monkeypatch) -> None:
+    def spoil(_):
+        entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+        name = sorted(_manifest(tmp_path)["files"])[0]
+        (entry / name).write_bytes(b"other bytes")
+        spoil.name = name
+    reason = _refused(tmp_path, monkeypatch, spoil)
+    assert f"its files do not match their digests: {spoil.name} is changed" in reason
+    assert reason.count("holds no product") == 1                 # the refused entry was removed, and that is said
+
+
+def _kept_entry(tmp_path: Path) -> Path:
+    return next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+
+
+def _rewrite_manifest(tmp_path: Path, **changes) -> None:
+    import json
+    path = _kept_entry(tmp_path) / "manifest.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), **changes}))
+
+
+def test_a_kept_file_that_is_gone_is_named_missing(tmp_path: Path, monkeypatch) -> None:
+    def gone(_):
+        (_kept_entry(tmp_path) / sorted(_manifest(tmp_path)["files"])[0]).unlink()
+    reason = _refused(tmp_path, monkeypatch, gone)
+    assert "its files do not match their digests: " in reason and reason.endswith(" is missing")
+
+
+def test_a_kept_file_the_manifest_does_not_list_is_named(tmp_path: Path, monkeypatch) -> None:
+    def added(_):
+        listed = _kept_entry(tmp_path) / sorted(_manifest(tmp_path)["files"])[0]
+        (listed.parent / "planted").write_bytes(b"x")
+    reason = _refused(tmp_path, monkeypatch, added)
+    assert "its files do not match their digests: " in reason and reason.endswith("/planted is not listed")
+
+
+@pytest.mark.parametrize("field", ["schema", "key", "sources"])
+def test_a_manifest_that_records_another_schema_key_or_sources_is_refused(tmp_path: Path, monkeypatch, field) -> None:
+    def spoil(_):
+        _rewrite_manifest(tmp_path, **{field: "something else"})
+    assert f"its manifest records another {field}" in _refused(tmp_path, monkeypatch, spoil)
+
+
+def test_a_manifest_that_lists_no_entries_is_refused(tmp_path: Path, monkeypatch) -> None:
+    def spoil(_):
+        _rewrite_manifest(tmp_path, entries=[])
+    assert "its files do not match their digests: it lists no entries" in _refused(tmp_path, monkeypatch, spoil)
+
+
+def test_a_product_not_found_where_it_was_placed_is_refused(tmp_path: Path, monkeypatch) -> None:
+    """2026-12-12: GitHub's artifacts dropped file modes; the restored daemon was placed but was not a product."""
+    def spoil(artifact):
+        object.__setattr__(artifact, "product", lambda: None)            # placed, yet not where it was placed
+    assert "it was placed, but its product is not found where it was placed" in \
+        _refused(tmp_path, monkeypatch, spoil)
+
+
+def test_a_product_with_no_place_here_is_refused(tmp_path: Path, monkeypatch) -> None:
+    def spoil(artifact):
+        object.__setattr__(artifact, "expected", lambda: None)
+    assert "its product has no expected place here" in _refused(tmp_path, monkeypatch, spoil)
+
+
+def test_a_restore_that_places_a_product_still_not_current_says_why(tmp_path: Path, monkeypatch) -> None:
+    def spoil(_):
+        monkeypatch.setattr(nb, "stale_reason", lambda artifact, current=None: "its sources changed since it was built")
+    reason = _refused(tmp_path, monkeypatch, spoil)
+    assert "has this key but did not restore; the last restore here: it was placed, but is still not current: " \
+           "its sources changed" in reason
+
+
+def test_a_restore_that_fails_names_its_error(tmp_path: Path, monkeypatch) -> None:
+    def spoil(_):
+        def refused(*args):
+            raise PermissionError("read-only folder")
+        monkeypatch.setattr(nb, "_place", refused)
+    assert "restoring failed: PermissionError: read-only folder" in _refused(tmp_path, monkeypatch, spoil)
+
+
+def test_a_forbidden_product_still_restores(tmp_path: Path, monkeypatch) -> None:
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    _forbid(monkeypatch)
+    result = asyncio.run(nb.ensure(cached(tmp_path, "b", monkeypatch=monkeypatch)))
+    assert result.ok and result.reason.startswith("restored from the build cache")
+
+
+@pytest.mark.parametrize("value, forbidden", [("", False), ("0", False), ("off", False), ("1", True),
+                                              ("other,thing", True), ("other", False)])
+def test_only_the_products_named_are_forbidden(monkeypatch, value: str, forbidden: bool) -> None:
+    monkeypatch.setenv(nb.FORBID_REBUILD_ENV, value)
+    assert nb.rebuild_forbidden("thing") is forbidden

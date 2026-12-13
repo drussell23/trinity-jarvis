@@ -192,6 +192,7 @@ jobs:
           shard: ${{ matrix.shard }}
           python: ${{ needs.plan.outputs.python }}
           native: ${{ needs.native.result == 'success' || needs.native.result == 'failure' }}
+          native_names: ${{ needs.plan.outputs.native }}
         # (When the build failed its products may be missing: the tests then fail on them.)
 
   report:

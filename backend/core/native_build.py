@@ -51,6 +51,15 @@ So the build is the kernel's, and the boot still never waits on it:
   switched back -- has it restored instead of compiled (2026-11-19: every
   fresh worktree spent ~10 minutes compiling a daemon identical to one already
   built). Every file is checked against its recorded sha256 when restored.
+  Each entry records the parts its key was made of (:func:`key_parts`), so a
+  machine that finds no entry for its own key can say which part differs.
+* **prebuilt only, where asked** -- ``JARVIS_CI_FORBID_NATIVE_REBUILD`` names
+  the products a machine only restores (comma-separated; ``1``: every one): a
+  CI test machine, handed the products its run built once. Such a product
+  that cannot be restored is never compiled; the builder answers at once with
+  :class:`MissingPrebuiltArtifactError`, naming the key parts that differ
+  from what the cache holds, instead of spending the file's whole timeout
+  in a compiler (2026-12-12: the first file of every macOS CI shard did).
 * **honest** -- a failed build is said (with the log to read) and never
   replaces what was there: a product built from older sources still runs,
   and its owner says it is stale. Without a toolchain (no ``swift``, no
@@ -423,6 +432,9 @@ class NativeBuilder:
             if not flight.done():
                 flight.cancel()
             raise
+        except MissingPrebuiltArtifactError as exc:
+            logger.error("[NativeBuild] %s", exc)
+            result = BuildResult(artifact.product() is not None, False, f"{type(exc).__name__}: {exc}")
         except Exception as exc:  # noqa: BLE001
             logger.exception("[NativeBuild] %s: %s", artifact.name, exc)
             result = BuildResult(artifact.product() is not None, False, f"build error: {exc}")
@@ -451,27 +463,35 @@ class NativeBuilder:
             # Another process may have built it while this one waited.
             if not stale_reason(artifact, current):
                 return BuildResult(True, False, "built by another process")
-            if self._compiler is None:
-                self._compiler = asyncio.Lock()
-            async with self._compiler:
-                compiler = RobustFileLock(COMPILER_LOCK, source="jarvis-kernel")
-                if not await compiler.acquire(timeout_s=lock_wait_s()):
-                    return BuildResult(present, False, f"{why}; another build kept the compiler past the wait")
-                try:
-                    # ...and again: it may have been built while this one queued.
-                    if not stale_reason(artifact, current):
-                        return BuildResult(True, False, "built by another process")
-                    restored = await asyncio.to_thread(restore_from_cache, artifact, current)
-                    if restored:
-                        await asyncio.to_thread(sign_product, artifact)
-                        from backend.core.console_view import narrate
-                        narrate(f"Restored {artifact.title} from the build cache", "done", suffix=restored)
-                        return BuildResult(True, False, f"restored from the build cache ({restored})")
-                    return await self._build(artifact, why, current)
-                finally:
-                    await compiler.release()
+            return await self._compile_or_restore(artifact, why, current, present)
         finally:
             await lock.release()
+
+    async def _compile_or_restore(self, artifact: Artifact, why: str, current: str, present: bool) -> BuildResult:
+        """Holding the artifact's lock: take the compiler (one per machine),
+        then restore the product from the cache, else build it -- unless
+        rebuilding is forbidden here (:func:`refuse_rebuild`)."""
+        from backend.core.robust_file_lock import RobustFileLock
+        if self._compiler is None:
+            self._compiler = asyncio.Lock()
+        async with self._compiler:
+            compiler = RobustFileLock(COMPILER_LOCK, source="jarvis-kernel")
+            if not await compiler.acquire(timeout_s=lock_wait_s()):
+                return BuildResult(present, False, f"{why}; another build kept the compiler past the wait")
+            try:
+                # ...and again: it may have been built while this one queued.
+                if not stale_reason(artifact, current):
+                    return BuildResult(True, False, "built by another process")
+                restored = await asyncio.to_thread(restore_from_cache, artifact, current)
+                if restored:
+                    await asyncio.to_thread(sign_product, artifact)
+                    from backend.core.console_view import narrate
+                    narrate(f"Restored {artifact.title} from the build cache", "done", suffix=restored)
+                    return BuildResult(True, False, f"restored from the build cache ({restored})")
+                refuse_rebuild(artifact, why, current)
+                return await self._build(artifact, why, current)
+            finally:
+                await compiler.release()
 
     async def _build(self, artifact: Artifact, why: str, current: str) -> BuildResult:
         from backend.core.console_view import narrate, seconds
@@ -590,27 +610,59 @@ def _portable(value: str, artifact: Artifact) -> str:
     return value
 
 
-def cache_key(artifact: Artifact, current: str) -> str:
-    """The product's identity: the sources' fingerprint, the build command and
-    environment (paths in the tree made relative), each tool's version, and the
-    machine (architecture and OS release). '' when any part is unknown -- then
-    nothing is cached or restored."""
-    import json
+def key_parts(artifact: Artifact, current: str) -> Dict[str, object]:
+    """Everything the product's identity is made of: the sources' fingerprint,
+    the build command and environment (paths in the tree made relative), each
+    tool's version, the machine (architecture and OS release), and the signer.
+    A part this machine cannot name is '' (see :func:`unknown_parts`)."""
     import platform
-    if not current:
-        return ""
-    tools = {t: tool_identity(t) for t in artifact.tools}
-    if not all(tools.values()):
-        return ""
-    ident = {"schema": CACHE_SCHEMA, "name": artifact.name, "sources": current,
-             "command": [_portable(a, artifact) for a in artifact.command],
-             "env": {k: _portable(v, artifact) for k, v in sorted(artifact.env.items())},
-             "cwd": _portable(str(artifact.cwd), artifact), "tools": tools,
-             "machine": platform.machine(), "os": f"{sys.platform} {platform.mac_ver()[0] or platform.release()}"}
+    parts: Dict[str, object] = {
+        "schema": CACHE_SCHEMA, "name": artifact.name, "sources": current,
+        "command": [_portable(a, artifact) for a in artifact.command],
+        "env": {k: _portable(v, artifact) for k, v in sorted(artifact.env.items())},
+        "cwd": _portable(str(artifact.cwd), artifact),
+        "tools": {t: tool_identity(t) for t in artifact.tools} if current else {},
+        "machine": platform.machine(), "os": f"{sys.platform} {platform.mac_ver()[0] or platform.release()}"}
     if artifact.signing_identifier:
         # Signed by another team (or ad hoc) it is another program to macOS.
-        ident["signed"] = [artifact.signing_identifier, signer_team(artifact)]
-    return hashlib.sha256(json.dumps(ident, sort_keys=True).encode("utf-8")).hexdigest()
+        parts["signed"] = [artifact.signing_identifier, signer_team(artifact)]
+    return parts
+
+
+def _flat(parts: Dict[str, object], prefix: str = "") -> Dict[str, str]:
+    """*parts* as one level: ``tools.swift``, ``env.CC``; each value as JSON."""
+    import json
+    out: Dict[str, str] = {}
+    for name, value in parts.items():
+        if isinstance(value, dict) and name in ("tools", "env"):
+            out.update(_flat(value, f"{prefix}{name}."))
+        else:
+            out[f"{prefix}{name}"] = json.dumps(value, sort_keys=True)
+    return out
+
+
+def unknown_parts(parts: Dict[str, object]) -> List[str]:
+    """The parts this machine could not name -- no sources, a tool that said
+    nothing: with any of them, nothing is cached or restored."""
+    missing = [] if parts.get("sources") else ["sources"]
+    tools = parts.get("tools")
+    return missing + sorted(f"tools.{t}" for t, said in (tools.items() if isinstance(tools, dict) else ()) if not said)
+
+
+def key_of(parts: Dict[str, object]) -> str:
+    """The key *parts* make: their sha256 ('' when any part is unknown)."""
+    import json
+    if unknown_parts(parts):
+        return ""
+    return hashlib.sha256(json.dumps(parts, sort_keys=True).encode("utf-8")).hexdigest()
+
+
+def cache_key(artifact: Artifact, current: str) -> str:
+    """The product's identity (:func:`key_parts`, hashed). '' when any part is
+    unknown -- then nothing is cached or restored."""
+    if not current:
+        return ""
+    return key_of(key_parts(artifact, current))
 
 
 def signer_team(artifact: Artifact) -> str:
@@ -723,11 +775,12 @@ def offer_to_cache(artifact: Artifact, current: str) -> bool:
         entries = closure(product)
         if _held(home, entries, current):
             return True
-        key = cache_key(artifact, current)
+        parts = key_parts(artifact, current)
+        key = key_of(parts)
         if not key:
             return False
         if not (home / key / "manifest.json").is_file():
-            _keep(home, key, product, entries, current)
+            _keep(home, key, parts, product, entries, current)
             _prune(home, keep=cache_keep(), spare=key)
             logger.info("[NativeBuild] %s: kept in the build cache (%s)", artifact.name, key[:12])
         return True
@@ -752,8 +805,10 @@ def _held(home: Path, entries: Sequence[Path], current: str) -> bool:
     return False
 
 
-def _keep(home: Path, key: str, product: Path, entries: Sequence[Path], current: str) -> None:
-    """Write one entry whole into a private folder, then rename it into place."""
+def _keep(home: Path, key: str, parts: Dict[str, object], product: Path, entries: Sequence[Path],
+          current: str) -> None:
+    """Write one entry whole into a private folder, then rename it into place;
+    its manifest records the *parts* its key was made of."""
     import json
     import uuid
     base = entries[0].parent
@@ -763,7 +818,7 @@ def _keep(home: Path, key: str, product: Path, entries: Sequence[Path], current:
         for e in entries:
             _copy(e, tmp / e.name)
         kept = [tmp / e.name for e in entries]
-        manifest = {"schema": CACHE_SCHEMA, "key": key, "sources": current, "created": time.time(),
+        manifest = {"schema": CACHE_SCHEMA, "key": key, "parts": parts, "sources": current, "created": time.time(),
                     "entries": [e.name for e in entries], "product": str(product.relative_to(base)),
                     "files": _digests(tmp, kept)}
         (tmp / "manifest.json").write_text(json.dumps(manifest, indent=1, sort_keys=True), encoding="utf-8")
@@ -790,45 +845,144 @@ def _prune(home: Path, *, keep: int, spare: str) -> None:
             shutil.rmtree(d, ignore_errors=True)
 
 
+FORBID_REBUILD_ENV = "JARVIS_CI_FORBID_NATIVE_REBUILD"
+
+
+class MissingPrebuiltArtifactError(RuntimeError):
+    """A product had to be built where rebuilding is forbidden
+    (:data:`FORBID_REBUILD_ENV`): no prebuilt product restores here."""
+
+
+def rebuild_forbidden(name: str) -> bool:
+    """Is *name* a product this machine only restores? :data:`FORBID_REBUILD_ENV`
+    names them, comma-separated -- a CI run passes the artifacts it built once
+    for its test machines -- or is ``1`` (every artifact); unset or ``0``: none."""
+    raw = (os.environ.get(FORBID_REBUILD_ENV) or "").strip()
+    if raw.lower() in ("", "0", "false", "no", "off"):
+        return False
+    return raw.lower() in ("1", "true", "yes", "on") or name in {n.strip() for n in raw.split(",")}
+
+
+def _kept_parts(home: Path) -> List[Optional[Dict[str, object]]]:
+    """The key parts each entry in *home* records (None: an entry kept before
+    they were recorded, or unreadable)."""
+    import json
+    found: List[Optional[Dict[str, object]]] = []
+    for d in sorted(home.iterdir()) if home.is_dir() else ():
+        if d.name.startswith("."):
+            continue
+        try:
+            parts = json.loads((d / "manifest.json").read_text(encoding="utf-8")).get("parts")
+        except (OSError, ValueError, AttributeError):
+            parts = None
+        found.append(parts if isinstance(parts, dict) else None)
+    return found
+
+
+def _short(value: Optional[str]) -> str:
+    """A part's value as a short digest: enough to tell two apart, nothing
+    of what it says (a tool's path, an environment value)."""
+    return hashlib.sha256(value.encode("utf-8")).hexdigest()[:10] if value is not None else "absent"
+
+
+def why_not_prebuilt(artifact: Artifact, current: str) -> str:
+    """Why no kept product restores for *artifact* here: the key parts this
+    machine cannot name, or those in which the nearest kept product differs
+    (each as here/kept digests). Never prints a part's value."""
+    here = key_parts(artifact, current)
+    unknown = unknown_parts(here)
+    if unknown:
+        return f"this machine cannot name its key part(s): {', '.join(unknown)}"
+    kept = _kept_parts(cache_root() / artifact.name)
+    recorded = [p for p in kept if p is not None]
+    if not recorded:
+        older = f" ({len(kept)} kept before key parts were recorded)" if kept else ""
+        return f"the build cache holds no product of it with recorded key parts{older}"
+    mine, flats = _flat(here), [_flat(p) for p in recorded]
+    diffs = [sorted(n for n in set(mine) | set(f) if mine.get(n) != f.get(n)) for f in flats]
+    nearest = min(diffs, key=len)
+    if not nearest:
+        return "a kept product has this key but did not restore (its files do not match their digests)"
+    theirs = flats[diffs.index(nearest)]
+    named = ", ".join(f"{n} (here {_short(mine.get(n))}, kept {_short(theirs.get(n))})" for n in nearest)
+    return f"the nearest of {len(recorded)} kept product(s) differs in: {named}"
+
+
+def refuse_rebuild(artifact: Artifact, why: str, current: str) -> None:
+    """Raise :class:`MissingPrebuiltArtifactError` where rebuilding is forbidden."""
+    if rebuild_forbidden(artifact.name):
+        raise MissingPrebuiltArtifactError(
+            f"{artifact.name} would be built ({why}), but {FORBID_REBUILD_ENV} forbids it and no prebuilt "
+            f"product restores: {why_not_prebuilt(artifact, current)}")
+
+
+def _record_parts(entry: Path, manifest: Dict[str, object], parts: Dict[str, object]) -> None:
+    """An entry kept before key parts were recorded gets them from the first
+    machine whose own parts make its key -- they are proven to be what the key
+    was made of. Written whole and renamed into place."""
+    import json
+    if manifest.get("parts") == parts:
+        return
+    tmp = entry / f".manifest-{os.getpid()}-{threading.get_ident()}.json"
+    tmp.write_text(json.dumps({**manifest, "parts": parts}, indent=1, sort_keys=True), encoding="utf-8")
+    os.replace(tmp, entry / "manifest.json")
+
+
+def _verified_entry(artifact: Artifact, current: str) -> Optional[Tuple[Path, Dict[str, object]]]:
+    """The cache entry kept under this machine's key for these sources, with
+    its manifest, every file checked against its recorded digest (one that
+    fails is removed); its key parts recorded if it was kept without them."""
+    import json
+    parts = key_parts(artifact, current)
+    key = key_of(parts)
+    entry = cache_root() / artifact.name / key if key else None
+    if entry is None or not (entry / "manifest.json").is_file():
+        return None
+    manifest = json.loads((entry / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("schema") != CACHE_SCHEMA or manifest.get("key") != key or manifest.get("sources") != current:
+        return None
+    names = list(manifest.get("entries") or [])
+    if not names or _digests(entry, [entry / n for n in names]) != manifest.get("files"):
+        logger.warning("[NativeBuild] %s: cached product %s does not match its digests; building instead",
+                       artifact.name, key[:12])
+        shutil.rmtree(entry, ignore_errors=True)
+        return None
+    _record_parts(entry, manifest, parts)
+    return entry, manifest
+
+
+def _place(entry: Path, names: Sequence[str], base: Path) -> None:
+    """Copy each of *names* from *entry* into *base*, each staged beside its
+    target and renamed over it (what it replaces is removed after)."""
+    import uuid
+    base.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        staged = base / f".{name}.restoring-{uuid.uuid4().hex}"
+        _copy(entry / name, staged)
+        target = base / name
+        old = None
+        if target.exists() or target.is_symlink():
+            old = base / f".{name}.replaced-{uuid.uuid4().hex}"
+            os.rename(target, old)
+        os.rename(staged, target)
+        if old is not None:
+            shutil.rmtree(old, ignore_errors=True) if old.is_dir() and not old.is_symlink() else old.unlink()
+
+
 def restore_from_cache(artifact: Artifact, current: str) -> str:
     """Put the cached product for these sources where *artifact* expects it,
     every file verified against its recorded digest, and record its sources
     as a build would. What was restored ('' when nothing could be: no entry,
     a mismatch, no expected place). NEVER raises."""
-    import json
-    import uuid
     try:
         if cache_keep() == 0 or artifact.expected is None or artifact.name in operator_built():
             return ""
-        key = cache_key(artifact, current)
-        entry = cache_root() / artifact.name / key if key else None
-        if entry is None or not (entry / "manifest.json").is_file():
+        found = _verified_entry(artifact, current)
+        expected = artifact.expected() if found is not None else None
+        if found is None or expected is None:
             return ""
-        manifest = json.loads((entry / "manifest.json").read_text(encoding="utf-8"))
-        if manifest.get("schema") != CACHE_SCHEMA or manifest.get("key") != key or manifest.get("sources") != current:
-            return ""
-        names = list(manifest.get("entries") or [])
-        if not names or _digests(entry, [entry / n for n in names]) != manifest.get("files"):
-            logger.warning("[NativeBuild] %s: cached product %s does not match its digests; building instead",
-                           artifact.name, key[:12])
-            shutil.rmtree(entry, ignore_errors=True)
-            return ""
-        expected = artifact.expected()
-        base = sealed_root(expected).parent if expected is not None else None
-        if base is None:
-            return ""
-        base.mkdir(parents=True, exist_ok=True)
-        for name in names:
-            staged = base / f".{name}.restoring-{uuid.uuid4().hex}"
-            _copy(entry / name, staged)
-            target = base / name
-            old = None
-            if target.exists() or target.is_symlink():
-                old = base / f".{name}.replaced-{uuid.uuid4().hex}"
-                os.rename(target, old)
-            os.rename(staged, target)
-            if old is not None:
-                shutil.rmtree(old, ignore_errors=True) if old.is_dir() and not old.is_symlink() else old.unlink()
+        entry, manifest = found
+        _place(entry, list(manifest.get("entries") or []), sealed_root(expected).parent)
         if artifact.product() is None:
             return ""
         stamp = artifact.stamp_path()
@@ -1005,7 +1159,9 @@ if __name__ == "__main__":
     raise SystemExit(main())
 
 
-__all__ = ["ARTIFACTS", "Artifact", "BuildResult", "MODE_ENV", "NativeBuilder", "audio_daemon", "build_mode",
+__all__ = ["ARTIFACTS", "Artifact", "BuildResult", "FORBID_REBUILD_ENV", "MODE_ENV", "MissingPrebuiltArtifactError",
+           "NativeBuilder", "cache_key", "key_of", "key_parts", "rebuild_forbidden", "unknown_parts",
+           "why_not_prebuilt", "audio_daemon", "build_mode",
            "capture_stream",
            "can_build", "operator_built", "sign_product", "signer_team", "dsp_core", "ensure", "fingerprint", "get_builder", "hud", "log_path", "reset_builder", "source_files",
            "stale_reason", "stamped"]

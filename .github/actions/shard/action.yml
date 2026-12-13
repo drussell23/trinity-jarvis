@@ -5,6 +5,7 @@ inputs:
   shard: {description: "the shard's key in plan.json", required: true}
   python: {description: "the Python version", required: true}
   native: {description: "'true' when the run built native products for this pool", required: false, default: "false"}
+  native_names: {description: "the products the run built once (comma-separated): restored here, never rebuilt", required: false, default: ""}
 runs:
   using: composite
   steps:
@@ -37,10 +38,16 @@ runs:
       with:
         name: native-products
         path: ${{ runner.temp }}/native-products
+    # A product the run built once is only restored here: one that does not restore fails its
+    # tests at once (MissingPrebuiltArtifactError, naming the key part that differs) instead of
+    # compiling inside a test file's timeout.
     - name: Test
       shell: bash
+      env:
+        NATIVE_NAMES: ${{ inputs.native == 'true' && inputs.native_names || '' }}
       run: |
         if [ -d "$RUNNER_TEMP/native-products" ]; then export JARVIS_NATIVE_CACHE_DIR="$RUNNER_TEMP/native-products"; fi
+        if [ -n "$NATIVE_NAMES" ]; then export JARVIS_CI_FORBID_NATIVE_REBUILD="$NATIVE_NAMES"; fi
         mkdir -p "$RUNNER_TEMP/trees"
         base=""
         if [ -d "$RUNNER_TEMP/base-tree" ]; then base="$RUNNER_TEMP/base-tree"; fi

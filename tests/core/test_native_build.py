@@ -25,6 +25,7 @@ def _isolated(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     monkeypatch.setenv(nb.PRIORITY_ENV, "normal")
     monkeypatch.setenv("JARVIS_LOCK_DIR", str(tmp_path / "locks"))
     monkeypatch.delenv(nb.MODE_ENV, raising=False)
+    monkeypatch.delenv(nb.FORBID_REBUILD_ENV, raising=False)
     monkeypatch.setattr(sys, "platform", "darwin")
     nb.reset_builder()
 
@@ -691,3 +692,91 @@ def test_the_operator_built_list_comes_from_the_policy(monkeypatch: pytest.Monke
         assert nb.can_build(make(tmp_path)) == ""                              # a mistyped list refuses nothing else
     _owner_authority(monkeypatch, {"operator_built_artifacts": ["other"]})
     assert nb.can_build(make(tmp_path)) == ""
+
+
+# -- prebuilt only ----------------------------------------------------------------------
+#    2026-12-12: the first file of every macOS CI shard spent its whole 900 s
+#    compiling a daemon the run's native job had already built, and said
+#    nothing of why the shard's key missed it.
+
+def _forbid(monkeypatch: pytest.MonkeyPatch, names: str = "thing") -> None:
+    monkeypatch.setenv(nb.FORBID_REBUILD_ENV, names)
+
+
+def _manifest(tmp_path: Path) -> dict:
+    import json
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    return json.loads((entry / "manifest.json").read_text())
+
+
+def test_each_kept_product_records_the_parts_of_its_key(tmp_path: Path, monkeypatch) -> None:
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    manifest = _manifest(tmp_path)
+    assert manifest["parts"] == nb.key_parts(first, nb.fingerprint(first))
+    assert manifest["key"] == nb.key_of(manifest["parts"]) == nb.cache_key(first, nb.fingerprint(first))
+
+
+def test_a_forbidden_rebuild_names_the_part_that_differs_at_once(tmp_path: Path, monkeypatch) -> None:
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    other = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    monkeypatch.setattr(nb, "tool_identity", lambda tool: f"{tool} 99.0")        # another toolchain here
+    _forbid(monkeypatch)
+    began = time.monotonic()
+    result = asyncio.run(nb.ensure(other))
+    assert time.monotonic() - began < 1.0
+    assert not result.ok and not result.built and runs(other) == 0
+    assert result.reason.startswith("MissingPrebuiltArtifactError: ")
+    assert "differs in: tools.sh (here " in result.reason and "99.0" not in result.reason
+
+
+def test_a_part_this_machine_cannot_name_is_said(tmp_path: Path, monkeypatch) -> None:
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    other = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    monkeypatch.setattr(nb, "tool_identity", lambda tool: "")                   # the tool said nothing
+    _forbid(monkeypatch, "1")
+    result = asyncio.run(nb.ensure(other))
+    assert "cannot name its key part(s): tools.sh" in result.reason and runs(other) == 0
+
+
+def test_an_entry_kept_before_parts_were_recorded_is_said(tmp_path: Path, monkeypatch) -> None:
+    import json
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    manifest = _manifest(tmp_path)
+    del manifest["parts"]
+    (entry / "manifest.json").write_text(json.dumps(manifest))
+    other = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    (other.cwd / "Sources" / "main.swift").write_text("print(2)\n")                # other sources: no entry
+    _forbid(monkeypatch)
+    assert "1 kept before key parts were recorded" in asyncio.run(nb.ensure(other)).reason
+
+
+def test_an_entry_kept_without_parts_gets_them_from_the_machine_it_restores_on(tmp_path: Path, monkeypatch) -> None:
+    """A restore under the same key proves the parts that made it: the entry
+    records them, so the next machine that misses it can say what differs."""
+    import json
+    first = cached(tmp_path, "a", monkeypatch=monkeypatch)
+    asyncio.run(nb.ensure(first))
+    entry = next(d for d in (tmp_path / "cache" / "thing").iterdir() if not d.name.startswith("."))
+    manifest = _manifest(tmp_path)
+    del manifest["parts"]
+    (entry / "manifest.json").write_text(json.dumps(manifest))
+    second = cached(tmp_path, "b", monkeypatch=monkeypatch)
+    assert asyncio.run(nb.ensure(second)).reason.startswith("restored from the build cache")
+    assert _manifest(tmp_path)["parts"] == nb.key_parts(second, nb.fingerprint(second))
+    assert [p.name for p in entry.iterdir() if p.name.startswith(".")] == []        # written whole, nothing left
+
+
+def test_a_forbidden_product_still_restores(tmp_path: Path, monkeypatch) -> None:
+    asyncio.run(nb.ensure(cached(tmp_path, "a", monkeypatch=monkeypatch)))
+    _forbid(monkeypatch)
+    result = asyncio.run(nb.ensure(cached(tmp_path, "b", monkeypatch=monkeypatch)))
+    assert result.ok and result.reason.startswith("restored from the build cache")
+
+
+@pytest.mark.parametrize("value, forbidden", [("", False), ("0", False), ("off", False), ("1", True),
+                                              ("other,thing", True), ("other", False)])
+def test_only_the_products_named_are_forbidden(monkeypatch, value: str, forbidden: bool) -> None:
+    monkeypatch.setenv(nb.FORBID_REBUILD_ENV, value)
+    assert nb.rebuild_forbidden("thing") is forbidden

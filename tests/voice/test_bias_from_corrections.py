@@ -32,7 +32,7 @@ CORRECTIONS = {"max_phrases": 4, "min_sessions": 2, "min_token_chars": 3, "impli
 def _policy(monkeypatch, tmp_path):
     words = tmp_path / "words"
     words.write_text("\n".join(["set", "reminder", "four", "fifty", "fifteen", "open", "config", "notes", "file",
-                                "Derek", "sam", "Sam"]))
+                                "operator", "sam", "Sam"]))
     real = policy_file.section
     sections = {"asr_corrections": CORRECTIONS, "public_vocabulary": {"lexicon_path": str(words)}}
     monkeypatch.setattr(policy_file, "section", lambda n, *a, **k: json.loads(json.dumps(sections[n]))

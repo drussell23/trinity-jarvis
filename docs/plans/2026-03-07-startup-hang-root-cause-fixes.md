@@ -103,7 +103,7 @@ class TestVersionMismatchTerminal:
 
 ### Step 2: Run test to verify it passes (contract test)
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_gcp_version_mismatch_terminal.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_gcp_version_mismatch_terminal.py -v`
 Expected: PASS (contract-level tests that validate state tracking)
 
 ### Step 3: Add version mismatch tracking to GCPVMManager
@@ -233,7 +233,7 @@ Replace with:
 
 ### Step 6: Run tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_gcp_version_mismatch_terminal.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_gcp_version_mismatch_terminal.py -v`
 Expected: All PASS
 
 ### Step 7: Commit
@@ -330,7 +330,7 @@ class TestEcapaCloudSqlGate:
 
 ### Step 2: Run test to verify it passes (contract test)
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_cloudsql_failfast.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_cloudsql_failfast.py -v`
 Expected: All PASS (contract tests validating the gate logic)
 
 ### Step 3: Strengthen the ECAPA CloudSQL gate
@@ -435,7 +435,7 @@ Replace with:
 
 ### Step 5: Run tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_cloudsql_failfast.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_cloudsql_failfast.py -v`
 Expected: All PASS
 
 ### Step 6: Commit
@@ -535,7 +535,7 @@ class TestPhaseHoldTerminalSkip:
 
 ### Step 2: Run test
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_phase_hold_terminal_skip.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_phase_hold_terminal_skip.py -v`
 Expected: All PASS
 
 ### Step 3: Commit
@@ -561,17 +561,17 @@ EOF
 
 ### Step 1: Run all new tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_gcp_version_mismatch_terminal.py tests/unit/core/test_ecapa_cloudsql_failfast.py tests/unit/core/test_phase_hold_terminal_skip.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_gcp_version_mismatch_terminal.py tests/unit/core/test_ecapa_cloudsql_failfast.py tests/unit/core/test_phase_hold_terminal_skip.py -v`
 Expected: All PASS
 
 ### Step 2: Run all email triage tests (regression)
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v`
 Expected: All PASS (no regressions from Phase 2 work)
 
 ### Step 3: Run routing + governance tests (regression)
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py tests/unit/core/test_route_selection_matrix.py tests/unit/core/test_model_artifact_manifest.py tests/unit/core/test_supervisor_experience_processor.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py tests/unit/core/test_route_selection_matrix.py tests/unit/core/test_model_artifact_manifest.py tests/unit/core/test_supervisor_experience_processor.py -v`
 Expected: All PASS
 
 ---

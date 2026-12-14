@@ -187,7 +187,7 @@ sqlite3 ~/.jarvis/learning/jarvis_learning.db
 ### 2. Test New Enrollment
 ```bash
 # Enroll with new audio storage
-python3 enroll_derek_voice.py
+python3 enroll_owner_voice.py
 
 # Verify audio stored
 sqlite3 ~/.jarvis/learning/jarvis_learning.db

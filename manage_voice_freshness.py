@@ -41,6 +41,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parent / 'backend'))
 
 from intelligence.learning_database import get_learning_database
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 logging.basicConfig(
     level=logging.INFO,
@@ -832,7 +833,7 @@ async def main():
         epilog="""
 Examples:
   # Run comprehensive analysis
-  python manage_voice_freshness.py --speaker "Derek J. Russell"
+  python manage_voice_freshness.py --speaker "<name>"
 
   # Auto-manage freshness
   python manage_voice_freshness.py --auto-manage
@@ -851,8 +852,8 @@ Examples:
     parser.add_argument(
         '--speaker',
         type=str,
-        default='Derek J. Russell',
-        help='Speaker name to analyze'
+        default=owner_full_name(),
+        help='Speaker name to analyze (default: the owner)'
     )
     parser.add_argument(
         '--auto-manage',

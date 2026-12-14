@@ -10,7 +10,7 @@ This module provides voice output capabilities for the display monitoring system
 integrating with JARVIS voice components while providing fallback to macOS say
 command for immediate audio feedback when displays are detected.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 Version: 1.0
 """

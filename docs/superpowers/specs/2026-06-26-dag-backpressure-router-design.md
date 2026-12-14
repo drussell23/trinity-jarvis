@@ -1,7 +1,7 @@
 # Autonomous DAG Backpressure Router — Design Spec
 
 **Date:** 2026-06-26
-**Author:** Derek J. Russell (directing) + O+V
+**Author:** JARVIS Contributors (directing) + O+V
 **Branch:** `feature/resource-governor-anti-wedge`
 **Status:** Design — APPROVED with refinement (2026-06-26)
 

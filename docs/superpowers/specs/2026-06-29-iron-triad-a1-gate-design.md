@@ -1,7 +1,7 @@
 # Iron Triad — Cryptographically-Chained Autonomous-PR Gates to Close the A1 Gate (2026-06-29)
 
 **Status:** design (approved direction; pending spec review → implementation plan)
-**Author:** Derek J. Russell + O+V
+**Author:** JARVIS Contributors + O+V
 **Branch:** `feat/iron-triad-a1-gate`
 **Supersedes/builds on:** `docs/superpowers/plans/2026-06-27-isomorphic-local-sandbox.md` (MERGED PR #69735), `docs/memory_topics/intake/project_a1_live_fire_result.md`
 

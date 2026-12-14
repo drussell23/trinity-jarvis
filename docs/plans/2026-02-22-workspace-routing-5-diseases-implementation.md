@@ -15,8 +15,8 @@
 ### Task 1: Add `suggested_actions` to Phi Classification Schema (Disease 1 — jarvis-prime)
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/core/classification_schema.py:13-49` (schema dict)
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/core/classification_schema.py:85-111` (prompt builder)
+- Modify: `<repos-root>/jarvis-prime/jarvis_prime/core/classification_schema.py:13-49` (schema dict)
+- Modify: `<repos-root>/jarvis-prime/jarvis_prime/core/classification_schema.py:85-111` (prompt builder)
 
 **Step 1: Add `suggested_actions` property to `CLASSIFICATION_SCHEMA`**
 
@@ -59,14 +59,14 @@ And add new examples:
 
 **Step 3: Verify syntax**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -c "from jarvis_prime.core.classification_schema import CLASSIFICATION_SCHEMA, build_classifier_system_prompt; print('Schema OK:', 'suggested_actions' in CLASSIFICATION_SCHEMA['properties']); print('Prompt length:', len(build_classifier_system_prompt()))"`
+Run: `cd <repos-root>/jarvis-prime && python3 -c "from jarvis_prime.core.classification_schema import CLASSIFICATION_SCHEMA, build_classifier_system_prompt; print('Schema OK:', 'suggested_actions' in CLASSIFICATION_SCHEMA['properties']); print('Prompt length:', len(build_classifier_system_prompt()))"`
 
 Expected: `Schema OK: True` and a prompt length number (no import errors).
 
 **Step 4: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/classification_schema.py
 git commit -m "feat(classification): add suggested_actions to Phi schema for direct workspace routing
 
@@ -81,9 +81,9 @@ to the correct handler without re-parsing natural language."
 ### Task 2: Fix `x_jarvis_routing` in ALL Response Paths (Gap 1 + Gap 6 — jarvis-prime)
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/run_server.py:1529-1538` (circuit breaker fallback)
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/run_server.py:1554-1563` (escalation early return)
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/run_server.py:1594-1601` (Phi self-serve)
+- Modify: `<repos-root>/jarvis-prime/run_server.py:1529-1538` (circuit breaker fallback)
+- Modify: `<repos-root>/jarvis-prime/run_server.py:1554-1563` (escalation early return)
+- Modify: `<repos-root>/jarvis-prime/run_server.py:1594-1601` (Phi self-serve)
 
 **Step 1: Fix circuit breaker fallback (line 1529-1538)**
 
@@ -147,14 +147,14 @@ Add `"suggested_actions"` to the self-serve `x_jarvis_routing` dict:
 
 **Step 4: Verify `SCHEMA_VERSION` is imported**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && grep -n "SCHEMA_VERSION" run_server.py | head -5`
+Run: `cd <repos-root>/jarvis-prime && grep -n "SCHEMA_VERSION" run_server.py | head -5`
 
 If not imported, add it to the existing import line from `classification_schema`.
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add run_server.py
 git commit -m "fix(routing): propagate suggested_actions through ALL x_jarvis_routing paths
 
@@ -170,7 +170,7 @@ use SCHEMA_VERSION constant for version consistency."
 ### Task 3: Rewrite `_handle_workspace_action()` — Direct Routing + Lifecycle + Deadline (Diseases 1, 3, 5 — JARVIS)
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/api/unified_command_processor.py:2205-2270`
+- Modify: `<repo-root>/backend/api/unified_command_processor.py:2205-2270`
 
 **Step 1: Rewrite `_handle_workspace_action()` method**
 
@@ -291,14 +291,14 @@ Replace lines 2205-2270 with:
 
 **Step 2: Verify syntax**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "import ast; ast.parse(open('backend/api/unified_command_processor.py').read()); print('Syntax OK')"`
+Run: `cd <repo-root> && python3 -c "import ast; ast.parse(open('backend/api/unified_command_processor.py').read()); print('Syntax OK')"`
 
 Expected: `Syntax OK`
 
 **Step 3: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/api/unified_command_processor.py
 git commit -m "fix(workspace): rewrite _handle_workspace_action for direct routing + lifecycle + deadline
 
@@ -314,7 +314,7 @@ Gap 5: Deadline at UCP level, not per-handler."
 ### Task 4: Fix `_summarize_workspace_result()` (Disease 2 + Gap 7 — JARVIS)
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/api/unified_command_processor.py:1675-1706`
+- Modify: `<repo-root>/backend/api/unified_command_processor.py:1675-1706`
 
 **Step 1: Expand the summarizer with formatting for all workspace actions**
 
@@ -440,14 +440,14 @@ Replace lines 1675-1706:
 
 **Step 2: Verify syntax**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "import ast; ast.parse(open('backend/api/unified_command_processor.py').read()); print('Syntax OK')"`
+Run: `cd <repo-root> && python3 -c "import ast; ast.parse(open('backend/api/unified_command_processor.py').read()); print('Syntax OK')"`
 
 Expected: `Syntax OK`
 
 **Step 3: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/api/unified_command_processor.py
 git commit -m "fix(workspace): expand summarizer to format all workspace action results
 
@@ -462,7 +462,7 @@ search_email, and handle_workspace_query fallback path."
 ### Task 5: Add `workspace_action` to All Agent Handler Results (Disease 2 — JARVIS)
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/neural_mesh/agents/google_workspace_agent.py`
+- Modify: `<repo-root>/backend/neural_mesh/agents/google_workspace_agent.py`
 
 This task adds `result["workspace_action"] = "<action_name>"` to each handler's return path. Each edit is a single-line addition before the `return result` statement.
 
@@ -620,14 +620,14 @@ Line 3408-3413 (unknown_intent):
 
 **Step 10: Verify syntax**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "import ast; ast.parse(open('backend/neural_mesh/agents/google_workspace_agent.py').read()); print('Syntax OK')"`
+Run: `cd <repo-root> && python3 -c "import ast; ast.parse(open('backend/neural_mesh/agents/google_workspace_agent.py').read()); print('Syntax OK')"`
 
 Expected: `Syntax OK`
 
 **Step 11: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/neural_mesh/agents/google_workspace_agent.py
 git commit -m "feat(workspace): add workspace_action field to all handler results
 
@@ -641,7 +641,7 @@ instead of J-Prime's high-level intent (which was always 'action')."
 ### Task 6: Add Workspace Examples to Brain Vacuum Classification (Disease 4 — JARVIS)
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/core/jarvis_prime_client.py:1581-1591`
+- Modify: `<repo-root>/backend/core/jarvis_prime_client.py:1581-1591`
 
 **Step 1: Expand classification prefix with workspace examples**
 
@@ -662,14 +662,14 @@ With:
 
 **Step 2: Verify syntax**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "import ast; ast.parse(open('backend/core/jarvis_prime_client.py').read()); print('Syntax OK')"`
+Run: `cd <repo-root> && python3 -c "import ast; ast.parse(open('backend/core/jarvis_prime_client.py').read()); print('Syntax OK')"`
 
 Expected: `Syntax OK`
 
 **Step 3: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/core/jarvis_prime_client.py
 git commit -m "fix(brain-vacuum): add workspace action examples to fallback classification
 
@@ -685,7 +685,7 @@ now sees workspace-specific suggested_actions examples. This ensures
 **Step 1: Verify all files parse correctly across both repos**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -c "
+cd <repos-root>/jarvis-prime && python3 -c "
 import ast
 ast.parse(open('jarvis_prime/core/classification_schema.py').read())
 print('classification_schema.py: OK')
@@ -693,7 +693,7 @@ print('classification_schema.py: OK')
 ```
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "
+cd <repo-root> && python3 -c "
 import ast
 for f in ['backend/api/unified_command_processor.py', 'backend/core/jarvis_prime_client.py', 'backend/neural_mesh/agents/google_workspace_agent.py']:
     ast.parse(open(f).read())
@@ -704,7 +704,7 @@ for f in ['backend/api/unified_command_processor.py', 'backend/core/jarvis_prime
 **Step 2: Verify the classification schema produces valid grammar**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -c "
+cd <repos-root>/jarvis-prime && python3 -c "
 import json
 from jarvis_prime.core.classification_schema import CLASSIFICATION_SCHEMA
 schema_json = json.dumps(CLASSIFICATION_SCHEMA, indent=2)
@@ -717,7 +717,7 @@ print(schema_json)
 **Step 3: Verify workspace_action appears in agent capabilities**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "
+cd <repo-root> && python3 -c "
 import sys; sys.path.insert(0, 'backend')
 from neural_mesh.agents.google_workspace_agent import GoogleWorkspaceAgent
 agent = GoogleWorkspaceAgent()
@@ -732,7 +732,7 @@ for action in ['fetch_unread_emails', 'check_calendar_events', 'send_email', 'dr
 **Step 4: Verify classifier prompt includes workspace examples**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -c "
+cd <repos-root>/jarvis-prime && python3 -c "
 from jarvis_prime.core.classification_schema import build_classifier_system_prompt
 prompt = build_classifier_system_prompt()
 print('Contains fetch_unread_emails:', 'fetch_unread_emails' in prompt)
@@ -752,7 +752,7 @@ No code changes — this is validation only.
 If any tasks above weren't committed individually, create a single combined commit:
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/api/unified_command_processor.py backend/core/jarvis_prime_client.py backend/neural_mesh/agents/google_workspace_agent.py
 git commit -m "feat(workspace): cure 5 root diseases in Google Workspace routing
 
@@ -770,7 +770,7 @@ Gap 7: Summarizer formats all workspace action types"
 ```
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/classification_schema.py run_server.py
 git commit -m "feat(classification): add suggested_actions to Phi schema + fix all routing paths
 

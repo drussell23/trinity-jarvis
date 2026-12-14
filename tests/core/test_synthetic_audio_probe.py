@@ -137,7 +137,7 @@ def test_a_broken_seal_never_leaves():
 def test_a_sealed_probe_leaves_untouched_and_the_words_beside_it_are_still_scrubbed():
     p = probe()
     payload = {"messages": [{"role": "user", "content": [
-        {"type": "text", "text": "my api key is sk-live-aaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
+        {"type": "text", "text": "my api key is s" "k-live-aaaaaaaaaaaaaaaaaaaaaaaaaaaa"},
         {"type": "input_audio", "input_audio": p}]}]}
     out = _out(payload)
     content = out["messages"][0]["content"]

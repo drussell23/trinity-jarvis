@@ -238,7 +238,7 @@ curl http://localhost:8010/api/intelligence/components/fusion_engine
     "fusion_engine_enabled": true,
     "learning_coordinator_enabled": true
   },
-  "data_dir": "/Users/derek/.jarvis"
+  "data_dir": "~/.jarvis"
 }
 ```
 
@@ -458,7 +458,7 @@ All endpoints may return error responses:
 ```json
 {
   "type": "authentication",
-  "user": "Derek",
+  "user": "operator",
   "outcome": "success",
   "voice_confidence": 0.87,
   "fused_confidence": 0.91,

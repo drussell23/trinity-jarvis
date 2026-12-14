@@ -31,7 +31,7 @@ Usage:
 
     # Start a new trace (root span)
     with tracer.start_span("voice-command") as span:
-        span.set_attribute("user", "derek")
+        span.set_attribute("user", "operator")
         # ... do work ...
 
         # Nested child span (auto-linked via contextvars)

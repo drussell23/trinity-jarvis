@@ -285,8 +285,8 @@ await service.manual_reload_profiles()
 2. Run enrollment: `python3 backend/quick_voice_enhancement.py`
 3. Observe logs within 30 seconds:
    ```
-   🔄 Detected update for profile 'Derek J. Russell'
-   🔄 Reloading profiles due to updates: Derek J. Russell
+   🔄 Detected update for profile 'operator'
+   🔄 Reloading profiles due to updates: The operator
    ✅ Profiles reloaded successfully with latest data from database
    ```
 
@@ -312,14 +312,14 @@ Start JARVIS and check logs:
 
 **With acoustic features**:
 ```
-✅ Loaded: Derek J. Russell (ID: 1, Primary: True, 192D, Quality: excellent,
+✅ Loaded: The operator (ID: 1, Primary: True, 192D, Quality: excellent,
    Threshold: 45%, Samples: 30) 🔬 BEAST MODE
 ```
 
 **Without acoustic features**:
 ```
-⚠️  Loaded: Derek J. Russell (ID: 1, 192D, Samples: 30) - NO ACOUSTIC FEATURES (basic mode only)
-   💡 To enable BEAST MODE for Derek J. Russell, run: python3 backend/quick_voice_enhancement.py
+⚠️  Loaded: The operator (ID: 1, 192D, Samples: 30) - NO ACOUSTIC FEATURES (basic mode only)
+   💡 To enable BEAST MODE for the operator, run: python3 backend/quick_voice_enhancement.py
 ```
 
 ---
@@ -341,7 +341,7 @@ Start JARVIS and check logs:
 
 3. **Profile-specific reload** (instead of reloading all)
    ```python
-   await service.reload_profile(speaker_name="Derek J. Russell")
+   await service.reload_profile(speaker_name="operator")
    ```
 
 4. **Change event streaming** via WebSocket

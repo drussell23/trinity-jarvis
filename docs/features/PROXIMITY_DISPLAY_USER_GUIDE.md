@@ -11,7 +11,7 @@ Your MacBook Pro M1 can now automatically detect when you're near TVs and monito
 ### **Step 1: Restart JARVIS Backend**
 
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 ```
 
@@ -30,7 +30,7 @@ curl http://localhost:8000/api/proximity-display/status
 ```json
 {
   "user_proximity": {
-    "device_name": "Derek's Apple Watch",
+    "device_name": "The operator's Apple Watch",
     "distance": 2.3,
     "proximity_zone": "near"
   },

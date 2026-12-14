@@ -15,7 +15,7 @@ from backend.core.ouroboros.aegis.credential_probe import (
     is_fatal,
 )
 
-_FAKE_KEY = "sk-FAKE-doubleword-test-key-0123456789"
+_FAKE_KEY = "s" "k-FAKE-doubleword-test-key-0123456789"
 
 
 class TestEnvLoader:

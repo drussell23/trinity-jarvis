@@ -7,7 +7,7 @@ Executes actions safely using:
 - AppleScript (app control)
 - shell commands (builds, tests, URLs)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 from backend.core.desktop_truth import yabai_message_process, yabai_message_run  # the one yabai transport

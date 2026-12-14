@@ -88,6 +88,7 @@ from .clean_vision_response import clean_vision_response
 backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if backend_dir not in sys.path:
     sys.path.insert(0, backend_dir)
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -462,7 +463,7 @@ class AudioTranscriptionRequest(BaseModel):
     audio_data: str  # Base64 encoded audio bytes
     audio_format: Optional[str] = "wav"  # wav, mp3, webm, ogg
     strategy: Optional[str] = "balanced"  # speed, accuracy, balanced, cost, adaptive
-    speaker_name: Optional[str] = None  # e.g., "Derek J. Russell"
+    speaker_name: Optional[str] = None  # e.g., "owner"
 
 
 class AudioTranscriptionResponse(BaseModel):
@@ -1757,9 +1758,10 @@ class JARVISVoiceAPI:
         try:
             from macos_keychain_unlock import get_keychain_unlock_service
 
+
             unlock_service = await get_keychain_unlock_service()
             result = await asyncio.wait_for(
-                unlock_service.unlock_screen(verified_speaker="Derek"),
+                unlock_service.unlock_screen(verified_speaker=owner_full_name()),
                 timeout=20.0,
             )
             elapsed = int((_time.monotonic() - start) * 1000)
@@ -2415,7 +2417,7 @@ class JARVISVoiceAPI:
         Ultra-intelligent transcription with:
         - RAM-aware model selection (Wav2Vec, Vosk, Whisper)
         - Confidence-based escalation (local -> cloud)
-        - Speaker identification (Derek J. Russell)
+        - Speaker identification (the owner)
         - Database recording for learning
         - Cost optimization (prefer local)
 
@@ -2424,7 +2426,7 @@ class JARVISVoiceAPI:
             "audio_data": "base64_encoded_audio_bytes",
             "audio_format": "wav|mp3|webm|ogg",  # optional
             "strategy": "speed|accuracy|balanced|cost",  # optional
-            "speaker_name": "Derek J. Russell"  # optional
+            "speaker_name": "owner"  # optional
         }
 
         Returns:
@@ -2434,7 +2436,7 @@ class JARVISVoiceAPI:
             "engine": "wav2vec2",
             "model_name": "wav2vec2-base",
             "latency_ms": 150.0,
-            "speaker_identified": "Derek J. Russell",
+            "speaker_identified": "owner",
             "metadata": {...}
         }
         """

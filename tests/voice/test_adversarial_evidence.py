@@ -22,10 +22,10 @@ from backend.voice_unlock import raw_tap_enrollment as rte
 from backend.voice_unlock import voiceprint_ledger as vl
 
 RAW = mvl.CLIENT
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 DIM = 192
 RATE = 16000
-AIRPODS = ci.CaptureDevice(name="Derek's AirPods", uid="AA-BB-CC:input", transport="bluetooth")
+AIRPODS = ci.CaptureDevice(name="The operator's AirPods", uid="AA-BB-CC:input", transport="bluetooth")
 BUILT_IN = ci.CaptureDevice(name="MacBook Pro Microphone", uid="BuiltInMicrophoneDevice", transport="built_in")
 
 

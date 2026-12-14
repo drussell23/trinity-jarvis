@@ -11,7 +11,7 @@ from backend.core.ouroboros.ui.cockpit_view_model import (
     CockpitViewModel, OpView, Spend, Step, ToolCall, fold, with_status,
 )
 
-ROOT, HOME = "/repo/jarvis", "/home/op"
+ROOT, HOME = "/repo/jarvis", "/home/example"
 
 
 def _texts(lines):

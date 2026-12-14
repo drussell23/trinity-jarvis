@@ -200,6 +200,7 @@ except ImportError:
         return True  # Assume ready if registry not available
     async def wait_for_voice_unlock_ready(timeout: float = 60.0) -> bool:
         return True
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -847,7 +848,7 @@ Authentication Event for {speaker_name}:
 
                 # Get a challenge question
                 question = await fusion_engine.get_challenge_question(
-                    state.get("speaker_name", "Derek"),
+                    owner_full_name(state.get("speaker_name")),
                     difficulty="easy"
                 )
 
@@ -902,7 +903,7 @@ Authentication Event for {speaker_name}:
         start_time = time.time()
 
         audio_data = state.get("audio_data", b"")
-        speaker_name = state.get("speaker_name", "Derek")
+        speaker_name = owner_full_name(state.get("speaker_name"))
 
         self.logger.debug(f"🔊 [analyze_audio] Starting analysis for {speaker_name}, audio_length={len(audio_data)}")
 
@@ -1160,7 +1161,7 @@ Authentication Event for {speaker_name}:
         confidence = state.get("fused_confidence", 0.0)
         voice_conf = state.get("voice_confidence", 0.0)
         behavioral_conf = state.get("behavioral_confidence", 0.0)
-        speaker_name = state.get("speaker_name", "Derek")
+        speaker_name = owner_full_name(state.get("speaker_name"))
 
         # Only generate if not already set
         if not state.get("feedback_message"):
@@ -1441,7 +1442,7 @@ class VoiceUnlockSystem:
         self.tts_callback: Optional[Callable[[str], Any]] = None
 
         # Authorized user for voice unlock
-        self.authorized_user = "Derek"
+        self.authorized_user = owner_full_name()  # the owner (backend/core/owner.py)
 
         # Enhanced security settings
         self.use_enhanced_verification = True
@@ -2046,7 +2047,7 @@ class VoiceUnlockSystem:
                         # Use standard test mode (8 diverse profiles)
                         test_config = {
                             'test_mode': 'standard',
-                            'authorized_user': self.authorized_user if hasattr(self, 'authorized_user') else 'Derek',
+                            'authorized_user': self.authorized_user if hasattr(self, 'authorized_user') else owner_full_name(),
                         }
 
                         tester = VoiceSecurityTester(config=test_config, playback_config=playback_config)

@@ -56,7 +56,7 @@ class FakeService:
 
     def __init__(self, verified=True, confidence=0.9, delay=0.0, enrolled=True):
         self.verified, self.confidence, self.delay = verified, confidence, delay
-        self.speaker_profiles = {"Derek": {"embedding": [0.1]}} if enrolled else {}
+        self.speaker_profiles = {"speaker_primary": {"embedding": [0.1]}} if enrolled else {}
         self.calls = 0
         self.converted = 0
 
@@ -167,10 +167,10 @@ def test_the_marks_come_from_the_calibration_and_overrides_are_explicit(monkeypa
     for name in ("VBI_CONFIDENT_THRESHOLD", "VBI_BORDERLINE_THRESHOLD", "VBI_REJECTION_THRESHOLD"):
         monkeypatch.delenv(name)
     from backend.voice_unlock.voiceprint_calibration import marks_for
-    m = marks_for("Derek", "page")
+    m = marks_for("speaker_primary", "page")
     assert m.state == "uncalibrated" and m.read is None and m.act is None
     monkeypatch.setenv("VBI_CONFIDENT_THRESHOLD", "0.88")
-    m = marks_for("Derek", "page")
+    m = marks_for("speaker_primary", "page")
     assert m.act == 0.88 and m.state == "override" and "VBI_CONFIDENT_THRESHOLD" in m.overrides["act"]
 
 
@@ -359,7 +359,7 @@ def test_a_verifier_still_loading_refuses_with_its_reason():
     identity = vi.VoiceIdentity()
     identity._readiness = vi.Readiness.WARMING
     identity.start_warming = lambda: None                  # no model load in a test
-    identity._enrolled_cache, identity._enrolled_at = "Derek", 10 ** 12
+    identity._enrolled_cache, identity._enrolled_at = "speaker_primary", 10 ** 12
     decision = admit(vg.VoiceGate(identity), vg.Requirement(vg.Assurance.SPEAKER, "t"))
     assert decision.verdict == "not_ready" and "still loading" in decision.spoken
 
@@ -375,7 +375,7 @@ def test_a_slow_verifier_times_out_closed(monkeypatch):
 def test_a_fault_in_the_gate_refuses_an_action():
     class Faulty:
         def enrolled_speaker(self):
-            return "Derek"
+            return "speaker_primary"
         async def identify(self, *a, **k):
             raise RuntimeError("boom")
     decision = admit(vg.VoiceGate(Faulty()), vg.Requirement(vg.Assurance.SPEAKER, "t"))
@@ -475,7 +475,7 @@ def test_vbi_reads_the_one_liveness_verdict(monkeypatch, verdict, spoofed):
 
     monkeypatch.setattr(vi.VoiceIdentity, "judge_liveness", judge)
     engine = vbi.VoiceBiometricIntelligence.__new__(vbi.VoiceBiometricIntelligence)
-    engine._config, engine._owner_name = vbi.VBIConfig(), "Derek"
+    engine._config, engine._owner_name = vbi.VBIConfig(), "speaker_primary"
     result = SimpleNamespace(voice_confidence=0.99, behavioral=None,
                              audio=SimpleNamespace(duration_ms=300, snr_db=40))   # once "suspicious" shapes
     got, reason, details = asyncio.run(engine._check_spoofing(AUDIO, result))

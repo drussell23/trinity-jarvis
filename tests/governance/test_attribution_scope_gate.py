@@ -108,7 +108,7 @@ def test_absolute_test_infra_candidate_escalates_with_repo_root(monkeypatch) -> 
     monkeypatch.delenv("JARVIS_ATTRIBUTION_SCOPE_GATE_ENABLED", raising=False)
     monkeypatch.setenv("JARVIS_TEST_DIR_NAMES", "tests")
     ctx = _Ctx(UNRESOLVED_EVIDENCE)
-    abs_conftest = "/Users/x/repo/tests/conftest.py"
+    abs_conftest = "/Users/example/repo/tests/conftest.py"
 
     # Without repo_root the absolute path slips the gate (the I2 bug).
     tier_no_root, violation_no_root = _attribution_scope_risk_floor(
@@ -119,7 +119,7 @@ def test_absolute_test_infra_candidate_escalates_with_repo_root(monkeypatch) -> 
 
     # With repo_root the candidate normalizes to tests/conftest.py and fires.
     tier, violation = _attribution_scope_risk_floor(
-        ctx, [abs_conftest], RiskTier.SAFE_AUTO, repo_root="/Users/x/repo",
+        ctx, [abs_conftest], RiskTier.SAFE_AUTO, repo_root="/Users/example/repo",
     )
     assert tier is RiskTier.APPROVAL_REQUIRED
     assert violation is not None
@@ -130,8 +130,8 @@ def test_absolute_source_candidate_no_false_positive_with_repo_root(monkeypatch)
     monkeypatch.setenv("JARVIS_TEST_DIR_NAMES", "tests")
     ctx = _Ctx(UNRESOLVED_EVIDENCE)
     tier, violation = _attribution_scope_risk_floor(
-        ctx, ["/Users/x/repo/backend/engine.py"], RiskTier.SAFE_AUTO,
-        repo_root="/Users/x/repo",
+        ctx, ["/Users/example/repo/backend/engine.py"], RiskTier.SAFE_AUTO,
+        repo_root="/Users/example/repo",
     )
     assert tier is RiskTier.SAFE_AUTO
     assert violation is None

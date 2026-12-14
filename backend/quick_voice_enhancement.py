@@ -42,11 +42,11 @@ FEATURES:
 
 USAGE:
 ━━━━━━
-    python3 backend/quick_voice_enhancement.py --speaker "Derek J. Russell"
+    python3 backend/quick_voice_enhancement.py            # the owner (backend/core/owner.py)
 
     # With custom settings
     python3 backend/quick_voice_enhancement.py \\
-        --speaker "Derek J. Russell" \\
+        --speaker "<name>" \\
         --samples 15 \\
         --duration 8 \\
         --quality-threshold 0.7
@@ -58,7 +58,7 @@ REQUIREMENTS:
     - ~10-15 minutes
     - Quiet environment recommended
 
-Author: Claude Code + Derek J. Russell
+Author: JARVIS Contributors
 Version: 2.0.0 (Advanced)
 """
 
@@ -81,12 +81,15 @@ import soundfile as sf
 
 # Add backend to path
 sys.path.insert(0, str(Path(__file__).parent))
+sys.path.insert(1, str(next(p for p in Path(__file__).resolve().parents  # the checkout, for backend.*
+                             if (p / "backend" / "core" / "owner.py").is_file())))
 
 from intelligence.learning_database import get_learning_database
 from voice.biological_bounds import UNMEASURED, MeasuredAggregator, default_validator
 from voice.engines.speechbrain_engine import SpeechBrainEngine
 from voice.formant_estimation import estimate_formants
 from voice.stt_config import ModelConfig, STTEngine
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 # Configure logging with colors
 logging.basicConfig(
@@ -1701,8 +1704,8 @@ async def main():
     parser.add_argument(
         "--speaker",
         type=str,
-        default="Derek J. Russell",
-        help="Speaker name (default: Derek J. Russell)"
+        default=owner_full_name(),
+        help="Speaker name (default: the owner)"
     )
     parser.add_argument(
         "--samples",

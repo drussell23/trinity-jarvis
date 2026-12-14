@@ -4,7 +4,7 @@ Display Module
 
 Advanced display monitoring and management with multi-method detection.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 """
 

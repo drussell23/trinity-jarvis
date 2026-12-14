@@ -27,7 +27,7 @@
 ## CRITICAL Rules
 
 - **NEVER `@pytest.mark.asyncio`** — project uses `asyncio_mode = auto` in `pytest.ini`
-- Run tests: `python3 -m pytest <test_file> -v` from `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`
+- Run tests: `python3 -m pytest <test_file> -v` from `<repo-root>`
 - `OracleSemanticIndex.__init__` must NEVER raise — ChromaDB/SentenceTransformer import failures set `_available = False`
 - `get_fused_neighborhood` is `async def` (needs to await embedding search)
 - `get_file_neighborhood` stays `def` (sync, unchanged)
@@ -138,7 +138,7 @@ class TestOracleSemanticIndex:
 **Step 2: Run tests to verify they fail**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest tests/test_ouroboros_governance/test_oracle_semantic_fusion.py::TestOracleSemanticIndex -v
 ```
 

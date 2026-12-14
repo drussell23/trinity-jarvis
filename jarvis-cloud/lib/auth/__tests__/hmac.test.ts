@@ -6,7 +6,7 @@ const TEST_SECRET = "a".repeat(64); // 32-byte hex secret
 
 const basePayload: Omit<CommandPayload, "signature"> = {
   command_id: "cmd-001",
-  device_id: "watch-ultra2-derek",
+  device_id: "sample-device-01",
   device_type: "watch",
   text: "refactor the auth module",
   priority: "realtime",
@@ -18,7 +18,7 @@ describe("canonicalize", () => {
   it("produces alphabetically sorted key=value pairs joined by &", () => {
     const result = canonicalize(basePayload as CommandPayload);
     expect(result).toBe(
-      "command_id=cmd-001&device_id=watch-ultra2-derek&device_type=watch&" +
+      "command_id=cmd-001&device_id=sample-device-01&device_type=watch&" +
       "priority=realtime&response_mode=stream&text=refactor the auth module&" +
       "timestamp=2026-03-29T18:45:00Z"
     );

@@ -11,7 +11,7 @@ Cross-validates detection results using:
 - Monte Carlo statistical validation
 - Outlier rejection
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

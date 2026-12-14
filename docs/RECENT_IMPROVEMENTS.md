@@ -731,7 +731,7 @@ async def _health_monitor(self):
 ## 👥 Contributors
 
 **This Release:**
-- Derek J. Russell (Product Owner)
+- The operator (Product Owner)
 - Claude (AI Assistant - Implementation)
 
 **Special Thanks:**

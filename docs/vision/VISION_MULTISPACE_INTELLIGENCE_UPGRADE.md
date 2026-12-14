@@ -246,7 +246,7 @@ directly addresses the errors visible in the terminal logs.
 
 ### Quick Test (Terminal)
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 python3 test_vision_multispace_intelligence.py
 ```
 

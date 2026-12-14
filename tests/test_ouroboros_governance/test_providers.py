@@ -1046,7 +1046,7 @@ class TestProviderStateUnquarantine:
         assert b._recycle_events[-1] == {"reason": "seed", "gen": 3}
 
     def test_claude_setter_prevents_shadow_on_client_rebind(self, monkeypatch):
-        """Derek's critical invariant: ``self._client = None`` must
+        """The operator's critical invariant: ``self._client = None`` must
         route through the setter into ``_state.client``, NOT plant a
         real instance attribute on ``self`` that shadows the descriptor.
 

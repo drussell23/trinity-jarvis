@@ -20,7 +20,7 @@ BEFORE the unlock process, providing transparency and trust.
 
 Example Flow:
 1. User: "Unlock my screen"
-2. JARVIS: "Voice verified, Derek. 94% confidence. Unlocking now..."
+2. JARVIS: "Voice verified, Sir. 94% confidence. Unlocking now..."
 3. [Screen unlocks]
 
 vs Previous Flow:
@@ -1206,7 +1206,7 @@ class VoiceBiometricIntelligence:
                 owner_name_hint = os.getenv('VBI_OWNER_NAME')
 
                 # Use dynamic fuzzy matching to find owner profile
-                # This handles cases like "Derek" vs "Derek J. Russell"
+                # This handles cases like "owner" vs "owner"
                 owner_profile = await db.find_owner_profile(hint_name=owner_name_hint)
 
                 if owner_profile:

@@ -17,7 +17,7 @@ This document covers **2 critical startup issues** that were preventing JARVIS f
 **Error:**
 ```
 Traceback (most recent call last):
-  File "/Users/djrussell23/Documents/repos/JARVIS-AI-Agent/start_system.py", line 15355, in <module>
+  File "<repo-root>/start_system.py", line 15355, in <module>
     class DaemonStatus(Enum):
 NameError: name 'Enum' is not defined
 ```

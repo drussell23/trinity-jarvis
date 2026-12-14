@@ -112,7 +112,7 @@ def test_recovery_matrix_has_entries_for_expected_health_classes():
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest backend/tests/test_gcp_handshake_v297.py::test_recovery_matrix_has_entries_for_expected_health_classes -v
 ```
 Expected: FAIL with `ImportError` (RecoveryStrategy and _RECOVERY_MATRIX don't exist yet) or `AttributeError` on `HandshakeSession`

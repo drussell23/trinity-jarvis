@@ -9,7 +9,7 @@ outer wait_for at the same level was equally stuck. The Claude
 synthesis never returned, no timeout log fired, no cancellation
 propagated, and the op wedged the worker slot indefinitely.
 
-Per Derek 2026-04-18 Option C (Manifesto §3 Disciplined Concurrency):
+Per the operator 2026-04-18 Option C (Manifesto §3 Disciplined Concurrency):
 the microkernel must retain absolute control over its threads. No
 external provider may paralyze the organism. The fix is a hard-kill
 wrapper built on ``asyncio.wait({task}, timeout=...)`` which returns

@@ -15,7 +15,7 @@ Enables behavioral verification like:
 - "Always unlocks within 30 min of waking ✓"
 - "Unusual unlock time - 3 AM (typically unlocks at 7 AM)"
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Version: 1.0.0
 """
 

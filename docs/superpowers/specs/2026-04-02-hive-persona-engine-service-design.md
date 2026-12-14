@@ -1,7 +1,7 @@
 # Hive Persona Engine + Service — Design Spec
 
 **Date:** 2026-04-02
-**Author:** Derek J. Russell + Claude Opus 4.6
+**Author:** JARVIS Contributors + Claude Opus 4.6
 **Status:** Approved
 **Depends on:** `2026-04-02-autonomous-engineering-hive-design.md` (Phase 1 backend complete, 192 tests)
 

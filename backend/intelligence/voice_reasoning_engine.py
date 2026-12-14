@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from backend.core.owner import owner_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -270,7 +271,7 @@ class VoiceReasoningEngine:
                     final_decision="authenticate",
                     confidence=voice_confidence,
                     reasoning_chain=reasoning_chain,
-                    user_guidance="Of course, Derek. Unlocking for you.",
+                    user_guidance=f"Of course, {owner_name()}. Unlocking for you.",
                 )
 
             # If very low confidence, likely wrong person
@@ -590,7 +591,7 @@ class VoiceReasoningEngine:
 
         # Excellent match - no retry needed
         if voice_confidence >= self.config.strong_match_threshold:
-            return (None, "Verified. Unlocking now, Derek.")
+            return (None, f"Verified. Unlocking now, {owner_name()}.")
 
         # Check top hypothesis
         if not hypotheses:
@@ -620,7 +621,7 @@ class VoiceReasoningEngine:
             if behavioral_strong:
                 return (
                     RetryStrategy.CHALLENGE_QUESTION,
-                    "Your voice sounds different today, Derek - are you feeling alright? "
+                    f"Your voice sounds different today, {owner_name()} - are you feeling alright? "
                     "For security, I'd like to ask a quick verification question.",
                 )
             else:
@@ -687,8 +688,8 @@ class VoiceReasoningEngine:
             final_decision="deny",
             confidence=0.0,
             reasoning_chain=reasoning_chain,
-            user_guidance="I don't recognize this voice - this Mac is voice-locked to Derek only. "
-                         "If you need access, please ask him directly or use the password.",
+            user_guidance="I don't recognize this voice - this Mac is voice-locked to its owner only. "
+                         "If you need access, please ask the owner directly or use the password.",
             failure_hypotheses=[(FailureHypothesis.WRONG_PERSON, 0.95)],
         )
 

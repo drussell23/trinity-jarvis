@@ -1033,7 +1033,7 @@ async def _claude_vision(client, b64: str) -> Optional[str]:
                 model=os.environ.get("JARVIS_CLAUDE_VISION_MODEL", "claude-sonnet-4-20250514"),
                 max_tokens=80,
                 system=(
-                    "You are JARVIS reporting to Derek. "
+                    "You are JARVIS reporting to Operator. "
                     "Describe what you see in 1-2 sentences: the scene, "
                     "where the ball is, its direction, and any notable details. "
                     "Be specific about position (quadrant, edge proximity) and motion."

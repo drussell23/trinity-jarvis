@@ -1,6 +1,6 @@
 # Item 6a–6d: signed approval, re-planned against main (2026-12-11, main 248deee456)
 
-Derek J. Russell · December 11th, 2026
+The operator · December 11th, 2026
 
 This replaces the build plan of `reports/2026-12-02-item6-direction-layer-design.md`. That design's goals and the operator's 12-02 locks stand. Since then:
 - 6e has merged: the plan gate fails closed (#71283).

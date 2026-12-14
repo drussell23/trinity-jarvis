@@ -69,7 +69,7 @@ def subagent_dispatch_enabled() -> bool:
 
 
 # ============================================================================
-# Hard caps — conservative Phase 1 values per Derek's mandate.
+# Hard caps — conservative Phase 1 values per the operator's mandate.
 # ============================================================================
 
 MAX_PARALLEL_SCOPES = int(os.environ.get("JARVIS_SUBAGENT_MAX_PARALLEL", "3"))
@@ -121,7 +121,7 @@ READONLY_TOOL_MANIFEST: FrozenSet[str] = frozenset({
 # least MIN_TOOL_DIVERSITY distinct *classes* before producing a final
 # result. A subagent that only calls `read_file` five times fails the
 # diversity check and has its result rejected by the Iron Gate, per
-# Derek's Phase 1 mandate.
+# The operator's Phase 1 mandate.
 #
 # Tool classes (matches ExplorationLedger's categorization):
 #   comprehension → read_file, list_symbols
@@ -157,7 +157,7 @@ def classify_tools(tool_names: Tuple[str, ...]) -> FrozenSet[str]:
 # ============================================================================
 # Persona prompt — Manifesto §6 strict definition.
 #
-# Per Derek: this is not a generic helpful-assistant system prompt. The
+# Per the operator: this is not a generic helpful-assistant system prompt. The
 # subagent is explicitly constrained as a read-only cartographer with
 # mathematical forbiddance of mutation intent. The Iron Gate rejection
 # clause is included directly in the prompt so the model understands
@@ -198,7 +198,7 @@ EXPLORE_SUBAGENT_SYSTEM_PROMPT = (
 # the invocation. The model MUST see its own cage textually — not just
 # be told "you're bounded", but told exactly WHAT the bounds are.
 #
-# Structure (fixed, per Derek's mandate — "the model must see its cage"):
+# Structure (fixed, per the operator's mandate — "the model must see its cage"):
 #   1. Identity + Manifesto §5 anchor.
 #   2. Task (invocation_reason — operator's rationale).
 #   3. Goal (sanitized user-level request).
@@ -762,7 +762,7 @@ class ParentBudgetExhausted(SubagentError):
 class IronGateDiversityRejection(SubagentError):
     """Raised when the subagent fails to meet MIN_TOOL_DIVERSITY before emitting a result.
 
-    Per Derek's Phase 1 mandate: a subagent that relies only on shallow
+    Per the operator's Phase 1 mandate: a subagent that relies only on shallow
     `read_file` calls has its result REJECTED — not retried, not demoted.
     The parent receives a SubagentResult with status=DIVERSITY_REJECTED
     and no findings.

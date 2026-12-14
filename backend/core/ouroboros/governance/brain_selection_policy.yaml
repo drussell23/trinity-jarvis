@@ -3844,3 +3844,13 @@ shared_resources:
   # The longest a stop waits for a pool's threads and worker processes to end on their own
   # before the workers are terminated, and again before they are killed.
   stop_timeout_s: 5
+
+# A paired device's credentials live in the Keychain, read at run time by every
+# app and by the brainstem -- never in a scheme, an Info.plist value, a build
+# setting's value or an environment variable (build logs, `ps eww`). This names
+# the Keychain service once: project.yml carries it into each Apple app's
+# Info.plist (`JARVISKeychainService`), brainstem/credentials.py reads it here,
+# and tests/core/test_device_credentials_contract.py holds the copies equal.
+# Accounts under it: device_id, device_secret, vercel_url.
+security:
+  device_secret_keychain_service: com.jarvis.brainstem

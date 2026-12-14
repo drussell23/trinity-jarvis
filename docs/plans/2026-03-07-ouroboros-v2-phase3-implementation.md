@@ -1779,12 +1779,12 @@ class TestIssueBreakGlass:
             op_id="op-test-001",
             reason="emergency fix needed",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         assert token.op_id == "op-test-001"
         assert token.reason == "emergency fix needed"
         assert token.ttl == 300
-        assert token.issuer == "derek"
+        assert token.issuer == "operator"
 
     @pytest.mark.asyncio
     async def test_issued_token_validates(self, manager):
@@ -1794,7 +1794,7 @@ class TestIssueBreakGlass:
             op_id="op-test-002",
             reason="test",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         assert manager.validate("op-test-002") is True
 
@@ -1814,7 +1814,7 @@ class TestListTokens:
             op_id="op-test-010",
             reason="test",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         tokens = list_active_tokens(manager)
         assert len(tokens) == 1
@@ -1830,7 +1830,7 @@ class TestRevokeBreakGlass:
             op_id="op-test-020",
             reason="test",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         await revoke_break_glass(
             manager=manager,
@@ -1850,7 +1850,7 @@ class TestAuditReport:
             op_id="op-test-030",
             reason="emergency",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         await revoke_break_glass(
             manager=manager,
@@ -2339,7 +2339,7 @@ class TestCLIBreakGlassGoNoGo:
         # Issue
         token = await issue_break_glass(
             mgr, op_id="op-cli-001", reason="emergency",
-            ttl=300, issuer="derek",
+            ttl=300, issuer="operator",
         )
         assert token.op_id == "op-cli-001"
 
@@ -2420,4 +2420,4 @@ After Phase 3 code is merged:
 2. Run 50+ operations in canary mode per slice
 3. Monitor rollback rate, latency, and stability for 72 hours
 4. Wire CLI commands into `unified_supervisor.py` argparse (manual edit)
-5. Derek signs off on autonomy scope
+5. The operator signs off on autonomy scope

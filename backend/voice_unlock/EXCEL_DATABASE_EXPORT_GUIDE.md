@@ -402,7 +402,7 @@ sqlite3 ~/.jarvis/logs/unlock_metrics/unlock_metrics.db \
 # Go to "Confidence Trends" sheet → Create a line chart
 
 # Option 2: View JSON
-cat ~/.jarvis/logs/unlock_metrics/confidence_trends.json | jq '."Derek J. Russell".confidence_history[-20:]'
+cat ~/.jarvis/logs/unlock_metrics/confidence_trends.json | jq '."owner".confidence_history[-20:]'
 ```
 
 ### How to find what's slowing down unlocks?

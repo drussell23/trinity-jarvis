@@ -50,7 +50,7 @@ Closed 5-value :class:`CredentialKind` taxonomy (mirrors the canonical
   OPENAI_KEY     — sk-* pattern
   SLACK_TOKEN    — xox*- pattern
   AWS_KEY        — AKIA* pattern
-  PRIVATE_KEY    — -----BEGIN PRIVATE KEY----- block
+  PRIVATE_KEY    — a PEM private-key block (its BEGIN … PRIVATE KEY armour line)
   GITHUB_TOKEN   — gh[pousr]_* pattern
 
 Pattern-delta detection

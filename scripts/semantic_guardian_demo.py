@@ -45,6 +45,7 @@ from backend.core.ouroboros.governance.semantic_guardian import (  # noqa: E402
     SemanticGuardian,
     recommend_tier_floor,
 )
+from tests.support import fake_credentials as fake  # noqa: E402
 
 
 # ---------------------------------------------------------------------------
@@ -124,7 +125,7 @@ _SCENARIOS: List[Scenario] = [
             "API_KEY = os.environ['STRIPE_SECRET']\n"
         ),
         new_content=(
-            "API_KEY = 'sk-prodTestAbcdefGhijklmNopqrstUvwxyz1234'\n"  # pragma: allowlist secret
+            f"API_KEY = '{fake.assemble('sk', '-proj-', 'a' * 36)}'\n"
         ),
         expected_pattern="credential_shape_introduced",
         expected_final_tier="approval_required",

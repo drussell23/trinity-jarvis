@@ -12,7 +12,7 @@ Features:
 - Proximity context injection into analysis
 - Smart fallback when proximity unavailable
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

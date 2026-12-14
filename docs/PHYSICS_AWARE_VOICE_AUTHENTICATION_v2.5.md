@@ -667,7 +667,7 @@ detector = AntiSpoofingDetector(
 # Async detection (recommended)
 result = await detector.detect_spoofing_async(
     audio_data=audio_bytes,
-    speaker_name="derek",
+    speaker_name="owner",
     ml_confidence=0.92,
     behavioral_confidence=0.88,
     context={"context_confidence": 0.95}

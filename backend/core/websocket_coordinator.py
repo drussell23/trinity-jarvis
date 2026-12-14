@@ -53,7 +53,7 @@ Message Format:
         "source": "jarvis-core",
         "payload": {
             "event_type": "authentication_success",
-            "user": "Derek J. Russell",
+            "user": "operator",
             "confidence": 0.947
         },
         "ack_required": true

@@ -415,13 +415,13 @@ class TestApprovalDecision:
         ts = datetime(2026, 3, 7, 10, 0, 0, tzinfo=timezone.utc)
         decision = ApprovalDecision(
             status="approved",
-            approver="derek",
+            approver="operator",
             reason="Looks good",
             decided_at=ts,
             request_id="req-123",
         )
         assert decision.status == "approved"
-        assert decision.approver == "derek"
+        assert decision.approver == "operator"
         assert decision.reason == "Looks good"
         assert decision.decided_at == ts
         assert decision.request_id == "req-123"

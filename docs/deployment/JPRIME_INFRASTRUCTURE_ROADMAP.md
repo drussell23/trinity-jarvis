@@ -1,7 +1,7 @@
 # J-Prime Infrastructure: Architecture, Gaps & Roadmap
 
 **Generated:** 2026-03-12
-**Author:** Derek J. Russell (Solo Architect)
+**Author:** JARVIS Contributors (Solo Architect)
 **Status:** Living Document — updated as infrastructure evolves
 
 ---

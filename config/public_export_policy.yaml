@@ -1,0 +1,424 @@
+# What may leave this repository for a public one, and what may never be tracked in it.
+#
+# Read by scripts/public_export (the exporter's gates) and tests/test_no_secrets_or_dbs.py.
+# Every kind, limit and path is declared here; the code names none of them.
+schema: public_export.v1
+
+blobs:
+  # A file larger than this is never exported, whatever it holds.
+  max_bytes: 5000000
+  # How a kind is told from a file's first bytes: `hex` found at `offset`. A file's name is
+  # never asked. `text: true` marks a kind a text file can be of; the others are binary only.
+  #
+  # refused: never exported. A database or a pickle holds data nobody reviewed, a key is a
+  # key, and an archive or compiled code cannot be read by the gates that follow.
+  refused:
+    - {kind: sqlite, offset: 0, hex: "53514c69746520666f726d6174203300"}
+    - {kind: duckdb, offset: 8, hex: "4455434b"}
+    - {kind: parquet, offset: 0, hex: "50415231"}
+    - {kind: hdf5, offset: 0, hex: "894844460d0a1a0a"}
+    - {kind: numpy_array, offset: 0, hex: "934e554d5059"}
+    - {kind: pickle, offset: 0, hex: "8002"}
+    - {kind: pickle, offset: 0, hex: "8003"}
+    - {kind: pickle, offset: 0, hex: "8004"}
+    - {kind: pickle, offset: 0, hex: "8005"}
+    - {kind: model_weights, offset: 0, hex: "47475546"}
+    - {kind: pem_block, offset: 0, hex: "2d2d2d2d2d424547494e", text: true}
+    - {kind: der_sequence, offset: 0, hex: "3082"}
+    - {kind: java_keystore, offset: 0, hex: "feedfeed"}
+    - {kind: zip_archive, offset: 0, hex: "504b0304"}
+    - {kind: gzip_archive, offset: 0, hex: "1f8b"}
+    - {kind: xz_archive, offset: 0, hex: "fd377a585a00"}
+    - {kind: bzip2_archive, offset: 0, hex: "425a68"}
+    - {kind: seven_zip_archive, offset: 0, hex: "377abcaf271c"}
+    - {kind: tar_archive, offset: 257, hex: "7573746172"}
+    - {kind: compiled_code, offset: 0, hex: "cffaedfe"}
+    - {kind: compiled_code, offset: 0, hex: "cefaedfe"}
+    - {kind: compiled_code, offset: 0, hex: "cafebabe"}
+    - {kind: compiled_code, offset: 0, hex: "7f454c46"}
+    - {kind: compiled_code, offset: 0, hex: "4d5a"}
+  # Binary kinds that may be exported. Nothing reads inside one, so an audit lists each file
+  # of these kinds for a person to look at. A binary file of no declared kind is refused.
+  shipped:
+    - {kind: png, offset: 0, hex: "89504e470d0a1a0a"}
+    - {kind: jpeg, offset: 0, hex: "ffd8ff"}
+    - {kind: gif, offset: 0, hex: "47494638"}
+    - {kind: icon, offset: 0, hex: "00000100"}
+    - {kind: woff2_font, offset: 0, hex: "774f4632"}
+    - {kind: pdf, offset: 0, hex: "25504446"}
+
+# The private repository's own rule (tests/test_no_secrets_or_dbs.py).
+tracking:
+  # Kinds that are never tracked: runtime state and key material.
+  never: [sqlite, duckdb, parquet, hdf5, pem_block, der_sequence, java_keystore]
+  # Files of the other refused kinds that are tracked today, each by its exact path. A new
+  # one fails the test; nothing is added here without a reason beside it.
+  accepted:
+    # built helpers checked in beside their sources
+    "backend/core/arm64_simd_asm.o": compiled_code
+    "backend/display/native/AirPlayBridge": compiled_code
+    "backend/display/native/AirPlayRoutePickerHelper": compiled_code
+    "backend/display/native/ScreenMirroringHelper": compiled_code
+    "backend/display/native/test_accessibility": compiled_code
+    "backend/system_control/native/GPSLocationEnabler.app/Contents/MacOS/GPSLocationEnabler": compiled_code
+    "backend/system_control/native/JarvisLocationService.app/Contents/MacOS/JarvisLocationService": compiled_code
+    "backend/system_control/native/TerminalLocationEnabler": compiled_code
+    "backend/system_control/native/TerminalLocationEnabler.app/Contents/MacOS/TerminalLocationEnabler": compiled_code
+    "backend/system_control/native/jarvis-location": compiled_code
+    "backend/vision/SwiftVideoCapture": compiled_code
+    "backend/vision/calendar_context_provider": compiled_code
+    "backend/vision/intelligence/VisionIntelligence": compiled_code
+    "backend/vision/intelligence/vision_intelligence.so": compiled_code
+    "macos_hud_builds/JARVIS-HUD.app/Contents/MacOS/JARVIS-HUD": compiled_code
+    # a trained model
+    "backend/ml_models/audio_models.pkl": pickle
+    # a trained model
+    "backend/core/models/intent_classifier.pth": zip_archive
+    # model parts and recorded test audio
+    "JARVIS-Apple/JARVISKit/Tests/JARVISAudioTests/Resources/single_add.basic.ort": unknown_binary
+    "backend/core/models/intent_classifier.mlpackage/Data/com.apple.CoreML/model.mlmodel": unknown_binary
+    "backend/core/models/intent_classifier.mlpackage/Data/com.apple.CoreML/weights/weight.bin": unknown_binary
+    "backend/test_audio.mp3": unknown_binary
+    "backend/test_get.mp3": unknown_binary
+    "backend/test_jarvis_audio.mp3": unknown_binary
+    "backend/test_jarvis_post.mp3": unknown_binary
+    # the research paper in three forms
+    "docs/architecture/OV_RESEARCH_PAPER_2026-04-16.html": oversize
+    "docs/architecture/OV_RESEARCH_PAPER_2026-04-16.md": oversize
+    "docs/architecture/OV_RESEARCH_PAPER_2026-04-16.pdf": oversize
+
+secrets:
+  # A run long enough to be key material. Each run is put to the redactor's own randomness
+  # test (egress_redactor.high_entropy_secret); keys with a known prefix are told by the
+  # tree's one list of shapes (egress_redactor.TOKEN_SHAPES). Neither is restated here.
+  token: "[A-Za-z0-9+/_=-]{20,}"
+  # The ways a value is written beside a name. Each pattern captures `name` and `value`;
+  # whether the name says "secret" is the redactor's question (is_secret_variable), and
+  # whether the value is one is decided by the three measures below.
+  named:
+    - '(?P<name>[A-Za-z_][A-Za-z0-9_.-]*)["'']?[ \t]*[:=][ \t]*["''](?P<value>[^"''\s]+)["'']'
+    - '(?P<name>[A-Za-z_][A-Za-z0-9_]*)=(?P<value>[^\s"''#]+)'
+    - '(?P<name>[A-Za-z_][A-Za-z0-9_]*)\([ \t]*["''](?P<value>[^"''\s]+)["'']'
+  # A password is not random the way a key is, so it is told by its length, by how many of
+  # the four character classes (lower, upper, digit, other) it mixes, and by the Shannon
+  # entropy of its characters.
+  named_min_length: 8
+  named_min_classes: 3
+  named_min_bits_per_char: 2.5
+  # Source files whose named values count only when they are string literals by the
+  # language's tokenizer (code beside a secret's name is not a password).
+  source_globs: ["*.py"]
+  # A value that says where the secret comes from is not the secret.
+  placeholders:
+    - '^[<\[{(].*[>\]})]$'
+    - '^\$|\$\{|\{\{|%\('
+    - '(?i)^(?:os|process|env|self|settings|config|args|secrets)\.'
+  # A template's fields. A key shape's secret part made of nothing else (a URL whose
+  # password is `${GH_TOKEN}`) is a template, not a credential; any concrete character
+  # beside the fields and it counts. Longer forms first: `{{x}}` before `{x}`.
+  template_fields: '\$\{[A-Za-z_][A-Za-z0-9_]*\}|\{\{\s*[A-Za-z_][\w.]*\s*\}\}|\{[A-Za-z_][\w.]*\}|\$[A-Za-z_][A-Za-z0-9_]*|<[A-Za-z_][\w-]*>|%(?:\([A-Za-z_]\w*\))?[sd]'
+  # Notebook outputs that are pictures: a value under one of these types in a cell's
+  # `outputs[].data` that decodes as base64 is pixels, not text. Anything else in the
+  # notebook (code, markdown, stdout, an SVG, which is text) is read as usual.
+  notebook_globs: ["*.ipynb"]
+  notebook_image_types: ["image/*"]
+  # A commit a public reference is pinned to (a GitHub Action's `uses: owner/name@<commit>`,
+  # the pin the workflows gate demands) names a public object, not a secret. Only the
+  # captured `commit` is passed over; the rest of the line is read as usual.
+  references: ['\buses:\s*[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@(?P<commit>[0-9a-f]{40})\b']
+
+pii:
+  # A home folder that names its user. A name the policy lists stands for "anyone" in
+  # documentation and is not a person's.
+  patterns:
+    # A home folder starts a path (not `/api/home/devices`), and a user's name starts with a
+    # letter or digit (not the ellipsis in `/Users/...`).
+    home_folder: '(?<![A-Za-z0-9._-])(?:/Users|/home)/(?!(?:runner|user|username|you|me|name|someone|example|shared|Shared)(?![A-Za-z0-9._-]))[A-Za-z0-9][A-Za-z0-9._-]*'
+    windows_home_folder: '(?i)(?<![a-z0-9])[a-z]:[\\/]+users[\\/]+(?!(?:user|username|you|name|example|public|default)(?![A-Za-z0-9._-]))[A-Za-z0-9][A-Za-z0-9._-]*'
+  # An address; it is a finding when its domain is a personal mail provider's.
+  mail: '[A-Za-z0-9._%+-]+@(?P<domain>[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+)'
+  personal_mail_domains: [gmail.com, googlemail.com, icloud.com, me.com, mac.com, yahoo.com, outlook.com, hotmail.com, live.com,
+                          proton.me, protonmail.com, aol.com, fastmail.com]
+  # The operator's own names (first, last, the forms they take): patterns in this file, in the
+  # JARVIS config folder, mode 0600, never in a repository, so the text that finds a name never
+  # ships it. `patterns: {rule: regex}`. Absent: an audit says the names were not looked for and
+  # a push is refused. Open to others, unreadable or malformed: refused.
+  personal_file: pii_patterns.local.yaml
+
+workflows:
+  folder: ".github/workflows/"
+  # The only workflow files that are exported, each by its exact path. Every other file in
+  # the folder is stripped from the snapshot.
+  allowed: [".github/workflows/tests.yml"]
+  triggers: [push, pull_request, merge_group, workflow_dispatch]
+  # The whole workflow's permissions, exactly this.
+  permissions: {contents: read}
+  # What a single job may declare: read-only grants only (the report job reads the run's
+  # artifacts; operator 2026-12-14). Anything else a job asks for is a finding.
+  job_permissions: {contents: read, actions: read}
+  # GitHub-hosted runner labels (xcode-27: the macOS image with Xcode 27, operator 2026-12-14).
+  runners: [ubuntu-latest, ubuntu-24.04, macos-latest, macos-15, xcode-27]
+  # A runner chosen at run time, written exactly as one of these. Its value is never read
+  # here; target.none_of.self_hosted_runners keeps every runner the repository can reach
+  # GitHub-hosted, so no expression can land a job on a machine of ours.
+  runner_expressions: ['\$\{\{\s*matrix\.runner\s*\}\}', '\$\{\{\s*needs\.plan\.outputs\.native_runner\s*\}\}']
+  # An action is named by the full commit it is pinned to, or is the repository's own.
+  action_pin: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_./-]+@[0-9a-f]{40}$'
+  local_action: '^\./'
+  # Text no exported workflow may hold, wherever it stands.
+  forbidden:
+    secret_reference: '\bsecrets\s*[.\[]'
+    untrusted_trigger: '\b(?:pull_request_target|issue_comment|issues|workflow_run|discussion|discussion_comment)\s*:'
+    self_hosted_runner: 'self-hosted'
+
+export:
+  # Paths that are never part of a public snapshot (matched whole, `*` crossing folders).
+  # Dropped files are counted in the audit by the rule that dropped them.
+  drop: [".github/*"]
+  # What the public repository keeps of its own: its CI. Carried from the public commit an
+  # export builds on, read through the same text gates, never taken from this repository.
+  overlay: [".github/workflows/tests.yml", "ci/public/*"]
+  # Written at the root of every public commit: which private commits it holds.
+  manifest: export_manifest.json
+  # The public branch a main export moves (forward only); a comparison branch builds on it.
+  public_main: main
+  # Who the public commits are by: the GitHub no-reply address, never a mailbox.
+  author: {name: drussell23, email: drussell23@users.noreply.github.com}
+  # Test files: each one left behind is listed in the manifest, so a test inventory on
+  # either side can say which files the other cannot run.
+  test_files: ["tests/*test_*.py"]
+
+target:
+  # Counts that must be zero in the public repository: with no secret of any kind and no
+  # environment, a run a stranger starts has nothing to take.
+  none_of:
+    - {name: actions_secrets, endpoint: "repos/{repo}/actions/secrets", count: total_count}
+    - {name: dependabot_secrets, endpoint: "repos/{repo}/dependabot/secrets", count: total_count}
+    - {name: codespaces_secrets, endpoint: "repos/{repo}/codespaces/secrets", count: total_count}
+    - {name: environments, endpoint: "repos/{repo}/environments", count: total_count}
+    # No machine of ours can take a public job: every runner is GitHub-hosted.
+    - {name: self_hosted_runners, endpoint: "repos/{repo}/actions/runners", count: total_count}
+  settings:
+    # A pull request from any fork waits for a maintainer before its workflows run.
+    - {name: fork_pull_request_approval, endpoint: "repos/{repo}/actions/permissions/fork-pr-contributor-approval",
+       field: approval_policy, equals: all_external_contributors}
+
+# The repositories this policy exports. Where each one is on this machine is given on the
+# command line, never here: a folder on one machine is not policy.
+repos:
+  jarvis:
+    ref: origin/main
+    target: drussell23/trinity-jarvis
+    # Never part of this repository's snapshot (2026-12-12 operator decision: private
+    # folders, personal documents, editor and agent state, logs, runtime data, backups).
+    drop: [".claude/*", ".superpowers/*", ".cursor/*", ".vscode/*", ".jarvis_cache/*", "memory/*",
+           "docs/memory_topics/*", "docs/personal/*", "postman/*", "logs/*", "data/*",
+           "_meritfirst_resume.html", "LINKEDIN_JARVIS_PROFILE.md", "ABBY_CONNECT_SKILLS_ASSESSMENT.md",
+           "docs/benchmarks/DELIVERY_EMAIL_AND_LINKEDIN.md", "*.bak", "*.backup_*", "*.orig"]
+  jarvis_prime: {ref: main, target: null}
+  reactor: {ref: main, target: null}
+
+# Findings the operator reviewed and allowed (2026-12-13), each by the exact line it stands on:
+# sha256(gate/rule, path, the line with whitespace collapsed). A changed line is a finding again.
+# New test credentials come from tests/support/fake_credentials.py, so this list does not grow.
+allowed_findings:
+  "sha256:6eaed8c5e0a454d335c852048e568eb255800e368594ce2b8483e100c71e5818": "a deployment's service account, not a person (pii/home_folder CLAUDE.md:265, CLAUDE.md:265)"
+  "sha256:52cc16fbd4f10221adf58df152aca0257da6e7b8d9860b9969f5a5f42d602c43": "a deployment's service account, not a person (pii/home_folder backend/cloud_services/Dockerfile:143)"
+  "sha256:fab28236d6469c9345840a410219f2d55e607843c382af31f5914e82b70fd64a": "a deployment's service account, not a person (pii/home_folder backend/core/ouroboros/governance/process_session.py:509)"
+  "sha256:293fa0812de08786b56821cd78f18592060613c8bd53fb042bedbc11531180de": "a deployment's service account, not a person (pii/home_folder backend/core/ouroboros/governance/workspace_guard.py:6)"
+  "sha256:9d4905ad9fabfe30f7eab382fdf448cf3930ae7e77b9fee2a6dca41b9ac0c0bb": "a deployment's service account, not a person (pii/windows_home_folder backend/core/process_identity.py:17)"
+  "sha256:fd849925f5d36f78f60f8b29e9b5a635bf57e5a451485e9fcf9ac5838c3c1811": "a deployment's service account, not a person (pii/home_folder docker/Dockerfile.gcp-inference:198)"
+  "sha256:d706dd61db4a66bc546bc659f4541e073aefb84b67757c9819ee742415667548": "a deployment's service account, not a person (pii/home_folder docker/Dockerfile.training:151)"
+  "sha256:f52a6ba7ef3b69babfa089acaa909671b62cee6e5343a9be9ab7bd500c5f1b3a": "a deployment's service account, not a person (pii/windows_home_folder docs/architecture/paper_assets/engage/FORMAT.md:4)"
+  "sha256:a640fdfb7b4955a3deba9141836f08dac8928e21f218dad5f253c3d10d9af259": "a deployment's service account, not a person (pii/windows_home_folder docs/architecture/paper_assets/engage/FORMAT.md:94)"
+  "sha256:f2cf22f70a313533b141da9f42dc2a18ebadaf3df26d7f4bc28a25820fbbda6b": "a deployment's service account, not a person (pii/home_folder tests/governance/test_lean_diff_schema.py:33)"
+  "sha256:efdd3d30f40293991f0e72018a6f0d361fbfc049cabe63ee45d480aef6b8c6ac": "a deployment's service account, not a person (pii/home_folder tests/governance/test_output_contract_tag.py:30)"
+  "sha256:2859970624a880dd753122f724087bb1b5aa3f99ccf5044f6cc5603e7cb0bef6": "a deployment's service account, not a person (pii/home_folder tests/scripts/test_a1_telemetry_bridge.py:205)"
+  "sha256:da9ff3faaf8fc68548bc359d41a6ddbb87de74941dda554c0ac60eae5e1126e6": "a fake credential in a test (secrets/random_token backend/tests/archive/legacy/test_enhanced_ml_audio.py:59)"
+  "sha256:b51777c54a99f59d4a4804dcbe09353f957d6954000c4a991ae1b9f703959a4c": "a fake credential in a test (secrets/random_token docs/architecture/paper_assets/exercises/part-ii/test_ex_2_6_landing_ledger.py:19)"
+  "sha256:09078ade769262b7e27223122955238a225df087febdca1daf34eb8e5516bf6d": "a fake credential in a test (secrets/random_token docs/architecture/paper_assets/exercises/part-ii/test_ex_2_6_landing_ledger.py:20)"
+  "sha256:596a8eeaeaa9e738ed7ba41786265fe698aeecf3ea7099b080a615d89e823df1": "a fake credential in a test (secrets/random_token docs/architecture/paper_assets/exercises/part-ii/test_ex_2_6_landing_ledger.py:21)"
+  "sha256:0b0604c8187bdf0b9bac88784b1770b120ba295aceb6856f1f5ebfd58105472b": "a fake credential in a test (secrets/random_token docs/architecture/paper_assets/exercises/part-ii/test_ex_2_6_landing_ledger.py:22)"
+  "sha256:9495825fc39d0a7ab2849326ba42338a6a28e82e6f9468ab09a570dcefcccddd": "a fake credential in a test (secrets/named_secret docs/architecture/paper_assets/exercises/part-vi/test_ex_6_3_batch_wait.py:211)"
+  "sha256:006f5989318acfacff8e739d5a060e7fcdf63c536e76984bd56f9d1db44baae2": "a fake credential in a test (secrets/named_secret tests/aegis/test_slice2biii3_strip_auth_header.py:269)"
+  "sha256:2bfbbfb6693bbdf7b012998675cc933e5d4ebc05dc9148d9fab970665bee26b8": "a fake credential in a test (secrets/named_secret tests/aegis/test_slice2biii3_strip_auth_header.py:296)"
+  "sha256:179b8ea2fefa75673a98c3ab4fb0ae2e04f89ae45e796d395de3f0bd18687094": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice125_credential_bootstrap.py:125)"
+  "sha256:a0b127efa85d57bd85f603d46712baeb0a2a24d828d2c4e2b0af65d345d69ff8": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice125_credential_bootstrap.py:126)"
+  "sha256:912fb34e6994f3cac1f90c0bd6ff2736eb69b4857a5050d1042d9f10866113dc": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice125_credential_bootstrap.py:137)"
+  "sha256:8fd1463197d929789679094530863367c26d5000bcf7a853d22e6068306a7a89": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice125_credential_bootstrap.py:24)"
+  "sha256:7a5f74a75eb725d29aae6b2d05c4e4bf2a8095623398a0d7ae4290783ea63e9a": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice125_credential_bootstrap.py:35, tests/architecture/test_slice125_credential_bootstrap.py:84)"
+  "sha256:a29168cb8ef8e99c3a01b402d8876a9777cf6c662969d06c453bc3e684cbe322": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice125_credential_bootstrap.py:36)"
+  "sha256:8511992e8c2ff911e3377ed367e4b28f01a3f8fdb5ca18ec6f8d0169899c1cdf": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice125_credential_bootstrap.py:68)"
+  "sha256:dc69d37aaaff68ad22603a386adbbb3cd7ea69d47b29c30d1f189f5abac2a468": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice132_graduation_orchestrator.py:113)"
+  "sha256:2bc7b696984e42360a759e0ecfe451394b8cf5156d2a020d8ff4c5fb7d8b3986": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice132_graduation_orchestrator.py:123)"
+  "sha256:a3bd12e5f692a7bc1ff8da036d1b2472a42a607534c73c26c6193f7af661bd8e": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice132_graduation_orchestrator.py:130)"
+  "sha256:f5c8941ee0db93ec9e8206bc3108eeff342df501736040ef44526631730ca8f7": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice132_graduation_orchestrator.py:134)"
+  "sha256:0ca9b394535e9eb9f85a69e19de66a99881806bd3b2908ce07702c54cb88657c": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice136_cognitive_ignition.py:51)"
+  "sha256:10c162aa5d35e561d910c5a8b6e82ecf2c9827ebb6ed483c0d6c53fe53e3a711": "a fake credential in a test (secrets/named_secret tests/architecture/test_slice136_cognitive_ignition.py:60)"
+  "sha256:29a24e61a42ec435bcfec9663ee04f80d49671c0596e3942eed7fcaa3a961052": "a fake credential in a test (secrets/random_token tests/audio/test_mac_audio_link.py:47)"
+  "sha256:fd0cf0a24bc63dcd1c78796946471c84b84e57d0929532b34f1beeff8c5b7978": "a fake credential in a test (secrets/random_token tests/audio/test_mac_audio_link.py:48)"
+  "sha256:0a8e358d66a2d13c344d6a187100f14cde36b8b344416a5cfdf1938a470f3774": "a fake credential in a test (secrets/named_secret tests/core/test_env_bootstrap.py:248)"
+  "sha256:3ca9b3bf215d08ff439dd69b00dcbf133dcfa89c9dde30f54cbe7edeaaa99b1e": "a fake credential in a test (secrets/named_secret tests/core/test_env_bootstrap.py:305)"
+  "sha256:9e3de9f04c1213812277eb9d00c9f71cb65033d13f348bd81eb400b380962c48": "a fake credential in a test (secrets/named_secret tests/core/test_env_bootstrap.py:306)"
+  "sha256:a14cafa72d8801cee1a3e4c8912cea87742e3bc6305b72b20d549078df502087": "a fake credential in a test (secrets/named_secret tests/core/test_env_bootstrap.py:314)"
+  "sha256:25fa4ea1b0d05cf87ccd926a97ece5770cb111a4a3e458212eb0742480fee843": "a fake credential in a test (secrets/named_secret tests/core/test_env_bootstrap.py:318)"
+  "sha256:86a4a06961fefcf6f3d9b0c744575bf69832f27369cde339e4d523dde808efbd": "a fake credential in a test (secrets/named_secret tests/core/test_env_bootstrap.py:345)"
+  "sha256:c0e4207fcd6aac4913b4e7fb9908911f13d5275c71bddf5b73a8d67a062d68a5": "a fake credential in a test (secrets/random_token tests/core/test_logs_keep_no_secrets.py:32)"
+  "sha256:7ec8e34c922cb49426ff3e6bab59ae18fe689863e5698de1c8492f48de5183aa": "a fake credential in a test (secrets/random_token tests/core/test_run_command_input_takeover.py:81)"
+  "sha256:07363a6ba33bed0b8056fa3284c16e53e157c395983a071d6d62bac4ada61f7f": "a fake credential in a test (secrets/random_token tests/governance/test_action_outcome_memory_primitive.py:822)"
+  "sha256:577e51925d95bc106d755dea0f301b3825fa15dcf1051dfa9fb1a2eb49b7ea31": "a fake credential in a test (secrets/random_token tests/governance/test_action_outcome_memory_primitive.py:823)"
+  "sha256:31b61e5ae2527a9bd5cf974590a3173146428f89df8a8b4dc1a722bf2850d605": "a fake credential in a test (secrets/openai_key tests/governance/test_antivenom_bypass_vectors.py:301)"
+  "sha256:543b30259d8b55b98289f12cf6703110bb22553e0f14a550f03f698b128af79e": "a fake credential in a test (secrets/aws_access_key tests/governance/test_antivenom_bypass_vectors.py:302)"
+  "sha256:68e472752137c87ddfca6c85c6242f6753f37fbdf83926e48e758d9f22abfd35": "a fake credential in a test (secrets/named_secret tests/governance/test_bg_park_integration.py:568)"
+  "sha256:edf337e22034b6bf0c6b4d09cc9869e8ed5c2bd9bb37b93f484dcd742a36fac1": "a fake credential in a test (secrets/named_secret tests/governance/test_bg_park_integration.py:602)"
+  "sha256:801edb7b337253f7ecd92c5c22d4e707bd7aab78debbf8841441702927dd6abf": "a fake credential in a test (secrets/named_secret tests/governance/test_candidate_containment.py:135)"
+  "sha256:9ad8ff68c93134ad414c81275eb211fcf3365515596a7378fb73441d03784599": "a fake credential in a test (secrets/named_secret tests/governance/test_candidate_containment.py:334)"
+  "sha256:d9061f9742a51f82a805374afb69900d0f636dd49b4e44a6e40fe1579d93cb9a": "a fake credential in a test (secrets/named_secret tests/governance/test_default_claim_evaluators.py:248)"
+  "sha256:cd3f4d4bb6cedb46cd514000663c70540cf9f6c9760bb1671e210177b035ac6d": "a fake credential in a test (secrets/named_secret tests/governance/test_delegated_provenance.py:32)"
+  "sha256:8079408a7ee5752819ea588b2a44599a0c97f37085f03ae019150c77f9c02228": "a fake credential in a test (secrets/random_token tests/governance/test_failure_mode_memory_primitive.py:507)"
+  "sha256:a963de0ad80b21281ed9cd77d423cd320f6235fc74e86443f9ef25ca1fd19f16": "a fake credential in a test (secrets/random_token tests/governance/test_failure_mode_memory_primitive.py:508)"
+  "sha256:847138eedc47c215c081c2cef2de946740c1ea6c26643dc599ce4eff000579c0": "a fake credential in a test (secrets/named_secret tests/governance/test_gcp_compute_rest.py:41)"
+  "sha256:c6430be0d6786784e9f37df3637845f673390b59f25c8fb3c9660f24d706e271": "a fake credential in a test (secrets/named_secret tests/governance/test_gcp_compute_rest.py:441, tests/governance/test_gcp_compute_rest.py:532)"
+  "sha256:4dffb8c3bb773168fc65d792a337c1ec946685026b731c2e9963932227ff9a5c": "a fake credential in a test (secrets/named_secret tests/governance/test_gcp_compute_rest_scatter_gather.py:67)"
+  "sha256:0bba6b92cd57da58b3026a74dd8af85d9cffad578331d36ed2c2880521f764ea": "a fake credential in a test (secrets/named_secret tests/governance/test_insert_op_failclosed.py:116)"
+  "sha256:a38807a11ee940eafce57442ce8968f9e99a2848403354e659aba1107dada465": "a fake credential in a test (secrets/named_secret tests/governance/test_live_kernel_validator_gate.py:79)"
+  "sha256:53b536aef80a4c7f292d28af1f16d463c3937eea5420208f3ad3da2eaf720873": "a fake credential in a test (secrets/openai_key tests/governance/test_local_trajectory_sink.py:214)"
+  "sha256:c0835c6afee314852870ef9cdb3e1cda58a338f27ac19aafeba8ef2daafaaec6": "a fake credential in a test (secrets/named_secret tests/governance/test_ondemand_on_stockout.py:36)"
+  "sha256:db83fcd2b1d4de77551abcfb6a9af6077f77cbf5f6e0598e698eb9567aa70ec7": "a fake credential in a test (secrets/named_secret tests/governance/test_op_park_store.py:134)"
+  "sha256:cd01f49529f03cbd73c9bcd8b85995c61ce7b40d83c5c93372d9ceeedb8f9da5": "a fake credential in a test (secrets/named_secret tests/governance/test_phase2_roadmap_to_goals_integration.py:122)"
+  "sha256:4f7b43f88acac804f203e99ffb9a17c0d47eb6eb99acf76ab7fcffc4a488c11f": "a fake credential in a test (secrets/anthropic_key tests/governance/test_review_subagent.py:250)"
+  "sha256:0e487541106f97369bdfc0623f7411cddc3790cdc62c905604c44e1900b1de0e": "a fake credential in a test (secrets/named_secret tests/governance/test_sandbox_exec.py:404)"
+  "sha256:a34b15c1d3478c8aaf34e3afcf3958cdd04adc56a0cb19d3fa8c15a9cc45c503": "a fake credential in a test (secrets/named_secret tests/governance/test_semantic_guardian.py:274)"
+  "sha256:312827ad5f8e59bbca4c60d5eea2de57960e7c993a5a326fc1c35672cd855c8b": "a fake credential in a test (secrets/random_token tests/governance/test_slice62_hf_placeholder_sentinel.py:37)"
+  "sha256:81189cfaa670aaf5eaacef56479e51c3e6c23411b9015375f24c59b36ecc74c3": "a fake credential in a test (secrets/named_secret tests/governance/test_slice95a_lease.py:31)"
+  "sha256:8fb43b2c9fbb4c56a0b1918c65e951af9b2b89843e7f6a0b721f8f6f25628316": "a fake credential in a test (secrets/anthropic_key tests/governance/test_slice95b_canary_verifier.py:443)"
+  "sha256:bf14063ca1d874e127e7ab701e34a7f6dfcb139737fd4b8108cbf0f2b39ede69": "a fake credential in a test (secrets/named_secret tests/governance/test_tool_output_redaction_reaches_the_model.py:78)"
+  "sha256:910b4c3539da25e96a40ec5559cfa17355449807ae0dc5d063e1b00b601a3f71": "a fake credential in a test (secrets/named_secret tests/scripts/test_iac_git_transport.py:307)"
+  "sha256:8d4f2b3062f8aeec70b1f1259db64d479e2c747cabbbdeae8b95a6faaf81355a": "a fake credential in a test (secrets/named_secret tests/scripts/test_public_export_gates.py:136)"
+  "sha256:27b7d0a241b259fd6aaebc0219fd3502636db9671f828370074fb3bde013c15f": "a fake credential in a test (secrets/named_secret tests/scripts/test_public_export_gates.py:141)"
+  "sha256:d7afee562b9326fd35eb1218f75e4c1cbf8a703e3c9900fab663e24d1a7a984d": "a fake credential in a test (secrets/named_secret tests/scripts/test_public_export_gates.py:145)"
+  "sha256:725cdade9abcdb300fe887ed4144b8d4ef83ff218da80af456d7f4b7910faeca": "a fake credential in a test (secrets/named_secret tests/scripts/test_public_export_gates.py:151)"
+  "sha256:5352e4b4eec9f57e2dc5b07a752587f92732759318070cf27c111973521e9452": "a fake credential in a test (secrets/named_secret tests/scripts/test_public_export_gates.py:40)"
+  "sha256:7c5e24ae9719af00f6b6efe957a1c91448b8c112f0adb982faee0b422edc7168": "a fake credential in a test (secrets/named_secret tests/scripts/test_synthetic_roadmap_generator.py:88)"
+  "sha256:71d198d302cef5adaf505c4e7f33897e9c0ea1acb32b64965354e34317a3733b": "a fake credential in a test (secrets/random_token tests/security/test_adversarial_secrets.py:105)"
+  "sha256:d0109120b850ff41e2385f768f6d875c52985b502429410757864868f530cc3f": "a fake credential in a test (secrets/random_token tests/security/test_adversarial_secrets.py:94)"
+  "sha256:e9d53358af05f2accbd76c67e8508babfb665dfae0302b874d91ef5288f03910": "a fake credential in a test (secrets/random_token tests/security/test_adversarial_secrets.py:95)"
+  "sha256:8d633218f9fe70e31b064a1554f13e7790a8ddc15081ea6d8d52fc8be92ceac3": "a fake credential in a test (secrets/random_token tests/security/test_adversarial_secrets.py:96)"
+  "sha256:85c55014e6e1f53a05bc5c760e498acbc32bd3b052f5ed251f76e84c3754d256": "a fake credential in a test (secrets/random_token tests/test_ouroboros_governance/test_claude_dispatch_state.py:62)"
+  "sha256:23b3fd20366c0c3a8f8a9ae689ebd3aad1b43fcc3a5b718f3fe8340a329552be": "a fake credential in a test (secrets/random_token tests/test_ouroboros_governance/test_claude_dispatch_state.py:64)"
+  "sha256:1f4d51595d48fe8bec838c9760601b23d987def7cc5ea78f1bd2203e804bec79": "a fake credential in a test (secrets/random_token tests/test_ouroboros_governance/test_claude_dispatch_state.py:67)"
+  "sha256:ac6fcd25f120468c4ca2843ab74fe9bff844c30f3234b61b73baf9ee083bf9ca": "a fake credential in a test (secrets/random_token tests/test_ouroboros_governance/test_claude_dispatch_state.py:71)"
+  "sha256:00fd1f282390ba5164966edfad4689d2ea58a72b58d6d87bc2413a4db781a899": "a fake credential in a test (secrets/random_token tests/test_ouroboros_governance/test_claude_dispatch_state.py:76)"
+  "sha256:0cc84b4b0278d71feaef2c6d76a03184a73659073186c1e0ddfe2df07edd55da": "a fake credential in a test (secrets/random_token tests/test_ouroboros_governance/test_claude_dispatch_state.py:80)"
+  "sha256:0377214cb2f9abc2c757fb4b031abc080e59644fcb325705680a0a49f2400897": "a fake credential in a test (secrets/random_token tests/test_ouroboros_governance/test_claude_dispatch_state.py:83)"
+  "sha256:9136c1e6d2d28f92146bfb8027ac14669fb1b0fecbd07cdc90224c0ce1cf4ec2": "a fake credential in a test (secrets/named_secret tests/test_ouroboros_governance/test_mcp_tool_client.py:165)"
+  "sha256:1153940c0ff7d6ac6280ed5fe2cb9edc790480fd58485fa8e030c20e3ea94476": "a fake credential in a test (secrets/random_token tests/unit/synthesis/test_registry_gap_emission.py:104)"
+  "sha256:b9975ba155cf93a499a342277208fccf837babfa33a2bb39095a54764376ca92": "an example in documentation (secrets/random_token JARVIS-Apple/JARVISKit/Vendor/OnnxRuntimeBindings/VENDORED.md:17)"
+  "sha256:2c43ee88eff600b2e878c7cc842372141bbd91398d0a0514e96c85dfbfd0080e": "an example in documentation (secrets/random_token JARVIS-Apple/JARVISKit/Vendor/OnnxRuntimeBindings/VENDORED.md:32)"
+  "sha256:81c5dc979476dcbc3ec4f51328697d734228a90b75b7d3b08c4e9c3b325b5f49": "an example in documentation (secrets/random_token docs/architecture/OUROBOROS.md:1893)"
+  "sha256:e9442893fc90ce71042ec88ba328b7415fc35021884bcf65732aeba4b5a64452": "an example in documentation (secrets/random_token docs/architecture/OUROBOROS_VENOM_PRD.md:1671)"
+  "sha256:4b7e7faadc75a6e1b51c8d03282f5d113dc6cc83dd4fe46ea375152c2537dbc6": "an example in documentation (secrets/random_token docs/architecture/OUROBOROS_VENOM_PRD.md:436)"
+  "sha256:d305033c7e832bd365810615d48c6fccd082a419913ee4f5b3a97c65603b9263": "an example in documentation (secrets/random_token docs/architecture/OUROBOROS_VENOM_PRD.md:637)"
+  "sha256:ff5a08b5ab4e14b7162d7ae12efcc84266d269aebffedd81f96197f3ddbea9a3": "an example in documentation (secrets/random_token docs/architecture/OUROBOROS_VENOM_PRD.md:675)"
+  "sha256:58490f1f405e069166fa059f7f6348fbcef6d5fda4f7a00119113a9fa32ea020": "an example in documentation (secrets/named_secret docs/architecture/OUROBOROS_VENOM_PRD_HISTORY.md:1532)"
+  "sha256:160810222275dc14084431de42e671167a321385c16740a06ad3b33393f85977": "an example in documentation (secrets/named_secret docs/architecture/OUROBOROS_VENOM_PRD_HISTORY.md:1533)"
+  "sha256:da256db13bd422ab89a6bf9fec877e9e633e204fa518e5876e2d4c83aaa3a32f": "an example in documentation (secrets/named_secret docs/architecture/OUROBOROS_VENOM_PRD_HISTORY.md:1608)"
+  "sha256:6d0818bdcccb38958682e760cad0cf234e7bee6d23f3d6ec87eeb3731230d96d": "an example in documentation (secrets/anthropic_key docs/claude-ai-workflows/02-detailed-setup.md:196)"
+  "sha256:1b15f3613a7a38ab8cccf0d6ad412fc38bec14f9d0c0631d6a17ba2f589e4012": "an example in documentation (secrets/named_secret docs/claude-ai-workflows/03-first-pr-walkthrough.md:490)"
+  "sha256:b61216e1534ad7497d67f61e9ce4f26a2b7dcd83b8e600380f40bc28863b4611": "an example in documentation (secrets/named_secret docs/claude-ai-workflows/03-first-pr-walkthrough.md:535)"
+  "sha256:95a3e2771ced50b0025d58c324db7b2a6806a9df946c445ff07bdc5ecdc67dba": "an example in documentation (secrets/named_secret docs/claude-ai-workflows/03-first-pr-walkthrough.md:540)"
+  "sha256:a5d48824af411a39a119a9fc93cb886ae9fb08711b4dbdef063c62d866f7c1fa": "an example in documentation (secrets/named_secret docs/claude-ai-workflows/03-first-pr-walkthrough.md:541)"
+  "sha256:8648297f74c7a68b2f1a0c4ad8406480ee6fbccf41c8f55c42c1ba4ef7f81904": "an example in documentation (secrets/named_secret docs/claude-ai-workflows/03-first-pr-walkthrough.md:546)"
+  "sha256:87e32ee1e7d0943f6262ec659f5f45f71c1665a5ea135e378458ff7a5ba4c9f3": "an example in documentation (secrets/named_secret docs/claude-ai-workflows/03-first-pr-walkthrough.md:552)"
+  "sha256:809e7a9ac6f6493d188865df003b3bb2ca6d8d72e6709f40ecada5ee2fd6fb77": "an example in documentation (secrets/named_secret docs/claude-ai-workflows/CLAUDE_AI_WORKFLOWS.md:216)"
+  "sha256:1b0989546f7648ffd131b7868fd0ac6f0194f7301de1998cd34419229929a269": "an example in documentation (secrets/random_token docs/deployment/SPOT_VM_TEST_RESULTS.md:63)"
+  "sha256:0f5878a9475b0388db6c61499745e9fd5d340700d2a80620a008d8409badd629": "an example in documentation (secrets/anthropic_key docs/plans/2026-02-17-codeql-security-hardening-implementation.md:133)"
+  "sha256:56765240b8bf2cb0d5fc58a5e916f57d52e1c817213aed03f01fa11151ae9bb1": "an example in documentation (secrets/named_secret docs/plans/2026-03-05-triple-authority-resolution-plan.md:543)"
+  "sha256:1961ab4f8d4a1b1b514d23f504a920bd134acea0038993bacc97ef4198148b87": "an example in documentation (secrets/openai_key docs/security/LONG_TERM_SECRET_MANAGEMENT.md:616)"
+  "sha256:4051bef2071172d29fdd86228f9ec2bd0dd18356e4f7a49f4626a7561bc986b4": "an example in documentation (secrets/anthropic_key docs/security/LONG_TERM_SECRET_MANAGEMENT.md:628)"
+  "sha256:515aab809aa846a41eb04c8cedb4fc559da6f2ed30f579c5adef972b9818cc8d": "an example in documentation (secrets/openai_key docs/security/SECRET_MANAGEMENT_IMPLEMENTATION.md:105)"
+  "sha256:d35a9aac17429c7390288c52593e7908c2fd61e01a72dd76f45452a6d246496e": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:102)"
+  "sha256:31e44d75b206b7010468b2379b8f8e339a740c50d97a9b2e8e1e04df2dbb57b1": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:107)"
+  "sha256:a5a178d2c1185d60bd1de83b87a05bdc9e38bbdfb4e608faeabd95a38b0c5caa": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:191)"
+  "sha256:3d550ed6b42df21efa8d6fff7959e1f01c7e04605ec8efc039d4ac846541c51b": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:195)"
+  "sha256:94e1c4f694ae67c08909020a831ef199833cbb845c38aa9614ea5e2165107eaa": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:28)"
+  "sha256:904448b22ce02aa585e311c8c8610670e9eedef8cbbbc54f059e972e0ca476b4": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:55)"
+  "sha256:6c8aeb4d9e2407226150c650dd3da78492994ac2c3a21f00732a1553ce84e545": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:82)"
+  "sha256:7629663a60afdf63749c6af9d1c1b6f2b35598b3c10b9256ab78b59c382468cd": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:88)"
+  "sha256:20a64f6d2c5944ba9eb18a8a8b85b493e0a3046aa1dbf96b2e53f37864df3d78": "an example in documentation (secrets/openai_key docs/security/SECURITY_CLEANUP_PLAN.md:9)"
+  "sha256:70b4280c01eab0e05cf36a9d2e143554d53234755588123d28866250a3d32b58": "an example in documentation (secrets/named_secret docs/setup/CLAUDE_ONLY_SETUP.md:87)"
+  "sha256:5722f69563ccc2d294039014aa6ee0b8049cf32d373e8677d49d2b4a4b3308a8": "an example in documentation (secrets/named_secret docs/superpowers/plans/2026-03-29-trinity-cloud-split-plan1-vercel.md:524)"
+  "sha256:fb37f818ff62b959f6ff0361866c2c06c4e12ad5f529eb5e8f6dd8116d048100": "an example in documentation (secrets/aws_access_key docs/superpowers/plans/2026-04-18-vision-sensor-verify.md:534)"
+  "sha256:5d06288c7c3bc01dfc25fc5f2d444811bdeead70bbb253f8a91f105b91518713": "an example in documentation (secrets/pem_block docs/superpowers/plans/2026-04-18-vision-sensor-verify.md:535)"
+  "sha256:8d93a2766f3733c5313201ca3b7b416486e6ae349001e1c420cbe09c3139b260": "an example in documentation (secrets/url_credentials wiki/Quick-Reference.md:265)"
+  "sha256:adef5555e0b13920dd571b8ff004dbdec476a34c44635f08aa3fcf49f86e0026": "an example in documentation (secrets/anthropic_key wiki/Setup-&-Installation.md:509)"
+  "sha256:e83c1a84708a905c54623ecbc103a5597e84cf071bf57e39a701ed80134bd2ad": "class E: 'token' is not the name's last word (secrets/named_secret backend/audio/conversation_pipeline.py:1271)"
+  "sha256:f19b17b1cd414fbdf69ae797fc1aca3623df083d76e9320444c91b64aa41a2ef": "class E: 'token' is not the name's last word (secrets/named_secret backend/core/ouroboros/governance/local_inference_director.py:978)"
+  "sha256:400775a39bebd44134b30c533931e939b976c3c2d306da13e8ae0a237a08c52a": "class E: 'token' is not the name's last word (secrets/named_secret backend/core/ouroboros/governance/s2_predictive_budget.py:88)"
+  "sha256:9f822405bccb36c797b2ca8840da05da0af8760a26f4a588b604982160d76ad4": "class E: 'token' is not the name's last word (secrets/named_secret backend/core/ouroboros/ui/theme.py:289)"
+  "sha256:d2cc9d03692841921fbcea4ac82c3c842e78ab3ac40293abb12620d65a394863": "class E: 'token' is not the name's last word (secrets/named_secret backend/hive/cognitive_fsm.py:353)"
+  "sha256:cb0704963c1178b36254c8115af16dfcba7664130d83a5ba1144984e3548f8f6": "class E: 'token' is not the name's last word (secrets/named_secret backend/vision/windows_desktop/protocol.py:26)"
+  "sha256:6e388369219c27a5c5b0f9d757d7930f6cafed6dc1598382b4bdda91b0397c15": "class E: 'token' is not the name's last word (secrets/named_secret deploy/local_tier_windows.env:135)"
+  "sha256:3fad003df3f70c7d7090d75a3bb0ce2952f5b632ed422c2dfa8ed678dc78e23b": "class E: 'token' is not the name's last word (secrets/named_secret docs/plans/2026-03-06-ecapa-budget-wiring-plan.md:281, docs/plans/2026-03-06-ecapa-budget-wiring-plan.md:847, docs/plans/2026-03-06-ecapa-budget-wiring-plan.md:870)"
+  "sha256:7f61f0f89ddeca96e321eee38b7f7d09841e3e3387f4895e24fbcdbdcd38a984": "class E: 'token' is not the name's last word (secrets/named_secret docs/plans/2026-03-06-ecapa-budget-wiring-plan.md:80)"
+  "sha256:6df9e3e803689848a7e26bb5e533847614c6aa0ffde54f0c3fa64bb890aeb204": "class E: 'token' is not the name's last word (secrets/named_secret docs/plans/2026-03-06-ecapa-budget-wiring-plan.md:97)"
+  "sha256:d9cc4651f8ed8b6869153ef297eb56fbec17b9778983b1659ee044972e22b1c8": "class E: 'token' is not the name's last word (secrets/named_secret docs/superpowers/plans/2026-06-18-jprime-local-cascade-phase3.md:183)"
+  "sha256:4ce56de60ec47d2b9c93a18fca5ffe8741cd723eec3dd269a5201495488d78a4": "class E: 'token' is not the name's last word (secrets/named_secret tests/core/test_retired_models.py:197)"
+  "sha256:8fac48167ed80542043ae8c4d5a5f6869718dcfb978857801dd65138e3014a3c": "class E: 'token' is not the name's last word (secrets/named_secret tests/core/test_retired_models.py:214)"
+  "sha256:740789435c3ea7a1b215ad68c018fa0aec260e32acaf35acc0b6017cce3c5ab6": "class E: 'token' is not the name's last word (secrets/named_secret tests/core/test_retired_models.py:82)"
+  "sha256:e0466764c6999e2ba65509d596bf55eea5f71d79e0a105376f4a3b3e443ecab2": "class E: 'token' is not the name's last word (secrets/named_secret tests/governance/test_device_affinity.py:164)"
+  "sha256:30a9cc148fcc100a83e473c3b43ec36a985e44d78f163384a4732aee5419ef6e": "class E: 'token' is not the name's last word (secrets/named_secret tests/security/test_adversarial_secrets.py:162)"
+  "sha256:6b48ee807f886fe8f86e976053e7ed4de3768bb107ec77566caf06f3d5e5647a": "class E: 'token' is not the name's last word (secrets/named_secret tests/unit/core/test_ecapa_budget_bridge.py:108)"
+  "sha256:c5904709aace76f3ddea5c4635c31ab6ca02f0d06b0007da1c46dafed06c82ca": "class E: 'token' is not the name's last word (secrets/named_secret tests/unit/core/test_ecapa_budget_bridge.py:128)"
+  "sha256:6f1d726e12673f27be9c2063bfb80da3411233bc941a50421bf81c4ad5c94ee5": "class E: 'token' is not the name's last word (secrets/named_secret tests/unit/core/test_ecapa_budget_bridge.py:87)"
+  "sha256:93c3f0e0ef0c07323b1a711cc25cf5c0759ef3260db466e851b10486ea57bd5c": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:10)"
+  "sha256:3f923f0e725eba99407450f0a55573ff80123b90fc5e28aa1064f4b91fbc59c3": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:14)"
+  "sha256:c110069db785a255c77939a7287dc4e055c7a31e6bf3e9649a238bf8f186399f": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:16)"
+  "sha256:b6f99e0ab8d4692f30803d8b338aae4e35eebfc7ff2d729e130d2cac4045091f": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:17)"
+  "sha256:f6b7891ed65bfa2e8b222b4cf6e2f274ac8d369a20e52decf7af783c800ecade": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:18)"
+  "sha256:845ff8b720056a456ae65648d4a4845aae55a065289e7f8449aa35d1fde5f4f8": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:24)"
+  "sha256:b2c03b172b5a809fd0913d61caccd3b03c3316de673a0b05deffe75b4d58c19c": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:25)"
+  "sha256:1021b10f2466f71676fd76c766e1896814d1be2112742ce2ba5ab729903dd1c8": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_allowlist.py:55)"
+  "sha256:30a222c9cab7a5905de97f0e344a4b495fc43c7138303ab6c79b310e7386214f": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_gates.py:57)"
+  "sha256:e0579138a66f5faa21ec73006523b2900812d2eac4e8e0a9becae6a03d8a875a": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_gates.py:58)"
+  "sha256:725b3dc6fd56a711a6acfa3bcbaf2751aaa4866c159815e574386273d24fcf9c": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_gates.py:59)"
+  "sha256:cf9209c66b08f0a7147d1bf009d1b360769dfc88f5ec24a67816d5dd0c2476ff": "the personal-info gate's own test fixture (pii/windows_home_folder tests/scripts/test_public_export_gates.py:60)"
+  "sha256:419b775809bc6a7ac680e32e6fa5214c68ce5178ca150d01ec7fd3dba4e57b88": "the personal-info gate's own test fixture (pii/personal_mail tests/scripts/test_public_export_gates.py:61)"
+  "sha256:118e67ccd980cc01767679873f182a69d44f28546b0b33daa46222fd33bda2fd": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_snapshot.py:137)"
+  "sha256:1d6f46710e21542409013b71a3687d77e292bc53b57f556430596cc98b81f3fb": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_snapshot.py:145)"
+  "sha256:e761b88636dd615e705728fc8a77f9d7bf48fdc57ecd5d6afb1f76fa21d580f8": "the personal-info gate's own test fixture (pii/home_folder tests/scripts/test_public_export_snapshot.py:150)"
+
+# Code lines the operator reviewed and allowed (2026-12-14): 38 secret-shaped lines, 32 distinct,
+# each checked by shape and context; none is a credential (PR #71329, fourth commit).
+  "sha256:04e553159f919ea5ae5a1ab129cc15512ca5e7deb203eef2e31feb781104835b": "a type annotation (contextvars.Token) (secrets/named_secret backend/core/ouroboros/governance/operation_mode.py:193)"
+  "sha256:07d0633fd7cedd55a932c6059ef1a116bcd42736328619010bf8865ae1590308": "HKDF's public salt, in a doc comment (secrets/named_secret jarvis-cloud/lib/auth/hkdf.ts:9)"
+  "sha256:0da95a09f686bc89bdc06a1b141c48ed2b76c89dae77ef1a6009851b7eae5178": "a pinned upstream commit (secrets/random_token scripts/mcp/gods_eye_view.sh:17)"
+  "sha256:113e099d619b4453a66d1366b1c34f6e090aa750c5d6600af2c2e50d1aa52b1e": "design-token names (secrets/named_secret extensions/command-node/lib/tokens.ts:31)"
+  "sha256:1cc9af5a38a9e63e8ccb83696ebdc715a8c1719378e6fc33274ee7a7dbf4010c": "a published channel test vector (secrets/random_token JARVIS-Apple/JARVISKit/Tests/JARVISAudioTests/ChannelTests.swift:18)"
+  "sha256:2494a1ada6204508cf04b3fb27cdccfb04d61ea9391708cb17172769e0ce5853": "a dummy password in a manual demo (secrets/named_secret backend/voice_unlock/secure_password_typer.py:1680)"
+  "sha256:2f0c32f406d2c9e0ed82aa4484daa0324b396804d9614de2a135b348b8856aa3": "a type annotation (contextvars.Token) (secrets/named_secret backend/core/ouroboros/governance/tool_confidence_warning_observer.py:667)"
+  "sha256:3309df660ef574cce6c15121e2b7e065c0beae4b188e7041e7757dcb3137a4cb": "a sample audio file's path (secrets/random_token frontend/public/test-audio.html:157)"
+  "sha256:388ae4d7c9c3b8597487d3140f8f6dd6e2d5f8a34a17af98f07f98127a65a0a5": "a dependency's pinned release commit (secrets/random_token JARVIS-Apple/JARVISKit/Package.swift:34)"
+  "sha256:3d1ddca7dccd63b528397bd9ea9280e091dd92706922456fca5aa82ddcfc7af2": "a browser storage key's name (secrets/named_secret frontend/src/components/MicrophonePermissionHelper.js:33)"
+  "sha256:4cf9088a2187eb381aa3522d12615caa14a36cf189140a4e5961eb1cfaffd282": "the audio model contract (loader version and commit, reference description) (secrets/random_token scripts/voice/audio_models.json:14, scripts/voice/audio_models.json:179, scripts/voice/audio_models.json:295, scripts/voice/audio_models.json:63)"
+  "sha256:4f0e0df1c183f0743fe9aac180c6295856411e89c3de25023be90c78b2822d91": "a function's qualified name in the length baseline (secrets/random_token backend/core/ouroboros/governance/function_length_baseline.json:10197)"
+  "sha256:4f34d69819358b445c7999909582567b108b0e2ebbf3069a5d696d18b4f292b1": "a published channel test vector (secrets/random_token JARVIS-Apple/JARVISKit/Tests/JARVISAudioTests/ChannelTests.swift:19)"
+  "sha256:57370e8eac223230b62e6787c283b48a559ce32f0fb7886689bfe83e8e11cf26": "RFC 6455's published sample key (secrets/random_token backend/voice_unlock/objc/server/JARVISWebSocketServer.m:222)"
+  "sha256:577b0ba37707005f40a80a2389a6cdcbae977e2c9972723077a91fe67b64085e": "an example lock id (a random UUID made per lock), documentation (secrets/named_secret backend/core/distributed_lock_manager.py:600)"
+  "sha256:5d9c2c7334bd7ec8bad5e57f7c432e3d35fa3a6cddda8f02bf83b06e20fc7aab": "the name of the salt file, not a salt (secrets/named_secret backend/core/ouroboros/governance/sovereign_keys.py:66)"
+  "sha256:6576365fc732bb8b958ba0a2d1574c5b5a09d5068cc52886c53fbbd17d59811e": "the audio model contract (loader version and commit, reference description) (secrets/random_token scripts/voice/audio_models.json:414)"
+  "sha256:852e320cca1f2966cd9f3e14f58dfb384c21d764cdd0e1001d41016293a4b734": "a function's qualified name in the length baseline (secrets/random_token backend/core/ouroboros/governance/function_length_baseline.json:10369)"
+  "sha256:917cf4c206ee833aaa27b7e8d86eeebf84c0c3fc2e1c01b17171f0d2363b9abc": "design-token names (secrets/named_secret extensions/command-node/lib/tokens.ts:29)"
+  "sha256:92964a4ccc8d14b3875c2b6f69700c63faaaaca0bd44820062b0369a08d05830": "a function's qualified name in the length baseline (secrets/random_token backend/core/ouroboros/governance/function_length_baseline.json:10371)"
+  "sha256:94f3d816b74e7a3cf34b21c151a32d8fd8d7cabadf7e2c9462e95af8733e8ab2": "a browser storage key's name (secrets/named_secret frontend/src/components/MicrophonePermissionHelper.test.js:21)"
+  "sha256:986ed12b5e5cbc0fd32c9de8316303cd7bea54c9173124f579ec1c621c7e6f3c": "a callback's type annotation (secrets/named_secret backend/core/ouroboros/governance/local_inference_director.py:2653)"
+  "sha256:9b72875a300de7cf1ce5d47e79f5a65e8b94a3b7c8818e9274a2a1383e7094a6": "a type annotation (contextvars.Token) (secrets/named_secret backend/core/ouroboros/governance/component_tool_scope.py:277)"
+  "sha256:c1932ae97c7dffc0072840d9f82d267d1e34f7740114b330c2b501f4d57f0918": "an example lock id (a random UUID made per lock), documentation (secrets/named_secret backend/core/distributed_lock_manager.py:85)"
+  "sha256:c792b4a8545da017658be7a72cb465550c902b2984108615f4c96c811654bf13": "a digest test vector (secrets/random_token backend/vision/jarvis-rust-core/src/oracle_scan.rs:76)"
+  "sha256:c960a8ce94cfa32e8d41a7218022b83adfd1588ffc3e813e85c24cf66f6746a8": "a type annotation (contextvars.Token) (secrets/named_secret backend/core/ouroboros/governance/cost_governor.py:159)"
+  "sha256:cf071aa820dab295ec5eaa87d060b5c9859528adebf07a0f7575d690532b12d4": "design-token names (secrets/named_secret extensions/command-node/lib/tokens.ts:32)"
+  "sha256:d62feb32e08d179026035ec158cdaed1d04f2b49c408259fa60a21b516581c4e": "design-token names (secrets/named_secret extensions/command-node/lib/tokens.ts:30)"
+  "sha256:d717419e907752dfb5d3253200d99821dfbd337e3188c67b19ae6284021a5857": "a digest test vector (secrets/random_token backend/vision/jarvis-rust-core/src/oracle_scan.rs:77)"
+  "sha256:d931a56247ed4654d155308b350c6686490d392818b7b373a67adae80bd39da9": "a comment showing a URL's shape, TOKEN a placeholder (secrets/url_credentials scripts/bake_brain_golden_image.py:158)"
+  "sha256:e954023409b828ffb2e6e126a9c4a77a6027f0aae3e05a2e40abdbdae90dfd72": "a module path, not a credential (secrets/named_secret backend/core/google_api.py:40)"
+  "sha256:fbf066e7ac8a242f32bbd95512991dba6bff23d5c8ae05d301277ac5a34e14a0": "a callback's type annotation (secrets/named_secret backend/core/ouroboros/governance/local_inference_director.py:2040, backend/core/ouroboros/governance/local_inference_director.py:2075, backend/core/ouroboros/governance/local_inference_director.py:2269, backend/core/ouroboros/governance/local_inference_director.py:2569)"

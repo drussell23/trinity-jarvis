@@ -16,7 +16,7 @@
 - Fail-CLOSED discipline: any evidence-parse/import fault in the gate ⇒ strict superset demand (pre-Slice-7 behavior), never a waiver.
 - The subset waiver must land on BOTH GATE call paths (inline orchestrator + extracted generate_runner) — Slice-6 T5 lesson; Task 4's AST pin enforces this structurally.
 - Commit style: conventional commits, `git add` only named files (never `-A`/`.`), footer `Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>`.
-- Run tests per-file with `python3 -m pytest <file> -v` from the repo root `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`.
+- Run tests per-file with `python3 -m pytest <file> -v` from the repo root `<repo-root>`.
 
 ---
 

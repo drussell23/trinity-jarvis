@@ -2016,7 +2016,7 @@ async def parallel_lifespan(app: FastAPI):
                 # serialised the pair. Two responses arriving 0.65s apart
                 # produced two concurrent `afplay` processes — measured
                 # 2026-08-03 01:41:27, "You declined unlock screen" and
-                # "Locking the screen now, Derek" playing over each other.
+                # "Locking the screen now, Sir" playing over each other.
                 # From the room that is not a race condition, it is two
                 # JARVISes talking at once.
                 #

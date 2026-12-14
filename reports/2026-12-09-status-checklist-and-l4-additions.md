@@ -1,6 +1,6 @@
 # Design-doc checklist, with proposed additions (2026-12-09, updated 2026-12-10, 2026-12-11 and 2026-12-12)
 
-Derek J. Russell · December 9th, 2026 · updated December 10th, 11th and 12th, 2026
+The operator · December 9th, 2026 · updated December 10th, 11th and 12th, 2026
 
 **🔷 Names (12-11):** L4 and L5 are rungs of one autonomy ladder; L5 is reached through L4, sense by sense. The cockpit spec's §0 maps them to the North Star tiers and separates them from autonomy stages (capability gates), the §17 locks (now Lock 1–6) and memory tiers.
 

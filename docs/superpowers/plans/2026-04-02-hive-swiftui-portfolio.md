@@ -59,7 +59,7 @@
 - [ ] **1.1: Create Models directory**
 
 ```bash
-mkdir -p /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/JARVIS-Apple/JARVISHUD/Models
+mkdir -p <repo-root>/JARVIS-Apple/JARVISHUD/Models
 ```
 
 - [ ] **1.2: Create HiveModels.swift**
@@ -369,7 +369,7 @@ Open Xcode, build the JARVISHUD target. The file should compile without errors. 
 - [ ] **1.4: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add JARVIS-Apple/JARVISHUD/Models/HiveModels.swift
 git commit -m "feat(hive-hud): add Swift data models for Hive feed"
 ```
@@ -1183,7 +1183,7 @@ if (hiveEventTypes.includes(parsed.event)) {
 - [ ] **5.4: Create directories and commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 mkdir -p jarvis-cloud/lib/hive
 mkdir -p jarvis-cloud/app/api/hive/summary
 git add jarvis-cloud/lib/hive/hive-state.ts \
@@ -1451,7 +1451,7 @@ export default async function HivePage() {
 - [ ] **6.6: Create directories and commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-portfolio
+cd <repos-root>/jarvis-portfolio
 mkdir -p components/hive lib app/hive
 git add lib/hive-api.ts \
         components/hive/CognitiveStateIndicator.tsx \

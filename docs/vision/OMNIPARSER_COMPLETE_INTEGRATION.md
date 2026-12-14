@@ -473,7 +473,7 @@ print(f"Used OmniParser: {result.used_omniparser}")
 ### Run Complete Test Suite
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 PYTHONPATH="$PWD:$PWD/backend" python3 backend/tests/test_omniparser_integration_complete.py
 ```
 

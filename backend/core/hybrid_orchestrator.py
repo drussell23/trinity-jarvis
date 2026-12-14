@@ -2066,7 +2066,7 @@ async def authenticate_voice(
             - processing_time_ms: Processing time
 
     Example:
-        >>> result = await authenticate_voice(audio_bytes, user_id="derek")
+        >>> result = await authenticate_voice(audio_bytes, user_id="operator")
         >>> if result["verified"]:
         ...     print(f"Welcome back, {result['speaker_name']}!")
     """

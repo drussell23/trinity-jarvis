@@ -507,7 +507,7 @@ def unattributed_test_scope_violation(
     predate the schema.
 
     ``repo_root`` (I2): model candidates may carry ABSOLUTE paths
-    (``/Users/x/repo/tests/conftest.py``). Without normalization the
+    (``/Users/example/repo/tests/conftest.py``). Without normalization the
     module derived from such a path becomes ``Users.x…`` — NOT
     test-classified — so ``_is_test_infra`` silently fails and the blind-
     mutation gate never fires. When ``repo_root`` is provided each

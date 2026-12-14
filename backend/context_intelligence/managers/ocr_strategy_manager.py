@@ -15,7 +15,7 @@ This module provides a comprehensive OCR solution with intelligent model selecti
 caching, and robust error handling. It supports multiple OCR engines and provides
 graceful degradation when primary methods fail.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

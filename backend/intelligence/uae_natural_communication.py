@@ -16,7 +16,7 @@ Example Flow:
     JARVIS: "Connecting to Living Room TV..."
     JARVIS: "Connected! I'll remember this works better now."
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 1.0.0
 """

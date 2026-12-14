@@ -7162,7 +7162,7 @@ class UnifiedCommandProcessor:
                 #   - "monitor all Xcode windows for compile success" ✓
                 #
                 #   Communication Apps:
-                #   - "watch all Slack windows for Derek mentioned" ✓
+                #   - "watch all Slack windows for the operator mentioned" ✓
                 #   - "monitor every Discord tab for new message" ✓
                 #   - "track all Teams windows for meeting started" ✓
                 #   - "watch each Zoom window for participant joined" ✓

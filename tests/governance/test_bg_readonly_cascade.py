@@ -388,7 +388,7 @@ def test_bg_readonly_forces_allow_fallback_independent_of_env(
 #
 # Session 5 proved the graduation signal but died at synthesis-round
 # timeout: max_cap=120s, subagents consumed 134.56s, Claude had <46s
-# left. Derek's directive: for read-only BG ops the cap must expand to
+# left. The operator's directive: for read-only BG ops the cap must expand to
 # base_120s + MAX_PARALLEL_SCOPES*PRIMARY_PROVIDER_TIMEOUT_S + 90s
 # synthesis reserve.
 
@@ -408,7 +408,7 @@ def test_readonly_bg_cap_extends_to_full_fanout_budget() -> None:
     # Structural check on the class-level constant the patch introduced.
     assert hasattr(CandidateGenerator, "_BG_READONLY_SYNTHESIS_RESERVE_S")
     reserve = CandidateGenerator._BG_READONLY_SYNTHESIS_RESERVE_S
-    assert reserve >= 60.0  # Derek's mandate is 90s; floor at 60s safety.
+    assert reserve >= 60.0  # The operator's mandate is 90s; floor at 60s safety.
 
     # Formula expected by the patch: base + subagent_wallclock + reserve
     base = CandidateGenerator._FALLBACK_MAX_TIMEOUT_S

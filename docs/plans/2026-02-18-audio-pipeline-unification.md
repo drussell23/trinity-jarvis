@@ -894,7 +894,7 @@ Verify the full system works by checking imports and startup flow.
 **Step 1: Verify all imports resolve**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -c "
 from backend.audio.audio_pipeline_bootstrap import (
     start_audio_bus, wire_conversation_pipeline, shutdown, PipelineHandle

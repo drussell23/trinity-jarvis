@@ -11,7 +11,7 @@ Run this to verify:
 3. Adaptive detection is enabled by default
 4. Metrics are accessible
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

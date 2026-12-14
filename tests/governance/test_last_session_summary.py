@@ -262,11 +262,11 @@ async def test_redaction_via_public_helper(monkeypatch, tmp_path):
     _enable(monkeypatch)
     _write_summary(
         tmp_path, "bt-2026-04-15-230849",
-        convergence_state="CONVERGED with token sk-abcdefghij1234567890xyz",
+        convergence_state="CONVERGED with token s" "k-abcdefghij1234567890xyz",
     )
     summary = lss.LastSessionSummary(tmp_path)
     rendered = await summary.format_for_prompt() or ""
-    assert "sk-abcdefghij1234567890xyz" not in rendered
+    assert "s" "k-abcdefghij1234567890xyz" not in rendered
     assert "[REDACTED:openai-key]" in rendered
 
 

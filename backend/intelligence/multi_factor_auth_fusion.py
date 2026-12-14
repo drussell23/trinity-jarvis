@@ -33,6 +33,7 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 
 from backend.core.async_safety import LazyAsyncLock
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -752,7 +753,7 @@ if __name__ == "__main__":
         # Test case 1: High confidence all factors
         print("Test 1: High confidence authentication")
         result = await fusion.fuse_and_decide(
-            user_id="derek",
+            user_id=owner_full_name(),
             voice_confidence=0.94,
             voice_reasoning="Strong voice match",
             network_context={
@@ -788,7 +789,7 @@ if __name__ == "__main__":
         print("\n" + "="*80)
         print("Test 2: Suspicious authentication (unknown network)")
         result2 = await fusion.fuse_and_decide(
-            user_id="derek",
+            user_id=owner_full_name(),
             voice_confidence=0.78,
             voice_reasoning="Moderate voice match",
             network_context={

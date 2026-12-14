@@ -139,7 +139,7 @@ def test_every_cloud_entry_of_the_registry_refuses_without_a_request(refused, re
             "semantic": await registry._verify_semantic_readiness("cloud"),
             "fingerprint": await registry._fetch_cloud_parity_fingerprint(),
             "extract": await registry.extract_speaker_embedding_cloud(b"\x00" * 3200, _bypass_policy=True),
-            "verify": await registry.verify_speaker_cloud(b"\x00" * 3200, "Derek", _bypass_policy=True),
+            "verify": await registry.verify_speaker_cloud(b"\x00" * 3200, "speaker_primary", _bypass_policy=True),
         }
     out = asyncio.run(go())
     assert out["contract"][0] is False and "refuses every call" in out["contract"][1]

@@ -120,7 +120,7 @@ testWs.onclose = (e) => console.log('Closed:', e);
 
 **1. Start the backend:**
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 python main.py
 ```
 

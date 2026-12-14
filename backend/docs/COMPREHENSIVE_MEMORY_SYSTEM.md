@@ -4,7 +4,7 @@
 **Version:** 2.0 (Unified)  
 **Last Updated:** 2025-10-23  
 **Status:** ✅ Production Ready  
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 
 ---
 
@@ -582,7 +582,7 @@ export JARVIS_LAZY_INTELLIGENCE=false
 **Development (Lazy Loading - Recommended):**
 
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 export JARVIS_LAZY_INTELLIGENCE=true
 python -m uvicorn main:app --host 0.0.0.0 --port 8010 --reload
 ```
@@ -596,7 +596,7 @@ python -m uvicorn main:app --host 0.0.0.0 --port 8010 --reload
 **Production (32GB+ Systems - Instant Response):**
 
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 export JARVIS_LAZY_INTELLIGENCE=false
 python -m uvicorn main:app --host 0.0.0.0 --port 8010 --workers 4
 ```
@@ -3327,7 +3327,7 @@ pytest tests/test_memory_quantizer_lazy_loading.py -v -s
 
 **Document Version:** 2.0 (Comprehensive Unified Edition)  
 **Last Updated:** 2025-10-23  
-**Author:** Derek J. Russell  
+**Author:** JARVIS Contributors  
 **Status:** ✅ Production Ready  
 **Total Size:** 78 KB, 2380+ lines
 

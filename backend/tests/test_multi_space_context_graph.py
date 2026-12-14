@@ -114,7 +114,7 @@ async def test_terminal_context_updates():
         output="Traceback...\nModuleNotFoundError: No module named 'requests'",
         errors=["ModuleNotFoundError: No module named 'requests'"],
         exit_code=1,
-        working_dir="/Users/test/project"
+        working_dir="/Users/example/project"
     )
 
     # Verify context was updated

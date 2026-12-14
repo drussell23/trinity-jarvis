@@ -134,16 +134,16 @@ async def main(duration_s: int = 30, interval_s: int = 5):
 
         # Ask Claude what it sees — real-time narration, SHORT and punchy
         system = (
-            "You are JARVIS, Derek's AI assistant. You're watching his screen LIVE.\n"
+            "You are JARVIS, the operator's AI assistant. You're watching his screen LIVE.\n"
             "Narrate like a sports commentator — SHORT, punchy, real-time.\n\n"
             "RULES:\n"
             "- MAX 2 sentences, under 25 words total.\n"
             "- Read visible counters/numbers EXACTLY.\n"
             "- Describe movement direction and what just happened.\n"
-            "- Address Derek directly.\n"
+            "- Address the operator directly.\n"
             "- Do NOT fabricate numbers you can't read.\n"
             "- Examples of good responses:\n"
-            '  "Derek, 12 horizontal, 8 vertical bounces. Ball heading upper-right."\n'
+            '  "Sir, 12 horizontal, 8 vertical bounces. Ball heading upper-right."\n'
             '  "Ball just hit the left wall. 15 total bounces now, speed at 330."\n'
             '  "Bounces climbing — 20 total. Ball curving down toward bottom-right."'
         )
@@ -212,7 +212,7 @@ async def main(duration_s: int = 30, interval_s: int = 5):
     await jarvis_say(
         f"Real-time observation complete. "
         f"I made {count} observations over {int(total)} seconds. "
-        "All vision systems nominal, Derek.",
+        "All vision systems nominal, Sir.",
         wait=True,
     )
 

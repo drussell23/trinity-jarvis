@@ -54,7 +54,7 @@ def echo_grace_s() -> float:
     ---------------------------
     This was 1.5s, chosen as "recogniser latency", and it was too small by a
     factor that let a real echo through. Measured 2026-08-03 08:47:47 —
-    JARVIS said "🔒 Locking the screen now, Derek. See you soon." (estimated
+    JARVIS said "🔒 Locking the screen now, Sir. See you soon." (estimated
     5.33s of speech), and at 08:47:56 the microphone delivered "See you soon"
     as a COMMAND. The window had closed 2.17s earlier.
 
@@ -224,7 +224,7 @@ def _claim_in_flight(capability: str) -> bool:
     THE REPEAT ECHO SUPPRESSION CANNOT SEE
     ----------------------------------------
     Measured 2026-08-03: boot held the event loop, so "lock my screen" took
-    31 seconds to produce a sound. Derek did what anyone does when nothing
+    31 seconds to produce a sound. The owner did what anyone does when nothing
     happens — he said it again. Both ran; the screen locked twice.
 
     `is_own_echo` is blind to this by construction: the repeat arrived at
@@ -308,7 +308,7 @@ def _read_controller_result(result: Any, human: str) -> tuple:
 
     NEVER raises. `MacOSController` methods answer `(bool, str)` and the
     string is already a sentence written for a person — "🔒 Locking the screen
-    now, Derek. See you soon." Synthesising our own narration on top of that
+    now, Sir. See you soon." Synthesising our own narration on top of that
     would be a second voice for the same event, and the two would eventually
     disagree about what happened.
     """
@@ -908,7 +908,7 @@ class VoiceCommandRouter:
             #
             #     "You declined unlock screen, so I left it alone."
             #
-            # Derek declined nothing. The true reason was already a finished
+            # The owner declined nothing. The true reason was already a finished
             # sentence in `routed.detail` and was overwritten with a
             # fabrication about the operator's own behaviour — the same defect
             # as the consent verdict reporting "operator declined" for a

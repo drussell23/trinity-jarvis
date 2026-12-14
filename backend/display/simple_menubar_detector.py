@@ -10,7 +10,7 @@ This module provides a simple approach to detecting and interacting with macOS m
 icons by using known screen coordinates rather than complex image recognition or vision
 processing. It's designed for reliable automation of Control Center and AirPlay features.
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 
 Example:

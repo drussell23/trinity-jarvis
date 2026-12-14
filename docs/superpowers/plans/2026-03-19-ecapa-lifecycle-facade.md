@@ -132,7 +132,7 @@ def test_ecapa_errors():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_types.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_types.py -v`
 Expected: FAIL — `ModuleNotFoundError: No module named 'backend.core.ecapa_types'`
 
 - [ ] **Step 3: Implement ecapa_types.py**
@@ -158,7 +158,7 @@ And at runtime in `EmbeddingResult`, store embedding as `Optional[Any]` to avoid
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_types.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_types.py -v`
 Expected: All 10 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -592,7 +592,7 @@ async def test_local_unavailable_cloud_fallback():
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_facade.py -v 2>&1 | head -30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_facade.py -v 2>&1 | head -30`
 Expected: FAIL — `ModuleNotFoundError: No module named 'backend.core.ecapa_facade'`
 
 - [ ] **Step 3: Implement EcapaFacade core**
@@ -625,7 +625,7 @@ Pure read of internal state — no I/O.
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_facade.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_facade.py -v`
 Expected: All 22 tests PASS
 
 - [ ] **Step 5: Commit**
@@ -695,7 +695,7 @@ async def test_singleton_fencing():
 
 - [ ] **Step 2: Run all facade tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_facade.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_facade.py -v`
 Expected: All 25 tests PASS (22 from Task 2 + 3 new)
 
 - [ ] **Step 3: Commit**
@@ -782,7 +782,7 @@ Set `ECAPA_USE_FACADE=false` in a test and verify the facade is not created. The
 
 - [ ] **Step 6: Verify the existing tests still pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_ecapa_facade.py tests/unit/core/test_ecapa_types.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_ecapa_facade.py tests/unit/core/test_ecapa_types.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 7: Commit**

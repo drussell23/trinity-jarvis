@@ -6351,7 +6351,7 @@ def _parse_generation_response(
     """
     pfx = provider_name
 
-    # Read-only short-circuit (Session 9, Derek 2026-04-17 graduation arc).
+    # Read-only short-circuit (Session 9, the operator 2026-04-17 graduation arc).
     # When ctx.is_read_only=True the op produces findings via tool calls
     # (dispatch_subagent rollup), not a code candidate. The orchestrator
     # short-circuits APPLY for read-only ops at VALIDATE→COMPLETE, so any
@@ -11899,7 +11899,7 @@ class ClaudeProvider:
                 # ``Callable[[], bool]`` parameter.
 
                 # Hard-kill wrapper (Option C — Manifesto §3 Disciplined
-                # Concurrency, Derek 2026-04-18). Session 13
+                # Concurrency, the operator 2026-04-18). Session 13
                 # (bt-2026-04-18-060505) silently deadlocked for 90+
                 # minutes because the Anthropic SDK's stream iterator
                 # stopped responding to cancellation — the soft

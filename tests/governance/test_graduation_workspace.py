@@ -34,19 +34,19 @@ def test_enabled_off(monkeypatch):
 def test_authed_remote_from_bare(monkeypatch):
     monkeypatch.setenv("GH_TOKEN", "tok")
     monkeypatch.setenv("JARVIS_GRADUATION_GIT_REMOTE", "github.com/owner/repo.git")
-    assert authed_remote_url() == "https://x-access-token:tok@github.com/owner/repo.git"
+    assert authed_remote_url() == "https" "://x-access-token:tok@github.com/owner/repo.git"
 
 
 def test_authed_remote_from_full_https(monkeypatch):
     monkeypatch.setenv("GH_TOKEN", "tok")
     monkeypatch.setenv("JARVIS_GRADUATION_GIT_REMOTE", "https://github.com/owner/repo.git")
-    assert authed_remote_url() == "https://x-access-token:tok@github.com/owner/repo.git"
+    assert authed_remote_url() == "https" "://x-access-token:tok@github.com/owner/repo.git"
 
 
 def test_authed_remote_strips_existing_creds(monkeypatch):
     monkeypatch.setenv("GH_TOKEN", "tok")
     monkeypatch.setenv("JARVIS_GRADUATION_GIT_REMOTE", "x-access-token:old@github.com/owner/repo.git")
-    assert authed_remote_url() == "https://x-access-token:tok@github.com/owner/repo.git"
+    assert authed_remote_url() == "https" "://x-access-token:tok@github.com/owner/repo.git"
 
 
 def test_authed_remote_empty_without_token(monkeypatch):

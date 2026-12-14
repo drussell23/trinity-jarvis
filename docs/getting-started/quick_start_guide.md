@@ -6,20 +6,20 @@ To fix the WebSocket connection error, you need to start the JARVIS backend serv
 
 ### Option 1: Using start_system.py (Recommended)
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python start_system.py
 ```
 This starts both the TypeScript WebSocket Router (port 8001) and Python Backend (port 8010).
 
 ### Option 2: Backend only
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 python main.py
 ```
 
 ### Option 3: Using the new start script
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 ./start_jarvis_backend.sh
 ```
 

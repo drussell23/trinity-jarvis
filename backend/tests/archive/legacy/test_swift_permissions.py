@@ -6,10 +6,11 @@ Test Swift video capture permissions and functionality
 import asyncio
 import logging
 import sys
+from pathlib import Path
 import os
 
 # Add backend to path
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+sys.path.insert(0, str(Path(__file__).resolve().parents[4].joinpath('backend')))
 
 from vision.swift_video_bridge import SwiftVideoBridge, SwiftCaptureConfig
 

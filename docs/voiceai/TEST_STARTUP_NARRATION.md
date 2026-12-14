@@ -7,7 +7,7 @@ Quick reference for testing sophisticated startup narration with progressive con
 ## 🚀 Quick Start
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 
@@ -15,7 +15,7 @@ python3 run_supervisor.py
 ```python
 from backend.core.supervisor.startup_narrator import get_startup_narrator
 
-narrator = get_startup_narrator(user_name="Derek")  # Replace with your name
+narrator = get_startup_narrator(user_name="owner")  # Replace with your name
 ```
 
 ---
@@ -31,7 +31,7 @@ narrator = get_startup_narrator(user_name="Derek")  # Replace with your name
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online in 8.3 seconds - that was quick!
+"Good morning, Sir! JARVIS online in 8.3 seconds - that was quick!
 All systems operational."
 ```
 
@@ -53,7 +53,7 @@ All systems operational."
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational.
+"Good morning, Sir! JARVIS online. All systems operational.
 How can I help today?"
 ```
 
@@ -75,7 +75,7 @@ How can I help today?"
 
 **Expected Response:**
 ```
-"Good afternoon, Derek. I'm ready. Took a bit longer than usual
+"Good afternoon, Sir. I'm ready. Took a bit longer than usual
 (47 seconds), but everything's working perfectly now."
 ```
 
@@ -95,14 +95,14 @@ How can I help today?"
 
 **Expected Response (with failed services):**
 ```
-"Good evening, Derek. Core systems are online, though 2 services
+"Good evening, Sir. Core systems are online, though 2 services
 are still warming up. I can handle most tasks while the rest
 finish initializing."
 ```
 
 **Expected Response (slow but all up):**
 ```
-"Good evening, Derek. I'm ready, though startup took longer than
+"Good evening, Sir. I'm ready, though startup took longer than
 expected (73 seconds). Everything's working, just took some extra time."
 ```
 
@@ -122,7 +122,7 @@ expected (73 seconds). Everything's working, just took some extra time."
 
 **Expected Response:**
 ```
-"Good morning, Derek. I've started, but I'm running into trouble
+"Good morning, Sir. I've started, but I'm running into trouble
 with 4 services. Core functions work, but some advanced features
 may be limited. Want me to retry the failed services?"
 ```
@@ -141,22 +141,22 @@ Test startup at different times to verify time-aware greetings:
 
 **3 AM Startup:**
 ```
-"You're up early, Derek. Systems online in 9.2 seconds. Ready when you are."
+"You're up early, Sir. Systems online in 9.2 seconds. Ready when you are."
 ```
 
 **7 AM Startup:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational."
+"Good morning, Sir! JARVIS online. All systems operational."
 ```
 
 **2 PM Startup:**
 ```
-"Good afternoon, Derek! Ready for action. All systems green."
+"Good afternoon, Sir! Ready for action. All systems green."
 ```
 
 **11 PM Startup:**
 ```
-"Working late, I see, Derek. Systems restored. Ready when you are."
+"Working late, I see, Sir. Systems restored. Ready when you are."
 ```
 
 **What to Check:**
@@ -174,9 +174,9 @@ Test startup at different times to verify time-aware greetings:
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational.
+"Good morning, Sir! JARVIS online. All systems operational.
 
-First startup complete, Derek. I've learned your environment.
+First startup complete, Sir. I've learned your environment.
 Future startups will be faster as I optimize."
 ```
 
@@ -193,7 +193,7 @@ Future startups will be faster as I optimize."
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational.
+"Good morning, Sir! JARVIS online. All systems operational.
 
 First startup today completed in 12.4 seconds. Systems fresh and ready."
 ```
@@ -211,10 +211,10 @@ First startup today completed in 12.4 seconds. Systems fresh and ready."
 
 **Expected Response:**
 ```
-"Good morning, Derek! Systems online in 7.1 seconds - that's a fast one!
+"Good morning, Sir! Systems online in 7.1 seconds - that's a fast one!
 All systems operational.
 
-That's my fastest startup yet, Derek - only 7.1 seconds!"
+That's my fastest startup yet, Sir - only 7.1 seconds!"
 ```
 
 **What to Check:**
@@ -230,9 +230,9 @@ That's my fastest startup yet, Derek - only 7.1 seconds!"
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational.
+"Good morning, Sir! JARVIS online. All systems operational.
 
-By the way, Derek, that was my 10th startup! 9 successful,
+By the way, Sir, that was my 10th startup! 9 successful,
 average time 13.2 seconds. We're getting efficient!"
 ```
 
@@ -250,9 +250,9 @@ average time 13.2 seconds. We're getting efficient!"
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational.
+"Good morning, Sir! JARVIS online. All systems operational.
 
-Major milestone, Derek: 100 startups completed! Stats: 96% success rate,
+Major milestone, the owner: 100 startups completed! Stats: 96% success rate,
 average 11.3s, fastest 6.8s. 5 fast starts in a row - you've powered
 me up quite a bit!"
 ```
@@ -273,9 +273,9 @@ me up quite a bit!"
 
 **Expected Response:**
 ```
-"Good morning, Derek! Systems online in 8.4 seconds. All systems operational.
+"Good morning, Sir! Systems online in 8.4 seconds. All systems operational.
 
-Fifth sub-10-second startup in a row. The system is really humming now, Derek."
+Fifth sub-10-second startup in a row. The system is really humming now, Sir."
 ```
 
 **What to Check:**
@@ -291,9 +291,9 @@ Fifth sub-10-second startup in a row. The system is really humming now, Derek."
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational.
+"Good morning, Sir! JARVIS online. All systems operational.
 
-Neural Mesh initialized for the first time, Derek.
+Neural Mesh initialized for the first time, Sir.
 I've learned this component."
 ```
 
@@ -310,9 +310,9 @@ I've learned this component."
 
 **Expected Response:**
 ```
-"Good morning, Derek! JARVIS online in 9.1 seconds. All systems operational.
+"Good morning, Sir! JARVIS online in 9.1 seconds. All systems operational.
 
-Startup is getting faster, Derek. This one was 38% quicker than my average."
+Startup is getting faster, Sir. This one was 38% quicker than my average."
 ```
 
 **What to Check:**
@@ -328,10 +328,10 @@ Startup is getting faster, Derek. This one was 38% quicker than my average."
 
 **Expected Response:**
 ```
-"Good afternoon, Derek. I'm ready. Took a bit longer than usual (42 seconds),
+"Good afternoon, Sir. I'm ready. Took a bit longer than usual (42 seconds),
 but everything's working perfectly now.
 
-Startup took longer than usual, Derek. Might be worth checking what's
+Startup took longer than usual, Sir. Might be worth checking what's
 slowing things down. Want diagnostics?"
 ```
 
@@ -443,34 +443,34 @@ Test the full user experience progression:
 
 **Startup #1 (First Ever):**
 ```
-"Good morning, Derek! JARVIS online in 14.2 seconds. All systems operational.
+"Good morning, Sir! JARVIS online in 14.2 seconds. All systems operational.
 
-First startup complete, Derek. I've learned your environment.
+First startup complete, Sir. I've learned your environment.
 Future startups will be faster as I optimize."
 ```
 
 **Startup #10 (Milestone):**
 ```
-"Good morning, Derek! JARVIS online in 11.8 seconds. All systems operational.
+"Good morning, Sir! JARVIS online in 11.8 seconds. All systems operational.
 
-By the way, Derek, that was my 10th startup! 9 successful,
+By the way, Sir, that was my 10th startup! 9 successful,
 average time 12.3 seconds. We're getting efficient!"
 ```
 
 **Startup #23 (Getting Faster):**
 ```
-"Good morning, Derek! JARVIS online in 7.9 seconds - that was quick!
+"Good morning, Sir! JARVIS online in 7.9 seconds - that was quick!
 All systems operational.
 
-That's my fastest startup yet, Derek - only 7.9 seconds!"
+That's my fastest startup yet, Sir - only 7.9 seconds!"
 ```
 
 **Startup #100 (Major Milestone):**
 ```
-"Good morning, Derek! JARVIS online in 8.1 seconds - that was quick!
+"Good morning, Sir! JARVIS online in 8.1 seconds - that was quick!
 All systems operational.
 
-Major milestone, Derek: 100 startups completed! Stats: 97% success rate,
+Major milestone, the owner: 100 startups completed! Stats: 97% success rate,
 average 9.8s, fastest 7.9s. 8 fast starts in a row - you've powered
 me up quite a bit!"
 ```
@@ -524,7 +524,7 @@ done
 - **Milestone testing:** Stats persist across restarts if saved to disk
 - **Time testing:** May need to mock `datetime.now().hour` for comprehensive time testing
 - **First startup:** Clear stats to re-test first startup experience
-- **User name:** Pass to `get_startup_narrator(user_name="Derek")` for personalization
+- **User name:** Pass to `get_startup_narrator(user_name="owner")` for personalization
 
 ---
 

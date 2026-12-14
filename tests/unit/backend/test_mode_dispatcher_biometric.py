@@ -43,7 +43,7 @@ async def test_authenticate_voice_verifies_then_unlocks(monkeypatch):
             return SimpleNamespace(
                 verified=True,
                 confidence=0.92,
-                speaker_name="Derek",
+                speaker_name="speaker_primary",
             )
 
     async def _get_vbi():
@@ -65,7 +65,7 @@ async def test_authenticate_voice_verifies_then_unlocks(monkeypatch):
     assert result["success"] is True
     assert result["verified"] is True
     assert result["unlocked"] is True
-    assert result["speaker"] == "Derek"
+    assert result["speaker"] == "speaker_primary"
     assert service.calls
 
 

@@ -332,7 +332,7 @@ Reverse-order shutdown:
 
 ### Real-World Authentication Example
 
-**Scenario:** Derek trying to unlock at 7:15 AM on Monday morning
+**Scenario:** The operator trying to unlock at 7:15 AM on Monday morning
 
 #### Step 1: Voice Capture (100ms)
 ```
@@ -388,7 +388,7 @@ Decision: AUTHENTICATE (>85% threshold)
 #### Step 5: RLHF Recording (10ms - Async)
 ```
 📝 Recording authentication:
-   ├─ User: Derek
+   ├─ User: The operator
    ├─ Outcome: SUCCESS
    ├─ Voice: 78% → Final: 87% (multi-factor boost)
    ├─ Record ID: 1847
@@ -404,7 +404,7 @@ Decision: AUTHENTICATE (>85% threshold)
    └─ Context saved intelligence: ✅
 
 💬 JARVIS narration:
-   "Good morning, Derek. Unlocking for you. Your voice sounds a bit
+   "Good morning, Sir. Unlocking for you. Your voice sounds a bit
     different today—perhaps tired?—but your patterns match perfectly."
 ```
 

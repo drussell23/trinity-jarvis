@@ -66,12 +66,12 @@ C = Path("~/.jarvis/y").expanduser()
 D = f"{Path.home()}/.jarvis/z"
 E = Path.home().joinpath(".jarvis")
 F = Path(".jarvis") / "posture.json"
-G = "/Users/alice/project"
+G = "/Users/example/project"
 H = "/opt/homebrew/bin/yabai"
 I = "/usr/local/bin/thing"
 def f(root):
     """/opt/homebrew in a docstring: not counted"""
-    return root / ".jarvis"        # a comment naming /Users/bob/ is not counted either
+    return root / ".jarvis"        # a comment naming /Users/name/ is not counted either
 '''
 
 

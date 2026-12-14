@@ -90,29 +90,29 @@ class StartupConfidence(Enum):
 
 **Excellent Confidence (<10s, all services up):**
 ```
-"Systems online, Derek. That was a quick one - 8 seconds. Everything's ready."
+"Systems online, Sir. That was a quick one - 8 seconds. Everything's ready."
 ```
 
 **Good Confidence (10-30s):**
 ```
-"Good to be back, Derek. All systems operational. Ready when you are."
+"Good to be back, Sir. All systems operational. Ready when you are."
 ```
 
 **Acceptable Confidence (30-60s):**
 ```
-"I'm ready, Derek. Took a bit longer than usual (47 seconds), but everything's
+"I'm ready, Sir. Took a bit longer than usual (47 seconds), but everything's
 working perfectly now."
 ```
 
 **Partial Confidence (>60s, some services down):**
 ```
-"Core systems are online, Derek, though a few services are still warming up.
+"Core systems are online, Sir, though a few services are still warming up.
 I can handle most tasks while the rest finish initializing."
 ```
 
 **Problematic Confidence (failed services):**
 ```
-"I've started, Derek, but I'm running into trouble with Docker.
+"I've started, Sir, but I'm running into trouble with Docker.
 Core functions work, but some advanced features may be limited.
 Want me to retry the failed services?"
 ```
@@ -141,19 +141,19 @@ def _get_time_aware_greeting(self, hour: int) -> str:
 
 **3 AM Startup:**
 ```
-"You're up early, Derek. Systems initialized. I'm ready when you are."
+"You're up early, Sir. Systems initialized. I'm ready when you are."
 [Subdued, quiet tone - respectful of hour]
 ```
 
 **11 PM Startup:**
 ```
-"Working late, I see. All systems operational. Need anything, Derek?"
+"Working late, I see. All systems operational. Need anything, Sir?"
 [Subdued, supportive tone]
 ```
 
 **10 AM Startup:**
 ```
-"Good morning, Derek! JARVIS online. All systems operational. How can I help today?"
+"Good morning, Sir! JARVIS online. All systems operational. How can I help today?"
 [Enthusiastic, energetic tone]
 ```
 
@@ -178,31 +178,31 @@ self.startup_stats = {
 
 **First Startup Ever:**
 ```
-"First startup complete, Derek. I've learned your environment.
+"First startup complete, Sir. I've learned your environment.
 Future startups will be faster as I optimize."
 ```
 
 **First Startup Today:**
 ```
-"Good morning, Derek. First startup today completed in 12 seconds.
+"Good morning, Sir. First startup today completed in 12 seconds.
 Systems fresh and ready."
 ```
 
 **Startup Getting Faster:**
 ```
-"That's my fastest startup yet, Derek - only 7 seconds!
+"That's my fastest startup yet, Sir - only 7 seconds!
 I've optimized my initialization sequence."
 ```
 
 **Consistent Fast Startups:**
 ```
-"Another sub-10-second startup. That's 5 in a row, Derek.
+"Another sub-10-second startup. That's 5 in a row, Sir.
 The system is really humming now."
 ```
 
 **First Time Seeing New Service:**
 ```
-"Neural Mesh initialized for the first time, Derek.
+"Neural Mesh initialized for the first time, Sir.
 I've learned this component - future startups will include it smoothly."
 ```
 
@@ -218,7 +218,7 @@ STARTUP_MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 5000, 10000]
 
 **10th Startup:**
 ```
-"Systems online, Derek. Fun fact: That was my 10th startup.
+"Systems online, Sir. Fun fact: That was my 10th startup.
 9 successful, average time 14 seconds. We're getting efficient!"
 ```
 
@@ -226,12 +226,12 @@ STARTUP_MILESTONES = [10, 25, 50, 100, 250, 500, 1000, 5000, 10000]
 ```
 "JARVIS online. Milestone: 100 startups completed!
 Stats: 96% success rate, average 11.3 seconds, fastest 6.8 seconds.
-You've powered me up quite a bit, Derek."
+You've powered me up quite a bit, Sir."
 ```
 
 **1000th Startup:**
 ```
-"All systems operational. Major milestone, Derek - 1000 startups!
+"All systems operational. Major milestone, Sir - 1000 startups!
 I've been learning and optimizing with each one.
 Current average: 8.2 seconds (down from 15 seconds initially).
 Thank you for the opportunity to improve."
@@ -320,26 +320,26 @@ self.conversation_stats = {
 **Repeated Questions:**
 ```
 User: "What's the weather?"
-JARVIS: "72 degrees and sunny, Derek."
+JARVIS: "72 degrees and sunny, Sir."
 
 [5 minutes later]
 User: "What's the weather?"
-JARVIS: "Still 72 and sunny, Derek. Same as 5 minutes ago."
+JARVIS: "Still 72 and sunny, Sir. Same as 5 minutes ago."
 ```
 
 **Related Follow-Up:**
 ```
 User: "Open Chrome"
-JARVIS: "Chrome opened, Derek."
+JARVIS: "Chrome opened, Sir."
 
 User: "What did I just open?"
-JARVIS: "Chrome, Derek. I just opened it for you a moment ago."
+JARVIS: "Chrome, Sir. I just opened it for you a moment ago."
 ```
 
 **Long Gap:**
 ```
 User: "Hey JARVIS" [after 6 hours of silence]
-JARVIS: "Welcome back, Derek. It's been quiet for a while. What can I do for you?"
+JARVIS: "Welcome back, Sir. It's been quiet for a while. What can I do for you?"
 ```
 
 #### Enhancement 2.2: Mood & Time-Aware Responses
@@ -374,14 +374,14 @@ JARVIS: [Whispers] "Terminal opened."
 **8 AM:**
 ```
 User: "Open Terminal"
-JARVIS: "Good morning! Terminal's up and ready, Derek."
+JARVIS: "Good morning! Terminal's up and ready, Sir."
 [Energetic, enthusiastic]
 ```
 
 **2 PM:**
 ```
 User: "Open Terminal"
-JARVIS: "Terminal opened, Derek."
+JARVIS: "Terminal opened, Sir."
 [Professional, efficient]
 ```
 
@@ -403,14 +403,14 @@ self.interaction_patterns = {
 **Frequent Command:**
 ```
 User: "Open Chrome" [50th time]
-JARVIS: "Chrome opened, Derek. You use this quite a bit -
+JARVIS: "Chrome opened, Sir. You use this quite a bit -
 want me to auto-open it at startup?"
 ```
 
 **New Command:**
 ```
 User: "Open Docker" [first time]
-JARVIS: "Docker opened. First time you've asked for this, Derek.
+JARVIS: "Docker opened. First time you've asked for this, Sir.
 Adding to my command vocabulary."
 ```
 
@@ -421,7 +421,7 @@ User: "Open VSCode"
 User: "Open Chrome"
 [Detected 5 times in a row]
 
-JARVIS: "I notice you often open Terminal, VSCode, and Chrome together, Derek.
+JARVIS: "I notice you often open Terminal, VSCode, and Chrome together, Sir.
 Want me to create a 'dev setup' command that opens all three at once?"
 ```
 
@@ -438,11 +438,11 @@ Want me to create a 'dev setup' command that opens all three at once?"
 
 **AFTER (Encouraging):**
 ```
-"I can't find Chrome, Derek. Want me to help you install it?"
+"I can't find Chrome, Sir. Want me to help you install it?"
 
 "Having trouble with that command. Let me try a different approach..."
 
-"I need permission to do that, Derek. Should I guide you through
+"I need permission to do that, Sir. Should I guide you through
 enabling it in System Preferences?"
 ```
 
@@ -450,7 +450,7 @@ enabling it in System Preferences?"
 ```
 [After 3 failed attempts, then success]
 JARVIS: "There we go! Got it working on the third try.
-Sometimes persistence pays off, Derek."
+Sometimes persistence pays off, Sir."
 ```
 
 ---
@@ -471,9 +471,9 @@ Sometimes persistence pays off, Derek."
 
 **AFTER:**
 ```
-"All systems healthy, Derek. Running smoothly."
+"All systems healthy, Sir. Running smoothly."
 
-"Heads up, Derek - memory usage is climbing (78%).
+"Heads up, Sir - memory usage is climbing (78%).
 Might want to close some apps soon."
 
 "Performance degradation detected. I'm cleaning up background
@@ -491,10 +491,10 @@ processes to keep things snappy for you."
 
 **AFTER:**
 ```
-"New update available, Derek - version 6.3.0 with Google Workspace
+"New update available, Sir - version 6.3.0 with Google Workspace
 improvements. Want me to install it now or wait for a better time?"
 
-"Installing update, Derek. This'll take about 2 minutes.
+"Installing update, Sir. This'll take about 2 minutes.
 I'll be back shortly."
 
 "Update installed successfully! New features: Google Workspace v2.0,
@@ -617,7 +617,7 @@ faster startup, improved vision. Ready to try them out?"
 
 **AFTER:**
 ```
-"Good morning, Derek! JARVIS online in 8 seconds - that's my fastest yet!
+"Good morning, Sir! JARVIS online in 8 seconds - that's my fastest yet!
 All systems operational. Ready for action. What's first on the agenda?
 
 By the way, that was my 100th startup. Stats: 96% success rate,

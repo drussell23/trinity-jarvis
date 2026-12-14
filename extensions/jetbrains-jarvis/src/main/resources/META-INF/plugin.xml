@@ -1,7 +1,7 @@
 <idea-plugin>
   <id>com.drussell23.jarvis.observability</id>
   <name>JARVIS Observability</name>
-  <vendor url="https://github.com/drussell23/JARVIS-AI-Agent">Derek J. Russell</vendor>
+  <vendor url="https://github.com/drussell23/JARVIS-AI-Agent">JARVIS Contributors</vendor>
 
   <description><![CDATA[
     <p><b>Read-only observability surface for the JARVIS Ouroboros

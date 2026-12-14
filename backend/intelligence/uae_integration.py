@@ -35,7 +35,7 @@ Usage in main.py:
     enhanced_uae = get_enhanced_uae()
     reasoned_decision = await enhanced_uae.make_reasoned_decision("control_center")
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 2.0.0  # Updated for LangGraph chain-of-thought
 """

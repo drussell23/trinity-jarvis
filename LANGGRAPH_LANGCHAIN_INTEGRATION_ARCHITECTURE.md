@@ -1,7 +1,7 @@
 # LangGraph + LangChain Integration Architecture for JARVIS
 
 **Comprehensive Architectural Explanation**  
-**Author:** Derek J. Russell  
+**Author:** JARVIS Contributors  
 **Date:** 2025-11-22  
 **Version:** 1.0.0  
 **Status:** Design Document (Not Yet Implemented)

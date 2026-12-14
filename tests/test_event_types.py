@@ -292,8 +292,8 @@ class TestFileSystemEvent:
         event = FileSystemEvent(
             event_type=MacOSEventType.FILE_MODIFIED,
             source="test",
-            path="/Users/test/file.txt",
-            old_path="/Users/test/old_file.txt",
+            path="/Users/example/file.txt",
+            old_path="/Users/example/old_file.txt",
             event_flags=123,
             is_directory=False,
             is_symlink=True,
@@ -301,8 +301,8 @@ class TestFileSystemEvent:
             modification_time=modification_time,
         )
 
-        assert event.path == "/Users/test/file.txt"
-        assert event.old_path == "/Users/test/old_file.txt"
+        assert event.path == "/Users/example/file.txt"
+        assert event.old_path == "/Users/example/old_file.txt"
         assert event.event_flags == 123
         assert event.is_directory is False
         assert event.is_symlink is True

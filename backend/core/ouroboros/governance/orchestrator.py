@@ -6303,7 +6303,7 @@ class GovernedOrchestrator:
                     except Exception:  # noqa: BLE001 — never crash routing
                         pass
                     # Read-only BG/SPEC subagent fan-out override (Session 6,
-                    # Derek 2026-04-17). The outer asyncio.wait_for at line
+                    # The operator 2026-04-17). The outer asyncio.wait_for at line
                     # below enforces this timeout absolutely — when the op
                     # is read-only and routed BG/SPEC, three parallel
                     # subagents can consume MAX_PARALLEL_SCOPES *
@@ -8591,7 +8591,7 @@ class GovernedOrchestrator:
 
             # Short-circuit: model signalled the change is already present.
             #
-            # Read-only discipline (Session 10, Derek 2026-04-17 Manifesto §8):
+            # Read-only discipline (Session 10, the operator 2026-04-17 Manifesto §8):
             # when ctx.is_read_only=True the noop short-circuit represents the
             # structurally expected terminal state (findings delivered via
             # subagent rollup, no code change by contract). Emit a POSTMORTEM

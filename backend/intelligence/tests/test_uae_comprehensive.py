@@ -15,7 +15,7 @@ Test Coverage:
 - Priority-based monitoring
 - Error handling and resilience
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

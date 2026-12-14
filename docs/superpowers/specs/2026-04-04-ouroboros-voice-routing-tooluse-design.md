@@ -1,7 +1,7 @@
 # Ouroboros Voice Routing + Tool-Use Orchestration — Design Spec
 
 **Date:** 2026-04-04
-**Author:** Derek J. Russell + Claude Opus 4.6
+**Author:** JARVIS Contributors + Claude Opus 4.6
 **Status:** Approved
 **Manifesto Alignment:** §5 Intelligence-Driven Routing, §6 Neuroplasticity, §1 Boundary Principle
 

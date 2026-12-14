@@ -16,9 +16,9 @@ class PhoneSessionManager: ObservableObject {
     private let speechSynthesizer = AVSpeechSynthesizer()
 
     func connect() async {
-        guard let deviceId = KeychainStore.load(key: "device_id"),
-              let secret = KeychainStore.load(key: "device_secret"),
-              let baseURL = KeychainStore.load(key: "vercel_url") else {
+        guard let deviceId = KeychainStore.load(key: .deviceId),
+              let secret = KeychainStore.load(key: .deviceSecret),
+              let baseURL = KeychainStore.load(key: .vercelURL) else {
             lastDaemon = "Not paired — go to Settings"
             return
         }

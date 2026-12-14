@@ -96,9 +96,9 @@ def test_tls_metadata_keys_carry_pem_content(ign, mtls_dir):
 def test_brain_env_values_override_tls_paths_to_node_local(ign, mtls_dir, monkeypatch):
     # Mac-side env points at MAC paths (the client material) -- the node must
     # NEVER see them.
-    monkeypatch.setenv("JARVIS_BRAIN_WS_TLS_CERT", "/Users/mac/client-cert.pem")
-    monkeypatch.setenv("JARVIS_BRAIN_WS_TLS_KEY", "/Users/mac/client-key.pem")
-    monkeypatch.setenv("JARVIS_BRAIN_WS_TLS_CA", "/Users/mac/ca.pem")
+    monkeypatch.setenv("JARVIS_BRAIN_WS_TLS_CERT", "/Users/example/client-cert.pem")
+    monkeypatch.setenv("JARVIS_BRAIN_WS_TLS_KEY", "/Users/example/client-key.pem")
+    monkeypatch.setenv("JARVIS_BRAIN_WS_TLS_CA", "/Users/example/ca.pem")
     driver = ign.BrainIgnitionDriver(dry_run=True)
     vals = driver._brain_env_values()
     assert vals["JARVIS_BRAIN_WS_TLS_CERT"] == "/etc/jarvis/tls/server-cert.pem"

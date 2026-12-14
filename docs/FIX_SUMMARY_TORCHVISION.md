@@ -225,7 +225,7 @@ Updated to new async API:
 ## Credits
 
 **Developed by:** Claude (AI Assistant)
-**Reviewed by:** Derek J. Russell
+**Reviewed by:** JARVIS Contributors
 **Date:** November 16, 2025
 
 ---

@@ -52,7 +52,7 @@ class Voice:
             await asyncio.sleep(self.delay)
         if audio is None:
             return vi.Identification(verdict="no_audio", marks=dict(MARKS))
-        return vi.Identification(verdict=self.verdict, confidence=self.confidence, speaker="Derek",
+        return vi.Identification(verdict=self.verdict, confidence=self.confidence, speaker="speaker_primary",
                                  spoken_reason="That didn't sound like you.", marks=dict(MARKS))
 
     async def liveness(self, audio: Any, *, speaker: str, confidence: float) -> Tuple[str, str]:
@@ -60,7 +60,7 @@ class Voice:
         return PHYSICS_AUTHENTIC, "live"
 
     def enrolled_speaker(self) -> str:
-        return "Derek"
+        return "speaker_primary"
 
 
 class Proc:

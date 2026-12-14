@@ -25,7 +25,7 @@ JARVIS: [Analyzing intent... morning workday detected]
         ✅ Opening Slack for team updates (Space 4)
         ✅ Fetching Jira sprint tasks (Space 5)
 
-        All ready in 8 seconds, Derek. Good morning!
+        All ready in 8 seconds, Sir. Good morning!
 ```
 
 ---
@@ -574,7 +574,7 @@ JARVIS Response:
 [Expanding to 5 parallel tasks based on morning workday pattern...]
 
 Executing in parallel:
-  ✅ Task 1: Opening VS Code to /Users/derek/projects/jarvis (Space 2) - 1.9s
+  ✅ Task 1: Opening VS Code to ~/projects/jarvis (Space 2) - 1.9s
   ✅ Task 2: Checking email for urgent messages (Space 3) - 2.1s
   ✅ Task 3: Loading calendar for today's meetings (Space 1) - 1.7s
   ✅ Task 4: Opening Slack to #general channel (Space 4) - 2.0s
@@ -588,7 +588,7 @@ Summary:
 - 5 Jira tickets in progress, 2 blocked
 - 12 new Slack messages in #general
 
-Good morning, Derek! You're all set. Coffee first?
+Good morning, Sir! You're all set. Coffee first?
 ```
 
 ### Example 2: Meeting Preparation
@@ -615,7 +615,7 @@ Summary:
 - Meeting notes: Pre-populated with agenda and previous action items
 - Attendees: Sarah (Designer), Mike (PM), Alex (Eng Lead)
 
-You're ready for the 2 PM design review, Derek. 6 minutes until start.
+You're ready for the 2 PM design review, Sir. 6 minutes until start.
 ```
 
 ### Example 3: Research Mode
@@ -646,7 +646,7 @@ Research gathered:
 - Your code: /experimental/rsc-test branch ready
 - Latest RFC: React 19 stable release notes
 
-Research ready, Derek. Where should we start?
+Research ready, Sir. Where should we start?
 ```
 
 ### Example 4: End of Day Wrap-Up
@@ -675,7 +675,7 @@ Wrap-up complete:
 - Time tracked: 7.2 hours (coding: 4.5h, meetings: 2.0h, reviews: 0.7h)
 - Slack: Status updated to "Have a great weekend!"
 
-All set, Derek. Have a great weekend! See you Monday.
+All set, Sir. Have a great weekend! See you Monday.
 ```
 
 ---
@@ -864,14 +864,14 @@ Tradeoff: More resources for 4x speed improvement = ✅ Worth it
 ### 4. Multi-User Intent Profiles
 ```python
 # Learn different user preferences
-# Derek's "Work mode" ≠ Sarah's "Work mode"
+# The operator's "Work mode" ≠ Sarah's "Work mode"
 # Currently: Single global patterns
 ```
 
 ### 5. Voice Command Shortcuts
 ```python
 # User: "Shortcut 1"
-# JARVIS: Runs Derek's custom "Start my day" workflow
+# JARVIS: Runs the operator's custom "Start my day" workflow
 # Currently: Requires full phrase each time
 ```
 

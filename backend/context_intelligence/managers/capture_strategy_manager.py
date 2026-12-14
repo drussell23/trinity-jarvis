@@ -16,7 +16,7 @@ various failure scenarios gracefully, maintains a cache of recent captures,
 and integrates with the Error Handling Matrix for sophisticated fallback
 behavior.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

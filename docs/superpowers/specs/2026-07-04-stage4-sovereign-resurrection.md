@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-04
 **Status:** DRAFT — awaiting operator sign-off (spec gate; no implementation until approved)
-**Author:** O+V campaign (Claude, for Derek J. Russell)
+**Author:** O+V campaign (Claude, for JARVIS Contributors)
 **Depends on:** Stages 0-3 (all live-proven 2026-07-04); operator mandates of 2026-07-04.
 **Promotions:** approved 2026-07-04 from the Stage-3 plan's advancement menu (#1 + #2).
 

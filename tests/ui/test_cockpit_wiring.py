@@ -171,7 +171,7 @@ def test_ov_main_strips_the_flag_before_routing(monkeypatch):
 
 def _session():
     events = [json.loads(line) for line in GOLDEN.read_text().splitlines() if line]
-    vm = fold(CockpitViewModel(repo_root="/repo/jarvis", home="/home/op"), events)
+    vm = fold(CockpitViewModel(repo_root="/repo/jarvis", home="/home/example"), events)
     return with_status(echo(vm, "why did o-83 fail?"), mode="explore", resting_mode="safe_auto", backlog=4,
                        spend=Spend(total_usd=0.25, by_op={"op-1": 0.25}))
 

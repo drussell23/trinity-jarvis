@@ -10,7 +10,7 @@ Multi-method icon detection using:
 - Shape recognition
 - Feature matching (SIFT/ORB)
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

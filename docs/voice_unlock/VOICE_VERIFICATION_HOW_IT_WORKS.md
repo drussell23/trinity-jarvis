@@ -58,12 +58,12 @@ test_features = VoiceBiometricFeatures(
 # From learning_database.py (line 5237)
 
 # Query Cloud SQL PostgreSQL database:
-SELECT * FROM speaker_profiles WHERE speaker_name = 'Derek J. Russell'
+SELECT * FROM speaker_profiles WHERE speaker_name = 'owner'
 
 # Returns YOUR enrolled profile:
 enrolled_profile = {
     'speaker_id': 1,
-    'speaker_name': 'Derek J. Russell',
+    'speaker_name': 'owner',
     'voiceprint_embedding': <bytes>,           # 192D embedding from enrollment
     'is_primary_user': True,                   # You're the owner
     
@@ -166,7 +166,7 @@ if enrolled_profile and enrolled_profile.get("acoustic_features"):
 result = await verifier.verify_speaker(
     test_features=test_features,        # YOUR LIVE VOICE
     enrolled_features=enrolled_features, # YOUR PROFILE FROM CLOUDSQL
-    speaker_name="Derek"
+    speaker_name="owner"
 )
 
 # The verifier compares LIVE vs ENROLLED using 5 methods:
@@ -251,9 +251,9 @@ confidence = (
 
 **Evidence from logs:**
 ```
-2025-11-11 22:55:35,252 - intelligence.learning_database - INFO - ✅ Profile 'Derek J. Russell' has BEAST MODE acoustic features
+2025-11-11 22:55:35,252 - intelligence.learning_database - INFO - ✅ Profile 'owner' has BEAST MODE acoustic features
 
-2025-11-11 22:55:51,096 - voice.speaker_verification_service - INFO - ✅ Loaded: Derek J. Russell (ID: 1, Primary: True, 192D, Quality: excellent, Threshold: 45%, Samples: 190) 🔬 BEAST MODE
+2025-11-11 22:55:51,096 - voice.speaker_verification_service - INFO - ✅ Loaded: The owner (ID: 1, Primary: True, 192D, Quality: excellent, Threshold: 45%, Samples: 190) 🔬 BEAST MODE
 ```
 
 **Code confirmation:**
@@ -339,8 +339,8 @@ BEAST MODE VERIFICATION
 
 ### Check 1: Look for this in logs
 ```
-✅ Profile 'Derek J. Russell' has BEAST MODE acoustic features
-✅ Loaded: Derek J. Russell ... 🔬 BEAST MODE
+✅ Profile 'owner' has BEAST MODE acoustic features
+✅ Loaded: The owner ... 🔬 BEAST MODE
 ✅ Using REAL acoustic features from database!
 ```
 
@@ -352,7 +352,7 @@ SELECT speaker_name,
        spectral_centroid_hz,
        enrollment_quality_score
 FROM speaker_profiles 
-WHERE speaker_name = 'Derek J. Russell';
+WHERE speaker_name = 'owner';
 
 -- Should return YOUR acoustic features
 ```

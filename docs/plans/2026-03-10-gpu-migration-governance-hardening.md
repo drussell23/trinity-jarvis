@@ -57,7 +57,7 @@ pipeline_timeout_s   = 600.0   → must become 150.0 after T4+7B confirmed
 
 | File | Action | Phase |
 |------|--------|-------|
-| `/Users/djrussell23/Documents/repos/jarvis-prime/run_server.py` | Add `/v1/capability` endpoint | A |
+| `<repos-root>/jarvis-prime/run_server.py` | Add `/v1/capability` endpoint | A |
 | `backend/core/ouroboros/governance/brain_selection_policy.yaml` | Add `compute_class`, `min_compute_class`, `model_artifact` fields | A |
 | `backend/core/ouroboros/governance/governed_loop_service.py` | Add compute-class admission gate in `_preflight_check()`; update timeouts after Phase C | A, C |
 | `backend/core/prime_client.py` | Add `fetch_capability()` method; validate at `initialize()` | B |
@@ -76,7 +76,7 @@ pipeline_timeout_s   = 600.0   → must become 150.0 after T4+7B confirmed
 ### Task A1: Add `/v1/capability` endpoint to run_server.py
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/run_server.py` (near `/health` handler, ~line 480)
+- Modify: `<repos-root>/jarvis-prime/run_server.py` (near `/health` handler, ~line 480)
 
 **Step 1: Write the failing test**
 
@@ -128,7 +128,7 @@ class TestCapabilityEndpointSchema:
 **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 source venv/bin/activate
 pytest tests/test_ouroboros_governance/test_compute_admission.py -v
 ```
@@ -201,7 +201,7 @@ Expected: PASS
 **Step 5: Commit**
 
 ```bash
-git add /Users/djrussell23/Documents/repos/jarvis-prime/run_server.py \
+git add <repos-root>/jarvis-prime/run_server.py \
         tests/test_ouroboros_governance/test_compute_admission.py
 git commit -m "feat(capability): add /v1/capability endpoint to run_server.py
 
@@ -1475,7 +1475,7 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 ### Task D3: Run ignition test with J-Prime primary path
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 source venv/bin/activate
 python3 trigger_ignition.py 2>&1 | tee /tmp/ignition-gpu-run.log
 ```

@@ -339,7 +339,7 @@ def test_the_opposite_command_is_not_an_echo():
 
 
 def test_an_unrelated_command_is_never_suppressed():
-    note_spoken("Locking the screen now, Derek.")
+    note_spoken("Locking the screen now, Sir.")
     assert not is_own_echo("open chrome")
 
 

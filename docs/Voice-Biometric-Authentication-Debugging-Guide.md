@@ -788,8 +788,8 @@ for profile in speaker_profiles:
     print(f"Profile {profile['speaker_name']}: {embedding.shape[0]}D")
 
 # Output:
-# Profile Derek J. Russell: 96D
-# Profile Derek: 768D
+# Profile the owner: 96D
+# Profile the owner: 768D
 # Current model (ECAPA-TDNN): 192D
 ```
 
@@ -925,7 +925,7 @@ def _compute_cosine_similarity(self, embedding1: np.ndarray, embedding2: np.ndar
 ⚠️  Embedding dimension mismatch: 192 vs 96
    Applying dimension adaptation...
    Adapted to common dimension: 192
-✅ Voice verification: Derek J. Russell (confidence: 52.28%)
+✅ Voice verification: The owner (confidence: 52.28%)
 ```
 
 **Confidence improved from 0.00% → 52.28%** ✅
@@ -939,7 +939,7 @@ def _compute_cosine_similarity(self, embedding1: np.ndarray, embedding2: np.ndar
 
 **Symptom:**
 ```
-Voice verification: Derek J. Russell (confidence: 52.28%)
+Voice verification: The owner (confidence: 52.28%)
 Verification result: FAILED (threshold: 75%)
 ```
 
@@ -1123,10 +1123,10 @@ scoring:
 
 **Verification Logs:**
 ```
-✅ Loaded speaker profile: Derek J. Russell
+✅ Loaded speaker profile: The owner
    (ID: 1, Primary: True, Embedding: 96D, Quality: fair, Threshold: 50%, Samples: 59)
 
-✅ Loaded speaker profile: Derek
+✅ Loaded speaker profile: The owner
    (ID: 2, Primary: True, Embedding: 768D, Quality: fair, Threshold: 50%, Samples: 59)
 ```
 
@@ -1202,7 +1202,7 @@ if hasattr(self.speaker_engine, "get_speaker_name"):
 **Result:**
 ```
 YOU: unlock my screen
-JARVIS: Screen unlocked by Derek J. Russell ✅
+JARVIS: Screen unlocked by the owner ✅
 ```
 
 **Final verification flow:**
@@ -2090,20 +2090,20 @@ Result: 52.28% confidence (0.00% → 52.28%) ✅
 ```bash
 $ grep "speaker profile" /tmp/jarvis_adaptive_threshold_test.log
 
-✅ Loaded speaker profile: Derek J. Russell
+✅ Loaded speaker profile: The owner
    (ID: 1, Primary: True, Embedding: 96D, Quality: fair, Threshold: 50%, Samples: 59)
 
-✅ Loaded speaker profile: Derek
+✅ Loaded speaker profile: The owner
    (ID: 2, Primary: True, Embedding: 768D, Quality: fair, Threshold: 50%, Samples: 59)
 ```
 
 ### Test 3: Voice Unlock
 ```bash
 YOU: unlock my screen
-JARVIS: Screen unlocked by Derek J. Russell ✅
+JARVIS: Screen unlocked by the owner ✅
 
 Verification:
-- Speaker: Derek J. Russell
+- Speaker: The owner
 - Confidence: 52.28%
 - Threshold: 50% (legacy profile)
 - Result: PASS (52.28% > 50%) ✅

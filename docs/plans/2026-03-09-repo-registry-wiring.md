@@ -566,9 +566,9 @@ Co-Authored-By: Claude Sonnet 4.6 <noreply@anthropic.com>"
 
 **After these 3 tasks, set in your shell profile:**
 ```bash
-export JARVIS_REPO_PATH=/Users/djrussell23/Documents/repos/JARVIS-AI-Agent
-export JARVIS_PRIME_REPO_PATH=/Users/djrussell23/Documents/repos/jarvis-prime
-export JARVIS_REACTOR_REPO_PATH=/Users/djrussell23/Documents/repos/reactor-core
+export JARVIS_REPO_PATH=<repo-root>
+export JARVIS_PRIME_REPO_PATH=<repos-root>/jarvis-prime
+export JARVIS_REACTOR_REPO_PATH=<repos-root>/reactor-core
 # legacy alias (some modules still read this):
-export REACTOR_CORE_REPO_PATH=/Users/djrussell23/Documents/repos/reactor-core
+export REACTOR_CORE_REPO_PATH=<repos-root>/reactor-core
 ```

@@ -24,7 +24,7 @@ class Wav2VecEngine(BaseSTTEngine):
 
     Features:
     - Metal/MPS GPU acceleration on Apple Silicon
-    - Fine-tunable on custom voice samples (Derek J. Russell)
+    - Fine-tunable on custom voice samples (the owner)
     - Streaming support for real-time transcription
     - High accuracy (93-95%) with low latency
     - 1.5-4GB RAM depending on model size
@@ -260,7 +260,7 @@ class Wav2VecEngine(BaseSTTEngine):
         learning_rate: float = 1e-4,
     ):
         """
-        Fine-tune model on custom voice samples (e.g., Derek J. Russell's voice).
+        Fine-tune model on custom voice samples (e.g., the owner's voice).
 
         Args:
             audio_samples: List of audio arrays

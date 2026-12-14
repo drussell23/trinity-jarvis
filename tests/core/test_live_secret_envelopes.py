@@ -53,7 +53,7 @@ def test_the_turns_memory_record_keeps_none_of_it():
     kept, found = voice_memory.scrub(record, voice_memory.secret_values(record))
     assert found >= 3 and SAID_AGAIN not in kept and "[REDACTED" in kept
     actions, found = voice_memory.scrub_actions(
-        [{"name": "remember_fact", "arguments": {"fact": "Derek's test code is 401599"},
+        [{"name": "remember_fact", "arguments": {"fact": "The operator's test code is 401599"},
           "outcome": ["Did not work", HEARD]}])
     assert found >= 2 and "401599" not in str(actions) and SAID_AGAIN not in str(actions)
 
@@ -68,8 +68,8 @@ def test_the_turn_trace_keeps_none_of_it():
 
 def test_the_step_as_it_is_asked_about_and_refused_keeps_none_of_it():
     step = ad.describe({"description": HEARD, "capability": "forget_fact",
-                        "args": {"fact": f"Derek's test code is {SAID_AGAIN}"}}, words=HEARD)
+                        "args": {"fact": f"The operator's test code is {SAID_AGAIN}"}}, words=HEARD)
     said = step.said()
-    assert said.startswith("forget fact: Derek's test code is [REDACTED") and SAID_AGAIN not in said
+    assert said.startswith("forget fact: The operator's test code is [REDACTED") and SAID_AGAIN not in said
     refusal = f"not done -- it needed your approval ({said}), and it was not approved"
     assert SAID_AGAIN not in refusal

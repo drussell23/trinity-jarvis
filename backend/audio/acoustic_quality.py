@@ -326,7 +326,7 @@ def _looks_like_continuity(name: str, sd: Any = None) -> bool:
 
     Detected STRUCTURALLY rather than by matching a name: a device whose name
     contains no hardware word and does not match any known local audio device
-    class is a personal device. Hardcoding "Derek J. Russell Microphone" would
+    class is a personal device. Hardcoding "The operator Microphone" would
     work on exactly one machine, and this is the fault that already wasted a
     measurement in this investigation."""
     low = str(name or "").lower()

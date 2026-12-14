@@ -12,7 +12,7 @@ from backend.core.ouroboros.ui.cockpit_view_model import (
     CockpitViewModel, Entry, Snake, echo, fold, with_status,
 )
 
-ROOT, HOME = "/repo/jarvis", "/home/op"
+ROOT, HOME = "/repo/jarvis", "/home/example"
 
 
 def _vm(*entries, **kw):
@@ -71,7 +71,7 @@ def test_a_long_echo_wraps_to_column_2():
 
 @pytest.mark.parametrize("text,want", [
     ("see /repo/jarvis/backend/a.py now", "see backend/a.py now"),
-    ("log /home/op/Library/Logs/x.log", "log ~/Library/Logs/x.log"),
+    ("log /home/example/Library/Logs/x.log", "log ~/Library/Logs/x.log"),
     ("root /repo/jarvis", "root ."),
     ("other /usr/bin/env stays", "other /usr/bin/env stays"),
     ("not /repo/jarvis2/a.py", "not /repo/jarvis2/a.py"),

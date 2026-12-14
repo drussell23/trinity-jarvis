@@ -1,6 +1,6 @@
 # JARVIS Multi-Agent System (MAS) - Comprehensive Documentation
 
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Date:** October 21, 2025
 **Version:** 2.0.0
 **Architecture:** Hierarchical Multi-Agent System (60+ Intelligent Agents)
@@ -2417,6 +2417,6 @@ JARVIS represents a case study in **practical multi-agent AI system design** - b
 
 **Document Version:** 3.0.0
 **Last Updated:** October 21, 2025
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Status:** Living Document - Updated as agents evolve
 **Next Review:** When Phase 1 integrations complete (Est. January 2026)

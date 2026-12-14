@@ -2,7 +2,7 @@
 
 **Date:** 2026-04-06  
 **Status:** Approved  
-**Author:** Derek J. Russell + Claude  
+**Author:** JARVIS Contributors + Claude  
 
 ---
 
@@ -281,7 +281,7 @@ python3 scripts/ouroboros_battle_test.py \
     --cost-cap 0.50 \
     --idle-timeout 600 \
     --branch-prefix ouroboros/battle-test \
-    --repo-path /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+    --repo-path <repo-root>
 ```
 
 ---

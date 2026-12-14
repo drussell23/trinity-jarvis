@@ -1,7 +1,7 @@
 # Slice 250 — Deterministic Hardware-Boundary Provider & Split-Brain CI
 
 **Date:** 2026-06-14
-**Author:** Derek J. Russell (design facilitated by Claude)
+**Author:** JARVIS Contributors (design facilitated by Claude)
 **Branch:** `topology/slice-250-unlock-verification`
 **Status:** DESIGN — awaiting spec review before implementation
 **Program context:** Step 1 of the sequenced "rebuild unlock verification, then harden runtime" program. This slice rebuilds the *verification architecture* so it produces an honest signal. Runtime hardening is explicitly deferred to later slices, after honest tests exist to drive it.

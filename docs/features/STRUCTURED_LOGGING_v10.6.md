@@ -19,7 +19,7 @@ JARVIS now has a **production-grade structured logging system** with:
 ```
 ┌──────────────────────────────────────────────────────────────────┐
 │  Application Code (run_supervisor.py, modules, etc.)            │
-│  └─> logger.info("msg", user_id="derek", confidence=0.95)       │
+│  └─> logger.info("msg", user_id="operator", confidence=0.95)    │
 └──────────────────────────────────────────────────────────────────┘
                               ↓
 ┌──────────────────────────────────────────────────────────────────┐
@@ -177,7 +177,7 @@ logger.debug("Processing request", request_id="req_12345")
 # Add custom context fields (will appear in "context" field in JSON)
 logger.info(
     "Voice authentication completed",
-    user_id="derek",
+    user_id="operator",
     confidence=0.95,
     duration_ms=234.5,
     deepfake_detected=False,
@@ -187,7 +187,7 @@ logger.info(
 # {
 #   "message": "Voice authentication completed",
 #   "context": {
-#     "user_id": "derek",
+#     "user_id": "operator",
 #     "confidence": 0.95,
 #     "duration_ms": 234.5,
 #     "deepfake_detected": false
@@ -617,7 +617,7 @@ python3 run_supervisor.py
   "module": "run_supervisor",
   "message": "Structured logging system initialized",
   "context": {
-    "log_dir": "/Users/derek/.jarvis/logs",
+    "log_dir": "~/.jarvis/logs",
     "max_file_size_mb": 10.0,
     "backup_count": 10,
     "error_aggregation": true,

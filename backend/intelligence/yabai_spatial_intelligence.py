@@ -18,7 +18,7 @@ Features:
 - Detects workflow patterns
 - Learns Space-specific behaviors
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 1.0.0 - 24/7 Spatial Intelligence
 """

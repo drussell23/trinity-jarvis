@@ -4226,7 +4226,7 @@ class CandidateGenerator:
         # The ``jprime_sem`` (Semaphore(1)) and ``model_stickiness``
         # placeholder MUST live on the hoisted ``JPrimeState`` even when
         # ``JARVIS_JPRIME_PRIMACY`` is off today — same binding
-        # discipline as 3A/3B. Per Derek-locked middle path: never place
+        # discipline as 3A/3B. Per Operator-locked middle path: never place
         # these roots on a hot ``CandidateGenerator`` instance, because
         # ``importlib.reload(candidate_generator)`` would silently reset
         # the client-side concurrency ceiling and let a burst hit the
@@ -10702,7 +10702,7 @@ class CandidateGenerator:
     # Gate diversity=3. But the parent Claude synthesis round died with
     # TimeoutError because the BG fallback cap (120s) was sized for a
     # single-shot Claude completion, not "Claude fans out → 3 subagents
-    # consume 135s → Claude synthesizes the findings". Per Derek's
+    # consume 135s → Claude synthesizes the findings". Per the operator's
     # 2026-04-17 directive, the cap for read-only BG ops must dynamically
     # expand to account for subagent wall-clock PLUS a hard synthesis
     # reserve. The formula is:
@@ -10935,7 +10935,7 @@ class CandidateGenerator:
         # fallback-disabled-by-env check, so we reuse the lowercased value.
         #
         # Read-only BG subagent fan-out override (Session 5 graduation
-        # directive, Derek 2026-04-17): when the op is read-only AND on
+        # directive, the operator 2026-04-17): when the op is read-only AND on
         # BG route, dynamically extend the cap to account for parallel
         # subagent wall-clock plus a 90s synthesis reserve. The three
         # parallel ExploreAgents consume up to

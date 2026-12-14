@@ -15,7 +15,7 @@ The "ValueError" in your browser is because **JARVIS backend is not actually run
 ### Step 1: Start JARVIS Properly
 
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 ```
 
@@ -70,7 +70,7 @@ Then try starting again.
 
 **Clean up old processes:**
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 pkill -f "python.*backend"
 pkill -f "node.*frontend"
 # Wait 3 seconds
@@ -106,7 +106,7 @@ The solution is simple: **Start JARVIS, then refresh browser with cache cleared*
 Run this all-in-one command:
 
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent && \
+cd <repo-root> && \
 pkill -f "python.*backend" ; \
 pkill -f "node.*frontend" ; \
 sleep 2 && \

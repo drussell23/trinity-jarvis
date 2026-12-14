@@ -276,8 +276,8 @@ class TestSendCommand:
             "classification": {},
         }
         with patch.object(client, "_http_post", new_callable=AsyncMock, return_value=mock_resp) as mock_post:
-            await client.send_command("test", context={"speaker": "Derek"})
+            await client.send_command("test", context={"speaker": "speaker_primary"})
             # Verify context was included in the request
             call_args = mock_post.call_args
             payload = call_args[1]["data"] if "data" in call_args[1] else call_args[0][1]
-            assert payload.get("context", {}).get("speaker") == "Derek"
+            assert payload.get("context", {}).get("speaker") == "speaker_primary"

@@ -1,7 +1,7 @@
 # J-Prime Golden-Image Bake Hardening — Design / Decision Record
 
 **Date:** 2026-06-29
-**Author:** Derek J. Russell (+ O+V)
+**Author:** JARVIS Contributors (+ O+V)
 **Status:** Implemented; remote 0.5B validation → real 32B bake in progress
 **Repos touched:** `jarvis-prime` (Layer 1), `JARVIS-AI-Agent` (Layer 2)
 

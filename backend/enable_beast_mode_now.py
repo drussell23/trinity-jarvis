@@ -31,35 +31,35 @@ async def enable_beast_mode():
     print("\n📊 Connecting to database...")
     db = await get_learning_database()
 
-    # Get Derek's profile
-    print("🔍 Finding Derek's profile...")
+    # Get the operator's profile
+    print("🔍 Finding the owner's profile...")
     profiles_list = await db.get_all_speaker_profiles()
 
-    derek_profile = None
-    derek_id = None
+    owner_profile = None
+    owner_id = None
 
     # Handle both dict and list return types
     profiles_to_check = profiles_list.values() if isinstance(profiles_list, dict) else profiles_list
 
     for profile in profiles_to_check:
-        if "Derek" in profile.get("speaker_name", ""):
-            derek_profile = profile
-            derek_id = profile.get("speaker_id")
-            print(f"✅ Found profile: {profile['speaker_name']} (ID: {derek_id})")
+        if profile.get("is_primary_user"):
+            owner_profile = profile
+            owner_id = profile.get("speaker_id")
+            print(f"✅ Found profile: {profile['speaker_name']} (ID: {owner_id})")
             print(f"   Current samples: {profile.get('total_samples', 0)}")
             print(f"   Quality score: {profile.get('enrollment_quality_score', 0) or 0:.1%}")
             break
 
-    if not derek_profile:
-        print("❌ No Derek profile found!")
+    if not owner_profile:
+        print("❌ No primary-user (owner) profile found!")
         await db.close()
         return
 
     # Get voice samples for this speaker
-    print(f"\n🎤 Loading voice samples for speaker ID {derek_id}...")
+    print(f"\n🎤 Loading voice samples for speaker ID {owner_id}...")
 
     # Use the built-in method to get voice samples
-    samples = await db.get_voice_samples_for_speaker(derek_id, limit=20)
+    samples = await db.get_voice_samples_for_speaker(owner_id, limit=20)
     print(f"✅ Found {len(samples)} voice samples")
 
     # Filter for samples with audio data
@@ -180,7 +180,7 @@ async def enable_beast_mode():
         # Mark as BEAST MODE enabled
         "enrollment_quality_score": 0.95,  # High quality with acoustic features
         "feature_extraction_version": "beast_mode_v1",
-        "is_primary_user": True,  # Mark Derek as the primary user/owner
+        "is_primary_user": True,  # Mark the operator as the primary user/owner
     }
 
     # Show what we extracted
@@ -249,7 +249,7 @@ async def enable_beast_mode():
         beast_features['enrollment_quality_score'],
         beast_features['feature_extraction_version'],
         beast_features['is_primary_user'],
-        derek_id
+        owner_id
     )
 
     print("✅ Profile updated with BEAST MODE features!")

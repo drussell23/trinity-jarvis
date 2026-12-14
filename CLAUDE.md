@@ -2,7 +2,7 @@
 
 **Repository**: [github.com/drussell23/JARVIS](https://github.com/drussell23/JARVIS) (the old `JARVIS-AI-Agent` URL redirects)
 **Siblings**: [JARVIS-Prime](https://github.com/drussell23/JARVIS-Prime) (model serving) · [JARVIS-Reactor](https://github.com/drussell23/JARVIS-Reactor) (training)
-**Author**: Derek J. Russell -- RSI/AGI Researcher & Trinity Architect
+**Author**: JARVIS Contributors -- RSI/AGI Researcher & Trinity Architect
 **Long-form reference**: [O+V research paper](https://drussell23.github.io/JARVIS/architecture/OV_RESEARCH_PAPER_2026-04-16.html) — §93 covers May–October 2026; `docs/architecture/OUROBOROS_VENOM_PRD.md` §33/§34 hold the 30B capability envelope and soak evidence.
 
 ## What This Is

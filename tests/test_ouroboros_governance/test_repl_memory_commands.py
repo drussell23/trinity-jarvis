@@ -98,13 +98,13 @@ class TestMemoryList:
 
     def test_list_after_add(self, fake_harness):
         store = fake_harness._user_pref_store()
-        store.add(MemoryType.USER, "role", "Derek is an RSI architect")
+        store.add(MemoryType.USER, "role", "The operator is an RSI architect")
         fake_harness.printed.clear()
 
         fake_harness._repl_cmd_memory("/memory list")
         assert _find(fake_harness.printed, "User Preference Memories")
         assert _find(fake_harness.printed, "role")
-        assert _find(fake_harness.printed, "Derek is an RSI architect")
+        assert _find(fake_harness.printed, "The operator is an RSI architect")
 
     def test_list_filtered_by_type(self, fake_harness):
         store = fake_harness._user_pref_store()

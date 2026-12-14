@@ -553,17 +553,17 @@ Result: ✅ Connected successfully!
 
 ### Files to Remove (After Confirming Stability)
 
-1. `/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/pyautogui_intercept.py`
+1. `<repo-root>/pyautogui_intercept.py`
    - Only needed for debugging
    - Adds overhead to every mouse operation
 
-2. `/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/debug_jarvis_coordinates.py`
+2. `<repo-root>/debug_jarvis_coordinates.py`
    - Diagnostic script, no longer needed
 
-3. `/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/diagnose_coordinate_doubling.py`
+3. `<repo-root>/diagnose_coordinate_doubling.py`
    - Diagnostic script, no longer needed
 
-4. `/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/test_pyautogui_doubling.py`
+4. `<repo-root>/test_pyautogui_doubling.py`
    - Test script, can keep for future debugging
 
 5. Remove from `main.py` (lines 163-171):

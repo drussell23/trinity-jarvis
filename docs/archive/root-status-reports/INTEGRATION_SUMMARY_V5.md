@@ -470,7 +470,7 @@ User: "Jarvis, unlock my screen"
 9. Unlock Execution (1,800ms)
    └─ macOS screen unlock
 
-JARVIS: "Good morning, Derek. Unlocking for you now.
+JARVIS: "Good morning, Sir. Unlocking for you now.
          High confidence authentication (97%)."
 
 Total Time: 365ms (voice processing) + 1,800ms (unlock) = 2.2 seconds

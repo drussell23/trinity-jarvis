@@ -78,8 +78,8 @@ else:
 
 **Real-World Example:**
 ```python
-# Attacker uses ElevenLabs AI voice clone of Derek
-result = await orchestrator.authenticate(ai_cloned_audio, "derek")
+# Attacker uses ElevenLabs AI voice clone of the owner
+result = await orchestrator.authenticate(ai_cloned_audio, "owner")
 
 # v2.0 would say: "Verified" (fooled by voice match!)
 # v2.1 detects:
@@ -118,11 +118,11 @@ Tracks how your voice changes over time (illness, aging, time-of-day) and adapts
 
 **Real-World Example:**
 ```python
-# Monday morning: Derek enrolls voice (baseline)
+# Monday morning: The owner enrolls voice (baseline)
 baseline_embedding = [0.15, 0.82, -0.34, ...]  # 192 dims
 pitch_range = (120Hz, 180Hz)
 
-# Friday: Derek has a cold (hoarse voice)
+# Friday: The owner has a cold (hoarse voice)
 current_embedding = [0.18, 0.79, -0.31, ...]
 embedding_drift = 0.047  # Noticeable change
 pitch_range = (105Hz, 150Hz)  # Lower pitch
@@ -136,9 +136,9 @@ daily_drift_rate = 0.047 / 5 days = 0.0094 per day
 # - NOT a deepfake (smooth evolution, not sudden)
 # - Recommends: Adaptive threshold adjustment (-3% confidence)
 
-result = await orchestrator.authenticate(cold_voice_audio, "derek")
+result = await orchestrator.authenticate(cold_voice_audio, "owner")
 
-# Message: "Your voice sounds different today, Derek - I detected
+# Message: "Your voice sounds different today, Sir - I detected
 #          natural voice evolution consistent with illness or fatigue.
 #          Authentication succeeded with adaptive adjustment. Hope you feel better!"
 ```
@@ -171,7 +171,7 @@ for speaker_id, speaker in speakers.items():
 **Real-World Example:**
 ```python
 # Household setup:
-# - Derek (admin, full access)
+# - The owner (admin, full access)
 # - Sarah (spouse, full access)
 # - Kids (limited access, screen time restrictions)
 
@@ -180,13 +180,13 @@ You: "unlock my screen"
 
 # Multi-speaker identifies:
 # - Voice embedding matches Sarah (93% confidence)
-# - NOT Derek's voice
+# - NOT the owner's voice
 # - Permission level: full access
 
-result = await orchestrator.authenticate(audio, expected_user="derek")
+result = await orchestrator.authenticate(audio, expected_user="owner")
 
 # Message: "Hi Sarah! I identified your voice (93% confidence).
-#          Unlocking with your permissions. Derek's session will
+#          Unlocking with your permissions. The owner's session will
 #          remain locked - would you like to unlock as yourself instead?"
 ```
 
@@ -232,7 +232,7 @@ else: quality = "poor"                           # -5% threshold or retry
 
 **Real-World Example:**
 ```python
-# Scenario: Derek in noisy coffee shop with AirPods
+# Scenario: The owner in noisy coffee shop with AirPods
 
 # Quality analysis:
 # - SNR: 12.5dB (fair - background chatter)
@@ -247,9 +247,9 @@ voice_confidence = 82%  # Below 85% threshold → FAIL
 # Fair quality → -3% threshold adjustment
 # New threshold: 82% (85% - 3%) → PASS
 
-result = await orchestrator.authenticate(noisy_audio, "derek")
+result = await orchestrator.authenticate(noisy_audio, "owner")
 
-# Message: "Got it despite the background noise, Derek.
+# Message: "Got it despite the background noise, Sir.
 #          Voice quality was fair (SNR: 12.5dB), but I compensated
 #          for the environment. Unlocking for you."
 ```
@@ -302,7 +302,7 @@ STEP 2: Speaker Verification
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 STEP 3: Enhanced Feedback (v2.0)
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1. Time-aware greeting ("Good morning, Derek")
+1. Time-aware greeting ("Good morning, Sir")
 2. Environment-aware ("despite the background noise")
 3. Quality-aware ("voice quality was fair, compensated")
       ↓
@@ -504,7 +504,7 @@ orchestrator = await get_voice_auth_orchestrator()
 # Test with ElevenLabs AI-generated voice (known deepfake)
 result = await orchestrator.authenticate(
     audio_data=elevenlabs_cloned_audio,
-    user_id="derek",
+    user_id="owner",
 )
 
 print(result.response_text)
@@ -524,7 +524,7 @@ print(f"Deepfakes blocked: {stats['deepfakes_blocked']}")  # 1
 # Test in noisy environment
 result = await orchestrator.authenticate(
     audio_data=noisy_coffee_shop_audio,
-    user_id="derek",
+    user_id="owner",
     context={
         "microphone": "AirPods Pro",
         "location_hash": "starbucks_main_st",
@@ -534,7 +534,7 @@ result = await orchestrator.authenticate(
 )
 
 print(result.response_text)
-# Expected: "Got it despite the background noise, Derek.
+# Expected: "Got it despite the background noise, Sir.
 #           Voice quality was fair (SNR: 12.5dB), but I compensated
 #           for the environment. Unlocking for you."
 
@@ -548,11 +548,11 @@ print(f"Quality adjustments: {stats['voice_quality_adjustments']}")  # 1
 # Simulate voice change over time (illness)
 result = await orchestrator.authenticate(
     audio_data=sick_voice_audio,
-    user_id="derek",
+    user_id="owner",
 )
 
 print(result.response_text)
-# Expected: "Your voice sounds different today, Derek - I detected
+# Expected: "Your voice sounds different today, Sir - I detected
 #           natural voice evolution consistent with illness or fatigue.
 #           Authentication succeeded with adaptive adjustment.
 #           Hope you feel better!"
@@ -564,16 +564,16 @@ print(f"Evolution adaptations: {stats['voice_evolution_adaptations']}")  # 1
 ### Test - Multi-Speaker
 
 ```python
-# Sarah tries to unlock Derek's Mac
+# Sarah tries to unlock the owner's Mac
 result = await orchestrator.authenticate(
     audio_data=sarah_voice_audio,
-    user_id="derek",  # Expects Derek, but Sarah speaks
+    user_id="owner",  # Expects the owner, but Sarah speaks
 )
 
 # Multi-speaker identifies Sarah (assuming enrolled)
 print(result.response_text)
 # Expected: "Hi Sarah! I identified your voice (93% confidence).
-#           This session is locked to Derek - would you like to
+#           This session is locked to the owner - would you like to
 #           unlock as yourself instead?"
 
 stats = orchestrator.get_stats()
@@ -744,7 +744,7 @@ pip install scipy==1.11.0       # Spectral analysis for deepfake detection
 
 ### Scenario 1: Professional Voice Clone Attack
 
-**Attack:** Attacker uses ElevenLabs or Resemble.ai to clone Derek's voice from YouTube videos.
+**Attack:** Attacker uses ElevenLabs or Resemble.ai to clone the owner's voice from YouTube videos.
 
 **v1.0 Result:** ✅ PASSES (85% voice match - fooled!)
 
@@ -763,7 +763,7 @@ pip install scipy==1.11.0       # Spectral analysis for deepfake detection
 
 ### Scenario 2: Replay Attack with Environmental Spoofing
 
-**Attack:** Attacker records Derek's voice in the office, then plays it back later in the same office (to match environmental signature).
+**Attack:** Attacker records the owner's voice in the office, then plays it back later in the same office (to match environmental signature).
 
 **v1.0 Result:** ✅ PASSES (voice matches, environment matches)
 
@@ -788,7 +788,7 @@ pip install scipy==1.11.0       # Spectral analysis for deepfake detection
 - Spectral: 0.42 (subtle AI artifacts)
 - Breathing: 0.72 (synthetic breathing detected - too regular)
 - Pause: 0.68 (timing slightly off)
-- Prosody: 0.55 (emotion doesn't match Derek's baseline)
+- Prosody: 0.55 (emotion doesn't match the owner's baseline)
 - Phase: 0.78 (clean, likely synthesized)
 - **Genuine probability: 62% → SUSPICIOUS → Triggers secondary verification**
 
@@ -829,7 +829,7 @@ export VOICE_AUTH_MULTI_SPEAKER=true
 ```python
 # No code changes needed - just use as before!
 orchestrator = await get_voice_auth_orchestrator()
-result = await orchestrator.authenticate(audio_data, "derek")
+result = await orchestrator.authenticate(audio_data, "owner")
 print(result.response_text)  # Now with v2.1 advanced features!
 ```
 

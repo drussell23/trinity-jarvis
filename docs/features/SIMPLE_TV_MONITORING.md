@@ -270,7 +270,7 @@ This simple TV monitoring system:
 
 ---
 
-**Author**: Derek Russell
+**Author**: JARVIS Contributors
 **Date**: October 15, 2025
 **Status**: ✅ Ready to use!
 

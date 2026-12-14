@@ -316,7 +316,7 @@ class TestBreakGlassGoNoGo:
             op_id="op-expired-test",
             reason="integration test",
             ttl=0,
-            issuer="derek",
+            issuer="operator",
         )
         # ttl=0 means token.is_expired() is True from the start
         promoted = mgr.get_promoted_tier("op-expired-test")
@@ -331,7 +331,7 @@ class TestBreakGlassGoNoGo:
             op_id="op-active-test",
             reason="emergency hotfix",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         promoted = mgr.get_promoted_tier("op-active-test")
         assert promoted == "APPROVAL_REQUIRED"

@@ -4,7 +4,7 @@ Test suite for Multi-Monitor Support
 This module provides comprehensive testing for the MultiMonitorDetector
 and related multi-monitor functionality.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-01-14
 Branch: multi-monitor-support
 """

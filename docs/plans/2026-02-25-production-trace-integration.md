@@ -106,7 +106,7 @@ if __name__ == "__main__":
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/.worktrees/causal-traceability && python3 -m pytest tests/unit/backend/core/test_trace_bootstrap.py -v`
+Run: `cd <repo-root>/.worktrees/causal-traceability && python3 -m pytest tests/unit/backend/core/test_trace_bootstrap.py -v`
 Expected: FAIL with `ModuleNotFoundError: No module named 'backend.core.trace_bootstrap'`
 
 **Step 3: Write minimal implementation**
@@ -260,7 +260,7 @@ def _reset() -> None:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/.worktrees/causal-traceability && python3 -m pytest tests/unit/backend/core/test_trace_bootstrap.py -v`
+Run: `cd <repo-root>/.worktrees/causal-traceability && python3 -m pytest tests/unit/backend/core/test_trace_bootstrap.py -v`
 Expected: PASS (5 tests)
 
 **Step 5: Commit**

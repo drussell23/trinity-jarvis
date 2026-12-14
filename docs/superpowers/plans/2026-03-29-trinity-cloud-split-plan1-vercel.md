@@ -565,7 +565,7 @@ const TEST_SECRET = "a".repeat(64); // 32-byte hex secret
 
 const basePayload: Omit<CommandPayload, "signature"> = {
   command_id: "cmd-001",
-  device_id: "watch-ultra2-derek",
+  device_id: "watch-ultra2-operator",
   device_type: "watch",
   text: "refactor the auth module",
   priority: "realtime",
@@ -577,7 +577,7 @@ describe("canonicalize", () => {
   it("produces alphabetically sorted key=value pairs joined by &", () => {
     const result = canonicalize(basePayload as CommandPayload);
     expect(result).toBe(
-      "command_id=cmd-001&device_id=watch-ultra2-derek&device_type=watch&" +
+      "command_id=cmd-001&device_id=watch-ultra2-operator&device_type=watch&" +
       "priority=realtime&response_mode=stream&text=refactor the auth module&" +
       "timestamp=2026-03-29T18:45:00Z"
     );
@@ -994,7 +994,7 @@ import type { CommandPayload } from "../types";
 function makePayload(overrides: Partial<CommandPayload> = {}): CommandPayload {
   return {
     command_id: "cmd-001",
-    device_id: "watch-ultra2-derek",
+    device_id: "watch-ultra2-operator",
     device_type: "watch",
     text: "hello jarvis",
     priority: "realtime",
@@ -1510,7 +1510,7 @@ import type { CommandPayload, RoutingDecision } from "../routing/types";
 const anthropic = new Anthropic();
 
 const SYSTEM_PROMPTS: Record<string, string> = {
-  jarvis: `You are JARVIS, Derek's AI assistant. You are concise, technical, and proactive. You have access to execute actions on Derek's Mac (Ghost Hands clicks, file edits, terminal commands) via structured action events. When a command requires local execution, emit action events in your response. Be direct and efficient.`,
+  jarvis: `You are JARVIS, the operator's AI assistant. You are concise, technical, and proactive. You have access to execute actions on the operator's Mac (Ghost Hands clicks, file edits, terminal commands) via structured action events. When a command requires local execution, emit action events in your response. Be direct and efficient.`,
   analysis: `You are JARVIS in deep analysis mode. Provide thorough, structured analysis of code, architecture, and systems. Be detailed and systematic.`,
   codegen: `You are JARVIS in code generation mode. Generate production-quality, well-tested code. Follow existing patterns and conventions.`,
   ouroboros: `You are JARVIS Ouroboros governance engine. Analyze codebases for improvements, security issues, and optimization opportunities. Propose concrete changes as diffs.`,
@@ -1902,7 +1902,7 @@ describe("POST /api/command", () => {
 
   it("returns 401 for expired timestamp", async () => {
     mockRedis.get.mockResolvedValue(JSON.stringify({
-      device_id: "watch-ultra2-derek",
+      device_id: "watch-ultra2-operator",
       device_type: "watch",
       active: true,
       hkdf_version: 1,
@@ -1912,7 +1912,7 @@ describe("POST /api/command", () => {
       method: "POST",
       body: JSON.stringify({
         command_id: "cmd-001",
-        device_id: "watch-ultra2-derek",
+        device_id: "watch-ultra2-operator",
         device_type: "watch",
         text: "hello",
         priority: "realtime",

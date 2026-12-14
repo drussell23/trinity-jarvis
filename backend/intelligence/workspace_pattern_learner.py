@@ -21,7 +21,7 @@ Features:
 - Temporal sequence analysis
 - Proactive suggestion generation
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 2.0.0 - ML-Powered Pattern Learning
 """

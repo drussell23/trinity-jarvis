@@ -26,7 +26,7 @@ HERE = Path(__file__).parent / "golden"
 NOW = 1072.0
 SPEND = Spend(total_usd=0.031, by_op={"op-0082": 0.014, "op-0083": 0.003, "op-0085": 0.014})
 WIDTHS = (60, 80, 120, 200)
-ROOT, HOME = "/repo/jarvis", "/home/op"
+ROOT, HOME = "/repo/jarvis", "/home/example"
 _MODES = ("promote", "safe_auto", "notify_apply", "approval_required", "explore", "watch",
           "plan", "analyze", "apply", "auto")
 

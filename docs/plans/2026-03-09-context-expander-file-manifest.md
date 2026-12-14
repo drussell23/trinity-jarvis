@@ -116,7 +116,7 @@ class TestFileNeighborhoodDataclass:
 **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python -m pytest tests/test_ouroboros_governance/test_oracle_neighborhood.py::TestFileNeighborhoodDataclass -v
 ```
 

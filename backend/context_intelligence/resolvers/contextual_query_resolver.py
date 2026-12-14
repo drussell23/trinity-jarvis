@@ -11,7 +11,7 @@ Handles ambiguous and contextual queries with:
 - Active space detection via Yabai
 - Zero hardcoding, fully dynamic
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-17
 """
 

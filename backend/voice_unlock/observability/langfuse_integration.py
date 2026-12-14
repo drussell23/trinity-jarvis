@@ -280,13 +280,13 @@ class VoiceAuthLangfuseTracer:
     Usage:
         tracer = await get_langfuse_tracer()
 
-        async with tracer.trace_authentication(user_id="derek") as trace:
+        async with tracer.trace_authentication(user_id="owner") as trace:
             async with tracer.span(trace, SpanType.ML_VERIFICATION) as span:
                 # Do ML verification
                 span.output_data = {"confidence": 0.92}
 
         # Query traces
-        traces = await tracer.get_traces_for_user("derek", hours=24)
+        traces = await tracer.get_traces_for_user("owner", hours=24)
     """
 
     def __init__(self):
@@ -569,7 +569,7 @@ class VoiceAuthLangfuseTracer:
         Context manager for tracing an authentication attempt.
 
         Usage:
-            async with tracer.trace_authentication("derek") as trace:
+            async with tracer.trace_authentication("owner") as trace:
                 # Do authentication
                 pass
         """

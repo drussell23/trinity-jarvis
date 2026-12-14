@@ -339,7 +339,7 @@ def test_a_record_with_words_in_it_is_never_carried_into_a_finding(_policy, tmp_
     """A row the ledger could not have written (another writer, an older
     file) is no evidence: nothing of it is counted, described or proposed."""
     _policy["senses"]["mode"] = "observe"
-    worded = [{**r, "ax_role": "the password field", "app_bundle_id": "Notes of Derek"} for r in across(6)]
+    worded = [{**r, "ax_role": "the password field", "app_bundle_id": "Notes of the operator"} for r in across(6)]
     keep_all(worded)
     sensor = ss.SenseSensor(hs.HandsSense(), router=Router(), repo="jarvis", project_root=tmp_path)
     assert asyncio.run(sensor.scan_once()) == [] and sensor.findings == []

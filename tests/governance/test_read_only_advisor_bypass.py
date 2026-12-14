@@ -6,7 +6,7 @@ coverage was BLOCKED by OperationAdvisor at line 151 of
 ``operation_advisor.py`` before GENERATE could fire, which meant
 ``dispatch_subagent`` never had the chance to run.
 
-Derek's directive (2026-04-17):
+The operator's directive (2026-04-17):
   * Option A (scope-hack the task) and Option C (env-bypass the
     Advisor) are both forbidden — we do not hack our own governance.
   * Option B is the only acceptable path: give the Advisor semantic

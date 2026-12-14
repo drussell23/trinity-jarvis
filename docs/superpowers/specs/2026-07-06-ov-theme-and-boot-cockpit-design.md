@@ -1,7 +1,7 @@
 # Spec: `ov` — Unified Theme Engine + Wake-Sequence Boot Cockpit
 
 **Date:** 2026-07-06
-**Author:** Derek J. Russell (design conducted with Claude)
+**Author:** JARVIS Contributors (design conducted with Claude)
 **Status:** Design — awaiting review before implementation plan
 **Scope tag:** UX Polish · Sprint 1 of the "O+V as a product" program
 

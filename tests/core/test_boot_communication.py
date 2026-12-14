@@ -60,7 +60,7 @@ def test_both_import_names_are_one_coordinator(monkeypatch):
 def _narrator():
     n = ln.LifecycleVoiceNarrator.__new__(ln.LifecycleVoiceNarrator)
     n._startup_complete_narrated = False
-    n._owner = "Derek"
+    n._owner = "operator"
     n.spoken = []
     n.enqueue = lambda text, *_a, **_k: n.spoken.append(text)
     return n
@@ -70,7 +70,7 @@ def test_all_systems_only_when_every_component_measured_healthy():
     n = _narrator()
     n.narrate_startup_complete(124.6, [])
     assert "Boot took 125 seconds" in n.spoken[0]
-    assert any(p.format(name="Derek") in n.spoken[0] for p in ln._STARTUP_COMPLETE)
+    assert any(p.format(name="operator") in n.spoken[0] for p in ln._STARTUP_COMPLETE)
 
 
 def test_problems_are_named_not_hidden():

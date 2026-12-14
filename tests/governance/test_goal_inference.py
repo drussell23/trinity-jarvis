@@ -266,7 +266,7 @@ def test_extract_memory_signal_via_tmp_store(tmp_path):
     store = UserPreferenceStore(tmp_path / ".jarvis" / "user_preferences")
     store.add(
         MemoryType.USER, "role",
-        "Derek: building governance safety net for autonomous ops",
+        "The operator: building governance safety net for autonomous ops",
         source="test",
     )
     store.add(

@@ -67,7 +67,7 @@ class TestFromEnvUsesResolver:
         # The real bug: from_env must not pass a stale host path straight through.
         from backend.core.ouroboros.battle_test.harness import HarnessConfig
         monkeypatch.setenv(
-            "JARVIS_REPO_PATH", "/Users/nonexistent/repos/JARVIS-AI-Agent",
+            "JARVIS_REPO_PATH", "/Users/example/repos/JARVIS-AI-Agent",
         )
         cfg = HarnessConfig.from_env()
         assert cfg.repo_path == _REAL_REPO.resolve()

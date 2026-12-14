@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-03
 **Status:** DRAFT — awaiting user approval (brainstorming gate; no implementation until approved)
-**Author:** O+V campaign (Claude, for Derek J. Russell)
+**Author:** O+V campaign (Claude, for JARVIS Contributors)
 **Supersedes:** the discarded local process-isolation design (rejected: N isolated Python runtimes would exhaust the M1's 16GB unified memory → swap-thrash, trading a CPU bottleneck for an I/O one).
 
 ## Problem

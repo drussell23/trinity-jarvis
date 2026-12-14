@@ -156,7 +156,7 @@ class TestProductionAgentRegistrationIdempotency:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py -v --tb=short 2>&1 | head -40`
 
 Expected: FAIL — `set_neural_mesh_coordinator`, `mark_neural_mesh_initialized`, `_is_agent_set_registered`, `_mark_agent_set_registered` don't exist yet.
 
@@ -228,7 +228,7 @@ def get_neural_mesh_coordinator():
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py -v --tb=short 2>&1 | head -40`
 
 Expected: All PASS.
 
@@ -318,7 +318,7 @@ class TestCrossRegistration:
 
 ### Step 2: Run tests to verify they pass (these should pass since Task 1 added the API)
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_agi_os_cross_registration.py -v --tb=short 2>&1 | head -30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_agi_os_cross_registration.py -v --tb=short 2>&1 | head -30`
 
 Expected: PASS (the API exists from Task 1).
 
@@ -344,7 +344,7 @@ In `backend/agi_os/agi_os_coordinator.py`, in `_init_neural_mesh()`, after the S
 
 ### Step 4: Run tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_integration_coordinator_api.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_integration_coordinator_api.py -v --tb=short 2>&1 | head -40`
 
 Expected: All PASS.
 
@@ -524,7 +524,7 @@ class TestCoordinatorLookupStates:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_coordinator_lookup_retry.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_coordinator_lookup_retry.py -v --tb=short 2>&1 | head -40`
 
 Expected: FAIL — `_coordinator_state`, `notify_coordinator_ready`, async `_get_neural_mesh_coordinator` don't exist yet.
 
@@ -689,7 +689,7 @@ To:
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_coordinator_lookup_retry.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_coordinator_lookup_retry.py -v --tb=short 2>&1 | head -40`
 
 Expected: All PASS.
 
@@ -804,7 +804,7 @@ class TestVisualFallbackConfig:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_auth_state_machine.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_auth_state_machine.py -v --tb=short 2>&1 | head -40`
 
 Expected: FAIL — REFRESHING, DEGRADED_VISUAL, NEEDS_REAUTH_GUIDED don't exist. _AUTH_TRANSITIONS, _ACTION_RISK, _classify_action_risk don't exist.
 
@@ -886,7 +886,7 @@ def _classify_action_risk(action: str) -> str:
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_auth_state_machine.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_auth_state_machine.py -v --tb=short 2>&1 | head -40`
 
 Expected: All PASS.
 
@@ -1037,7 +1037,7 @@ class TestFeatureFlag:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_auth_state_transitions.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_auth_state_transitions.py -v --tb=short 2>&1 | head -40`
 
 Expected: FAIL — `_handle_auth_event`, `_should_use_visual_fallback` don't exist.
 
@@ -1184,13 +1184,13 @@ _DEGRADED_MESSAGES = {
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_auth_state_transitions.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_auth_state_transitions.py -v --tb=short 2>&1 | head -40`
 
 Expected: All PASS.
 
 ### Step 5: Run all tests so far
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_auth_state_machine.py tests/unit/backend/test_auth_state_transitions.py tests/unit/backend/test_integration_coordinator_api.py tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_coordinator_lookup_retry.py -v --tb=short 2>&1 | tail -30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_auth_state_machine.py tests/unit/backend/test_auth_state_transitions.py tests/unit/backend/test_integration_coordinator_api.py tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_coordinator_lookup_retry.py -v --tb=short 2>&1 | tail -30`
 
 Expected: All PASS.
 
@@ -1323,7 +1323,7 @@ class TestResultNormalization:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_workspace_verification.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_workspace_verification.py -v --tb=short 2>&1 | head -40`
 
 Expected: FAIL — `_verify_workspace_result`, `_normalize_workspace_result` don't exist.
 
@@ -1494,7 +1494,7 @@ def _verify_workspace_result(
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_workspace_verification.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_workspace_verification.py -v --tb=short 2>&1 | head -40`
 
 Expected: All PASS.
 
@@ -1613,7 +1613,7 @@ class TestBoundedRecovery:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_workspace_recovery.py -v --tb=short 2>&1 | head -30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_workspace_recovery.py -v --tb=short 2>&1 | head -30`
 
 Expected: FAIL — `_attempt_workspace_recovery` doesn't exist.
 
@@ -1806,13 +1806,13 @@ def _classify_action_risk_ucp(action: str) -> str:
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_workspace_recovery.py -v --tb=short 2>&1 | head -40`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_workspace_recovery.py -v --tb=short 2>&1 | head -40`
 
 Expected: All PASS.
 
 ### Step 5: Run full test suite
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_coordinator_lookup_retry.py tests/unit/backend/test_auth_state_machine.py tests/unit/backend/test_auth_state_transitions.py tests/unit/backend/test_workspace_verification.py tests/unit/backend/test_workspace_recovery.py -v --tb=short 2>&1 | tail -30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_coordinator_lookup_retry.py tests/unit/backend/test_auth_state_machine.py tests/unit/backend/test_auth_state_transitions.py tests/unit/backend/test_workspace_verification.py tests/unit/backend/test_workspace_recovery.py -v --tb=short 2>&1 | tail -30`
 
 Expected: All PASS.
 
@@ -1912,19 +1912,19 @@ class TestDoneCriteria:
 
 ### Step 2: Run the integration test
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_autonomy_wiring_e2e.py -v --tb=short 2>&1 | head -30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_autonomy_wiring_e2e.py -v --tb=short 2>&1 | head -30`
 
 Expected: All PASS.
 
 ### Step 3: Run ALL autonomy wiring tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_coordinator_lookup_retry.py tests/unit/backend/test_auth_state_machine.py tests/unit/backend/test_auth_state_transitions.py tests/unit/backend/test_workspace_verification.py tests/unit/backend/test_workspace_recovery.py tests/unit/backend/test_autonomy_wiring_e2e.py -v 2>&1 | tail -30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_integration_coordinator_api.py tests/unit/backend/test_agi_os_cross_registration.py tests/unit/backend/test_coordinator_lookup_retry.py tests/unit/backend/test_auth_state_machine.py tests/unit/backend/test_auth_state_transitions.py tests/unit/backend/test_workspace_verification.py tests/unit/backend/test_workspace_recovery.py tests/unit/backend/test_autonomy_wiring_e2e.py -v 2>&1 | tail -30`
 
 Expected: All PASS (should be ~35-40 tests total).
 
 ### Step 4: Run existing workspace tests to verify no regressions
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/test_google_workspace_agent.py -v --tb=short 2>&1 | tail -20`
+Run: `cd <repo-root> && python3 -m pytest tests/test_google_workspace_agent.py -v --tb=short 2>&1 | tail -20`
 
 Expected: Existing tests PASS (AuthState.NEEDS_REAUTH alias preserves compatibility).
 

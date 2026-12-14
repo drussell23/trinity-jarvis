@@ -19,7 +19,7 @@ Features:
 - User-friendly error messages
 - Full async support
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

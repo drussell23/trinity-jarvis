@@ -32,6 +32,7 @@ from backend.hud.tool_definitions import (
     execute_tool,
     validate_tool_call,
 )
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -370,10 +371,11 @@ class ToolUseOrchestrator:
             "stop it when you are done.\n"
         )
 
+
         system_prompt = (
             "You are JARVIS, an AI organism controlling a MacBook Pro. "
             "You have tools to interact with the Mac. Use them to accomplish the goal.\n\n"
-            "The user is Derek J. Russell. When they say 'my profile' or 'my account', "
+            f"The user is {owner_full_name()}. When they say 'my profile' or 'my account', "
             "use their name to find the right page.\n\n"
             "Available tools:\n" + tool_list + "\n"
             + namespace_note + open_sessions_note() + "\n"

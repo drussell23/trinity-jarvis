@@ -13,7 +13,7 @@ Features:
 - Cross-repo event emission to Reactor Core (v10.3)
 - Safety context for JARVIS Prime routing (v10.3)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 Updated: 2025-12-25 (v10.3 - Cross-Repo Safety Integration)
 """

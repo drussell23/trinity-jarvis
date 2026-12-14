@@ -152,9 +152,9 @@ The VL-235B acts as Tier 0 for the Lean Vision Loop — a real-time OpenAI-compa
 
 ```
 Doubleword VL-235B (fast eye):
-  Read #1: "Derek, bounces show 3 horizontal, 3 vertical, 6 total at 331 px/s
+  Read #1: "Sir, bounces show 3 horizontal, 3 vertical, 6 total at 331 px/s
             - green ball positioned upper-left moving diagonally." (11.9s, cold)
-  Read #2: "Derek, ball moves left-down; counters: H7, V9, Total16,
+  Read #2: "Sir, ball moves left-down; counters: H7, V9, Total16,
             Speed331 px/s." (3.6s, warm)
 ```
 

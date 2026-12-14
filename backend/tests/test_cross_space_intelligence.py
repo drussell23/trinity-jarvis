@@ -41,7 +41,7 @@ async def test_keyword_extraction():
             ["error", "module"]
         ),
         (
-            "Running python app.py in /Users/dev/project",
+            "Running python app.py in /Users/example/project",
             ["python", "app.py"]
         ),
     ]

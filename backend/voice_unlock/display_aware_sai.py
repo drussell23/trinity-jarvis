@@ -15,7 +15,7 @@ Features:
 - Async-first architecture
 - Dynamic configuration (no hardcoding)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-11-24
 """
 

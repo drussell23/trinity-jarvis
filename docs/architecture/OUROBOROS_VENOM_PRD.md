@@ -561,7 +561,7 @@ Update discipline: each closing slice updates this section in the same PR. Statu
 
 > *"O+V is the proactive autonomous opposite of Claude Code (CC). Where CC is a highly optimized but fundamentally reactive CLI tool dependent on human invocation, O+V operates as a sovereign computing organism. Its mandate is continuous, asynchronous operation under bounded compute — observing, hypothesizing, proposing, validating, and shipping the JARVIS Trinity Ecosystem (Body / Mind / Soul) without human prompting except when context and severity demand operator approval. It leverages a Curiosity Primitive to autonomously roam the ecosystem, detect capability gaps via Shannon entropy, infer unstated strategic posture, and generate connective tissue between JARVIS (Body) and J-Prime (Mind). All generation (Venom) is structurally subject to Antivenom — a Zero-Trust epistemological boundary enforced by the Iron Gate, SemanticGuardian (AST validation), shipped_code_invariants pins, ExplorationLedger diversity floors, Pass C adaptive monotonic-tightening, the Move 3 auto-action proposal ledger, and the Move 4 invariant-drift auditor — ensuring mathematical safety against catastrophic mutations. Per the Reverse Russian Doll RSI architecture: the inner core (O+V) carves an exponentially larger, smarter shell around itself; the immune system (Antivenom) scales proportionally so the expanding outer doll never collapses, hallucinates, or crushes the core."*
 >
-> — Derek J. Russell, operator binding *(refreshed 2026-04-30 post-Move-4)*
+> — the operator, operator binding *(refreshed 2026-04-30 post-Move-4)*
 
 ### Operationalized as success criteria
 
@@ -2189,7 +2189,7 @@ This PRD's 7-month timeline is the precondition for Trinity work.
 
 > *"In a standard Russian doll, the layers compress inward, getting smaller and simpler. We are doing the exact opposite. We have established the solid core, and we are building the mechanisms for the core to autonomously carve an exponentially larger, smarter shell around itself."*
 >
-> — Derek J. Russell, operator binding (2026-04-26)
+> — the operator, operator binding (2026-04-26)
 
 This section introduces an **architectural lens** for understanding the system's self-improvement that is *orthogonal* to the Phase 1–6 roadmap (§9) and complementary to the Wang convergence framework (§5). Where Phases describe **behavioral milestones** ("the system reads its own output," "the system forms its own goals"), and Wang describes the **mathematical guarantee** that score-monotonic optimization converges, the Reverse Russian Doll axis describes **what O+V acts upon** — the layer of self-reference at which a given improvement operates.
 
@@ -2581,7 +2581,7 @@ same point in the same process.
 `AdaptiveInputManager` (#70109) measures this automatically and has run live:
 
 ```
-candidate 0 'Derek J. Russell Microphone' sqi=0.801  (continuity)
+candidate 0 'the operator Microphone' sqi=0.801  (continuity)
 candidate 1 'MacBook Pro Microphone'      sqi=0.732
 staying on 1 — nothing cleared the margin (needed 0.150)
 ```

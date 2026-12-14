@@ -212,39 +212,39 @@ def get_startup_narrator(
 
 **Scenario 1: Fast Startup at 8 AM (10th startup)**
 ```
-"Good morning, Derek! JARVIS online in 8.3 seconds - that was quick!
+"Good morning, Sir! JARVIS online in 8.3 seconds - that was quick!
 All systems operational.
 
-By the way, Derek, that was my 10th startup! 9 successful,
+By the way, Sir, that was my 10th startup! 9 successful,
 average time 12.1 seconds. We're getting efficient!"
 ```
 
 **Scenario 2: Slow Startup at 11 PM**
 ```
-"Working late, I see, Derek. I'm ready. Took a bit longer than usual
+"Working late, I see, Sir. I'm ready. Took a bit longer than usual
 (52 seconds), but everything's working perfectly now."
 ```
 
 **Scenario 3: Fastest Startup Ever at 3 AM**
 ```
-"You're up early, Derek. Systems online in 6.8 seconds. Ready when you are.
+"You're up early, Sir. Systems online in 6.8 seconds. Ready when you are.
 
-That's my fastest startup yet, Derek - only 6.8 seconds!"
+That's my fastest startup yet, Sir - only 6.8 seconds!"
 ```
 
 **Scenario 4: 100th Startup with Fast Streak**
 ```
-"Good afternoon, Derek! JARVIS online in 7.9 seconds - that was quick!
+"Good afternoon, Sir! JARVIS online in 7.9 seconds - that was quick!
 All systems operational.
 
-Major milestone, Derek: 100 startups completed! Stats: 97% success rate,
+Major milestone, the owner: 100 startups completed! Stats: 97% success rate,
 average 9.2s, fastest 6.8s. 7 fast starts in a row - you've powered
 me up quite a bit!"
 ```
 
 **Scenario 5: Partial Startup with Service Failures**
 ```
-"Good evening, Derek. Core systems are online, though 2 services
+"Good evening, Sir. Core systems are online, though 2 services
 are still warming up. I can handle most tasks while the rest
 finish initializing."
 ```
@@ -281,8 +281,8 @@ finish initializing."
 - **Encouraging/helpful** - celebrates improvement, offers help for degradation
 
 ### ✅ User Personalization
-- **User name throughout** - "Derek" instead of generic "Sir"
-- **Passed to singleton** - `get_startup_narrator(user_name="Derek")`
+- **User name throughout** - "owner" instead of generic "Sir"
+- **Passed to singleton** - `get_startup_narrator(user_name="owner")`
 - **Consistent usage** - all messages use personalized name
 
 ---
@@ -359,7 +359,7 @@ python3 -m py_compile backend/core/supervisor/startup_narrator.py
 
 ### Quick Test:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 
@@ -368,7 +368,7 @@ python3 run_supervisor.py
 from backend.core.supervisor.startup_narrator import get_startup_narrator
 
 # Initialize with your name
-narrator = get_startup_narrator(user_name="Derek")
+narrator = get_startup_narrator(user_name="owner")
 
 # Start JARVIS and watch for enhanced narration
 ```
@@ -464,10 +464,10 @@ narrator = get_startup_narrator(user_name="Derek")
 ```
 BEFORE: "JARVIS online. All systems operational."
 
-AFTER: "Good morning, Derek! JARVIS online in 8.3 seconds - that was quick!
+AFTER: "Good morning, Sir! JARVIS online in 8.3 seconds - that was quick!
        All systems operational.
 
-       By the way, Derek, that was my 10th startup! 9 successful,
+       By the way, Sir, that was my 10th startup! 9 successful,
        average time 12.1 seconds. We're getting efficient!"
 ```
 

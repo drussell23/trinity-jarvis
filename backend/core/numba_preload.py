@@ -29,7 +29,7 @@ v10.0.0 CRITICAL FIXES (still applies):
 4. Defensive auto-init: Check corruption before auto-initialization
 5. Retry with cleanup: If import fails, clear modules and retry
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Version: 12.0.0
 """
 

@@ -131,7 +131,7 @@ async def test_metadata_written(temp_lock_dir, monkeypatch):
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_robust_file_lock.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_robust_file_lock.py -v`
 Expected: FAIL with "ModuleNotFoundError: No module named 'backend.core.robust_file_lock'"
 
 **Step 3: Write minimal implementation**
@@ -437,7 +437,7 @@ class RobustFileLock:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_robust_file_lock.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_robust_file_lock.py -v`
 Expected: All 5 tests PASS
 
 **Step 5: Commit**
@@ -548,7 +548,7 @@ async def test_message_format():
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_client.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_client.py -v`
 Expected: FAIL with "ModuleNotFoundError"
 
 **Step 3: Write minimal implementation**
@@ -794,7 +794,7 @@ async def announce(
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_client.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_client.py -v`
 Expected: All 3 tests PASS
 
 **Step 5: Commit**
@@ -961,7 +961,7 @@ async def test_connection_limit(temp_socket_dir, monkeypatch):
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_orchestrator.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_orchestrator.py -v`
 Expected: FAIL with "ModuleNotFoundError"
 
 **Step 3: Write minimal implementation**
@@ -1297,7 +1297,7 @@ class VoiceOrchestrator:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_orchestrator.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_orchestrator.py -v`
 Expected: All 4 tests PASS
 
 **Step 5: Commit**
@@ -1413,7 +1413,7 @@ async def test_supersession_drops_lower_priority():
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_coalescer.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_coalescer.py -v`
 Expected: FAIL with "ImportError: cannot import name 'VoiceCoalescer'"
 
 **Step 3: Add coalescer to voice_orchestrator.py**
@@ -1604,7 +1604,7 @@ class VoiceCoalescer:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_coalescer.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_coalescer.py -v`
 Expected: All 3 tests PASS
 
 **Step 5: Commit**
@@ -1705,7 +1705,7 @@ async def test_speaker_metrics():
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_speaker.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_speaker.py -v`
 Expected: FAIL with "ImportError: cannot import name 'SerializedSpeaker'"
 
 **Step 3: Add SerializedSpeaker to voice_orchestrator.py**
@@ -1841,7 +1841,7 @@ class SerializedSpeaker:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_voice_speaker.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_voice_speaker.py -v`
 Expected: All 3 tests PASS
 
 **Step 5: Commit**
@@ -1870,7 +1870,7 @@ Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>"
 
 **Step 1: Find current lock usages**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && grep -n "acquire.*vbia" backend/core/cross_repo_state_initializer.py`
+Run: `cd <repo-root> && grep -n "acquire.*vbia" backend/core/cross_repo_state_initializer.py`
 
 **Step 2: Update imports and replace lock usage**
 
@@ -2050,7 +2050,7 @@ Co-Authored-By: Claude Opus 4.5 <noreply@anthropic.com>"
 
 **Step 1: Run all new tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_robust_file_lock.py tests/unit/backend/core/test_voice_client.py tests/unit/backend/core/test_voice_orchestrator.py tests/unit/backend/core/test_voice_coalescer.py tests/unit/backend/core/test_voice_speaker.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_robust_file_lock.py tests/unit/backend/core/test_voice_client.py tests/unit/backend/core/test_voice_orchestrator.py tests/unit/backend/core/test_voice_coalescer.py tests/unit/backend/core/test_voice_speaker.py -v`
 
 Expected: All tests PASS
 

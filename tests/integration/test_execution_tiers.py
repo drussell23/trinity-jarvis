@@ -268,7 +268,7 @@ class TestExecutionTierRouter:
         from backend.neural_mesh.agents.execution_tier_router import ExecutionTier
 
         tier = router.decide_tier(
-            "send an email to Derek",
+            "send an email to the operator",
             workspace_service="gmail",
         )
         assert tier == ExecutionTier.API

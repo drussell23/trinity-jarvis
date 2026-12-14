@@ -10,6 +10,7 @@ so narration is always accurate — no placeholder text like "?" or "unknown".
 from __future__ import annotations
 
 from typing import Any, Dict, Optional
+from backend.core.owner import owner_name  # who the owner is, resolved when asked
 
 # ── Templates ────────────────────────────────────────────────────────────────
 # Keys available per emit method (from comm_protocol.py):
@@ -21,12 +22,12 @@ from typing import Any, Dict, Optional
 SCRIPTS: Dict[str, str] = {
     # INTENT with test_count (from TestFailureSensor)
     "signal_detected_with_count": (
-        "Derek, I noticed {test_count} test failure{s} in {file}. "
+        "{owner}, I noticed {test_count} test failure{s} in {file}. "
         "Analyzing the issue now."
     ),
     # INTENT generic (from emit_intent — has goal + file)
     "signal_detected": (
-        "Derek, I'm analyzing {file}. Goal: {goal}."
+        "{owner}, I'm analyzing {file}. Goal: {goal}."
     ),
     "generating": "I'm generating a fix for {file} via {provider}.",
     "approve": (
@@ -92,12 +93,30 @@ _REQUIRED_KEYS: Dict[str, tuple] = {
 _SENTINEL_VALUES = {None, "", "unknown", "?", 0}
 
 
+#: What a template field reads when the context leaves it out ("s" pluralises).
+_PLACEHOLDERS: Dict[str, Any] = {
+    "s": "s",
+    "file": "unknown",
+    "provider": "unknown",
+    "goal": "unknown",
+    "outcome": "unknown",
+    "root_cause": "unknown",
+    "reason": "unknown",
+    "error_summary": "unknown",
+    "test_count": "?",
+    "repo": "unknown",
+    "affected_count": "?",
+    "other_repos": "unknown",
+}
+
+
 def format_narration(phase: str, context: Dict[str, Any]) -> Optional[str]:
     """Format a narration message for the given phase.
 
     Returns None when required context is missing — the caller should
     skip narration rather than speak placeholder text.
     """
+
     effective_phase = _resolve_template(phase, context)
     template = SCRIPTS.get(effective_phase, _FALLBACK)
 
@@ -108,23 +127,8 @@ def format_narration(phase: str, context: Dict[str, Any]) -> Optional[str]:
         if val in _SENTINEL_VALUES:
             return None
 
-    safe_ctx: Dict[str, Any] = {
-        "s": "s",
-        "phase": phase,
-        "op_id": context.get("op_id", "unknown"),
-        "file": "unknown",
-        "provider": "unknown",
-        "goal": "unknown",
-        "outcome": "unknown",
-        "root_cause": "unknown",
-        "reason": "unknown",
-        "error_summary": "unknown",
-        "test_count": "?",
-        "repo": "unknown",
-        "affected_count": "?",
-        "other_repos": "unknown",
-    }
-    safe_ctx.update(context)
+    safe_ctx: Dict[str, Any] = {**_PLACEHOLDERS, "phase": phase, "op_id": "unknown",
+                                "owner": owner_name(), **context}
     # Pluralization
     if safe_ctx.get("test_count") == 1:
         safe_ctx["s"] = ""

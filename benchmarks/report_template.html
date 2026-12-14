@@ -1874,7 +1874,7 @@ These are the questions we'd ask if we were sitting across the table from the Vo
       <ul>
         <li><strong>Question 1 (WebSocket concurrency):</strong> Directly blocked our fastest-path benchmark. Without this answer, we cannot validate the protocol Voice.ai documents as optimal.</li>
         <li><strong>Question 2 (tier latency):</strong> Determines whether $30 per million characters is the real cost or if enterprise pricing is needed for acceptable latency. Our free-tier measurements may not reflect paid-tier performance.</li>
-        <li><strong>Question 6 (voice cloning latency):</strong> Critical because the entire value proposition of Voice.ai for JARVIS is speaking in Derek's cloned voice, not a stock voice. If cloning adds 200ms or more, it changes the latency calculus.</li>
+        <li><strong>Question 6 (voice cloning latency):</strong> Critical because the entire value proposition of Voice.ai for JARVIS is speaking in the operator's cloned voice, not a stock voice. If cloning adds 200ms or more, it changes the latency calculus.</li>
       </ul>
 
       <h4 style="color: var(--accent); margin: 0.5rem 0;">Why This Matters for Voice.ai</h4>
@@ -2065,7 +2065,7 @@ This is our roadmap for bringing Voice.ai into JARVIS. Like building a house, we
       <ul>
         <li><strong>Phase 1:</strong> Targets P95 TTFB under 400ms using persistent <code>aiohttp.ClientSession</code> with TCP plus TLS reuse. Connection pool size of 4-8. Audit and eliminate any remaining HTTP Sync codepaths.</li>
         <li><strong>Phase 2:</strong> Adds circuit breaker pattern &mdash; 3 failures in 30 seconds triggers automatic Daniel fallback with exponential backoff for recovery. This ensures zero-downtime voice capability regardless of Voice.ai availability.</li>
-        <li><strong>Phase 3:</strong> Enrolls Derek's voice clone and validates that cloned-voice TTFB matches stock-voice TTFB. This is the personalization milestone that delivers the unique value proposition of Voice.ai for JARVIS.</li>
+        <li><strong>Phase 3:</strong> Enrolls the operator's voice clone and validates that cloned-voice TTFB matches stock-voice TTFB. This is the personalization milestone that delivers the unique value proposition of Voice.ai for JARVIS.</li>
         <li><strong>Phase 4:</strong> Benchmarks from GCP us-central1 VM to establish cloud-to-cloud baseline. Expected approximately 150-250ms TTFB by eliminating residential network overhead.</li>
         <li><strong>Phase 5:</strong> Re-attempts persistent WebSocket after Voice.ai resolves the concurrency limit issue. If successful, persistent WebSocket with 2 percent CV becomes the production protocol.</li>
         <li><strong>Phase 6:</strong> Production hardening with load testing at 10, 50, and 100 concurrent connections. Coordinate with Voice.ai support before running load tests to avoid account suspension or rate limiting.</li>

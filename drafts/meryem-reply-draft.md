@@ -109,5 +109,5 @@ I'll still benchmark with the 20M token allocation this weekend, but wanted to g
 Looking forward to your thoughts.
 
 Best,
-Derek J. Russell
+The operator
 Solo Architect & Developer, JARVIS AI Agent

@@ -88,7 +88,7 @@ One entry per unlock attempt with full details:
   "unix_timestamp": 1731542445.123,
 
   "success": true,
-  "speaker_name": "Derek J. Russell",
+  "speaker_name": "owner",
   "transcribed_text": "unlock my screen",
   "error": null,
 
@@ -189,7 +189,7 @@ One entry per unlock attempt with full details:
       "percentage_of_total": 46.05,
       "metadata": {
         "transcribed_text": "unlock my screen",
-        "speaker_identified": "Derek J. Russell",
+        "speaker_identified": "owner",
         "sample_rate": 44100
       }
     },
@@ -210,7 +210,7 @@ One entry per unlock attempt with full details:
       "error_message": null,
       "percentage_of_total": 28.21,
       "metadata": {
-        "speaker_name": "Derek J. Russell",
+        "speaker_name": "owner",
         "audio_size": 337408,
         "verification_method": "cosine_similarity",
         "embedding_dimension": 192
@@ -250,7 +250,7 @@ One entry per unlock attempt with full details:
   "successful_attempts": 142,
   "failed_attempts": 5,
   "speakers": {
-    "Derek J. Russell": {
+    "owner": {
       "total_attempts": 147,
       "successful_attempts": 142,
       "avg_confidence": 0.42,
@@ -267,7 +267,7 @@ One entry per unlock attempt with full details:
 
 ```json
 {
-  "Derek J. Russell": {
+  "owner": {
     "confidence_history": [0.38, 0.41, 0.43, 0.39, 0.42, ...],
     "success_history": [true, true, true, false, true, ...],
     "timestamps": [
@@ -448,8 +448,8 @@ trends_file = Path.home() / ".jarvis/logs/unlock_metrics/confidence_trends.json"
 with open(trends_file) as f:
     trends = json.load(f)
 
-# Plot for Derek J. Russell
-speaker = "Derek J. Russell"
+# Plot for the owner
+speaker = "owner"
 if speaker in trends:
     confidences = trends[speaker]['confidence_history']
     timestamps = trends[speaker]['timestamps']
@@ -637,7 +637,7 @@ After enrollment, perform 10-20 test unlocks to establish your baseline:
 ```bash
 # Check your baseline
 cat ~/.jarvis/logs/unlock_metrics/confidence_trends.json | \
-  jq '."Derek J. Russell".confidence_history[-20:] | add / length'
+  jq '."owner".confidence_history[-20:] | add / length'
 ```
 
 Your baseline should be >= 0.38 for reliable unlocking.

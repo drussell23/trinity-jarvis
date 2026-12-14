@@ -7,7 +7,7 @@
 ## Step 1: Run Automated Tests (2 minutes)
 
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Run the live test suite
 python -m backend.examples.live_feedback_test
@@ -158,7 +158,7 @@ cat ~/.jarvis/learning/feedback.json | python -m json.tool | tail -20
 ### "Module not found" error
 ```bash
 # Make sure you're in the right directory
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Check Python path
 export PYTHONPATH="${PWD}:${PYTHONPATH}"

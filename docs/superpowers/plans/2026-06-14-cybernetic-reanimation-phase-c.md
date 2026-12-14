@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-06-14-cybernetic-reanimation-design.md`
 
-**Environment:** Work in worktree `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent/.claude/worktrees/reanimation` (branch `feature/cybernetic-reanimation`, OCA-owned → commits authorized). `import unified_supervisor` FAILS in sandbox (split-brain-guard) — the new module must NOT import `unified_supervisor` at module top level; it takes the bus/registry as injected constructor args (duck-typed), so its tests never import the kernel.
+**Environment:** Work in worktree `<repo-root>/.claude/worktrees/reanimation` (branch `feature/cybernetic-reanimation`, OCA-owned → commits authorized). `import unified_supervisor` FAILS in sandbox (split-brain-guard) — the new module must NOT import `unified_supervisor` at module top level; it takes the bus/registry as injected constructor args (duck-typed), so its tests never import the kernel.
 
 ---
 

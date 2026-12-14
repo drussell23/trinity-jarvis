@@ -1,7 +1,7 @@
 # Spec 1 — The Sovereign Distillation (Phases A & B)
 
 **Date:** 2026-06-14
-**Author:** Derek J. Russell (O+V architect) / Claude
+**Author:** JARVIS Contributors (O+V architect) / Claude
 **Target:** `unified_supervisor.py` (102,486 lines, 399 top-level classes)
 **Scope:** Phase A (Shadow Resolution) + Phase B (The Purge). Phase C (Cybernetic Reanimation) is a **separate spec** and is explicitly out of scope here.
 **Companion spec (later):** `2026-06-14-cybernetic-reanimation-design.md` (Phase C).

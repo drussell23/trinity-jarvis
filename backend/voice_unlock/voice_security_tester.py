@@ -66,6 +66,7 @@ from backend.audio.elevenlabs_tts_service import (
     ElevenLabsVoiceConfig,
     VoiceAccent
 )
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 # Configure logging
 logging.basicConfig(
@@ -540,7 +541,7 @@ class VoiceSecurityTester:
             progress_callback: Optional callback function for progress updates (current, total)
         """
         self.config = config or {}
-        self.authorized_user = self.config.get('authorized_user', 'Derek')
+        self.authorized_user = owner_full_name(self.config.get('authorized_user'))
         self.test_phrase = self.config.get('test_phrase', 'unlock my screen')
         self.temp_dir = Path(tempfile.gettempdir()) / 'jarvis_voice_security_tests'
         self.temp_dir.mkdir(exist_ok=True)
@@ -1251,8 +1252,8 @@ Test Modes:
 
     parser.add_argument(
         '--user', '-u',
-        default='Derek',
-        help='Authorized user name to test against (default: Derek)'
+        default=owner_full_name(),
+        help='Authorized user name to test against (default: the owner)'
     )
 
     parser.add_argument(

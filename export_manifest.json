@@ -1,0 +1,32 @@
+{
+ "allowed_findings": 208,
+ "attested_base": "2539bfb54801e593fc54e3ad1c2d67acd0b3e76b",
+ "branch_sha": "43eceaa5bb9e6f3c32c96845abc9f0aed8806e65",
+ "dropped": {
+  "export.drop *.backup_*": 3,
+  "export.drop .claude/*": 2,
+  "export.drop .cursor/*": 1,
+  "export.drop .github/*": 9,
+  "export.drop .superpowers/*": 19,
+  "export.drop .vscode/*": 1,
+  "export.drop ABBY_CONNECT_SKILLS_ASSESSMENT.md": 1,
+  "export.drop LINKEDIN_JARVIS_PROFILE.md": 1,
+  "export.drop _meritfirst_resume.html": 1,
+  "export.drop data/*": 2,
+  "export.drop docs/benchmarks/DELIVERY_EMAIL_AND_LINKEDIN.md": 1,
+  "export.drop docs/memory_topics/*": 387,
+  "export.drop docs/personal/*": 2,
+  "export.drop logs/*": 3,
+  "export.drop memory/*": 8,
+  "export.drop postman/*": 9,
+  "tracking.accepted": 27,
+  "workflow not named by the policy": 55
+ },
+ "dropped_test_files": [],
+ "exported_sha": "43eceaa5bb9e6f3c32c96845abc9f0aed8806e65",
+ "files": 12055,
+ "main_sha": "a0d8d9e848f22bc617c7e78ea0392944076d90d3",
+ "policy_sha256": "1276a0cfdd57c9468ec58ca1032c6a0f732a3095049ff6f17b5c0575ba26e899",
+ "repo": "jarvis",
+ "schema": "public_export_manifest.v1"
+}

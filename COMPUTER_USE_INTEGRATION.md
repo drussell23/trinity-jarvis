@@ -1,6 +1,6 @@
 # JARVIS Computer Use API Integration
 
-**Author:** Derek J. Russell  
+**Author:** JARVIS Contributors  
 **Date:** January 2025  
 **Status:** ✅ Production Ready
 

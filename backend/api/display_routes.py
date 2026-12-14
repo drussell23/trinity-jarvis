@@ -9,7 +9,7 @@ Endpoints:
 - GET /vision/displays/{display_id} - Get specific display info
 - POST /vision/displays/{display_id}/capture - Capture screenshot of display
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

@@ -47,13 +47,13 @@ class Identity:
         self.calls = 0
 
     def enrolled_speaker(self):
-        return "Derek"
+        return "speaker_primary"
 
     async def identify(self, audio, *, sample=""):
         self.calls += 1
         if self.delay:
             await asyncio.sleep(self.delay)
-        return vi.Identification(verdict=self.verdict, confidence=self.confidence, speaker="Derek",
+        return vi.Identification(verdict=self.verdict, confidence=self.confidence, speaker="speaker_primary",
                                  spoken_reason=vi._SPOKEN.get(self.verdict, ""))
 
     async def liveness(self, audio, *, speaker, confidence):

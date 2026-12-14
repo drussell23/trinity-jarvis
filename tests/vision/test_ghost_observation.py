@@ -29,6 +29,7 @@ from backend.core import frame_gate as fg
 from backend.core import ghost_geometry, ghost_sight
 from backend.core import ghost_watch_ladder as ladder
 from backend.vision import ghost_observation as go
+from tests.support import fake_credentials as fake
 
 #: JARVIS's display as the stand-in stream captures it (6 x 4 pixels), and a
 #: window filling it.
@@ -36,7 +37,7 @@ GHOST = ghost_geometry.GhostGeometry(display_id=21, name="JARVIS GHOST", frame=(
                                      visible=(1440, 0, 6, 4), scale=None)
 WINDOW = go.Window(pid=812, window_id=4411, bundle_id="com.apple.TextEdit", frame=(1440, 0, 6, 4))
 CLEAN_VIEW = {"ok": True, "truncated": False, "elements": [{"id": "e1", "label": "Save", "kind": "button"}]}
-SECRET = "OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH"
+SECRET = "OPENAI_API_KEY=" + fake.OPENAI_KEY
 
 
 class Display:

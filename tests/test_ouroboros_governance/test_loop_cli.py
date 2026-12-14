@@ -111,17 +111,17 @@ class TestApproveCommand:
         result = await handle_approve(
             service=service,
             op_id="op-test-001",
-            approver="derek",
+            approver="operator",
         )
         service._approval_provider.approve.assert_called_once_with(
-            "op-test-001", "derek"
+            "op-test-001", "operator"
         )
 
     async def test_approve_with_no_service_raises(self) -> None:
         from backend.core.ouroboros.governance.loop_cli import handle_approve
 
         with pytest.raises(RuntimeError, match="not_active"):
-            await handle_approve(service=None, op_id="op-001", approver="derek")
+            await handle_approve(service=None, op_id="op-001", approver="operator")
 
 
 @pytest.mark.asyncio
@@ -135,7 +135,7 @@ class TestRejectCommand:
         result = await handle_reject(
             service=service,
             op_id="op-test-001",
-            approver="derek",
+            approver="operator",
             reason="Too risky",
         )
         # An operator typed "Too risky" at the CLI, so it travels as
@@ -143,7 +143,7 @@ class TestRejectCommand:
         # part of the call because a reason separated from where it came
         # from is how three code constants ended up quoted as the human.
         service._approval_provider.reject.assert_called_once_with(
-            "op-test-001", "derek", "Too risky", "stated"
+            "op-test-001", "operator", "Too risky", "stated"
         )
 
     async def test_reject_with_blank_reason_is_not_attributed(self) -> None:
@@ -153,10 +153,10 @@ class TestRejectCommand:
 
         service = _mock_service()
         await handle_reject(
-            service=service, op_id="op-test-002", approver="derek", reason="",
+            service=service, op_id="op-test-002", approver="operator", reason="",
         )
         service._approval_provider.reject.assert_called_once_with(
-            "op-test-002", "derek", "", "unstated"
+            "op-test-002", "operator", "", "unstated"
         )
 
     async def test_reject_with_no_service_raises(self) -> None:
@@ -166,6 +166,6 @@ class TestRejectCommand:
             await handle_reject(
                 service=None,
                 op_id="op-test-001",
-                approver="derek",
+                approver="operator",
                 reason="Too risky",
             )

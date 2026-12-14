@@ -6,7 +6,7 @@ import type { CommandPayload } from "../types";
 function makePayload(overrides: Partial<CommandPayload> = {}): CommandPayload {
   return {
     command_id: "cmd-001",
-    device_id: "watch-ultra2-derek",
+    device_id: "sample-device-01",
     device_type: "watch",
     text: "hello jarvis",
     priority: "realtime",

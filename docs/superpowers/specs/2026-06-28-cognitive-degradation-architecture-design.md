@@ -1,7 +1,7 @@
 # Cognitive Degradation Architecture — Design Spec
 
 **Date:** 2026-06-28
-**Author:** Derek J. Russell + O+V (Claude Opus 4.8)
+**Author:** JARVIS Contributors + O+V (Claude Opus 4.8)
 **Status:** Design locked (brainstorm track) — pending user spec review → writing-plans
 **Topic:** Epistemic Escalation (Micro plane) + Systemic Cognitive Collapse Detection (Macro plane)
 

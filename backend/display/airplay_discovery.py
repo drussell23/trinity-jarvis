@@ -14,7 +14,7 @@ Features:
 - Async/await throughout
 - Comprehensive error handling
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-16
 Version: 2.0
 """

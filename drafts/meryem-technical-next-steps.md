@@ -148,4 +148,4 @@ Happy to walk you through it on a call, or share the Jupyter notebook with the r
 Looking forward to continuing to build together.
 
 Best,
-Derek J. Russell
+The operator

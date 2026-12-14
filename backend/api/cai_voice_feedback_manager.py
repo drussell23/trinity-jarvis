@@ -35,7 +35,7 @@ Usage:
     # Create context for this interaction
     ctx = CAIContext(
         command_text="search for dogs",
-        speaker_name="Derek",
+        speaker_name="owner",
         is_screen_locked=True
     )
 

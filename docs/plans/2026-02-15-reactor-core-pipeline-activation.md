@@ -9,9 +9,9 @@
 **Tech Stack:** Python 3.9+, pytest + pytest-asyncio, aiohttp, FastAPI (reactor-core), llama-cpp-python (deployment gate), existing CircuitBreaker/TrinityEventBus/MemoryQuantizer/Gatekeeper/DeadManSwitch patterns.
 
 **Repos:**
-- JARVIS: `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`
-- Reactor: `/Users/djrussell23/Documents/repos/reactor-core`
-- Prime: `/Users/djrussell23/Documents/repos/jarvis-prime`
+- JARVIS: `<repo-root>`
+- Reactor: `<repos-root>/reactor-core`
+- Prime: `<repos-root>/jarvis-prime`
 
 ---
 
@@ -31,7 +31,7 @@ Expected: JSON with `status`, `phase`, `training_ready`, `trinity_connected` fie
 
 If connection refused: Reactor-Core is not running. Start it:
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && python3 run_reactor.py --port 8090 &
+cd <repos-root>/reactor-core && python3 run_reactor.py --port 8090 &
 ```
 Wait 30s, retry curl.
 
@@ -166,7 +166,7 @@ class TestEndpointPaths:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py -v -x 2>&1 | head -60
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py -v -x 2>&1 | head -60
 ```
 Expected: FAIL — paths don't match (`/api/experiences/stream` != `/api/v1/experiences/stream`).
 
@@ -218,14 +218,14 @@ Paths to verify:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py -v -x 2>&1 | head -60
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py -v -x 2>&1 | head -60
 ```
 Expected: All 3 tests PASS.
 
 **Step 6: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/clients/reactor_core_client.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "fix: correct endpoint path mismatches in ReactorCoreClient
+cd <repo-root> && git add backend/clients/reactor_core_client.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "fix: correct endpoint path mismatches in ReactorCoreClient
 
 ReactorCoreClient was sending to /api/experiences/stream (404) instead of
 /api/v1/experiences/stream, and /api/training/trigger instead of /api/v1/train.
@@ -323,7 +323,7 @@ class TestHealthCheckEnrichment:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthCheckEnrichment -v -x 2>&1 | head -40
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthCheckEnrichment -v -x 2>&1 | head -40
 ```
 Expected: FAIL — `_training_ready` attribute doesn't exist, `is_training_ready` property doesn't exist.
 
@@ -377,14 +377,14 @@ In the `health_check()` method, after `if response.status == 200:` (around line 
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthCheckEnrichment -v -x 2>&1 | head -40
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthCheckEnrichment -v -x 2>&1 | head -40
 ```
 Expected: All 3 tests PASS.
 
 **Step 6: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/clients/reactor_core_client.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "feat: enrich ReactorCoreClient health check with training readiness
+cd <repo-root> && git add backend/clients/reactor_core_client.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "feat: enrich ReactorCoreClient health check with training readiness
 
 Parse training_ready, phase, and trinity_connected from Reactor-Core's
 /health response JSON. Expose is_training_ready property. Log phase
@@ -459,7 +459,7 @@ class TestHealthMonitorAutoTrigger:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthMonitorAutoTrigger -v -x 2>&1 | head -40
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthMonitorAutoTrigger -v -x 2>&1 | head -40
 ```
 Expected: FAIL — `_check_and_auto_trigger` doesn't exist.
 
@@ -521,7 +521,7 @@ In `_health_monitor_loop`, after `healthy = await self.health_check()`, add:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthMonitorAutoTrigger -v -x 2>&1 | head -40
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestHealthMonitorAutoTrigger -v -x 2>&1 | head -40
 ```
 Expected: All 4 tests PASS.
 
@@ -543,7 +543,7 @@ Search `unified_supervisor.py` for the DataFlywheelManager training trigger code
 **Step 7: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/clients/reactor_core_client.py unified_supervisor.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "feat: add auto-trigger to health monitor, wire DataFlywheelManager through client
+cd <repo-root> && git add backend/clients/reactor_core_client.py unified_supervisor.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "feat: add auto-trigger to health monitor, wire DataFlywheelManager through client
 
 Health monitor now checks experience count after each successful health
 check and auto-triggers training when threshold is met. DataFlywheelManager
@@ -610,7 +610,7 @@ class TestJobPolling:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestJobPolling -v -x 2>&1 | head -40
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestJobPolling -v -x 2>&1 | head -40
 ```
 Expected: FAIL — `_poll_active_job` doesn't exist.
 
@@ -678,7 +678,7 @@ In `_health_monitor_loop`, after the auto-trigger call, add:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestJobPolling -v -x 2>&1 | head -40
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py::TestJobPolling -v -x 2>&1 | head -40
 ```
 Expected: All 4 tests PASS.
 
@@ -689,7 +689,7 @@ Verify the endpoint path used by `get_training_job()` matches Reactor-Core's rou
 **Step 7: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/clients/reactor_core_client.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "feat: add training job polling to health monitor loop
+cd <repo-root> && git add backend/clients/reactor_core_client.py tests/unit/backend/clients/test_reactor_core_client.py && git commit -m "feat: add training job polling to health monitor loop
 
 Health monitor now polls active training jobs for completion/failure.
 Emits events and writes bridge data on state changes. Clears active
@@ -780,7 +780,7 @@ class TestDeploymentFeedback:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_deployment_feedback.py -v -x 2>&1 | head -40
+cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_deployment_feedback.py -v -x 2>&1 | head -40
 ```
 Expected: FAIL — `write_deployment_feedback` doesn't exist.
 
@@ -832,14 +832,14 @@ Find the existing deploy success/failure paths in `ReactorCoreWatcher` and call 
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_deployment_feedback.py -v -x 2>&1 | head -40
+cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_deployment_feedback.py -v -x 2>&1 | head -40
 ```
 Expected: All 2 tests PASS.
 
 **Step 7: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime && git add jarvis_prime/docker/reactor_core_watcher.py tests/test_deployment_feedback.py && git commit -m "feat: add deployment feedback from Prime to Reactor-Core
+cd <repos-root>/jarvis-prime && git add jarvis_prime/docker/reactor_core_watcher.py tests/test_deployment_feedback.py && git commit -m "feat: add deployment feedback from Prime to Reactor-Core
 
 After deploying a GGUF model, Prime now writes deployment_status.json
 to ~/.jarvis/cross_repo/ with status, model lineage, and metrics.
@@ -860,7 +860,7 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>"
 **Step 1: Create tests directory and test file**
 
 ```bash
-mkdir -p /Users/djrussell23/Documents/repos/reactor-core/tests
+mkdir -p <repos-root>/reactor-core/tests
 ```
 
 Create: `reactor-core/tests/test_job_persistence.py`
@@ -940,7 +940,7 @@ class TestJobPersistence:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && python3 -m pytest tests/test_job_persistence.py -v -x 2>&1 | head -40
+cd <repos-root>/reactor-core && python3 -m pytest tests/test_job_persistence.py -v -x 2>&1 | head -40
 ```
 Expected: FAIL — `TrainingJobManager` doesn't accept `persist_dir`, no file persistence.
 
@@ -1006,14 +1006,14 @@ Also modify existing `create_job` to call `self._persist_jobs()` after adding th
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && python3 -m pytest tests/test_job_persistence.py -v -x 2>&1 | head -40
+cd <repos-root>/reactor-core && python3 -m pytest tests/test_job_persistence.py -v -x 2>&1 | head -40
 ```
 Expected: All 3 tests PASS.
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && git add reactor_core/api/server.py tests/test_job_persistence.py && git commit -m "feat: add job persistence to TrainingJobManager
+cd <repos-root>/reactor-core && git add reactor_core/api/server.py tests/test_job_persistence.py && git commit -m "feat: add job persistence to TrainingJobManager
 
 Training jobs are now persisted to ~/.jarvis/reactor_state/jobs.json
 with atomic writes. Jobs survive Reactor-Core restarts. On startup,
@@ -1102,7 +1102,7 @@ class TestDeploymentGate:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && python3 -m pytest tests/test_deployment_gate.py -v -x 2>&1 | head -40
+cd <repos-root>/reactor-core && python3 -m pytest tests/test_deployment_gate.py -v -x 2>&1 | head -40
 ```
 Expected: FAIL — module doesn't exist.
 
@@ -1110,7 +1110,7 @@ Expected: FAIL — module doesn't exist.
 
 Create directory:
 ```bash
-mkdir -p /Users/djrussell23/Documents/repos/reactor-core/reactor_core/deployment
+mkdir -p <repos-root>/reactor-core/reactor_core/deployment
 ```
 
 Create: `reactor-core/reactor_core/deployment/__init__.py`
@@ -1352,14 +1352,14 @@ class DeploymentGate:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && python3 -m pytest tests/test_deployment_gate.py -v -x 2>&1 | head -40
+cd <repos-root>/reactor-core && python3 -m pytest tests/test_deployment_gate.py -v -x 2>&1 | head -40
 ```
 Expected: All 4 tests PASS.
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && git add reactor_core/deployment/ tests/test_deployment_gate.py && git commit -m "feat: add DeploymentGate for GGUF model validation
+cd <repos-root>/reactor-core && git add reactor_core/deployment/ tests/test_deployment_gate.py && git commit -m "feat: add DeploymentGate for GGUF model validation
 
 Validates GGUF models before deployment: header magic/version, file
 size range, and optional inference test (generates non-empty, non-
@@ -1406,7 +1406,7 @@ After the GGUF export produces a file, add:
 **Step 3: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core && git add reactor_core/training/unified_pipeline.py && git commit -m "feat: wire DeploymentGate into training pipeline after GGUF export
+cd <repos-root>/reactor-core && git add reactor_core/training/unified_pipeline.py && git commit -m "feat: wire DeploymentGate into training pipeline after GGUF export
 
 GGUF models must now pass the deployment gate before being placed
 in the deploy directory. Rejected models are moved to failed/ with
@@ -1440,7 +1440,7 @@ Check the serialization methods (`to_dict()` or equivalent). The `correlation_id
 **Step 3: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/core/telemetry_emitter.py && git commit -m "feat: add correlation_id to TelemetryEvent for pipeline observability
+cd <repo-root> && git add backend/core/telemetry_emitter.py && git commit -m "feat: add correlation_id to TelemetryEvent for pipeline observability
 
 Every emitted experience now carries a UUID correlation_id that follows
 it through ingestion, training, deployment, and probation. Enables
@@ -1532,13 +1532,13 @@ class TestReactorPipelineE2E:
 
 Run:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/integration/test_reactor_pipeline_e2e.py -v -x -m "integration and e2e" 2>&1 | head -40
+cd <repo-root> && python3 -m pytest tests/integration/test_reactor_pipeline_e2e.py -v -x -m "integration and e2e" 2>&1 | head -40
 ```
 
 **Step 3: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add tests/integration/test_reactor_pipeline_e2e.py && git commit -m "test: add end-to-end integration test for Reactor Core pipeline
+cd <repo-root> && git add tests/integration/test_reactor_pipeline_e2e.py && git commit -m "test: add end-to-end integration test for Reactor Core pipeline
 
 Verifies experiences flow to Reactor-Core, health endpoint returns
 training readiness, and ReactorCoreClient paths match server routes.
@@ -1656,14 +1656,14 @@ After all tasks are complete:
 
 ```bash
 # JARVIS tests
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py -v 2>&1 | tail -20
+cd <repo-root> && python3 -m pytest tests/unit/backend/clients/test_reactor_core_client.py -v 2>&1 | tail -20
 
 # Reactor-Core tests
-cd /Users/djrussell23/Documents/repos/reactor-core && python3 -m pytest tests/ -v 2>&1 | tail -20
+cd <repos-root>/reactor-core && python3 -m pytest tests/ -v 2>&1 | tail -20
 
 # JARVIS Prime tests
-cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_deployment_feedback.py -v 2>&1 | tail -20
+cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_deployment_feedback.py -v 2>&1 | tail -20
 
 # Integration (requires Reactor-Core running)
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/integration/test_reactor_pipeline_e2e.py -v -m "integration" 2>&1 | tail -20
+cd <repo-root> && python3 -m pytest tests/integration/test_reactor_pipeline_e2e.py -v -m "integration" 2>&1 | tail -20
 ```

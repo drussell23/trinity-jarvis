@@ -99,16 +99,16 @@ def test_stt_with_background_noise():
 def test_speaker_discrimination():
     """Test discrimination between similar voices."""
     profiles = [
-        load_profile("derek_1"),
-        load_profile("derek_2"),  # Similar voice
+        load_profile("operator_1"),
+        load_profile("operator_2"),  # Similar voice
         load_profile("john")       # Different voice
     ]
 
-    sample = load_audio("derek_test.wav")
+    sample = load_audio("operator_test.wav")
 
-    # Should match derek_1, not derek_2
+    # Should match operator_1, not operator_2
     result = speaker_verifier.verify(sample)
-    assert result.profile_id == "derek_1"
+    assert result.profile_id == "operator_1"
     assert result.confidence > 0.75
 ```
 

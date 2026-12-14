@@ -124,7 +124,7 @@ async def _generate_workspace_overview(
 ```bash
 # Stop JARVIS (Ctrl+C)
 # Then restart:
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 ```
 

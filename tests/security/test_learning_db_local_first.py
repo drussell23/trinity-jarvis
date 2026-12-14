@@ -9,7 +9,7 @@ Measured 2026-08-06, on a real unlock attempt::
     13:12:23  'unlock_screen' NOT authorised (That didn't sound like you...)
 
 The profile was never missing. ``~/.jarvis/learning/jarvis_learning.db`` holds
-"Derek J. Russell" — a 768-byte, 192-dimension embedding built from 272 samples,
+"operator" — a 768-byte, 192-dimension embedding built from 272 samples,
 ``is_primary_user=1`` — at exactly the path the service opens. It did not load
 because init spent its entire budget reaching for Cloud SQL first.
 

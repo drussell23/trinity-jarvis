@@ -111,7 +111,7 @@ export LANGFUSE_HOST="https://cloud.langfuse.com"
 # Trace authentication attempt
 await audit_trail.trace_authentication(
     session_id="auth_123",
-    user_id="derek",
+    user_id="owner",
     decision="AUTHENTICATED",
     confidence=0.93,
     duration_ms=247.5,
@@ -119,7 +119,7 @@ await audit_trail.trace_authentication(
 )
 
 # Get authentication history
-history = await audit_trail.get_authentication_history("derek", limit=10)
+history = await audit_trail.get_authentication_history("owner", limit=10)
 
 # Get security incidents
 incidents = await audit_trail.get_security_incidents(
@@ -174,22 +174,22 @@ export VOICE_AUTH_CACHE_MAX=100
 
 **High Confidence (95%+):**
 ```
-"Good morning, Derek. Unlocking for you."  # 7 AM
-"Of course, Derek."  # High confidence anytime
-"Up late, Derek? Unlocking now."  # 2 AM
+"Good morning, Sir. Unlocking for you."  # 7 AM
+"Of course, Sir."  # High confidence anytime
+"Up late, Sir? Unlocking now."  # 2 AM
 ```
 
 **Good Confidence (85-90%):**
 ```
-"Got it despite the background noise, Derek. Unlocking for you."  # Noisy env
-"Recognized you on the new microphone, Derek. Unlocking now."  # Mic changed
-"Verified. Unlocking for you, Derek."  # Normal case
+"Got it despite the background noise, Sir. Unlocking for you."  # Noisy env
+"Recognized you on the new microphone, Sir. Unlocking now."  # Mic changed
+"Verified. Unlocking for you, Sir."  # Normal case
 ```
 
 **Borderline with Multi-Factor (80-85%):**
 ```
 "Your voice confidence was a bit lower (82%), but your behavioral
-patterns match perfectly. Unlocking, Derek."
+patterns match perfectly. Unlocking, Sir."
 ```
 
 **Failures with Specific Guidance:**

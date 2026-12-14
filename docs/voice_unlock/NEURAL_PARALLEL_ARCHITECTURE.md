@@ -392,7 +392,7 @@ sequenceDiagram
 │  ├── Learning Database (SQLite)                                             │
 │  ├── Keychain Cache (Password preload)                                      │
 │  ├── Voice Biometric Cache (Embedding preload)                              │
-│  ├── Unified Voice Cache (Derek's profile preload)                          │
+│  ├── Unified Voice Cache (the owner's profile preload)                      │
 │  ├── Voice Biometric Intelligence (v3.0)                                    │
 │  ├── Context-Aware Intelligence (CAI)                                       │
 │  ├── Scenario-Aware Intelligence (SAI)                                      │
@@ -1096,7 +1096,7 @@ flowchart TD
 │  ├── Level 1: Hot Memory Cache (LRU + TTL)                                 │
 │  │   └── 1000 embeddings, 1 hour TTL                                       │
 │  ├── Level 2: Voice Profile Cache (SQLite)                                 │
-│  │   └── Derek's preloaded embedding (~5ms lookup)                         │
+│  │   └── the owner's preloaded embedding (~5ms lookup)                     │
 │  └── Level 3: Cloud Embedding Cache (Cloud Run TTL)                        │
 │      └── Hash-based deduplication                                          │
 │                                                                             │
@@ -1255,7 +1255,7 @@ class DynamicTimeoutManager:
 │                                                                             │
 │  EDGE CASE #1: Voice Changed (Sick, Tired, Emotional)                      │
 │  ───────────────────────────────────────────────────                       │
-│  Scenario: Derek is sick, voice is hoarse                                  │
+│  Scenario: The owner is sick, voice is hoarse                              │
 │  ML Confidence: 68% (below 85% threshold)                                  │
 │  Physics: 92% (VTL still matches)                                          │
 │  Behavioral: 96% (7:15 AM, home WiFi, normal pattern)                      │
@@ -1266,14 +1266,14 @@ class DynamicTimeoutManager:
 │  - Decision: AUTHENTICATE with explanation                                 │
 │                                                                             │
 │  JARVIS Response:                                                          │
-│  "Your voice sounds a bit different today, Derek - hope you're feeling     │
+│  "Your voice sounds a bit different today, Sir - hope you're feeling       │
 │   okay. I'm confident it's you from your speech patterns. Unlocking now."  │
 │                                                                             │
 │  ─────────────────────────────────────────────────────────────────────────  │
 │                                                                             │
 │  EDGE CASE #2: Different Microphone (AirPods vs Built-in)                  │
 │  ───────────────────────────────────────────────────────                   │
-│  Scenario: Derek using AirPods instead of Mac mic                          │
+│  Scenario: The owner using AirPods instead of Mac mic                      │
 │  ML Confidence: 72% (mic characteristics differ)                           │
 │  Physics: 45% (room acoustics don't match baseline)                        │
 │  Behavioral: 94%                                                           │
@@ -1281,7 +1281,7 @@ class DynamicTimeoutManager:
 │  Handling:                                                                 │
 │  1. First attempt: CHALLENGE due to low physics                            │
 │  2. JARVIS asks: "Are you using a different microphone?"                   │
-│  3. Derek: "Yes, AirPods"                                                  │
+│  3. The owner: "Yes, AirPods"                                              │
 │  4. JARVIS recalibrates with AirPods-specific filtering                    │
 │  5. Second attempt: AUTHENTICATE                                           │
 │  6. JARVIS stores AirPods voiceprint variant in database                   │
@@ -1290,7 +1290,7 @@ class DynamicTimeoutManager:
 │                                                                             │
 │  EDGE CASE #3: Replay Attack Detection                                     │
 │  ───────────────────────────────────────                                   │
-│  Scenario: Attacker plays recording of Derek saying "unlock my screen"     │
+│  Scenario: Attacker plays recording of the owner saying "unlock my screen" │
 │  ML Confidence: 89% (voice matches!)                                       │
 │  Physics: 12% (double-reverb detected, no Doppler)                         │
 │  Behavioral: 94%                                                           │
@@ -1333,7 +1333,7 @@ class DynamicTimeoutManager:
 │                                                                             │
 │  EDGE CASE #5: Unusual Time (3 AM Authentication)                          │
 │  ───────────────────────────────────────────────                           │
-│  Scenario: Derek trying to unlock at 3 AM (unusual)                        │
+│  Scenario: The owner trying to unlock at 3 AM (unusual)                    │
 │  ML Confidence: 92%                                                        │
 │  Physics: 90%                                                              │
 │  Behavioral: 45% (3 AM is unusual, but could be legitimate)                │
@@ -1344,10 +1344,10 @@ class DynamicTimeoutManager:
 │  - Decision: CHALLENGE (not reject, could be legitimate)                   │
 │                                                                             │
 │  JARVIS Response:                                                          │
-│  "That's quite early, Derek. Everything okay? For security, quick          │
+│  "That's quite early, Sir. Everything okay? For security, quick            │
 │   verification: What was the last project you worked on yesterday?"        │
 │                                                                             │
-│  If Derek answers correctly:                                               │
+│  If the owner answers correctly:                                           │
 │  - Behavioral boost +15%                                                   │
 │  - Decision: AUTHENTICATE                                                  │
 │  - Learning: Record 3 AM as occasional valid pattern                       │

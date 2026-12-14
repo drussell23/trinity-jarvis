@@ -598,12 +598,12 @@ def build_voiceai_provider() -> VoiceAIProvider:
         await provider.initialize()
 
         # Stream chunks:
-        async for chunk in provider.synthesize_stream("Hello, Derek."):
+        async for chunk in provider.synthesize_stream("Hello, Sir."):
             if chunk.audio_data:
                 play_audio(chunk.audio_data, chunk.sample_rate)
 
         # Or collect full buffer:
-        result = await provider.synthesize("Hello, Derek.")
+        result = await provider.synthesize("Hello, Sir.")
         play_audio(result.audio_data, result.sample_rate)
 
         await provider.cleanup()

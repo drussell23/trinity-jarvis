@@ -15,7 +15,7 @@ Migrates speaker_profiles table to include comprehensive biometric features:
 Fully async, handles both CloudSQL (PostgreSQL) and local (SQLite).
 Zero downtime, backward compatible.
 
-Author: Claude Code + Derek J. Russell
+Author: JARVIS Contributors
 Version: 1.0.0
 """
 

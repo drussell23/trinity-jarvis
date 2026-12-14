@@ -16,7 +16,7 @@ from backend.core.command_identity import Utterance
 class Ident:
     verdict: str
     confidence: float
-    speaker: str = "derek"
+    speaker: str = "speaker_primary"
     detail: str = ""
     spoken_reason: str = ""
 
@@ -26,7 +26,7 @@ class Voice:
         self.ident, self.calls = ident, 0
 
     def enrolled_speaker(self) -> str:
-        return "derek"
+        return "speaker_primary"
 
     async def identify(self, audio: Any, sample: str = "") -> Ident:
         self.calls += 1

@@ -15,9 +15,9 @@ def _no_declarations(monkeypatch):
 
 def test_the_declaration_wins(monkeypatch):
     monkeypatch.setattr(host_platform, "_account_full_name", "Someone Else")
-    monkeypatch.setenv("JARVIS_OWNER_NAME", "Derek J. Russell")
-    assert owner.owner_name() == "Derek"
-    assert owner.owner_full_name() == "Derek J. Russell"
+    monkeypatch.setenv("JARVIS_OWNER_NAME", "operator")
+    assert owner.owner_name() == "operator"
+    assert owner.owner_full_name() == "operator"
 
 
 def test_the_legacy_variable_is_an_alias(monkeypatch):
@@ -39,3 +39,22 @@ def test_never_the_login_name_and_never_there(monkeypatch):
 def test_the_form_of_address_is_declared(monkeypatch):
     monkeypatch.setenv("JARVIS_OWNER_ADDRESS", "Ma'am")
     assert owner.owner_name() == "Ma'am"
+
+
+def test_a_name_the_caller_was_given_wins(monkeypatch):
+    monkeypatch.setenv("JARVIS_OWNER_NAME", "Ada Lovelace")
+    assert owner.owner_full_name("Grace Hopper") == "Grace Hopper"
+    assert owner.owner_name("Grace") == "Grace"
+
+
+def test_no_name_given_means_the_owner(monkeypatch):
+    monkeypatch.setenv("JARVIS_OWNER_NAME", "Ada Lovelace")
+    assert owner.owner_full_name(None) == "Ada Lovelace"
+    assert owner.owner_name(None) == "Ada"
+
+
+def test_an_empty_name_is_given_not_replaced(monkeypatch):
+    # a caller that rejects a blank speaker must still see the blank
+    monkeypatch.setenv("JARVIS_OWNER_NAME", "Ada Lovelace")
+    assert owner.owner_full_name("") == ""
+    assert owner.owner_name("") == ""

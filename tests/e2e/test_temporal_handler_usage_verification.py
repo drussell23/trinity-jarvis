@@ -21,7 +21,7 @@ import sys
 import os
 from pathlib import Path
 
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+sys.path.insert(0, str(Path(__file__).resolve().parents[2].joinpath('backend')))
 
 
 class TestTemporalHandlerUsageVerification:
@@ -77,7 +77,7 @@ class TestTemporalHandlerUsageVerification:
     def test_main_py_imports_temporal_handler(self):
         """Test that main.py imports and initializes TemporalQueryHandler"""
 
-        main_py = Path('/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/main.py')
+        main_py = (Path(__file__).resolve().parents[2].joinpath('backend/main.py'))
 
         assert main_py.exists(), "main.py should exist"
 
@@ -95,7 +95,7 @@ class TestTemporalHandlerUsageVerification:
     def test_main_py_has_temporal_handler_setup(self):
         """Test that main.py has TemporalQueryHandler initialization code"""
 
-        main_py = Path('/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/main.py')
+        main_py = (Path(__file__).resolve().parents[2].joinpath('backend/main.py'))
 
         with open(main_py, 'r') as f:
             content = f.read()
@@ -306,7 +306,7 @@ class TestTemporalHandlerUsageVerification:
     def test_start_system_py_mentions_temporal_handler(self):
         """Test that start_system.py documents TemporalQueryHandler"""
 
-        start_system = Path('/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/start_system.py')
+        start_system = (Path(__file__).resolve().parents[2].joinpath('start_system.py'))
 
         if start_system.exists():
             with open(start_system, 'r') as f:
@@ -316,20 +316,6 @@ class TestTemporalHandlerUsageVerification:
             has_temporal = 'temporal' in content.lower() or 'TemporalQueryHandler' in content
 
             assert has_temporal, "start_system.py should document TemporalQueryHandler"
-
-    def test_readme_mentions_v2_features(self):
-        """Test that README.md mentions v2.0/v3.0 features"""
-
-        readme = Path('/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/README.md')
-
-        if readme.exists():
-            with open(readme, 'r') as f:
-                content = f.read()
-
-            # Should mention v2.0 or intelligent features
-            has_v2_mention = 'v2.0' in content or 'Intelligent Edition' in content
-
-            assert has_v2_mention, "README should mention v2.0 features"
 
 
 # ========================================

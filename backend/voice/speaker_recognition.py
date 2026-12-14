@@ -1,6 +1,6 @@
 """
 Dynamic Speaker Recognition System
-Learns and identifies speakers (especially Derek J. Russell) by voice
+Learns and identifies speakers (especially the owner) by voice
 Uses voice embeddings for biometric authentication
 """
 
@@ -31,7 +31,7 @@ class VoiceProfile:
     confidence: float  # Confidence in this profile (0.0-1.0)
     created_at: datetime
     updated_at: datetime
-    is_owner: bool = False  # Is this the device owner (Derek J. Russell)
+    is_owner: bool = False  # Is this the device owner
     security_clearance: str = "standard"  # standard, elevated, admin
 
 
@@ -43,7 +43,7 @@ class SpeakerRecognitionEngine:
     - Automatic speaker identification from voice
     - Voice enrollment (learn new speakers)
     - Continuous learning (improve profiles over time)
-    - Owner detection (Derek J. Russell gets special privileges)
+    - Owner detection (the owner gets special privileges)
     - Security verification for sensitive commands
     - Zero-shot learning (recognize from few samples)
     """
@@ -471,7 +471,7 @@ class SpeakerRecognitionEngine:
         Args:
             speaker_name: Name of speaker
             audio_samples: List of audio samples (at least 3-5 recommended)
-            is_owner: Mark this speaker as device owner (Derek J. Russell)
+            is_owner: Mark this speaker as device owner
 
         Returns:
             True if enrollment successful

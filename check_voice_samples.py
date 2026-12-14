@@ -37,7 +37,7 @@ async def check_voice_samples():
         total = await conn.fetchval("""
             SELECT COUNT(*) FROM voice_samples WHERE speaker_id = 1
         """)
-        print(f"Total samples for Derek J. Russell: {total}")
+        print(f"Total samples for the owner (speaker 1): {total}")
 
         with_audio = await conn.fetchval("""
             SELECT COUNT(*) FROM voice_samples

@@ -391,7 +391,7 @@ class VoiceIdentity:
 
         Three answers, and the third is the one that matters:
 
-            "Derek"   a profile exists
+            "owner"   a profile exists
             ""        the service is loaded and has NO profile
             None      UNKNOWN — nothing can say yet
 
@@ -432,7 +432,7 @@ class VoiceIdentity:
                     #
                     # left `speaker_profiles == {}` on a live service, and this
                     # branch reported "I don't have a voiceprint for you on
-                    # this Mac yet" while "Derek J. Russell / 272 samples" sat
+                    # this Mac yet" while "The owner / 272 samples" sat
                     # in the local SQLite one query away. Same defect as
                     # `is_screen_locked` answering False when it could not see:
                     # an empty container from a FAILED load, read as absence.
@@ -497,7 +497,7 @@ class VoiceIdentity:
         The speaker model takes over 150 seconds to load. Whether a voiceprint
         EXISTS does not need it at all — `learning_db.get_all_speaker_profiles`
         is a single query, and the row is already there: measured on this
-        machine, `speaker_profiles` holds one profile for "Derek J. Russell"
+        machine, `speaker_profiles` holds one profile for "owner"
         with 272 samples, an enrollment quality of 0.95 and a 1538-byte
         embedding.
 

@@ -2830,7 +2830,7 @@ class CloudECAPAClient:
         Example:
             # After successful unlock
             await client.cache_successful_verification(
-                speaker_name="Derek J. Russell",
+                speaker_name="owner",
                 embedding=embedding,
                 audio_data=audio_bytes,
                 confidence=0.92

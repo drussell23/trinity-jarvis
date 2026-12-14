@@ -46,7 +46,7 @@ async def main():
     audio_bytes = audio_data.tobytes()
 
     # Try verification
-    result = await service.verify_speaker(audio_bytes, speaker_name="Derek J. Russell")
+    result = await service.verify_speaker(audio_bytes, speaker_name="speaker_primary")
 
     print(f"\n📊 Verification Result:")
     print(f"   • Is owner: {result['is_owner']}")

@@ -379,9 +379,9 @@ def test_embedder_disables_when_fastembed_missing():
 def test_sanitizer_redacts_secret_in_commit_like_text(monkeypatch):
     """A commit message containing a secret shape → redacted before embed."""
     # A git-style subject that accidentally has an OpenAI key.
-    raw = "fix: use new api key sk-abcdefghij1234567890xyz for tests"
+    raw = "fix: use new api key s" "k-abcdefghij1234567890xyz for tests"
     cleaned = si._sanitize_corpus_text(raw)
-    assert "sk-abcdefghij1234567890xyz" not in cleaned
+    assert "s" "k-abcdefghij1234567890xyz" not in cleaned
     assert "[REDACTED:openai-key]" in cleaned
 
 

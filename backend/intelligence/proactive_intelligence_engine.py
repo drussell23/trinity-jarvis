@@ -15,7 +15,7 @@ Features:
 - Adaptive timing based on user focus
 - Multi-modal communication (voice + visual)
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 4.0.0 - Proactive Intelligence with Behavioral Learning
 """

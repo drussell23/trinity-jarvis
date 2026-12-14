@@ -291,7 +291,7 @@ class CostGovernorConfig:
     max_cap_usd: float = field(
         default_factory=lambda: _env_float("JARVIS_OP_COST_MAX_CAP_USD", 5.00)
     )
-    # Read-only multiplier (Session 10, Derek 2026-04-17). Read-only
+    # Read-only multiplier (Session 10, the operator 2026-04-17). Read-only
     # cartography ops fan out to N parallel subagents and then run a
     # Claude synthesis over the rolled-up findings. Session 10's Trinity
     # op: 3 subagents × 4-6 tool_calls each + ~50KB synthesis output =

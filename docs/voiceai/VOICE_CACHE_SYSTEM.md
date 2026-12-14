@@ -139,7 +139,7 @@ circuit_state: str                  # Circuit breaker state
 # Startup Bootstrap
 📥 SQLite cache empty - attempting bootstrap from CloudSQL...
 🔄 Bootstrapping voice profiles from CloudSQL...
-   Synced profile: Derek J. Russell (59 samples)
+   Synced profile: The owner (59 samples)
 ✅ Bootstrapped 1/1 voice profiles in 45.2ms
    FAISS cache size: 1 embeddings
 ✅ Voice profiles bootstrapped - ready for offline authentication
@@ -190,11 +190,11 @@ python test_voice_cache.py
 
 4️⃣  SQLite Cache Status:
    Found 1 cached profiles:
-      • Derek J. Russell: 59 samples, 768 bytes embedding
+      • the owner: 59 samples, 768 bytes embedding
 
 5️⃣  Testing Offline Voice Profile Read...
 ✅ Profile read successful (offline capable!)
-   Name: Derek J. Russell
+   Name: The owner
    Samples: 59
    Embedding: 192D
 
@@ -209,7 +209,7 @@ python test_voice_cache.py
 sqlite3 ~/.jarvis/jarvis_learning.db "SELECT speaker_name, total_samples FROM speaker_profiles"
 
 # Expected:
-Derek J. Russell|59
+The owner|59
 
 # Check connection stats
 python diagnose_connections.py
@@ -255,7 +255,7 @@ db = JARVISLearningDatabase()
 await db.initialize()
 
 # Read voice profile (offline-capable)
-profile = await db.hybrid_sync.read_voice_profile("Derek J. Russell")
+profile = await db.hybrid_sync.read_voice_profile("owner")
 
 # Profile is read from:
 # 1. FAISS cache (<1ms) if available

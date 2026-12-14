@@ -101,7 +101,7 @@ Process natural language voice command.
 {
   "text": "unlock my screen",
   "context": {
-    "user_id": "derek",
+    "user_id": "operator",
     "session_id": "session_123"
   }
 }
@@ -111,7 +111,7 @@ Process natural language voice command.
 ```json
 {
   "success": true,
-  "response": "Of course, Derek. Unlocking your screen now.",
+  "response": "Of course, Sir. Unlocking your screen now.",
   "command_type": "unlock",
   "executed": true,
   "speaker_verified": true,
@@ -145,7 +145,7 @@ Hardware-accelerated voice detection (Apple Neural Engine).
   "is_user_voice": true,
   "vad_confidence": 0.89,
   "speaker_confidence": 0.95,
-  "speaker_name": "Derek",
+  "speaker_name": "operator",
   "inference_time_ms": 8.2,
   "model": "ecapa-tdnn"
 }
@@ -701,7 +701,7 @@ print(f"Voice system: {status.json()['active']}")
 # 2. Send voice command
 command = {
     "text": "unlock my screen",
-    "context": {"user_id": "derek"}
+    "context": {"user_id": "operator"}
 }
 response = requests.post(
     'http://localhost:8010/voice/jarvis/command',

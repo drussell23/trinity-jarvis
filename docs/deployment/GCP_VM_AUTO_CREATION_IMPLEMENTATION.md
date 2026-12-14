@@ -274,7 +274,7 @@ export GCP_VM_ENABLED=true
 export GCP_VM_DAILY_BUDGET=5.0
 
 # Start backend with monitoring
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 python3 main.py --port 8000
 ```
 
@@ -309,7 +309,7 @@ Once VM is created and backend is running:
      method: 'POST',
      headers: {'Content-Type': 'application/json'},
      body: JSON.stringify({
-       speaker_name: "Derek J. Russell",
+       speaker_name: "operator",
        audio_data: "<base64_audio>"
      })
    })

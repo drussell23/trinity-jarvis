@@ -248,7 +248,7 @@ async def test_saga_stuck_pause_failure_does_not_propagate(tmp_path):
 ### Step 2: Run to verify failure
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest tests/test_ouroboros_governance/test_orchestrator_connective_tissue.py::test_saga_stuck_triggers_controller_pause -v --tb=short 2>&1 | tail -20
 ```
 

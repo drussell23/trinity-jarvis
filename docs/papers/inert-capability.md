@@ -1,6 +1,6 @@
 # Inert Capability: Measuring Whether an Autonomous Agent's Own Features Are Reachable
 
-**Derek J. Russell**
+**The operator**
 Independent · `github.com/drussell23/JARVIS-AI-Agent`
 
 *Draft — 2026-08-02. All measurements taken on the date shown against the commit named in §6.*

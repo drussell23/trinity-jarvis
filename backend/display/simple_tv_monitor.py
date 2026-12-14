@@ -10,7 +10,7 @@ This is the SIMPLE solution - no Bluetooth, no proximity, just:
 2. Prompt: "Would you like to extend to Living Room TV?"
 3. Connect if user says yes
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 
 Example:

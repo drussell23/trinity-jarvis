@@ -135,25 +135,25 @@ async def test_connection():
             count = await conn.fetchval("SELECT COUNT(*) FROM speaker_profiles;")
             logger.info(f"Total speaker profiles: {count}")
 
-            # Look for Derek's profile
-            derek = await conn.fetchrow(
+            # Look for the operator's profile
+            owner = await conn.fetchrow(
                 """
                 SELECT speaker_id, speaker_name, is_primary_user,
                        LENGTH(voiceprint_embedding) as embedding_size
                 FROM speaker_profiles
-                WHERE speaker_name ILIKE '%derek%'
+                WHERE speaker_name ILIKE '%operator%'
                 LIMIT 1;
             """
             )
 
-            if derek:
-                logger.info(f"✅ Found Derek's profile:")
-                logger.info(f"  - ID: {derek['speaker_id']}")
-                logger.info(f"  - Name: {derek['speaker_name']}")
-                logger.info(f"  - Primary User: {derek['is_primary_user']}")
-                logger.info(f"  - Embedding Size: {derek['embedding_size']} bytes")
+            if owner:
+                logger.info(f"✅ Found the operator's profile:")
+                logger.info(f"  - ID: {owner['speaker_id']}")
+                logger.info(f"  - Name: {owner['speaker_name']}")
+                logger.info(f"  - Primary User: {owner['is_primary_user']}")
+                logger.info(f"  - Embedding Size: {owner['embedding_size']} bytes")
             else:
-                logger.warning("❌ No profile found for Derek")
+                logger.warning("❌ No profile found for the operator")
         else:
             logger.warning("❌ speaker_profiles table does not exist")
 
@@ -213,9 +213,9 @@ async def test_connection():
             )
 
             if linked_samples:
-                logger.info(f"✅ Found {linked_samples} voice samples linked to Derek's profile")
+                logger.info(f"✅ Found {linked_samples} voice samples linked to the operator's profile")
             else:
-                logger.warning("❌ No voice samples linked to Derek's profile")
+                logger.warning("❌ No voice samples linked to the operator's profile")
         else:
             logger.warning("❌ voice_samples table does not exist")
 

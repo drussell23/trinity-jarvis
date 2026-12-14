@@ -399,7 +399,7 @@ State-of-the-art speaker verification using SpeechBrain.
 # Enroll new voice profile
 POST /api/voice/enroll
 {
-  "user_id": "derek",
+  "user_id": "operator",
   "audio_samples": [...],  # 3-5 samples recommended
   "tier": 2                # 1=low-auth, 2=strict-auth
 }
@@ -537,7 +537,7 @@ await initializer.emit_event(VBIAEvent(
     event_type=EventType.AUTHENTICATION_SUCCESS,
     source_repo=RepoType.JARVIS,
     payload={
-        "user_id": "derek",
+        "user_id": "operator",
         "confidence": 0.93,
         "factors": ["ml", "behavioral", "visual"],
         "latency_ms": 245
@@ -696,11 +696,11 @@ Tier 3: Web Automation (Playwright)
 ```python
 # Natural language request
 await workspace_agent.execute(
-    "Find the email from Derek about the Q4 budget and add it to my calendar"
+    "Find the email from the operator about the Q4 budget and add it to my calendar"
 )
 
 # Executes:
-# 1. Search Gmail for "from:derek Q4 budget"
+# 1. Search Gmail for "from:The operator Q4 budget"
 # 2. Extract date/time from email body
 # 3. Create calendar event with details
 # 4. Reply to email confirming calendar entry
@@ -1132,7 +1132,7 @@ Watch **any application** for **any visual event** across **all desktop spaces**
 # Example commands
 "Watch all Chrome windows for bouncing ball"
 "Monitor every Terminal for BUILD SUCCESS"
-"Track all Slack windows for Derek mentioned"
+"Track all Slack windows for the operator mentioned"
 "Watch Gmail for urgent email"
 "Monitor Figma for comment added"
 ```
@@ -1383,7 +1383,7 @@ initializer = await get_cross_repo_initializer()
 await initializer.emit_event(VBIAEvent(
     event_type=EventType.AUTHENTICATION_SUCCESS,
     source_repo=RepoType.JARVIS,
-    payload={"user_id": "derek", "confidence": 0.93}
+    payload={"user_id": "operator", "confidence": 0.93}
 ))
 
 # Get recent events

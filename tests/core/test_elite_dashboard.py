@@ -120,7 +120,7 @@ def test_a_repeating_event_folds_into_one_row():
     state = DashboardState()
     for i in range(9):
         _append_event(state, TickerEvent(time.time(), "lifecycle", f"stall {i}", "warn", key="stall"))
-    _append_event(state, TickerEvent(time.time(), "voice", "Morning, Derek."))
+    _append_event(state, TickerEvent(time.time(), "voice", "Morning, Sir."))
     assert len(state.events) == 2
     assert state.events[0].count == 9 and state.events[0].message == "stall 8"
 

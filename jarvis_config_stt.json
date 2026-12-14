@@ -10,7 +10,7 @@
   },
   "voice_recognition": {
     "enabled": true,
-    "speaker": "Derek J. Russell",
+    "speaker": "owner",
     "confidence_threshold": 75
   }
 }

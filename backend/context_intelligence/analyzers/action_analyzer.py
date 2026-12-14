@@ -15,7 +15,7 @@ Handles queries like:
 - "Run the tests"
 - "Fix it" (with implicit reference resolution)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

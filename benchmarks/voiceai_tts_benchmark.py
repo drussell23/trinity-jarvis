@@ -42,10 +42,10 @@ VOICEAI_WS_ENDPOINT = "wss://dev.voice.ai/api/v1/tts/multi-stream"
 
 # Test sentences — varying lengths to capture behavior across input sizes
 TEST_SENTENCES = {
-    "short": "Hello Derek, welcome back.",
+    "short": "Hello Sir, welcome back.",
     "medium": "The voice authentication system is initializing. Please stand by for biometric verification.",
     "long": (
-        "Good morning, Derek. I've completed the overnight analysis of the Trinity ecosystem. "
+        "Good morning, Sir. I've completed the overnight analysis of the Trinity ecosystem. "
         "All systems are operating within normal parameters. JARVIS Prime responded in forty-three "
         "milliseconds, and the Reactive Core handled twelve thousand events without any failures. "
         "Would you like a detailed breakdown of the performance metrics?"

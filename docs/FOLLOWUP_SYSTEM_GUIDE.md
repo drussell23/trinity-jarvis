@@ -1,7 +1,7 @@
 # Context-Aware Follow-Up Handling System
 
 **Version:** 1.0
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Date:** October 8th, 2025
 
 ---

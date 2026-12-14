@@ -14,7 +14,7 @@ sys.path.insert(0, backend_path)
 
 # Test settings
 BACKEND_URL = "ws://localhost:8000/ws"
-TEST_USER_NAME = "Derek"
+TEST_USER_NAME = "operator"
 
 # ANSI color codes for terminal output
 GREEN = '\033[92m'

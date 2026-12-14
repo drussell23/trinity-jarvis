@@ -270,5 +270,5 @@ numpy>=1.24.0
 ## 📝 License
 
 Part of JARVIS AI Agent System
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025

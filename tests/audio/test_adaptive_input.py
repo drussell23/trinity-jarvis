@@ -48,7 +48,7 @@ class _SD:
     def __init__(self) -> None:
         self.devices = [
             {"name": "MacBook Pro Microphone", "max_input_channels": 1},
-            {"name": "Derek J. Russell Microphone", "max_input_channels": 1},
+            {"name": "Speaker Primary Microphone", "max_input_channels": 1},
             {"name": "MacBook Pro Speakers", "max_input_channels": 0},
         ]
 

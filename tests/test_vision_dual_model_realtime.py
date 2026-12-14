@@ -132,7 +132,7 @@ class DualModelObserver:
             "- Compare current screenshot to the observation history.\n"
             "- Note TRENDS: bounce rate changes, speed changes, repeating paths.\n"
             "- Do NOT repeat the fast eye. Add NEW insight only.\n"
-            "- Speak to Derek naturally."
+            "- Speak to the operator naturally."
         )
 
         content = [
@@ -171,7 +171,7 @@ class DualModelObserver:
         system = (
             "You are JARVIS's fast eye. ONE sentence, MAX 20 words.\n"
             "Read ALL visible numbers exactly. Note ball position and direction.\n"
-            "Address Derek directly."
+            "Address the operator directly."
         )
 
         payload = {
@@ -212,12 +212,12 @@ class DualModelObserver:
         system = (
             "You are JARVIS's fast eye. ONE sentence, MAX 20 words.\n"
             "Read visible numbers exactly. Note ball position and movement direction.\n"
-            "Address Derek directly."
+            "Address the operator directly."
         )
 
         content = [
             {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": b64_png}},
-            {"type": "text", "text": "Read counters, ball position and direction. One sentence to Derek."},
+            {"type": "text", "text": "Read counters, ball position and direction. One sentence to Operator."},
         ]
 
         try:
@@ -321,7 +321,7 @@ async def main(duration_s: int = 45):
     await jarvis_say(
         f"Test complete. {observer._fast_count} fast observations "
         f"and {observer._deep_count} deep analyses over {int(total)} seconds. "
-        "Dual model vision is fully operational, Derek."
+        "Dual model vision is fully operational, Sir."
     )
 
     print("=" * 60 + "\n")

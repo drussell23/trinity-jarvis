@@ -188,7 +188,7 @@ class MacOSKeychainUnlock:
         await unlock_service.preload_cache()
 
         # Full unlock flow
-        result = await unlock_service.unlock_screen(verified_speaker="Derek")
+        result = await unlock_service.unlock_screen(verified_speaker="owner")
     """
 
     def __init__(

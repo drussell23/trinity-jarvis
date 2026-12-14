@@ -48,7 +48,7 @@ def _policy(monkeypatch, tmp_path):
     gd._OPEN_PRS_UNASKED.clear()
     words = tmp_path / "words"
     words.write_text("\n".join(["set", "reminder", "four", "fifteen", "transfer", "money", "note", "open",
-                                "sam", "Sam", "bob", "Bob", "Derek", "paris", "iPhone"]))
+                                "sam", "Sam", "bob", "Bob", "Zebulon", "paris", "iPhone"]))
     real = policy_file.section
     # These tests are of PROPOSING: the mode that routes (``senses.mode``; observe is tests/governance/test_sense_sensor.py).
     sections = {"github_cli": GH, "mishearing_sensor": SENSOR, "public_vocabulary": {"lexicon_path": str(words)},
@@ -219,7 +219,7 @@ def test_a_word_is_public_only_when_no_one_can_be_named_by_it():
     vocabulary = pv.words()
     assert all(pv.is_public(w, vocabulary) for w in ("set", "reminders", "transfer", "four", "fifteen", "jarvis",
                                                       "the", "notes"))
-    assert not any(pv.is_public(w, vocabulary) for w in ("sam", "bob", "derek", "hunter2", "4:15", "kiara", "",
+    assert not any(pv.is_public(w, vocabulary) for w in ("sam", "bob", "zebulon", "hunter2", "4:15", "kiara", "",
                                                           "iphone"))                  # an inner capital names a thing
     assert pv.all_public(["set a reminder", ""], vocabulary) and not pv.all_public(["text sam"], vocabulary)
 
@@ -316,7 +316,7 @@ def test_a_fixture_keeps_the_hearing_exactly_when_every_word_is_public():
     assert data["cluster"]["recurrence"] == 2 and data["cluster"]["sessions"] == 2
 
 
-@pytest.mark.parametrize("words", [("jarvis", "text", "sam"), ("jarvis", "text", "Derek"), ("jarvis", "set", "4:15"),
+@pytest.mark.parametrize("words", [("jarvis", "text", "sam"), ("jarvis", "text", "Zebulon"), ("jarvis", "set", "4:15"),
                                    ("jarvis", "set", "kiara")])
 def test_a_hearing_with_a_word_that_may_name_someone_makes_no_fixture(words):
     c = ms.clusters([record("s1", words=words), record("s2", words=words)], ms.policy())[0]

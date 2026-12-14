@@ -1,7 +1,7 @@
 # Adaptive Quantization Engine — Design Specification
 
 **Date:** 2026-03-14
-**Author:** Derek J. Russell + Claude Opus 4.6
+**Author:** JARVIS Contributors + Claude Opus 4.6
 **Status:** Reviewed (v2 — post spec-review fixes)
 **Target:** jarvis-prime (GCP VM) + JARVIS-AI-Agent (supervisor integration)
 

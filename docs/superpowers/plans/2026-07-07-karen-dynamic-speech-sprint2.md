@@ -207,8 +207,8 @@ def test_user_prompt_carries_ledger_context_no_code():
     assert "```" not in user and "```" not in sys
 
 def test_persona_ctx_injected_when_present():
-    sys, _ = build_prompt(LedgerView(phase="intent"), {"user_name": "Derek", "time_of_day": "evening"})
-    assert "Derek" in sys and "evening" in sys
+    sys, _ = build_prompt(LedgerView(phase="intent"), {"user_name": "operator", "time_of_day": "evening"})
+    assert "operator" in sys and "evening" in sys
 ```
 - [ ] **Step 2: run → FAIL**
 - [ ] **Step 3: implement**
@@ -442,11 +442,11 @@ class _FakeProvider:
 @pytest.mark.asyncio
 async def test_synthesize_yields_sentences_from_ledger():
     prov = _FakeProvider("Fix applied. Tests green.")
-    synth = KarenSpeechSynthesizer(prov, persona_ctx_fn=lambda: {"user_name": "Derek"})
+    synth = KarenSpeechSynthesizer(prov, persona_ctx_fn=lambda: {"user_name": "operator"})
     view = LedgerView.from_payload("decision", {"outcome": "applied", "target_files": ["a/x.py"]})
     out = [s async for s in synth.synthesize(view)]
     assert out == ["Fix applied.", "Tests green."]
-    assert "Derek" in prov.seen["system"]        # persona injected
+    assert "operator" in prov.seen["system"]        # persona injected
     assert "x.py" in prov.seen["user"]           # ledger injected
 
 @pytest.mark.asyncio

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Create a proper CoreML Speaker Verification Model from voice samples
-This replaces the placeholder with a real model trained on Derek's voice data
+This replaces the placeholder with a real model trained on the owner's voice data
 """
 
 import asyncio
@@ -56,7 +56,7 @@ class SpeakerVerificationModel(nn.Module):
 
 
 async def load_voice_data_from_db():
-    """Load Derek's voice data from Cloud SQL"""
+    """Load the owner's voice data from Cloud SQL"""
     from intelligence.cloud_database_adapter import get_database_adapter
 
     logger.info("Loading voice data from Cloud SQL...")
@@ -64,17 +64,17 @@ async def load_voice_data_from_db():
     adapter = await get_database_adapter()
 
     async with adapter.connection() as conn:
-        # Get Derek's speaker profile
+        # Get the owner's speaker profile
         profile = await conn.fetchone(
             """
             SELECT speaker_id, voiceprint_embedding
             FROM speaker_profiles
-            WHERE speaker_name = 'Derek'
+            WHERE is_primary_user = TRUE LIMIT 1
         """
         )
 
         if not profile:
-            logger.error("Derek's profile not found!")
+            logger.error("No primary-user (owner) profile found!")
             return None, None
 
         # Get MFCC features from voice samples
@@ -142,13 +142,13 @@ def create_coreml_model(features, embedding):
 
     # Add metadata
     coreml_model.author = "JARVIS Voice Authentication"
-    coreml_model.short_description = "Speaker verification model for Derek"
+    coreml_model.short_description = "Speaker verification model for the device owner"
     coreml_model.version = "1.0"
 
     # Add speaker labels
-    labels = ["Unknown", "Derek"]
+    labels = ["Unknown", "owner"]
     coreml_model.user_defined_metadata["speaker_labels"] = ",".join(labels)
-    coreml_model.user_defined_metadata["primary_speaker"] = "Derek"
+    coreml_model.user_defined_metadata["primary_speaker"] = "owner"
     coreml_model.user_defined_metadata["confidence_threshold"] = "0.75"
 
     return coreml_model
@@ -198,10 +198,10 @@ async def main():
     model.save(str(model_path))
 
     logger.info(f"✅ Saved speaker model to {model_path}")
-    logger.info("  - Trained on Derek's voice samples")
+    logger.info("  - Trained on the owner's voice samples")
     logger.info("  - 768-dimensional input features")
     logger.info("  - 128-dimensional speaker embeddings")
-    logger.info("  - Binary classification (Unknown/Derek)")
+    logger.info("  - Binary classification (Unknown/owner)")
 
     # Verify the model
     if model_path.exists():

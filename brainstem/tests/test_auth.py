@@ -2,16 +2,16 @@ from brainstem.auth import BrainstemAuth
 
 
 def test_canonicalize_matches_spec():
-    auth = BrainstemAuth(device_id="watch-ultra2-derek", device_secret="a" * 64)
+    auth = BrainstemAuth(device_id="sample-device-01", device_secret="a" * 64)
     payload = {
-        "command_id": "cmd-001", "device_id": "watch-ultra2-derek",
+        "command_id": "cmd-001", "device_id": "sample-device-01",
         "device_type": "watch", "text": "refactor the auth module",
         "priority": "realtime", "response_mode": "stream",
         "timestamp": "2026-03-29T18:45:00Z",
     }
     canonical = auth.canonicalize(payload)
     assert canonical == (
-        "command_id=cmd-001&device_id=watch-ultra2-derek&device_type=watch&"
+        "command_id=cmd-001&device_id=sample-device-01&device_type=watch&"
         "priority=realtime&response_mode=stream&text=refactor the auth module&"
         "timestamp=2026-03-29T18:45:00Z"
     )

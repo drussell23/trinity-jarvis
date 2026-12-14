@@ -151,7 +151,7 @@ class TestWorkspaceIntentDetector:
         queries_with_names = [
             ("Draft an email to Mitra", ["Mitra"]),
             ("Send message to John", ["John"]),
-            ("Schedule meeting with Derek", ["Derek"]),
+            ("Schedule meeting with Alex", ["Alex"]),
         ]
 
         for query, expected_names in queries_with_names:

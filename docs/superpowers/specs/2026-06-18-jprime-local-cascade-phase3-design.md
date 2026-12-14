@@ -7,7 +7,7 @@
 
 - **Status:** Approved scope — pending spec review before implementation plan
 - **Date:** 2026-06-18
-- **Author:** Derek J. Russell (with Claude Opus 4.8)
+- **Author:** JARVIS Contributors (with Claude Opus 4.8)
 - **Branch:** `feat/jprime-local-cascade-phase3`
 - **Master kill-switch:** `JARVIS_LOCAL_PRIME_ENABLED` (default `false` — OFF is byte-identical to today)
 

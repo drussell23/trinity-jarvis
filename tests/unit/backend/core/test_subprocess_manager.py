@@ -476,9 +476,9 @@ class TestResolveRepoPath:
 
     def test_resolve_path_with_env_var(self, manager):
         """Test resolving path with environment variable."""
-        with patch.dict(os.environ, {"HOME": "/home/testuser"}):
+        with patch.dict(os.environ, {"HOME": "/home/example"}):
             result = manager._resolve_repo_path("${HOME}/repos/test")
-        assert result == "/home/testuser/repos/test"
+        assert result == "/home/example/repos/test"
 
     def test_resolve_path_with_tilde(self, manager):
         """Test resolving path with tilde."""

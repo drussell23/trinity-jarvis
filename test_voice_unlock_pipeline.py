@@ -78,8 +78,8 @@ async def test_2_speaker_profiles():
             for profile in profiles:
                 print_test(f"Profile: {profile['speaker_name']} ({profile['total_samples']} samples)", "info")
 
-                # Check for Derek's profile
-                if "Derek" in profile['speaker_name']:
+                # Check for the owner's profile
+                if "speaker_primary" in profile['speaker_name']:
                     print_test("Your voice profile found! ✨", "pass")
                     print_test(f"Samples: {profile['total_samples']}", "info")
                     print_test(f"Confidence threshold: {profile['recognition_confidence']}", "info")
@@ -239,14 +239,14 @@ async def test_7_simulated_unlock():
         # Create a test context (text-only, no audio)
         context = {
             "text": "unlock my screen",
-            "user_name": "Derek",
-            "speaker_name": "Derek J. Russell",
+            "user_name": "speaker_primary",
+            "speaker_name": "speaker_primary",
             "metadata": {"test": True}
         }
 
         print_test("Simulating unlock request...", "info")
         print_test("Text: 'unlock my screen'", "info")
-        print_test("Speaker: Derek J. Russell", "info")
+        print_test("Speaker: speaker_primary", "info")
 
         # Note: We won't actually call the unlock method to avoid unlocking the screen
         # Just verify the service is ready

@@ -7,7 +7,7 @@ Quick reference for testing enhanced voice narration with God Mode surveillance.
 ## 🚀 Quick Start
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 
@@ -24,13 +24,13 @@ python3 run_supervisor.py
 
 **Expected Response:**
 ```
-"On it, Derek. Watching Terminal for 'Build Complete'."
+"On it, Sir. Watching Terminal for 'Build Complete'."
 
 [After detection]
 
-"Found it, Derek! 'Build Complete' just appeared in Terminal.
+"Found it, Sir! 'Build Complete' just appeared in Terminal.
 
-First time monitoring Terminal, Derek. I've learned its visual
+First time monitoring Terminal, Sir. I've learned its visual
 characteristics now."
 ```
 
@@ -50,7 +50,7 @@ characteristics now."
 
 **Expected Response:**
 ```
-"Got it, Derek. I'll scan every Chrome window across all your desktop
+"Got it, Sir. I'll scan every Chrome window across all your desktop
 spaces for 'Error' until I find it."
 
 [After detection]
@@ -81,7 +81,7 @@ I was watching 5 Chrome windows in parallel - this one triggered first."
 
 [If timeout]
 
-"I watched Terminal for 2 minutes, Derek, but didn't see 'DONE'.
+"I watched Terminal for 2 minutes, Sir, but didn't see 'DONE'.
 Want me to keep looking?"
 ```
 
@@ -103,7 +103,7 @@ Want me to keep looking?"
 
 **Expected Response:**
 ```
-"Found it, Derek! 'BOUNCE COUNT' just appeared in Chrome.
+"Found it, Sir! 'BOUNCE COUNT' just appeared in Chrome.
 Confidence: 96%."
 ```
 
@@ -125,7 +125,7 @@ Confidence: 96%."
 
 **Expected Response:**
 ```
-"I detected 'warning' in Terminal, Derek. Confidence: 87%.
+"I detected 'warning' in Terminal, Sir. Confidence: 87%.
 Looks good."
 ```
 
@@ -147,7 +147,7 @@ Looks good."
 
 **Expected Response:**
 ```
-"I detected what appears to be 'success' in Chrome, Derek.
+"I detected what appears to be 'success' in Chrome, Sir.
 Confidence is 82% - slightly lower than usual, possibly due to
 partial occlusion or font rendering. Want me to keep watching
 to confirm?"
@@ -172,7 +172,7 @@ to confirm?"
 
 **Expected Response:**
 ```
-"I detected something that might be 'error' in Terminal, Derek.
+"I detected something that might be 'error' in Terminal, Sir.
 OCR confidence is only 74%, which is below my usual threshold.
 This could be due to small font size, partial visibility, or text overlap.
 Want me to try again with enhanced OCR?"
@@ -194,7 +194,7 @@ Want me to try again with enhanced OCR?"
 ```
 "Got it! 'DONE' showed up in Terminal.
 
-Fun milestone: That's 10 surveillance operations, Derek!
+Fun milestone: That's 10 surveillance operations, Sir!
 8 successful detections so far. I'm learning your patterns."
 ```
 
@@ -211,10 +211,10 @@ Fun milestone: That's 10 surveillance operations, Derek!
 
 **Expected Response (on 25th):**
 ```
-"Found it, Derek! 'Error' just appeared in Chrome on Space 2.
+"Found it, Sir! 'Error' just appeared in Chrome on Space 2.
 Confidence: 93%.
 
-Milestone achieved! 25 surveillance operations completed, Derek.
+Milestone achieved! 25 surveillance operations completed, Sir.
 22 successful detections (88% success rate). You've used God Mode
 15 times across 4 different apps."
 ```
@@ -235,7 +235,7 @@ Milestone achieved! 25 surveillance operations completed, Derek.
 ```
 "Success! I spotted 'Build Complete' in Terminal.
 
-🎯 Major milestone: 100 surveillance operations completed, Derek!
+🎯 Major milestone: 100 surveillance operations completed, Sir!
 Stats: 94/100 successful (94%), God Mode used 67 times,
 342 total windows monitored, average confidence 91%.
 Fastest detection: 2.3s. You're a surveillance pro!"
@@ -267,7 +267,7 @@ Looking for 'DONE' until I find it."
 "Found it! 'DONE' appeared in Terminal on Space 5. I was watching
 3 Terminal windows in parallel - this one triggered first.
 
-First God Mode operation activated, Derek. Parallel surveillance
+First God Mode operation activated, Sir. Parallel surveillance
 is now part of my skill set."
 ```
 
@@ -284,10 +284,10 @@ is now part of my skill set."
 
 **Expected Response:**
 ```
-"Found it, Derek! 'Error' just appeared in Chrome.
+"Found it, Sir! 'Error' just appeared in Chrome.
 Confidence: 96%.
 
-Detection confidence is improving, Derek. This one was 96% -
+Detection confidence is improving, Sir. This one was 96% -
 well above my average of 88%."
 ```
 
@@ -313,7 +313,7 @@ well above my average of 88%."
 
 [After detection]
 
-"Found it, Derek! 'DONE' just appeared in Terminal."
+"Found it, Sir! 'DONE' just appeared in Terminal."
 ```
 
 **What to Check:**
@@ -357,11 +357,11 @@ well above my average of 88%."
 
 **Expected Response:**
 ```
-"On it, Derek. Watching Chrome for 'Error'."
+"On it, Sir. Watching Chrome for 'Error'."
 
 [Immediately after]
 
-"I don't see any Chrome windows open right now, Derek.
+"I don't see any Chrome windows open right now, Sir.
 Could you open Chrome first?"
 ```
 
@@ -385,7 +385,7 @@ Could you open Chrome first?"
 
 [After 30 seconds]
 
-"I watched Terminal for 30 seconds, Derek, but didn't see
+"I watched Terminal for 30 seconds, Sir, but didn't see
 'NEVER_APPEARS'. Want me to keep looking?"
 ```
 
@@ -403,7 +403,7 @@ Could you open Chrome first?"
 
 **Expected Response:**
 ```
-"I'm sorry, Derek. My visual surveillance system isn't responding
+"I'm sorry, Sir. My visual surveillance system isn't responding
 right now. Try again in a moment?"
 ```
 
@@ -509,7 +509,7 @@ For TTS integration:
 1. **Record responses** during testing
 2. **Play back via `say` command:**
    ```bash
-   say -v Daniel "Found it, Derek! I detected Error in Chrome on Space 3."
+   say -v Daniel "Found it, Sir! I detected Error in Chrome on Space 3."
    ```
 3. **Check for:**
    - Natural pauses (commas, periods)

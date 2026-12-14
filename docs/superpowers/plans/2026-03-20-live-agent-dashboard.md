@@ -36,7 +36,7 @@
 - [ ] **Step 1: Run the full TUI test suite**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest tests/core/test_tui_panels.py -v
 ```
 

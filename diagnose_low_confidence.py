@@ -8,6 +8,7 @@ import numpy as np
 
 # Add backend to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'backend'))
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 async def diagnose_confidence():
     """Diagnose the low confidence issue."""
@@ -105,8 +106,8 @@ async def diagnose_confidence():
                 print(f"   DB embedding norm: {np.linalg.norm(db_emb):.4f}")
 
                 # Compare with loaded embedding
-                if 'Derek J. Russell' in service.speaker_profiles:
-                    loaded_emb = service.speaker_profiles['Derek J. Russell']['embedding']
+                if (owner := owner_full_name()) in service.speaker_profiles:  # the owner's profile name
+                    loaded_emb = service.speaker_profiles[owner]['embedding']
                     if isinstance(loaded_emb, np.ndarray):
                         # Check if they're the same
                         if np.array_equal(db_emb, loaded_emb):

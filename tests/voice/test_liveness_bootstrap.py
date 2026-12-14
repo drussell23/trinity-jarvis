@@ -165,7 +165,7 @@ def test_the_universal_set_holds_no_band_or_spectral_shape():
 
 def _decision(*, liveness, learning="", score=0.97, verdict="verified", pass_at=0.85,
               outcome=vg.OUTCOME_REFUSE, level=vg.Assurance.LIVE_SPEAKER):
-    ident = vi.Identification(verdict=verdict, confidence=score, speaker="Derek")
+    ident = vi.Identification(verdict=verdict, confidence=score, speaker="speaker_primary")
     return vg.GateDecision(level, outcome, "t", verdict=verdict, confidence=score, pass_at=pass_at,
                            liveness=liveness, learning_liveness=learning, sample="s1", identification=ident)
 
@@ -208,10 +208,10 @@ def test_the_gate_asks_the_bootstrap_in_the_background_and_hands_only_authentic(
             self.learning = learning
 
         def enrolled_speaker(self):
-            return "Derek"
+            return "speaker_primary"
 
         async def identify(self, audio, *, sample=""):
-            return vi.Identification(verdict="verified", confidence=0.97, speaker="Derek")
+            return vi.Identification(verdict="verified", confidence=0.97, speaker="speaker_primary")
 
         async def liveness(self, audio, *, speaker, confidence):
             return "unavailable", "no liveness model yet"
@@ -249,8 +249,8 @@ def test_whether_the_print_can_learn_is_said_when_it_changes_not_at_every_comman
     why = "no liveness evidence through this microphone (raw_tap): capture ... (python -m x adversarial capture)"
     with caplog.at_level(logging.DEBUG):
         for verdict in ("unavailable", "unavailable", "unavailable", "authentic", "authentic", "unavailable"):
-            vg.say_learning_state("Derek", "jarvis-audiod", "mic-1", verdict, why)
-        vg.say_learning_state("Derek", "jarvis-audiod", "mic-2", "unavailable", why)   # a new microphone
+            vg.say_learning_state("speaker_primary", "jarvis-audiod", "mic-1", verdict, why)
+        vg.say_learning_state("speaker_primary", "jarvis-audiod", "mic-2", "unavailable", why)   # a new microphone
     said = [r.getMessage() for r in caplog.records
             if r.name == cv.NARRATIVE_LOGGER and getattr(r, "console_tone", "") == "note"]
     assert len(said) == 4                                     # waiting, on, waiting again, waiting on the new mic
@@ -294,13 +294,13 @@ def test_the_memory_agents_learning_figures_are_the_ledgers(monkeypatch):
     monkeypatch.setattr(vl, "get_voiceprint_projection",
                         lambda: types.SimpleNamespace(channels=lambda speaker: states))
     agent = vma.VoiceMemoryAgent.__new__(vma.VoiceMemoryAgent)
-    agent.voice_memory = {"Derek": {}}
+    agent.voice_memory = {"speaker_primary": {}}
     agent.interaction_count, agent.last_interaction = {}, {}
-    summary = asyncio.run(agent.get_memory_summary("Derek"))
+    summary = asyncio.run(agent.get_memory_summary("speaker_primary"))
     assert summary["auto_updates_count"] == 3
     assert summary["last_profile_update"] == summary["voiceprint_learning"]["channels"]["jarvis-audiod"]["last_update_at"]
     monkeypatch.setattr(vl, "get_voiceprint_projection", lambda: (_ for _ in ()).throw(OSError("gone")))
-    assert "unreadable" in asyncio.run(agent.get_memory_summary("Derek"))["voiceprint_learning"]["error"]
+    assert "unreadable" in asyncio.run(agent.get_memory_summary("speaker_primary"))["voiceprint_learning"]["error"]
 
 
 # -- said at boot, before the first command (2026-11-15, limit 2) ------------------------------------
@@ -324,12 +324,12 @@ def test_the_boot_says_whether_the_print_can_learn_and_the_first_command_does_no
     said = []
     monkeypatch.setattr(vg, "_LEARNING_SAID", {})
     monkeypatch.setattr("backend.core.console_view.narrate", lambda text, tone="note", **k: said.append(text))
-    monkeypatch.setattr(acap, "capture_target", lambda channel, speaker="": ("Derek", channel))
+    monkeypatch.setattr(acap, "capture_target", lambda channel, speaker="": ("speaker_primary", channel))
     monkeypatch.setattr(vc, "liveness_in_context", lambda speaker, channel=None: None)
     mic = CaptureDevice(name="MacBook Pro Microphone", uid="mic-1")
     vg.remind_learning_state("jarvis-audiod", mic)
     assert len(said) == 1 and said[0].startswith("voice learning is waiting through jarvis-audiod: no liveness")
-    vg.say_learning_state("Derek", "jarvis-audiod", "mic-1", "unavailable", "SNR outside the captured range")
+    vg.say_learning_state("speaker_primary", "jarvis-audiod", "mic-1", "unavailable", "SNR outside the captured range")
     assert len(said) == 1                                            # the first command: already said
     monkeypatch.setattr(vc, "liveness_in_context",
                         lambda speaker, channel=None: {"bootstrap": {"models": {"mic-1|raw_tap": {"derivable": True}}}})

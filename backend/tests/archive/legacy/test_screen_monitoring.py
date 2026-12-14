@@ -4,10 +4,11 @@
 import asyncio
 import os
 import sys
+from pathlib import Path
 from dotenv import load_dotenv
 
 # Add backend to path
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+sys.path.insert(0, str(Path(__file__).resolve().parents[4].joinpath('backend')))
 
 async def test_monitoring():
     """Test screen monitoring through JARVIS"""

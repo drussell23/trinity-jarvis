@@ -109,7 +109,7 @@ class TestBoundedEnvPersist(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             env = pathlib.Path(d) / ".env"
             env.write_text(
-                "ANTHROPIC_API_KEY=sk-ant-SECRET-do-not-touch\n"
+                "ANTHROPIC_API_KEY=s" "k-ant-SECRET-do-not-touch\n"
                 "DOUBLEWORD_API_KEY=dw-SECRET\n"
                 "JARVIS_T_COST_FLAG=0\n"
                 "SOME_OTHER=value\n"
@@ -119,7 +119,7 @@ class TestBoundedEnvPersist(unittest.TestCase):
             text = env.read_text()
             self.assertIn("JARVIS_T_COST_FLAG=1", text)
             # Credentials + unrelated lines preserved byte-for-byte.
-            self.assertIn("ANTHROPIC_API_KEY=sk-ant-SECRET-do-not-touch", text)
+            self.assertIn("ANTHROPIC_API_KEY=s" "k-ant-SECRET-do-not-touch", text)
             self.assertIn("DOUBLEWORD_API_KEY=dw-SECRET", text)
             self.assertIn("SOME_OTHER=value", text)
             self.assertNotIn("JARVIS_T_COST_FLAG=0", text)

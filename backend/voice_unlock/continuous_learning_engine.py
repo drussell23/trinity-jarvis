@@ -127,15 +127,15 @@ class VoiceBiometricLearner:
             db = await get_learning_database()
             profiles = await db.get_all_speaker_profiles()
 
-            # Find Derek's profile
-            derek_profile = None
+            # Find the owner's profile
+            owner_profile = None
             for profile in profiles:
-                if profile.get('is_primary_user') or 'Derek' in profile.get('speaker_name', ''):
-                    derek_profile = profile
+                if profile.get('is_primary_user'):
+                    owner_profile = profile
                     break
 
-            if not derek_profile:
-                logger.warning("⚠️ Derek's profile not found, using defaults")
+            if not owner_profile:
+                logger.warning("⚠️ No primary-user voice profile found, using defaults")
                 self.state = VoiceBiometricState(
                     total_samples=0,
                     successful_authentications=0,
@@ -160,10 +160,10 @@ class VoiceBiometricLearner:
             cursor.execute("""
                 SELECT speaker_confidence, success
                 FROM unlock_attempts
-                WHERE speaker_name LIKE '%Derek%'
+                WHERE speaker_name = ?
                 ORDER BY timestamp DESC
                 LIMIT 100
-            """)
+            """, (owner_profile.get('speaker_name', ''),))
 
             results = cursor.fetchall()
             conn.close()
@@ -172,7 +172,7 @@ class VoiceBiometricLearner:
                 confidences = [r[0] for r in results if r[0] is not None]
                 successes = sum(1 for r in results if r[1] == 1)
 
-                # Calculate FRR: times Derek was rejected despite good confidence
+                # Calculate FRR: times the owner was rejected despite good confidence
                 false_rejections = sum(1 for r in results if r[0] and r[0] > 0.50 and r[1] == 0)
                 frr = false_rejections / len(results) if results else 0.0
 
@@ -185,7 +185,7 @@ class VoiceBiometricLearner:
                     improvement = 0.0
 
                 self.state = VoiceBiometricState(
-                    total_samples=derek_profile.get('total_samples', 0),
+                    total_samples=owner_profile.get('total_samples', 0),
                     successful_authentications=successes,
                     confidence_trend=confidences[:50],
                     avg_confidence=np.mean(confidences) if confidences else 0.0,
@@ -216,8 +216,8 @@ class VoiceBiometricLearner:
                         await self.anomaly_detector.train(historical_attempts)
 
                     # Initialize fine-tuner with base embedding
-                    if self.fine_tuner and derek_profile.get('embedding'):
-                        embedding_bytes = derek_profile['embedding']
+                    if self.fine_tuner and owner_profile.get('embedding'):
+                        embedding_bytes = owner_profile['embedding']
                         if isinstance(embedding_bytes, (bytes, bytearray)):
                             embedding = np.frombuffer(embedding_bytes, dtype=np.float32)
                             await self.fine_tuner.initialize(embedding)
@@ -225,7 +225,7 @@ class VoiceBiometricLearner:
             else:
                 logger.warning("⚠️ No historical unlock data found")
                 self.state = VoiceBiometricState(
-                    total_samples=derek_profile.get('total_samples', 0),
+                    total_samples=owner_profile.get('total_samples', 0),
                     successful_authentications=0,
                     confidence_trend=[],
                     avg_confidence=0.0,
@@ -304,13 +304,13 @@ class VoiceBiometricLearner:
             self.state.worst_confidence = min(self.state.confidence_trend)
 
         # **ADAPTIVE THRESHOLD LEARNING**
-        # If Derek is consistently above threshold, lower it slightly (more lenient)
-        # If Derek is being rejected, raise it slightly (more strict on imposters)
+        # If the owner is consistently above threshold, lower it slightly (more lenient)
+        # If the owner is being rejected, raise it slightly (more strict on imposters)
         if is_owner and len(self.state.confidence_trend) >= 10:
             recent_confidences = self.state.confidence_trend[:10]
             avg_recent = np.mean(recent_confidences)
 
-            # If Derek consistently scores high, we can lower threshold
+            # If the owner consistently scores high, we can lower threshold
             if avg_recent > self.confidence_threshold + 0.15:
                 adjustment = -0.01  # Lower threshold by 1%
                 self.confidence_threshold = max(
@@ -318,9 +318,9 @@ class VoiceBiometricLearner:
                     self.confidence_threshold + adjustment
                 )
                 logger.info(f"🎯 Adaptive threshold: Lowered to {self.confidence_threshold:.1%} "
-                           f"(Derek consistently high: {avg_recent:.1%})")
+                           f"(owner consistently high: {avg_recent:.1%})")
 
-            # If Derek is borderline, slightly increase to be more strict
+            # If the owner is borderline, slightly increase to be more strict
             elif avg_recent < self.confidence_threshold + 0.05:
                 adjustment = 0.005  # Raise threshold by 0.5%
                 self.confidence_threshold = min(
@@ -328,7 +328,7 @@ class VoiceBiometricLearner:
                     self.confidence_threshold + adjustment
                 )
                 logger.info(f"🎯 Adaptive threshold: Raised to {self.confidence_threshold:.1%} "
-                           f"(Derek borderline: {avg_recent:.1%})")
+                           f"(owner borderline: {avg_recent:.1%})")
 
         # Calculate improvement rate
         if len(self.state.confidence_trend) >= 20:

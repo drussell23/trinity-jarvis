@@ -16,8 +16,8 @@ Features:
 7. Learning acknowledgment
 
 Per CLAUDE.md:
-    High (>90%): "Of course, Derek. Unlocking for you."
-    Good (85-90%): "Good morning, Derek. Unlocking now."
+    High (>90%): "Of course, Sir. Unlocking for you."
+    Good (85-90%): "Good morning, Sir. Unlocking now."
     Borderline (80-85%): "One moment... yes, verified."
     Low (75-80%): "Having trouble hearing clearly..."
     Failed (<75%): "I'm not able to verify your voice right now..."
@@ -59,7 +59,7 @@ class ConfidenceLevel(Enum):
 
 class FeedbackTone(Enum):
     """Tone of the feedback message."""
-    CONFIDENT = "confident"          # "Of course, Derek"
+    CONFIDENT = "confident"          # "Of course, Sir"
     WARM = "warm"                    # "Good morning"
     REASSURING = "reassuring"        # "One moment... verified"
     HELPFUL = "helpful"              # "Having trouble..."
@@ -175,7 +175,7 @@ class ProgressiveFeedbackGenerator:
         generator = ProgressiveFeedbackGenerator()
         feedback = generator.generate(context)
         print(feedback.full_message)
-        # "Good morning, Derek. Unlocking now."
+        # "Good morning, Sir. Unlocking now."
     """
 
     # Message templates by confidence level

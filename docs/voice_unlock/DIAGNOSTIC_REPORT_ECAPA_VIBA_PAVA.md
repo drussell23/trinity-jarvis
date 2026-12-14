@@ -68,7 +68,7 @@ Feature Extractor: ❌ Error - No module named 'numpy'
 
 ### Diagnostic Check 6: Recent Unlock History
 ```
-Database not found at: /home/ubuntu/.jarvis/voice_unlock/jarvis_learning.db
+Database not found at: /home/example/.jarvis/voice_unlock/jarvis_learning.db
 ```
 
 **Finding:** No unlock history exists because the system has never successfully completed a verification.

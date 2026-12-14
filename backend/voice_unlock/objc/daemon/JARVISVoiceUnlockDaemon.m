@@ -102,7 +102,7 @@ NSString *const JARVISVoiceUnlockErrorDomain = @"com.jarvis.voiceunlock.error";
         _configuration = [NSMutableDictionary dictionary];
         _dynamicUnlockPhrases = [NSMutableArray arrayWithObjects:
             @"Hello JARVIS, unlock my Mac",
-            @"JARVIS, this is Derek",
+            @"JARVIS, this is me",
             @"Open sesame, JARVIS",
             nil];
         

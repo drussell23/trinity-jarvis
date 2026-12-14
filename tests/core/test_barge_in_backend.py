@@ -86,7 +86,7 @@ def test_a_stop_closes_the_model_stream_and_says_nothing_more():
 
 
 def test_a_stop_before_the_first_word_reads_nothing_and_closes_the_stream():
-    stream = Stream("Hello there, Derek.", first_wait=5.0)
+    stream = Stream("Hello there, Sir.", first_wait=5.0)
     said = []
 
     async def go():
@@ -101,7 +101,7 @@ def test_a_stop_before_the_first_word_reads_nothing_and_closes_the_stream():
 
 
 def test_a_command_stopped_before_its_reply_starts_never_opens_the_stream():
-    stream = Stream("Hello there, Derek.")
+    stream = Stream("Hello there, Sir.")
 
     async def go():
         cc.cancel_command("r3", "barge_in")             # arrives before the command
@@ -418,7 +418,7 @@ def test_a_stop_while_the_voice_is_checked_runs_no_action(monkeypatch):
 
     class SlowIdentity:
         def enrolled_speaker(self):
-            return "Derek"
+            return "operator"
 
         async def identify(self, audio, *, sample=""):
             await asyncio.sleep(5)

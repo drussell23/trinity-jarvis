@@ -3,7 +3,7 @@
 ## JARVIS Trinity Ecosystem — TTS Provider Evaluation
 
 **Date:** March 18, 2026
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Status:** Evaluation Complete — Approved for Integration
 
 > **Interactive Report:** [**Click here to view the full benchmark report**](https://drussell23.github.io/JARVIS/voiceai/VOICEAI_BENCHMARK_REPORT.html) — self-contained page with all charts embedded, color-coded severity ratings, and full data tables. No downloads needed.
@@ -35,7 +35,7 @@
 
 **VERDICT: APPROVED for Trinity Integration**
 
-Voice.ai HTTP streaming delivers **7-12x faster TTFB** than macOS Daniel with significantly higher audio quality (MOS 3.44 vs ~2.5 estimated). 92% of HTTP persistent requests complete under 400ms. Voice cloning capability enables JARVIS to speak in Derek's actual voice.
+Voice.ai HTTP streaming delivers **7-12x faster TTFB** than macOS Daniel with significantly higher audio quality (MOS 3.44 vs ~2.5 estimated). 92% of HTTP persistent requests complete under 400ms. Voice cloning capability enables JARVIS to speak in the owner's actual voice.
 
 | Metric | Voice.ai HTTP Persistent | macOS Daniel | Winner |
 |---|---|---|---|
@@ -342,7 +342,7 @@ Voice.ai publishes **96ms WS TTFB** and **133ms HTTP TTFB**. We measured **~839m
 |---|---|---|---|
 | 1 | **PRIMARY** | Voice.ai HTTP Streaming | Persistent `aiohttp.ClientSession` with TCP+TLS reuse. Expected TTFB ~270-360ms. |
 | 2 | **FALLBACK** | macOS Daniel | Offline scenarios, credit exhaustion, or API outage. Already implemented in `safe_say()`. |
-| 3 | **NEXT** | Voice Clone Enrollment | After credits replenished — enroll Derek's voice for personalized JARVIS output. |
+| 3 | **NEXT** | Voice Clone Enrollment | After credits replenished — enroll the owner's voice for personalized JARVIS output. |
 | 4 | **FUTURE** | GCP VM Testing | Test from JARVIS Prime VM (us-central1) — closer to Voice.ai servers, lower RTT. |
 | 5 | **FUTURE** | Persistent WebSocket | Once concurrency limits resolved — target the published 96ms TTFB. |
 
@@ -360,4 +360,4 @@ Voice.ai publishes **96ms WS TTFB** and **133ms HTTP TTFB**. We measured **~839m
 
 ---
 
-*Generated from 128 benchmark measurements across 2 test runs. Statistical significance confirmed via Mann-Whitney U test (p < 0.001 for all comparisons). JARVIS AI Agent — Derek J. Russell — March 18, 2026*
+*Generated from 128 benchmark measurements across 2 test runs. Statistical significance confirmed via Mann-Whitney U test (p < 0.001 for all comparisons). JARVIS AI Agent — the owner — March 18, 2026*

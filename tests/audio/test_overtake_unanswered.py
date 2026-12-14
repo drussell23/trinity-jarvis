@@ -214,7 +214,7 @@ def test_a_command_that_dispatched_work_is_never_taken_over() -> None:
     async def go() -> None:
         brain = Brain(work=True)
         vl, voice = loop_for(brain)
-        await vl.handle("turn_end", {"utterance_id": "a", "text": "send derek a message"})
+        await vl.handle("turn_end", {"utterance_id": "a", "text": "send the operator a message"})
         await until(lambda: brain.seen, "the earlier turn ran")
         await vl.handle("turn_end", {"utterance_id": "b", "text": "saying hello"})
         await until(lambda: len(brain.seen) == 2, "the newer turn ran")

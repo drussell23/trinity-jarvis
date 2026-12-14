@@ -17,7 +17,7 @@ library. It handles device discovery, connection management, credential storage,
 mirroring operations through a combination of protocol-level communication and system
 integration.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-16
 Version: 1.0
 """

@@ -240,7 +240,7 @@ class TestShouldMigrate:
         assert mmt.should_migrate("MEMORY.md") is False
 
     def test_non_arch_other_skipped(self):
-        assert mmt.should_migrate("derek-job-search-profile.md") is False
+        assert mmt.should_migrate("operator-job-search-profile.md") is False
         assert mmt.should_migrate("user_role.md") is False
 
     def test_non_md_skipped(self):

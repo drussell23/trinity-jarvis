@@ -15,7 +15,7 @@ no voice approval required).
   6. Terminal outcome confirmed
 
 Usage:
-    cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+    cd <repo-root>
     source venv/bin/activate
     python3 trigger_ignition.py
 """

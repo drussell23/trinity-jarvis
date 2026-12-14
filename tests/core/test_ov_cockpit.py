@@ -106,7 +106,7 @@ def test_a_named_terminal_is_used_whatever_jarvis_was_started_from(shipped):
 
 
 def test_the_script_takes_the_placeholders_place_as_one_argument(shipped):
-    path = "/Users/a b/Trinity AI/run/ov_cockpit.command"
+    path = "/Users/example b/Trinity AI/run/ov_cockpit.command"
     for terminal in shipped["terminals"].values():
         quiet = oc.argv_for(terminal, path, steal_focus=False)
         loud = oc.argv_for(terminal, Path(path), steal_focus=True)

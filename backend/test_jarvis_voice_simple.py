@@ -43,7 +43,7 @@ async def main():
 
     # Test 1: Welcome message (what you'll hear on successful unlock)
     print("\n🎤 Test 1: Successful Unlock")
-    await speak_jarvis("Welcome, Derek J. Russell!", urgent=False)
+    await speak_jarvis("Welcome, speaker_primary!", urgent=False)
 
     await asyncio.sleep(1)
 
@@ -65,7 +65,7 @@ async def main():
     print("   ✓ Welcome messages: 175 WPM (normal rate)")
     print("   ✓ Failure messages: 200 WPM (urgent rate)")
     print("\n   When you unlock with voice, you'll hear:")
-    print("   'Welcome, Derek J. Russell!' in the same voice!\n")
+    print("   'Welcome, speaker_primary!' in the same voice!\n")
 
 
 if __name__ == "__main__":

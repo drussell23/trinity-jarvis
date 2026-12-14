@@ -33,6 +33,7 @@ except ImportError:
         _TLS_SAFE_FACTORY_AVAILABLE = True
     except ImportError:
         logger.debug("[ProfileConsolidation] TLS-safe factory not available")
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 
 @dataclass
@@ -206,7 +207,7 @@ class ProfileConsolidationService:
 
     async def consolidate_profiles(
         self,
-        primary_name: str = "Derek J. Russell",
+        primary_name: Optional[str] = None,
         auto_merge: bool = False
     ) -> Dict[str, Any]:
         """
@@ -219,6 +220,7 @@ class ProfileConsolidationService:
         Returns:
             Dict with consolidation results
         """
+        primary_name = owner_full_name(primary_name)  # the owner unless a name was given
         logger.info("🔄 Starting intelligent profile consolidation...")
 
         # Step 1: Detect duplicate profiles
@@ -585,7 +587,6 @@ async def main():
 
         # Run consolidation
         result = await service.consolidate_profiles(
-            primary_name="Derek J. Russell",
             auto_merge=True  # Set to True to actually merge
         )
 

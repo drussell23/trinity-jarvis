@@ -148,7 +148,7 @@ struct CompactHeaderBar: View {
 - [ ] **1.2: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add JARVIS-Apple/JARVISHUD/Views/CompactHeaderBar.swift
 git commit -m "feat(hud): add CompactHeaderBar component for collapsed mode"
 ```
@@ -166,7 +166,7 @@ This is the main task — modifying the existing HUDView to support collapsed/ex
 
 - [ ] **2.1: Read the full HUDView.swift**
 
-Read `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent/JARVIS-Apple/JARVISHUD/Views/HUDView.swift` completely to understand the structure.
+Read `<repo-root>/JARVIS-Apple/JARVISHUD/Views/HUDView.swift` completely to understand the structure.
 
 - [ ] **2.2: Add collapse state variables**
 
@@ -385,7 +385,7 @@ This creates a hidden button that captures ⌘⇧R.
 - [ ] **2.7: Verify build in Xcode**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/JARVIS-Apple
+cd <repo-root>/JARVIS-Apple
 xcodegen generate
 xcodebuild -project JARVIS-Apple.xcodeproj -scheme JARVISHUD -destination "platform=macOS" build 2>&1 | grep -E "error:|BUILD"
 ```
@@ -395,7 +395,7 @@ Expected: `BUILD SUCCEEDED`
 - [ ] **2.8: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add JARVIS-Apple/JARVISHUD/Views/HUDView.swift
 git commit -m "feat(hud): add collapsible mode — hero boot + compact working mode"
 ```

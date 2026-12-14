@@ -151,4 +151,19 @@ public final class DeviceAuth: Sendable {
         let digest = SHA256.hash(data: Data("jarvis-local:\(deviceId)".utf8))
         return digest.map { String(format: "%02x", $0) }.joined()
     }
+
+    /// The derived local secret, but only for a backend on this machine
+    /// (a loopback host); nil for any other, which must be paired -- its
+    /// secret comes from the Keychain or nothing connects.
+    public static func localSecret(for url: URL, deviceId: String) -> String? {
+        isLoopback(url) ? derivedLocalSecret(forDeviceId: deviceId) : nil
+    }
+
+    /// Whether *url* names this machine: `localhost`, `127.0.0.0/8` or `::1`.
+    public static func isLoopback(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]")) else { return false }
+        if host == "localhost" || host == "::1" { return true }
+        let parts = host.split(separator: ".", omittingEmptySubsequences: false)
+        return parts.count == 4 && parts[0] == "127" && parts.allSatisfy { UInt8($0) != nil }
+    }
 }

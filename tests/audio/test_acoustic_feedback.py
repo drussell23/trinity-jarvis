@@ -50,10 +50,10 @@ def test_a_better_device_outranks_a_degraded_one() -> None:
     array that is only catching transients."""
     sd = _FakeSD([
         {"name": "MacBook Pro Microphone", "max_input_channels": 1},
-        {"name": "Derek's AirPods", "max_input_channels": 1},
+        {"name": "The operator's AirPods", "max_input_channels": 1},
     ])
     scores = rank_devices(probe=lambda i: NEAR if i == 1 else FAR, sd=sd)
-    assert scores[0].name == "Derek's AirPods"
+    assert scores[0].name == "The operator's AirPods"
     assert scores[0].sqi > scores[1].sqi
     assert best_device(scores) is scores[0]
 
@@ -74,11 +74,11 @@ def test_continuity_devices_are_detected_structurally() -> None:
     Detected by ABSENCE of hardware words — hardcoding one operator's name is
     the fault that already wasted a measurement in this investigation."""
     sd = _FakeSD([
-        {"name": "Derek J. Russell Microphone", "max_input_channels": 1},
+        {"name": "Speaker Primary Microphone", "max_input_channels": 1},
         {"name": "MacBook Pro Microphone", "max_input_channels": 1},
     ])
     scores = {s.name: s for s in rank_devices(sd=sd)}
-    assert scores["Derek J. Russell Microphone"].is_continuity
+    assert scores["Speaker Primary Microphone"].is_continuity
     assert not scores["MacBook Pro Microphone"].is_continuity
 
 

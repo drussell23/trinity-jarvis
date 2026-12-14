@@ -416,5 +416,5 @@ After this wiring is live:
 3. CLI break-glass commands are available (`jarvis --break-glass list`)
 4. All autonomous write attempts go through `can_write()` gate
 5. After 50+ ops, <5% rollback, <120s p95, 72h stability → canary promotes to ACTIVE
-6. Derek signs off → governance mode promoted to GOVERNED
+6. The operator signs off → governance mode promoted to GOVERNED
 7. Ouroboros self-programming operates under full governance

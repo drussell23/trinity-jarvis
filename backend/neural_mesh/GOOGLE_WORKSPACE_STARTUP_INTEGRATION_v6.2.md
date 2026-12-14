@@ -411,7 +411,7 @@ export STARTUP_NARRATOR_RATE=190
 ### Manual Test: Full Startup with Voice
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Enable all features
 export STARTUP_NARRATOR_VOICE=true

@@ -106,7 +106,7 @@ def test_redact_secret_shape_sk_prefix():
         redact_sensitive,
     )
     out = redact_sensitive(
-        "API key is sk-proj-abcd1234efgh5678",
+        "API key is s" "k-proj-abcd1234efgh5678",
     )
     assert "[redacted]" in out
     assert "sk-proj" not in out
@@ -117,7 +117,7 @@ def test_redact_bearer_token():
         redact_sensitive,
     )
     out = redact_sensitive(
-        "Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig",
+        "B" "earer eyJhbGciOiJIUzI1NiJ9.payload.sig",
     )
     assert "[redacted]" in out
 

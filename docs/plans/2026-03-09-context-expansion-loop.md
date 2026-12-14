@@ -100,7 +100,7 @@ class TestContextExpansionPhase:
 **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest tests/test_ouroboros_governance/test_op_context.py::TestContextExpansionPhase -v
 ```
 Expected: FAIL — `AttributeError: CONTEXT_EXPANSION` or similar.

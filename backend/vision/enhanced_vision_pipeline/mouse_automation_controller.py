@@ -10,7 +10,7 @@ Physics-based mouse control with:
 - Human-like timing
 - Click confirmation
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

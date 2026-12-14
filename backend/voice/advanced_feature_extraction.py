@@ -13,7 +13,7 @@ Extracts comprehensive voice biometric features:
 All async with proper thread pool execution for CPU-intensive work.
 Zero hardcoding, fully dynamic.
 
-Author: Claude Code + Derek J. Russell
+Author: JARVIS Contributors
 Version: 2.0.0 - Async Optimized
 """
 

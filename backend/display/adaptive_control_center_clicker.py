@@ -24,7 +24,7 @@ Detection Methods (in priority order):
 5. Accessibility API - macOS Accessibility framework
 6. AppleScript Fallback - System Events UI scripting
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 1.0.0
 """

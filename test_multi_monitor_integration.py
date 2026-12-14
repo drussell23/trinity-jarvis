@@ -5,7 +5,7 @@ Multi-Monitor Integration Test
 Quick integration test for multi-monitor support functionality.
 This script tests the core components and API endpoints.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-01-14
 Branch: multi-monitor-support
 """

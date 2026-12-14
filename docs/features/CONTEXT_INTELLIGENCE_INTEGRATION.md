@@ -407,7 +407,7 @@ JARVIS: "Yes, I can see Terminal in Space 2.
 User: "explain what's happening in detail"
 
 JARVIS: **Terminal (Space 2)**
-        Working directory: `/Users/project`
+        Working directory: `/Users/example`
 
         Recent commands:
           • `python app.py`

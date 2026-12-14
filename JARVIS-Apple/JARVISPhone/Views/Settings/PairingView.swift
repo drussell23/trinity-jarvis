@@ -1,10 +1,11 @@
 import SwiftUI
+import UIKit
 import JARVISKit
 
 struct PairingView: View {
     @State private var pairingCode = ""
     @State private var status = ""
-    @State private var isPaired = KeychainStore.load(key: "device_id") != nil
+    @State private var isPaired = KeychainStore.load(key: .deviceId) != nil
 
     var body: some View {
         Form {
@@ -15,7 +16,7 @@ struct PairingView: View {
                         Spacer()
                         Text("Paired").foregroundColor(.green)
                     }
-                    if let deviceId = KeychainStore.load(key: "device_id") {
+                    if let deviceId = KeychainStore.load(key: .deviceId) {
                         HStack {
                             Text("Device ID")
                             Spacer()
@@ -54,7 +55,7 @@ struct PairingView: View {
             "pairing_code": pairingCode,
             "device_id": deviceId,
             "device_type": "iphone",
-            "device_name": "Derek's iPhone 15 Pro Max",
+            "device_name": UIDevice.current.name,
         ]
         request.httpBody = try? JSONSerialization.data(withJSONObject: body)
 
@@ -65,9 +66,9 @@ struct PairingView: View {
                 return
             }
             let result = try JSONDecoder().decode(PairResult.self, from: data)
-            KeychainStore.save(key: "device_id", value: deviceId)
-            KeychainStore.save(key: "device_secret", value: result.deviceSecret)
-            KeychainStore.save(key: "vercel_url", value: getBaseURL())
+            KeychainStore.save(key: .deviceId, value: deviceId)
+            KeychainStore.save(key: .deviceSecret, value: result.deviceSecret)
+            KeychainStore.save(key: .vercelURL, value: getBaseURL())
             isPaired = true
             status = ""
         } catch {
@@ -76,13 +77,13 @@ struct PairingView: View {
     }
 
     private func unpair() {
-        KeychainStore.delete(key: "device_id")
-        KeychainStore.delete(key: "device_secret")
+        KeychainStore.delete(key: .deviceId)
+        KeychainStore.delete(key: .deviceSecret)
         isPaired = false
     }
 
     private func getBaseURL() -> String {
-        KeychainStore.load(key: "vercel_url") ?? "https://jarvis-cloud-five.vercel.app"
+        KeychainStore.load(key: .vercelURL) ?? "https://jarvis-cloud-five.vercel.app"
     }
 }
 

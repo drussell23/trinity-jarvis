@@ -31,11 +31,11 @@ async def test_generate_feedback_convenience_function():
     context = FeedbackContext(
         confidence=0.95,
         decision="AUTHENTICATED",
-        user_name="Derek",
+        user_name="operator",
     )
-    feedback = generate_feedback(0.95, "AUTHENTICATED", "Derek")
+    feedback = generate_feedback(0.95, "AUTHENTICATED", "operator")
     assert feedback.confidence_level == ConfidenceLevel.VERY_HIGH
-    assert "Derek" in feedback.full_message
+    assert "operator" in feedback.full_message
 
 
 
@@ -47,25 +47,25 @@ async def test_generate_security_incident_feedback():
     
     # Test replay attack
     message = generator.generate_security_incident_feedback(
-        "replay_attack", "Derek", {"genuine_probability": 0.3, "anomaly_flags": ["pitch", "formant"]}
+        "replay_attack", "operator", {"genuine_probability": 0.3, "anomaly_flags": ["pitch", "formant"]}
     )
     assert "Security alert" in message
     
     # Test unknown speaker
     message = generator.generate_security_incident_feedback(
-        "unknown_speaker", "Derek"
+        "unknown_speaker", "operator"
     )
     assert "I don't recognize this voice" in message
     
     # Test deepfake
     message = generator.generate_security_incident_feedback(
-        "deepfake", "Derek", {"genuine_probability": 0.2, "anomaly_flags": ["pitch", "formant", "tempo"]}
+        "deepfake", "operator", {"genuine_probability": 0.2, "anomaly_flags": ["pitch", "formant", "tempo"]}
     )
     assert "Advanced security alert" in message
     
     # Test multiple failed attempts
     message = generator.generate_security_incident_feedback(
-        "multiple_failed_attempts", "Derek", {"attempts": 5}
+        "multiple_failed_attempts", "operator", {"attempts": 5}
     )
     assert "Quick heads up" in message
 
@@ -77,25 +77,25 @@ async def test_generate_learning_acknowledgment():
     
     # Test new microphone
     message = generator.generate_learning_acknowledgment(
-        "new_microphone", "Derek", {"microphone_name": "USB Microphone"}
+        "new_microphone", "operator", {"microphone_name": "USB Microphone"}
     )
     assert "I've learned your voice profile" in message
     
     # Test new environment
     message = generator.generate_learning_acknowledgment(
-        "new_environment", "Derek", {"environment": "office"}
+        "new_environment", "operator", {"environment": "office"}
     )
     assert "First time unlocking from" in message
     
     # Test voice evolution
     message = generator.generate_learning_acknowledgment(
-        "voice_evolution", "Derek"
+        "voice_evolution", "operator"
     )
     assert "I've noticed your voice has evolved" in message
     
     # Test milestone
     message = generator.generate_learning_acknowledgment(
-        "milestone", "Derek", {"unlock_count": 100}
+        "milestone", "operator", {"unlock_count": 100}
     )
     assert "Fun fact" in message
 
@@ -106,19 +106,19 @@ async def test_generate_environment_feedback():
     generator = ProgressiveFeedbackGenerator()
     
     # Test noisy environment
-    message = generator.generate_environment_feedback("noisy", 0.95, "Derek")
+    message = generator.generate_environment_feedback("noisy", 0.95, "operator")
     assert "Give me a second" in message
     
     # Test outdoor environment
-    message = generator.generate_environment_feedback("outdoor", 0.85, "Derek")
+    message = generator.generate_environment_feedback("outdoor", 0.85, "operator")
     assert "Adjusting for outdoor acoustics" in message
     
     # Test quiet environment with high confidence
-    message = generator.generate_environment_feedback("quiet", 0.98, "Derek")
+    message = generator.generate_environment_feedback("quiet", 0.98, "operator")
     assert "Unlocking quietly" in message
     
     # Test quiet environment with low confidence
-    message = generator.generate_environment_feedback("quiet", 0.75, "Derek")
+    message = generator.generate_environment_feedback("quiet", 0.75, "operator")
     assert "Verified. Unlocking for you" in message
 
 
@@ -130,11 +130,11 @@ async def test_generate_with_name_disabled():
     context = FeedbackContext(
         confidence=0.95,
         decision="AUTHENTICATED",
-        user_name="Derek",
+        user_name="operator",
     )
     feedback = generator.generate(context)
     assert "there" in feedback.full_message
-    assert "Derek" not in feedback.full_message
+    assert "operator" not in feedback.full_message
 
 
 @pytest.mark.asyncio
@@ -145,7 +145,7 @@ async def test_generate_with_greetings_disabled():
     context = FeedbackContext(
         confidence=0.95,
         decision="AUTHENTICATED",
-        user_name="Derek",
+        user_name="operator",
         time_of_day=TimeOfDay.MORNING,
     )
     feedback = generator.generate(context)

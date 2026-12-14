@@ -8,9 +8,45 @@ import os
 
 # Add backend to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'backend'))
+from backend.core.owner import owner_full_name, owner_name  # who the owner is, resolved when asked
+
+async def _make_owner_primary(conn) -> str:
+    """Step 2: make the owner (backend/core/owner.py) the one primary profile; return their full name."""
+    full_name, first_name = owner_full_name(), owner_name()
+    print("\n2️⃣  FIXING OWNERSHIP:")
+    print("-" * 40)
+
+    # Ensure only the operator is primary
+    print(f"\n✅ Setting {full_name} as primary owner...")
+
+    # First, remove primary from all profiles
+    await conn.execute("""
+        UPDATE speaker_profiles
+        SET is_primary_user = false
+    """)
+
+    # Then set the operator as primary with high security
+    result = await conn.execute("""
+        UPDATE speaker_profiles
+        SET
+            is_primary_user = true,
+            security_level = 'high',
+            speaker_name = $1
+        WHERE speaker_id = 1
+        RETURNING speaker_name
+    """, full_name)
+
+    # Also ensure every variant of the owner's name is exactly their full name
+    await conn.execute("""
+        UPDATE speaker_profiles
+        SET speaker_name = $1
+        WHERE speaker_name ILIKE '%' || $2 || '%'
+    """, full_name, first_name)
+    return full_name
+
 
 async def fix_profile_ownership():
-    """Ensure Derek J. Russell is recognized as the device owner."""
+    """Ensure the operator is recognized as the device owner."""
 
     print("\n" + "="*80)
     print("FIXING PROFILE OWNERSHIP")
@@ -58,36 +94,7 @@ async def fix_profile_ownership():
             print(f"  Samples: {profile['total_samples']}")
             print(f"  Verifications: {profile['successful_verifications'] or 0} success / {profile['failed_verifications'] or 0} failed")
 
-        # 2. Fix ownership
-        print("\n2️⃣  FIXING OWNERSHIP:")
-        print("-" * 40)
-
-        # Ensure only Derek J. Russell is primary
-        print("\n✅ Setting Derek J. Russell as primary owner...")
-
-        # First, remove primary from all profiles
-        await conn.execute("""
-            UPDATE speaker_profiles
-            SET is_primary_user = false
-        """)
-
-        # Then set Derek J. Russell as primary with high security
-        result = await conn.execute("""
-            UPDATE speaker_profiles
-            SET
-                is_primary_user = true,
-                security_level = 'high',
-                speaker_name = 'Derek J. Russell'
-            WHERE speaker_id = 1
-            RETURNING speaker_name
-        """)
-
-        # Also ensure the name is exactly "Derek J. Russell"
-        await conn.execute("""
-            UPDATE speaker_profiles
-            SET speaker_name = 'Derek J. Russell'
-            WHERE speaker_name ILIKE '%derek%'
-        """)
+        full_name = await _make_owner_primary(conn)  # 2. Fix ownership
 
         # 3. Verify the fix
         print("\n3️⃣  VERIFICATION:")
@@ -131,7 +138,7 @@ async def fix_profile_ownership():
         print("\n" + "="*80)
         print("✅ OWNERSHIP FIXED!")
         print("="*80)
-        print("\nDerek J. Russell is now set as the primary device owner.")
+        print(f"\n{full_name} is now set as the primary device owner.")
         print("Restart JARVIS to apply changes.")
 
     finally:

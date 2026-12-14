@@ -242,7 +242,7 @@ async def check_screen_locked(self) -> bool:
 # No audio data available (typed command)
 
 result = await unlock_service._perform_unlock(
-    speaker_name="Derek",
+    speaker_name="owner",
     verification_score=0.95,
     unlock_reason="text_command"
 )
@@ -258,7 +258,7 @@ result = await unlock_service.process_voice_unlock_command(
     audio_data=audio_bytes,
     context={
         "text": "unlock my screen",
-        "user_name": "Derek",
+        "user_name": "owner",
         "speaker_name": None  # Will be identified
     }
 )

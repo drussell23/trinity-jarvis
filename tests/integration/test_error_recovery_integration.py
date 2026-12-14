@@ -16,7 +16,8 @@ from unittest.mock import Mock, AsyncMock, patch
 from collections import deque
 
 import sys
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[2].joinpath('backend')))
 
 from autonomy.error_recovery import (
     ErrorRecoveryManager,

@@ -28,7 +28,7 @@ from backend.core import command_identity as ci
 from backend.voice_unlock import voice_preparation as vp
 from backend.voice_unlock import voiceprint_ledger as vl
 
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 CHANNEL = "jarvis-audiod@built_in:0123456789ab"
 DIM = 192
 RATE = 16000

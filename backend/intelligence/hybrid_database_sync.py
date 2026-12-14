@@ -2780,7 +2780,7 @@ class HybridDatabaseSync:
         Dynamically find the owner's voice profile using multiple fallback strategies.
 
         This method implements robust, fuzzy name matching to find the owner profile
-        even when names don't match exactly (e.g., "Derek" vs "Derek J. Russell").
+        even when names don't match exactly (e.g., "operator" vs "operator").
 
         Resolution order:
         1. Exact match on hint_name (if provided)
@@ -2870,7 +2870,7 @@ class HybridDatabaseSync:
                             logger.info(f"✅ Found owner profile '{profile['name']}' (case-insensitive) in {latency:.2f}ms")
                             return profile
 
-                # Partial/prefix match - name starts with hint (e.g., "Derek" matches "Derek J. Russell")
+                # Partial/prefix match - name starts with hint (e.g., "operator" matches "operator")
                 async with self.sqlite_conn.execute(
                     f"SELECT {self.PROFILE_COLUMNS} FROM speaker_profiles WHERE speaker_name LIKE ? || '%'",
                     (name,)

@@ -361,7 +361,7 @@ async def test_piped_say_yields_before_synthesis_completes():
     """THE POINT. Audio must arrive while `say` is still running."""
     from backend.audio.streaming_synthesis import piped_say
 
-    text = "Hello Derek. " * 10
+    text = "Hello Operator. " * 10
     first = None
     chunks = 0
     t0 = asyncio.get_running_loop().time()
@@ -384,7 +384,7 @@ async def test_piped_say_stops_promptly_on_cancel():
 
     cancel = asyncio.Event()
     got = 0
-    async for _chunk in piped_say("Hello Derek. " * 30, sample_rate=22050,
+    async for _chunk in piped_say("Hello Operator. " * 30, sample_rate=22050,
                                   cancel=cancel):
         got += 1
         cancel.set()

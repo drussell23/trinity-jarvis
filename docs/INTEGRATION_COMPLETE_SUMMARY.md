@@ -374,7 +374,7 @@ pipeline.context_store = context_store  # Optional: if they need to share
 ## Contact & Support
 
 **Implementation by:** Claude Code
-**PRD Author:** Derek J. Russell
+**PRD Author:** JARVIS Contributors
 **Documentation:** `docs/FOLLOWUP_SYSTEM_GUIDE.md`
 **Status Report:** `docs/PRD_TIS_IMPLEMENTATION_STATUS.md`
 

@@ -2674,7 +2674,7 @@ That document contains:
 - **Glossary** of Mythos/O+V terminology
 - **Cross-references** to internal docs and source files
 
-**Source PDF:** `/Users/djrussell23/Documents/PDF Books/Trinity Ecosystem/Claude Mythos Preview System Card (3).pdf` (245 pages, published April 7, 2026 under RSP v3.0).
+**Source PDF:** `~/Documents/PDF Books/Trinity Ecosystem/Claude Mythos Preview System Card (3).pdf` (245 pages, published April 7, 2026 under RSP v3.0).
 
 The single most important finding from that document, translated for O+V:
 
@@ -2762,7 +2762,7 @@ Phase 3 is blocked on Phase 0 proving the non-streaming endpoint is viable. Expl
 1. **≥24h of Phase 0 shadow telemetry** with <5% timeout rate on the Gemma compaction caller.
 2. **Zero hallucinated references** that slipped past the anti-hallucination gate and reached the pipeline (i.e., the gate caught all of them, or better yet, the model didn't hallucinate in the first place).
 3. **Circuit breaker never opened globally** during shadow — opened-per-call is acceptable and expected.
-4. **Manual LIVE promotion decision** by the architect (Derek). No automatic promotion.
+4. **Manual LIVE promotion decision** by the architect (the operator). No automatic promotion.
 
 Only then does Task #13+ begin wiring Qwen 397B to OperationAdvisor. Phase 3 is a **strategic mandate**, not an imminent ship.
 

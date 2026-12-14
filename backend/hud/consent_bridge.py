@@ -213,7 +213,7 @@ class VoiceConsentProvider:
             #   [VoiceRouter] CAI: 'screen_unlocked' unmet -> running
             #                 'unlock_screen' first
             #   [VoiceConsent] 'unlock_screen' -> not_ready (model cold;
-            #                  enrollment Derek J. Russell)
+            #                  enrollment the owner)
             #   [CapabilityRouter] 'unlock_screen' NOT authorised (I'm still
             #                  loading my voice recognition -- give me a
             #                  moment and ask again.)

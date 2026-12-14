@@ -385,7 +385,7 @@ async def test_environmental_unsatisfiable_halts_l2_after_iter1_and_is_hard_stop
     # Verify policy taxonomy hits across TCC, Seatbelt, Hardware, and Credentials
     for stderr_line, expected_sub in [
         ("RuntimeError: CGPreflightScreenCaptureAccess() returned False (kTCCServiceScreenCapture)", "macos_tcc_denied"),
-        ("sandbox-exec: network-outbound deny(1) /Users/x", "sandbox_policy_denied"),
+        ("sandbox-exec: network-outbound deny(1) /Users/example", "sandbox_policy_denied"),
         ("OSError: No audio input device available", "missing_hardware_device"),
         ("RuntimeError: API key is not configured for provider", "missing_credentials"),
     ]:

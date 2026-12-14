@@ -90,7 +90,7 @@ class AnnouncementType(Enum):
     RECOVERY = auto()              # "Attempting recovery"
     
     # Announcer handles these (rich, context-aware)
-    GREETING = auto()              # "Good morning, Derek"
+    GREETING = auto()              # "Good morning, Sir"
     FULL_COMPLETION = auto()       # Full personalized completion
     PARTIAL_COMPLETION = auto()    # Personalized partial completion
     STATUS_REPORT = auto()         # Detailed system status

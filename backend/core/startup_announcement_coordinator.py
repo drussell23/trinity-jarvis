@@ -125,7 +125,7 @@ class StartupAnnouncementCoordinator:
 
         if announced:
             # This system won - make the announcement
-            greeting = coordinator.generate_greeting(context={"user_name": "Derek"})
+            greeting = coordinator.generate_greeting(context={"user_name": "operator"})
             await speak(greeting)
         else:
             # Another system already announced

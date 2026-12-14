@@ -416,7 +416,7 @@ class HybridSTTRouter:
     - Cost-optimized (prefers local, escalates smartly)
     - Learning-enabled (gets better over time via ML database)
     - Multi-engine (Wav2Vec, Vosk, Whisper local/GCP)
-    - Speaker-aware (Derek gets priority routing)
+    - Speaker-aware (the owner gets priority routing)
     - Confidence-based escalation with adaptive thresholds
     - Advanced circuit breakers with half-open state
     - Health monitoring and automatic recovery
@@ -1032,7 +1032,7 @@ class HybridSTTRouter:
         elif strategy == RoutingStrategy.BALANCED or strategy == RoutingStrategy.ADAPTIVE:
             # Smart selection based on context
             if available_ram >= self.config.min_ram_for_wav2vec:
-                # Prefer Wav2Vec (fine-tunable on Derek)
+                # Prefer Wav2Vec (fine-tunable on the owner)
                 model = self.config.models.get("wav2vec2-base")
                 if model and model.ram_required_gb <= available_ram:
                     logger.debug(f"⚖️  Balanced strategy: selected {model.name}")
@@ -1183,8 +1183,10 @@ class HybridSTTRouter:
     ) -> None:
         """Record the transcribed audio as a voice sample for the identified speaker"""
         try:
-            # Record as voice sample for Derek if identified
-            if speaker_name != "Derek J. Russell":
+            # Record as voice sample for the owner if identified
+            from backend.core.owner import owner_full_name  # the owner (backend/core/owner.py)
+
+            if speaker_name != owner_full_name():
                 return
 
             learning_db = await self._get_learning_db()

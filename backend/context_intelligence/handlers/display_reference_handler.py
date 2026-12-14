@@ -17,7 +17,7 @@ Integrates with:
 2. advanced_display_monitor.py (display detection)
 3. control_center_clicker.py (connection execution)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 Version: 2.0 (Advanced)
 """

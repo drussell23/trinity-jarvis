@@ -330,7 +330,7 @@ def test_the_service_module_is_one_object_under_both_names():
 def test_readiness_counts_voiceprints_not_placeholders(caplog):
     from backend.voice import speaker_verification_service as svs
     svc = svs.SpeakerVerificationService.__new__(svs.SpeakerVerificationService)
-    svc.speaker_profiles = {"Derek": {"embedding": None, "requires_enrollment": True}}
+    svc.speaker_profiles = {"speaker_primary": {"embedding": None, "requires_enrollment": True}}
     svc._use_registry_encoder, svc.speechbrain_engine = False, None
     with caplog.at_level(logging.INFO, logger=svs.logger.name):
         svc._log_readiness()

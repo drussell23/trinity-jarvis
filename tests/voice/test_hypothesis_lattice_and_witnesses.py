@@ -101,7 +101,7 @@ def test_no_evidence_or_no_policy_is_no_lattice(monkeypatch):
 # -- the witnesses -----------------------------------------------------------------------------
 
 def _sources(monkeypatch: pytest.MonkeyPatch, *, title: str = "Reminders — Today", running=("Reminders", "Safari", "Mail"),
-             phrases=("Derek", "Trinity", "Reminders", "Sam"), turns=("open my notes", "what time is it", "call mom"),
+             phrases=("operator", "Trinity", "Reminders", "Sam"), turns=("open my notes", "what time is it", "call mom"),
              capabilities=("set_reminder", "send_email", "check_calendar", "create_event", "open_app")) -> None:
     from backend.core import agent_bindings, ambient_context
     from backend.voice import asr_context, recognition_ledger
@@ -123,7 +123,7 @@ def test_every_sense_testifies_from_what_jarvis_already_holds(monkeypatch):
     assert list(out) == list(wt.SENSES) and all(w.report and not w.omitted for w in out.values())
     assert out["sight"].report == 'In front now: Reminders, window "Reminders — Today".'
     assert "Running: Reminders, Safari." in out["body"].report and "Mail, window" in out["body"].report   # max_running
-    assert "Derek, Trinity, Reminders." in out["memory"].report                    # max_phrases
+    assert "operator, Trinity, Reminders." in out["memory"].report                    # max_phrases
     assert "what time is it | call mom" in out["memory"].report and "open my notes" not in out["memory"].report
     assert out["abilities"].report == "What JARVIS can do: check calendar, create event, open app, send email."
     assert "Thursday 26 November 2026, 16:05" in out["time"].report

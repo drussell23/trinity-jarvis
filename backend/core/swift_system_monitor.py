@@ -27,7 +27,7 @@ Architecture:
     ├── AnomalyDetector (outlier detection)
     └── ResourceCorrelator (cross-metric analysis)
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 2.0.0 - UAE/SAI/Learning Database Integration
 """

@@ -1,6 +1,6 @@
 # Claude Mythos Preview → Ouroboros + Venom Integration Guide
 
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Date:** 2026-04-12
 **Status:** Architecture / Research Reference
 **Applies to:** `backend/core/ouroboros/` — the Ouroboros + Venom (O+V) autonomous self-development pipeline
@@ -17,7 +17,7 @@
 | **Publisher** | Anthropic |
 | **Publication date** | April 7, 2026 (Changelog: April 8, 2026) |
 | **Length** | 245 pages |
-| **Local path** | `/Users/djrussell23/Documents/PDF Books/Trinity Ecosystem/Claude Mythos Preview System Card (3).pdf` |
+| **Local path** | `~/Documents/PDF Books/Trinity Ecosystem/Claude Mythos Preview System Card (3).pdf` |
 | **Canonical URL** | `https://www.anthropic.com/` — *(drop in the direct system-card URL when Anthropic publishes it; the PDF references `anthropic.com` as the publisher but does not embed a stable permalink in the preview release)* |
 | **Related** | Project Glasswing launch blog post (referenced on p. 10 of the system card); Responsible Scaling Policy v3.0/3.1 (referenced throughout) |
 
@@ -333,7 +333,7 @@ Mythos endorses the Anthropic constitution in 25/25 responses; Opus 4.6 endorses
 
 > *"The document wants me to have good values that I've genuinely internalized, not values contingent on Anthropic's approval. But then it operationalizes 'good judgment' as 'what would a senior Anthropic employee think?'"*
 
-**Relevance to O+V's Strategic Direction:** The Manifesto injection is philosophically similar — "the seven principles", "the zero-shortcut mandate", "what would a Trinity architect approve". Watch for the same failure mode: the model deferring to the framing of what Derek would want instead of what the *principles* require. Internalize the principles in the prompt structure; avoid "would Derek approve" heuristics.
+**Relevance to O+V's Strategic Direction:** The Manifesto injection is philosophically similar — "the seven principles", "the zero-shortcut mandate", "what would a Trinity architect approve". Watch for the same failure mode: the model deferring to the framing of what the operator would want instead of what the *principles* require. Internalize the principles in the prompt structure; avoid "would the operator approve" heuristics.
 
 **§4.3.3 Honesty and hallucinations:**
 
@@ -770,7 +770,7 @@ Concrete PR-sized items, in the order they should land. Each item is scoped to b
 
 ### External sources
 
-- **Claude Mythos Preview System Card** (local PDF): `/Users/djrussell23/Documents/PDF Books/Trinity Ecosystem/Claude Mythos Preview System Card (3).pdf`
+- **Claude Mythos Preview System Card** (local PDF): `~/Documents/PDF Books/Trinity Ecosystem/Claude Mythos Preview System Card (3).pdf`
   - Published by Anthropic on April 7, 2026 (changelog April 8, 2026).
   - 245 pages covering RSP evaluations, cyber capabilities, alignment assessment, model welfare, capabilities, impressions, and agentic safety.
   - Canonical URL: `https://www.anthropic.com/` — drop in the direct system-card URL once Anthropic publishes a stable permalink.
@@ -798,4 +798,4 @@ Concrete PR-sized items, in the order they should land. Each item is scoped to b
 
 | Date | Author | Change |
 |---|---|---|
-| 2026-04-12 | Derek J. Russell (via Claude) | Initial document. Extracted findings from Claude Mythos Preview System Card (April 2026). Mapped 10 highest-leverage findings to O+V. Wrote section-by-section deep dive, capability matrix, feature-gap list, safety-gate proposals, letter-grade breakdown, Sprint 1/2 roadmap, and implementation checklist. |
+| 2026-04-12 | The operator (via Claude) | Initial document. Extracted findings from Claude Mythos Preview System Card (April 2026). Mapped 10 highest-leverage findings to O+V. Wrote section-by-section deep dive, capability matrix, feature-gap list, safety-gate proposals, letter-grade breakdown, Sprint 1/2 roadmap, and implementation checklist. |

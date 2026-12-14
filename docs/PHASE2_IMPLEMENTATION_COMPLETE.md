@@ -252,7 +252,7 @@ if std_interval < avg_interval * 0.3:
 
 # Manual prediction query
 predictions = ml_prefetcher.predict_next_accesses(window_seconds=300)
-# Returns: [("Derek J. Russell", 0.85), ("User B", 0.72), ...]
+# Returns: [("operator", 0.85), ("User B", 0.72), ...]
 
 # Get statistics
 stats = ml_prefetcher.get_statistics()
@@ -399,7 +399,7 @@ You: "unlock my screen"  # 3rd access
 # After 3rd access, ML detects pattern:
 # 🧠 ML Prefetcher: 1 speakers, 1 active patterns, 3 total accesses
 # 🔮 Prefetching 1 predicted speakers
-# ✅ Prefetched Derek J. Russell (confidence: 0.80)
+# ✅ Prefetched the operator (confidence: 0.80)
 
 # Next access will be sub-millisecond from prefetched cache!
 ```

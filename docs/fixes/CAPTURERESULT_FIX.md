@@ -63,7 +63,7 @@ The function now checks for:
 ```bash
 # Stop JARVIS (Ctrl+C in the terminal running it)
 # Then start again:
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 ```
 

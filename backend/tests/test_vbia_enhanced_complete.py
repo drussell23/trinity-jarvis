@@ -349,7 +349,7 @@ async def test_5_multi_factor_fusion():
         state.visual_confidence = 0.95  # Visual security (NEW)
 
         state.speaker_verified = True
-        state.speaker_name = "Derek J. Russell"
+        state.speaker_name = "speaker_primary"
         state.liveness_passed = True
         state.spoofing_detected = False
         state.visual_threat_detected = False

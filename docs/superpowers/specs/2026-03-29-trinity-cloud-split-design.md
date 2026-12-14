@@ -328,7 +328,7 @@ JARVIS_MASTER_SECRET (Vercel env vars — never leaves Vercel)
     Keychain  Keychain   Keychain   Passkey + session
 ```
 
-Single-user system (Derek only). Per-device secret derivation. Master secret never stored on devices.
+Single-user system (the operator only). Per-device secret derivation. Master secret never stored on devices.
 
 ### 4.2 — HKDF Specification (RFC 5869)
 
@@ -339,7 +339,7 @@ Extract:
 
 Expand:
   info = UTF-8("jarvis-device-v{version}:{device_id}")
-         e.g., "jarvis-device-v1:watch-ultra2-derek"
+         e.g., "jarvis-device-v1:watch-ultra2-operator"
   L    = 32 bytes (256-bit output)
 
 device_secret = hex(OKM)  // 64-char hex string, stored in Keychain
@@ -349,9 +349,9 @@ Device secrets are **never stored on Vercel** — derived on demand from master 
 
 ### 4.3 — Device Registration (One-Time Pairing)
 
-1. Derek initiates pairing from the dashboard (browser, authenticated)
+1. The operator initiates pairing from the dashboard (browser, authenticated)
 2. Vercel generates an 8-character alphanumeric pairing code, stores in Redis (TTL 5 min)
-3. Derek enters the code on the new device
+3. The operator enters the code on the new device
 4. Device sends `POST /api/devices/pair` with code + device_id
 5. Vercel validates, derives secret via HKDF, returns `device_secret` once over TLS
 6. Device stores secret in Keychain. Never transmitted again.
@@ -749,7 +749,7 @@ Watch/iPhone: observe + command. Mac: execute. Browser: observe (read-only for a
 ### 7.5 — Pairing Flow
 
 1. Dashboard → "Pair New Device" → Vercel generates 8-char alphanumeric code (TTL 5 min)
-2. Derek enters code on device
+2. The operator enters code on device
 3. Device sends `POST /api/devices/pair` with code + generated device_id
 4. Vercel validates → HKDF derives secret → returns `device_secret` + endpoints over TLS
 5. Device stores in Keychain
@@ -764,7 +764,7 @@ Watch/iPhone: observe + command. Mac: execute. Browser: observe (read-only for a
 
 - `unified_supervisor.py` is never deleted or modified
 - Shared `backend/` modules must maintain backward compatibility with both entry points
-- Single-user system (Derek only) — no multi-tenant auth
+- Single-user system (the operator only) — no multi-tenant auth
 - On-device STT on Watch/iPhone — no cloud STT
 - Doubleword is batch-only — no streaming from 397B/235B
 

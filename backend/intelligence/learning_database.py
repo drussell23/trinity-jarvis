@@ -85,6 +85,7 @@ except ImportError:  # pragma: no cover
 # twice, and the supervisor's shutdown closed the copy nobody had used while
 # the one in use kept its SQLite thread -- and the process -- alive.
 from backend.core.module_identity import unify as _unify_module_identity  # noqa: E402
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 _unify_module_identity(__name__)
 
@@ -2727,7 +2728,7 @@ class JARVISLearningDatabase:
             # The voiceprint, and nothing else (2026-11-15): the learning
             # system's other tables are retired into the cold archive when
             # the database opens (backend.intelligence.learning_archive).
-            # Speaker/Voiceprint recognition (Derek J. Russell)
+            # Speaker/Voiceprint recognition (the operator)
             # 🔬 BEAST MODE: Comprehensive biometric features for multi-modal verification
             await cursor.execute(
                 f"""
@@ -2827,7 +2828,7 @@ class JARVISLearningDatabase:
             """
             )
 
-            # Voice samples for speaker training (Derek's voice patterns)
+            # Voice samples for speaker training (the operator's voice patterns)
             await cursor.execute(
                 f"""
                 CREATE TABLE IF NOT EXISTS voice_samples (
@@ -3226,32 +3227,33 @@ class JARVISLearningDatabase:
         'none', 'null', 'undefined', '', ' ',
     })
 
-    async def get_or_create_speaker_profile(self, speaker_name: str = "Derek J. Russell") -> int:
-        """
-        Get or create speaker profile for voice recognition.
-        Derek J. Russell is the primary user.
-
-        VALIDATION: Rejects invalid/placeholder speaker names to prevent
-        garbage profiles from being created in the database.
-        """
-        # =======================================================================
-        # VALIDATION: Prevent invalid speaker names from creating profiles
-        # =======================================================================
+    def _may_name_a_profile(self, speaker_name: str) -> bool:
+        """Whether a speaker name may create a profile: not empty, not a
+        placeholder (INVALID_SPEAKER_NAMES), at least two characters."""
         if not speaker_name or not speaker_name.strip():
             logger.warning(f"⚠️ Rejected empty speaker name - not creating profile")
-            return -1
-
-        speaker_name_lower = speaker_name.strip().lower()
-        if speaker_name_lower in self.INVALID_SPEAKER_NAMES:
+            return False
+        if speaker_name.strip().lower() in self.INVALID_SPEAKER_NAMES:
             logger.debug(
                 f"🚫 Rejected invalid speaker name '{speaker_name}' - "
                 "not creating profile for placeholder names"
             )
-            return -1
-
-        # Additional validation: must be at least 2 characters
+            return False
         if len(speaker_name.strip()) < 2:
             logger.warning(f"⚠️ Rejected speaker name '{speaker_name}' - too short")
+            return False
+        return True
+
+    async def get_or_create_speaker_profile(self, speaker_name: Optional[str] = None) -> int:
+        """
+        Get or create speaker profile for voice recognition.
+        The operator is the primary user.
+
+        VALIDATION: Rejects invalid/placeholder speaker names to prevent
+        garbage profiles from being created in the database.
+        """
+        speaker_name = owner_full_name(speaker_name)  # the owner unless a name was given
+        if not self._may_name_a_profile(speaker_name):
             return -1
 
         try:
@@ -3429,7 +3431,7 @@ class JARVISLearningDatabase:
         keep_audio: bool = False,
     ) -> int:
         """
-        Record voice sample for speaker training (Derek's voiceprint).
+        Record voice sample for speaker training (the operator's voiceprint).
         Collects acoustic features for voice recognition and adaptation.
         The audio and the transcription are kept only for an enrollment
         (*keep_audio*, ``kept_voice_sample``); the features always are.
@@ -4717,7 +4719,7 @@ class JARVISLearningDatabase:
             speaker_id: Speaker profile ID
             embedding: Voice embedding bytes (numpy array serialized)
             confidence: Recognition confidence (0.0-1.0)
-            is_primary_user: Mark as device owner (Derek J. Russell)
+            is_primary_user: Mark as device owner
 
         Returns:
             True if successful
@@ -4951,7 +4953,7 @@ async def get_learning_database(
     #   'unlock_screen' NOT authorised (That didn't sound like you...)
     #
     # The voiceprint was never missing. `~/.jarvis/learning/jarvis_learning.db`
-    # holds "Derek J. Russell", a 768-byte 192-dimension embedding from 272
+    # holds "operator", a 768-byte 192-dimension embedding from 272
     # samples, is_primary_user=1 — at exactly the path this class opens. It did
     # not load because init spent its whole budget reaching for Cloud SQL and
     # timed out before the profile query ran.

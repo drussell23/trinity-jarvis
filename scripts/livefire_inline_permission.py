@@ -53,6 +53,7 @@ from typing import Any, Dict, List, Optional, Tuple
 _REPO_ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_REPO_ROOT))
 
+from tests.support import fake_credentials as fake  # noqa: E402
 from backend.core.ouroboros.governance.inline_permission import (  # noqa: E402
     InlineDecision,
     InlineGateInput,
@@ -637,7 +638,7 @@ async def scenario_firewall_refuses_bad_patterns() -> Scenario:
         store = ctx["store"]
         bad_patterns = [
             ("bash", "sudo rm /tmp/x"),           # BLOCK-shape guard
-            ("bash", "export K=sk-AAAABBBBCCCCDDDDEE" + "EEFFFFGGGGHHHH12345678"),  # credential
+            ("bash", "export K=" + fake.OPENAI_KEY),  # credential (shared fake: tests/support)
             ("edit_file", ".env"),                # protected path
             ("bash", "make\x00test"),              # control chars
             ("bash", ""),                          # empty

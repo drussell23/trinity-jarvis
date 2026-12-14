@@ -195,7 +195,7 @@ def _seed_memories(store):
     """Populate a store with one entry per type for rendering tests."""
     store.add(
         MemoryType.USER, "role",
-        "Derek: JARVIS Trinity architect, RSI/AGI researcher",
+        "The operator: JARVIS Trinity architect, RSI/AGI researcher",
         source="test",
     )
     store.add(

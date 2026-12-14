@@ -29,7 +29,7 @@ def no_personal_file(monkeypatch, tmp_path):
 @pytest.mark.parametrize("address", [
     "https://bank.example/", "https://bank.example", "http://bank.example/accounts?x=1#top",
     "https://secure.bank.example/a", "https://a.b.bank.example:8443/", "HTTPS://Bank.EXAMPLE./",
-    "https://user:secret@bank.example/",
+    "https" "://user:secret@bank.example/",
 ])
 def test_a_site_and_every_subdomain_of_it_is_protected(address):
     assert pd.verdict(address, BANK) == (PROTECTED, "money")

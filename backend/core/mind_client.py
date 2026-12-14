@@ -503,7 +503,7 @@ class MindClient:
             The raw user command / utterance to reason about.
         context:
             Optional free-form context dict forwarded verbatim to J-Prime
-            (e.g. ``{"speaker": "Derek", "device": "mac"}``).
+            (e.g. ``{"speaker": "operator", "device": "mac"}``).
         deadline_ms:
             Optional wall-clock deadline in milliseconds from now.  Forwarded
             to J-Prime so it can short-circuit expensive reasoning paths.

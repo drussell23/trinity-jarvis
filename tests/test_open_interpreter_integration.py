@@ -206,7 +206,7 @@ class OpenInterpreterIntegrationTests:
             # Test 2: Execute with context injection
             result_with_context = await executor.execute(
                 "print(f'Hello, {name}!')",
-                context={"name": "Derek"}
+                context={"name": "operator"}
             )
 
             if not result_with_context.success:

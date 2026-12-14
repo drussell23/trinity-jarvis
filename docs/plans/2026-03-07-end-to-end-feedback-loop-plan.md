@@ -119,7 +119,7 @@ class TestGetMessageLabels:
 
 ### Step 2: Run test to verify it fails
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_get_message_labels.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_get_message_labels.py -v`
 Expected: FAIL — `get_message_labels` and `_get_message_labels_sync` don't exist
 
 ### Step 3: Implement `get_message_labels`
@@ -161,7 +161,7 @@ Also ensure `Set` is imported from `typing` at the top of the file (it likely al
 
 ### Step 4: Run test to verify it passes
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_get_message_labels.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_get_message_labels.py -v`
 Expected: All PASS
 
 ### Step 5: Commit
@@ -280,7 +280,7 @@ class TestOutcomeIdempotency:
 
 ### Step 2: Run test to verify it fails
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_outcome_idempotency.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_outcome_idempotency.py -v`
 Expected: FAIL — `content_hash` not in metadata
 
 ### Step 3: Implement idempotency keys
@@ -328,12 +328,12 @@ Also add `import hashlib` at the top of the file if not already present (or keep
 
 ### Step 4: Run test to verify it passes
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_outcome_idempotency.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_outcome_idempotency.py -v`
 Expected: All PASS
 
 ### Step 5: Run existing brain_id test to verify no regression
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_brain_scoped_outcomes.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_brain_scoped_outcomes.py -v`
 Expected: PASS (brain_id still present in data)
 
 ### Step 6: Commit
@@ -440,7 +440,7 @@ class TestTrainingNotificationWiring:
 
 ### Step 2: Run test to verify it fails
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py::TestTrainingNotificationWiring -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py::TestTrainingNotificationWiring -v`
 Expected: FAIL — `build_training_capture_message` not called from runner
 
 ### Step 3: Wire notification into runner
@@ -480,7 +480,7 @@ if captured_outcomes:
 
 ### Step 4: Run test to verify it passes
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py -v`
 Expected: All PASS (both original + new tests)
 
 ### Step 5: Commit
@@ -524,12 +524,12 @@ runtime._experience_processor_started = False
 
 ### Step 3: Run the test
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py::TestAgentRuntimeTriageWiring::test_disabled_flag_skips_entirely -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py::TestAgentRuntimeTriageWiring::test_disabled_flag_skips_entirely -v`
 Expected: PASS
 
 ### Step 4: Run full agent runtime integration suite
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v`
 Expected: All PASS
 
 ### Step 5: Commit
@@ -605,7 +605,7 @@ class TestSupervisorExperienceProcessor:
 
 ### Step 2: Run test to verify behavior
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_supervisor_experience_processor.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_supervisor_experience_processor.py -v`
 Expected: PASS (this validates the API contract)
 
 ### Step 3: Add processor startup to unified_supervisor.py
@@ -636,7 +636,7 @@ except Exception as e:
 
 ### Step 4: Run supervisor-related tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_supervisor_experience_processor.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_supervisor_experience_processor.py -v`
 Expected: All PASS
 
 ### Step 5: Commit
@@ -659,17 +659,17 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>"
 
 ### Step 1: Run all new tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_get_message_labels.py tests/unit/backend/email_triage/test_outcome_idempotency.py tests/unit/backend/email_triage/test_training_notifications.py tests/unit/backend/email_triage/test_brain_scoped_outcomes.py tests/unit/core/test_supervisor_experience_processor.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_get_message_labels.py tests/unit/backend/email_triage/test_outcome_idempotency.py tests/unit/backend/email_triage/test_training_notifications.py tests/unit/backend/email_triage/test_brain_scoped_outcomes.py tests/unit/core/test_supervisor_experience_processor.py -v`
 Expected: All PASS
 
 ### Step 2: Run all email triage tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v`
 Expected: All PASS (including previously broken `test_disabled_flag_skips_entirely`)
 
 ### Step 3: Run routing + governance tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py tests/unit/core/test_route_selection_matrix.py tests/unit/core/test_model_artifact_manifest.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py tests/unit/core/test_route_selection_matrix.py tests/unit/core/test_model_artifact_manifest.py -v`
 Expected: All PASS
 
 ---

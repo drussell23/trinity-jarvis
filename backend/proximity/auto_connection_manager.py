@@ -14,7 +14,7 @@ Features:
 - Async execution with timeout handling
 - Robust error handling and retry logic
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

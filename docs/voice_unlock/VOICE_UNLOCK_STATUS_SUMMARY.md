@@ -23,7 +23,7 @@
 ### 3. **Dynamic Speaker Recognition** ✅
 - ✅ Zero hardcoded names
 - ✅ Owner name retrieved from CloudSQL dynamically
-- ✅ Personalized responses ("Welcome back, Derek")
+- ✅ Personalized responses ("Welcome back, Sir")
 - ✅ Non-owner rejection working
 
 ### 4. **Password Fixed** ✅
@@ -50,7 +50,7 @@ YOU SAY: "Jarvis, unlock my screen"
     ↓
 3. Owner Check
    - is_primary_user: True ✅
-   - Speaker: "Derek" (from voice, not hardcoded!)
+   - Speaker: "owner" (from voice, not hardcoded!)
     ↓
 4. Password Retrieval
    - Gets CORRECT password from keychain ✅
@@ -60,7 +60,7 @@ YOU SAY: "Jarvis, unlock my screen"
    - Adaptive timing: 50-150ms per key
     ↓
 6. Screen Unlocked ✅
-   - JARVIS: "Welcome back, Derek. Your screen is now unlocked."
+   - JARVIS: "Welcome back, Sir. Your screen is now unlocked."
 ```
 
 ---
@@ -69,7 +69,7 @@ YOU SAY: "Jarvis, unlock my screen"
 
 ### Quick Test (Command Line)
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Test password retrieval
 python backend/macos_keychain_unlock.py
@@ -91,7 +91,7 @@ python test_voice_biometric_unlock_e2e.py
 # - BEAST MODE verifies you (87% confidence)
 # - Correct password typed
 # - Screen unlocks
-# - "Welcome back, Derek. Your screen is now unlocked."
+# - "Welcome back, Sir. Your screen is now unlocked."
 ```
 
 ---
@@ -148,8 +148,8 @@ These issues exist in OTHER system components, NOT in voice unlock:
 
 ### Evidence BEAST MODE is Active
 ```log
-✅ Profile 'Derek J. Russell' has BEAST MODE acoustic features
-✅ Loaded: Derek J. Russell ... 🔬 BEAST MODE
+✅ Profile 'owner' has BEAST MODE acoustic features
+✅ Loaded: The owner ... 🔬 BEAST MODE
 ✅ Using REAL acoustic features from database!
 Acoustic match: 87.3%  ← This proves comparison is happening!
 ```

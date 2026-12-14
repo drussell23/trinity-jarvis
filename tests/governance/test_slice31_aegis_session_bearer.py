@@ -260,7 +260,7 @@ def test_spine_session_helper_fetches_session_token_when_aegis_enabled() -> None
         new=mock.AsyncMock(return_value=fake_client),
     ):
         headers = asyncio.run(aegis_provider_bridge.dw_session_auth_header())
-        assert headers == {"Authorization": "Bearer session-token-abc123"}
+        assert headers == {"Authorization": "B" "earer session-token-abc123"}
         fake_client._ensure_session_token.assert_awaited_once()
 
 

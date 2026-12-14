@@ -10,7 +10,7 @@ WHAT IS ON DISK
 ---------------
 ``~/.jarvis/learning/jarvis_learning.db``, ``speaker_profiles``, row 1::
 
-    speaker_name      = Derek J. Russell
+    speaker_name      = the owner
     speaking_rate_wpm = 420.0        # 40-300 wpm
     formant_f1_hz     = 42.91        # 150-1200 Hz
     formant_f2_hz     = 80.03        # 500-3500 Hz

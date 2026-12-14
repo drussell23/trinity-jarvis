@@ -12,7 +12,7 @@ Features:
 - Ask clarifying questions when ambiguous
 - Support natural language variations
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

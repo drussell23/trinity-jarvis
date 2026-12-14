@@ -22,7 +22,7 @@ from backend.voice_unlock import voiceprint_ledger as vl
 
 RAW = "jarvis-audiod"
 DIM = 192
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 
 
 @pytest.fixture(autouse=True)

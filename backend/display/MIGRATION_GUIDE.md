@@ -3,7 +3,7 @@
 **Upgrading to Adaptive Control Center Clicker v2.0**
 
 Date: October 20, 2025
-Author: Derek J. Russell
+Author: JARVIS Contributors
 
 ---
 
@@ -365,4 +365,4 @@ If you've read this far and your code still works (which it should!), you're don
 
 **Version:** 2.0.0
 **Date:** October 20, 2025
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors

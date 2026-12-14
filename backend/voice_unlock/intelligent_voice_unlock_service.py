@@ -819,7 +819,7 @@ class IntelligentVoiceUnlockService:
         # 🚀 SEMANTIC CACHE: Instant unlock for repeated requests
         self.voice_biometric_cache = None
 
-        # 🎯 UNIFIED VOICE CACHE: Preloads Derek's voice profile for instant recognition
+        # 🎯 UNIFIED VOICE CACHE: Preloads the owner's voice profile for instant recognition
         self.unified_cache = None
 
         # 🧠 VOICE BIOMETRIC INTELLIGENCE: Upfront transparent voice recognition
@@ -987,7 +987,7 @@ class IntelligentVoiceUnlockService:
             """Run all initialization phases - ALL IN PARALLEL for maximum speed."""
             # OPTIMIZED v2.2: Run ALL components in single parallel block
             # This eliminates sequential phase delays (was 3 phases = 3x latency)
-            # NEW: Added unified voice cache for preloading Derek's voice profile
+            # NEW: Added unified voice cache for preloading the owner's voice profile
             # NEW: Added Voice Biometric Intelligence for upfront transparent recognition
             await asyncio.gather(
                 # Core services (Phase 1)
@@ -996,7 +996,7 @@ class IntelligentVoiceUnlockService:
                 _init_with_timeout(self._initialize_learning_db(), "Learning Database"),
                 _init_with_timeout(_preload_keychain_cache(), "Keychain Cache"),
                 _init_with_timeout(_init_voice_biometric_cache(), "Voice Biometric Cache"),
-                # NEW: Unified Voice Cache - preloads Derek's embedding for instant recognition
+                # NEW: Unified Voice Cache - preloads the owner's embedding for instant recognition
                 _init_with_timeout(_init_unified_voice_cache(), "Unified Voice Cache"),
                 # NEW: Voice Biometric Intelligence - upfront voice recognition with transparency
                 _init_with_timeout(_init_voice_biometric_intelligence(), "Voice Biometric Intelligence"),
@@ -1632,7 +1632,7 @@ class IntelligentVoiceUnlockService:
                             'consecutive_failures': diagnostics.retry_count,
                             'device_trusted': True,
                         },
-                        speak=True,  # Announce "Voice verified, Derek. 94% confidence. Unlocking now..."
+                        speak=True,  # Announce "Voice verified, Sir. 94% confidence. Unlocking now..."
                         progress_callback=progress_callback,  # Real-time UI updates
                     ),
                     timeout=5.0  # Extended timeout for cloud-first routing
@@ -2213,7 +2213,7 @@ class IntelligentVoiceUnlockService:
         )
 
         # 🚀 UNIFIED CACHE FAST-PATH: Try instant recognition before expensive verification
-        # This is the critical integration - unified cache has Derek's preloaded profile
+        # This is the critical integration - unified cache has the owner's preloaded profile
         # Average cache match time: <1ms vs full verification: 200-500ms
         unified_cache_hit = False
         voice_embedding_for_cache = None

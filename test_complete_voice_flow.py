@@ -29,7 +29,7 @@ async def test_complete_flow():
     db.adapter = adapter  # Use Cloud SQL adapter
     await db.initialize()
 
-    # Test with speaker ID 1 (Derek J. Russell) which has samples
+    # Test with speaker ID 1 (the owner) which has samples
     speaker_id_with_samples = 1
 
     print(f"\n✅ Testing retrieval for speaker ID {speaker_id_with_samples}:")

@@ -18,7 +18,7 @@ Key Responsibilities:
 - Manage display location configuration
 - Provide context for command routing
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

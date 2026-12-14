@@ -3,10 +3,10 @@
 macOS names a Continuity microphone after its OWNER, not its hardware. This
 machine enumerates:
 
-    [0] Derek J. Russell Microphone      <- the iPhone, and the system DEFAULT
+    [0] The operator Microphone      <- the iPhone, and the system DEFAULT
     [1] MacBook Pro Microphone
 
-"Derek J. Russell Microphone" matches none of iphone / ipad / continuity /
+"The operator Microphone" matches none of iphone / ipad / continuity /
 airpods, so the blocklist passed it and JARVIS took the phone — the operator
 watched the recording indicator light up on their phone while the Mac's own
 microphone sat unused.
@@ -43,15 +43,15 @@ def _inputs(devices):
 
 def test_a_person_named_continuity_mic_loses_to_the_builtin():
     """THE REGRESSION, with the exact names this machine enumerates."""
-    devices = [_dev("Derek J. Russell Microphone"), _dev("MacBook Pro Microphone")]
+    devices = [_dev("Speaker Primary Microphone"), _dev("MacBook Pro Microphone")]
     assert _inputs(_filter_local_input_devices(devices)) == ["MacBook Pro Microphone"]
 
 
 def test_the_blocklist_alone_would_have_let_it_through():
     """Proves the old mechanism could not have caught this — the test would be
     meaningless if the name happened to match a pattern."""
-    assert _is_remote_mic_name("derek j. russell microphone") is False
-    assert _is_local_mic_name("derek j. russell microphone") is False
+    assert _is_remote_mic_name("speaker primary microphone") is False
+    assert _is_local_mic_name("speaker primary microphone") is False
 
 
 def test_any_unknown_device_loses_to_a_builtin():
@@ -103,7 +103,7 @@ def test_output_devices_are_never_touched():
 def test_indices_still_correspond():
     """The caller passes indices to PortAudio, so entries are masked, never
     removed."""
-    devices = [_dev("Derek J. Russell Microphone"), _dev("MacBook Pro Microphone")]
+    devices = [_dev("Speaker Primary Microphone"), _dev("MacBook Pro Microphone")]
     assert len(_filter_local_input_devices(devices)) == len(devices)
 
 
@@ -120,14 +120,14 @@ def test_an_explicit_choice_wins_by_name(monkeypatch):
 
 def test_an_explicit_choice_wins_by_index(monkeypatch):
     monkeypatch.setenv("JARVIS_AUDIO_INPUT_DEVICE", "0")
-    devices = [_dev("Derek J. Russell Microphone"), _dev("MacBook Pro Microphone")]
-    assert _inputs(_filter_local_input_devices(devices)) == ["Derek J. Russell Microphone"]
+    devices = [_dev("Speaker Primary Microphone"), _dev("MacBook Pro Microphone")]
+    assert _inputs(_filter_local_input_devices(devices)) == ["Speaker Primary Microphone"]
 
 
 def test_an_unmatched_override_falls_back_rather_than_going_deaf(monkeypatch):
     """A typo in an env var must not silence the microphone."""
     monkeypatch.setenv("JARVIS_AUDIO_INPUT_DEVICE", "no-such-device")
-    devices = [_dev("Derek J. Russell Microphone"), _dev("MacBook Pro Microphone")]
+    devices = [_dev("Speaker Primary Microphone"), _dev("MacBook Pro Microphone")]
     assert _inputs(_filter_local_input_devices(devices)) == ["MacBook Pro Microphone"]
 
 

@@ -24,7 +24,7 @@ Mathematical forbiddance of mutation (Manifesto §6 — Iron Gate):
     boundary — operators can disable by setting the env var to 'false'
     for isolation battle tests.
 
-Iron Gate diversity requirement (Derek's Phase 1 mandate):
+Iron Gate diversity requirement (the operator's Phase 1 mandate):
     After the deterministic backbone completes, we count the tool
     classes effectively exercised (_DETERMINISTIC_TOOL_CLASSES =
     comprehension + pattern + call_graph from the AST/search/import
@@ -122,7 +122,7 @@ class AgenticExploreSubagent:
          via SubagentFinding.truncated() downstream at the orchestrator.
       4. Computes tool_diversity from _DETERMINISTIC_TOOL_CLASSES and
          rejects results below MIN_TOOL_DIVERSITY with status
-         DIVERSITY_REJECTED (zeroed findings per Derek's mandate).
+         DIVERSITY_REJECTED (zeroed findings per the operator's mandate).
 
     The constructor takes only project_root; no mutable state between calls.
     """
@@ -417,7 +417,7 @@ class AgenticExploreSubagent:
     def _diversity_rejected(self, result: SubagentResult) -> SubagentResult:
         """Return a DIVERSITY_REJECTED copy with zeroed-out findings.
 
-        Per Derek's Phase 1 mandate: shallow exploration is REJECTED, not
+        Per the operator's Phase 1 mandate: shallow exploration is REJECTED, not
         retried and not demoted. The model receives an explicit signal
         that the Iron Gate diversity floor was not met, and the findings
         are discarded so the model cannot accidentally consume a shallow

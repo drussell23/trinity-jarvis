@@ -19,7 +19,7 @@ Usage (from UnifiedCommandProcessor or any async caller)::
     results = await executor.execute_chain(
         sub_goals=["open LinkedIn", "navigate to my profile"],
         origin_command="go to my LinkedIn profile",
-        context={"speaker": "Derek"},
+        context={"speaker": "operator"},
     )
 """
 from __future__ import annotations

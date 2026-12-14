@@ -198,7 +198,7 @@ class TestItReachesTheLiveDispatcher:
             dispatch_inline_command,
         )
         return dispatch_inline_command(line, controller=controller,
-                                       reviewer="derek")
+                                       reviewer="operator")
 
     @pytest.mark.parametrize(("typed", "expect"), [
         ("1", "allow-once"), ("2", "allow-always"),
@@ -265,7 +265,7 @@ class TestNeverRaises:
             _boom)
         c = TestItReachesTheLiveDispatcher._controller()
         res = inline_permission_repl.dispatch_inline_command(
-            "1", controller=c, reviewer="derek")
+            "1", controller=c, reviewer="operator")
         assert not res.ok
         assert c.pending_ids() == ["p-1"]
 

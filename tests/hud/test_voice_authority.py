@@ -115,7 +115,7 @@ class _Service:
 
 @pytest.mark.asyncio
 async def test_no_audio_is_its_own_answer():
-    r = await VoiceIdentity(service=_Service({"Derek": {}})).identify(None)
+    r = await VoiceIdentity(service=_Service({"speaker_primary": {}})).identify(None)
     assert r.verdict == Verdict.NO_AUDIO.value and not r.approves
 
 
@@ -151,7 +151,7 @@ def test_unknown_enrollment_is_none_not_empty():
     lookup, is a statement about the world."""
     assert VoiceIdentity().enrolled_speaker() is None
     assert VoiceIdentity(service=_Service({})).enrolled_speaker() is None
-    assert VoiceIdentity(service=_Service({"Derek": {}})).enrolled_speaker() == "Derek"
+    assert VoiceIdentity(service=_Service({"speaker_primary": {}})).enrolled_speaker() == "speaker_primary"
 
     settled = VoiceIdentity(service=_Service({}))
     settled._enrolled_cache = ""          # the store answered: genuinely nobody
@@ -160,13 +160,13 @@ def test_unknown_enrollment_is_none_not_empty():
 
 @pytest.mark.asyncio
 async def test_the_owner_is_verified():
-    r = await VoiceIdentity(service=_Service({"Derek": {}})).identify(b"RIFFxxxx")
+    r = await VoiceIdentity(service=_Service({"speaker_primary": {}})).identify(b"RIFFxxxx")
     assert r.verdict == Verdict.VERIFIED.value and r.approves
 
 
 @pytest.mark.asyncio
 async def test_a_rejection_stays_a_rejection():
-    svc = _Service({"Derek": {}}, verified=False, confidence=0.2)
+    svc = _Service({"speaker_primary": {}}, verified=False, confidence=0.2)
     r = await VoiceIdentity(service=svc).identify(b"RIFFxxxx")
     assert r.verdict == Verdict.REJECTED.value and not r.approves
 
@@ -176,7 +176,7 @@ async def test_the_confidence_floor_can_only_tighten():
     """The service's own adaptive threshold is never lowered here. This refuses
     to accept a `verified: true` that arrived with a confidence no one would
     consider convincing for unlocking a computer."""
-    svc = _Service({"Derek": {}}, verified=True, confidence=0.40)
+    svc = _Service({"speaker_primary": {}}, verified=True, confidence=0.40)
     r = await VoiceIdentity(service=svc).identify(b"RIFFxxxx")
     assert r.verdict == Verdict.REJECTED.value
     assert "below floor" in r.detail
@@ -185,7 +185,7 @@ async def test_the_confidence_floor_can_only_tighten():
 @pytest.mark.asyncio
 async def test_a_raising_service_is_never_consent():
     class Boom:
-        speaker_profiles = {"Derek": {}}
+        speaker_profiles = {"speaker_primary": {}}
 
         async def verify_speaker(self, *a, **k):
             raise RuntimeError("model exploded")
@@ -199,7 +199,7 @@ async def test_disabling_the_authority_denies_rather_than_allows(monkeypatch):
     """There is deliberately no setting that turns a verified unlock into an
     unverified one."""
     monkeypatch.setenv("JARVIS_VOICE_AUTHORITY_ENABLED", "false")
-    r = await VoiceIdentity(service=_Service({"Derek": {}})).identify(b"RIFFxxxx")
+    r = await VoiceIdentity(service=_Service({"speaker_primary": {}})).identify(b"RIFFxxxx")
     assert not r.approves
 
 
@@ -219,7 +219,7 @@ async def test_every_non_verified_verdict_fails_closed(verdict):
 async def test_the_router_reads_the_verdict_without_a_translation_table():
     """`approves` IS the decision. Matching "verified" against a list of
     spellings of "yes" in the router would put one decision in two places."""
-    ok = await VoiceIdentity(service=_Service({"Derek": {}})).identify(b"RIFFxxxx")
+    ok = await VoiceIdentity(service=_Service({"speaker_primary": {}})).identify(b"RIFFxxxx")
     no = await VoiceIdentity(service=_Service({})).identify(b"RIFFxxxx")
     assert _approved(ok) is True
     assert _approved(no) is False
@@ -281,7 +281,7 @@ def test_an_empty_profile_dict_is_not_a_statement_that_nobody_is_enrolled():
     """Live 2026-08-03 08:47. `EcapaFacade error ... falling back to local
     engine` + `CloudSQL init timed out after 10.0s` left a LIVE service whose
     `speaker_profiles` was `{}` — and this reported "I don't have a voiceprint
-    for you on this Mac yet" while "Derek J. Russell / 272 samples" sat in the
+    for you on this Mac yet" while "The owner / 272 samples" sat in the
     local SQLite one query away.
 
     Third instance of one defect: an empty container produced by a FAILED
@@ -296,11 +296,11 @@ def test_an_empty_profile_dict_is_not_a_statement_that_nobody_is_enrolled():
     assert vi.enrolled_speaker() is None, "empty != nobody"
 
     class Loaded:
-        speaker_profiles = {"Derek J. Russell": {}}
+        speaker_profiles = {"speaker_primary": {}}
         async def verify_speaker(self, a, n=None):
             return {"verified": True, "confidence": 0.9}
 
-    assert VoiceIdentity(service=Loaded()).enrolled_speaker() == "Derek J. Russell"
+    assert VoiceIdentity(service=Loaded()).enrolled_speaker() == "speaker_primary"
 
 
 @pytest.mark.asyncio
@@ -418,7 +418,7 @@ async def test_a_ready_model_does_consume_the_utterance():
             return {"verified": True, "confidence": 0.99, "speaker_name": name}
 
     ident = vi.VoiceIdentity(service=_Svc())
-    ident._enrolled_cache = "Derek J. Russell"
+    ident._enrolled_cache = "speaker_primary"
     ident._enrolled_at = float("inf")
     vi._IDENTITY = ident
     assert ident.readiness is Readiness.READY

@@ -10,7 +10,7 @@ G3: Capture screenshots per-monitor
 G4: Display-aware summaries
 G5: User queries ("What's on my second monitor?")
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

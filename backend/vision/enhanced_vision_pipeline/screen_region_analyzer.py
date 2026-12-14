@@ -10,7 +10,7 @@ Captures screen and performs intelligent region segmentation using:
 - Noise normalization
 - DPI/Retina scaling detection
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

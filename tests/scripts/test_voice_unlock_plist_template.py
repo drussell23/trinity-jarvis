@@ -49,7 +49,7 @@ def test_install_fills_every_placeholder_and_the_values_survive(root) -> None:
 def test_install_refuses_a_template_it_cannot_fill() -> None:
     src = INSTALL.read_text()
     assert "grep -q '@[A-Z_]*@'" in src and "not installed" in src
-    assert 's|/Users/derekjrussell|' not in src, "the one-user sed rewrite is back"
+    assert 's|/Users/example|' not in src, "the one-user sed rewrite is back"
 
 
 @pytest.mark.skipif(not shutil.which("plutil"), reason="plutil is macOS-only")

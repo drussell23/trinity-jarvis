@@ -11,7 +11,7 @@ Comprehensive unit tests covering:
 - Metrics tracking
 - Cache invalidation scenarios
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

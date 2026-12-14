@@ -1776,10 +1776,10 @@ git commit -m "feat(authority): add kill escalation engine (Task 7)"
 ### Task 9: Copy `managed_mode.py` to Prime
 
 **Files:**
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/managed_mode.py` (copy from `backend/core/managed_mode.py`)
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_managed_mode_contract.py` (copy golden tests, adjust import path)
+- Create: `<repos-root>/jarvis-prime/managed_mode.py` (copy from `backend/core/managed_mode.py`)
+- Create: `<repos-root>/jarvis-prime/tests/test_managed_mode_contract.py` (copy golden tests, adjust import path)
 
-**Step 1:** Copy `backend/core/managed_mode.py` to `/Users/djrussell23/Documents/repos/jarvis-prime/managed_mode.py`
+**Step 1:** Copy `backend/core/managed_mode.py` to `<repos-root>/jarvis-prime/managed_mode.py`
 
 **Step 2:** Copy golden contract tests, adjusting import:
 ```python
@@ -1789,12 +1789,12 @@ git commit -m "feat(authority): add kill escalation engine (Task 7)"
 #   from managed_mode import ...
 ```
 
-**Step 3:** Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_managed_mode_contract.py -v`
+**Step 3:** Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_managed_mode_contract.py -v`
 Expected: ALL PASS
 
 **Step 4:** Commit in Prime repo:
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add managed_mode.py tests/test_managed_mode_contract.py
 git commit -m "feat(authority): add managed-mode contract utilities + golden tests (Task 9)"
 ```
@@ -1804,14 +1804,14 @@ git commit -m "feat(authority): add managed-mode contract utilities + golden tes
 ### Task 10: Copy `managed_mode.py` to Reactor
 
 **Files:**
-- Create: `/Users/djrussell23/Documents/repos/reactor-core/managed_mode.py`
-- Create: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_managed_mode_contract.py`
+- Create: `<repos-root>/reactor-core/managed_mode.py`
+- Create: `<repos-root>/reactor-core/tests/test_managed_mode_contract.py`
 
 Same pattern as Task 9. Adjust imports from `backend.core.managed_mode` to `managed_mode`.
 
 **Commit in Reactor repo:**
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 git add managed_mode.py tests/test_managed_mode_contract.py
 git commit -m "feat(authority): add managed-mode contract utilities + golden tests (Task 10)"
 ```
@@ -1821,14 +1821,14 @@ git commit -m "feat(authority): add managed-mode contract utilities + golden tes
 ### Task 11: Prime Managed-Mode Conformance
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/run_supervisor.py:205-207,1013-1040`
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/run_server.py:1110-1154,3891-3901`
-- Test: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_managed_mode_behavior.py`
+- Modify: `<repos-root>/jarvis-prime/run_supervisor.py:205-207,1013-1040`
+- Modify: `<repos-root>/jarvis-prime/run_server.py:1110-1154,3891-3901`
+- Test: `<repos-root>/jarvis-prime/tests/test_managed_mode_behavior.py`
 
 **Step 1: Write the failing test**
 
 ```python
-# /Users/djrussell23/Documents/repos/jarvis-prime/tests/test_managed_mode_behavior.py
+# <repos-root>/jarvis-prime/tests/test_managed_mode_behavior.py
 """Tests for Prime managed-mode behavior."""
 import os
 import pytest
@@ -1952,7 +1952,7 @@ async def _drain_and_exit_prime():
 **Step 4: Run tests, commit in Prime repo**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 python3 -m pytest tests/test_managed_mode_behavior.py tests/test_managed_mode_contract.py -v
 git add run_supervisor.py run_server.py tests/test_managed_mode_behavior.py
 git commit -m "feat(authority): Prime managed-mode conformance (Task 11)"
@@ -1963,9 +1963,9 @@ git commit -m "feat(authority): Prime managed-mode conformance (Task 11)"
 ### Task 12: Reactor Managed-Mode Conformance
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/reactor-core/run_supervisor.py:746-770`
-- Modify: `/Users/djrussell23/Documents/repos/reactor-core/reactor_core/api/server.py:1039-1083`
-- Test: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_managed_mode_behavior.py`
+- Modify: `<repos-root>/reactor-core/run_supervisor.py:746-770`
+- Modify: `<repos-root>/reactor-core/reactor_core/api/server.py:1039-1083`
+- Test: `<repos-root>/reactor-core/tests/test_managed_mode_behavior.py`
 
 Same pattern as Task 11:
 
@@ -1975,7 +1975,7 @@ Same pattern as Task 11:
 4. Run tests, commit
 
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 git add run_supervisor.py reactor_core/api/server.py tests/test_managed_mode_behavior.py
 git commit -m "feat(authority): Reactor managed-mode conformance (Task 12)"
 ```
@@ -1986,8 +1986,8 @@ git commit -m "feat(authority): Reactor managed-mode conformance (Task 12)"
 
 **Validation across all 3 repos:**
 1. JARVIS: `python3 -m pytest tests/unit/core/test_root_authority_types.py tests/unit/core/test_managed_mode.py tests/unit/core/test_managed_mode_contract.py tests/unit/core/test_root_authority_watcher.py tests/unit/core/test_verdict_executor.py tests/unit/core/test_kill_escalation.py -v`
-2. Prime: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_managed_mode_contract.py tests/test_managed_mode_behavior.py -v`
-3. Reactor: `cd /Users/djrussell23/Documents/repos/reactor-core && python3 -m pytest tests/test_managed_mode_contract.py tests/test_managed_mode_behavior.py -v`
+2. Prime: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_managed_mode_contract.py tests/test_managed_mode_behavior.py -v`
+3. Reactor: `cd <repos-root>/reactor-core && python3 -m pytest tests/test_managed_mode_contract.py tests/test_managed_mode_behavior.py -v`
 4. Verify managed_mode.py hash matches across repos: `md5 backend/core/managed_mode.py ../jarvis-prime/managed_mode.py ../reactor-core/managed_mode.py`
 
 ---

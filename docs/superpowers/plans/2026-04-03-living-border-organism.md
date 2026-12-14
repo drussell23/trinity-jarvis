@@ -231,7 +231,7 @@ class LivingBorderWindow: NSWindow {
 - [ ] **1.2: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add JARVIS-Apple/JARVISHUD/Views/LivingBorderWindow.swift
 git commit -m "feat(hud): add LivingBorderWindow — animated screen-edge glow"
 ```
@@ -450,7 +450,7 @@ Remove `onExpandReactor` from CompactHeaderBar since there's no expand mode. The
 - [ ] **3.3: Verify build**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/JARVIS-Apple
+cd <repo-root>/JARVIS-Apple
 xcodegen generate
 xcodebuild -project JARVIS-Apple.xcodeproj -scheme JARVISHUD -destination "platform=macOS" build 2>&1 | grep -E "error:|BUILD"
 ```
@@ -621,7 +621,7 @@ rm JARVIS-Apple/JARVISHUD/Views/ClickThroughHostingView.swift
 - [ ] **4.9: Regenerate Xcode project and build**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/JARVIS-Apple
+cd <repo-root>/JARVIS-Apple
 xcodegen generate
 xcodebuild -project JARVIS-Apple.xcodeproj -scheme JARVISHUD -destination "platform=macOS" build 2>&1 | grep -E "error:|BUILD"
 ```
@@ -631,7 +631,7 @@ Expected: `BUILD SUCCEEDED`
 - [ ] **4.10: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add -A JARVIS-Apple/
 git commit -m "feat(hud): wire Living Border + Panel — replace full-screen overlay
 

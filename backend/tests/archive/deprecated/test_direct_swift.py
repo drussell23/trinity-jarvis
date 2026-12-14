@@ -5,8 +5,9 @@ Test direct Swift capture - should show purple indicator
 
 import asyncio
 import sys
+from pathlib import Path
 
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+sys.path.insert(0, str(Path(__file__).resolve().parents[4].joinpath('backend')))
 
 from vision.direct_swift_capture import (
     start_direct_swift_capture, 

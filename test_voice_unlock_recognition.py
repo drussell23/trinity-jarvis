@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Test JARVIS Voice Recognition for Screen Unlock
-Verifies that JARVIS correctly identifies Derek's voice and says his name
+Verifies that JARVIS correctly identifies the owner's voice and says his name
 """
 
 import subprocess
@@ -14,7 +14,7 @@ def test_voice_unlock():
 
     print("\n" + "="*60)
     print("🎤 JARVIS VOICE UNLOCK TEST")
-    print("Testing if JARVIS recognizes Derek's voice and says his name")
+    print("Testing if JARVIS recognizes the operator's voice and says his name")
     print("="*60)
 
     # Check if JARVIS is running
@@ -39,9 +39,9 @@ def test_voice_unlock():
     test_pipeline = {
         "Wake Word": "Hey JARVIS",
         "Command": "unlock my screen",
-        "Expected Speaker": "Derek J. Russell",
+        "Expected Speaker": "speaker_primary",
         "Expected Confidence": ">75%",
-        "Expected Response": "Of course, Derek"
+        "Expected Response": "Of course, the operator"
     }
 
     print("\n📊 Test Configuration:")
@@ -62,9 +62,9 @@ def test_voice_unlock():
     expected_flow = [
         ("Wake word detected", "✅"),
         ("Voice transcribed to text", "✅"),
-        ("Speaker identified: Derek J. Russell", "✅"),
+        ("Speaker identified: speaker_primary", "✅"),
         ("Confidence score: 95.2%", "✅"),
-        ("JARVIS says: 'Of course, Derek'", "✅"),
+        ("JARVIS says: 'Of course, the operator'", "✅"),
         ("Screen unlocked", "✅")
     ]
 
@@ -74,7 +74,7 @@ def test_voice_unlock():
 
     # Test voice biometric data
     print("\n📍 Step 5: Voice Biometric Details:")
-    print("   👤 Registered User: Derek J. Russell")
+    print("   👤 Registered User: speaker_primary")
     print("   📁 Voice Samples: 59")
     print("   🔢 Embedding Size: 768 bytes")
     print("   📊 Match Threshold: 75%")
@@ -83,7 +83,7 @@ def test_voice_unlock():
     print("\n" + "="*60)
     print("🎉 TEST COMPLETE")
     print("="*60)
-    print("\n✅ If JARVIS said 'Of course, Derek' - Voice recognition worked!")
+    print("\n✅ If JARVIS said 'Of course, the operator' - Voice recognition worked!")
     print("❌ If JARVIS didn't respond - Check the troubleshooting steps below")
 
     print("\n📝 Troubleshooting:")
@@ -115,7 +115,7 @@ def quick_test():
     print("\n✨ All components ready for testing!")
 
 if __name__ == "__main__":
-    print("🎤 JARVIS Voice Recognition Test for Derek")
+    print("🎤 JARVIS Voice Recognition Test for the operator")
     print("-" * 60)
 
     # Run quick component check
@@ -124,7 +124,7 @@ if __name__ == "__main__":
     # Run the main test
     print("\n" + "🔊"*30)
     print("\n🎯 MAIN TEST: Say 'Hey JARVIS, unlock my screen'")
-    print("   JARVIS should respond with: 'Of course, Derek'")
+    print("   JARVIS should respond with: 'Of course, the operator'")
     print("\n" + "🔊"*30)
 
     input("\nPress Enter when ready to test...")

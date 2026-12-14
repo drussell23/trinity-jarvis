@@ -25,7 +25,7 @@ class VoiceAuthenticationFix:
 
     def __init__(self):
         self.speaker_service = None
-        self.derek_profile = None
+        self.owner_profile = None
         self.db_adapter = None
 
     async def initialize(self):
@@ -64,28 +64,28 @@ class VoiceAuthenticationFix:
             raise
 
     async def _load_speaker_profiles(self):
-        """Load Derek's profile from Cloud SQL"""
+        """Load the owner's profile from Cloud SQL"""
         try:
             async with self.db_adapter.connection() as conn:
-                # Load Derek's profile
-                derek = await conn.fetchone(
+                # Load the owner's profile
+                owner = await conn.fetchone(
                     """
                     SELECT speaker_id, speaker_name, is_primary_user,
                            voiceprint_embedding, security_level, recognition_confidence
                     FROM speaker_profiles
-                    WHERE speaker_name = 'Derek'
+                    WHERE is_primary_user = TRUE
                     LIMIT 1
                 """
                 )
 
-                if derek:
-                    self.derek_profile = dict(derek)
-                    logger.info(f"✅ Loaded Derek's profile from Cloud SQL:")
-                    logger.info(f"  - ID: {derek['speaker_id']}")
-                    logger.info(f"  - Primary User: {derek['is_primary_user']}")
-                    logger.info(f"  - Embedding Size: {len(derek['voiceprint_embedding'])} bytes")
+                if owner:
+                    self.owner_profile = dict(owner)
+                    logger.info("✅ Loaded the owner's profile from Cloud SQL:")
+                    logger.info(f"  - ID: {owner['speaker_id']}")
+                    logger.info(f"  - Primary User: {owner['is_primary_user']}")
+                    logger.info(f"  - Embedding Size: {len(owner['voiceprint_embedding'])} bytes")
                 else:
-                    logger.error("❌ Derek's profile not found in database")
+                    logger.error("❌ No primary-user profile in the database")
 
                 # Check voice samples
                 sample_count = await conn.fetchval(
@@ -113,21 +113,22 @@ class VoiceAuthenticationFix:
             self.speaker_service = SpeakerVerificationService(learning_db)
             await self.speaker_service.initialize()
 
-            # Manually add Derek's profile if not loaded
-            if self.derek_profile and "Derek" not in self.speaker_service.speaker_profiles:
+            # Manually add the owner's profile if not loaded
+            owner_name = self.owner_profile["speaker_name"] if self.owner_profile else None
+            if owner_name and owner_name not in self.speaker_service.speaker_profiles:
                 import numpy as np
 
-                embedding_bytes = self.derek_profile["voiceprint_embedding"]
+                embedding_bytes = self.owner_profile["voiceprint_embedding"]
                 embedding = np.frombuffer(embedding_bytes, dtype=np.float64)
 
-                self.speaker_service.speaker_profiles["Derek"] = {
-                    "speaker_id": self.derek_profile["speaker_id"],
+                self.speaker_service.speaker_profiles[owner_name] = {
+                    "speaker_id": self.owner_profile["speaker_id"],
                     "embedding": embedding,
-                    "confidence": self.derek_profile.get("recognition_confidence", 0.95),
-                    "is_primary_user": self.derek_profile["is_primary_user"],
-                    "security_level": self.derek_profile.get("security_level", "high"),
+                    "confidence": self.owner_profile.get("recognition_confidence", 0.95),
+                    "is_primary_user": self.owner_profile["is_primary_user"],
+                    "security_level": self.owner_profile.get("security_level", "high"),
                 }
-                logger.info("✅ Manually loaded Derek's profile into speaker service")
+                logger.info("✅ Manually loaded the owner's profile into speaker service")
 
             logger.info(
                 f"✅ Speaker service ready with {len(self.speaker_service.speaker_profiles)} profiles"
@@ -227,10 +228,10 @@ async def apply_fixes():
     # Fix 3: Test the complete flow
     logger.info("\n🧪 Testing fixed flow...")
 
-    if auth_fix.speaker_service and auth_fix.derek_profile:
+    if auth_fix.speaker_service and auth_fix.owner_profile:
         # Simulate voice verification
         logger.info("✅ Voice biometric system ready")
-        logger.info("  - Derek's voiceprint loaded")
+        logger.info("  - the owner's voiceprint loaded")
         logger.info("  - 59 voice samples available")
         logger.info("  - Speaker verification active")
     else:
@@ -246,7 +247,7 @@ async def apply_fixes():
     logger.info(
         f"✅ Cloud SQL Connected: {auth_fix.db_adapter.is_cloud if auth_fix.db_adapter else False}"
     )
-    logger.info(f"✅ Derek's Profile Loaded: {auth_fix.derek_profile is not None}")
+    logger.info(f"✅ Owner's Profile Loaded: {auth_fix.owner_profile is not None}")
     logger.info(f"✅ Speaker Service Ready: {auth_fix.speaker_service is not None}")
     logger.info(f"⚠️ Screen Unlock: Needs Keychain Integration")
 

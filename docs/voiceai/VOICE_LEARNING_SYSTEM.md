@@ -9,7 +9,7 @@ A comprehensive, self-improving voice recognition system with **Reinforcement Le
 
 ### Record 30 Fresh Voice Samples
 ```bash
-python backend/voice/enroll_voice.py --speaker "Derek J. Russell" --samples 30
+python backend/voice/enroll_voice.py --samples 30
 ```
 
 ### Resume Interrupted Enrollment
@@ -76,7 +76,7 @@ await service.apply_human_feedback(
 ```python
 # Check and manage sample freshness
 stats = await learning_db.manage_sample_freshness(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
     max_age_days=30,  # Samples older than 30 days are "stale"
     target_sample_count=100  # Maintain 100 active samples
 )
@@ -108,7 +108,7 @@ stats = await learning_db.manage_sample_freshness(
 
 #### Get Freshness Report
 ```python
-report = await learning_db.get_sample_freshness_report("Derek J. Russell")
+report = await learning_db.get_sample_freshness_report("owner")
 
 # Example output:
 {
@@ -225,12 +225,12 @@ Day 61+:    STALE    (Archived unless high-quality)
 
 1. **Check freshness monthly**
    ```python
-   report = await learning_db.get_sample_freshness_report("Derek J. Russell")
+   report = await learning_db.get_sample_freshness_report("owner")
    ```
 
 2. **Run auto-management weekly**
    ```python
-   stats = await learning_db.manage_sample_freshness("Derek J. Russell")
+   stats = await learning_db.manage_sample_freshness("owner")
    ```
 
 3. **Record new samples when freshness < 70%**
@@ -266,7 +266,7 @@ In `learning_database.py`:
 
 ```python
 await manage_sample_freshness(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
     max_age_days=30,        # Stale threshold
     target_sample_count=100  # Active samples to maintain
 )
@@ -301,7 +301,7 @@ await manage_sample_freshness(
 
 1. **Check sample freshness**
    ```python
-   report = await learning_db.get_sample_freshness_report("Derek J. Russell")
+   report = await learning_db.get_sample_freshness_report("owner")
    ```
 
 2. **Record in current environment**
@@ -316,7 +316,7 @@ await manage_sample_freshness(
 
 1. **Enable auto-refresh**
    ```python
-   await learning_db.manage_sample_freshness("Derek J. Russell")
+   await learning_db.manage_sample_freshness("owner")
    ```
 
 2. **Schedule monthly enrollment**

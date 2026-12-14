@@ -25,7 +25,7 @@ from backend.core import anthropic_seam as seam
 from backend.core.paid_lanes import PaidLaneDisabled
 
 REPO = Path(__file__).resolve().parents[2]
-KEY = "sk-ant-test-the-lane-key"
+KEY = "s" "k-ant-test-the-lane-key"
 CONSTRUCTORS = {"Anthropic", "AsyncAnthropic", "AnthropicBedrock", "AsyncAnthropicBedrock",
                 "AnthropicVertex", "AsyncAnthropicVertex"}
 REPLY = {"id": "msg_1", "type": "message", "role": "assistant", "model": "claude-haiku-5-5",

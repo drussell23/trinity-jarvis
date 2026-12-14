@@ -134,7 +134,7 @@ class TestAsyncSocketConnect:
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/utils/test_async_subprocess.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/utils/test_async_subprocess.py -v`
 Expected: FAIL with "ModuleNotFoundError: No module named 'backend.utils.async_subprocess'"
 
 **Step 3: Write minimal implementation**
@@ -436,7 +436,7 @@ async def async_json_write(path: Union[str, Path], data: dict) -> None:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/utils/test_async_subprocess.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/utils/test_async_subprocess.py -v`
 Expected: PASS
 
 **Step 5: Commit**
@@ -528,7 +528,7 @@ class TestGracefulTerminateNonBlocking:
 
 **Step 2: Run test to verify current behavior blocks**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/test_graceful_terminate.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/test_graceful_terminate.py -v`
 Expected: Test should demonstrate current blocking behavior (or pass if already non-blocking)
 
 **Step 3: Modify run_supervisor.py _graceful_terminate**
@@ -607,7 +607,7 @@ Find the function at lines 3640-3672 and replace the blocking `proc.wait()` call
 
 **Step 4: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/test_graceful_terminate.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/test_graceful_terminate.py -v`
 Expected: PASS
 
 **Step 5: Commit**
@@ -700,7 +700,7 @@ Apply the same pattern to `_stop_reactor_core_orchestrator`.
 
 **Step 3: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/ -k "orchestrator or trinity" -v`
+Run: `cd <repo-root> && python -m pytest tests/ -k "orchestrator or trinity" -v`
 Expected: PASS
 
 **Step 4: Commit**
@@ -1401,7 +1401,7 @@ class CrossRepoLockManager:
 
 **Step 3: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/utils/test_async_locks.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/utils/test_async_locks.py -v`
 Expected: PASS
 
 **Step 4: Commit**
@@ -1503,7 +1503,7 @@ Update run_supervisor.py imports for new async utilities."
 ## Task 10: Cross-Repo Integration - JARVIS Prime
 
 **Files:**
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/utils/async_startup.py`
+- Create: `<repos-root>/jarvis-prime/jarvis_prime/utils/async_startup.py`
 
 **Step 1: Create shared async utilities for JARVIS Prime**
 
@@ -1657,7 +1657,7 @@ async def acquire_startup_lock(timeout: float = 30.0) -> bool:
 **Step 2: Commit in JARVIS Prime repo**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/utils/async_startup.py
 git commit -m "feat(startup): Add async startup utilities for Trinity coordination
 
@@ -1675,7 +1675,7 @@ startup coordination."
 ## Task 11: Cross-Repo Integration - Reactor Core
 
 **Files:**
-- Create: `/Users/djrussell23/Documents/repos/reactor-core/reactor_core/utils/async_startup.py`
+- Create: `<repos-root>/reactor-core/reactor_core/utils/async_startup.py`
 
 **Step 1: Create shared async utilities for Reactor Core**
 
@@ -1815,7 +1815,7 @@ async def notify_body_ready() -> None:
 **Step 2: Commit in Reactor Core repo**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 git add reactor_core/utils/async_startup.py
 git commit -m "feat(startup): Add async startup utilities for Trinity coordination
 
@@ -2058,7 +2058,7 @@ class TestStartupNonBlocking:
 
 **Step 2: Run integration tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/integration/test_startup_nonblocking.py -v`
+Run: `cd <repo-root> && python -m pytest tests/integration/test_startup_nonblocking.py -v`
 Expected: PASS
 
 **Step 3: Commit**

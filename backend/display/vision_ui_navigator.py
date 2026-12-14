@@ -31,7 +31,7 @@ Features:
 - Adaptive confidence thresholds based on success history
 - Color analysis to distinguish similar icons (e.g., Siri vs Control Center)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 Version: 2.0
 """

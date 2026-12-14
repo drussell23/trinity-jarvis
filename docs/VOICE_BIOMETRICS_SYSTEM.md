@@ -31,7 +31,7 @@ JARVIS implements a sophisticated voice biometrics system that combines **browse
 ✅ **Intelligent Routing**: Cost-aware selection between local (free) and cloud (powerful) models
 ✅ **Continuous Learning**: Every command improves speaker recognition accuracy
 ✅ **Budget Protection**: Auto-shutdown and daily spend limits prevent runaway costs
-✅ **Owner Detection**: Derek J. Russell automatically identified for secure unlock
+✅ **Owner Detection**: The owner automatically identified for secure unlock
 ✅ **Multi-Model Support**: Resemblyzer, PyAnnote, SpeechBrain (local + cloud)
 
 ### Why This Matters
@@ -136,13 +136,13 @@ JARVIS implements a sophisticated voice biometrics system that combines **browse
 │  │  • Store new embedding (incremental averaging)                      │  │
 │  │  • Increment sample_count (42 → 43)                                 │  │
 │  │  • Update confidence (96.1% → 96.3%)                                │  │
-│  │  • Flag owner: is_primary_user = True (Derek J. Russell)            │  │
+│  │  • Flag owner: is_primary_user = True (the owner)            │         │
 │  └────────────────────────────────────────────────────────────────────┘  │
 │                                                                           │
 └──────────────────────────────────────────────────────────────────────────┘
                                   ↓
                       Result: Speaker Identified
-                      Name: Derek J. Russell
+                      Name: The owner
                       Confidence: 96.7%
                       Model: speechbrain_cloud
                       Latency: 287ms
@@ -340,7 +340,7 @@ CREATE TABLE speaker_profiles (
     vocabulary_preferences JSON,
     pronunciation_patterns JSON,
     recognition_confidence REAL DEFAULT 0.5,
-    is_primary_user BOOLEAN DEFAULT 0,      -- Derek J. Russell = 1
+    is_primary_user BOOLEAN DEFAULT 0,      -- The owner = 1
     security_level TEXT DEFAULT 'standard', -- standard, elevated, admin
     created_at TIMESTAMP,
     last_updated TIMESTAMP
@@ -379,7 +379,7 @@ Extract Voice Embedding (256/512-dim vector)
 Compare to Stored Profiles
          ↓
 ┌────────────────────────────────────┐
-│ Match Found: Derek J. Russell      │
+│ Match Found: The owner             │
 │ Stored Embedding: E_old (512-dim)  │
 │ New Embedding: E_new (512-dim)     │
 │ Similarity: 96.7%                  │
@@ -407,7 +407,7 @@ from intelligence.learning_database import get_learning_database
 db = get_learning_database()
 
 # Get or create speaker profile
-speaker_id = await db.get_or_create_speaker_profile("Derek J. Russell")
+speaker_id = await db.get_or_create_speaker_profile("owner")
 
 # Update voice embedding
 await db.update_speaker_embedding(
@@ -419,7 +419,7 @@ await db.update_speaker_embedding(
 
 # Record voice sample
 await db.record_voice_sample(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
     audio_data=audio_bytes,
     transcription="unlock my screen",
     audio_duration_ms=2300,
@@ -431,7 +431,7 @@ profiles = await db.get_all_speaker_profiles()
 # Returns: [
 #     {
 #         "speaker_id": 1,
-#         "speaker_name": "Derek J. Russell",
+#         "speaker_name": "owner",
 #         "total_samples": 43,
 #         "recognition_confidence": 0.963,
 #         "is_primary_user": True,
@@ -743,7 +743,7 @@ async def _recognize_speechbrain(audio_data: bytes):
 
 **Log Output**:
 ```
-🎭 Speaker identified via speechbrain_cloud: Derek J. Russell
+🎭 Speaker identified via speechbrain_cloud: The owner
    (confidence: 0.967, latency: 287ms, cost: $0.0050)
 ```
 
@@ -753,7 +753,7 @@ async def _recognize_speechbrain(audio_data: bytes):
 
 ```python
 await self._save_voice_sample(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
     audio_data=audio_data,
     embedding=embedding,  # 512-dim numpy array
     confidence=0.967,
@@ -782,7 +782,7 @@ async def update_speaker_embedding(speaker_id, embedding, confidence):
 
 **Log Output**:
 ```
-💾 Saved voice sample for Derek J. Russell (speechbrain_cloud, confidence: 0.967)
+💾 Saved voice sample for the owner (speechbrain_cloud, confidence: 0.967)
 📊 Profile updated: sample_count 42→43, confidence 96.1%→96.3%
 ```
 
@@ -809,16 +809,16 @@ await self._schedule_cloud_shutdown()
 unlock_success, unlock_message = await self.screen_lock_detector.handle_screen_lock_context(
     command="unlock my screen",
     audio_data=audio_data,
-    speaker_name="Derek J. Russell"
+    speaker_name="owner"
 )
 ```
 
 **User Hears**:
-> "Good to see you, Derek. Your screen is locked. Let me unlock it to execute your command, Sir."
+> "Good to see you, Sir. Your screen is locked. Let me unlock it to execute your command, Sir."
 
 **Log Output**:
 ```
-🔓 Voice-authenticated unlock: Derek J. Russell (96.7% confidence)
+🔓 Voice-authenticated unlock: The owner (96.7% confidence)
 ✅ Screen unlocked successfully
 ```
 
@@ -955,9 +955,9 @@ class IntelligentVoiceRouter:
 🎤 [VoiceCapture] Recording started
 🎤 [VoiceCapture] Audio captured: 23456 chars
 🎭 Using resemblyzer_local for verification level quick
-🎭 Speaker identified via resemblyzer_local: Derek J. Russell
+🎭 Speaker identified via resemblyzer_local: The owner
    (confidence: 0.884, latency: 67ms, cost: $0.0000)
-💾 Saved voice sample for Derek J. Russell
+💾 Saved voice sample for the owner
 ```
 
 **Validation**:
@@ -980,11 +980,11 @@ class IntelligentVoiceRouter:
 🎤 [VoiceCapture] Audio captured: 36864 chars
 🎭 Using speechbrain_cloud for verification level critical
 💰 Budget check: $0.05/$2.40 available ✅
-🎭 Speaker identified via speechbrain_cloud: Derek J. Russell
+🎭 Speaker identified via speechbrain_cloud: The owner
    (confidence: 0.967, latency: 287ms, cost: $0.0050)
 💰 SpeechBrain inference: $0.0050 (daily total: $0.05)
 ⏲️ Auto-shutdown scheduled: GCP VM will sleep after 5min idle
-🔓 Voice-authenticated unlock: Derek J. Russell (96.7% confidence)
+🔓 Voice-authenticated unlock: The owner (96.7% confidence)
 ✅ Screen unlocked successfully
 ```
 
@@ -1009,7 +1009,7 @@ class IntelligentVoiceRouter:
 🎭 Using speechbrain_cloud for verification level critical
 💰 Budget check: $2.38/$2.40 available ⚠️
 🎭 Routing decision: BUDGET_EXCEEDED → Use local model
-🎭 Speaker identified via resemblyzer_local: Derek J. Russell
+🎭 Speaker identified via resemblyzer_local: The owner
    (confidence: 0.892, latency: 71ms, cost: $0.0000)
 ⚠️ Budget protection: Cloud blocked, using local fallback
 ```
@@ -1041,7 +1041,7 @@ class IntelligentVoiceRouter:
 🚀 Starting GCP VM (auto-wake)...
 ⏳ Waiting for VM boot (15-30s)...
 ✅ GCP VM ready
-🎭 Speaker identified via speechbrain_cloud: Derek J. Russell
+🎭 Speaker identified via speechbrain_cloud: The owner
 ```
 
 **Validation**:
@@ -1066,7 +1066,7 @@ SELECT
 FROM speaker_profiles;
 
 # Expected output:
-# Derek J. Russell | 43 | 0.963 | 1 | 2025-01-28 14:23:45
+# The owner | 43 | 0.963 | 1 | 2025-01-28 14:23:45
 ```
 
 ```sql
@@ -1145,7 +1145,7 @@ curl http://localhost:8010/voice/router/stats
 
 **Symptoms**:
 ```
-🎭 Speaker identified: Derek J. Russell (confidence: 0.62)
+🎭 Speaker identified: The owner (confidence: 0.62)
 ⚠️ Low confidence - verification may fail
 ```
 
@@ -1163,7 +1163,7 @@ curl http://localhost:8010/voice/router/stats
 
    engine = get_speaker_recognition_engine()
    await engine.enroll_speaker(
-       speaker_name="Derek J. Russell",
+       speaker_name="owner",
        audio_samples=[sample1, sample2, sample3, sample4, sample5],
        is_owner=True
    )
@@ -1255,7 +1255,7 @@ GET /voice/profiles
 # Manual enrollment
 POST /voice/enroll
 {
-  "speaker_name": "Derek J. Russell",
+  "speaker_name": "owner",
   "audio_samples": ["base64...", "base64...", ...],
   "is_owner": true
 }
@@ -1309,5 +1309,5 @@ The JARVIS Voice Biometrics System represents a sophisticated balance between:
 
 **Documentation Version**: 1.0
 **Last Updated**: 2025-01-28
-**Author**: Derek J. Russell (with Claude Code assistance)
+**Author**: JARVIS Contributors (with Claude Code assistance)
 **Related**: [README.md](../README.md), [Voice Unlock Guide](../backend/voice_unlock/README.md)

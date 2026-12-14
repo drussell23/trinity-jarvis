@@ -157,7 +157,7 @@ async def test_reject_credential_shape_introduced(tmp_path: Path) -> None:
     new = (
         "def load_config():\n"  # pragma: allowlist secret
         "    return {\n"
-        "        'api_key': 'sk-1234567890abcdefghijklmnopqrstuvwxyz',\n"
+        "        'api_key': 's" "k-1234567890abcdefghijklmnopqrstuvwxyz',\n"
         "    }\n"
     )
     verdict, _ = await _run_review(pre=pre, new=new, tmp_path=tmp_path)

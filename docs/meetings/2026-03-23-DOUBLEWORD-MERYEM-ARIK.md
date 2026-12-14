@@ -13,12 +13,12 @@
 
 | Date | Event |
 |------|-------|
-| Mar 12 | Meryem cold-emailed Derek after seeing the JARVIS repo — offered 20M token trial |
-| Mar 12 | Derek replied expressing interest in benchmarking Doubleword for Reactor-Core |
-| Mar 12 | Derek followed up with technical clarification on CPU vs GPU routing |
+| Mar 12 | Meryem cold-emailed the operator after seeing the JARVIS repo — offered 20M token trial |
+| Mar 12 | The operator replied expressing interest in benchmarking Doubleword for Reactor-Core |
+| Mar 12 | The operator followed up with technical clarification on CPU vs GPU routing |
 | Mar 13 | Meryem confirmed Doubleword is well-suited for Trinity's escalation routing |
-| Mar 17 | Derek submitted Palantir Startup Fellowship application (Doubleword featured as Tier 0) |
-| Mar 17 | Derek sent detailed email with benchmark results, 6 technical questions, and linked the integration doc on GitHub |
+| Mar 17 | The operator submitted Palantir Startup Fellowship application (Doubleword featured as Tier 0) |
+| Mar 17 | The operator sent detailed email with benchmark results, 6 technical questions, and linked the integration doc on GitHub |
 | Mar 17 | LinkedIn: Meryem said "Let's hop on a call later this week" |
 | Mar 19 | LinkedIn: Agreed on Friday (rescheduled to Sunday Mar 23) |
 | Mar 22 | LinkedIn: Confirmed meeting — "chat then! have a good weekend :)" |
@@ -238,7 +238,7 @@ Be clear about your asks:
 | [Your integration doc on GitHub](https://github.com/drussell23/JARVIS/blob/main/docs/integrations/DOUBLEWORD_INTEGRATION.md) | The main artifact you'll screen-share — skim it so the flow is fresh |
 | [Doubleword app](https://app.doubleword.ai) | Familiarize with the dashboard in case she references it |
 | [Doubleword API docs](https://api.doubleword.ai) | Review the batch API protocol (4-stage: upload → create → poll → retrieve) |
-| [Your Palantir slide deck](/Users/djrussell23/Downloads/Trinity%20AI-3.pptx) | Don't present it, but know the content in case Palantir comes up |
+| [Your Palantir slide deck](~/Downloads/Trinity%20AI-3.pptx) | Don't present it, but know the content in case Palantir comes up |
 | [Your Mar 17 email to Meryem](#) | Re-read your own email so you remember exactly what you sent |
 
 ---

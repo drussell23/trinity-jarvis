@@ -1,7 +1,7 @@
 # Sovereign Evidence Rail & L3 Memory Governor
 
 **Date:** 2026-06-14
-**Author:** Derek J. Russell (O+V Trinity Architect)
+**Author:** JARVIS Contributors (O+V Trinity Architect)
 **Status:** DESIGN — awaiting Sovereign Authorization before implementation
 **Spec ID:** sovereign-evidence-rail
 

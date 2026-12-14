@@ -11,7 +11,7 @@ Key Features:
 - Per-monitor screenshot capture for vision analysis
 - Display-aware context understanding and query routing
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-01-14
 Branch: multi-monitor-support
 """

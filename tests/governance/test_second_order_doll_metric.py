@@ -373,7 +373,7 @@ class TestAutonomousCommitDetection:
         assert _is_autonomous_commit(body, signature) is True
 
     def test_human_commit_not_detected(self):
-        body = "fix(auth): close leak\n\nSigned-off-by: Derek\n"
+        body = "fix(auth): close leak\n\nSigned-off-by: The operator\n"
         signature = (
             "Ouroboros+Venom [O+V] — Autonomous Self-Development Engine"
         )
@@ -535,7 +535,7 @@ class TestEndToEndAggregation:
                 "time": 1700000000,
                 "body": (
                     "fix(cage): operator-led closure\n\n"
-                    "Signed-off-by: Derek\n"
+                    "Signed-off-by: The operator\n"
                 ),
                 "files": [target_file],
             },

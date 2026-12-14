@@ -12,7 +12,7 @@ Features:
 - Timeout handling for unanswered prompts
 - Natural language response generation
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

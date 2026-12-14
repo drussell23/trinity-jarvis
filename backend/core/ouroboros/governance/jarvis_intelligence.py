@@ -65,7 +65,7 @@ class UnifiedIntelligenceLayer:
 
     Code + Infrastructure + User + Security + Business → Synthesis
 
-    Example: "voice_unlock has 60% failure rate (code) + Derek works on
+    Example: "voice_unlock has 60% failure rate (code) + the operator works on
     it Wednesdays (user) + Pax interview Thursday (business) = Schedule
     focused improvement sprint Wednesday evening."
     """

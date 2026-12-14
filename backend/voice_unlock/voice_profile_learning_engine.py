@@ -199,7 +199,10 @@ class VoiceProfileLearningEngine:
     5. Actually UPDATES the database with improved embeddings
     """
 
-    def __init__(self, speaker_name: str = "Derek J. Russell"):
+    def __init__(self, speaker_name: Optional[str] = None):
+        if speaker_name is None:  # the owner (backend/core/owner.py)
+            from backend.core.owner import owner_full_name
+            speaker_name = owner_full_name()
         self.speaker_name = speaker_name
         self.config = _config
         self.state = None
@@ -1170,8 +1173,11 @@ _learning_engine: Optional[VoiceProfileLearningEngine] = None
 _learning_lock = LazyAsyncLock()  # v100.1: Lazy initialization to avoid "no running event loop" error
 
 
-async def get_learning_engine(speaker_name: str = "Derek J. Russell") -> VoiceProfileLearningEngine:
+async def get_learning_engine(speaker_name: Optional[str] = None) -> VoiceProfileLearningEngine:
     """Get or create the global learning engine instance."""
+    if speaker_name is None:  # the owner (backend/core/owner.py)
+        from backend.core.owner import owner_full_name
+        speaker_name = owner_full_name()
     global _learning_engine
 
     async with _learning_lock:
@@ -1186,7 +1192,7 @@ async def learn_from_vbi_unlock(
     embedding: np.ndarray,
     confidence: float,
     success: bool,
-    speaker_name: str = "Derek J. Russell",
+    speaker_name: Optional[str] = None,
     audio_quality: str = None
 ) -> Dict[str, Any]:
     """
@@ -1204,6 +1210,9 @@ async def learn_from_vbi_unlock(
     Returns:
         Dict with learning results
     """
+    if speaker_name is None:  # the owner (backend/core/owner.py)
+        from backend.core.owner import owner_full_name
+        speaker_name = owner_full_name()
     engine = await get_learning_engine(speaker_name)
     return await engine.learn_from_sample(
         embedding=embedding,

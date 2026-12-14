@@ -53,7 +53,7 @@ The JARVIS Voice Unlock system has been successfully implemented with the follow
 
 With voice monitoring enabled, you can unlock by saying:
 - "Hello JARVIS, unlock my Mac"
-- "JARVIS, this is Derek"
+- "JARVIS, this is me"
 - "Open sesame, JARVIS"
 
 ## 📋 Current Status

@@ -151,8 +151,8 @@ class MultiMonitorDetector:
 
 | Week | Task | Owner | Status |
 |------|------|-------|--------|
-| Week 1 | Implement MultiMonitorDetector + Yabai integration | Derek | Pending |
-| Week 2 | API exposure, frontend visualization, testing | Derek | Pending |
+| Week 1 | Implement MultiMonitorDetector + Yabai integration | The operator | Pending |
+| Week 2 | API exposure, frontend visualization, testing | The operator | Pending |
 
 ## Success Metrics 
 

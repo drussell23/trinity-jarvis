@@ -1,7 +1,7 @@
 {"seq": 1, "at": 1000.0, "role": "ov", "kind": "op.started", "who": "Body", "id": "o-82", "say": "move redaction off the event loop in /repo/jarvis/backend/core/redaction.py", "data": {"op_id": "op-0082"}}
 {"seq": 2, "at": 1001.5, "role": "ov", "kind": "op.phase", "who": "O+V", "id": "o-82", "say": "context expansion", "data": {"op_id": "op-0082", "phase": "CONTEXT_EXPANSION"}}
 {"seq": 3, "at": 1002.0, "role": "ov", "kind": "backlog.filed", "who": "O+V", "say": "cache the Calendar layout for Sight", "data": {"task_id": "t-17", "source": "vision"}}
-{"seq": 4, "at": 1003.0, "role": "ov", "kind": "op.started", "who": "Sight", "id": "o-83", "say": "profile the screen read under /home/op/Library/Logs/JARVIS/supervisor-2026-12-07.log", "data": {"op_id": "op-0083"}}
+{"seq": 4, "at": 1003.0, "role": "ov", "kind": "op.started", "who": "Sight", "id": "o-83", "say": "profile the screen read under /home/example/Library/Logs/JARVIS/supervisor-2026-12-07.log", "data": {"op_id": "op-0083"}}
 {"seq": 5, "at": 1004.0, "role": "ov", "kind": "op.phase", "who": "O+V", "id": "o-83", "say": "generate", "data": {"op_id": "op-0083", "phase": "GENERATE"}}
 {"seq": 6, "at": 1009.0, "role": "ov", "kind": "op.failed", "who": "O+V", "id": "o-83", "say": "failed: validate_exhausted", "data": {"op_id": "op-0083", "phase": "POSTMORTEM", "reason": "validate_exhausted"}}
 {"seq": 7, "at": 1010.0, "role": "ov", "kind": "backlog.taken", "who": "O+V", "say": "cache the Calendar layout for Sight", "refs": ["o-84"], "data": {"task_id": "t-17", "source": "vision", "op_id": "op-0084"}}

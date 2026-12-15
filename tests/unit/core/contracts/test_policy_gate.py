@@ -137,7 +137,7 @@ class TestPolicyGateProtocol:
             config_version="v1",
         )
 
-        result = await gate.evaluate(envelope, {"user": "derek"})
+        result = await gate.evaluate(envelope, {"user": "operator"})
         assert isinstance(result, PolicyVerdict)
         assert result.allowed is True
         assert result.envelope_id == "env-proto"

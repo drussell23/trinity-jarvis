@@ -402,6 +402,21 @@ def test_a_run_beside_an_engine_is_refused_before_any_file_is_made(monkeypatch, 
     assert list(tmp_path.iterdir()) == []
 
 
+def test_a_capture_extension_that_cannot_be_made_current_is_refused_before_any_file_is_made(
+        monkeypatch, tmp_path, capsys):
+    from backend.vision import capture_extension
+
+    async def stale():
+        raise capture_extension.Unavailable("rebuilt after JARVIS loaded it: restart JARVIS", terminal=True)
+    monkeypatch.setattr(guards, "check_ready", lambda reader: None)
+    monkeypatch.setattr(guards, "check_target", lambda level, full: "window")
+    monkeypatch.setattr(capture_extension, "ensure_loaded", stale)
+    monkeypatch.setattr(rows, "folder", lambda: tmp_path)
+    assert cli.main(["level0", "--condition", "quiet"]) == cli.EXIT_REFUSED
+    assert "refused: rebuilt after JARVIS loaded it: restart JARVIS" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []
+
+
 def test_a_condition_the_policy_does_not_have_is_refused(capsys):
     assert cli.main(["level0", "--condition", "busy"]) == cli.EXIT_REFUSED
     assert "--condition is one of quiet, working" in capsys.readouterr().err
@@ -437,3 +452,70 @@ def test_a_recorder_that_cannot_be_set_up_does_not_stop_the_run(monkeypatch):
     monkeypatch.setattr(observe, "recorder_settings", broken)
     assert "the run is not recorded" in observe.start()
     assert observe.mark("static.fps30.skip") is False and observe.stop() == "no observer"
+
+
+def test_the_test_window_opts_out_of_app_nap_for_its_whole_life(monkeypatch):
+    """A background window app may be napped: its step timers coalesced and held back,
+    so steps would draw late. The window begins a latency-critical, user-initiated
+    activity before anything else."""
+    pytest.importorskip("AppKit")
+    from scripts.benchmarks.sight import window
+    asked = []
+
+    class Info:
+        def beginActivityWithOptions_reason_(self, options, reason):
+            asked.append((options, reason))
+            return "token"
+
+    real = window.Foundation
+    stand_in = type("Foundation", (), {"NSActivityUserInitiated": real.NSActivityUserInitiated,
+                                       "NSActivityLatencyCritical": real.NSActivityLatencyCritical,
+                                       "NSProcessInfo": type("NSProcessInfo", (), {"processInfo": staticmethod(Info)})})
+    monkeypatch.setattr(window, "Foundation", stand_in)
+    assert window.kept_awake() == "token"
+    (options, reason), = asked
+    wanted = real.NSActivityUserInitiated | real.NSActivityLatencyCritical
+    assert options & wanted == wanted and reason
+
+
+def _video_steps():
+    return scenes.build("video", testwindow.layout(), {"seconds": 1, "frames_per_s": 60}, 1)
+
+
+def test_every_font_a_scene_uses_is_made_once_before_the_window_shows(monkeypatch):
+    """AppKit now and then answered nil for a system font asked on every step (2026-12-13:
+    the window ended with SIGTRAP in drawRect_, or its step timer died and "done" never
+    came). Fonts are made once, up front; drawing only looks them up."""
+    pytest.importorskip("AppKit")
+    from scripts.benchmarks.sight import window
+    made = []
+    monkeypatch.setattr(window, "_FONTS", {})
+    monkeypatch.setattr(window, "_make_font", lambda font, size: made.append((font, size)) or f"{font}@{size}")
+    steps = _video_steps() + scenes.build("dialog", testwindow.layout(), {"seconds": 5}, 1)
+    window.load_fonts(steps)
+    wanted = {(item.font, float(item.size_pt)) for step in steps for item in step.items}
+    assert sorted(made) == sorted(wanted)                # each once, however many steps use it
+    window.load_fonts(steps)
+    assert len(made) == len(wanted)                      # a second load makes nothing new
+    for step in steps:
+        for item in step.items:
+            assert window.font_of(item) == f"{item.font}@{float(item.size_pt)}"
+
+
+def test_a_font_the_system_cannot_make_is_refused_by_name(monkeypatch):
+    pytest.importorskip("AppKit")
+    from scripts.benchmarks.sight import window
+    monkeypatch.setattr(window, "_FONTS", {})
+    monkeypatch.setattr(window, "_make_font", lambda font, size: None)
+    with pytest.raises(RuntimeError, match=r"no code font at \d+(\.\d+)? pt"):
+        window.load_fonts(_video_steps())
+
+
+def test_drawing_never_asks_appkit_for_a_font(monkeypatch):
+    """A font not made up front is a fault (KeyError), never a fresh AppKit call."""
+    pytest.importorskip("AppKit")
+    from scripts.benchmarks.sight import window
+    monkeypatch.setattr(window, "_FONTS", {})
+    monkeypatch.setattr(window, "_make_font", lambda font, size: pytest.fail("a font was made while drawing"))
+    with pytest.raises(KeyError):
+        window.font_of(_video_steps()[0].items[0])

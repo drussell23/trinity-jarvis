@@ -358,7 +358,7 @@ Layer 7: Self-Correction
 
 ## 📝 Files Modified
 
-### **`/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/display/vision_ui_navigator.py`**
+### **`<repo-root>/backend/display/vision_ui_navigator.py`**
 
 **Changes:**
 

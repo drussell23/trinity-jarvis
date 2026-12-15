@@ -8,6 +8,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import asyncio
 import logging
 import os
@@ -37,7 +38,7 @@ def _operator_name() -> str:
     """What to call the person at this Mac. "" if unknown. NEVER raises.
 
     DERIVED, not written down. macOS already stores the account's full name in
-    the passwd GECOS field, which is where "Derek J. Russell" in the tool-use
+    the passwd GECOS field, which is where "operator" in the tool-use
     system prompt came from in the first place — so reading it here means the
     name is right on any machine without anybody editing a constant.
 
@@ -46,7 +47,7 @@ def _operator_name() -> str:
     subprocess on the event loop is exactly what that note forbids. `pwd` is
     stdlib and reads an already-resolved struct.
 
-    First name only. "Locking the screen now, Derek J. Russell" is not how a
+    First name only. "Locking the screen now, Sir" is not how a
     person addresses anyone.
 
     Override with ``JARVIS_OPERATOR_NAME`` — the account name is a good
@@ -954,14 +955,14 @@ class MacOSController:
             path = Path(save_path).expanduser()
             if not self.is_safe_path(path.parent):
                 return False, "Cannot save screenshot to restricted directory"
-            cmd = f"screencapture '{path}'"
+            cmd = f"{capture_gate.screencapture()} '{path}'"
         else:
             # Save to desktop with timestamp
             from datetime import datetime
 
             filename = f"Screenshot_{datetime.now().strftime('%Y%m%d_%H%M%S')}.png"
             path = self.home_dir / "Desktop" / filename
-            cmd = f"screencapture '{path}'"
+            cmd = f"{capture_gate.screencapture()} '{path}'"
 
         success, message = self.execute_shell(cmd)
 

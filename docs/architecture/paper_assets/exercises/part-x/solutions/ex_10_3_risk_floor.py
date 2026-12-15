@@ -88,12 +88,8 @@ def quiet_hours_active(env: Mapping[str, str], now: datetime) -> bool:
     return hour >= start or hour < end
 
 
-def env_floor(env: Mapping[str, str], session: Optional[str] = None) -> Optional[str]:
+def env_floor(env: Mapping[str, str]) -> Optional[str]:
     raw = norm_tier(env.get(ENV_MIN_TIER))
-    s = norm_tier(session)
-    # The session floor is one more candidate, never an override: it wins only by being stricter.
-    if s and s in TIER_ORDER and (not raw or TIER_ORDER[s] > TIER_ORDER.get(raw, -1)):
-        raw = s
     if not raw or raw not in TIER_ORDER:
         return None
     return raw
@@ -109,10 +105,9 @@ def vision_floor(env: Mapping[str, str]) -> str:
 
 
 def recommended_floor(env: Mapping[str, str], now: datetime, *, signal_source: str = "",
-                      session: Optional[str] = None,
                       extra: Sequence[Callable[[], Optional[str]]] = ()) -> Optional[str]:
     candidates = []
-    explicit = env_floor(env, session)
+    explicit = env_floor(env)
     if explicit is not None:
         candidates.append(explicit)
     if (env.get(ENV_PARANOIA) or "0").strip().lower() in TRUTHY:
@@ -131,17 +126,17 @@ def recommended_floor(env: Mapping[str, str], now: datetime, *, signal_source: s
 
 
 def apply_floor_to_name(tier_name: str, env: Mapping[str, str], now: datetime, *,
-                        signal_source: str = "", session: Optional[str] = None,
+                        signal_source: str = "",
                         extra: Sequence[Callable[[], Optional[str]]] = ()) -> Tuple[str, Optional[str]]:
     raw_in = norm_tier(tier_name)
     if raw_in not in TIER_ORDER:
         return tier_name, None
     try:
-        floor = recommended_floor(env, now, signal_source=signal_source, session=session, extra=extra)
+        floor = recommended_floor(env, now, signal_source=signal_source, extra=extra)
     except RiskFloorConfigError:
         raise                              # a refusal is the floor working, not a fault
     except Exception:
-        floor = env_floor(env, session)    # fail closed -- but only to the explicit floor
+        floor = env_floor(env)             # fail closed -- but only to the explicit floor
     if floor is None or TIER_ORDER[floor] <= TIER_ORDER[raw_in]:
         return tier_name, None
     return floor, floor

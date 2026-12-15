@@ -346,13 +346,13 @@ class TestPayloadComposition:
         )
         try:
             await gate_on_operator_action(
-                "op-oa", action="cancel", actor="repl-derek",
+                "op-oa", action="cancel", actor="repl-operator",
             )
             assert len(captured) == 1
             c = captured[0]
             assert c["event"] is LifecycleEvent.ON_OPERATOR_ACTION
             assert c["payload"]["action"] == "cancel"
-            assert c["payload"]["actor"] == "repl-derek"
+            assert c["payload"]["actor"] == "repl-operator"
         finally:
             reset_default_registry_for_tests()
 

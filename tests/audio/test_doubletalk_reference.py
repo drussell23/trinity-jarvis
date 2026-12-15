@@ -2,7 +2,7 @@
 reference (the daemon's ``Mouth.referenceTrace``).
 
 2026-11-30 09:08:04 (supervisor-20261130-082521.log): an onset was decided
-``user -> stop (no_reference) ... fill=0.000`` while "You're welcome, Derek --"
+``user -> stop (no_reference) ... fill=0.000`` while "You're welcome, the operator --"
 was audibly being said. Nothing in the log told a reference lost mid-line
 from JARVIS having already stopped; now every decision says which.
 """

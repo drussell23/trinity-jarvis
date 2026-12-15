@@ -49,7 +49,7 @@
         _errorBuffer = [NSMutableData data];
         
         // Default configuration
-        _pythonPath = @"/Users/derekjrussell/miniforge3/bin/python3";
+        _pythonPath = [@"~/miniforge3/bin/python3" stringByExpandingTildeInPath];
         _scriptsDirectory = [@"~/.jarvis/voice_unlock/scripts" stringByExpandingTildeInPath];
         _pythonModulePaths = @[];
         _enableDebugLogging = NO;

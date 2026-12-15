@@ -6,7 +6,7 @@ Test Suite for Memory Quantizer + Lazy Loading Integration
 Tests to verify that Memory Quantizer properly prevents OOM kills
 by refusing to load intelligence components when memory is insufficient.
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

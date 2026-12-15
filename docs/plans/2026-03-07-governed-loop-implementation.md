@@ -530,23 +530,23 @@ class TestCLIApprovalProvider:
     @pytest.mark.asyncio
     async def test_approve_flow(self, provider, sample_context):
         request_id = await provider.request(sample_context)
-        decision = await provider.approve(request_id, approver="derek")
+        decision = await provider.approve(request_id, approver="operator")
         assert decision.status == ApprovalStatus.APPROVED
-        assert decision.approver == "derek"
+        assert decision.approver == "operator"
         assert decision.request_id == request_id
 
     @pytest.mark.asyncio
     async def test_reject_flow(self, provider, sample_context):
         request_id = await provider.request(sample_context)
-        decision = await provider.reject(request_id, approver="derek", reason="too risky")
+        decision = await provider.reject(request_id, approver="operator", reason="too risky")
         assert decision.status == ApprovalStatus.REJECTED
         assert decision.reason == "too risky"
 
     @pytest.mark.asyncio
     async def test_idempotent_approve(self, provider, sample_context):
         request_id = await provider.request(sample_context)
-        d1 = await provider.approve(request_id, approver="derek")
-        d2 = await provider.approve(request_id, approver="derek")
+        d1 = await provider.approve(request_id, approver="operator")
+        d2 = await provider.approve(request_id, approver="operator")
         assert d1.status == ApprovalStatus.APPROVED
         assert d2.status == ApprovalStatus.APPROVED
         assert d1.decided_at == d2.decided_at  # Same decision, not re-decided
@@ -557,7 +557,7 @@ class TestCLIApprovalProvider:
 
         async def approve_after_delay():
             await asyncio.sleep(0.05)
-            await provider.approve(request_id, approver="derek")
+            await provider.approve(request_id, approver="operator")
 
         asyncio.get_event_loop().create_task(approve_after_delay())
         decision = await provider.await_decision(request_id, timeout_s=5.0)
@@ -576,13 +576,13 @@ class TestCLIApprovalProvider:
         expired = await provider.await_decision(request_id, timeout_s=0.05)
         assert expired.status == ApprovalStatus.EXPIRED
         # Late approve
-        late = await provider.approve(request_id, approver="derek")
+        late = await provider.approve(request_id, approver="operator")
         assert late.status == ApprovalStatus.SUPERSEDED
 
     @pytest.mark.asyncio
     async def test_approve_unknown_request_raises(self, provider):
         with pytest.raises(KeyError):
-            await provider.approve("nonexistent", approver="derek")
+            await provider.approve("nonexistent", approver="operator")
 
     @pytest.mark.asyncio
     async def test_list_pending(self, provider, sample_context):
@@ -594,7 +594,7 @@ class TestCLIApprovalProvider:
     @pytest.mark.asyncio
     async def test_list_pending_excludes_decided(self, provider, sample_context):
         request_id = await provider.request(sample_context)
-        await provider.approve(request_id, approver="derek")
+        await provider.approve(request_id, approver="operator")
         pending = provider.list_pending()
         assert len(pending) == 0
 ```
@@ -1659,7 +1659,7 @@ def _mock_approval(status=ApprovalStatus.APPROVED):
     prov.request = AsyncMock(return_value="op-test-001")
     prov.await_decision = AsyncMock(return_value=ApprovalResult(
         status=status,
-        approver="derek",
+        approver="operator",
         reason=None,
         decided_at=datetime.now(timezone.utc),
         request_id="op-test-001",

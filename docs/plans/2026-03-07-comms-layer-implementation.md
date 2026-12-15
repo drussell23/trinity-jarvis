@@ -118,7 +118,7 @@ from typing import Any, Dict
 
 SCRIPTS: Dict[str, str] = {
     "signal_detected": (
-        "Derek, I noticed {test_count} test failure{s} in {file}. "
+        "Sir, I noticed {test_count} test failure{s} in {file}. "
         "Analyzing the issue now."
     ),
     "generating": "I'm generating a fix for {file} via {provider}.",

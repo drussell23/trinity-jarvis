@@ -32,6 +32,7 @@ Version: 1.0.0 - Ghost Hands Edition
 
 from __future__ import annotations
 
+from backend.core import capture_gate
 from backend.core.module_identity import unify as _unify_module_identity
 
 # One module under both of its names (``backend.ghost_hands.x`` and, with
@@ -422,7 +423,7 @@ class WindowWatcher:
             )
 
             # Capture the specific window
-            cg_image = CGWindowListCreateImage(
+            cg_image = capture_gate.take(CGWindowListCreateImage,
                 CGRectNull,
                 kCGWindowListOptionIncludingWindow,
                 self.target.window_id,

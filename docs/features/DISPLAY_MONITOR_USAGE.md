@@ -1,7 +1,7 @@
 # JARVIS Advanced Display Monitor - Usage Guide
 
 **Version:** 2.0
-**Author:** Derek Russell
+**Author:** JARVIS Contributors
 **Date:** 2025-10-15
 
 ---

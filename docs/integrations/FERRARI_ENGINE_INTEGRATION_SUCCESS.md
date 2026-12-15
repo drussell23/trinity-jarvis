@@ -460,7 +460,7 @@ This integration transforms JARVIS's visual intelligence from **reactive screens
      ↓
   Computer Use clicks Deploy button
      ↓
-  Voice confirms: "Build complete detected. Deploying now, Derek."
+  Voice confirms: "Build complete detected. Deploying now, Sir."
      ↓
   [Mission accomplished in <5 seconds]
 ```

@@ -1137,7 +1137,7 @@ async def load_voice_auth():
                 except Exception as e:
                     logger.warning(f"[WARMUP] ⚠️ Could not pre-warm STT: {e}")
 
-            # 🔐 CRITICAL: Pre-load unified voice cache with Derek's voiceprint
+            # 🔐 CRITICAL: Pre-load unified voice cache with the operator's voiceprint
             logger.info("[WARMUP] 🔐 Pre-loading unified voice cache...")
             try:
                 from voice_unlock.unified_voice_cache_manager import get_unified_voice_cache

@@ -226,7 +226,7 @@ See [MAS Roadmap](MAS-Roadmap.md) for detailed development plans.
 
 ## License
 
-This project is proprietary software developed by Derek J. Russell.
+This project is proprietary software developed by Operator.
 
 ---
 

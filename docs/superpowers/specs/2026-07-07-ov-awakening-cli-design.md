@@ -1,7 +1,7 @@
 # Spec: The `ov` Awakening — Product Boot Experience + Karen Boot Briefing
 
 **Date:** 2026-07-07
-**Author:** Derek J. Russell (design conducted with Claude)
+**Author:** JARVIS Contributors (design conducted with Claude)
 **Status:** Design — approved in session; awaiting written-spec review before implementation plan
 **Scope tag:** UX Polish · Sprint 2 of the "O+V as a product" program
 **Predecessor:** `2026-07-06-ov-theme-and-boot-cockpit-design.md` (Sprint 1 — theme engine, `ov` binary, wake-sequence renderer)

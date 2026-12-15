@@ -917,7 +917,7 @@ logging.info({
     'timestamp': '2025-10-14T15:30:42Z',
     'space_id': 3,
     'query': 'What errors are visible?',
-    'user': 'derek',
+    'user': 'operator',
     'api_call': True,
     'cache_hit': False
 })
@@ -1132,7 +1132,7 @@ JARVIS: "Confirmed. Cancelling recovery. Error resolved by user."
 
 ---
 
-**Document Maintainer:** Derek Russell
+**Document Maintainer:** JARVIS Contributors
 **JARVIS Version:** 2.0 (Intelligent Edition - multi-monitor-support branch)
 **Last Test Date:** 2025-10-19
 **v2.0 Release Date:** 2025-10-19

@@ -351,7 +351,7 @@ curl http://localhost:8010/api/components/status
 **Last Updated:** 2025-10-23
 **Version:** 1.1 (Memory Quantizer Integration)
 **Status:** ✅ Production Ready
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 
 ---
 

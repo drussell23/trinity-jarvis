@@ -854,6 +854,9 @@ assistant_models:
     # A description of the screen when J-Prime cannot see it: a short answer
     # about one image, the job Haiku is for.
     screen_observation: {provider: claude, model: claude-haiku-5-5}
+    # Sight's second opinion on a changed region (the understand stage's hedge, and the sight
+    # benchmark's dw_look path): DoubleWord's vision model.
+    screen_understand_second: {provider: doubleword, model: Qwen/Qwen3.6-35B-A3B-FP8}
     # The hands' vision fallbacks (when the Mind cannot see). conserve: the
     # cheaper qualified model a task past its soft cap uses instead.
     hands_vision: {provider: claude, model: claude-sonnet-5-5, conserve: claude-haiku-5-5}
@@ -910,6 +913,81 @@ ghost_watch:
 
 # The vision loop's judgement of progress (backend/vision/loop_state.py) and of
 # what an action does to the world (backend/vision/causal_ledger.py).
+sight:
+  # One owner of a capture stream's liveness and restarts (backend/vision/stream_supervisor.py), for
+  # every kind of stream (a window, a display, JARVIS's own display). Missing or malformed: no stream
+  # starts (said why) -- a stream is never run without these bounds.
+  liveness:
+    wait_floor_s: 0.5               # the shortest wait for a frame before the stream is asked (at most 2 wakes/s when idle)
+    wait_cap_s: 5.0                 # the longest wait, and the wait before the stream's own rhythm is learned
+    stall_floor_s: 3.0              # a stream seen and wedged is restarted only once quiet this long
+    healthy_reset_s: 60.0           # delivering this long after a restart forgets the streak of restarts
+    max_consecutive_restarts: 5     # restarts in a row after which the stream is ended (said why)
+    defer_pressure_level: 4         # the kernel's memory pressure level (1 normal, 2 warn, 4 critical) at which a restart waits
+  # The operator's "stop looking" (backend/core/stop_looking.py; operator lock 2026-12-14). The
+  # hotkey revokes every sight lease, halts every look in flight and refuses every picture of the
+  # screen (backend/core/capture_gate.py) until the operator resumes. A combo is modifiers (ctrl,
+  # option, cmd, shift) and one key, joined by '+'. Missing or malformed: that hotkey is not
+  # registered, said loudly -- the stop itself still runs when asked another way.
+  stop_looking:
+    hotkey: ctrl+option+cmd+escape
+    resume_hotkey: ctrl+option+cmd+return   # absent: sight is resumed only when asked another way
+    confirm_line: Stopped looking.          # said aloud (and to the HUD) once sight is stopped
+    resume_line: Looking again.
+    audit_file: stop_looking.jsonl          # the data folder's sight/<this>: 0600, one line per stop or resume
+  # Continuous cloud sight of the operator's screen is shut until the operator has verified
+  # Anthropic's and DoubleWord's data terms (retention, training use) and set this true (operator
+  # lock 2026-12-13, fourth round, decision 4). Anything but true: shut. Local work is not held.
+  continuous_egress_terms_verified: false
+  # A crop goes to a cloud model at points (1x), and at the display's pixels (2x) only when it is
+  # shorter than small_crop_retina_pt points or the local reader's confidence in it is under
+  # ocr_confidence_retina_threshold (decision 2). The local reader always reads pixels.
+  small_crop_retina_pt: 24
+  ocr_confidence_retina_threshold: 0.6
+  # Phase 2b, understand (backend/vision/understand). Missing or malformed: the stage does not start.
+  understand:
+    # When a change is asked about: at once after a quiet spell (a step, such as a dialog); while
+    # the window keeps changing (scroll, typing), once it stops -- a CUSUM over the gaps between
+    # changes says which, and the wait follows the motion's own rhythm (an EWMA of its gaps).
+    settle:
+      quiet_gap_s: 0.25             # a gap shorter than this is evidence of motion
+      drift_s: 0.05                 # the CUSUM's slack per change
+      threshold_s: 0.3              # past this the window is moving: changes are coalesced
+      gap_weight: 0.3               # the EWMA's weight on the newest gap
+      coalesce_factor: 3.0          # wait this many usual gaps for the motion to stop ...
+      coalesce_floor_s: 0.15        # ... at least this long ...
+      max_coalesce_s: 1.0           # ... and never past this since the first change held (freshness)
+    # Spend held to budget by a damped PI controller: its pressure (0..1) spaces the looks.
+    spend:
+      budget_usd_per_hour: 0.20     # the operator's figure (2026-12-14)
+      rate_tau_s: 300               # the measured rate's time constant
+      kp: 1.0
+      ki: 0.5
+      damping: 0.3                  # how far the pressure moves toward its target per reading
+      min_gap_s: 0.5                # the least time between looks at no pressure
+      max_gap_s: 30                 # ... and at full pressure
+    # The second asked too when the primary passes this quantile of its own answer time.
+    hedge:
+      quantile: 0.95
+      min_samples: 20               # below this many answers the tail is not known ...
+      cold_hedge_s: 1.8             # ... and this stands in (the whole-answer p95 target, decision 3)
+    crops:
+      max_crops: 4                  # more changed regions than this go as the one box holding them all
+      jpeg_quality: 80
+    # The question. max_tokens bounds the role's answer: one long answer cannot hold a look.
+    look:
+      role: understand
+      instruction: >-
+        You are shown the parts of a window on a computer screen that just changed, with where
+        each part is on the window. Say in one or two short sentences what changed and what it
+        means for the person using the computer. Do not describe what did not change.
+      question: "What changed?"
+      max_tokens: 160
+      answer_timeout_s: 6
+      first_token_timeout_s: 3
+      primary: {via: claude, job: screen_observation}            # Claude Haiku (assistant_models.jobs)
+      second: {via: doubleword, job: screen_understand_second, effort: none}
+
 vision_loop:
   # JARVIS's own display seen through one shared stream (backend/core/ghost_sight.py). Missing or
   # malformed: the display is not seen (said why), and a stream with no reader left stops at once.
@@ -922,6 +1000,18 @@ vision_loop:
   # and the stream stops with its last holder.
   main_display:
     linger_s: 30.0                   # how long the stream outlives its last holder (task after task, one stream)
+  # What counts as a change in a captured frame (backend/vision/change_notice.py): the regions the
+  # capture source says changed, merged only while the merged box is mostly changed pixels, padded to
+  # whole text lines, less the source's noise and a blinking caret. Missing or malformed: no frame is
+  # judged (said why) -- a notice never guesses its bounds.
+  notice:
+    max_waste: 0.5               # the most of a merged region that may be pixels neither part changed
+    context_lines: 1             # whole text lines kept above and below a change
+    line_height_pt: 18.0         # one text line, in points (13 pt text at its usual leading)
+    context_pad_pt: 4.0          # kept either side of a change, in points
+    noise_levels: 2              # a region within this many levels (of 255) of the last kept frame is noise
+    caret_max_pt2: 800.0         # a region at most this large (points squared, padded) may be a blinking caret
+    caret_memory: 64             # places a caret is watched at, at most (the least recently seen forgotten)
   # How often a capture stream may deliver a frame (backend/vision/realtime/frame_pipeline.py), per
   # kind of stream (a window, the main display, another display). The window settle
   # (vision_loop.settle) needs a few frames inside its quietest wait (quiet_initial_s 0.3 s: 4 frames
@@ -1091,6 +1181,7 @@ vision_egress:
       mind: tainted_fields
       vision_sensor: strict
       ghost_watch: strict                 # a watch reads JARVIS's display for a condition: every check
+    sight_understand: strict            # crops of the operator's screen bound for a cloud model: every check
     default_unknown_caller: strict
     # Apps whose windows are never read, beside protected_apps.py's fixed denylist (bundle ids;
     # * matches any run of characters). Read by protected_apps, the one answer for every reader
@@ -1525,6 +1616,8 @@ claude_lane:
     # Asked as real-time sight would ask: no thinking, least effort. A path asked another way
     # gets an entry of its own ("sight_bench:<path>").
     sight_bench: {effort: low, thinking: disabled}
+    # Sight's understand stage (backend/vision/understand): no thinking, least effort, a short answer.
+    sight_understand: {effort: low, thinking: disabled, max_tokens: 160}
     # The self-development engine's phases (core.ouroboros.governance.metered_claude:
     # job "ouroboros:<phase>"; a phase not named here is asked as "ouroboros").
     # These replace the JARVIS_GOVERNED_CLAUDE_MODEL pin. model: what the phase is
@@ -1793,6 +1886,11 @@ spend_pools:
       jobs: ["sight_bench"]
       daily_cap_usd: 5.00
       keeps_for_live_usd: 1.00
+    # Sight's understand stage (backend/vision/understand). The operator's cap (2026-12-14).
+    sight_understand:
+      jobs: ["sight_understand"]
+      daily_cap_usd: 1.00
+      keeps_for_live_usd: 1.00
     ouroboros_autonomous:
       jobs: [ouroboros]
       daily_cap_usd: 2.00
@@ -1836,6 +1934,10 @@ allocator:
   # asks every allowed, priced lane (DoubleWord, then Claude) in order of forecast cost;
   # anything else keeps Claude direct.
   immediate_asked_lanes: cheapest_first
+  # Jobs held at their whole ceiling, never a prediction: their calls are speculative or
+  # preemptible (sight's hedge leg, a look cancelled by a newer change), and a leg cut off before
+  # its provider reports usage is settled at its hold.
+  hold_at_ceiling: [sight_understand]
 
 task_budget:
   task_soft_cap_usd: 0.50
@@ -1988,7 +2090,7 @@ sight_bench:
       mind:
         via: mind
         priced_as: {look: Qwen/Qwen3.6-35B-A3B-FP8, locate: Qwen/Qwen3.8-27B-FP8}
-      dw_look: {via: doubleword, model: Qwen/Qwen3.6-35B-A3B-FP8, effort: none, questions: [look], grid: 1000}
+      dw_look: {via: doubleword, job: screen_understand_second, effort: none, questions: [look], grid: 1000}
       dw_locate: {via: doubleword, model: Qwen/Qwen3.8-27B-FP8, effort: none, questions: [locate], grid: 1000}
       claude_observe: {via: claude, job: screen_observation}     # assistant_models.jobs names its model
       claude_hands: {via: claude, job: hands_vision}
@@ -2009,6 +2111,7 @@ sight_bench:
     settle_s: 20                 # after the scene ends: the longest the look in flight may still take
     freshness_every_s: 1         # how often freshness is said
     size_slack: 0.02             # a frame may differ from the window's size by this share (a window captured mid-zoom)
+    phase2b_ax_timeout_s: 1.0    # --design phase2b: how long the test window's controls may take to read (the screen gate's fact)
   full_display:
     levels: [0, 1, 2]
 
@@ -3844,3 +3947,13 @@ shared_resources:
   # The longest a stop waits for a pool's threads and worker processes to end on their own
   # before the workers are terminated, and again before they are killed.
   stop_timeout_s: 5
+
+# A paired device's credentials live in the Keychain, read at run time by every
+# app and by the brainstem -- never in a scheme, an Info.plist value, a build
+# setting's value or an environment variable (build logs, `ps eww`). This names
+# the Keychain service once: project.yml carries it into each Apple app's
+# Info.plist (`JARVISKeychainService`), brainstem/credentials.py reads it here,
+# and tests/core/test_device_credentials_contract.py holds the copies equal.
+# Accounts under it: device_id, device_secret, vercel_url.
+security:
+  device_secret_keychain_service: com.jarvis.brainstem

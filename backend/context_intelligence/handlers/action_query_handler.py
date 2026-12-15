@@ -16,7 +16,7 @@ Handles queries like:
 - "Close the browser"
 - "Run the tests"
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

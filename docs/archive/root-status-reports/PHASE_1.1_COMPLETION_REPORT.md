@@ -403,7 +403,7 @@ Get performance statistics
 
 ### **Restart JARVIS Backend:**
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 ```
 

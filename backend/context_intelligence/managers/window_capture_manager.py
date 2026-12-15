@@ -29,6 +29,7 @@ Features:
 - ✅ Off-screen clipping with CoreGraphics
 - ✅ Transparent window detection
 """
+from backend.core import capture_gate
 from backend.core.desktop_truth import yabai_message_process, yabai_message_run  # the one yabai transport
 
 import asyncio
@@ -771,7 +772,7 @@ class WindowCaptureManager:
                 )
 
             result = await asyncio.create_subprocess_exec(
-                "screencapture", "-x", "-o", "-l", str(int(window_id)), output_path,
+                capture_gate.screencapture(), "-x", "-o", "-l", str(int(window_id)), output_path,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE
             )

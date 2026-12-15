@@ -5,7 +5,7 @@ UAE Natural Communication Tests
 
 Tests for UAE natural communication layer integration.
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

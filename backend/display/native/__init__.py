@@ -4,7 +4,7 @@ Native AirPlay Control Module
 
 Production-grade native control for AirPlay displays.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 """
 

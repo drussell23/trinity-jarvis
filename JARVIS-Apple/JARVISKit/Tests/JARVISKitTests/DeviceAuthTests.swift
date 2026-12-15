@@ -2,10 +2,10 @@ import Testing
 @testable import JARVISKit
 
 @Test func canonicalizeMatchesSpec() throws {
-    let auth = try #require(DeviceAuth(deviceId: "watch-ultra2-derek", deviceType: .watch, deviceSecret: String(repeating: "a", count: 64)))
+    let auth = try #require(DeviceAuth(deviceId: "sample-device-01", deviceType: .watch, deviceSecret: String(repeating: "a", count: 64)))
     let payload = CommandPayload(
         commandId: "cmd-001",
-        deviceId: "watch-ultra2-derek",
+        deviceId: "sample-device-01",
         deviceType: .watch,
         text: "refactor the auth module",
         priority: .realtime,
@@ -13,7 +13,7 @@ import Testing
         timestamp: "2026-03-29T18:45:00Z"
     )
     let canonical = auth.canonicalize(payload)
-    #expect(canonical == "command_id=cmd-001&device_id=watch-ultra2-derek&device_type=watch&priority=realtime&response_mode=stream&text=refactor the auth module&timestamp=2026-03-29T18:45:00Z")
+    #expect(canonical == "command_id=cmd-001&device_id=sample-device-01&device_type=watch&priority=realtime&response_mode=stream&text=refactor the auth module&timestamp=2026-03-29T18:45:00Z")
 }
 
 @Test func signProduces64CharHex() throws {

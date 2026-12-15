@@ -45,7 +45,7 @@ async def test_audio_storage():
     print("\n💾 Storing voice sample to database...")
     try:
         sample_id = await db.record_voice_sample(
-            speaker_name="Derek J. Russell",
+            speaker_name="speaker_primary",
             audio_data=audio_bytes,
             transcription="Test sample with audio",
             audio_duration_ms=duration * 1000,
@@ -68,16 +68,16 @@ async def test_audio_storage():
     # Try to retrieve the sample
     print("\n🔍 Retrieving voice samples to verify storage...")
 
-    # Get Derek's speaker ID
+    # Get the operator's speaker ID
     profiles = await db.get_all_speaker_profiles()
-    derek_id = None
+    owner_id = None
     for profile in (profiles.values() if isinstance(profiles, dict) else profiles):
-        if "Derek" in profile.get("speaker_name", ""):
-            derek_id = profile.get("speaker_id")
+        if "speaker_primary" in profile.get("speaker_name", ""):
+            owner_id = profile.get("speaker_id")
             break
 
-    if derek_id:
-        samples = await db.get_voice_samples_for_speaker(derek_id, limit=5)
+    if owner_id:
+        samples = await db.get_voice_samples_for_speaker(owner_id, limit=5)
 
         print(f"\n📊 Results:")
         print(f"   Total samples found: {len(samples)}")

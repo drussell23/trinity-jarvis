@@ -47,6 +47,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import asyncio
 import base64
 import hashlib
@@ -536,7 +537,7 @@ class VisionCognitiveLoop:
                 temp_path = f.name
 
             subprocess.run(
-                ["screencapture", "-x", "-C", temp_path],
+                [capture_gate.screencapture(), "-x", "-C", temp_path],
                 timeout=5.0,
                 check=True,
             )

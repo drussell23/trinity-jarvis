@@ -75,10 +75,9 @@ async def main() -> None:
 
     # Phase 1: Config + Auth
     try:
-        config = BrainstemConfig.from_env()
+        config = BrainstemConfig.load()
     except ValueError as e:
         print(f"[BRAINSTEM] Config error: {e}", file=sys.stderr)
-        print("[BRAINSTEM] Required: JARVIS_VERCEL_URL, JARVIS_DEVICE_ID, JARVIS_DEVICE_SECRET", file=sys.stderr)
         sys.exit(1)
 
     auth = BrainstemAuth(device_id=config.device_id, device_secret=config.device_secret)

@@ -363,7 +363,7 @@ async def _announce_briefing(self):
 
 Example output:
 ```
-"Good morning, Derek. Trinity health is 94%.
+"Good morning, Sir. Trinity health is 94%.
  J-Prime is loading models - ready in about 2 minutes.
  Overnight, I pre-analyzed 12 improvement opportunities.
  Top priority: voice auth confidence dropped 3% this week.

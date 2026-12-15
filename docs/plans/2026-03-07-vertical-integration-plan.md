@@ -228,7 +228,7 @@ def test_symlink_path_rejected(runner: TestRunner, tmp_path: Path):
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_test_runner.py -v 2>&1 | head -30`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_test_runner.py -v 2>&1 | head -30`
 Expected: FAIL with `ModuleNotFoundError: No module named 'backend.core.ouroboros.governance.test_runner'`
 
 **Step 3: Write minimal implementation**
@@ -513,7 +513,7 @@ class TestRunner:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_test_runner.py -v 2>&1 | tail -20`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_test_runner.py -v 2>&1 | tail -20`
 Expected: Most tests PASS. May need `pytest-json-report` installed.
 
 If `pytest-json-report` is not installed:
@@ -685,7 +685,7 @@ def test_version_field_present(store: ApprovalStore):
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_approval_store.py -v 2>&1 | head -20`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_approval_store.py -v 2>&1 | head -20`
 Expected: FAIL with `ModuleNotFoundError`
 
 **Step 3: Write minimal implementation**
@@ -892,7 +892,7 @@ class ApprovalStore:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_approval_store.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_approval_store.py -v`
 Expected: PASS (12 tests)
 
 **Step 5: Commit**
@@ -997,7 +997,7 @@ def test_execute_generates_op_id_when_not_provided(
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_change_engine_opid.py -v 2>&1 | tail -20`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_change_engine_opid.py -v 2>&1 | tail -20`
 Expected: FAIL (ChangeRequest has no op_id field)
 
 **Step 3: Modify ChangeEngine and ChangeRequest**
@@ -1020,11 +1020,11 @@ to:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_change_engine_opid.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_change_engine_opid.py -v`
 Expected: PASS (2 tests)
 
 Also run existing tests for regressions:
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/ -k "change_engine" -v 2>&1 | tail -20`
+Run: `cd <repo-root> && python3 -m pytest tests/ -k "change_engine" -v 2>&1 | tail -20`
 
 **Step 5: Commit**
 
@@ -1103,7 +1103,7 @@ def test_ready_to_commit_payload_is_frozen():
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_pipeline_flow.py -v 2>&1 | tail -20`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_pipeline_flow.py -v 2>&1 | tail -20`
 Expected: FAIL (ReadyToCommitPayload not importable)
 
 **Step 3: Add ReadyToCommitPayload to GovernedLoopService**
@@ -1130,7 +1130,7 @@ class ReadyToCommitPayload:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_pipeline_flow.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_pipeline_flow.py -v`
 Expected: PASS (2 tests)
 
 **Step 5: Commit**
@@ -1265,7 +1265,7 @@ def test_self_modify_has_expected_params():
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_cli.py -v 2>&1 | tail -20`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_cli.py -v 2>&1 | tail -20`
 Expected: FAIL (handle_status not importable, trigger_source wrong)
 
 **Step 3: Update loop_cli.py**
@@ -1307,11 +1307,11 @@ async def handle_status(
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_cli.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_cli.py -v`
 Expected: PASS (7 tests)
 
 Run existing tests for regressions:
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/ -k "loop_cli" -v 2>&1 | tail -20`
+Run: `cd <repo-root> && python3 -m pytest tests/ -k "loop_cli" -v 2>&1 | tail -20`
 
 **Step 5: Commit**
 
@@ -1448,7 +1448,7 @@ def test_voice_narrator_failure_does_not_raise():
 
 **Step 2: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_notifications.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_notifications.py -v`
 Expected: PASS (6 tests)
 
 **Step 3: Commit**
@@ -1734,7 +1734,7 @@ def test_empty_ledger_no_recovery(tmp_path: Path):
 
 **Step 2: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_error_handling.py tests/governance/self_dev/test_crash_recovery.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_error_handling.py tests/governance/self_dev/test_crash_recovery.py -v`
 Expected: PASS (13 tests total)
 
 **Step 3: Commit**
@@ -1889,7 +1889,7 @@ def test_e2e_full_approval_flow(tmp_path: Path):
 
 **Step 2: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_e2e.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_e2e.py -v`
 Expected: PASS (3 tests)
 
 **Step 3: Commit**
@@ -1944,7 +1944,7 @@ def test_vertical_integration_public_api():
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_exports.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_exports.py -v`
 Expected: FAIL (ReadyToCommitPayload and handle_status not exported)
 
 **Step 3: Update governance __init__.py**
@@ -1974,12 +1974,12 @@ from backend.core.ouroboros.governance.loop_cli import (
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/self_dev/test_exports.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/self_dev/test_exports.py -v`
 Expected: PASS
 
 **Step 5: Run full regression suite**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/governance/ -v 2>&1 | tail -30`
+Run: `cd <repo-root> && python3 -m pytest tests/governance/ -v 2>&1 | tail -30`
 Expected: All tests PASS (180+ existing + ~56 new)
 
 **Step 6: Commit**

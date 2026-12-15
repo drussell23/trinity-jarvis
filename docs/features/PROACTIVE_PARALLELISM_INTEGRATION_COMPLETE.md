@@ -216,7 +216,7 @@ if 0.5 < confidence < 0.8:
 
 ### 1. Start JARVIS
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 
@@ -225,7 +225,7 @@ python3 run_supervisor.py
 Console: "✓ Neural Mesh Coordinator started"
 Console: "✓ 60 production agents registered"
 Console: "✓ PredictivePlanningAgent: healthy"
-JARVIS (voice): "All systems operational. I'm ready, Derek."
+JARVIS (voice): "All systems operational. I'm ready, Sir."
 ```
 
 ### 3. Say a Test Command
@@ -456,7 +456,7 @@ https://cloud.langfuse.com/project/jarvis-voice-auth
 python3 run_supervisor.py
 ```
 
-Wait for: `"All systems operational. I'm ready, Derek."`
+Wait for: `"All systems operational. I'm ready, Sir."`
 
 Then say: `"Start my day"`
 

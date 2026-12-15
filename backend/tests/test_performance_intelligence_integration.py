@@ -15,7 +15,7 @@ Test Flow:
 6. SAI provides environmental context
 7. Verify cross-session learning (patterns persist)
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

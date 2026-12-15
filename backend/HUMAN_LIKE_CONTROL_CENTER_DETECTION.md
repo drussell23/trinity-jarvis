@@ -149,7 +149,7 @@ User says "connect to living room tv"
 ## 🔧 Technical Details
 
 ### File Modified
-`/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/display/vision_ui_navigator.py`
+`<repo-root>/backend/display/vision_ui_navigator.py`
 
 ### Key Methods
 - `_analyze_icon_color()`: RGB to HSV color analysis

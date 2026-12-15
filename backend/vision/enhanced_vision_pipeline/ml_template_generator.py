@@ -14,7 +14,7 @@ Optimized for M1 MacBook Pro (16GB RAM):
 - Intelligent caching
 - Dynamic template generation
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

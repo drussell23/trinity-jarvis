@@ -390,7 +390,7 @@ def test_gate_arrival_rings_the_bell() -> None:
 def test_shell_mode_and_client_actions_are_wired() -> None:
     src = _ov_src()
     assert "_run_client_shell(ui, client, text)" in src
-    assert '"app:cycleTrust", ("shift+tab",)' in src
+    assert "bind_cycle_trust(kb, _send_cycle)" in src      # shift+tab = the trust dial (keymap.bind_cycle_trust)
     assert '"app:help", ("?",)' in src
     assert '"chat:externalEditor", ("ctrl+g",)' in src
     assert "install_rewind_binding" in src

@@ -1,6 +1,6 @@
 # Sovereign Fleet Evaluator — Design Spec (2026-06-19)
 
-**Author:** O+V (Claude Opus 4.8) under operator authorization (Derek J. Russell)
+**Author:** O+V (Claude Opus 4.8) under operator authorization
 **Status:** Approved design — Option 1 (Advisory → auto-graduate)
 **Branch:** `fleet/sovereign-evaluator`
 

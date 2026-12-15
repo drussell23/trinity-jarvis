@@ -41,6 +41,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 from backend.core.desktop_truth import yabai_message_process, yabai_message_run  # the one yabai transport
 
 import asyncio
@@ -3028,7 +3029,7 @@ class VideoWatcher:
             # Capture window image
             # kCGWindowListOptionIncludingWindow = only this window
             # kCGWindowImageDefault = default quality
-            cg_image = CGWindowListCreateImage(
+            cg_image = capture_gate.take(CGWindowListCreateImage,
                 CGRectNull,  # Entire window bounds
                 kCGWindowListOptionIncludingWindow,
                 self.config.window_id,
@@ -3118,7 +3119,7 @@ class VideoWatcher:
                 # -x = no sound
                 # -t png = PNG format
                 result = subprocess.run(
-                    ['screencapture', '-l', str(self.config.window_id), '-x', '-t', 'png', tmp_path],
+                    [capture_gate.screencapture(), '-l', str(self.config.window_id), '-x', '-t', 'png', tmp_path],
                     capture_output=True,
                     timeout=2.0,  # 2 second timeout
                     check=False  # Don't raise on non-zero exit
@@ -3938,7 +3939,7 @@ class MosaicWatcher:
             def _capture_single_tile(tile: 'WindowTileInfo'):
                 """Capture a single window tile. Runs in thread pool."""
                 try:
-                    cg_image = CGWindowListCreateImage(
+                    cg_image = capture_gate.take(CGWindowListCreateImage,
                         CGRectNull,
                         kCGWindowListOptionIncludingWindow,
                         tile.window_id,
@@ -4122,7 +4123,7 @@ class MosaicWatcher:
             while not self._stop_event.is_set():
                 try:
                     # Capture display
-                    cg_image = CGDisplayCreateImage(self.config.display_id)
+                    cg_image = capture_gate.take(CGDisplayCreateImage, self.config.display_id)
 
                     if cg_image:
                         # Convert to numpy array

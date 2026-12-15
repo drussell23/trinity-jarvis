@@ -12,7 +12,7 @@ Run this script to see:
 3. Intelligent caching and learning
 4. Performance metrics tracking
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

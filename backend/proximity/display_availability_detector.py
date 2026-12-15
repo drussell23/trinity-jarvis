@@ -11,7 +11,7 @@ Features:
 - Connection status tracking
 - Periodic availability polling
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

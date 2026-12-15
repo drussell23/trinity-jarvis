@@ -1,7 +1,7 @@
 # Resource Governor / Anti-Wedge Engine — Design Spec
 
 **Date:** 2026-06-26
-**Author:** Derek J. Russell (directing) + O+V
+**Author:** JARVIS Contributors (directing) + O+V
 **Branch:** `feature/resource-governor-anti-wedge`
 **Status:** Design — pending user review before writing-plans
 

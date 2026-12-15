@@ -27,8 +27,8 @@ class TestNarrationItem:
 
 class TestTimeGreeting:
     def test_returns_string_with_name(self):
-        greeting = _time_greeting("Derek")
-        assert "Derek" in greeting
+        greeting = _time_greeting("operator")
+        assert "operator" in greeting
         assert isinstance(greeting, str)
         assert len(greeting) > 5
 

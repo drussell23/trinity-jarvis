@@ -142,7 +142,7 @@ Status endpoint (`/api/voice-unlock/status`):
   "ready": true,
   "models_loaded": true,
   "initialized": true,
-  "owner_name": "Derek J. Russell",
+  "owner_name": "operator",
   "enrolled_users": 1
 }
 ```
@@ -153,7 +153,7 @@ Users endpoint (`/api/voice-unlock/users`):
   "success": true,
   "users": [
     {
-      "speaker_name": "Derek J. Russell",
+      "speaker_name": "operator",
       "is_primary_user": true,
       "total_samples": 59
     }

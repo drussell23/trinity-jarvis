@@ -1433,7 +1433,7 @@ async def test_jarvis_commands():
     test_phrases = [
         # Standard commands (should use regex)
         "Hey JARVIS, unlock my Mac",
-        "JARVIS, this is Derek",
+        "JARVIS, this is me",
         "unlock my screen",
         "JARVIS, lock the computer",
         "JARVIS, what's the status?",

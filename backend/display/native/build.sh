@@ -11,7 +11,7 @@
 #   ./build.sh test     # Build and run tests
 #   ./build.sh install  # Build and install to PATH
 #
-# Author: Derek Russell
+# Author: JARVIS Contributors
 # Date: 2025-10-15
 ###############################################################################
 

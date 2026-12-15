@@ -24,7 +24,7 @@ Detection Methods (in priority order):
 5. Accessibility API - macOS Accessibility framework
 6. AppleScript Fallback - System Events UI scripting
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 1.0.0
 """
@@ -41,6 +41,7 @@ except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.
         _sys.path.insert(0, str(next(p for p in _Path(__file__).resolve().parents
                                      if (p / "backend" / "core" / "state_dirs.py").is_file())))
         from backend.core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import asyncio
 import logging
 import json
@@ -447,7 +448,7 @@ class OCRDetection:
 
         try:
             # Take screenshot of menu bar (top 100 pixels)
-            screenshot = pyautogui.screenshot(region=(0, 0, 2000, 100))
+            screenshot = capture_gate.take(pyautogui.screenshot, region=(0, 0, 2000, 100))
 
             # Try pytesseract first
             if self._tesseract_available:
@@ -696,7 +697,7 @@ class TemplateMatchingDetection:
                 )
 
             # Take screenshot
-            screenshot = pyautogui.screenshot()
+            screenshot = capture_gate.take(pyautogui.screenshot)
             screenshot_np = np.array(screenshot)
             screenshot_gray = cv2.cvtColor(screenshot_np, cv2.COLOR_RGB2GRAY)
 
@@ -796,7 +797,7 @@ class EdgeDetection:
 
         try:
             # Take screenshot of menu bar
-            screenshot = pyautogui.screenshot(region=(0, 0, 2000, 50))
+            screenshot = capture_gate.take(pyautogui.screenshot, region=(0, 0, 2000, 50))
             screenshot_np = np.array(screenshot)
             gray = cv2.cvtColor(screenshot_np, cv2.COLOR_RGB2GRAY)
 
@@ -975,7 +976,7 @@ class VerificationEngine:
             await asyncio.sleep(0.5)
 
             # Take after screenshot
-            after_screenshot = pyautogui.screenshot()
+            after_screenshot = capture_gate.take(pyautogui.screenshot)
 
             if before_screenshot is None:
                 # No before screenshot, assume success
@@ -1130,7 +1131,7 @@ class AdaptiveControlCenterClicker:
         # Take before screenshot for verification
         before_screenshot = None
         if self.enable_verification:
-            before_screenshot = pyautogui.screenshot()
+            before_screenshot = capture_gate.take(pyautogui.screenshot)
 
         # Try each detection method in priority order
         fallback_attempts = 0

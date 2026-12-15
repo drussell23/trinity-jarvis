@@ -83,7 +83,11 @@ def test_the_shipped_policy_declares_the_three_pools_and_the_engines_goal_profil
 
     pools = sp.pools()
     assert set(pools) == {"live_interactive", "benchmark", "ouroboros_autonomous", "diagnostics",
-                          "sight_benchmark"} and pools["live_interactive"].default
+                          "sight_benchmark", "sight_understand"} and pools["live_interactive"].default
+    # sight's understand stage: the operator's $1.00 a day (2026-12-14), never the live runway
+    understand = pools["sight_understand"]
+    assert (understand.daily_cap_usd, tuple(understand.jobs)) == (1.00, ("sight_understand",))
+    assert understand.keeps_for_live_usd > 0
     # the sight benchmark's paid calls: the operator's $5.00 baseline (2026-12-11), never the live runway
     sight = pools["sight_benchmark"]
     assert (sight.daily_cap_usd, tuple(sight.jobs)) == (5.00, ("sight_bench",)) and sight.keeps_for_live_usd > 0

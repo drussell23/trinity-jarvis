@@ -79,14 +79,14 @@ def test_a_listener_answers_keys_registered_after_it_started():
 
 @pytest.fixture
 def owner(monkeypatch):
-    monkeypatch.setattr(ac, "capture_target", lambda channel, speaker="": ("Derek", channel))
+    monkeypatch.setattr(ac, "capture_target", lambda channel, speaker="": ("speaker_primary", channel))
 
 
 def test_a_session_is_a_grant_renewed_while_it_runs_and_revoked_when_it_ends(owner):
     s = ac.CaptureSession.open(kind="genuine", channel="jarvis-audiod", tty="/dev/ttys009")
     g, _ = rte.read_grant()
     assert g is not None and g.purpose == rte.PURPOSE_ADVERSARIAL and g.tty == "/dev/ttys009"
-    assert g.labels == {"kind": "genuine_live"} and g.speaker == "Derek"
+    assert g.labels == {"kind": "genuine_live"} and g.speaker == "speaker_primary"
     assert s.renew()
     s.close()
     assert rte.read_grant()[0] is None and not s.renew()            # over: keeps nothing more
@@ -122,7 +122,7 @@ def test_the_cli_drives_the_same_session():
 
 class FakeSession:
     def __init__(self, rows: int = 2) -> None:
-        self.speaker, self.channel = "Derek", "jarvis-audiod"
+        self.speaker, self.channel = "speaker_primary", "jarvis-audiod"
         self.labels = {"kind": "genuine_live"}
         self._rows = [{"row": i} for i in range(rows)]
         self.reports: List[Dict[str, Any]] = [{"event": "sample", "text": "sample 1 taken", "count": 1}]

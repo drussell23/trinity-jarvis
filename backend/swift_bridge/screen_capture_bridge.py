@@ -20,6 +20,7 @@ Example:
     >>> bridge.start_continuous_capture(on_capture)
 """
 
+from backend.core import capture_gate
 import ctypes
 import os
 import sys
@@ -210,7 +211,7 @@ let package = Package(
             
             with tempfile.NamedTemporaryFile(suffix='.jpg', delete=False) as tmp:
                 subprocess.run([
-                    'screencapture', '-x', '-C', '-J', tmp.name
+                    capture_gate.screencapture(), '-x', '-C', '-J', tmp.name
                 ], check=True)
                 
                 image = Image.open(tmp.name)

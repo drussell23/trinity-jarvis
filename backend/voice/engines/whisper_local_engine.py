@@ -255,7 +255,7 @@ class WhisperLocalEngine(BaseSTTEngine):
                     raise RuntimeError("Whisper model reference became None during transcription")
                 return model_ref.transcribe(
                     audio_array,
-                    language="en",  # Derek speaks English
+                    language="en",  # The owner speaks English
                     fp16=False,  # Use FP32 for CPU (more stable)
                     verbose=False,
                     initial_prompt=initial_prompt,  # Bias toward expected unlock phrases

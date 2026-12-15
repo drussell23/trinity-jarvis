@@ -186,14 +186,14 @@ def test_identity_prefers_developer_id_application(monkeypatch):
     monkeypatch.delenv("JARVIS_CODESIGN_IDENTITY", raising=False)
     out = (
         '  1) ' + 'A' * 40 + ' "Apple Development: dev@x.com (AAA)"\n'
-        '  2) ' + 'B' * 40 + ' "Developer ID Application: Derek (TEAMID)"\n'
+        '  2) ' + 'B' * 40 + ' "Developer ID Application: The operator (TEAMID)"\n'
         '     2 valid identities found\n'
     )
     class _R:
         stdout = out
     monkeypatch.setattr(rel.subprocess, "run", lambda *a, **k: _R())
     ident = rel.resolve_signing_identity()
-    assert ident == "Developer ID Application: Derek (TEAMID)"   # preferred
+    assert ident == "Developer ID Application: The operator (TEAMID)"   # preferred
 
 
 def test_identity_env_override_wins(monkeypatch):

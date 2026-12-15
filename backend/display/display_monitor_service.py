@@ -14,7 +14,7 @@ Features:
 - Handles yes/no responses
 - User override (don't ask again)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 """
 

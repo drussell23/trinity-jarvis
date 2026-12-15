@@ -329,5 +329,5 @@ if windows:
 ---
 
 **Commit:** `046aa38` - feat: Modernize native screen capture extension with ScreenCaptureKit
-**Author:** Claude Code + Derek Russell
+**Author:** JARVIS Contributors
 **Date:** November 8, 2025

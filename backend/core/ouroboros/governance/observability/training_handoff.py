@@ -45,17 +45,17 @@ Every transition is appended to ``history.jsonl`` and mirrored to
 from __future__ import annotations
 
 try:
-    from backend.core.state_dirs import get as _state_dirs
+    from backend.core.state_dirs import get as _state_dirs, owned_privately
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     try:
-        from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+        from core.state_dirs import get as _state_dirs, owned_privately  # type: ignore[no-redef]
     except ModuleNotFoundError:  # run as a file: the checkout this file is in
         import sys as _sys
         from pathlib import Path as _Path
 
         _sys.path.insert(0, str(next(p for p in _Path(__file__).resolve().parents
                                      if (p / "backend" / "core" / "state_dirs.py").is_file())))
-        from backend.core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+        from backend.core.state_dirs import get as _state_dirs, owned_privately  # type: ignore[no-redef]
 import asyncio
 import contextlib
 import hashlib
@@ -64,7 +64,6 @@ import logging
 import os
 import shlex
 import socket
-import stat
 import time
 import urllib.error
 import urllib.request
@@ -160,12 +159,9 @@ def _read_token_file(path: Path, *, advertised: bool) -> str:
                 raise JPrimeControlAuthError(
                     f"J-Prime advertised {path}, not a {_CONTROL_TOKEN_FILE_NAME} file; set "
                     f"{_ENV_CONTROL_TOKEN_FILE} to use it deliberately")
-            if not stat.S_ISREG(st.st_mode):
-                raise JPrimeControlAuthError(f"{path} is not a regular file")
-            if os.name != "nt" and (st.st_uid != os.getuid()
-                                    or st.st_mode & (stat.S_IRWXG | stat.S_IRWXO)):
+            if not owned_privately(st):
                 raise JPrimeControlAuthError(
-                    f"{path} is not private to this user; J-Prime creates it 0600")
+                    f"{path} is not private to this user (a regular file only it can read); J-Prime creates it 0600")
         token = path.read_text(encoding="utf-8").strip()
     except JPrimeControlAuthError:
         raise

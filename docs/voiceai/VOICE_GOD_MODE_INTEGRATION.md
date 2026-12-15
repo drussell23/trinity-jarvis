@@ -118,7 +118,7 @@ The integration that connects JARVIS's Voice Handler (Ears) to the VisualMonitor
 
 **Success (Trigger Detected):**
 ```
-Understood, Derek. Activating God Mode surveillance -
+Understood, Sir. Activating God Mode surveillance -
 I'll watch ALL Chrome windows across every desktop space for 'bouncing ball'.
 
 ✅ Success! I detected 'bouncing ball' in Chrome on Space 3.
@@ -129,15 +129,15 @@ I was monitoring 5 Chrome windows in parallel. This one triggered first.
 
 **Timeout (No Trigger):**
 ```
-Understood, Derek. Watching Terminal for 'Build Complete'.
+Understood, Sir. Watching Terminal for 'Build Complete'.
 
 Surveillance completed after 300 seconds.
-I didn't detect 'Build Complete' in Terminal, Derek.
+I didn't detect 'Build Complete' in Terminal, Sir.
 ```
 
 **Error (No Windows Found):**
 ```
-Understood, Derek. Watching Chrome for 'Error'.
+Understood, Sir. Watching Chrome for 'Error'.
 
 However, I couldn't find any Chrome windows to monitor.
 Please make sure Chrome is open.
@@ -280,7 +280,7 @@ result = await agent.watch(
 ```python
 User: "JARVIS, watch Terminal for Build Complete"
 
-JARVIS: "Understood, Derek. Watching Terminal for 'Build Complete'."
+JARVIS: "Understood, Sir. Watching Terminal for 'Build Complete'."
         [Spawns Ferrari Engine, monitors Terminal window]
 
         [When detected]
@@ -291,7 +291,7 @@ JARVIS: "Understood, Derek. Watching Terminal for 'Build Complete'."
 ```python
 User: "JARVIS, watch all Chrome windows for Error"
 
-JARVIS: "Understood, Derek. Activating God Mode surveillance -
+JARVIS: "Understood, Sir. Activating God Mode surveillance -
          I'll watch ALL Chrome windows across every desktop space for 'Error'."
         [Spawns 5 Ferrari Engines across Spaces 1, 2, 4, 6, 8]
 
@@ -305,12 +305,12 @@ JARVIS: "Understood, Derek. Activating God Mode surveillance -
 ```python
 User: "JARVIS, watch Terminal for 2 minutes when it says DONE"
 
-JARVIS: "Understood, Derek. Watching Terminal for 'DONE'."
+JARVIS: "Understood, Sir. Watching Terminal for 'DONE'."
         [Monitors for 120 seconds]
 
         [After 2 minutes with no trigger]
         "Surveillance completed after 120 seconds.
-         I didn't detect 'DONE' in Terminal, Derek."
+         I didn't detect 'DONE' in Terminal, Sir."
 ```
 
 ---

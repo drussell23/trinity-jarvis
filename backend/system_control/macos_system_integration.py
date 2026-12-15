@@ -3,6 +3,7 @@ macOS System Integration for JARVIS
 Direct real-time system data access with NO caching or hardcoding
 """
 
+from backend.core import capture_gate
 import subprocess
 import json
 import asyncio
@@ -296,7 +297,7 @@ class MacOSSystemIntegration:
             
             # Capture the screen
             subprocess.run([
-                "screencapture", "-x", "-R", "0,0,400,200", screenshot_path
+                capture_gate.screencapture(), "-x", "-R", "0,0,400,200", screenshot_path
             ], check=True)
             
             # Here you would use OCR or vision analysis to extract weather data

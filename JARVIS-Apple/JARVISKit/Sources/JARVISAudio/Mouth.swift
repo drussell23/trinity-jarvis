@@ -886,7 +886,7 @@ public final class Mouth: @unchecked Sendable {
     /// Why Daniel's reference over a span starting at `hostStart` is what it
     /// is: the mouth's state when an onset is decided. Read on this queue,
     /// O(anchors). 2026-11-30 09:08:04: an onset was decided "no reference"
-    /// (fill 0) while "You're welcome, Derek —" was audibly being said, and
+    /// (fill 0) while "You're welcome, the operator —" was audibly being said, and
     /// nothing said why the reference was empty.
     public func referenceTrace(hostStart: UInt64) -> ReferenceTrace {
         dispatchPrecondition(condition: .onQueue(queue))

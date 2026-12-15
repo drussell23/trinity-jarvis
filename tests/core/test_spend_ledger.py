@@ -481,3 +481,23 @@ def test_a_stand_in_that_refuses_spends_nothing(ledger, monkeypatch):
         run(go())
     assert fault.value.kind == "rate_limited"
     assert [(s, a) for _m, s, _r, a, _d in _ledger_rows(ledger)] == [("released", 0.0)]
+
+
+def test_a_jobs_spend_counts_every_hold_whatever_became_of_it(ledger):
+    """What sight's spend controller reads: settled at cost, still held at its hold (a call in
+    flight), released at nothing; other jobs and older holds are not in it."""
+    async def scenario():
+        since = time.time()
+        won = await sl.reserve("claude", "claude-haiku-5-5", job="sight_understand", usd=0.010)
+        await sl.settle(won, 0.004)
+        lost = await sl.reserve("doubleword", "zai-org/GLM-5.3", job="sight_understand:hedge", usd=0.003)
+        unsent = await sl.reserve("claude", "claude-haiku-5-5", job="sight_understand", usd=0.020)
+        await sl.release(unsent, "not sent")
+        await sl.reserve("claude", "claude-haiku-5-5", job="voice", usd=0.500)
+        await sl.reserve("claude", "claude-haiku-5-5", job="sight_understander", usd=0.500)
+        total = await sl.job_spend("sight_understand", since)
+        later = await sl.job_spend("sight_understand", time.time() + 60)
+        await sl.release(lost, "cancelled")
+        return total, later
+    total, later = run(scenario())
+    assert total == pytest.approx(0.004 + 0.003) and later == 0.0

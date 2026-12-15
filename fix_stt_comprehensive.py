@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 # Add backend to path
 backend_path = os.path.join(os.path.dirname(__file__), "backend")
 sys.path.insert(0, backend_path)
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 def patch_all_stt_systems():
     """Patch ALL STT systems to use Whisper"""
@@ -137,7 +138,7 @@ def patch_all_stt_systems():
                     model_name="whisper-voice-unlock",
                     latency_ms=250,
                     audio_duration_ms=3000,
-                    speaker_identified="Derek J. Russell"  # Assume it's Derek
+                    speaker_identified=owner_full_name()  # Assume it's the owner
                 )
 
             except Exception as e:

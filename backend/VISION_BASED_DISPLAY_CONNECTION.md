@@ -548,5 +548,5 @@ Lower for more lenient matching (more false positives), raise for stricter (may 
 ---
 
 *Generated: October 16, 2025*
-*Author: Derek J. Russell*
+*Author: JARVIS Contributors*
 *JARVIS AI Agent System - Vision Enhancement v1.0*

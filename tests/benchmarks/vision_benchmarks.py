@@ -8,7 +8,7 @@ Comprehensive performance benchmarks for every stage of the vision pipeline:
      The capture benchmark that was here started a stream with no ring and then read a ring
      nothing wrote.)
   3. BGRA->RGB Conversion   — channel conversion overhead at multiple resolutions
-  4. Motion Detection (dhash) — per-frame dhash cost
+  4. Change notice — per-frame cost of judging what changed
   5. End-to-End FramePipeline — full pipeline with motion detection + queue management
 
 Each benchmark reports: fps, latency (mean/median/p95/p99/max), throughput (MB/s).
@@ -17,7 +17,7 @@ Results are written as JSON for downstream analysis (Jupyter notebooks, CI dashb
 Usage:
     python3 tests/benchmarks/vision_benchmarks.py
     python3 tests/benchmarks/vision_benchmarks.py --duration 10 --save-json results.json
-    python3 tests/benchmarks/vision_benchmarks.py --only bgra dhash
+    python3 tests/benchmarks/vision_benchmarks.py --only bgra notice
     python3 tests/benchmarks/vision_benchmarks.py --resolutions 1920x1080 2560x1440 3840x2160
 """
 from __future__ import annotations
@@ -150,7 +150,7 @@ def _generate_synthetic_frame(
     """Generate a synthetic BGRA frame with deterministic but varied content.
 
     Uses a combination of gradient and frame-number-seeded noise to produce
-    frames that are visually distinct (important for dhash/motion benchmarks).
+    frames that are visually distinct (important for the change notice benchmarks).
     """
     rng = np.random.default_rng(seed=frame_number)
     # Base gradient
@@ -388,91 +388,41 @@ def bench_bgra_to_rgb(
 
 
 # ---------------------------------------------------------------------------
-# Benchmark 4: dhash Motion Detection
+# Benchmark 4: the change notice (change_notice, the gate that replaced dhash)
 # ---------------------------------------------------------------------------
 
-def bench_dhash_motion(
+def bench_change_notice(
     duration_s: float = DEFAULT_DURATION_S,
     width: int = DEFAULT_WIDTH,
     height: int = DEFAULT_HEIGHT,
-    hash_size: int = 8,
 ) -> BenchmarkResult:
-    """Benchmark dhash computation cost per frame.
-
-    Measures the full dhash pipeline: grayscale conversion, PIL resize,
-    gradient computation, and bit packing.
-    """
+    """The notice's cost per frame where the source cannot say what changed: the whole frame is
+    compared against the last one kept (its worst case; a source that says where compares only there)."""
     result = BenchmarkResult(
-        name="dhash_motion_detection",
-        description=f"dhash computation per frame ({width}x{height}, hash_size={hash_size})",
-        parameters={
-            "width": width, "height": height, "hash_size": hash_size,
-            "duration_s": duration_s,
-        },
+        name="change_notice",
+        description=f"change notice per whole frame ({width}x{height})",
+        parameters={"width": width, "height": height, "duration_s": duration_s},
     )
-
     try:
-        from backend.vision.realtime.frame_pipeline import _dhash, MotionDetector
+        from backend.vision.change_notice import ChangeNotice
     except ImportError as exc:
-        result.error = f"Failed to import frame_pipeline: {exc}"
+        result.error = f"Failed to import change_notice: {exc}"
         return result
-
-    # Pre-generate varied frames (each visually distinct for realistic dhash load)
     num_frames = 200
-    frames = [
-        _generate_synthetic_frame(width, height, 3, i)  # RGB for dhash
-        for i in range(num_frames)
-    ]
-
-    # --- Benchmark raw _dhash function ---
-    latencies: List[float] = []
-    ops = 0
+    frames = [_generate_synthetic_frame(width, height, 3, i) for i in range(num_frames)]
+    notice, latencies, ops, kept = ChangeNotice(), [], 0, 0
     start = time.perf_counter()
-    deadline = start + duration_s
-
-    while time.perf_counter() < deadline:
-        frame = frames[ops % num_frames]
+    while time.perf_counter() < start + duration_s:
         t0 = time.perf_counter()
-        h = _dhash(frame, hash_size)
-        t1 = time.perf_counter()
-        latencies.append(t1 - t0)
+        kept += notice.notice(frames[ops % num_frames]).kept
+        latencies.append(time.perf_counter() - t0)
         ops += 1
-
     elapsed = time.perf_counter() - start
-    frame_size_rgb = width * height * 3
-    result.duration_s = elapsed
-    result.total_operations = ops
+    result.duration_s, result.total_operations = elapsed, ops
     result.fps = ops / elapsed if elapsed > 0 else 0
-    result.throughput_mb_s = (ops * frame_size_rgb) / (elapsed * 1024 * 1024) if elapsed > 0 else 0
+    result.throughput_mb_s = (ops * width * height * 3) / (elapsed * 1024 * 1024) if elapsed > 0 else 0
     result.latency = LatencyStats.from_samples(latencies)
-
-    # Also benchmark full MotionDetector.detect_change (includes hamming + debounce)
-    detector = MotionDetector(threshold=0.05, debounce_ms=0, hash_size=hash_size)
-    detect_latencies: List[float] = []
-    detect_ops = 0
-    detect_changes = 0
-    start2 = time.perf_counter()
-    deadline2 = start2 + duration_s
-
-    while time.perf_counter() < deadline2:
-        frame = frames[detect_ops % num_frames]
-        t0 = time.perf_counter()
-        changed = detector.detect_change(frame)
-        t1 = time.perf_counter()
-        detect_latencies.append(t1 - t0)
-        detect_ops += 1
-        if changed:
-            detect_changes += 1
-
-    detect_elapsed = time.perf_counter() - start2
-    result.metadata["detect_change"] = {
-        "ops": detect_ops,
-        "fps": detect_ops / detect_elapsed if detect_elapsed > 0 else 0,
-        "changes_detected": detect_changes,
-        "change_rate_pct": round(100.0 * detect_changes / detect_ops, 2) if detect_ops > 0 else 0,
-        "latency": asdict(LatencyStats.from_samples(detect_latencies)),
-    }
-
+    result.metadata["kept_pct"] = round(100.0 * kept / ops, 2) if ops else 0
     return result
 
 
@@ -485,7 +435,6 @@ async def bench_frame_pipeline(
     width: int = DEFAULT_WIDTH,
     height: int = DEFAULT_HEIGHT,
     motion_detect: bool = True,
-    motion_threshold: float = 0.05,
 ) -> BenchmarkResult:
     """Benchmark full FramePipeline: motion detection + keeping the latest frame.
 
@@ -501,7 +450,7 @@ async def bench_frame_pipeline(
         ),
         parameters={
             "width": width, "height": height,
-            "motion_detect": motion_detect, "motion_threshold": motion_threshold,
+            "motion_detect": motion_detect,
             "duration_s": duration_s,
         },
     )
@@ -515,8 +464,6 @@ async def bench_frame_pipeline(
     pipeline = FramePipeline(
         use_sck=False,
         motion_detect=motion_detect,
-        motion_threshold=motion_threshold,
-        motion_debounce_ms=0,  # No debounce for benchmark
     )
 
     await pipeline.start()
@@ -675,7 +622,7 @@ def bench_numpy_frombuffer(
 
 _ALL_BENCHMARKS = [
     "shm_read", "shm_write", "bgra",
-    "dhash", "pipeline", "frombuffer",
+    "notice", "pipeline", "frombuffer",
 ]
 
 
@@ -779,10 +726,10 @@ async def run_benchmarks(
             suite.results.append(r)
             _print_result(r, verbose)
 
-    # --- Benchmark 4: dhash ---
-    if "dhash" in active:
-        print("\n[5/7] Running dhash motion detection benchmark...")
-        r = bench_dhash_motion(duration_s, width, height)
+    # --- Benchmark 4: the change notice ---
+    if "notice" in active:
+        print("\n[5/7] Running change notice benchmark...")
+        r = bench_change_notice(duration_s, width, height)
         suite.results.append(r)
         _print_result(r, verbose)
 
@@ -791,7 +738,7 @@ async def run_benchmarks(
         print("\n[6/7] Running end-to-end FramePipeline benchmark (motion ON)...")
         r = await bench_frame_pipeline(
             duration_s, width, height,
-            motion_detect=True, motion_threshold=0.05,
+            motion_detect=True,
         )
         suite.results.append(r)
         _print_result(r, verbose)
@@ -858,7 +805,7 @@ def main() -> None:
 Examples:
   python3 tests/benchmarks/vision_benchmarks.py
   python3 tests/benchmarks/vision_benchmarks.py --duration 10 --save-json results.json
-  python3 tests/benchmarks/vision_benchmarks.py --only bgra dhash
+  python3 tests/benchmarks/vision_benchmarks.py --only bgra notice
   python3 tests/benchmarks/vision_benchmarks.py --resolutions 1920x1080 2560x1440 3840x2160
   python3 tests/benchmarks/vision_benchmarks.py --width 2560 --height 1440 --verbose
         """,

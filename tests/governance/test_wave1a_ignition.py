@@ -385,10 +385,10 @@ def test_ready_landings_edge_cases_ambiguous_invalid_and_reached_filters(tmp_pat
     assert [r["sha"] for r in rl.awaiting_stamp(tmp_path, lambda s, _t: s == sha1)] == [sha2]
 
     # Unique 8-char prefix stamps cleanly and preserves original `at`
-    ok_ok, _, stamped = rl.approve(tmp_path, "abcdef12", approved_by="derek")
+    ok_ok, _, stamped = rl.approve(tmp_path, "abcdef12", approved_by="operator")
     assert ok_ok and stamped is not None
     assert stamped["state"] == rl.OPERATOR_APPROVED_READY
-    assert stamped["approved_by"] == "derek"
+    assert stamped["approved_by"] == "operator"
     assert rl.is_approved(tmp_path, sha2) is True
     assert rl.is_approved(tmp_path, sha1) is False
 

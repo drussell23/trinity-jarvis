@@ -11,7 +11,7 @@ Usage:
     python jarvis_monitors.py --summary
     python jarvis_monitors.py --performance
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-01-14
 Branch: multi-monitor-support
 """

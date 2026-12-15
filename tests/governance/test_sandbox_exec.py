@@ -216,7 +216,7 @@ def test_seatbelt_profile_rejects_control_char_injection_fail_closed(monkeypatch
 
 def test_scrubbed_env_strips_secrets_and_agent_cli_paths(tmp_path):
     dirty = {
-        "PATH": "/Users/dev/.claude/bin:/opt/anthropic/cli:/Users/dev/.antigravity/bin:/usr/bin:/bin",
+        "PATH": "/Users/example/.claude/bin:/opt/anthropic/cli:/Users/example/.antigravity/bin:/usr/bin:/bin",
         "ANTHROPIC_API_KEY": "sk-ant-secret",
         "OPENAI_API_KEY": "sk-openai-secret",
         "DOUBLEWORD_API_KEY": "dw-secret",
@@ -244,7 +244,7 @@ def test_scrubbed_env_strips_secrets_and_agent_cli_paths(tmp_path):
     assert clean["PYTHONDONTWRITEBYTECODE"] == "1"
 
     # Empty or fully-scrubbed PATH falls back to safe system default
-    only_agent = sx.build_scrubbed_env(tmp_dir=tmp_path, base_env={"PATH": "/Users/dev/.claude/bin"})
+    only_agent = sx.build_scrubbed_env(tmp_dir=tmp_path, base_env={"PATH": "/Users/example/.claude/bin"})
     assert only_agent["PATH"] == "/usr/bin:/bin"
     empty_path = sx.build_scrubbed_env(tmp_dir=tmp_path, base_env={"PATH": ""})
     assert "/usr/bin" in empty_path["PATH"]

@@ -145,7 +145,7 @@ User: "Unlock my screen"
 └─────────────────────────────────────────────────────────────────┘
          │
          ▼
-      Result: "Unlocking for you, Derek"
+      Result: "Unlocking for you, Sir"
 ```
 
 ### Files Modified
@@ -184,9 +184,9 @@ ChromaDB provides **vector-based semantic caching** for voice patterns, enabling
 │  │                                                          │    │
 │  │  ┌─────────────────────────────────────────────────┐    │    │
 │  │  │  Stored Patterns:                               │    │    │
-│  │  │  • Derek_abc123_1701234567 (0.98 similarity) ✓  │    │    │
-│  │  │  • Derek_def456_1701234123 (0.94 similarity)    │    │    │
-│  │  │  • Derek_ghi789_1701233456 (0.89 similarity)    │    │    │
+│  │  │  • Owner_abc123_1701234567 (0.98 similarity) ✓  │    │    │
+│  │  │  • Owner_def456_1701234123 (0.94 similarity)    │    │    │
+│  │  │  • Owner_ghi789_1701233456 (0.89 similarity)    │    │    │
 │  │  └─────────────────────────────────────────────────┘    │    │
 │  └─────────────────────────────────────────────────────────┘    │
 │         │                                                        │
@@ -194,7 +194,7 @@ ChromaDB provides **vector-based semantic caching** for voice patterns, enabling
 │  Match Found (0.98 > 0.95 threshold)                            │
 │         │                                                        │
 │         ▼                                                        │
-│  Return Cached Result: speaker="Derek", confidence=0.98         │
+│  Return Cached Result: speaker="owner", confidence=0.98         │
 │  Cost: $0.00 (saved $0.0001)                                    │
 │  Time: 5ms (saved ~200ms)                                       │
 │                                                                  │
@@ -392,7 +392,7 @@ Step 2: Voice Embedding Extraction (203ms) ✓
 └─ Cost: $0.000100
 
 Step 3: Speaker Verification (89ms) ✓
-├─ Compared against: Derek J. Russell (59 samples)
+├─ Compared against: The owner (59 samples)
 ├─ Similarity: 0.894
 ├─ Confidence: 93.4%
 └─ Cost: free
@@ -528,7 +528,7 @@ Learns user unlock patterns to provide behavioral confidence scores for multi-fa
 │              Behavioral Pattern Learning                         │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
-│  Derek's Learned Patterns:                                       │
+│  the owner's Learned Patterns:                                   │
 │                                                                  │
 │  ┌─────────────────────────────────────────────────────────┐    │
 │  │  Typical Unlock Hours:                                   │    │
@@ -931,7 +931,7 @@ await cache_manager.initialize(
 # Semantic cache lookup
 result = await cache_manager.semantic_cache_lookup(
     embedding=voice_embedding,
-    speaker_hint="Derek J. Russell",
+    speaker_hint="owner",
 )
 
 # Anti-spoofing detection
@@ -942,7 +942,7 @@ is_replay, confidence, reason = await cache_manager.detect_replay_attack(
 
 # Behavioral analysis
 behavioral = await cache_manager.analyze_behavioral_context(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
     unlock_time=datetime.now(),
 )
 
@@ -965,7 +965,7 @@ await router.initialize(startup_decision)
 response = await router.route_request(MLRequest(
     operation=MLOperation.SPEAKER_VERIFICATION,
     audio_data=audio_bytes,
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
 ))
 
 # Force VM shutdown (for cleanup)
@@ -985,7 +985,7 @@ audit = get_audit_trail()
 
 # Start trace
 trace = audit.start_authentication_trace(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
     metadata={"source": "voice_unlock"},
 )
 
@@ -1020,17 +1020,17 @@ analyzer = get_behavioral_analyzer()
 
 # Record unlock event
 analyzer.record_unlock(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
     unlock_time=datetime.now(),
 )
 
 # Analyze behavioral context
 analysis = analyzer.analyze_behavioral_context(
-    speaker_name="Derek J. Russell",
+    speaker_name="owner",
 )
 
 # Get learned patterns
-patterns = analyzer.get_speaker_patterns("Derek J. Russell")
+patterns = analyzer.get_speaker_patterns("owner")
 
 # Get statistics
 stats = analyzer.get_stats()

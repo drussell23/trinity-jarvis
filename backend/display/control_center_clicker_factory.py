@@ -21,7 +21,7 @@ Usage:
     async with clicker as c:
         result = await c.click("control_center")
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 1.0.0
 """

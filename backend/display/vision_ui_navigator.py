@@ -31,7 +31,7 @@ Features:
 - Adaptive confidence thresholds based on success history
 - Color analysis to distinguish similar icons (e.g., Siri vs Control Center)
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 Version: 2.0
 """
@@ -40,6 +40,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import asyncio
 import logging
 import subprocess
@@ -2097,7 +2098,7 @@ Be VERY careful - Control Center is monochrome rectangles, NOT the colorful Siri
             temp_path = self.screenshots_dir / f'temp_{int(time.time())}.png'
             
             process = await asyncio.create_subprocess_exec(
-                'screencapture', '-x', str(temp_path),
+                capture_gate.screencapture(), '-x', str(temp_path),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE
             )
@@ -3080,7 +3081,7 @@ Be VERY careful - Control Center is monochrome rectangles, NOT the colorful Siri
             temp_path = self.screenshots_dir / f'temp_{int(time.time())}.png'
             
             process = await asyncio.create_subprocess_exec(
-                'screencapture', '-x', str(temp_path),
+                capture_gate.screencapture(), '-x', str(temp_path),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE
             )

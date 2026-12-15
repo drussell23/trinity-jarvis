@@ -22,10 +22,10 @@ def _sample_email():
         "id": "msg_001",
         "thread_id": "t_001",
         "from": "Alice Smith <alice@company.com>",
-        "to": "derek@example.com",
+        "to": "operator@example.com",
         "subject": "Re: Q4 Budget Review - Action Required",
         "date": "Mon, 1 Mar 2026 10:00:00 -0800",
-        "snippet": "Hi Derek, please review the attached budget report by Friday.",
+        "snippet": "Hi the operator, please review the attached budget report by Friday.",
         "labels": ["INBOX", "UNREAD", "IMPORTANT"],
     }
 

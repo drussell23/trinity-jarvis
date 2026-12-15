@@ -5,8 +5,8 @@ sometimes a `file://` URI, sometimes with escaped spaces. The operator saw
 that string land in their prompt and had to know, unprompted, that O+V wants
 `@relative` for repo files and `/attach /abs` for everything else.
 
-    /Users/dj/repos/JARVIS/backend/auth.py  →  @backend/auth.py
-    /Users/dj/Desktop/screenshot.png        →  /attach /Users/dj/Desktop/screenshot.png
+    /Users/example/repos/JARVIS/backend/auth.py  →  @backend/auth.py
+    /Users/example/Desktop/screenshot.png        →  /attach /Users/example/Desktop/screenshot.png
 
 Translating rather than transporting is the load-bearing choice. Carrying the
 bytes would mean base64 over a UDS bridge shared with op chrome, the token
@@ -116,7 +116,7 @@ def test_a_percent_encoded_uri_is_decoded(tmp_path: Path) -> None:
 # --------------------------------------------------------------------------
 
 @pytest.mark.parametrize("text", [
-    "just a sentence about /Users/dj/thing",
+    "just a sentence about /Users/example/thing",
     "backend/core/x.py",                       # relative — prose or a mention
     "/nope/does/not/exist.png",                # looks like a path, is not one
     "https://example.com/image.png",           # a URL, not a drop

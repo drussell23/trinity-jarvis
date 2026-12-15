@@ -103,9 +103,9 @@ def test_gc_prunes_only_what_git_calls_prunable(monkeypatch, tmp_path):
     """A live worktree can hold uncommitted work; prune touches only entries
     whose directory is already gone."""
     listing = (
-        "worktree /home/x/jarvis\nHEAD abc\nbranch refs/heads/main\n\n"
+        "worktree /home/example/jarvis\nHEAD abc\nbranch refs/heads/main\n\n"
         "worktree /tmp/jarvis_repair_sandbox_a\nHEAD def\nprunable gitdir missing\n\n"
-        "worktree /home/x/jarvis/.worktrees/live\nHEAD 111\nbranch refs/heads/live\n"
+        "worktree /home/example/jarvis/.worktrees/live\nHEAD 111\nbranch refs/heads/live\n"
     )
     git = _Git([
         (["worktree", "list"], (0, listing)),
@@ -118,7 +118,7 @@ def test_gc_prunes_only_what_git_calls_prunable(monkeypatch, tmp_path):
 
 
 def test_gc_is_a_noop_when_nothing_is_stale(monkeypatch, tmp_path):
-    git = _Git([(["worktree", "list"], (0, "worktree /home/x\nHEAD abc\n"))])
+    git = _Git([(["worktree", "list"], (0, "worktree /home/example\nHEAD abc\n"))])
     monkeypatch.setattr(G, "_git", git)
     assert G.gc_stale_worktrees(tmp_path) == (0, ())
     assert ["worktree", "prune"] not in [list(c) for c in git.calls], (

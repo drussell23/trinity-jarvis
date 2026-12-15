@@ -29,13 +29,13 @@ QWINSTA_EN = """\
  SESSIONNAME       USERNAME                 ID  STATE   TYPE        DEVICE
  services                                    0  Disc
  console                                     1  Conn
->rdp-tcp#2         derek                     2  Active
+>rdp-tcp#2         The operator                     2  Active
  rdp-tcp                                 65536  Listen
 """
 QWINSTA_DE_CONSOLE = """\
  SITZUNGSNAME      BENUTZERNAME             ID  STATUS  TYP         GERÄT
  services                                    0  Getr.
->console           derek                     1  Aktiv
+>console           The operator                     1  Aktiv
  rdp-tcp                                 65536  Abh.
 """
 

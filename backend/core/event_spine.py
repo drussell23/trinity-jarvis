@@ -87,6 +87,7 @@ KINDS: Tuple[str, ...] = (
     "backlog.filed", "backlog.taken",
     "turn.opened", "turn.milestone", "turn.look", "turn.act", "turn.settled",
     "sense.turn",
+    "sight.stopped", "sight.resumed",          # the operator's "stop looking" / "look again" (core.stop_looking)
     "spine.dropped",
 )
 

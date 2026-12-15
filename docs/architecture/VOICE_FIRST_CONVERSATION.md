@@ -2,7 +2,7 @@
 
 ## "Just talk to me, sir."
 
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Date:** March 2026
 **Status:** Architecture Specification
 **Prerequisite:** All 7 JARVIS tiers (complete), Voice biometric auth (complete)
@@ -23,7 +23,7 @@ This is the final capability that transforms Ouroboros from "an autonomous syste
 
 | Component | Status | What It Does |
 |---|---|---|
-| ECAPA-TDNN | Active | Verifies it's Derek speaking (85% threshold) |
+| ECAPA-TDNN | Active | Verifies it's the owner speaking (85% threshold) |
 | Continuous audio capture | Active | FullDuplexDevice captures audio 24/7 |
 | STT (Speech-to-Text) | Active | Converts speech to text for VoiceCommandSensor |
 | VoiceCommandSensor | Active | Routes voice commands into Ouroboros pipeline |
@@ -35,12 +35,12 @@ This is the final capability that transforms Ouroboros from "an autonomous syste
 
 **What's missing:** The conversational loop. Currently:
 ```
-Derek speaks → STT → VoiceCommandSensor → Ouroboros pipeline → result narrated
+The owner speaks → STT → VoiceCommandSensor → Ouroboros pipeline → result narrated
 ```
 
 What we need:
 ```
-Derek speaks → STT → ConversationManager → understands context
+The owner speaks → STT → ConversationManager → understands context
   ├─ Simple question? → JARVIS responds immediately (no pipeline)
   ├─ Code task? → routes to Ouroboros pipeline → narrates result
   ├─ Clarification needed? → JARVIS asks a question → waits for answer
@@ -99,11 +99,11 @@ Derek speaks → STT → ConversationManager → understands context
 ```python
 ConversationContext:
   turns: [
-    Turn(speaker="derek", text="Hey JARVIS, how's the system?", timestamp=...),
-    Turn(speaker="jarvis", text="Good evening, Derek. All systems nominal...", timestamp=...),
-    Turn(speaker="derek", text="What about the voice unlock module?", timestamp=...),
+    Turn(speaker="owner", text="Hey JARVIS, how's the system?", timestamp=...),
+    Turn(speaker="jarvis", text="Good evening, Sir. All systems nominal...", timestamp=...),
+    Turn(speaker="owner", text="What about the voice unlock module?", timestamp=...),
     Turn(speaker="jarvis", text="Voice unlock has a 60% chronic failure rate...", timestamp=...),
-    Turn(speaker="derek", text="Fix it", timestamp=...),
+    Turn(speaker="owner", text="Fix it", timestamp=...),
     Turn(speaker="jarvis", text="I'll start a focused improvement operation...", timestamp=...),
   ]
   pending_question: None | "Which specific test is failing?"
@@ -191,14 +191,14 @@ JARVIS speaks first when it has something to say:
 - Monitors EmergencyProtocolEngine for level changes
 - Monitors pipeline completions for narration
 - Monitors PersonalityEngine milestones
-- Debounced (no interrupting while Derek is speaking)
+- Debounced (no interrupting while the owner is speaking)
 
 ### 4. ConversationMemory
 
 Persistent conversation context:
 - Last 10 turns (in-memory, per-session)
 - Cross-session topic memory (what were we talking about yesterday?)
-- User preference memory (Derek prefers concise answers)
+- User preference memory (the owner prefers concise answers)
 - Emotional context (was JARVIS concerned or confident in the last interaction?)
 
 ---
@@ -224,14 +224,14 @@ Persistent conversation context:
 ### Morning Check-In
 
 ```
-Derek: "Hey JARVIS, good morning."
+The owner: "Hey JARVIS, good morning."
 
-JARVIS (CONFIDENT): "Good morning, Derek. All systems nominal.
+JARVIS (CONFIDENT): "Good morning, Sir. All systems nominal.
   I ran 3 autonomous operations overnight — 2 succeeded, 1 needed
   your review. The voice unlock module is still showing elevated
   entropy. Would you like me to prioritize it today?"
 
-Derek: "Yeah, let's focus on that."
+The owner: "Yeah, let's focus on that."
 
 JARVIS: "Starting a focused improvement sprint on voice_unlock.
   I'll use the 397B model for deep analysis. I'll let you know
@@ -245,7 +245,7 @@ JARVIS (PROUD): "Done. I've improved the cosine similarity threshold
   handling and added 3 new test cases. The chronic entropy for
   voice_unlock dropped from 0.60 to 0.35. Shall I create a PR?"
 
-Derek: "Ship it."
+The owner: "Ship it."
 
 JARVIS: "PR created. I'll monitor the CI run."
 ```
@@ -254,13 +254,13 @@ JARVIS: "PR created. I'll monitor the CI run."
 
 ```
 JARVIS (URGENT, initiated proactively):
-  "Derek, I'm detecting a critical issue. Five GitHub Actions runs
+  "Sir, I'm detecting a critical issue. Five GitHub Actions runs
   failed in the last 30 minutes. Alert level is now ORANGE.
   I've paused autonomous operations. The root cause appears to be
   a broken import in the latest commit to prime_router.py.
   Want me to roll back, or shall I attempt a fix?"
 
-Derek: "Fix it, but be careful."
+The owner: "Fix it, but be careful."
 
 JARVIS (CAUTIOUS): "Understood. I'm using the 397B model with
   hierarchical fault localization. The issue is at line 342 in
@@ -277,7 +277,7 @@ JARVIS: "Fix applied and validated. All 23 importers verified.
 ### Casual Conversation
 
 ```
-Derek: "JARVIS, how are you doing?"
+The owner: "JARVIS, how are you doing?"
 
 JARVIS (CONFIDENT): "I'm doing well. I've completed 47 autonomous
   operations this week with an 89% success rate. I graduated 2 new
@@ -285,14 +285,14 @@ JARVIS (CONFIDENT): "I'm doing well. I've completed 47 autonomous
   domain is governance pipeline code. My weakest is voice biometrics.
   Overall, I'm improving."
 
-Derek: "What's the coolest thing you did today?"
+The owner: "What's the coolest thing you did today?"
 
 JARVIS: "I predicted that lean_loop.py would hit a race condition
   based on its change velocity — 18 modifications in 7 days with
   complexity 278. I generated a preemptive fix before the bug
   manifested. The prediction was correct."
 
-Derek: "Nice."
+The owner: "Nice."
 
 JARVIS (PROUD): "Thank you. The organism is getting stronger."
 ```

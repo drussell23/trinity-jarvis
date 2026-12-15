@@ -15,6 +15,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import base64
 import io
 import hashlib
@@ -6752,7 +6753,7 @@ For this query, provide a helpful response that leverages the multi-space inform
             # Note: screencapture writes to file, no need for pipes (prevents semaphore leaks)
             result = await asyncio.wait_for(
                 asyncio.create_subprocess_exec(
-                    "screencapture",
+                    capture_gate.screencapture(),
                     "-C",
                     "-x",
                     "-t",

@@ -33,6 +33,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import asyncio
 import base64
 import logging
@@ -379,7 +380,7 @@ class VisualSecurityAnalyzer:
                 try:
                     # Capture screenshot
                     result = subprocess.run(
-                        ["screencapture", "-x", tmp_path],
+                        [capture_gate.screencapture(), "-x", tmp_path],
                         timeout=SCREENSHOT_CAPTURE_TIMEOUT,
                         capture_output=True,
                     )

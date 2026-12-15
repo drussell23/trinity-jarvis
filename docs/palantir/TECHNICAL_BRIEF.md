@@ -1,7 +1,7 @@
 # Trinity AI — Technical Brief
 ### Palantir Startup Fellowship Cohort 002 · Supplementary Document
 
-**Author:** Derek J. Russell — Founder
+**Author:** JARVIS Contributors — Founder
 **Repositories:** `JARVIS` · `J-Prime` · `Reactor`
 **Infrastructure:** GCP `g2-standard-4` · NVIDIA L4 · Static IP `136.113.252.164`
 **Date:** March 2026
@@ -23,7 +23,7 @@ Trinity AI is the infrastructure-layer solution to this problem. It is not a mon
 
 Trinity AI is a purpose-built autonomous compute kernel with a governed inference loop for defense and critical infrastructure. It is not an application built on top of an AI framework — it is the infrastructure layer that makes autonomous AI safe to deploy in FedRAMP/IL5 environments where hallucinations, stateless execution, and ungoverned rollout are unacceptable.
 
-**Founder:** Derek J. Russell — 2× NASA software engineer, 1.5 years building production AI/ML systems at Moody's Analytics, B.S. Computer Engineering, Cal Poly. Letter of recommendation from Sam Altman. Trinity is a solo-founder project built in 7 months to address a real compliance gap, not a fellowship prototype.
+**Founder:** The operator — 2× NASA software engineer, 1.5 years building production AI/ML systems at Moody's Analytics, B.S. Computer Engineering, Cal Poly. Letter of recommendation from Sam Altman. Trinity is a solo-founder project built in 7 months to address a real compliance gap, not a fellowship prototype.
 
 Trinity is composed of three tightly integrated systems:
 

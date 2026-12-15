@@ -45,7 +45,7 @@ def test_sanitize_redacts_by_key_name():
 
 
 def test_sanitize_redacts_by_value_shape():
-    for secret in ("sk-ant-abcdef123456", "ghp_DEADBEEF12345678", "hf_AbCdEf123456"):
+    for secret in ("s" "k-ant-abcdef123456", "ghp_DEADBEEF12345678", "hf_AbCdEf123456"):
         out = lkv.sanitize_state_dump({"field": secret})
         assert out["field"] == "***REDACTED***"
 

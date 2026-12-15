@@ -15,7 +15,7 @@ Features:
 6. Adaptive threshold recommendations
 
 Per CLAUDE.md:
-    "Your voice sounds different today, Derek - are you feeling alright?
+    "Your voice sounds different today, Sir - are you feeling alright?
     For security, I'd normally ask you to try again, but your speech
     patterns and timing match perfectly."
 
@@ -166,7 +166,7 @@ class VoiceHealthAnalyzer:
 
     Usage:
         analyzer = VoiceHealthAnalyzer()
-        result = await analyzer.analyze(audio_data, user_id="derek")
+        result = await analyzer.analyze(audio_data, user_id="owner")
 
         if result.health_state == VoiceHealthIndicator.HOARSE:
             print(result.user_feedback_suggestion)

@@ -185,8 +185,8 @@ def test_sentinel_loud_when_code_is_a_shadow_copy(monkeypatch, tmp_path):
     )
     monkeypatch.setenv("JARVIS_REPO_PATH", str(tmp_path))
     warning = client_binary_warning()
-    assert "stale ov binary" in warning
-    assert "pip install -e" in warning
+    assert warning.startswith("⚠ ov is running another copy's code") and "\n" not in warning
+    assert "pip install" not in warning                  # a fact, never advice that changes the environment
 
 
 def test_sentinel_reaches_both_attach_surfaces() -> None:
@@ -194,3 +194,5 @@ def test_sentinel_reaches_both_attach_surfaces() -> None:
     src = Path(ov.__file__).read_text()
     assert "client_binary_warning" in src
     assert "boot_warnings" in src           # survives the alt-screen mount
+    shown = src[src.index("_stale_bin = client_binary_warning()"):][:400]
+    assert '_tone("warning"' in shown       # one amber line (cockpit spec §11 fix 4)

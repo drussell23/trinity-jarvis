@@ -41,7 +41,7 @@ class TestMaskSensitive:
     """Test CWE-532 sensitive data masking."""
 
     def test_masks_long_value(self):
-        result = mask_sensitive("sk-ant-api03-xxxxxxxxxxxx")
+        result = mask_sensitive("s" "k-ant-api03-xxxxxxxxxxxx")
         assert result == "sk-a****"
 
     def test_masks_short_value(self):

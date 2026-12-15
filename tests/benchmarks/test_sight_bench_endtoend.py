@@ -500,3 +500,122 @@ def test_end_to_end_is_a_command_with_no_way_to_ask_for_the_whole_display():
     with pytest.raises(SystemExit):
         cli._arguments(["end-to-end", "--condition", "quiet", "--allow-full-display"])
     assert 4 not in settings.whole_numbers("full_display", "levels")
+
+
+# ------------------------------------------------------------------ Phase 2b: the understand stage
+def test_the_phase2b_design_is_planned_by_name_and_named_in_its_rows():
+    cases = endtoend.plan(["burst"], "dark", design=endtoend.PHASE2B)
+    assert [c.design for c in cases] == ["phase2b"] and cases[0].named() == {"theme": "dark", "design": "phase2b"}
+    assert "cascade" in endtoend.plan(["burst"], "dark")[0].named()          # today's rows are as they were
+    with pytest.raises(Refused, match="--design"):
+        endtoend.plan(["burst"], "dark", design="tomorrow")
+
+
+def test_the_stages_lanes_are_the_benchmarks_own_paths():
+    assert endtoend.stage_path("primary") == "claude_observe" and endtoend.stage_path("second") == "dw_look"
+
+
+class StagedPipeline(Pipeline):
+    """The production pipeline's shape the stage reads: async subscribers awaited, the kept frame
+    (its number, regions and scale) as ``latest_frame``."""
+    stream_epoch = 1
+
+    def __init__(self):
+        super().__init__()
+        self.latest_frame, self.number, self.pending = None, 0, []
+
+    async def start(self):
+        self.started += 1
+        asyncio.get_running_loop().call_soon(self.hand, frame(0))
+
+    def hand(self, pixels):
+        self.pending.append(asyncio.ensure_future(self._hand(pixels)))
+
+    async def _hand(self, pixels):
+        self.reader.last_info = {"capture_ns": time.monotonic_ns()}
+        self._next = SimpleNamespace(data=pixels)
+        self._take_frame(self.reader)
+        self.number += 1
+        h, w = pixels.shape[:2]
+        self.latest_frame = SimpleNamespace(data=pixels, frame_number=self.number, timestamp=0.0, scale_factor=1.0,
+                                            width=w, height=h, regions=((0, 0, w, h // 4),))
+        for callback in self.subscribers:
+            said = callback(pixels, self.number, 0.0)
+            if asyncio.iscoroutine(said):
+                await said
+
+
+class StagedWindow(Window):
+    ready = {"pid": 1, "window_id": 2, "bundle_id": "org.python.python"}
+
+    async def play(self):
+        for index in range(3):
+            self.draw(index)
+            await asyncio.gather(*self.pipeline.pending)
+            await asyncio.sleep(0.4)                     # quiet between steps: each is a step change
+        return self.drawn
+
+
+def staged(state, monkeypatch, said="a build step", facts_ok=True):
+    from backend.core.frame_gate import FrameFacts
+    from backend.vision.understand import engine, lanes
+
+    async def facts(self, images, before, after):
+        view = {"ok": facts_ok, "elements": []}
+        return FrameFacts(images=list(images), ax_view=view, secure_input=SimpleNamespace(enabled=False),
+                          bundle_id="org.python.python", mark_before=before, mark_after=after())
+
+    async def asked(path, question, look, job):
+        state.asked.append((path["via"], job, question))
+        return lanes.Answer(outcome="ok", text=said, model=path["job"], usd=0.0001,
+                            stages={"ttft_ms": 300.0, "total_ms": 500.0})
+    monkeypatch.setattr(endtoend.OwnWindowTarget, "facts", facts)
+    monkeypatch.setattr(engine, "ask_path", asked)
+
+    async def go():
+        pipeline = StagedPipeline()
+        with budget.run_scope("r1"):
+            found = await endtoend._staged(StagedWindow(pipeline, state), pipeline)
+        return found, pipeline
+    return asyncio.run(go())
+
+
+def test_the_stage_understands_each_step_from_its_crop_under_the_runs_own_ledger_job(stood_in, monkeypatch):
+    found, pipeline = staged(stood_in, monkeypatch)
+    assert (pipeline.started, pipeline.stopped, found.failed) == (1, 1, None)
+    assert len(found.looks) == 3 and all(look.understood for look in found.looks)
+    assert [look.index for look in found.looks] == [1, 2, 3]   # the frame before the scene is never asked about
+    assert {via for via, _job, _q in stood_in.asked} == {"claude"} and stood_in.asked[0][1] == "sight_bench:phase2b"
+    assert found.looks[0].tried[0][0] == "claude_observe"
+    assert found.stage["looks"] == 3 and found.stage["refused"] == 0
+    endtoend.placed(found)
+    assert [endtoend.step_outcome(n, found.looks)[0] for n in range(3)] == ["ok", "ok", "ok"]
+
+
+def test_the_stages_crops_refused_by_the_screen_gate_are_counted_and_never_sent(stood_in, monkeypatch):
+    found, _ = staged(stood_in, monkeypatch, facts_ok=False)
+    assert found.looks == [] and stood_in.asked == [] and found.stage["refused"] == 3
+
+
+def test_a_frame_that_is_not_the_test_window_halts_the_stage_and_nothing_more_is_sent(stood_in, monkeypatch):
+    real = endtoend.own_window
+    seen = []
+
+    def own_window(pixels):
+        seen.append(1)
+        if len(seen) == 3:                               # the scene's second step: not the window
+            raise endtoend.Refused("not the test window")
+        return real(pixels)
+    monkeypatch.setattr(endtoend, "own_window", own_window)
+    found, _ = staged(stood_in, monkeypatch)
+    assert len(stood_in.asked) == 1 and [look.index for look in found.looks] == [1]
+
+
+def test_a_staged_case_is_recorded_with_what_the_stage_counted(stood_in, monkeypatch):
+    found, _ = staged(stood_in, monkeypatch)
+    c = endtoend.plan(["burst"], "dark", design=endtoend.PHASE2B)[0]
+    endtoend.record(stood_in.run, c, found)
+    stage = samples(stood_in.run, "stage")
+    assert stage and stage[0]["metrics"]["looks"] == 3 and stage[0]["case"]["design"] == "phase2b"
+    looks = samples(stood_in.run, "look")
+    assert looks[0]["provider_path"] == "claude" and looks[0]["case"]["answered_by"] == "claude_observe"

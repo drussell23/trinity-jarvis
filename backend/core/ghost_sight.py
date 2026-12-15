@@ -182,17 +182,14 @@ class GhostEyes:
         if pipeline.failure:
             raise SightUnavailable(f"JARVIS's display cannot be seen: {pipeline.failure}")
         # Nothing newer: unchanged -- or a stream that stopped delivering. Its
-        # liveness is asked (once, shared by concurrent looks; nothing is
-        # stopped by asking). A wedged stream is marked failed, and the next
-        # reader starts it again; one the user stopped, or not authorised, is
-        # never started again.
-        liveness = getattr(pipeline, "liveness", None)
-        if liveness is not None:
-            verdict = await liveness.check()
-            if not verdict.alive:
-                pipeline.failure = verdict.reason
-                pipeline.failure_terminal = verdict.terminal
-                raise SightUnavailable(f"JARVIS's display cannot be seen: {verdict.reason}")
+        # supervisor (the pipeline's, the stream's one owner) is asked to judge
+        # it now (once, shared by concurrent looks); a reader never marks the
+        # stream failed or restarts it -- the supervisor restarts a wedged one.
+        supervisor = getattr(pipeline, "supervisor", None)
+        if supervisor is not None:
+            await supervisor.request_probe()
+            if not supervisor.readable:
+                raise SightUnavailable(f"JARVIS's display cannot be seen: {supervisor.why or supervisor.phase.value}")
         latest = pipeline.latest_frame
         if latest is None:
             raise SightUnavailable("JARVIS's display has shown no frame yet")
@@ -281,7 +278,7 @@ def _leases() -> Any:
     from backend.core.leases import Leases
     return Leases("GhostSight", start=_start, stop=_stop, linger_s=_linger_s,
                   failed=lambda shared: bool(shared.pipeline.failure), refuse=_refusal,
-                  changed=lambda: _CHANGED.tell())
+                  changed=lambda: _CHANGED.tell(), sight=True)
 
 
 #: The streams of JARVIS's display, one per display id, each held by its

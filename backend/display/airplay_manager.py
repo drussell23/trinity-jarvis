@@ -18,7 +18,7 @@ Features:
 - Telemetry and statistics collection
 - Full async/await support
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-16
 Version: 2.0
 """

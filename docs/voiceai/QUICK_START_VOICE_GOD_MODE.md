@@ -65,7 +65,7 @@
 
 ### Expected Result:
 ```
-🗣️  JARVIS: "Understood, Derek. Activating God Mode surveillance -
+🗣️  JARVIS: "Understood, Sir. Activating God Mode surveillance -
              I'll watch ALL Chrome windows across every desktop space
              for 'BOUNCE COUNT'."
 

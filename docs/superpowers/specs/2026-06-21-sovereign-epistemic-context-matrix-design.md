@@ -2,7 +2,7 @@
 
 > **Arc codename:** Sovereign Epistemological Context Matrix (the Sovereign Memory Engine)
 > **Date:** 2026-06-21
-> **Author:** Derek J. Russell + O+V architect
+> **Author:** JARVIS Contributors + O+V architect
 > **Branch:** `fleet/sovereign-epistemic-context-matrix`
 > **PRD anchor:** OUROBOROS_VENOM_PRD — Execution Frontier (heavy multi-file GOAL execution + long-term memory). M11 ActionOutcomeMemory arc, fused with the Venom tool-loop seventh-layer fix.
 

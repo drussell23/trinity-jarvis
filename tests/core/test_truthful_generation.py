@@ -125,7 +125,7 @@ def test_an_already_open_window_brought_to_the_front_is_evidence(monkeypatch):
     monkeypatch.setenv("JARVIS_OPEN_TITLE_SETTLE_S", "0.02")
 
     async def opened():
-        return d.OpenOutcome(True, "path", "Documents", "C:/Users/x/Documents", "shell")
+        return d.OpenOutcome(True, "path", "Documents", "C:/Users/example/Documents", "shell")
     out = asyncio.run(d._opened_in_front(opened()))
     assert out.in_front is True and out.window == "Documents"
 

@@ -68,7 +68,9 @@ from __future__ import annotations
 
 import contextvars
 import logging
+import math
 import os
+import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Mapping, Optional, Tuple
@@ -291,7 +293,7 @@ class CostGovernorConfig:
     max_cap_usd: float = field(
         default_factory=lambda: _env_float("JARVIS_OP_COST_MAX_CAP_USD", 5.00)
     )
-    # Read-only multiplier (Session 10, Derek 2026-04-17). Read-only
+    # Read-only multiplier (Session 10, the operator 2026-04-17). Read-only
     # cartography ops fan out to N parallel subagents and then run a
     # Claude synthesis over the rolled-up findings. Session 10's Trinity
     # op: 3 subagents × 4-6 tool_calls each + ~50KB synthesis output =
@@ -382,6 +384,18 @@ class _OpCostEntry:
 # CostGovernor
 # -----------------------------------------------------------------------------
 
+def _a_cost(op_id: str, cost_usd: Optional[float]) -> bool:
+    """Whether *cost_usd* is spend to charge: finite and above zero. A
+    non-finite charge is refused loudly: a NaN would poison the session
+    total, and every cap compared with NaN is False (fails open)."""
+    if cost_usd is None:
+        return False
+    if not math.isfinite(cost_usd):
+        logger.warning("[CostGovernor] op=%s: a charge of %r is not a cost; refused", op_id[:12], cost_usd)
+        return False
+    return cost_usd > 0.0
+
+
 class CostGovernor:
     """Tracks and enforces cumulative per-op provider cost.
 
@@ -407,6 +421,14 @@ class CostGovernor:
     def __init__(self, config: Optional[CostGovernorConfig] = None) -> None:
         self._config = config or CostGovernorConfig()
         self._entries: Dict[str, _OpCostEntry] = {}
+        # What each op spent once it left ``_entries`` (finished or pruned):
+        # spend does not un-happen when an op ends, so the session total
+        # counts it (cockpit spec §11 fix 2).
+        self._settled: Dict[str, float] = {}
+        # An op leaves the open set and joins the settled set in one step
+        # under this lock, and spend is read under it: a reader never sees
+        # the moment between, when the op's spend would be in neither.
+        self._spend_lock = threading.Lock()
         # W3(7) Slice 3 — Class E cancel hook surfaces. The registry +
         # session_dir are attached lazily by GovernedLoopService when
         # available; both default None so unit tests / standalone callers
@@ -755,7 +777,7 @@ class CostGovernor:
         """
         if not self._config.enabled:
             return 0.0
-        if cost_usd is None or cost_usd <= 0.0:
+        if not _a_cost(op_id, cost_usd):
             return self._cumulative(op_id)
 
         entry = self._entries.get(op_id)
@@ -880,7 +902,7 @@ class CostGovernor:
         """
         if not self._config.enabled:
             return None
-        entry = self._entries.pop(op_id, None)
+        entry = self._leave(op_id)
         if entry is None:
             return None
         summary = self._summary(entry)
@@ -993,7 +1015,7 @@ class CostGovernor:
             if now - entry.created_at > ttl
         ]
         for op_id in stale:
-            self._entries.pop(op_id, None)
+            self._leave(op_id)
         if stale:
             logger.debug(
                 "[CostGovernor] Pruned %d stale entries (ttl=%.0fs)",
@@ -1012,30 +1034,41 @@ class CostGovernor:
     # ----------------------------------------------------------------------
     # PRD §11 (S2) additive composition surface — session-wide aggregate
     # ----------------------------------------------------------------------
-    # S2's predictive admission predicate needs the cross-op cumulative
-    # spend within this process. Rather than maintain a parallel
-    # accumulator (which would risk drift from the per-op ledger), this
-    # method composes the existing ``_entries`` dict via a one-shot
-    # materialized snapshot. NEVER raises; returns 0.0 on any fault.
-    #
-    # No lock is taken — the class does not maintain ``self._lock``.
-    # ``list(dict.values())`` is safe under CPython's GIL for the
-    # bounded read this method performs (no in-flight mutation can
-    # break a list materialization). A concurrent ``charge()`` may
-    # update an entry's ``cumulative_usd`` mid-iteration; the result
-    # reflects either the pre- or post-charge value of that entry,
-    # which is acceptable for an S2 advisory predicate.
+    # The predictive budget (S2), the soak breaker and the cockpit read the
+    # process's spend here: the per-op ledger itself (open ops) plus what
+    # each op had spent when it left it (``_settled``), never a parallel
+    # accumulator. Leaving and reading both hold ``_spend_lock``, so no read
+    # falls between an op's two homes. A concurrent ``charge()`` may move
+    # an open op's total mid-read; the read then has its value from just
+    # before or just after that charge, and either only ever grows.
+
+    def _leave(self, op_id: str) -> Optional[_OpCostEntry]:
+        """Take *op_id* out of the open set, keeping what it spent, in one
+        step (an op id that starts again adds to it; one already gone is
+        None, so finishing twice counts once)."""
+        with self._spend_lock:
+            entry = self._entries.pop(op_id, None)
+            if entry is not None:
+                spent = float(entry.cumulative_usd or 0.0)
+                self._settled[op_id] = math.fsum((self._settled.get(op_id, 0.0), spent))
+            return entry
+
+    def spend_by_op(self) -> Dict[str, float]:
+        """What each op of this process has spent: finished and pruned ops
+        as they ended, open ops as they stand. Raises on a broken ledger;
+        :meth:`session_total_cumulative_usd` is the never-raising total."""
+        with self._spend_lock:
+            out = dict(self._settled)
+            for entry in list(self._entries.values()):
+                out[entry.op_id] = math.fsum((out.get(entry.op_id, 0.0), float(entry.cumulative_usd or 0.0)))
+        return out
 
     def session_total_cumulative_usd(self) -> float:
-        """Sum of ``cumulative_usd`` across all _entries in this
-        process. Composes the existing per-op ledger — NO parallel
-        accumulator. NEVER raises. Returns 0.0 on any fault."""
+        """What this process has spent: every op, finished ones included
+        (:meth:`spend_by_op`). It only grows; it fell to $0.00 when an op
+        finished before fix 2. NEVER raises. Returns 0.0 on any fault."""
         try:
-            entries_snapshot = list(self._entries.values())
-            return float(sum(
-                float(getattr(entry, "cumulative_usd", 0.0) or 0.0)
-                for entry in entries_snapshot
-            ))
+            return math.fsum(self.spend_by_op().values())   # exactly rounded: no drift over many ops
         except Exception as exc:  # noqa: BLE001 — defensive
             logger.debug(
                 "[CostGovernor] session_total_cumulative_usd "

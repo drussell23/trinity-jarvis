@@ -333,7 +333,7 @@ if self.config.voice_enabled:
 ### Manual Test
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Enable voice narrator
 export STARTUP_NARRATOR_VOICE=true
@@ -437,7 +437,7 @@ export JARVIS_VISUAL_SECURITY_ENABLED=true
    - "Threat analysis complete. Risk level: low."
 
 3. **Authentication Feedback**
-   - "Voice verified. Welcome back, Derek."
+   - "Voice verified. Welcome back, Sir."
    - "Voice confidence low. Please try again."
    - "Liveness check failed. Replay attack detected."
 

@@ -19,7 +19,7 @@
  * - Works reliably across macOS versions (public APIs)
  * - No AppleScript, no private frameworks, no menu bar hacks
  *
- * Author: Derek Russell
+ * Author: JARVIS Contributors
  * Date: 2025-10-16
  * Version: 3.0 - Track A (Public APIs)
  */

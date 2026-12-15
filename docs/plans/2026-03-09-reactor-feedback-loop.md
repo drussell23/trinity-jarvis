@@ -186,7 +186,7 @@ class TestSchemaMigration:
 ### Step 2: Run tests to confirm they fail
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest tests/test_ouroboros_governance/test_performance_storage_v2.py -v 2>&1 | head -40
 ```
 

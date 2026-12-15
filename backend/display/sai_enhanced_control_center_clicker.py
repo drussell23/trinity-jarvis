@@ -17,7 +17,7 @@ Features:
 Architecture:
     SAI Engine monitors environment → Detects changes → Invalidates cache → Re-detects coordinates
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 2.0.0
 """

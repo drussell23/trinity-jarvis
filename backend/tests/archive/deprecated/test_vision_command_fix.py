@@ -47,5 +47,5 @@ async def test_fix():
     print("\n" + "="*60)
 
 if __name__ == "__main__":
-    os.chdir('/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+    os.chdir(str(Path(__file__).resolve().parents[4].joinpath('backend')))
     asyncio.run(test_fix())

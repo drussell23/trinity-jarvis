@@ -331,7 +331,7 @@ def test_a_contract_that_is_not_exactly_its_three_typed_fields_claims_nothing(co
 @pytest.mark.parametrize("text", [
     '{"ok": true, "typed": 5}', "Typed [[secret:spoken_code:ABCDEFGHJKMNPQRSTVWXYZ2345]] into the field.",
     "Your code is [REDACTED].", "Done:\n- one\n- two", "Opened `notes.txt`", "<b>Done</b>", "a | b", "12345", "",
-    "x" * 400, "C:\\Users\\x opened"])
+    "x" * 400, "C:\\Users\\example opened"])
 def test_data_markup_placeholders_and_long_reports_are_never_said_as_they_are(text):
     assert ss.sayable(text) == "" and ss.line(result(text)) == ""
 

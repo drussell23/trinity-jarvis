@@ -79,8 +79,8 @@ def _run(code: str, *args: str, cwd=None, env=None) -> subprocess.CompletedProce
     ("REACTOR_CORE_API_KEY", "anything"),
     ("SENTRY_DSN", "https://k@o.invalid/1"),
     # Named innocently, shaped like a credential.
-    ("OPENROUTER", "sk-or-abcdefghijklmnopqrstuv"),
-    ("DATABASE_URL", "postgres://user:hunter2@db.invalid/x"),
+    ("OPENROUTER", "s" "k-or-abcdefghijklmnopqrstuv"),
+    ("DATABASE_URL", "postgres" "://user:hunter2@db.invalid/x"),
     ("UPSTREAM", "ghp_" + "a" * 30),
 ])
 def test_a_credential_never_reaches_candidate_code(name, value):
@@ -89,7 +89,7 @@ def test_a_credential_never_reaches_candidate_code(name, value):
 
 
 @pytest.mark.parametrize("name,value", [
-    ("PATH", "/usr/bin"), ("HOME", "/home/x"), ("LANG", "C.UTF-8"),
+    ("PATH", "/usr/bin"), ("HOME", "/home/example"), ("LANG", "C.UTF-8"),
     ("PYTHONPATH", "/repo"), ("JARVIS_PRIME_URL", "http://127.0.0.1:8000"),
     ("KEYBOARD_LAYOUT", "us"), ("JARVIS_MAX_TOKENS", "4096"),
 ])
@@ -586,6 +586,66 @@ def test_a_digest_is_not_a_secret_when_the_text_says_so():
     assert not high_entropy_secret(sha, preceding="commit ")
 
 
+def test_a_digest_that_names_its_algorithm_is_not_a_secret():
+    """Subresource Integrity (every npm lockfile's ``integrity``) labels its own
+    base64: ``sha512-<digest>``. The same bytes with no label still read as key
+    material, and a key that merely follows the word stays caught."""
+    import base64
+    import hashlib
+    from backend.core.ouroboros.governance.egress_redactor import high_entropy_secret
+    for algorithm in ("sha256", "sha384", "sha512"):
+        digest = base64.b64encode(hashlib.new(algorithm, b"x").digest()).decode()
+        assert not high_entropy_secret(f"{algorithm}-{digest}")
+    key = _fixed_key()
+    assert high_entropy_secret(key)
+    assert high_entropy_secret(f"md5-{key}")
+
+
+def test_a_name_in_code_names_a_credential_by_its_word_or_as_an_environment_variable():
+    """``*_KEY`` names a credential only when spelled as an environment
+    variable; the named-assignment words do wherever they stand."""
+    from backend.core.redaction.egress_redactor import is_secret_variable, names_a_credential
+    for name in ("SERPER_KEY", "JARVIS_L_KEY", "api_key", "doubleword_api_key", "password", "access_token", "secret"):
+        assert names_a_credential(name), name
+    for name in ("key", "cache_key", "partition_key", "idempotency_key", "Key", "monkey"):
+        assert not names_a_credential(name), name
+    assert is_secret_variable("cache_key")   # the environment question is unchanged
+
+
+def test_a_hash_that_names_its_scheme_right_before_it_is_not_a_secret():
+    """go.sum / .terraform.lock.hcl ``h1:`` and ``zh:``: adjacent only."""
+    import base64
+    import random
+    from backend.core.redaction.egress_redactor import high_entropy_secret
+    draw = random.Random(11)
+    hexed, based = draw.randbytes(32).hex(), base64.b64encode(draw.randbytes(32)).decode()
+    assert not high_entropy_secret(hexed, '    "zh:')
+    assert not high_entropy_secret(based, "module v1.2.3 h1:")
+    assert high_entropy_secret(hexed, '    "zh: ')        # not adjacent
+    assert high_entropy_secret(hexed, 'branch1:')          # h1 inside a word
+    assert high_entropy_secret(based, "token=")
+
+
+def test_the_binomial_tail_is_exact_and_holds_at_any_length():
+    """The CamelCase test's tail: equal to the exact sum where that sum fits a
+    float, and a probability (no OverflowError) for a run thousands long."""
+    import math
+    from backend.core.redaction.egress_redactor import _upper_tail
+    for n, k, p in ((10, 3, 0.4), (60, 40, 26 / 62), (200, 150, 0.5), (7, 0, 0.3), (7, 8, 0.3)):
+        exact = sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1))
+        assert math.isclose(_upper_tail(n, k, p), exact, rel_tol=1e-9, abs_tol=1e-300)
+    assert 0.0 <= _upper_tail(6000, 4500, 26 / 62) <= 1.0
+    assert math.isclose(_upper_tail(6000, 0, 0.3), 1.0)
+
+
+def test_a_run_thousands_long_is_judged_not_raised():
+    import base64
+    import random
+    from backend.core.ouroboros.governance.egress_redactor import high_entropy_secret
+    blob = base64.b64encode(random.Random(1).randbytes(6000)).decode()
+    assert high_entropy_secret(blob) in (True, False)
+
+
 def _fixed_key() -> str:
     """One seeded draw, for tests about WHERE the scrubber looks rather than
     how often it catches (that rate is tested above, over many draws)."""
@@ -736,3 +796,14 @@ async def test_a_monitored_command_holds_no_credential(monkeypatch):
     got = await run_monitor_tool(call, ctx, timeout=30.0, cap=8192)
     out = " ".join(e.get("line", "") or e.get("text", "") or str(e) for e in json.loads(got.output)["events"])
     assert "absent" in out and "leaked" not in out, out
+
+
+def test_a_shapes_secret_part_is_a_template_only_when_nothing_concrete_is_beside_its_fields():
+    """A URL's password, not its user or host, is what a template may stand in for."""
+    import re
+    from backend.core.redaction.egress_redactor import made_of, secret_part
+    fields = re.compile(r"\$\{[A-Z_]+\}|<[A-Z_]+>")
+    assert secret_part("url_credentials", "https://x-access-token:${GH_TOKEN}@") == "${GH_TOKEN}"
+    assert secret_part("aws_access_key", "AKIA" + "Q" * 16) == "AKIA" + "Q" * 16
+    assert made_of("${GH_TOKEN}", fields) and made_of("<A><B>", fields)
+    assert not made_of("${GH_TOKEN}x", fields) and not made_of("", fields) and not made_of("TOKEN", fields)

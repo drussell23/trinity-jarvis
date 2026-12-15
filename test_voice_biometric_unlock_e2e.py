@@ -356,7 +356,7 @@ async def test_complete_flow_summary():
     print("SECURITY MODEL")
     print("="*70)
     
-    print("\n✅ Owner (Derek):")
+    print("\n✅ Owner:")
     print("   → Voice verified via biometrics")
     print("   → Confidence >= 75% (native) or 50% (legacy)")
     print("   → is_owner = True")

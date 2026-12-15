@@ -93,7 +93,7 @@ def test_a_condition_is_kept_general_so_what_was_learned_carries_over(condition,
 
 
 def test_a_condition_is_never_kept_with_a_secret_in_it():
-    key = ladder.canonical_key("token sk-proj-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH appears")
+    key = ladder.canonical_key("token s" "k-proj-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH appears")
     assert "sk-proj" not in key and "appears" in key
 
 

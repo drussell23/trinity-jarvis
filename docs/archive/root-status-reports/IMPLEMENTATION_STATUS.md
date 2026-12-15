@@ -188,7 +188,7 @@ https://cloud.langfuse.com/project/jarvis-voice-auth
 **Test:**
 ```bash
 # High confidence (95%+):
-JARVIS: "Of course, Derek. Unlocking for you."
+JARVIS: "Of course, Sir. Unlocking for you."
 
 # Borderline (80-85%):
 JARVIS: "Your voice sounds different today (tired?), but your

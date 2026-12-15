@@ -20,6 +20,7 @@ All tunables are environment-variable driven -- zero hardcoding.
 """
 from __future__ import annotations
 
+from backend.core import capture_gate
 import asyncio
 import base64
 import io
@@ -1429,14 +1430,14 @@ class LeanVisionLoop:
         try:
             # What the screen shows NOW: the stream writes only frames that
             # changed, so on a still screen the newest committed frame is
-            # still current -- trusted while the stream is alive (its own
-            # state, and its liveness where this process owns the stream);
-            # one stopped, refused or quiet past its cadence is not read.
-            from backend.vision import stream_liveness
+            # still current -- trusted while the stream is readable (its
+            # supervisor's phase where this process owns the stream, else its
+            # own state); one paused, recovering or ended is not read.
+            from backend.vision import stream_supervisor
             from backend.vision.shm_frame_reader import SHM_NAME
-            liveness = stream_liveness.of(SHM_NAME)
-            if liveness is not None:
-                if not liveness.assess().alive:
+            supervisor = stream_supervisor.of(SHM_NAME)
+            if supervisor is not None:
+                if not supervisor.readable:
                     return None
             elif self._shm_reader.stream_state() != "active":
                 return None
@@ -1588,7 +1589,7 @@ class LeanVisionLoop:
         try:
             await call_off_loop(os.makedirs, _TMP_DIR, exist_ok=True)
             proc = await asyncio.create_subprocess_exec(
-                "screencapture", "-x", "-m", "-C", tmp_path,
+                capture_gate.screencapture(), "-x", "-m", "-C", tmp_path,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )
@@ -1902,7 +1903,7 @@ class LeanVisionLoop:
 
         try:
             proc = await asyncio.create_subprocess_exec(
-                "screencapture", "-x", "-m", "-C", tmp_path,
+                capture_gate.screencapture(), "-x", "-m", "-C", tmp_path,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )

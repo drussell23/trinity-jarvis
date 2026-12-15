@@ -112,7 +112,7 @@ async def diagnose_voice_issues():
             WHERE speaker_id = 1
         """)
 
-        print(f"\nSamples for Derek J. Russell (ID: 1):")
+        print("\nSamples for the owner (ID: 1):")
         print(f"   Total: {sample_stats['total_samples']}")
         print(f"   With Audio: {sample_stats['samples_with_audio']}")
         print(f"   With MFCC: {sample_stats['samples_with_mfcc']}")
@@ -176,9 +176,9 @@ async def diagnose_voice_issues():
             issues.append("❌ No voiceprint embedding stored - need to re-enroll")
 
         # Check for missing acoustic features
-        derek_profile = [p for p in profiles if p['speaker_id'] == 1]
-        if derek_profile:
-            profile = derek_profile[0]
+        owner_profile = [p for p in profiles if p['speaker_id'] == 1]
+        if owner_profile:
+            profile = owner_profile[0]
             if not profile['pitch_mean_hz']:
                 issues.append("❌ Missing acoustic features (pitch, formants, etc.) - need feature extraction")
             if profile['total_samples'] and profile['total_samples'] < 10:

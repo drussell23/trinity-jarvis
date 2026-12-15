@@ -565,7 +565,7 @@ posterior_authentic = (0.857 * 0.85) / (0.857 * 0.85 + 0.143 * 0.15)
 
 - PAVA can **detect spoofing** (reject imposters)
 - PAVA **cannot identify the owner** (that's ML's job)
-- Without ML, system can't say "this is Derek"
+- Without ML, system can't say "this is the owner"
 - It can only say "this doesn't violate physics" (not enough for unlock)
 
 **User Experience:**

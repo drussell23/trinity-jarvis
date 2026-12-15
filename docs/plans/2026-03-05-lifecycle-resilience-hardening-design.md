@@ -731,7 +731,7 @@ Scope: Only the 3 duration-calculation sites in supervisor_gcp_controller.py. Th
 **Current state:** No /capabilities or /contract_version endpoint. Version negotiation code exists in JARVIS but is unused.
 
 **Files:**
-- Edit: `/Users/djrussell23/Documents/repos/reactor-core/reactor_core/api/server.py`
+- Edit: `<repos-root>/reactor-core/reactor_core/api/server.py`
 
 **Fix:** Add `/capabilities` endpoint mirroring JARVIS-Prime pattern with versioning and hashing.
 

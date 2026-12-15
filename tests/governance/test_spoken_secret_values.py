@@ -402,7 +402,7 @@ def test_an_entry_verb_links_only_within_the_window(monkeypatch):
 
 def test_the_inverted_reading_stops_at_the_sentence_and_names_by_possessive():
     assert said("Hello there. Blue Harbor is my door code.") == f"Hello there. {R} is my door code."
-    assert said("Blue Harbor is Derek's door code") == f"{R} is Derek's door code"
+    assert said("Blue Harbor is the operator's door code") == f"{R} is the operator's door code"
 
 
 def test_the_inverted_reading_is_bounded_by_its_own_class(monkeypatch):

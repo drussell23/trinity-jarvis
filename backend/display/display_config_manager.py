@@ -10,7 +10,7 @@ Manages display monitoring configuration with:
 - Migration support
 - Configuration presets
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 Version: 1.0
 """

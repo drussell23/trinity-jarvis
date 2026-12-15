@@ -22,7 +22,7 @@ _unify_module_identity(__name__)
 
 import os
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Container, Dict, List, Optional
 
 #: Window kinds a person works in (AXSubrole).
 _SHOWN_SUBROLES = ("AXStandardWindow", "AXDialog", "AXSystemDialog", "AXFloatingWindow")
@@ -53,6 +53,71 @@ def frame(window: Any) -> Optional[List[int]]:
     if not ok or not ok2:
         return None
     return [int(point.x), int(point.y), int(extent.width), int(extent.height)]
+
+
+def bounds_of(info: Dict[str, Any]) -> List[int]:
+    """A window server entry's ``kCGWindowBounds`` as ``[x, y, width, height]``."""
+    b = info.get("kCGWindowBounds") or {}
+    return [int(b.get(k, 0)) for k in ("X", "Y", "Width", "Height")]
+
+
+def server_windows(pid: int) -> Dict[int, Dict[str, Any]]:
+    """The window server's ordinary (layer 0) windows of *pid*, on any Space,
+    by id: one read of ``CGWindowListCopyWindowInfo``."""
+    import Quartz
+
+    return {int(info["kCGWindowNumber"]): info for info in Quartz.CGWindowListCopyWindowInfo(
+                Quartz.kCGWindowListOptionAll | Quartz.kCGWindowListExcludeDesktopElements,
+                Quartz.kCGNullWindowID) or []
+            if int(info.get("kCGWindowOwnerPID", -1)) == int(pid) and int(info.get("kCGWindowLayer", 1)) == 0}
+
+
+#: HIServices' ``_AXUIElementGetWindow`` (the window server's id of an
+#: Accessibility window), loaded on first use; False when this system has none.
+_GET_WINDOW: Any = None
+
+
+def _get_window() -> Any:
+    global _GET_WINDOW
+    if _GET_WINDOW is None:
+        import ctypes
+        import ctypes.util
+        try:
+            fn = ctypes.cdll.LoadLibrary(ctypes.util.find_library("ApplicationServices") or "")._AXUIElementGetWindow
+            fn.argtypes, fn.restype = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)], ctypes.c_int32
+            _GET_WINDOW = fn
+        except (OSError, AttributeError):
+            _GET_WINDOW = False
+    return _GET_WINDOW or None
+
+
+def exact_window_id(pid: int, window: Any, listed: Optional[Container[int]] = None) -> Optional[int]:
+    """The window server's id of Accessibility *window*, verified: the server
+    lists it as *pid*'s ordinary window (*listed*: the ids to accept, as
+    :func:`server_windows` gives them -- read here when not given). None when it cannot be had or verified -- never
+    guessed from the frame: two stacked windows share one (2026-12-14, live: a
+    new Incognito window opened on a normal Chrome window was given the normal
+    window's id by frame)."""
+    wid = _raw_window_id(window)
+    if wid is None:
+        return None
+    return wid if wid in (server_windows(pid) if listed is None else listed) else None
+
+
+def _raw_window_id(window: Any) -> Optional[int]:
+    """What ``_AXUIElementGetWindow`` says of *window*, unverified; None
+    when it has no answer (or this system has no such call)."""
+    import ctypes
+
+    fn = _get_window()
+    if fn is None or window is None:
+        return None
+    out = ctypes.c_uint32(0)
+    try:
+        err = fn(ctypes.c_void_p(window.__c_void_p__().value), ctypes.byref(out))
+    except (AttributeError, TypeError, ctypes.ArgumentError):
+        return None
+    return int(out.value) if err == 0 and int(out.value) > 0 else None
 
 
 def shown(window: Any) -> bool:
@@ -129,8 +194,10 @@ def windows_of(pid: Optional[int], trusted: bool = True) -> List[Dict[str, Any]]
     if trusted:
         app_element = AS.AXUIElementCreateApplication(pid)
         for w in list(_attr(app_element, "AXWindows") or ()):
-            if w is not None and shown(w):
-                _add(describe_window(pid, w))
+            # An unverified window is left to the server's own list below,
+            # which names it by its id (never a frame guess).
+            if w is not None and shown(w) and (info := describe_window(pid, w))["window_id"] is not None:
+                _add(info)
 
     min_side = _min_side()
     for info in Quartz.CGWindowListCopyWindowInfo(
@@ -149,22 +216,29 @@ def windows_of(pid: Optional[int], trusted: bool = True) -> List[Dict[str, Any]]
 
 
 def window_by_id(pid: int, window_id: Optional[int] = None, *, strict: bool = False) -> Any:
-    """The Accessibility window of *pid* matching *window_id*, else
-    :func:`window_of` -- or, *strict*, None: a caller bound to ONE window
-    (JARVIS's own, in a background task) must never be handed another of the
-    app's windows (the user's) in its place."""
+    """The Accessibility window of *pid* whose verified window-server id is
+    *window_id*, else :func:`window_of` -- or, *strict*, None: a caller bound
+    to ONE window (JARVIS's own, in a background task) must never be handed
+    another of the app's windows (the user's) in its place.
+
+    A window NAMED by its exact id is that window whatever its kind: the
+    :func:`shown` rule (a standard window or a dialog, of a real size) is for
+    choosing a window when none is named. A borderless window -- the sight
+    benchmark's own test window, ``AXSubrole`` ``AXUnknown`` -- was never
+    found by its id, so the screen gate refused every crop of it (2026-12-14,
+    live). Only a minimised window is not given: nothing of it is shown."""
     import ApplicationServices as AS
 
     app_element = AS.AXUIElementCreateApplication(pid)
     if window_id is None:
         return None if strict else window_of(app_element)
-    want = int(window_id)
+    want, listed = int(window_id), server_windows(pid)
     candidates = [_attr(app_element, "AXFocusedWindow"), _attr(app_element, "AXMainWindow")]
     candidates.extend(list(_attr(app_element, "AXWindows") or ()))
     for window in candidates:
-        if window is not None and shown(window):
-            if describe_window(pid, window).get("window_id") == want:
-                return window
+        if window is not None and _attr(window, "AXMinimized") is not True \
+                and exact_window_id(pid, window, listed) == want:
+            return window
     return None if strict else window_of(app_element)
 
 
@@ -177,7 +251,8 @@ def keyboard_window_is(pid: int, window_id: int) -> Optional[bool]:
     focused = _attr(AS.AXUIElementCreateApplication(pid), "AXFocusedWindow")
     if focused is None:
         return None
-    return describe_window(pid, focused).get("window_id") == int(window_id)
+    exact = describe_window(pid, focused).get("window_id")
+    return None if exact is None else exact == int(window_id)
 
 
 def _keyboard_policy() -> Dict[str, Any]:
@@ -406,35 +481,26 @@ def make_keyboard_window(pid: int, window_id: int) -> Optional[bool]:
 
 def describe_window(pid: int, window: Any) -> Dict[str, Any]:
     """*window* (an Accessibility window of app *pid*, or None) as the
-    desktop knows it: its title, frame and the window server's id for it --
-    the window of *pid* with that frame among ALL its windows (one on a
-    Space not showing has no on-screen id). Without a window: the app's
-    largest one. The ONE rule for a window's identity: the CGEvent worker,
-    the desktop watcher and a window just created all use it."""
-    import Quartz
-
-    out: Dict[str, Any] = {"window": "", "window_id": None, "frame": None}
+    desktop knows it: its title, frame and the window server's id for it
+    (:func:`exact_window_id`). ``identity`` says whether that id is
+    ``"exact"`` or ``"unverified"``: an unverified window has no id, and is
+    never matched to one by its frame -- a caller bound to a window treats
+    it as not that window (the hands act on nothing, sight shows nothing).
+    Without a window: the app's largest one, by the server's own entry. The
+    ONE rule for a window's identity: the CGEvent worker, the desktop
+    watcher and a window just created all use it."""
+    out: Dict[str, Any] = {"window": "", "window_id": None, "frame": None, "identity": "unverified"}
+    listed = server_windows(pid)
     if window is not None:
         title = _attr(window, "AXTitle")
         out["window"] = str(title) if title else ""
         out["frame"] = frame(window)
-    mine = []
-    for info in Quartz.CGWindowListCopyWindowInfo(
-            Quartz.kCGWindowListOptionAll | Quartz.kCGWindowListExcludeDesktopElements,
-            Quartz.kCGNullWindowID) or []:
-        if int(info.get("kCGWindowOwnerPID", -1)) != pid or int(info.get("kCGWindowLayer", 1)) != 0:
-            continue
-        bounds = info.get("kCGWindowBounds") or {}
-        mine.append((int(info.get("kCGWindowNumber")), [int(bounds.get(k, 0)) for k in ("X", "Y", "Width", "Height")]))
-    try:
-        tolerance = int(float(os.environ.get("JARVIS_DESKTOP_FRAME_TOLERANCE_PX", "") or 2))
-    except ValueError:
-        tolerance = 2
-    if out["frame"] is not None:
-        out["window_id"] = next((wid for wid, box in mine
-                                 if all(abs(a - b) <= tolerance for a, b in zip(box, out["frame"]))), None)
-    elif mine:
-        out["window_id"], out["frame"] = max(mine, key=lambda m: m[1][2] * m[1][3])
+        wid = exact_window_id(pid, window, listed)
+        if wid is not None:
+            out.update(window_id=wid, identity="exact")
+    elif listed:
+        wid = max(listed, key=lambda n: bounds_of(listed[n])[2] * bounds_of(listed[n])[3])
+        out.update(window_id=wid, frame=bounds_of(listed[wid]), identity="exact")
     return out
 
 
@@ -603,7 +669,6 @@ def app_state(pid: Optional[int], trusted: bool = True) -> Dict[str, Any]:
       here (titles need the Screen Recording permission: without it, 0).
     """
     import ApplicationServices as AS
-    import Quartz
     from AppKit import NSRunningApplication
 
     out: Dict[str, Any] = {"pid": pid, "running": False, "finished_launching": False, "hidden": False,
@@ -619,13 +684,9 @@ def app_state(pid: Optional[int], trusted: bool = True) -> Dict[str, Any]:
     min_side = _min_side()
     offscreen: List[List[int]] = []
     onscreen: List[tuple] = []
-    for info in Quartz.CGWindowListCopyWindowInfo(
-            Quartz.kCGWindowListOptionAll | Quartz.kCGWindowListExcludeDesktopElements,
-            Quartz.kCGNullWindowID) or []:
-        if int(info.get("kCGWindowOwnerPID", -1)) != int(pid) or int(info.get("kCGWindowLayer", 1)) != 0:
-            continue
-        b = info.get("kCGWindowBounds") or {}
-        box = [int(b.get(k, 0)) for k in ("X", "Y", "Width", "Height")]
+    server = server_windows(int(pid))
+    for info in server.values():
+        box = bounds_of(info)
         if box[2] < min_side or box[3] < min_side or float(info.get("kCGWindowAlpha", 1.0) or 0.0) <= 0.0:
             continue
         title = str(info.get("kCGWindowName") or "")
@@ -642,10 +703,7 @@ def app_state(pid: Optional[int], trusted: bool = True) -> Dict[str, Any]:
         err, listed = AS.AXUIElementCopyAttributeValue(AS.AXUIElementCreateApplication(int(pid)), "AXWindows", None)
         if not err:
             out["ax"] = "ok"
-            try:
-                tolerance = int(float(os.environ.get("JARVIS_DESKTOP_FRAME_TOLERANCE_PX", "") or 2))
-            except ValueError:
-                tolerance = 2
+            shown_ids = {n for n, _box, _t in onscreen}
             for window in list(listed or ()):
                 if window is None:
                     continue
@@ -661,10 +719,7 @@ def app_state(pid: Optional[int], trusted: bool = True) -> Dict[str, Any]:
                 if box is not None and (box[2] < min_side or box[3] < min_side):
                     continue
                 minimized += 1 if is_minimized else 0
-                wid = None
-                if box is not None:
-                    wid = next((n for n, seen, _t in onscreen
-                                if all(abs(a - c) <= tolerance for a, c in zip(seen, box))), None)
+                wid = exact_window_id(int(pid), window, shown_ids)     # its on-screen id, exactly
                 out["windows"].append({"window": str(_attr(window, "AXTitle") or ""), "frame": box,
                                        "subrole": subrole, "minimized": is_minimized,
                                        "panel": "" if is_minimized else panel_of(window), "window_id": wid})
@@ -677,8 +732,10 @@ def app_state(pid: Optional[int], trusted: bool = True) -> Dict[str, Any]:
                 main = _attr(AS.AXUIElementCreateApplication(int(pid)), name)
                 if main is None or str(_attr(main, "AXRole") or "") != "AXWindow" or _attr(main, "AXMinimized") is True:
                     continue
-                box, title = frame(main), str(_attr(main, "AXTitle") or "")
-                if not any(w["frame"] == box and w["window"] == title for w in out["windows"]):
+                # By its exact id, never its frame and title (a stacked twin
+                # shares both); one whose id cannot be had is not counted.
+                main_id = exact_window_id(int(pid), main, server)
+                if main_id is not None and not any(w["window_id"] == main_id for w in out["windows"]):
                     main_elsewhere = 1
                 break
     else:

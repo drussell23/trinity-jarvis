@@ -97,7 +97,7 @@ def test_paid_lanes_off_means_the_local_model(monkeypatch, vch):
     monkeypatch.setattr(vch, "_claude_lane_verdict", lambda: _verdict(False))
     monkeypatch.setattr(lvc, "get_local_vision_client", lambda: local)
     monkeypatch.delenv("JARVIS_LOCAL_VISION_ENABLED", raising=False)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-present-but-not-allowed")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "s" "k-ant-present-but-not-allowed")
     h = _handler(vch)
     asyncio.run(h.initialize_intelligence())
     assert h.intelligence.client is local

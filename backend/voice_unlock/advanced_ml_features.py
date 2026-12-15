@@ -380,7 +380,7 @@ class ContextAwareLearner:
     Learns context-specific patterns for voice biometrics.
 
     Examples:
-    - Derek's voice is lower in the morning
+    - The owner's voice is lower in the morning
     - Confidence is higher in quiet environments
     - Voice changes when tired
     """
@@ -586,7 +586,7 @@ class SpeakerEmbeddingFineTuner:
     """
     Fine-tunes speaker embeddings for improved accuracy.
 
-    Uses online learning to adapt embeddings to Derek's voice variations.
+    Uses online learning to adapt embeddings to the owner's voice variations.
     """
 
     def __init__(self, learning_rate: float = 0.001):
@@ -669,7 +669,7 @@ class ProgressiveLearningManager:
                 max_attempts=20,
                 target_confidence=0.40,
                 target_success_rate=0.60,
-                description='Learning Derek\'s voice patterns'
+                description='Learning the owner\'s voice patterns'
             ),
             LearningStage(
                 name='pattern_recognition',
@@ -834,7 +834,7 @@ class AAMSoftmaxLoss:
     Additive Angular Margin Softmax (ArcFace) Loss for Speaker Verification.
 
     Encourages:
-    - Small angular distance within same speaker (tight Derek cluster)
+    - Small angular distance within same speaker (tight owner cluster)
     - Large angular margin between different speakers
 
     The margin penalty forces the model to learn more discriminative embeddings.
@@ -851,7 +851,7 @@ class AAMSoftmaxLoss:
     def __init__(
         self,
         embedding_dim: int = 192,
-        num_classes: int = 2,  # Derek vs non-Derek (can expand)
+        num_classes: int = 2,  # Owner vs non-owner (can expand)
         scale: float = 30.0,
         margin: float = 0.35,
         easy_margin: bool = False
@@ -1017,7 +1017,7 @@ class CenterLoss:
     Center Loss for intra-class compactness.
 
     Minimizes the distance between embeddings and their class centers,
-    creating a tight "Derek cluster" in embedding space.
+    creating a tight "Owner cluster" in embedding space.
 
     Loss = (1/2) * sum(||x_i - c_yi||^2)
 
@@ -1196,9 +1196,9 @@ class TripletLoss:
         Compute triplet loss for a single triplet.
 
         Args:
-            anchor: anchor embedding (e.g., one Derek sample)
-            positive: positive embedding (another Derek sample)
-            negative: negative embedding (non-Derek or synthetic)
+            anchor: anchor embedding (e.g., one owner sample)
+            positive: positive embedding (another owner sample)
+            negative: negative embedding (non-owner or synthetic)
 
         Returns:
             Triplet loss value
@@ -1313,22 +1313,22 @@ class SpeakerEmbeddingFineTuningSystem:
 
     Training strategy:
     1. AAM-Softmax for global speaker discrimination
-    2. Center Loss for intra-class compactness (tight Derek cluster)
+    2. Center Loss for intra-class compactness (tight owner cluster)
     3. Triplet Loss for metric learning (push impostors away)
 
     The combined loss:
     L_total = L_aam_softmax + lambda_center * L_center + lambda_triplet * L_triplet
 
     This approach:
-    - Makes Derek samples cluster tightly (Center Loss)
-    - Pushes non-Derek samples far away (Triplet Loss + AAM margin)
+    - Makes owner samples cluster tightly (Center Loss)
+    - Pushes non-owner samples far away (Triplet Loss + AAM margin)
     - Learns discriminative class boundaries (AAM-Softmax)
     """
 
     def __init__(
         self,
         embedding_dim: int = 192,
-        num_classes: int = 2,  # Derek (1) vs non-Derek (0)
+        num_classes: int = 2,  # The owner (1) vs non-owner (0)
         aam_scale: float = 30.0,
         aam_margin: float = 0.35,
         center_alpha: float = 0.5,
@@ -1388,7 +1388,7 @@ class SpeakerEmbeddingFineTuningSystem:
 
         Args:
             embeddings: (batch_size, embedding_dim) speaker embeddings
-            labels: (batch_size,) class labels (1=Derek, 0=non-Derek)
+            labels: (batch_size,) class labels (1=the owner, 0=non-owner)
             use_triplet: whether to include triplet loss
 
         Returns:
@@ -1453,7 +1453,7 @@ class SpeakerEmbeddingFineTuningSystem:
 
         Args:
             new_embedding: The 192-dim embedding from this attempt
-            is_owner: True if this is the owner (Derek)
+            is_owner: True if this is the owner
             confidence: Authentication confidence score
             success: Whether authentication succeeded
 
@@ -1494,35 +1494,35 @@ class SpeakerEmbeddingFineTuningSystem:
 
         Returns distances and scores for classification.
         """
-        # Distance to Derek (class 1) center
-        derek_distance = self.center_loss.get_center_distance(embedding, 1)
+        # Distance to the owner (class 1) center
+        owner_distance = self.center_loss.get_center_distance(embedding, 1)
 
-        # Distance to non-Derek (class 0) center
-        non_derek_distance = self.center_loss.get_center_distance(embedding, 0)
+        # Distance to non-owner (class 0) center
+        non_owner_distance = self.center_loss.get_center_distance(embedding, 0)
 
-        # Cosine similarity to Derek class weight
+        # Cosine similarity to owner class weight
         normalized_emb = embedding / (np.linalg.norm(embedding) + 1e-10)
-        derek_cosine = float(np.dot(normalized_emb, self.aam_softmax.weight[1]))
-        non_derek_cosine = float(np.dot(normalized_emb, self.aam_softmax.weight[0]))
+        owner_cosine = float(np.dot(normalized_emb, self.aam_softmax.weight[1]))
+        non_owner_cosine = float(np.dot(normalized_emb, self.aam_softmax.weight[0]))
 
         # Classification logits
         logits, _ = self.aam_softmax.compute_logits(
             embedding.reshape(1, -1),
-            np.array([1])  # Assume Derek for margin computation
+            np.array([1])  # Assume the owner for margin computation
         )
 
         # Softmax probabilities
         exp_logits = np.exp(logits - np.max(logits))
         probs = exp_logits / np.sum(exp_logits)
-        derek_prob = float(probs[0, 1])
+        owner_prob = float(probs[0, 1])
 
         return {
-            "derek_center_distance": derek_distance,
-            "non_derek_center_distance": non_derek_distance,
-            "derek_cosine_similarity": derek_cosine,
-            "non_derek_cosine_similarity": non_derek_cosine,
-            "derek_probability": derek_prob,
-            "classification": "derek" if derek_prob > 0.5 else "non_derek",
+            "owner_center_distance": owner_distance,
+            "non_owner_center_distance": non_owner_distance,
+            "owner_cosine_similarity": owner_cosine,
+            "non_owner_cosine_similarity": non_owner_cosine,
+            "owner_probability": owner_prob,
+            "classification": "owner" if owner_prob > 0.5 else "non_owner",
             "inter_class_distance": self.center_loss.get_inter_class_distance()
         }
 
@@ -1632,7 +1632,7 @@ class ScoreCalibrator:
 
         # Calibration data storage
         self.calibration_scores: List[float] = []
-        self.calibration_labels: List[int] = []  # 1 = genuine Derek, 0 = impostor
+        self.calibration_labels: List[int] = []  # 1 = genuine owner, 0 = impostor
 
         # Statistics
         self.is_calibrated = False
@@ -1666,7 +1666,7 @@ class ScoreCalibrator:
 
         Args:
             raw_score: The raw model score (e.g., 0.78)
-            is_genuine: True if this was actually Derek, False if impostor
+            is_genuine: True if this was actually the owner, False if impostor
         """
         self.calibration_scores.append(float(raw_score))
         self.calibration_labels.append(1 if is_genuine else 0)
@@ -1957,7 +1957,7 @@ class AdaptiveThresholdManager:
         self.target_far = target_far
 
         # Performance tracking
-        self.genuine_scores: List[float] = []  # Scores for genuine Derek
+        self.genuine_scores: List[float] = []  # Scores for genuine owner
         self.impostor_scores: List[float] = []  # Scores for impostors
         self.current_frr: float = 0.0
         self.current_far: float = 0.0
@@ -1980,7 +1980,7 @@ class AdaptiveThresholdManager:
 
         Args:
             raw_score: Raw model score
-            is_genuine: True if this was actually Derek
+            is_genuine: True if this was actually owner
             authentication_result: True if authentication was granted
         """
         # Store for FRR/FAR calculation
@@ -2027,7 +2027,7 @@ class AdaptiveThresholdManager:
         # Adaptation logic
         old_base = self.thresholds["base"]
 
-        # If Derek is getting rejected too often, lower threshold
+        # If the owner is getting rejected too often, lower threshold
         if self.current_frr > self.target_frr:
             # Lower threshold to reduce false rejections
             adjustment = -0.02 * (self.current_frr / self.target_frr)
@@ -2248,7 +2248,7 @@ class CalibratedAuthenticationSystem:
 
         Args:
             embedding: 192-dim speaker embedding
-            is_owner_known: If True, this is known to be Derek (for training)
+            is_owner_known: If True, this is known to be the owner (for training)
                           If False, known to be impostor
                           If None, unknown (typical case)
             security_level: "base", "high", or "critical"
@@ -2260,7 +2260,7 @@ class CalibratedAuthenticationSystem:
 
         # 1. Evaluate embedding using fine-tuned model
         eval_result = await self.fine_tuning.evaluate_embedding(embedding)
-        raw_score = eval_result["derek_probability"]
+        raw_score = eval_result["owner_probability"]
 
         # 2. Determine authentication decision
         should_auth, calibrated_prob, debug_info = self.threshold_manager.should_authenticate(

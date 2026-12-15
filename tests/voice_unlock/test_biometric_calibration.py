@@ -35,7 +35,7 @@ from backend.voice_unlock.biometric_calibration import (
 )
 
 
-def _row(speaker="Derek", conf=0.6, above=True, threshold=0.35):
+def _row(speaker="speaker_primary", conf=0.6, above=True, threshold=0.35):
     return {"speaker_name": speaker, "success": True,
             "biometrics": {"speaker_confidence": conf, "threshold": threshold,
                            "above_threshold": above}}
@@ -54,7 +54,7 @@ class TestItReadsWhatIsAlreadyRecorded:
     def test_a_second_speaker_counts_as_an_impostor_trial(self):
         """The only way the existing logs could ever yield a FAR without new
         labelling: the majority speaker is the owner, everyone else is not."""
-        cal = calibrate([_row("Derek")] * 5 + [_row("Someone Else")])
+        cal = calibrate([_row("speaker_primary")] * 5 + [_row("Someone Else")])
         assert cal.owner_trials == 5 and cal.impostor_trials == 1
 
     def test_empty_data_is_reported_not_guessed(self):
@@ -108,16 +108,16 @@ class TestFailClosed:
         monkeypatch.setenv("JARVIS_VBIA_MIN_TRIALS", "10")
         monkeypatch.setenv("JARVIS_VBIA_MIN_IMPOSTORS", "3")
         monkeypatch.setenv("VBI_REJECTION_THRESHOLD", "0.60")
-        rows = ([_row("Derek", conf=0.9, threshold=0.60)] * 10
+        rows = ([_row("speaker_primary", conf=0.9, threshold=0.60)] * 10
                 + [_row("Impostor", conf=0.3, above=False, threshold=0.60)] * 3)
-        state, reasons = binding_readiness(calibrate(rows, owner="Derek"))
+        state, reasons = binding_readiness(calibrate(rows, owner="speaker_primary"))
         assert state is Readiness.READY, reasons
 
     def test_one_missing_check_is_enough_to_refuse(self, monkeypatch):
         monkeypatch.setenv("JARVIS_VBIA_MIN_TRIALS", "10")
         monkeypatch.setenv("JARVIS_VBIA_MIN_IMPOSTORS", "3")
-        rows = [_row("Derek", conf=0.9, threshold=0.60)] * 10   # no impostors
-        assert binding_readiness(calibrate(rows, owner="Derek"))[0] is Readiness.NOT_READY
+        rows = [_row("speaker_primary", conf=0.9, threshold=0.60)] * 10   # no impostors
+        assert binding_readiness(calibrate(rows, owner="speaker_primary"))[0] is Readiness.NOT_READY
 
     def test_a_degraded_calibration_refuses(self, monkeypatch):
         monkeypatch.setattr(bc, "calibrate",

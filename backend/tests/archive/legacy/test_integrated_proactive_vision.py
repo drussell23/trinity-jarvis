@@ -7,10 +7,11 @@ import asyncio
 import logging
 import os
 import sys
+from pathlib import Path
 from datetime import datetime
 
 # Add backend to path
-sys.path.append('/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+sys.path.append(str(Path(__file__).resolve().parents[4].joinpath('backend')))
 
 # Configure logging
 logging.basicConfig(

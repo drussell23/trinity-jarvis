@@ -500,7 +500,7 @@ print("\n✅ Configuration validated!")
 
 #### 1. Start JARVIS (Local Operation)
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python start_system.py
 ```
 

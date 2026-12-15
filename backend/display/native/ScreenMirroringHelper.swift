@@ -11,7 +11,7 @@
  * 2. Click it to open menu
  * 3. Find and click the target device in the menu
  *
- * Author: Derek Russell
+ * Author: JARVIS Contributors
  * Date: 2025-10-16
  * Version: 1.0
  */

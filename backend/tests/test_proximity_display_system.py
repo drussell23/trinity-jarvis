@@ -10,7 +10,7 @@ Tests all components of the proximity-display system:
 - Connection decision logic
 - API endpoints
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 
@@ -34,7 +34,7 @@ class TestProximityDisplaySystem:
         from datetime import datetime
         
         prox_data = ProximityData(
-            device_name="Derek's Apple Watch",
+            device_name="The operator's Apple Watch",
             device_uuid="12:34:56:78:9A:BC",
             device_type="apple_watch",
             rssi=-55,
@@ -45,13 +45,13 @@ class TestProximityDisplaySystem:
             signal_quality=0.8
         )
         
-        assert prox_data.device_name == "Derek's Apple Watch"
+        assert prox_data.device_name == "The operator's Apple Watch"
         assert prox_data.estimated_distance == 2.3
         assert prox_data.proximity_zone == ProximityZone.NEAR
         
         # Test to_dict()
         data_dict = prox_data.to_dict()
-        assert data_dict["device_name"] == "Derek's Apple Watch"
+        assert data_dict["device_name"] == "The operator's Apple Watch"
         assert data_dict["proximity_zone"] == "near"
         
         # Test zone classification
@@ -283,8 +283,8 @@ class TestProximityDisplaySystem:
         
         service = BluetoothProximityService()
         
-        assert service._classify_device_type("Derek's Apple Watch") == "apple_watch"
-        assert service._classify_device_type("Derek's iPhone") == "iphone"
+        assert service._classify_device_type("The operator's Apple Watch") == "apple_watch"
+        assert service._classify_device_type("The operator's iPhone") == "iphone"
         assert service._classify_device_type("AirPods Pro") == "airpods"
         assert service._classify_device_type("MacBook Pro") == "mac"
         assert service._classify_device_type("Unknown Device") == "unknown"

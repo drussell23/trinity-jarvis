@@ -299,7 +299,7 @@ def test_spine_bearer_path_byte_identical_post_fix() -> None:
     # Only ONE Authorization entry, with the real bearer composed
     auth_entries = {k: v for k, v in out.items() if k.lower() == "authorization"}
     assert len(auth_entries) == 1, auth_entries
-    assert list(auth_entries.values())[0] == "Bearer dw-real-key-67890"
+    assert list(auth_entries.values())[0] == "B" "earer dw-real-key-67890"
     assert "aegis-managed-placeholder" not in str(auth_entries.values())
 
 

@@ -181,3 +181,47 @@ def test_the_listener_hears_every_commit_through_the_rings_wake_and_copies_no_pi
     assert [(f["counter"], f["capture_ns"], f["display_time_ns"]) for f in heard.frames] == [
         (1, 1000, 900), (2, 2000, 1800), (3, 3000, 2700)]
     assert heard.lapped == 0 and all("pixels" not in frame for frame in heard.frames)
+
+
+# ------------------------------------------------------------------ the extension: never a stale build
+def test_the_extension_is_the_one_capture_extension_makes_current(monkeypatch):
+    from backend.vision import capture_extension
+    made = object()
+    asked = []
+
+    async def ensure_loaded():
+        asked.append("ensure_loaded")
+        return made
+    monkeypatch.setattr(capture_extension, "ensure_loaded", ensure_loaded)
+    assert asyncio.run(level0.extension()) is made
+    assert asked == ["ensure_loaded"]
+
+
+@pytest.mark.parametrize("terminal", [False, True])
+def test_an_extension_capture_extension_will_not_give_is_refused_with_its_reason(monkeypatch, terminal):
+    from backend.vision import capture_extension
+
+    async def ensure_loaded():
+        raise capture_extension.Unavailable("the build is older than its sources (why)", terminal=terminal)
+    monkeypatch.setattr(capture_extension, "ensure_loaded", ensure_loaded)
+    with pytest.raises(Refused, match=r"older than its sources \(why\)"):
+        asyncio.run(level0.extension())
+
+
+def test_no_part_of_the_harness_imports_the_extension_around_capture_extension():
+    """A direct import measures whatever build is on disk (the Phase 1 baseline met a stale one) and
+    hides a later rebuild from capture_extension's own check."""
+    import ast
+    import pathlib
+
+    folder = pathlib.Path(level0.__file__).parent
+    module = "backend.native_extensions.fast_capture_stream"
+    found = []
+    for path in sorted(folder.glob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            named = ([a.name for a in node.names] if isinstance(node, ast.Import) else
+                     [f"{node.module}.{a.name}" for a in node.names] if isinstance(node, ast.ImportFrom) else
+                     [node.value] if isinstance(node, ast.Constant) and isinstance(node.value, str) else [])
+            found += [f"{path.name}:{node.lineno}" for name in named if name == module]
+    assert found == []
+    assert list(folder.glob("*.py")), "the harness folder was not found"

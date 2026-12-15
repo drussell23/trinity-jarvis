@@ -93,7 +93,7 @@ The proper way to query data is through the database's public methods:
 
 ### Speaker Profile Schema
 Speaker profiles in the verification service use these field names:
-- `is_primary_user` - Boolean indicating if this is the device owner (Derek)
+- `is_primary_user` - Boolean indicating if this is the device owner
 - `speaker_id` - Database ID
 - `speaker_name` - Full name
 - `embedding` - Voice embedding numpy array

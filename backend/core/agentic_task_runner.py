@@ -2209,7 +2209,7 @@ class AgenticTaskRunner:
         Example:
             result = await runner.execute_code_safely(
                 code="print('Hello, JARVIS!')",
-                context={"name": "Derek"},
+                context={"name": "operator"},
             )
         """
         if not self.config.safe_code_enabled:

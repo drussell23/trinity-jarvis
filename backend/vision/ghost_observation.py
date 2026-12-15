@@ -236,11 +236,17 @@ def default_retention_root() -> Path:
 async def _ax_view(window: Window, timeout_s: float) -> Optional[Mapping[str, Any]]:
     """The worker's reading of the window's controls (``ax_view``), bounded
     to *window*'s id; None when it cannot be read."""
+    return await read_ax_view(window.pid, window.window_id, timeout_s)
+
+
+async def read_ax_view(pid: int, window_id: Optional[int], timeout_s: float) -> Optional[Mapping[str, Any]]:
+    """The worker's reading of a window's controls (``ax_view``) by its app's *pid*, bounded to
+    *window_id* when known; None when it cannot be read (a fact the screen gate refuses on)."""
     from backend.ghost_hands.silent_actuator import SilentActuator
 
-    request = {"cmd": "ax_view", "pid": int(window.pid)}
-    if window.window_id is not None:
-        request["window_id"] = int(window.window_id)
+    request = {"cmd": "ax_view", "pid": int(pid)}
+    if window_id is not None:
+        request["window_id"] = int(window_id)
     try:
         return await asyncio.wait_for(SilentActuator.get_instance().request(request, timeout=timeout_s),
                                       timeout=timeout_s)
@@ -249,9 +255,13 @@ async def _ax_view(window: Window, timeout_s: float) -> Optional[Mapping[str, An
         return None
 
 
-def _secure_input() -> Any:
+def read_secure_input() -> Any:
+    """Whether an app holds secure input now (``secure_input.read``). Blocking: off the loop."""
     from backend.core import secure_input
     return secure_input.read()
+
+
+_secure_input = read_secure_input
 
 
 def _control_text(view: Optional[Mapping[str, Any]]) -> str:
@@ -468,4 +478,4 @@ class Observer:
 
 
 __all__ = ["CALLER", "Observer", "ObservationUnavailable", "RetentionRing", "Settings", "TRUST_LEVEL",
-           "VisualObservation", "Window", "default_retention_root", "settings"]
+           "VisualObservation", "Window", "default_retention_root", "read_ax_view", "read_secure_input", "settings"]

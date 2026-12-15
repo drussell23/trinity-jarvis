@@ -79,12 +79,12 @@ def master_on(monkeypatch):
 # 5 canonical credential shapes for hermetic testing. NOTE: these
 # are SYNTHETIC strings matching the regex shape; they are NOT
 # real credentials.
-_FAKE_OPENAI = "sk-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-_FAKE_SLACK = "xoxb-aaaaaaaaaa"  # pragma: allowlist secret
-_FAKE_AWS = "AKIAIOSFODNN7EXAMPLE"  # 16 chars after AKIA  # pragma: allowlist secret
-_FAKE_GITHUB = "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+_FAKE_OPENAI = "s" "k-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+_FAKE_SLACK = "x" "oxb-aaaaaaaaaa"  # pragma: allowlist secret
+_FAKE_AWS = "A" "KIAIOSFODNN7EXAMPLE"  # 16 chars after AKIA  # pragma: allowlist secret
+_FAKE_GITHUB = "g" "hp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 _FAKE_PRIVATE_KEY = (
-    "-----BEGIN RSA PRIVATE KEY-----\nABCDEFGH\n"  # pragma: allowlist secret
+    "-" "----BEGIN RSA PRIVATE KEY-----\nABCDEFGH\n"  # pragma: allowlist secret
     "-----END RSA PRIVATE KEY-----"
 )
 

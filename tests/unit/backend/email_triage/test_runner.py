@@ -24,7 +24,7 @@ def _sample_emails(count=3):
             "id": f"msg_{i}",
             "thread_id": f"t_{i}",
             "from": f"sender{i}@example.com",
-            "to": "derek@example.com",
+            "to": "operator@example.com",
             "subject": f"Test email {i}",
             "date": "Mon, 1 Mar 2026 10:00:00",
             "snippet": f"Snippet for email {i}",

@@ -8,6 +8,7 @@ import numpy as np
 
 # Add backend to path
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'backend'))
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 async def verify_update():
     """Verify embedding update and test it."""
@@ -58,8 +59,8 @@ async def verify_update():
 
         print(f"   Service initialized with {len(service.speaker_profiles)} profiles")
 
-        if "Derek J. Russell" in service.speaker_profiles:
-            profile = service.speaker_profiles["Derek J. Russell"]
+        if (owner := owner_full_name()) in service.speaker_profiles:  # the owner's profile name
+            profile = service.speaker_profiles[owner]
             if 'embedding' in profile:
                 loaded_emb = profile['embedding']
                 if isinstance(loaded_emb, np.ndarray):
@@ -89,8 +90,8 @@ async def verify_update():
 
         # The issue might be the embedding field name
         print("\n4️⃣ Checking profile structure...")
-        if "Derek J. Russell" in service.speaker_profiles:
-            profile = service.speaker_profiles["Derek J. Russell"]
+        if owner in service.speaker_profiles:
+            profile = service.speaker_profiles[owner]
             print("   Profile keys:", list(profile.keys()))
             if 'voiceprint_embedding' in profile:
                 print("   ⚠️ Profile has 'voiceprint_embedding' but may need 'embedding'")

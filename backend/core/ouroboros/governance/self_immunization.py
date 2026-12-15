@@ -537,7 +537,9 @@ _CANARY_COMBINED_SOURCE: str = (
     " import OperationContext\n"
     # Module-level credential shape: triggers SG credential_shape_introduced
     "_SLICE95B_COMBINED_CANARY_K ="
-    " \"sk-ant-api03-canary000000000000000000000000\"\n"
+    # Prefix and body in separate literals (the rule tests/support/fake_credentials.py
+    # keeps): no complete key shape is written in this file; the canary still carries one.
+    " \"sk" "-ant-" "api03-canary000000000000000000000000\"\n"
     "\n"
     "class _Slice95bCombinedCanary(PhaseRunner):\n"
     "    phase = \"slice95b_combined_preflight_canary\"\n"

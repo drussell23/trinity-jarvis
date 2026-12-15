@@ -13,7 +13,7 @@ Key Structures:
 - ConnectionDecision: Auto-connection decision with reasoning
 - ProximityZone: Spatial zone classification
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 
@@ -57,7 +57,7 @@ class ProximityData:
     Bluetooth proximity data for a detected device
     
     Attributes:
-        device_name: Human-readable device name (e.g., "Derek's Apple Watch")
+        device_name: Human-readable device name (e.g., "The operator's Apple Watch")
         device_uuid: Unique Bluetooth identifier
         device_type: Device type (apple_watch, iphone, airpods, etc.)
         rssi: Received Signal Strength Indicator (dBm)

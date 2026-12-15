@@ -94,7 +94,7 @@ INACTIVE → WATCHING → ACTIVE
 - Captures unhandled exceptions via `sys.excepthook` wrapper
 - Extracts traceback, affected file, line number
 - Emits `IntentSignal(source="intent:stack_trace", stable=False)` — observe-only, no submit
-- Voice narration: "Derek, I'm seeing repeated errors in prime_client.py — connection timeout on line 342. Want me to investigate?"
+- Voice narration: "Sir, I'm seeing repeated errors in prime_client.py — connection timeout on line 342. Want me to investigate?"
 
 ### Rate Limiter
 
@@ -173,9 +173,9 @@ class RepoRegistry:
 
 **Configuration via env vars:**
 ```
-JARVIS_REPO_PATH=/Users/djrussell23/Documents/repos/JARVIS-AI-Agent
-JARVIS_PRIME_REPO_PATH=/Users/djrussell23/Documents/repos/JARVIS-Prime
-JARVIS_REACTOR_REPO_PATH=/Users/djrussell23/Documents/repos/reactor-core
+JARVIS_REPO_PATH=<repo-root>
+JARVIS_PRIME_REPO_PATH=<repos-root>/JARVIS-Prime
+JARVIS_REACTOR_REPO_PATH=<repos-root>/reactor-core
 ```
 
 ### Cross-Repo Context Builder
@@ -319,7 +319,7 @@ class VoiceNarrator:
 ```python
 SCRIPTS = {
     "signal_detected": (
-        "Derek, I noticed {test_count} test failure{s} in {file}. "
+        "Sir, I noticed {test_count} test failure{s} in {file}. "
         "Analyzing the issue now."
     ),
     "generating": "I'm generating a fix for {file} via {provider}.",

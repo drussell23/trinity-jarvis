@@ -47,7 +47,7 @@ Usage:
     >>> announcer = await get_intelligent_announcer()
     >>> message = await announcer.generate_startup_message()
     >>> print(message)
-    "Good morning, Derek. All 12 systems initialized successfully.
+    "Good morning, Sir. All 12 systems initialized successfully.
      You have a standup in 45 minutes. Ready when you are."
 """
 

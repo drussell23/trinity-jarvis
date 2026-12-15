@@ -15,7 +15,7 @@ State-of-the-art probabilistic voice authentication with:
 
 All CPU-intensive work runs in thread pool to prevent blocking.
 
-Author: Claude Code + Derek J. Russell
+Author: JARVIS Contributors
 Version: 2.0.0 - Async Optimized (Beast Mode)
 License: MIT
 """

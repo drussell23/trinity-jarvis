@@ -22,18 +22,18 @@ def test_preferences_are_kept_and_a_new_hub_loads_them(hub_cls):
 
     async def scenario():
         hub = Hub()
-        await hub.set_user_preferences("derek", quiet_hours=(22, 7), opt_outs=["marketing"],
+        await hub.set_user_preferences("operator", quiet_hours=(22, 7), opt_outs=["marketing"],
                                        channel_preferences={"voice": False})
         await hub.set_user_preferences("guest", frequency_limit={"email": 3})
         again = Hub()
         await again._load_persisted_preferences()
         return again._preferences
     loaded = asyncio.run(scenario())
-    assert loaded["derek"].quiet_hours == (22, 7) and loaded["derek"].opt_outs == ["marketing"]
-    assert loaded["derek"].channel_preferences == {"voice": False}
+    assert loaded["operator"].quiet_hours == (22, 7) and loaded["operator"].opt_outs == ["marketing"]
+    assert loaded["operator"].channel_preferences == {"voice": False}
     assert loaded["guest"].frequency_limit == {"email": 3}               # every user kept, not the last
     envelope = json.loads(path.read_text())
-    assert set(envelope["data"]) == {"derek", "guest"} and "_schema_version" in envelope
+    assert set(envelope["data"]) == {"operator", "guest"} and "_schema_version" in envelope
 
 
 def test_no_file_or_a_damaged_one_starts_without_preferences(hub_cls):
@@ -47,7 +47,7 @@ def test_no_file_or_a_damaged_one_starts_without_preferences(hub_cls):
     path.parent.mkdir(parents=True)
     path.write_text("{not json")
     assert asyncio.run(load()) == ({}, True)
-    path.write_text(json.dumps({"data": {"derek": "not a mapping", "": {}}}))
+    path.write_text(json.dumps({"data": {"operator": "not a mapping", "": {}}}))
     assert asyncio.run(load()) == ({}, True)
 
 

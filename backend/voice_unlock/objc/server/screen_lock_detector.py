@@ -540,28 +540,12 @@ def is_screen_locked() -> bool:
         except Exception as e:
             logger.debug(f"[SCREEN-DETECT] Frontmost app check failed: {e}")
 
-        # =====================================================================
-        # Method 6: Screen Capture Test (Definitive but slower)
-        # =====================================================================
-        try:
-            # Try to capture a tiny screenshot - fails if screen is locked
-            capture_cmd = ["screencapture", "-x", "-c", "-T", "0"]
-            result = subprocess.run(capture_cmd, capture_output=True, timeout=3)
-
-            if result.returncode != 0:
-                # screencapture fails when screen is locked
-                logger.info("🔒 [SCREEN-DETECT] LOCKED via screencapture failure")
-                return True
-
-            detection_results.append(("ScreenCapture", False))
-        except subprocess.TimeoutExpired:
-            logger.info("🔒 [SCREEN-DETECT] screencapture timeout - likely LOCKED")
-            return True
-        except Exception as e:
-            logger.debug(f"[SCREEN-DETECT] Screen capture test failed: {e}")
+        # (No screenshot probe: `screencapture -c` put the whole screen on the
+        # operator's clipboard on every check, and a picture of the screen is
+        # not a lock signal. The session and login-window methods answer.)
 
         # =====================================================================
-        # Method 7: Check Console User (final fallback)
+        # Method 6: Check Console User (final fallback)
         # =====================================================================
         try:
             stat_cmd = ["stat", "-f", "%Su", "/dev/console"]
@@ -655,17 +639,7 @@ def get_screen_state_details() -> Dict[str, Any]:
         except Exception as e:
             details["diagnostics"]["frontApp_error"] = str(e)
 
-        # Method 3: Screen capture test
-        try:
-            result = subprocess.run(["screencapture", "-x", "-c", "-T", "0"], capture_output=True, timeout=3)
-            details["methods"]["screenCapture"] = result.returncode == 0
-            if result.returncode != 0:
-                details["isLocked"] = True
-                details["detectionMethod"] = details["detectionMethod"] or "ScreenCapture-Failed"
-        except Exception as e:
-            details["diagnostics"]["screenCapture_error"] = str(e)
-
-        # Method 4: IORegistry display state
+        # Method 3: IORegistry display state (no screenshot probe: see is_screen_locked)
         try:
             result = subprocess.run(["ioreg", "-r", "-c", "IODisplayWrangler", "-d", "1"],
                                     capture_output=True, text=True, timeout=3)

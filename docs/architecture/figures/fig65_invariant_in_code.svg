@@ -87,7 +87,7 @@
 <rect x="760" y="940" width="430" height="120" rx="7" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.6"/>
 <text x="975.0" y="971.0" font-size="13.5" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Afterwards: a revert counts</text>
 <text x="975.0" y="990.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">trust_calibration.py: a git revert of an O+V commit</text>
-<text x="975.0" y="1004.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">narrows that scope's risk floor (risk_tier_floor.py:689)</text>
+<text x="975.0" y="1004.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">narrows that scope's risk floor (risk_tier_floor.py:673)</text>
 <text x="975.0" y="1019.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">default ON (trust_calibration.py:81);</text>
 <text x="975.0" y="1033.5" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">widening needs two opt-ins (:88)</text>
 </svg>

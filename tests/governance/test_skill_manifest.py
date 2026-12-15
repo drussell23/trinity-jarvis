@@ -57,7 +57,7 @@ def test_full_manifest_parses():
         **_minimal_mapping(),
         "plugin_namespace": "ralph-loop",
         "version": "1.2.3",
-        "author": "derek@example.com",
+        "author": "operator@example.com",
         "usage": "Example usage text",
         "permissions": ["read_only", "filesystem_read"],
         "args_schema": {

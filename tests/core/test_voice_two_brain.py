@@ -67,12 +67,12 @@ class Identity:
         self.calls = 0
 
     def enrolled_speaker(self):
-        return "Derek"
+        return "speaker_primary"
 
     async def identify(self, audio, *, sample=""):
         self.calls += 1
         return vi.Identification(verdict="verified", confidence=self.by_audio.get(audio, self.default),
-                                 speaker="Derek")
+                                 speaker="speaker_primary")
 
     async def liveness(self, audio, *, speaker, confidence):
         from backend.voice_unlock.voice_biometric_intelligence import PHYSICS_AUTHENTIC
@@ -366,7 +366,7 @@ def test_only_text_goes_to_doubleword_never_audio(world):
     import base64
     async def scenario():
         async with StubDW() as dw:
-            dw.script("turn", say("Hello Derek."))
+            dw.script("turn", say("Hello Operator."))
             await turn(world, dw, "hi")
             return [json.dumps(e.body) for e in dw.exchanges]
     bodies = go(scenario)
@@ -502,7 +502,7 @@ def test_a_failing_middle_step_blocks_its_dependents_and_independent_ones_contin
 def test_a_chain_that_must_ask_again_pauses_and_resumes_on_the_users_repeat(world, monkeypatch):
     monkeypatch.setenv("JARVIS_VOICE_GATE_MODE", "enforce")
     from backend.voice_unlock.voiceprint_calibration import marks_for
-    marks = marks_for("Derek", "page")                     # the pinned operator overrides
+    marks = marks_for("speaker_primary", "page")                     # the pinned operator overrides
     pass_live, ask_from = vg.thresholds(vg.Assurance.LIVE_SPEAKER, marks)
     pass_read, _ = vg.thresholds(vg.Assurance.SPEAKER, marks)
     unsure = (max(pass_read, ask_from) + pass_live) / 2          # reads pass, acting is uncertain
@@ -1027,7 +1027,7 @@ def test_the_pipeline_answers_a_spoken_turn_with_two_brains_and_skips_the_mind(w
         async with StubDW() as dw:
             import os
             os.environ["DOUBLEWORD_BASE_URL"] = dw.url
-            dw.script("turn", say("Hello Derek."))
+            dw.script("turn", say("Hello Operator."))
             with ci.voice_scope(sink(world)), ci.voiced_scope(), ci.utterance_scope(SPOKEN):
                 return await proc._execute_command_pipeline("hello")
     result = go(scenario)
@@ -1508,7 +1508,7 @@ def test_a_reflex_is_voice_checked_at_its_own_effect_level(world, monkeypatch):
     held for the voice check like any planned step."""
     monkeypatch.setenv("JARVIS_VOICE_GATE_MODE", "enforce")
     from backend.voice_unlock.voiceprint_calibration import marks_for
-    marks = marks_for("Derek", "page")
+    marks = marks_for("speaker_primary", "page")
     pass_live, ask_from = vg.thresholds(vg.Assurance.LIVE_SPEAKER, marks)
     pass_read, _ = vg.thresholds(vg.Assurance.SPEAKER, marks)
     world.identity.by_audio[AUDIO] = (max(pass_read, ask_from) + pass_live) / 2      # reads pass, acting unsure

@@ -5,8 +5,9 @@ Test persistent Swift capture with purple indicator
 
 import asyncio
 import sys
+from pathlib import Path
 
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+sys.path.insert(0, str(Path(__file__).resolve().parents[4].joinpath('backend')))
 
 from vision.swift_video_capture_persistent import (
     start_persistent_video_capture,

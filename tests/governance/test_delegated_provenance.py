@@ -50,7 +50,7 @@ def _write_signed_roadmap(
 ) -> None:
     doc = {
         "version": 1,
-        "operator_id": "derek",
+        "operator_id": "operator",
         "signed_at": signed_at or _iso(datetime.now(timezone.utc)),
         "goals": goals,
     }
@@ -196,7 +196,7 @@ def test_unsigned_dev_mode_never_delegates(armed, monkeypatch):
     demands the cryptographic property itself — signature_valid must be
     True, not merely a permissive verdict."""
     doc = {
-        "version": 1, "operator_id": "derek",
+        "version": 1, "operator_id": "operator",
         "signed_at": _iso(datetime.now(timezone.utc)),
         "goals": [_goal("g-gov", [GOV_FILE])],
     }  # no signature field at all

@@ -2750,7 +2750,7 @@ A single `JARVIS_SYSTEM_PROMPT` was hardcoded in `query_handler.py` and applied 
 
 ```python
 # BEFORE (v235.4): Same prompt, same max_tokens, same temperature for everything
-JARVIS_SYSTEM_PROMPT = """You are JARVIS, an advanced AI assistant created by Derek Russell.
+JARVIS_SYSTEM_PROMPT = """You are JARVIS, an advanced AI assistant created by JARVIS Contributors.
 You are helpful, intelligent, and speak with a sophisticated yet approachable tone.
 When responding:
 - Be concise but thorough
@@ -6372,7 +6372,7 @@ Step 6: Cross-Repo Event Broadcasting (12ms)
 ├─ Event payload:
 │  {
 │    "timestamp": 1736895333.245,
-│    "user": "Derek J. Russell",
+│    "user": "operator",
 │    "confidence": 0.947,
 │    "decision": "GRANT",
 │    "factors": {"voice": 0.934, "behavioral": 0.96, "context": 0.98}
@@ -6410,7 +6410,7 @@ Step 9: Screen Unlock Execution (1,847ms)
 
 Step 10: Voice Feedback (180ms)
 ├─ Component: JARVIS Core (backend/voice/tts_engine.py:234)
-├─ Says: "Of course, Derek. Good morning!"
+├─ Says: "Of course, Sir. Good morning!"
 ├─ TTS Engine: macOS `say` command
 └─ Personalized: Uses your name (not generic "user unlocked")
 
@@ -7159,7 +7159,7 @@ JARVIS v61.2 introduces the **God Mode Surveillance System**, a revolutionary wi
 # Watch ANY application for visual events
 "Watch all Chrome windows for bouncing ball"
 "Monitor every Terminal for BUILD SUCCESS"
-"Track all Slack windows for Derek mentioned"
+"Track all Slack windows for the operator mentioned"
 "Watch Gmail for urgent email"
 "Monitor Figma for comment added"
 ```
@@ -7360,7 +7360,7 @@ JARVIS: [Analyzing intent... morning workday detected]
         ✅ Opening Slack for team updates (Space 4)
         ✅ Fetching Jira sprint tasks (Space 5)
 
-        All ready in 8 seconds, Derek. Good morning!
+        All ready in 8 seconds, Sir. Good morning!
 ```
 
 ---
@@ -7909,7 +7909,7 @@ JARVIS Response:
 [Expanding to 5 parallel tasks based on morning workday pattern...]
 
 Executing in parallel:
-  ✅ Task 1: Opening VS Code to /Users/derek/projects/jarvis (Space 2) - 1.9s
+  ✅ Task 1: Opening VS Code to ~/projects/jarvis (Space 2) - 1.9s
   ✅ Task 2: Checking email for urgent messages (Space 3) - 2.1s
   ✅ Task 3: Loading calendar for today's meetings (Space 1) - 1.7s
   ✅ Task 4: Opening Slack to #general channel (Space 4) - 2.0s
@@ -7923,7 +7923,7 @@ Summary:
 - 5 Jira tickets in progress, 2 blocked
 - 12 new Slack messages in #general
 
-Good morning, Derek! You're all set. Coffee first?
+Good morning, Sir! You're all set. Coffee first?
 ```
 
 ### Example 2: Meeting Preparation
@@ -7950,7 +7950,7 @@ Summary:
 - Meeting notes: Pre-populated with agenda and previous action items
 - Attendees: Sarah (Designer), Mike (PM), Alex (Eng Lead)
 
-You're ready for the 2 PM design review, Derek. 6 minutes until start.
+You're ready for the 2 PM design review, Sir. 6 minutes until start.
 ```
 
 ### Example 3: Research Mode
@@ -7981,7 +7981,7 @@ Research gathered:
 - Your code: /experimental/rsc-test branch ready
 - Latest RFC: React 19 stable release notes
 
-Research ready, Derek. Where should we start?
+Research ready, Sir. Where should we start?
 ```
 
 ### Example 4: End of Day Wrap-Up
@@ -8010,7 +8010,7 @@ Wrap-up complete:
 - Time tracked: 7.2 hours (coding: 4.5h, meetings: 2.0h, reviews: 0.7h)
 - Slack: Status updated to "Have a great weekend!"
 
-All set, Derek. Have a great weekend! See you Monday.
+All set, Sir. Have a great weekend! See you Monday.
 ```
 
 ---
@@ -8199,14 +8199,14 @@ Tradeoff: More resources for 4x speed improvement = ✅ Worth it
 ### 4. Multi-User Intent Profiles
 ```python
 # Learn different user preferences
-# Derek's "Work mode" ≠ Sarah's "Work mode"
+# The operator's "Work mode" ≠ Sarah's "Work mode"
 # Currently: Single global patterns
 ```
 
 ### 5. Voice Command Shortcuts
 ```python
 # User: "Shortcut 1"
-# JARVIS: Runs Derek's custom "Start my day" workflow
+# JARVIS: Runs the operator's custom "Start my day" workflow
 # Currently: Requires full phrase each time
 ```
 
@@ -8351,7 +8351,7 @@ class TieredVBIAAdapter:
 
         # Step 2: Compare against stored voiceprints (Cloud SQL)
         similarity = await self.speaker_service.verify_speaker(
-            embedding, user_id="derek"
+            embedding, user_id="operator"
         )
 
         # Step 3: Quality bonus adjustments
@@ -8646,7 +8646,7 @@ User: "unlock my screen"
 
 [AssessMLFactor]
   Thought: "ML confidence is 92%, well above 85% threshold.
-           Voice embedding matches Derek's profile with high certainty.
+           Voice embedding matches the operator's profile with high certainty.
            Quality bonus applied due to high SNR."
 
 [AssessPhysicsFactor]
@@ -8655,7 +8655,7 @@ User: "unlock my screen"
            Breathing patterns normal. No deepfake indicators."
 
 [AssessBehavioralFactor]
-  Thought: "Pattern match at 94% - this is Derek's typical behavior.
+  Thought: "Pattern match at 94% - this is the operator's typical behavior.
            Time: 7:15 AM (usual unlock time ✓)
            Location: Home WiFi (expected ✓)
            Phrase: 'unlock my screen' (preferred phrase ✓)
@@ -8677,7 +8677,7 @@ User: "unlock my screen"
            No conflicting signals. High confidence authentication."
 
 [GenerateHypotheses]
-  Hypothesis 1: "Legitimate Derek authentication" (probability: 0.96)
+  Hypothesis 1: "Legitimate operator authentication" (probability: 0.96)
   Hypothesis 2: "Authorized third party" (probability: 0.03)
   Hypothesis 3: "Attack attempt" (probability: 0.01)
 
@@ -8692,7 +8692,7 @@ User: "unlock my screen"
   Explanation: "Access granted with 96% confidence. Your voice (92%),
                 liveness (88%), typical behavior (94%), and safe screen
                 environment (98%) all confirm your identity. Good morning,
-                Derek! Unlocking for you now."
+                Sir! Unlocking for you now."
 ```
 
 **Technical Implementation**:
@@ -8764,7 +8764,7 @@ class LangGraphReasoningPipeline:
 ```json
 {
   "trace_id": "auth_1847_20251226_071533",
-  "user": "derek",
+  "user": "operator",
   "timestamp": "2025-12-26T07:15:33.847Z",
   "decision": "GRANT_ACCESS",
   "final_confidence": 0.96,
@@ -9034,7 +9034,7 @@ class HeliconeVoiceCacheManager:
      "events": [
        {
          "event_type": "VBIA_AUTH_SUCCESS",
-         "user_id": "derek",
+         "user_id": "operator",
          "confidence": 0.96,
          "timestamp": "2025-12-26T07:15:33.847Z",
          "factors": {"ml": 0.92, "physics": 0.88, "behavioral": 0.94, "visual": 0.98}
@@ -9075,7 +9075,7 @@ class HeliconeVoiceCacheManager:
          "result": {
            "access_granted": true,
            "confidence": 0.94,
-           "user_id": "derek",
+           "user_id": "operator",
            "factors": {"ml": 0.91, "physics": 0.87, "behavioral": 0.93, "visual": 0.97}
          },
          "completed_at": "2025-12-26T08:23:17.889Z"
@@ -9197,7 +9197,7 @@ Step 6: Prime consumes result
   └─> Polls vbia_results.json
   └─> Finds result for prime_auth_req_001
   └─> Unlocks screen via macOS API
-  └─> Announces: "Access granted, Derek. Unlocking for you now."
+  └─> Announces: "Access granted, Sir. Unlocking for you now."
 ```
 
 #### ⚙️ **Technical Implementation**
@@ -9283,7 +9283,7 @@ class CrossRepoStateInitializer:
         # Run full 4-factor authentication
         result = await self.vbia_adapter.verify_tier2(
             session_id=request["request_id"],
-            user_id="derek",  # Or from request metadata
+            user_id="operator",  # Or from request metadata
             audio_data=audio_data
         )
 
@@ -9611,9 +9611,9 @@ async def on_visual_threat(self, event: Event):
 
 **Example Knowledge Graph Entries**:
 ```
-Entity: "derek"
+Entity: "operator"
   ├─ Type: user
-  ├─ Properties: {voice_profile_id: "derek_001", email: "derek@..."}
+  ├─ Properties: {voice_profile_id: "operator_001", email: "operator@..."}
   ├─ Relationships:
   │   ├─> has_calendar_event: "NiteOut Eng Team Weekly"
   │   ├─> has_email: "GitHub CI/CD notification"
@@ -9623,7 +9623,7 @@ Entity: "NiteOut Eng Team Weekly"
   ├─ Type: calendar_event
   ├─ Properties: {start: "10:00 AM", recurrence: "weekly"}
   ├─ Relationships:
-  │   ├─> belongs_to: "derek"
+  │   ├─> belongs_to: "operator"
   │   └─> created_by: "google_workspace_agent"
 ```
 
@@ -9927,23 +9927,23 @@ python3 run_supervisor.py
 7. Langfuse audit log created
 8. Screen unlocked!
 
-JARVIS: "Access granted with 96% confidence. Good morning, Derek!"
+JARVIS: "Access granted with 96% confidence. Good morning, Sir!"
 ```
 
 #### **2. Cross-Repo Integration Test**
 
 ```bash
 # Terminal 1: Start JARVIS Main
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 export STARTUP_NARRATOR_VOICE=true
 python3 run_supervisor.py
 
 # Terminal 2: Start JARVIS Prime
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 python3 -m jarvis_prime.core.vbia_startup
 
 # Terminal 3: Start Reactor Core
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 python3 -m reactor_core.integration.vbia_startup
 
 # Verify cross-repo state directory
@@ -11010,7 +11010,7 @@ Reverse-order shutdown:
 
 ### Real-World Authentication Example
 
-**Scenario:** Derek trying to unlock at 7:15 AM on Monday morning
+**Scenario:** The operator trying to unlock at 7:15 AM on Monday morning
 
 #### Step 1: Voice Capture (100ms)
 ```
@@ -11066,7 +11066,7 @@ Decision: AUTHENTICATE (>85% threshold)
 #### Step 5: RLHF Recording (10ms - Async)
 ```
 📝 Recording authentication:
-   ├─ User: Derek
+   ├─ User: The operator
    ├─ Outcome: SUCCESS
    ├─ Voice: 78% → Final: 87% (multi-factor boost)
    ├─ Record ID: 1847
@@ -11082,7 +11082,7 @@ Decision: AUTHENTICATE (>85% threshold)
    └─ Context saved intelligence: ✅
 
 💬 JARVIS narration:
-   "Good morning, Derek. Unlocking for you. Your voice sounds a bit
+   "Good morning, Sir. Unlocking for you. Your voice sounds a bit
     different today—perhaps tired?—but your patterns match perfectly."
 ```
 
@@ -14943,7 +14943,7 @@ JARVIS features a **state-of-the-art Voice Biometric Intelligence (VBI)** system
 │                          ▼                                                  │
 │              ┌───────────────────────┐                                      │
 │              │   "Voice verified,    │                                      │
-│              │    Derek. 98%"        │                                      │
+│              │    Operator. 98%"        │                                   │
 │              └───────────────────────┘                                      │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
@@ -14956,7 +14956,7 @@ JARVIS features a **state-of-the-art Voice Biometric Intelligence (VBI)** system
 - **⚡ 4-Layer Cache Architecture**: L1 Session (~1ms) → L2 Preloaded (<50ms) → L3 Database (<200ms) → L4 Full (~500ms)
 - **📈 Continuous Learning**: Adaptive threshold adjustment based on usage patterns
 - **🔄 Real-time Progress**: WebSocket-based progress updates (15% → 35% → 55% → 75% → 90% → 100%)
-- **💬 Transparent Feedback**: Announces "Voice verified, Derek. 98% confidence" BEFORE unlock
+- **💬 Transparent Feedback**: Announces "Voice verified, Sir. 98% confidence" BEFORE unlock
 
 ### Authentication Flow
 
@@ -14990,7 +14990,7 @@ User: "Hey JARVIS, unlock my screen"
          │
          ▼
 ┌─ Stage 6: Verification Complete ───────── Progress: 100% ─┐
-│  JARVIS: "Voice verified, Derek. 98% confidence."          │
+│  JARVIS: "Voice verified, Sir. 98% confidence."            │
 │  ✅ Screen Unlocked                                        │
 └────────────────────────────────────────────────────────────┘
 ```
@@ -15088,7 +15088,7 @@ The system now computes a comprehensive quality score (0-1) using:
 ```python
 from voice_unlock.voice_profile_learning_engine import get_learning_engine
 
-engine = await get_learning_engine("Derek J. Russell")
+engine = await get_learning_engine("operator")
 quality = await engine.compute_profile_quality_score()
 
 # Returns:
@@ -15321,7 +15321,7 @@ async def _learn_from_verification()               # Continuous learning hook
 ```bash
 # You try to unlock
 # Expected: 85-95% confidence → UNLOCKED
-# Log shows: "✅ Voice verified, Derek. 92% confidence."
+# Log shows: "✅ Voice verified, Sir. 92% confidence."
 ```
 
 **Test 3: Check Profile Quality**
@@ -16403,7 +16403,7 @@ Voice Unlock Initialization Chain:
 
 2. Voice Profile Cache Loading
    └── Loads cached voiceprints from SQLite
-   └── Derek J. Russell: 238 samples
+   └── the operator: 238 samples
 
 3. LangGraph Integration
    └── Multi-step authentication reasoning
@@ -16566,7 +16566,7 @@ The `get_all_speaker_profiles()` method was being called before the database con
 **Status:** ✅ **Working Correctly**
 
 **Evidence from Testing:**
-- **Profile Loaded**: Derek J. Russell [OWNER] (dim=192, samples=272)
+- **Profile Loaded**: The operator [OWNER] (dim=192, samples=272)
 - **Service Status**: "Speaker Verification Service ready - 1 profiles loaded"
 - **Quality**: Excellent (272 samples, 192D embedding)
 - **Mode**: BEAST MODE active
@@ -16577,7 +16577,7 @@ SpeakerVerificationService
 ├─ ✅ Initializes successfully
 ├─ ✅ Loads owner profile from database
 ├─ ✅ ECAPA encoder ready
-└─ ✅ Profiles loaded: 1 (Derek J. Russell [OWNER])
+└─ ✅ Profiles loaded: 1 (the operator [OWNER])
 ```
 
 **Key Components:**
@@ -16696,7 +16696,7 @@ The schema might show timestamp columns like:
 cursor.execute("""
     SELECT speaker_confidence, success
     FROM unlock_attempts
-    WHERE speaker_name LIKE '%Derek%'
+    WHERE speaker_name LIKE '%Operator%'
     ORDER BY timestamp DESC
     LIMIT 100
 """)
@@ -16895,7 +16895,7 @@ grep -i "Learning Database connected\|Database not initialized" backend/logs/jar
 **Evidence:**
 ```
 INFO:voice_unlock.unified_voice_cache_manager:✅ Preloaded voice profile: 
-  Derek J. Russell [OWNER] (dim=192, samples=272)
+  The operator [OWNER] (dim=192, samples=272)
 ```
 
 **Performance Impact:**
@@ -16910,14 +16910,14 @@ INFO:voice_unlock.unified_voice_cache_manager:✅ Preloaded voice profile:
 ```
 ✅ Speaker Verification Service: Ready
    - Profiles loaded: 1
-   - Owner: Derek J. Russell [OWNER]
+   - Owner: [OWNER]
    - Embedding: 192D
    - Samples: 272
    - Quality: Excellent
    - Mode: BEAST MODE
 
 ✅ Unified Voice Cache Manager: Ready
-   - Preloaded profile: Derek J. Russell [OWNER]
+   - Preloaded profile: The operator [OWNER]
    - Dimensions: 192
    - Samples: 272
 
@@ -16956,7 +16956,7 @@ grep -i "NoneType.*cursor" backend/logs/jarvis.log
 grep -i "Speaker Verification Service ready" backend/logs/jarvis.log
 
 # Check owner profile
-grep -i "Derek J. Russell.*OWNER" backend/logs/jarvis.log
+grep -i "Sir.*OWNER" backend/logs/jarvis.log
 ```
 
 ### Summary
@@ -17632,7 +17632,7 @@ To make it truly intelligent and remove hardcoding:
 *   **Dynamic Weights:** Weights are stored in `jarvis_learning.db` (e.g., `{ "ml": 0.45, "physics": 0.25 }`).
     *   *Scenario:* In a noisy environment, JARVIS can dynamically lower the `Acoustic` weight.
 *   **Learning Thresholds:** User-specific thresholds are learned and stored.
-    *   *Example:* "Derek" might need 85% match, another user 75%.
+    *   *Example:* "operator" might need 85% match, another user 75%.
 *   **Profile-Based Config:** All "magic numbers" (timeouts, retry counts) come from the DB.
 
 #### 4. Implementation Blueprint
@@ -18124,10 +18124,10 @@ async def generate_announcement() # Generate natural language explanation
 **Purpose:** Intelligent announcement generation with full transparency.
 
 **Announcement Types:**
-- **High Confidence:** "Voice verified, Derek. Unlocking now."
-- **Borderline Confidence:** "Voice confidence is 78% due to background noise, Derek, but your behavioral patterns match perfectly. Unlocking."
-- **Sick Voice Detection:** "Your voice sounds different today, Derek - hope you're feeling okay. But your speech patterns match, so I'm confident it's you. Unlocking."
-- **Verbose Mode:** "Voice verified, Derek. Overall confidence 84%, with ML at 78%, physics at 92%, and behavioral at 94%. Background noise is affecting audio quality. Processing took 312 milliseconds. All cloud services are healthy. Unlocking now."
+- **High Confidence:** "Voice verified, Sir. Unlocking now."
+- **Borderline Confidence:** "Voice confidence is 78% due to background noise, Sir, but your behavioral patterns match perfectly. Unlocking."
+- **Sick Voice Detection:** "Your voice sounds different today, Sir - hope you're feeling okay. But your speech patterns match, so I'm confident it's you. Unlocking."
+- **Verbose Mode:** "Voice verified, Sir. Overall confidence 84%, with ML at 78%, physics at 92%, and behavioral at 94%. Background noise is affecting audio quality. Processing took 312 milliseconds. All cloud services are healthy. Unlocking now."
 - **Debug Report:** "Debug report for authentication a1b2c3d4. Outcome: authenticated. Total confidence: 84%. Slowest phase was ML verification at 180 milliseconds. ML confidence: 78%. Physics: 92%. Behavioral: 94%. Best hypothesis: background_noise. Reasoning involved 3 steps."
 
 **Configuration:**
@@ -18468,7 +18468,7 @@ When you run `python3 start_system.py --restart`, the transparency engine config
         "cloud_run": {"status": "ready", "latency_ms": 234},
         "vm_spot": {"status": "available", "zone": "us-central1-a"}
     },
-    "announcement": "Voice verified, Derek. Unlocking now."
+    "announcement": "Voice verified, Sir. Unlocking now."
 }
 ```
 
@@ -18575,7 +18575,7 @@ JARVIS_VERBOSE_MODE=false
 JARVIS_DEBUG_VOICE=false
 JARVIS_ANNOUNCE_CONFIDENCE=never
 ```
-**Output:** "Voice verified, Derek. Unlocking now." (minimal, confidence not mentioned)
+**Output:** "Voice verified, Sir. Unlocking now." (minimal, confidence not mentioned)
 
 **2. Normal Mode (Recommended):**
 ```bash
@@ -18584,8 +18584,8 @@ JARVIS_VERBOSE_MODE=false
 JARVIS_ANNOUNCE_CONFIDENCE=borderline
 ```
 **Output:** 
-- High confidence: "Voice verified, Derek. Unlocking now."
-- Borderline: "Voice confidence is 78% due to background noise, Derek, but your behavioral patterns match perfectly. Unlocking."
+- High confidence: "Voice verified, Sir. Unlocking now."
+- Borderline: "Voice confidence is 78% due to background noise, Sir, but your behavioral patterns match perfectly. Unlocking."
 
 **3. Verbose Mode (Full Transparency):**
 ```bash
@@ -18595,7 +18595,7 @@ JARVIS_ANNOUNCE_CONFIDENCE=always
 JARVIS_ANNOUNCE_LATENCY=true
 JARVIS_ANNOUNCE_INFRASTRUCTURE=true
 ```
-**Output:** "Voice verified, Derek. Overall confidence 84%, with ML at 78%, physics at 92%, and behavioral at 94%. Background noise is affecting audio quality. Processing took 312 milliseconds. All cloud services are healthy. Unlocking now."
+**Output:** "Voice verified, Sir. Overall confidence 84%, with ML at 78%, physics at 92%, and behavioral at 94%. Background noise is affecting audio quality. Processing took 312 milliseconds. All cloud services are healthy. Unlocking now."
 
 **4. Debug Mode (Troubleshooting):**
 ```bash
@@ -18648,7 +18648,7 @@ await transparency_engine.complete_trace(
 **Scenario 1: High Confidence Success**
 ```
 Input: User says "unlock my screen" in quiet environment
-Output: "Voice verified, Derek. Unlocking now."
+Output: "Voice verified, Sir. Unlocking now."
 Trace: {
   "outcome": "authenticated",
   "confidence": {"total": 0.96},
@@ -18656,14 +18656,14 @@ Trace: {
     {"phase": "ML_VERIFICATION", "confidence": 0.94, "duration_ms": 145},
     {"phase": "PHYSICS_CHECK", "confidence": 0.98, "duration_ms": 89}
   ],
-  "announcement": "Voice verified, Derek. Unlocking now."
+  "announcement": "Voice verified, Sir. Unlocking now."
 }
 ```
 
 **Scenario 2: Borderline Confidence with Explanation**
 ```
 Input: User says "unlock my screen" with background noise
-Output: "Voice confidence is 78% due to background noise, Derek, but your 
+Output: "Voice confidence is 78% due to background noise, Sir, but your 
         behavioral patterns match perfectly. Unlocking."
 Trace: {
   "outcome": "authenticated",
@@ -18684,7 +18684,7 @@ Trace: {
 **Scenario 3: Sick Voice Detection**
 ```
 Input: User has a cold, voice sounds different
-Output: "Your voice sounds different today, Derek - hope you're feeling okay. 
+Output: "Your voice sounds different today, Sir - hope you're feeling okay. 
         But your speech patterns match, so I'm confident it's you. Unlocking."
 Trace: {
   "outcome": "authenticated",
@@ -18704,7 +18704,7 @@ Trace: {
 **Scenario 4: Verbose Mode (Full Transparency)**
 ```
 Input: User with verbose mode enabled
-Output: "Voice verified, Derek. Overall confidence 84%, with ML at 78%, 
+Output: "Voice verified, Sir. Overall confidence 84%, with ML at 78%, 
         physics at 92%, and behavioral at 94%. Background noise is affecting 
         audio quality. Processing took 312 milliseconds. All cloud services 
         are healthy. Unlocking now."
@@ -18890,7 +18890,7 @@ Trace: {
   },
   
   "announcement": {
-    "text": "Voice verified, Derek. Unlocking now.",
+    "text": "Voice verified, Sir. Unlocking now.",
     "mode": "normal",
     "includes_confidence": false,
     "includes_latency": false,
@@ -18898,8 +18898,8 @@ Trace: {
   },
   
   "metadata": {
-    "user_name": "Derek",
-    "speaker_name": "Derek J. Russell",
+    "user_name": "operator",
+    "speaker_name": "operator",
     "audio_duration_seconds": 2.3,
     "audio_format": "WebM",
     "trace_retention_hours": 24
@@ -18951,7 +18951,7 @@ TransparencyEngine.start_trace()  # NEW: Start trace
   → TransparencyEngine.complete_trace(outcome, ...)  # NEW
   → TransparencyEngine.generate_announcement()  # NEW
   ↓
-JARVIS Speaks: "Voice verified, Derek. Unlocking now."
+JARVIS Speaks: "Voice verified, Sir. Unlocking now."
   ↓
 [API Available] GET /api/voice-unlock/transparency/traces/{trace_id}
 ```
@@ -19017,7 +19017,7 @@ curl http://localhost:8010/api/voice-unlock/transparency/traces?limit=1
       "timestamp": "2025-12-08T10:15:23Z",
       "outcome": "authenticated",
       "confidence": 0.84,
-      "announcement": "Voice verified, Derek. Unlocking now."
+      "announcement": "Voice verified, Sir. Unlocking now."
     }
   ]
 }
@@ -19208,7 +19208,7 @@ The startup process now also reports status of all enhanced modules:
 
 ```
 [VOICE UNLOCK] ✅ VBI: READY (1 profiles, state=ready)
-[VOICE UNLOCK]    ├─ Derek J. Russell [OWNER] (dim=192, samples=272)
+[VOICE UNLOCK]    ├─ the operator [OWNER] (dim=192, samples=272)
 [VOICE UNLOCK]    └─ Enhanced Modules (v4.0): 6/7 active
 [VOICE UNLOCK]       ✓ reasoning_graph
 [VOICE UNLOCK]       ✓ pattern_memory
@@ -19602,7 +19602,7 @@ Problem: Voice profile stored in voice_biometrics_sync.db
          Speaker verification queried jarvis_learning.db
          Result: "Voice doesn't match any registered speaker"
 
-Solution: Migrated Derek's voice profile to jarvis_learning.db
+Solution: Migrated the operator's voice profile to jarvis_learning.db
           with is_primary_user=True flag for owner privileges
           Result: Voice authentication works correctly
 ```
@@ -19750,7 +19750,7 @@ Voice Command Received
 │  ┌───────────────────────────────▼───────────────────────────┐  │
 │  │ Step 2: Speaker Identification (8.0s timeout)             │  │
 │  │   await asyncio.wait_for(identify_speaker(), 8.0)         │  │
-│  │   → Returns: "Derek J. Russell" (confidence: 0.91)        │  │
+│  │   → Returns: "operator" (confidence: 0.91)        │          │
 │  └───────────────────────────────┬───────────────────────────┘  │
 │                                  │                               │
 │  ┌───────────────────────────────▼───────────────────────────┐  │
@@ -19812,7 +19812,7 @@ After (Consolidated):
 │   ┌──────────────────────────────────────────────────────────┐  │
 │   │ id │ speaker_name      │ is_primary_user │ total_samples │  │
 │   ├────┼───────────────────┼─────────────────┼───────────────┤  │
-│   │ 1  │ Derek J. Russell  │ TRUE            │ 272           │  │
+│   │ 1  │ the operator  │ TRUE            │ 272           │      │
 │   └──────────────────────────────────────────────────────────┘  │
 │                                                                  │
 │   voice_embeddings table:                                        │
@@ -19852,7 +19852,7 @@ profiles = await learning_db.get_all_speaker_profiles()
 >>> profiles[0]
 {
     "speaker_id": 1,
-    "speaker_name": "Derek J. Russell",
+    "speaker_name": "operator",
     "is_primary_user": True,
     "total_samples": 272,
     "voiceprint_embedding": <768 bytes>,  # 192 * 4 bytes (float32)
@@ -20073,7 +20073,7 @@ Improvement: 99.5-99.8% faster voice authentication for known users
 │                        ↓ (miss)                                     │
 │  L2: Preloaded Voice Profiles (~5ms)                                │
 │  ┌──────────────────────────────────────────────────────────────┐   │
-│  │ Derek's 192-dim ECAPA-TDNN embedding loaded at startup        │   │
+│  │ the operator's 192-dim ECAPA-TDNN embedding loaded at startup        │   │
 │  │ Source: SQLite voice_embeddings table                         │   │
 │  │ Preloaded at startup - no database query needed               │   │
 │  └──────────────────────────────────────────────────────────────┘   │
@@ -20101,7 +20101,7 @@ Improvement: 99.5-99.8% faster voice authentication for known users
 │  │ SQLite/CloudSQL │ │ VoiceBiometric  │ │ ParallelModel   │        │
 │  │  (Voiceprints)  │ │     Cache       │ │    Loader       │        │
 │  │                 │ │                 │ │                 │        │
-│  │ - Derek's embed │ │ - Session cache │ │ - Whisper STT   │        │
+│  │ - The operator's embed │ │ - Session cache │ │ - Whisper STT   │ │
 │  │ - Unlock hist   │ │ - Voice embed   │ │ - ECAPA-TDNN    │        │
 │  │ - Confidence    │ │ - Command cache │ │ - Shared pool   │        │
 │  └─────────────────┘ └─────────────────┘ └─────────────────┘        │
@@ -20155,7 +20155,7 @@ await cache.initialize()
 result = await cache.verify_voice_from_audio(
     audio_data=raw_audio_bytes,
     sample_rate=16000,
-    expected_speaker="Derek J. Russell"  # Hint for faster matching
+    expected_speaker="operator"  # Hint for faster matching
 )
 
 if result.matched and result.similarity >= 0.85:
@@ -20168,7 +20168,7 @@ stats = cache.get_stats()
 >>> stats.to_dict()
 {
     "state": "ready",
-    "profiles_preloaded": 1,         # Derek's profile loaded at startup
+    "profiles_preloaded": 1,         # The operator's profile loaded at startup
     "models_loaded": true,
     "total_lookups": 847,
     "instant_matches": 823,          # 97.2% instant match rate!
@@ -20368,7 +20368,7 @@ JARVIS v17.8 introduces **PRD v2.0** - a comprehensive overhaul of voice biometr
 **Advanced ML Fine-Tuning (Speaker Embeddings):**
 ```
 ✅ AAM-Softmax (ArcFace): Additive Angular Margin for discriminative embeddings
-✅ Center Loss: Intra-class compactness - creates tight "Derek cluster"
+✅ Center Loss: Intra-class compactness - creates tight "Operator cluster"
 ✅ Triplet Loss: Metric learning with (anchor, positive, negative) mining
 ✅ Combined Training: Joint optimization with configurable loss weights
 ✅ Real-time Fine-tuning: Improves from every authentication attempt
@@ -20950,7 +20950,7 @@ Step 4: Speaker Recognition (Cloud SQL Biometric Verification)
   → Extract 192-dim embedding from audio
   → Embedding: [-0.23, 0.41, ..., 0.18] (real vector!)
   → Query Cloud SQL database (PostgreSQL via proxy)
-  → Load speaker profile: Derek J. Russell
+  → Load speaker profile: The operator
     - Profile ID: 1 (primary user)
     - Stored embedding: 768 bytes (averaged from 59 samples)
     - Sample count: 59 voice recordings
@@ -20960,7 +20960,7 @@ Step 4: Speaker Recognition (Cloud SQL Biometric Verification)
   → Quality bonus: +0.04 (SNR 18.5 dB)
   → Consistency bonus: +0.02 (stable pattern)
   → Final confidence: 0.95 (95.0%) ✅
-  → Speaker identified: Derek J. Russell (OWNER)
+  → Speaker identified: The operator (OWNER)
   → Authorization: GRANTED
   → Database connection: Cloud SQL @ 127.0.0.1:5432
 
@@ -20971,7 +20971,7 @@ Step 5: CAI/SAI Context Analysis
   → Generate contextual response
 
 Step 6: TTS Response (Personalized, Unified Engine)
-  → Message: "Of course, Derek. Unlocking your screen now."
+  → Message: "Of course, Sir. Unlocking your screen now."
   → Personalization: Uses verified speaker name from biometric match
   → Provider selection: gTTS (primary)
   → Cache lookup: HIT (50% faster!)
@@ -21001,14 +21001,14 @@ Step 9: Verify Unlock Success
     - Unlock execution: 1.5s
 
 Step 10: Confirmation
-  → TTS: "Screen unlocked successfully, Derek."
+  → TTS: "Screen unlocked successfully, Sir."
   → Personalized response using verified speaker identity
   → Cache updated for future interactions
 
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 🔒 Security Features:
-✅ Voice Biometric Authentication - Only Derek's voice can unlock
+✅ Voice Biometric Authentication - Only the operator's voice can unlock
 ✅ Cloud SQL Storage - 59 voice samples + 768-byte averaged embedding
 ✅ 75% Confidence Threshold - Strict verification requirements
 ✅ No Fallback Authentication - Denies access if voice doesn't match
@@ -21031,7 +21031,7 @@ User Experience:
 YOU: "Hey JARVIS, unlock my screen"
 [Wake word detected - LED pulse]
 [Recording indicator - 3.2s]
-JARVIS: "Good to see you, Derek. Unlocking your screen now."
+JARVIS: "Good to see you, Sir. Unlocking your screen now."
 [Password typed automatically - 1.5s]
 [Screen unlocks smoothly]
 JARVIS: "Screen unlocked successfully, Sir."
@@ -21068,12 +21068,12 @@ TTS Engine (Unified vs Basic):
 **NEW**: JARVIS now pre-loads speaker profiles at startup for instant voice recognition with ZERO delay!
 
 ### Overview
-The voice biometric pre-loading system loads Derek's speaker profiles from Cloud SQL during system initialization, eliminating the cold-start delay and enabling instant personalized responses.
+The voice biometric pre-loading system loads the operator's speaker profiles from Cloud SQL during system initialization, eliminating the cold-start delay and enabling instant personalized responses.
 
 **Key Benefits:**
 ```
 ✅ Zero-delay voice recognition - Profiles loaded before first command
-✅ Instant personalized responses - "Of course, Derek" from first interaction
+✅ Instant personalized responses - "Of course, Sir" from first interaction
 ✅ Cloud SQL integration - 59 voice samples pre-loaded at startup
 ✅ Global service injection - Available to all handlers without re-initialization
 ✅ Optimized startup flow - Parallel loading with other components
@@ -21105,8 +21105,8 @@ Startup Timeline:
   │          total_samples, is_primary_user, security_level
   │   FROM speaker_profiles
   ├─ Load 2 profiles:
-  │   • Derek J. Russell (59 samples, primary user)
-  │   • Derek (fallback profile)
+      │   • the operator (59 samples, primary user)
+  │   • the operator (fallback profile)
   └─ Inject global speaker service
   ✅ Speaker Verification Service ready (2 profiles loaded)
 
@@ -21142,17 +21142,17 @@ JARVIS Processing (with pre-loading):
 [206ms]  STT transcription: "unlock my screen"
 [295ms]  Speaker verification (using PRE-LOADED profiles):
          ├─ Extract embedding from audio
-         ├─ Compare to cached Derek profile (59 samples)
+         ├─ Compare to cached operator profile (59 samples)
          ├─ Cosine similarity: 0.89
          ├─ Quality bonus: +0.04
          ├─ Final confidence: 0.95 (95%)
-         └─ ✅ VERIFIED: Derek J. Russell (OWNER)
+         └─ ✅ VERIFIED: The operator (OWNER)
 [350ms]  Generate personalized response
-         └─ "Of course, Derek. Unlocking for you."
+         └─ "Of course, Sir. Unlocking for you."
 [450ms]  TTS playback starts (user hears response)
 [500ms]  Unlock sequence initiated
 [2.0s]   Screen unlocked
-[2.2s]   Confirmation: "Screen unlocked successfully, Derek."
+[2.2s]   Confirmation: "Screen unlocked successfully, Sir."
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 Total time: 2.2 seconds
@@ -21168,7 +21168,7 @@ JARVIS: "Of course, Sir. Unlocking for you."  # Generic response
 
 # WITH pre-loading (new behavior):
 You: "unlock my screen"
-JARVIS: "Of course, Derek. Unlocking for you."  # Instant, personalized! ✅
+JARVIS: "Of course, Sir. Unlocking for you."  # Instant, personalized! ✅
 ```
 
 #### Scenario 3: Multiple Voice Commands (Consistent Personalization)
@@ -21176,13 +21176,13 @@ JARVIS: "Of course, Derek. Unlocking for you."  # Instant, personalized! ✅
 # All commands use pre-loaded profiles - no re-loading!
 
 You: "unlock my screen"
-JARVIS: "Of course, Derek. Unlocking for you." ✅
+JARVIS: "Of course, Sir. Unlocking for you." ✅
 
 You: "what's the weather"
-JARVIS: "Good morning, Derek. It's 72°F and sunny." ✅
+JARVIS: "Good morning, Sir. It's 72°F and sunny." ✅
 
 You: "open safari"
-JARVIS: "Opening Safari for you, Derek." ✅
+JARVIS: "Opening Safari for you, Sir." ✅
 
 # Every response uses the verified speaker name
 # No processing delay between commands
@@ -21207,7 +21207,7 @@ set_global_speaker_service(speaker_service)
 
 # All handlers can now access pre-loaded profiles instantly
 print(f"✅ {len(speaker_service.speaker_profiles)} profiles pre-loaded")
-# Output: ✅ 2 profiles pre-loaded (Derek J. Russell + Derek)
+# Output: ✅ 2 profiles pre-loaded (the operator + the operator)
 ```
 
 **Handler Access:**
@@ -21220,22 +21220,22 @@ speaker_service = await get_speaker_verification_service()
 
 # Service already has profiles loaded
 print(f"Profiles ready: {list(speaker_service.speaker_profiles.keys())}")
-# Output: Profiles ready: ['Derek J. Russell', 'Derek']
+# Output: Profiles ready: ['operator', 'operator']
 
 # Instant verification (no database queries needed)
-result = await speaker_service.verify_speaker(audio_data, "Derek")
+result = await speaker_service.verify_speaker(audio_data, "operator")
 # Returns immediately with cached profile comparison
 ```
 
 **Response Generation:**
 ```python
 # Generate response AFTER verification to include speaker name
-context["verified_speaker_name"] = "Derek"  # Set by verification
+context["verified_speaker_name"] = "operator"  # Set by verification
 
 # Personalized response uses verified name
 speaker_name = context.get("verified_speaker_name", "Sir")
 response = f"Of course, {speaker_name}. Unlocking for you."
-# Output: "Of course, Derek. Unlocking for you." ✅
+# Output: "Of course, Sir. Unlocking for you." ✅
 ```
 
 ### Configuration
@@ -21276,7 +21276,7 @@ python start_system.py --restart 2>&1 | grep -E "Speaker|profiles"
 # ✅ Cloud SQL connection established
 # 🔐 Initializing Speaker Verification Service...
 # 🔐 Speaker service has 2 profiles loaded
-# 🔐 Available profiles: ['Derek J. Russell', 'Derek']
+# 🔐 Available profiles: ['operator', 'operator']
 # ✅ Speaker Verification Service ready (2 profiles loaded)
 ```
 
@@ -21288,12 +21288,12 @@ curl -X POST http://localhost:8010/api/command \
   -d '{"text": "unlock my screen"}'
 
 # Check response includes speaker name
-# Expected: "Of course, Derek. Unlocking for you." ✅
+# Expected: "Of course, Sir. Unlocking for you." ✅
 ```
 
 ### Troubleshooting
 
-**Problem: Generic responses ("Sir" instead of "Derek")**
+**Problem: Generic responses ("Sir" instead of "operator")**
 ```bash
 # Check if profiles loaded
 grep "profiles loaded" /tmp/jarvis_restart.log
@@ -21342,7 +21342,7 @@ Subsequent:     1.4s each (profiles cached after first load)
 **After Pre-Loading:**
 ```
 First command:  1.4s (0s profile loading + 1.4s processing) ⚡
-Response:       "Of course, Derek" (personalized) ✅
+Response:       "Of course, Sir" (personalized) ✅
 Subsequent:     1.4s each (consistent performance)
 
 Startup cost:   +7.5s one-time (profiles loaded during initialization)
@@ -21427,7 +21427,7 @@ sequenceDiagram
         
         VBI->>HealthMonitor: Operation complete
         HealthMonitor->>User: Success notification
-        VBI->>User: "Voice verified, Derek. Unlocking now..."
+        VBI->>User: "Voice verified, Sir. Unlocking now..."
     else ECAPA Load Timeout
         TimeoutMgr->>HealthMonitor: Timeout detected
         HealthMonitor->>VBI: Cancel operation
@@ -21655,7 +21655,7 @@ JARVIS: "Verifying your voice... [using Docker backend]"
   ↓
 Heartbeat 5: {vbi: {stage: "verification_complete", confidence: 0.92}}
   ↓
-JARVIS: "Voice verified, Derek. Unlocking now..."
+JARVIS: "Voice verified, Sir. Unlocking now..."
 ```
 
 ### Failure Modes & Recovery
@@ -21861,9 +21861,9 @@ Technical Implementation:
 
 **Enrollment Flow:**
 ```
-$ python -m voice.voice_enrollment --name Derek
+$ python -m voice.voice_enrollment --name the operator
 
-Step 1/5: Say "Hello, my name is Derek"
+Step 1/5: Say "Hello, my name is the operator"
 [Recording... 3.2s]
 ✓ Quality: GOOD (SNR: 16.2 dB, Duration: 3.2s)
 Embedding extracted: 192 dimensions
@@ -21892,8 +21892,8 @@ Final consistency: 0.90 (excellent)
 ✓ Enrollment Complete!
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Profile saved: ~/.jarvis/voice_profiles/derek_profile.json
-  • Name: Derek
+Profile saved: ~/.jarvis/voice_profiles/operator_profile.json
+  • Name: The operator
   • Samples: 5
   • Embedding: 192 dimensions
   • Average SNR: 16.2 dB
@@ -21976,7 +21976,7 @@ python3 setup_tts_voices.py
 tts = UnifiedTTSEngine()
 
 # Simple usage
-tts.speak("Good to see you, Derek.")
+tts.speak("Good to see you, Sir.")
 
 # Advanced usage
 audio_file = tts.synthesize(
@@ -22142,11 +22142,11 @@ Step 2: SAI analyzes compound command
   → Requires unlock: TRUE
 
 Step 3: Generate contextual message
-  → "Good to see you, Derek. Your screen is locked.
+  → "Good to see you, Sir. Your screen is locked.
      Let me unlock it to open Safari and search for dogs."
 
 Step 4: Voice biometric verification
-  → Speaker identified: Derek
+  → Speaker identified: The operator
   → Confidence: 95.3%
   → Is owner: TRUE ✅
 
@@ -22176,7 +22176,7 @@ Step 9: Confirmation
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 User Experience:
-JARVIS: "Good to see you, Derek. Your screen is locked.
+JARVIS: "Good to see you, Sir. Your screen is locked.
          Let me unlock it to open Safari and search for dogs."
 [3 second pause for comprehension]
 [Password typed automatically]
@@ -22457,7 +22457,7 @@ JARVIS v17.0 introduces **enterprise-grade voice biometrics** with speaker recog
 ```
 You: "Open Safari and search dogs" (screen is locked)
 
-JARVIS: "Good to see you, Derek. Your screen is locked.
+JARVIS: "Good to see you, Sir. Your screen is locked.
          Let me unlock it to open Safari and search for dogs."
 
 [Voice verified ✓] → Screen unlocks → Opens Safari → Searches "dogs"
@@ -22478,7 +22478,7 @@ JARVIS: "Access denied. Sarah, this is your 6th unauthorized attempt in
 ```
 
 **What You Get:**
-- ✅ **Personalized Recognition**: "Good to see you, Derek" - knows your name
+- ✅ **Personalized Recognition**: "Good to see you, Sir" - knows your name
 - ✅ **Context Intelligence**: Auto-detects locked screen, explains actions
 - ✅ **Owner-Only Unlock**: Voice biometrics (0.85 threshold)
 - ✅ **Threat Analysis**: SAI-powered security with low/medium/high levels
@@ -23301,7 +23301,7 @@ unlock_attempts table:
 
 2. Audio Processing:
    → Hybrid STT transcribes: "open safari and search dogs"
-   → Speaker Recognition identifies: "Derek J. Russell"
+   → Speaker Recognition identifies: "operator"
    → Confidence: 0.92
 
 3. Context Intelligence (CAI):
@@ -23310,7 +23310,7 @@ unlock_attempts table:
    → Unlock needed: TRUE
 
 4. JARVIS Speaks:
-   "Good to see you, Derek. Your screen is locked.
+   "Good to see you, Sir. Your screen is locked.
     Let me unlock it to open Safari and search for dogs."
    [Waits 3 seconds for you to hear]
 
@@ -23403,7 +23403,7 @@ intelligent_voice_unlock_service.py (full authentication)
 
 **For You (Owner):**
 - ✅ Natural interaction: "Hey JARVIS, open Safari" (auto-unlocks)
-- ✅ Personalized: "Good to see you, Derek"
+- ✅ Personalized: "Good to see you, Sir"
 - ✅ Seamless: Unlock → Command execution (one step)
 - ✅ Secure: Voice biometrics with 0.85 threshold
 - ✅ Learning: Gets better with every use
@@ -25773,11 +25773,11 @@ async def extract_embedding(
 await client.cache_successful_verification(
     audio_bytes=audio_data,
     embedding=extracted_embedding,
-    speaker_id="Derek J. Russell"
+    speaker_id="operator"
 )
 
 # Invalidate cache (call on screen lock/logout)
-client.invalidate_speaker_cache(speaker_id="Derek J. Russell")
+client.invalidate_speaker_cache(speaker_id="operator")
 
 # Get cache statistics
 stats = client.get_speaker_cache_stats()
@@ -25949,7 +25949,7 @@ embedding2 = await client.extract_embedding(audio_bytes_2)
 await client.cache_successful_verification(
     audio_bytes=audio_bytes_2,
     embedding=embedding2,
-    speaker_id="Derek J. Russell"
+    speaker_id="operator"
 )
 
 # Get cache statistics
@@ -25969,11 +25969,11 @@ embedding = await client.extract_embedding(
 # Provide speaker hint for faster cache lookup
 embedding = await client.extract_embedding(
     audio_bytes,
-    speaker_hint="Derek J. Russell"  # Direct cache lookup
+    speaker_hint="operator"  # Direct cache lookup
 )
 
 # Invalidate cache on screen lock
-client.invalidate_speaker_cache(speaker_id="Derek J. Russell")
+client.invalidate_speaker_cache(speaker_id="operator")
 ```
 
 **Integration with Voice Unlock Service:**
@@ -25984,7 +25984,7 @@ async def verify_and_unlock(audio_data: bytes):
     # Extract embedding (uses fast-path if available)
     embedding = await cloud_client.extract_embedding(
         audio_data,
-        speaker_hint="Derek J. Russell"  # Hint for cache lookup
+        speaker_hint="operator"  # Hint for cache lookup
     )
     
     # Verify speaker
@@ -25995,7 +25995,7 @@ async def verify_and_unlock(audio_data: bytes):
         await cloud_client.cache_successful_verification(
             audio_bytes=audio_data,
             embedding=embedding,
-            speaker_id="Derek J. Russell"
+            speaker_id="operator"
         )
         
         # Unlock screen
@@ -27134,7 +27134,7 @@ async def check_and_cleanup_orphaned_vms():
 2. **Cron Job Backup** (Recommended):
 ```bash
 # Add to crontab: Check every hour for orphaned VMs
-0 * * * * /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/scripts/cleanup_orphaned_vms.sh >> /tmp/jarvis_cleanup.log 2>&1
+0 * * * * /Users/username/Documents/repos/JARVIS-AI-Agent/scripts/cleanup_orphaned_vms.sh >> /tmp/jarvis_cleanup.log 2>&1
 ```
 
 **Create cleanup script:**
@@ -29982,7 +29982,7 @@ JARVIS v17.4+ implements **real speaker verification** using **SpeechBrain ECAPA
 ✅ Cloud SQL Storage: Voiceprints stored in PostgreSQL (Cloud SQL) for persistence
 ✅ Speaker Verification: Real-time voice identity verification (85%+ confidence)
 ✅ Continuous Audio Capture: Automatic recording during voice interactions
-✅ Personalized Responses: Uses verified speaker name in responses ("Of course, Derek")
+✅ Personalized Responses: Uses verified speaker name in responses ("Of course, Sir")
 ✅ macOS Integration: Screen lock detection + keychain password retrieval
 ✅ Primary User Detection: Automatic owner identification for security
 ✅ Audit Trail: Learning database tracks all unlock attempts with confidence scores
@@ -29991,7 +29991,7 @@ JARVIS v17.4+ implements **real speaker verification** using **SpeechBrain ECAPA
 **Voice Enrollment Process:**
 ```bash
 # Enroll new speaker (one-time setup)
-python backend/voice/enroll_voice.py --speaker "Derek J. Russell" --samples 25
+python backend/voice/enroll_voice.py --samples 25
 
 # What happens:
 1. Records 25 audio samples (each 3-5 seconds)
@@ -30039,11 +30039,11 @@ User: "Hey JARVIS, unlock my screen"
    - Command type: "unlock screen" → Triggers voice unlock flow
        ↓
 4. Voice Verification: Compare against enrolled voiceprint
-   - Load Derek's voiceprint from Cloud SQL (averaged from 25 samples)
+   - Load the operator's voiceprint from Cloud SQL (averaged from 25 samples)
    - Cosine similarity calculation → Compare embeddings
    - Similarity score: 0.924 → 92.4% confidence ✅
    - Threshold check: 92.4% >= 85.0% unlock threshold ✅
-   - Identity confirmed: Derek J. Russell (is_owner: true)
+   - Identity confirmed: The operator (is_owner: true)
        ↓
 5. Keychain Service: Retrieve unlock password
    - Service: "com.jarvis.voiceunlock"
@@ -30063,13 +30063,13 @@ User: "Hey JARVIS, unlock my screen"
        ↓
 8. Personalized Response: Use verified speaker name
    - Generate response with speaker name
-   - Response: "Of course, Derek. Unlocking for you."
+   - Response: "Of course, Sir. Unlocking for you."
        ↓
 9. Restart Audio Capture: Prepare for next command
    - If continuous listening still active → Restart MediaRecorder
    - Ready to capture next voice command seamlessly
        ↓
-Result: ✅ "Of course, Derek. Unlocking for you."
+Result: ✅ "Of course, Sir. Unlocking for you."
 ```
 
 **Security Features:**
@@ -31231,7 +31231,7 @@ The security tester validates authentication against 24 diverse voice profiles:
 
 # Test configuration
 --mode, -m                  # Test mode (quick/standard/comprehensive/full)
---user, -u                  # Authorized user name (default: Derek)
+--user, -u                  # Authorized user name (default: the owner)
 --phrase, --text            # Test phrase to synthesize (default: "unlock my screen")
 
 # Audio configuration
@@ -38568,7 +38568,7 @@ brain_routing (J-Prime/Mistral-7B) → context_expansion (Oracle 124K nodes)
 To reproduce:
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 source venv/bin/activate
 python3 trigger_ignition.py
 ```
@@ -38703,7 +38703,7 @@ Ouroboros operates at the **git/file level**. It does not drive the macOS layer 
 **What does not yet exist:**
 
 - No persistent memory of your strategic goals across sessions
-- No model of "Derek is building an AGI OS to accomplish X" that informs generation
+- No model of "The operator is building an AGI OS to accomplish X" that informs generation
 - J-Prime sees the current op context — not a multi-session narrative
 - No "why are we building this?" reasoning layer
 

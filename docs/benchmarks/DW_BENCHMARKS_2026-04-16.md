@@ -1,14 +1,14 @@
 ---
 title: "DoubleWord × Ouroboros + Venom — Battle-Test Benchmarks"
 subtitle: "11 days, 160+ sessions, honest engineering partnership report"
-author: "Derek J. Russell — JARVIS Trinity Architect, RSI/AGI Researcher"
+author: "Sir — JARVIS Trinity Architect, RSI/AGI Researcher"
 date: "2026-04-16"
 ---
 
 # DoubleWord × Ouroboros + Venom — Battle-Test Benchmarks
 
 > **Prepared for:** Meryem Arik, Co-founder & CEO, DoubleWord
-> **Prepared by:** Derek J. Russell
+> **Prepared by:** The operator
 > **Report date:** 2026-04-16
 > **Coverage window:** 2026-04-06 through 2026-04-16 (11 days, 160+ battle-test sessions)
 > **Repository:** `github.com/drussell23/JARVIS-AI-Agent`
@@ -1182,7 +1182,7 @@ pandoc DW_BENCHMARKS_2026-04-16.md \
 ---
 
 **Report prepared 2026-04-16.**
-**Author:** Derek J. Russell — JARVIS Trinity Architect, RSI/AGI Researcher
+**Author:** JARVIS Contributors — JARVIS Trinity Architect, RSI/AGI Researcher
 **Contact:** via LinkedIn or the email under which this report was delivered
 
 *This document is versioned in `docs/benchmarks/` within the JARVIS-AI-Agent repository. Corrections, updates, and follow-up findings will be appended as addenda rather than replacing the original — each version preserves full audit trail.*

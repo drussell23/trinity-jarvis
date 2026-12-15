@@ -6,6 +6,7 @@ Direct test of video streaming initialization
 import asyncio
 import logging
 import sys
+from pathlib import Path
 
 # Set up logging
 logging.basicConfig(
@@ -14,7 +15,7 @@ logging.basicConfig(
 )
 
 # Add backend directory to path
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+sys.path.insert(0, str(Path(__file__).resolve().parents[4].joinpath('backend')))
 
 async def test_video_streaming():
     """Test video streaming directly"""

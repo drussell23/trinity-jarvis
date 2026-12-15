@@ -10,7 +10,7 @@ SAI is included in JARVIS. No additional installation needed.
 
 ```bash
 # Ensure dependencies are installed
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+cd <repo-root>/backend
 pip install -r requirements.txt
 ```
 

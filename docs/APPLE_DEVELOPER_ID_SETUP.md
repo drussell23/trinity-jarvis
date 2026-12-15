@@ -38,7 +38,7 @@ open /Applications/Utilities/Keychain\ Access.app
 # 1. Menu: Keychain Access → Certificate Assistant → Request a Certificate from a Certificate Authority
 # 2. Fill in:
 #    - User Email Address: your@email.com
-#    - Common Name: Derek J. Russell (your name)
+#    - Common Name: The operator (your name)
 #    - CA Email: (leave blank)
 #    - Request: "Saved to disk"
 # 3. Save as: DeveloperID_Certificate.certSigningRequest
@@ -62,7 +62,7 @@ security find-identity -v -p codesigning
 
 You should see:
 ```
-1) XXXXXXXX "Developer ID Application: Derek J. Russell (TEAM_ID)"
+1) XXXXXXXX "Developer ID Application: The operator (TEAM_ID)"
 ```
 
 **Status:** ⏳ Pending (after enrollment approved)
@@ -105,7 +105,7 @@ Save to: `JARVIS-HUD/JARVIS-HUD.entitlements`
 
 ```bash
 # Navigate to where HUD app is built
-cd /Users/derekjrussell/Library/Developer/Xcode/DerivedData
+cd ~/Library/Developer/Xcode/DerivedData
 
 # Find the latest JARVIS-HUD build
 JARVIS_HUD=$(find . -name "JARVIS-HUD.app" -type d | head -1)
@@ -114,7 +114,7 @@ JARVIS_HUD=$(find . -name "JARVIS-HUD.app" -type d | head -1)
 JARVIS_HUD="/Applications/JARVIS-HUD.app"
 
 # Get your Developer ID (replace with actual identity from Step 3)
-IDENTITY="Developer ID Application: Derek J. Russell (XXXXXXXXXX)"
+IDENTITY="Developer ID Application: The operator (XXXXXXXXXX)"
 
 # Sign with Hardened Runtime enabled
 codesign \
@@ -244,7 +244,7 @@ Create `scripts/sign_and_notarize_hud.sh`:
 #!/bin/bash
 set -e
 
-IDENTITY="Developer ID Application: Derek J. Russell (XXXXXXXXXX)"
+IDENTITY="Developer ID Application: The operator (XXXXXXXXXX)"
 PROFILE="jarvis-notarization"
 APP_PATH="/Applications/JARVIS-HUD.app"
 

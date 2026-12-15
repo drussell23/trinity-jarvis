@@ -11,7 +11,7 @@ Stages:
     4. Multi-Model Validation
     5. Mouse Automation Execution
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 
@@ -80,4 +80,4 @@ __all__ = [
 ]
 
 __version__ = '1.0.0'
-__author__ = 'Derek J. Russell'
+__author__ = 'JARVIS Contributors'

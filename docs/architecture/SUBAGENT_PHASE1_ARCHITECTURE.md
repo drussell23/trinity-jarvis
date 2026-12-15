@@ -1,7 +1,7 @@
 # Subagent Phase 1 — `dispatch_subagent` Venom Tool + ExploreAgent Integration
 
 **Status:** design draft
-**Author:** Derek J. Russell + Claude Opus 4.7
+**Author:** JARVIS Contributors + Claude Opus 4.7
 **Date:** 2026-04-17
 **Scope:** Phase 1 of the three-phase rollout (A → B → C). This phase delivers Integration Point A (the Venom tool) using the ExploreAgent. Phases B (pipeline phases) and C (PLAN-phase upgrade) are out of scope for this document.
 
@@ -9,7 +9,7 @@
 
 ## 1. Executive Summary
 
-Derek's Phase 1 ask is:
+The operator's Phase 1 ask is:
 - A new `dispatch_subagent` tool exposed to the main generation model via Venom.
 - An ExploreAgent subagent with deeply isolated, parallel context.
 - `asyncio.TaskGroup` / `asyncio.gather` for concurrency (Manifesto §3).
@@ -54,7 +54,7 @@ To minimize blast radius:
 
 ## 3. Design Principles (Non-Negotiable)
 
-Per Derek's Phase 1 mandate, these are invariants — not choices.
+Per the operator's Phase 1 mandate, these are invariants — not choices.
 
 ### 3.1 Read-Only Mandate (Manifesto §6)
 
@@ -631,7 +631,7 @@ This is the Manifesto §6 *threshold-triggered neuroplasticity* test. Three cons
 
 ## 13. Phased Rollout Safety (Manifesto §6 Iron Gate)
 
-Per Derek's mandate, Phase 1 must not break `semantic_guardian_demo.py` at any step. The rollout order within Phase 1 is:
+Per the operator's mandate, Phase 1 must not break `semantic_guardian_demo.py` at any step. The rollout order within Phase 1 is:
 
 1. **Land types + orchestrator scaffolding** (`subagent_contracts.py`, `subagent_orchestrator.py`) behind a master switch `JARVIS_SUBAGENT_DISPATCH_ENABLED=false`. No behavior change.
 2. **Land the `AgenticExploreSubagent` class** (`agentic_subagent.py`). Still gated off.
@@ -646,7 +646,7 @@ Master switch: `JARVIS_SUBAGENT_DISPATCH_ENABLED` (default `false` until battle-
 
 ---
 
-## 14. Open Design Questions (Flag to Derek Before Coding)
+## 14. Open Design Questions (Flag to the operator Before Coding)
 
 1. **Provider choice for the subagent.** The subagent inherits the parent's provider by default (Claude if the parent is on Claude, DW if on DW). Alternative: always use Claude for subagents (better reasoning). **Recommendation: inherit parent; revisit in Phase B.**
 
@@ -664,10 +664,10 @@ Master switch: `JARVIS_SUBAGENT_DISPATCH_ENABLED` (default `false` until battle-
 
 ## 15. What This Doc Is NOT
 
-- Not a code implementation. No line of production code is written until Derek green-lights this design.
+- Not a code implementation. No line of production code is written until the operator green-lights this design.
 - Not a promise of scope beyond Phase 1. Phases B and C have their own design docs (TBD).
 - Not a change to the pipeline's FSM. The 11 phases are untouched.
 
 ---
 
-**Ready for Derek's review.** On approval, I'll proceed with step 1 of the phased rollout (land types + orchestrator scaffolding behind master switch, no behavior change).
+**Ready for the operator's review.** On approval, I'll proceed with step 1 of the phased rollout (land types + orchestrator scaffolding behind master switch, no behavior change).

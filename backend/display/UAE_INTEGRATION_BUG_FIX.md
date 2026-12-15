@@ -432,7 +432,7 @@ User: "Living Room TV"
 
 ## Contact
 
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Date:** October 21, 2025
 **Version:** 1.0.0
 

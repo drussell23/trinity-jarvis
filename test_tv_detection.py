@@ -8,7 +8,7 @@ Quick test to verify your Living Room TV can be detected.
 Usage:
     python3 test_tv_detection.py
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 """
 

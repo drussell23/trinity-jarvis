@@ -492,7 +492,7 @@ a1_iso_runs/
 # Personal documents (operator-local, not project files)
 *_resume.html
 *resume*.html
-Derek J. Russell - Resume*.pdf
+* - Resume*.pdf
 
 # Local AI-tool configs that may hold per-user credentials (never commit)
 .codex/
@@ -520,3 +520,19 @@ JARVIS-Apple/Signing.local.xcconfig
 # Live-fire run journals: generated output. scripts/livefire_journal.py writes them
 # under the StateDirs log folder; this only catches an old copy of a script.
 /.livefire/
+
+# Runtime state the code creates where it runs: never tracked (tests/test_no_secrets_or_dbs.py
+# refuses a tracked database whatever its name; these keep one from showing up as new work).
+*.db
+*.db-*
+*.sqlite*
+chroma.sqlite3
+.jarvis_cache/
+vsms_history.dat
+
+# Stray command output at the root: a shell redirect of a version pin (`pip install x>=0.3.0`
+# without quotes writes a file named `=0.3.0`), a saved pytest run, a pasted session.
+/=*
+/pytest_output.txt
+/Ouroboros (Self-Programming)
+/backend/display/native/.build_cache/

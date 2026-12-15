@@ -206,7 +206,7 @@ await db.initialize()
 # Write to both SQLite and CloudSQL
 await db.hybrid_sync.write_voice_profile(
     speaker_id=1,
-    speaker_name="Derek J. Russell",
+    speaker_name="operator",
     embedding=np.array([...]),  # 192D ECAPA-TDNN
     acoustic_features={
         "pitch_mean_hz": 246.85,
@@ -222,12 +222,12 @@ await db.hybrid_sync.write_voice_profile(
 
 ```python
 # Always read from SQLite (< 10ms)
-profile = await db.hybrid_sync.read_voice_profile("Derek J. Russell")
+profile = await db.hybrid_sync.read_voice_profile("operator")
 
 # Returns:
 # {
 #     "speaker_id": 1,
-#     "speaker_name": "Derek J. Russell",
+#     "speaker_name": "operator",
 #     "embedding": np.array([...]),  # 192D
 #     "acoustic_features": {...},
 #     "last_updated": "2025-11-12..."

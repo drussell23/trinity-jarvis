@@ -2109,7 +2109,7 @@ git commit -m "fix(trinity): standardize REACTOR_CORE_PATH env var across bridge
 ### Task 15: Reactor-Core /capabilities Endpoint (Item 18)
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/reactor-core/reactor_core/api/server.py`
+- Modify: `<repos-root>/reactor-core/reactor_core/api/server.py`
 
 **Context:** This is in a DIFFERENT repo. The implementer must `cd` to that repo or use the full path. The endpoint mirrors JARVIS-Prime's pattern with `schema_version`, `capability_hash`, and `etag`.
 
@@ -2147,7 +2147,7 @@ Run from reactor-core repo: `python3 -c "from reactor_core.api.server import app
 **Step 3: Commit (in reactor-core repo)**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 git add reactor_core/api/server.py
 git commit -m "feat(api): add /capabilities contract endpoint for supervisor negotiation"
 ```

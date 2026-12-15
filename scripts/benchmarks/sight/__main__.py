@@ -26,6 +26,8 @@ def _arguments(argv: List[str]) -> argparse.Namespace:
                                                    "(paid, capped): how far behind the screen is the model?")
     whole.add_argument("--path", action="append", help="a path of the cascade, in the order asked "
                                                        "(repeat; default: the policy's)")
+    whole.add_argument("--design", default="today", help="today (one look at a time through the cascade) or "
+                                                         "phase2b (sight's understand stage)")
     for level in (capture, notice, reading, asking, whole):
         level.add_argument("--scene", action="append", help="a scene to run (repeat; default: the level's)")
         level.add_argument("--theme", help="the test window's theme (default: the policy's first)")
@@ -48,7 +50,7 @@ def _cases(args: argparse.Namespace, theme: str) -> Any:
     if args.command == "level3":
         return level3.plan(args.scene, theme, args.path, args.shape, args.question)
     if args.command == "end-to-end":
-        return endtoend.plan(args.scene, theme, args.path)
+        return endtoend.plan(args.scene, theme, args.path, args.design)
     names = args.scene or settings.scene_names()
     if args.command == "level0":
         rates = args.fps or [int(fps) for fps in settings.numbers("capture", "fps")]
@@ -64,7 +66,7 @@ def _plan(args: argparse.Namespace) -> Any:
     guards.check_ready(os_reader)
     target = guards.check_target(LEVELS[args.command][0], getattr(args, "allow_full_display", False))
     cases = _cases(args, args.theme or settings.names("window", "themes")[0])
-    level0.extension()
+    asyncio.run(level0.extension())                      # current before anything starts (built if not)
     seed = args.seed if args.seed is not None else int(settings.number("seed"))
     return os_reader, target, cases, seed
 

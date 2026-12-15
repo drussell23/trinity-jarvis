@@ -54,7 +54,7 @@ class TestCAIVoiceFeedbackManager:
         
         ctx = CAIContext(
             command_text="search for dogs",
-            speaker_name="Derek",
+            speaker_name="speaker_primary",
             is_screen_locked=True,
             vbi_confidence=0.95
         )
@@ -71,7 +71,7 @@ class TestCAIVoiceFeedbackManager:
         
         ctx = CAIContext(
             command_text="search for dogs",
-            speaker_name="Derek",
+            speaker_name="speaker_primary",
             is_screen_locked=True,
             vbi_confidence=0.7
         )
@@ -88,7 +88,7 @@ class TestCAIVoiceFeedbackManager:
         
         ctx = CAIContext(
             command_text="search for dogs",
-            speaker_name="Derek",
+            speaker_name="speaker_primary",
             is_screen_locked=True,
             continuation_action="search for dogs"
         )
@@ -106,7 +106,7 @@ class TestCAIVoiceFeedbackManager:
         
         ctx = CAIContext(
             command_text="search for dogs",
-            speaker_name="Derek",
+            speaker_name="speaker_primary",
             is_screen_locked=True,
             continuation_action="search for dogs"
         )
@@ -123,7 +123,7 @@ class TestCAIVoiceFeedbackManager:
         
         ctx = CAIContext(
             command_text="search for dogs",
-            speaker_name="Derek",
+            speaker_name="speaker_primary",
             is_screen_locked=True
         )
         

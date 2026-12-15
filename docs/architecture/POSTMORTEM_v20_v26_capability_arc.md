@@ -1,7 +1,7 @@
 # Postmortem — v20 → v26 capability arc + Slice 33 blueprint
 
 **Date:** 2026-05-27
-**Author:** Derek J. Russell + O+V autonomous engineering
+**Author:** JARVIS Contributors + O+V autonomous engineering
 **Status:** v26 telemetry frozen; Slice 33 blueprint pending operator authorization
 **Scope:** Hardware envelope — 16 GB M1, JARVIS-AI-Agent monolith (~29k Python files)
 

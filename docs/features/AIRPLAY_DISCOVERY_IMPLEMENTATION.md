@@ -160,7 +160,7 @@ DAILY USE:
 8:00 PM - You walk to living room with Apple Watch
 
 [JARVIS - Internal Processing]
-1. Bluetooth scan: "Derek's Apple Watch" at -55 dBm
+1. Bluetooth scan: "The operator's Apple Watch" at -55 dBm
 2. Distance: 2.5 meters from MacBook
 3. Proximity zone: NEAR
 4. Display correlation: "Sony Living Room TV" (range: 2-8m)
@@ -426,5 +426,5 @@ Timestamp Add Instance Name
 *AirPlay Discovery Implementation*  
 *Date: 2025-10-15*  
 *Status: COMPLETE ✅*  
-*Gap Identified By: User (Derek)*  
+*Gap Identified By: User (the operator)*  
 *Gap Closed: Successfully*

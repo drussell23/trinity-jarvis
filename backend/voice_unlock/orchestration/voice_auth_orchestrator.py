@@ -70,6 +70,7 @@ except ImportError:
     ADVANCED_FEATURES_AVAILABLE = False
     get_advanced_features = None
     AdvancedFeaturesManager = None
+from backend.core.owner import owner_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -180,7 +181,7 @@ class MultiFactorTransparencyGenerator:
         contextual_confidence: Optional[float],
         final_confidence: float,
         decision: str,
-        name: str = "Derek"
+        name: Optional[str] = None
     ) -> str:
         """
         Explain why multi-factor fusion made a specific decision.
@@ -197,7 +198,7 @@ class MultiFactorTransparencyGenerator:
             Natural language explanation
 
         Example:
-            "Your voice was at 78%, Derek - slightly below the usual threshold -
+            "Your voice was at 78%, Sir - slightly below the usual threshold -
             but your behavioral patterns matched perfectly at 94%. You're unlocking
             at your typical time, from your regular location. Combined confidence: 91%.
             High confidence it's you. Unlocking."
@@ -216,7 +217,7 @@ class MultiFactorTransparencyGenerator:
             explanations.append(f"Voice match is strong at {voice_pct}%")
         elif voice_confidence >= 0.75:
             explanations.append(
-                f"Your voice was at {voice_pct}%, {name} - slightly below the usual threshold"
+                f"Your voice was at {voice_pct}%, {owner_name(name)} - slightly below the usual threshold"
             )
         else:
             explanations.append(
@@ -253,11 +254,11 @@ class MultiFactorTransparencyGenerator:
             if self.explain_fusion_math:
                 explanations.append(
                     f"Combined confidence: {final_pct}% (Bayesian fusion). "
-                    f"High confidence it's you, {name}. Unlocking."
+                    f"High confidence it's you, {owner_name(name)}. Unlocking."
                 )
             else:
                 explanations.append(
-                    f"Combined confidence: {final_pct}%. High confidence it's you. Unlocking now, {name}."
+                    f"Combined confidence: {final_pct}%. High confidence it's you. Unlocking now, {owner_name(name)}."
                 )
         elif decision == "REJECTED":
             explanations.append(
@@ -275,7 +276,7 @@ class MultiFactorTransparencyGenerator:
         fallback_level: str,
         previous_failures: List[Dict[str, Any]],
         current_confidence: float,
-        name: str = "Derek"
+        name: Optional[str] = None
     ) -> str:
         """
         Explain graceful degradation through the fallback chain.
@@ -321,7 +322,7 @@ class MultiFactorTransparencyGenerator:
             if current_confidence >= 0.80:
                 explanations.append(
                     f"With those factors combined, confidence is now {current_pct}%. "
-                    f"That's good enough. Unlocking for you, {name}."
+                    f"That's good enough. Unlocking for you, {owner_name(name)}."
                 )
             else:
                 explanations.append(
@@ -332,21 +333,21 @@ class MultiFactorTransparencyGenerator:
         elif fallback_level == "CHALLENGE" and len(previous_failures) >= 2:
             # We fell back from BEHAVIORAL_FUSION
             explanations.append(
-                f"For security, I need a quick verification, {name}. "
+                f"For security, I need a quick verification, {owner_name(name)}. "
                 "Your voice and behavioral patterns are close but not quite conclusive. "
             )
 
         elif fallback_level == "PROXIMITY" and len(previous_failures) >= 3:
             # We fell back from CHALLENGE
             explanations.append(
-                f"Let me check if your Apple Watch is nearby, {name}. "
+                f"Let me check if your Apple Watch is nearby, {owner_name(name)}. "
                 "This would confirm you're physically present."
             )
 
         elif fallback_level == "MANUAL_AUTH":
             # All methods exhausted
             explanations.append(
-                f"I've tried voice, behavioral, and additional verification, {name}. "
+                f"I've tried voice, behavioral, and additional verification, {owner_name(name)}. "
                 "For security, I'll need your password this time. "
                 "I'll re-learn your voice after you unlock."
             )
@@ -513,7 +514,7 @@ class VoiceAuthOrchestrator:
         orchestrator = await get_voice_auth_orchestrator()
         result = await orchestrator.authenticate(
             audio_data=audio_bytes,
-            user_id="derek",
+            user_id="owner",
         )
     """
 

@@ -247,14 +247,18 @@ def _send_away_handlers() -> FrozenSet[str]:
 
 
 def _bundle_of(app: str, pid: Optional[int]) -> Optional[str]:
-    from AppKit import NSRunningApplication, NSWorkspace
+    """The bundle id of the app typed into: by its pid, else by its name or
+    bundle id among the apps running NOW (``running_apps``: AppKit's own list
+    froze at its first answer in a process with no main run loop, so an app
+    opened since was "not running")."""
+    from backend.ghost_hands import running_apps
 
     if pid:
-        running = NSRunningApplication.runningApplicationWithProcessIdentifier_(int(pid))
-        if running is not None and running.bundleIdentifier():
-            return str(running.bundleIdentifier()).lower()
+        found = running_apps.bundle_of(int(pid))
+        if found:
+            return found
     wanted = (app or "").strip().lower()
-    for running in NSWorkspace.sharedWorkspace().runningApplications():
+    for running in running_apps.running():
         names = {str(running.localizedName() or "").lower(), str(running.bundleIdentifier() or "").lower()}
         if wanted and wanted in names:
             return str(running.bundleIdentifier() or "").lower() or None

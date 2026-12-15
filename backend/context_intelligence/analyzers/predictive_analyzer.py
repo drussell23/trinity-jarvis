@@ -21,7 +21,7 @@ Key Features:
 4. **Semantic Understanding** - Uses Claude Vision for deep code analysis
 5. **Zero Hardcoding** - Fully dynamic, configurable query types
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

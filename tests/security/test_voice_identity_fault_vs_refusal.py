@@ -46,7 +46,7 @@ def test_no_loaded_voiceprint_is_not_enrolled_not_rejected():
     """
     identity = VoiceIdentity(service=_Service(False, "no_profiles_loaded"))
 
-    capable, reason = identity._comparison_capability("Derek J. Russell")
+    capable, reason = identity._comparison_capability("speaker_primary")
 
     assert capable is False
     assert reason == "no_profiles_loaded"
@@ -62,7 +62,7 @@ def test_a_real_comparison_still_reports_rejection():
     """
     identity = VoiceIdentity(service=_Service(True, "ready"))
 
-    capable, reason = identity._comparison_capability("Derek J. Russell")
+    capable, reason = identity._comparison_capability("speaker_primary")
 
     assert capable is True
     assert reason == "ready"
@@ -80,7 +80,7 @@ def test_probe_absent_preserves_previous_behaviour():
         pass
 
     identity = VoiceIdentity(service=_Old())
-    capable, reason = identity._comparison_capability("Derek J. Russell")
+    capable, reason = identity._comparison_capability("speaker_primary")
 
     assert capable is True
     assert reason == "capability_probe_unavailable"
@@ -94,7 +94,7 @@ def test_probe_that_throws_does_not_decide():
             raise RuntimeError("boom")
 
     identity = VoiceIdentity(service=_Exploding())
-    capable, reason = identity._comparison_capability("Derek J. Russell")
+    capable, reason = identity._comparison_capability("speaker_primary")
 
     assert capable is True
     assert reason.startswith("capability_probe_failed:RuntimeError")

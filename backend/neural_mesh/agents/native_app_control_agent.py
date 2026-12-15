@@ -21,6 +21,7 @@ Configuration (all via environment variables — no hardcoding):
 
 from __future__ import annotations
 
+from backend.core import capture_gate
 import asyncio
 import base64
 import json
@@ -857,7 +858,7 @@ class NativeAppControlAgent(BaseNeuralMeshAgent):
                 tmp_path = tmp.name
 
             proc = await asyncio.create_subprocess_exec(
-                "screencapture", "-x", "-C", tmp_path,
+                capture_gate.screencapture(), "-x", "-C", tmp_path,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
             )

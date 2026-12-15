@@ -26,6 +26,7 @@ No hardcoded values - all configuration via environment or parameters.
 
 from __future__ import annotations
 
+from backend.core import capture_gate
 import asyncio
 import hashlib
 import logging
@@ -533,7 +534,7 @@ class ScreenContextAnalyzer:
                 temp_path = f.name
 
             result = subprocess.run(
-                ["screencapture", "-x", "-C", temp_path],
+                [capture_gate.screencapture(), "-x", "-C", temp_path],
                 capture_output=True,
                 timeout=5
             )

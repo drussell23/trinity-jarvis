@@ -34,6 +34,11 @@ holds it.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -84,7 +89,6 @@ def corpus_path() -> Path:
     root = (os.environ.get("JARVIS_PROJECT_ROOT", "") or "").strip()
     if root:
         return Path(root) / ".ouroboros" / "dpo_corpus.jsonl"
-    from backend.core import state_dirs
     return state_dirs.checkout_path(Path(".ouroboros") / "dpo_corpus.jsonl")   # wherever this checkout's state is kept
 
 

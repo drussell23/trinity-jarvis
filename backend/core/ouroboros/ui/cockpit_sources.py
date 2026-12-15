@@ -4,12 +4,11 @@
 * **Mode** (fix 1): the proactive-mode ladder's effective rung -- the one
   ``shift+tab`` cycles. Not ``operation_mode``, not the render mode, not
   the truth header: those are other things, or copies.
-* **Spend** (fix 2): the CostGovernor. ``session_total_cumulative_usd()``
-  sums only the ops still open, because ``finish()`` removes an op's entry;
-  read alone it falls back to $0.00 the moment an op ends, which is how two
-  surfaces came to show $0.00 and $0.25 at once. :class:`SpendTally` keeps
-  what each finished op spent, from the governor's own finalize summaries,
-  and adds the open ops' running totals, so the total only ever grows.
+* **Spend** (fix 2): the CostGovernor's ``spend_by_op()``. The governor
+  once forgot an op when it finished, so a total fell to $0.00 the moment an
+  op ended (two surfaces showed $0.00 and $0.25 at once); it now keeps what
+  finished ops spent, and every reader -- this cockpit, the predictive
+  budget, the soak breaker -- reads the same growing total.
 
 Every reader here NEVER raises: a fact it cannot read is left as None, and
 the view model keeps the value it had.
@@ -18,8 +17,7 @@ the view model keeps the value it had.
 from __future__ import annotations
 
 import logging
-import threading
-from typing import Any, Callable, Dict, Mapping, Optional, Tuple
+from typing import Any, Optional, Tuple
 
 from backend.core.ouroboros.ui.cockpit_view_model import HintPriority, Spend
 
@@ -106,58 +104,16 @@ def _usd(value: Any) -> float:
 
 
 class SpendTally:
-    """Spend per op, finished ops included, from one CostGovernor."""
+    """The spend, per op and in all, from one CostGovernor (the governor keeps
+    what finished ops spent; this only shapes it for the view model)."""
 
     def __init__(self, governor: Any) -> None:
         self._governor = governor
-        self._finished: Dict[str, float] = {}
-        self._lock = threading.Lock()
-        self._unsubscribe: Optional[Callable[[], Any]] = None
-
-    def attach(self) -> bool:
-        """Listen for finished ops. True when listening."""
-        try:
-            from backend.core.ouroboros.governance.cost_governor import register_finalize_observer
-            self._unsubscribe = register_finalize_observer(self.on_finished)
-            return True
-        except Exception as exc:  # noqa: BLE001
-            logger.debug("[cockpit_sources] spend not attached: %s", exc)
-            return False
-
-    def detach(self) -> None:
-        unsubscribe, self._unsubscribe = self._unsubscribe, None
-        if callable(unsubscribe):
-            try:
-                unsubscribe()
-            except Exception:  # noqa: BLE001
-                logger.debug("[cockpit_sources] detach failed", exc_info=True)
-
-    def on_finished(self, op_id: str, summary: Mapping[str, Any]) -> None:
-        """A finalize observer: *op_id* has finished, spending what its
-        summary says. NEVER raises."""
-        try:
-            spent = _usd(summary.get("cumulative_usd"))
-            with self._lock:
-                self._finished[str(op_id)] = spent
-        except Exception:  # noqa: BLE001
-            logger.debug("[cockpit_sources] summary not read", exc_info=True)
-
-    def _open(self) -> Dict[str, float]:
-        """Each open op's running total, from the governor's public reads."""
-        out: Dict[str, float] = {}
-        for op_id in list(self._governor.snapshot_all_phase_breakdowns()):
-            summary = self._governor.summary(op_id) or {}
-            out[str(op_id)] = _usd(summary.get("cumulative_usd"))
-        return out
 
     def spend(self) -> Optional[Spend]:
-        """The spend now, or None if the governor cannot be read. Open ops
-        are read first and a finished op's own total wins, so an op that
-        finishes between the two reads is counted once."""
+        """The spend now, or None if the governor cannot be read."""
         try:
-            by_op = self._open()
-            with self._lock:
-                by_op.update(self._finished)
+            by_op = {str(op): _usd(usd) for op, usd in dict(self._governor.spend_by_op()).items()}
             return Spend(total_usd=round(sum(by_op.values()), 6), by_op=by_op)
         except Exception as exc:  # noqa: BLE001
             logger.debug("[cockpit_sources] spend not read: %s", exc)

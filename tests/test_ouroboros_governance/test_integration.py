@@ -965,7 +965,7 @@ class TestGovernedPipelineEndToEnd:
         approval_mock.request = AsyncMock(return_value="op-e2e-002")
         approval_mock.await_decision = AsyncMock(return_value=ApprovalResult(
             status=ApprovalStatus.APPROVED,
-            approver="derek",
+            approver="operator",
             reason=None,
             decided_at=datetime.now(timezone.utc),
             request_id="op-e2e-002",

@@ -158,7 +158,7 @@ def ghost(tmp_path, monkeypatch):
     ring = go.RetentionRing(tmp_path / "kept")
     made = go.Observer(retention=ring, ax_view=ax_view, secure_input=note("secure_input",
                        types.SimpleNamespace(enabled=False)), encode=note("encode", b"\x89PNG-frame"),
-                       ocr=note("ocr", "Dear Derek, the meeting moved"), redact=note("redact", ("", False)))
+                       ocr=note("ocr", "Dear the operator, the meeting moved"), redact=note("redact", ("", False)))
     return made, log, ring
 
 

@@ -155,7 +155,7 @@ GET  /v1/protocol/version -- Version negotiation + feature flags
 
   "command": "research competitors and build a spreadsheet",
   "context": {
-    "speaker": "Derek",
+    "speaker": "operator",
     "active_app": "Safari",
     "source": "voice",
     "has_audio": true,
@@ -438,7 +438,7 @@ class MindClient:
 1. Reflex manifest check (sub-ms, stays local, unchanged)
 2. If no reflex match:
    a. mind_client.send_command(command, context)
-   b. If needs_approval: VoiceApprovalManager asks Derek
+   b. If needs_approval: VoiceApprovalManager asks the operator
    c. Execute each sub-goal with LangChain tools
    d. mind_client.send_feedback(results)
    e. Speak final result
@@ -481,7 +481,7 @@ Steps 1.5 (workspace fast-path), 1.7 (biometric unlock), 1.8 (screen observation
 |----------------|--------|-----------------|
 | execution_outcome | Body executor | per-step success/failure |
 | tool_performance | LangChain tools | tool latency, errors |
-| approval_pattern | VoiceApprovalManager | Derek's yes/no decisions |
+| approval_pattern | VoiceApprovalManager | The operator's yes/no decisions |
 | mode_transition | MindClient tier manager | tier changes, recovery events |
 | queue_replay_result | Replay mechanism | deferred task outcomes |
 

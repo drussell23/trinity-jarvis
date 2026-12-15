@@ -238,6 +238,14 @@ def _inside(inner: Path, outer: Path) -> bool:
     return False
 
 
+def _shown(path: Path) -> str:
+    """*path* as the operator writes it: under the home folder as ``~/...``."""
+    try:
+        return f"~/{path.relative_to(Path.home())}"
+    except ValueError:
+        return str(path)
+
+
 def client_binary_warning() -> str:
     """One loud line when the RUNNING ov imported code from somewhere
     other than the repo it is operating on, or "".
@@ -252,6 +260,11 @@ def client_binary_warning() -> str:
     the main checkout) or it is a copy that can silently rot. "Is" is the
     filesystem's answer (:func:`_inside`), never a comparison of spellings.
 
+    One line, said as a fact with no remedy (cockpit spec §11 fix 4): the
+    old "pip install -e" advice would have changed the operator's
+    environment on a false alarm, and the cure for a real one depends on
+    how the copy got there.
+
     NEVER raises; unknowable = silent."""
     try:
         import backend as _backend
@@ -260,10 +273,7 @@ def client_binary_warning() -> str:
         repo = Path(repo_raw).resolve() if repo_raw else Path.cwd().resolve()
         if _inside(code_root, repo) or _inside(repo, code_root):
             return ""
-        return (
-            f"⚠ stale ov binary — this process imported code from "
-            f"{code_root}, but the repo is {repo}. What you see may be an "
-            f"OLD interface. Fix: pip install -e {repo}"
-        )
+        return (f"⚠ ov is running another copy's code ({_shown(code_root)}), not this repo's "
+                f"({_shown(repo)}): what you see may be an older interface")
     except Exception:  # noqa: BLE001
         return ""

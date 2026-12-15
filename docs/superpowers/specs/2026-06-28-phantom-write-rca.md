@@ -3,7 +3,7 @@
 **Date:** 2026-06-28
 **Severity:** Critical (silent data-integrity / telemetry-truth violation)
 **Status:** RESOLVED — 2PC refactor + Cryptographic Terminal Gate, bi-directionally proven
-**Author:** Derek J. Russell + O+V (Claude Opus 4.8)
+**Author:** JARVIS Contributors + O+V (Claude Opus 4.8)
 **Components:** `backend/core/ouroboros/governance/change_engine.py`
 
 ---

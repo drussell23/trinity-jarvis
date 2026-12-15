@@ -10,9 +10,9 @@ The voice biometric screen unlock system now uses **100% dynamic speaker recogni
 
 ### ❌ Before (Hardcoded)
 ```python
-# Hardcoded "Derek" everywhere
-verified_speaker = context.get("verified_speaker_name", "Derek")
-message = f"only the device owner Derek can unlock"
+# Hardcoded "owner" everywhere
+verified_speaker = context.get("verified_speaker_name", "owner")
+message = f"only the device owner can unlock"
 ```
 
 ### ✅ After (Dynamic)
@@ -42,7 +42,7 @@ verification_result = await speaker_service.verify_speaker(audio_data, speaker_n
 
 # Returns:
 {
-    "speaker_name": "Derek",           # Dynamically identified
+    "speaker_name": "owner",           # Dynamically identified
     "verified": True,                  # Voice matches enrolled profile
     "confidence": 0.87,                # 87% confidence
     "is_owner": True,                  # Primary user flag from database
@@ -70,8 +70,8 @@ async def _get_owner_name():
     
     for profile in profiles:
         if profile.get('is_primary_user'):
-            full_name = profile.get('speaker_name')  # "Derek J. Russell"
-            first_name = full_name.split()[0]        # "Derek" (natural speech)
+            full_name = profile.get('speaker_name')  # "owner"
+            first_name = full_name.split()[0]        # "owner" (natural speech)
             return first_name
     
     return "User"  # Generic fallback
@@ -119,7 +119,7 @@ message = f"Identity confirmed, {verified_speaker}. Welcome back, {verified_spea
 │  3. DATABASE LOOKUP                                             │
 │     Query: get_all_speaker_profiles()                           │
 │     → Find: is_primary_user = True                              │
-│     → Result: "Derek J. Russell" (Speaker ID: 1)                │
+│     → Result: "owner" (Speaker ID: 1)                           │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
@@ -148,26 +148,26 @@ message = f"Identity confirmed, {verified_speaker}. Welcome back, {verified_spea
 │         owner_name = await _get_owner_name()  # Dynamic!       │
 │         return "Only {owner_name} can unlock"                  │
 │                                                                 │
-│     ✅ Speaker is owner: "Derek"                               │
+│     ✅ Speaker is owner: "owner"                               │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
 │  6. SECURE UNLOCK                                               │
 │     Method: Core Graphics (CGEventCreateKeyboardEvent)         │
 │     Password: Retrieved from Keychain (secure, encrypted)      │
-│     Speaker: "Derek" (from verification, not hardcoded!)       │
+│     Speaker: "owner" (from verification, not hardcoded!)       │
 │                                                                 │
 │     unlock_result = await unlock_service.unlock_screen(        │
-│         verified_speaker="Derek"  # Dynamic from verification  │
+│         verified_speaker="owner"  # Dynamic from verification  │
 │     )                                                           │
 └─────────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────────┐
 │  7. PERSONALIZED RESPONSE                                       │
-│     JARVIS: "Identity confirmed, Derek. Welcome back, Derek.   │
+│     JARVIS: "Identity confirmed, Sir. Welcome back, Sir.       │
 │              Your screen is now unlocked."                      │
 │                                                                 │
-│     ✅ Name used: "Derek" (from voice verification)            │
+│     ✅ Name used: "owner" (from voice verification)            │
 │     ✅ No hardcoding anywhere!                                 │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -186,7 +186,7 @@ Audio       Threshold: 75%
 ```
 
 **JARVIS Response:**
-> "Identity confirmed, Derek. Initiating screen unlock sequence now. Welcome back, Derek. Your screen is now unlocked."
+> "Identity confirmed, Sir. Initiating screen unlock sequence now. Welcome back, Sir. Your screen is now unlocked."
 
 ---
 
@@ -201,7 +201,7 @@ Audio       Speaker: "Guest"
 ```
 
 **JARVIS Response:**
-> "Voice verified as Guest, but only the device owner Derek can unlock the screen."
+> "Voice verified as Guest, but only the device owner can unlock the screen."
 
 ---
 
@@ -236,7 +236,7 @@ async def _get_owner_name():
     
     return "User"
 
-# Removed hardcoded "Derek" from:
+# Removed hardcoded "owner" from:
 # - Line 568: Non-owner error message
 # - Line 907: Text command fallback
 # - Line 917: Verified speaker fallback
@@ -246,7 +246,7 @@ async def _get_owner_name():
 ### 2. **`backend/core/transport_handlers.py`**
 ```python
 # Changed from:
-verified_speaker = context.get("verified_speaker_name", "Derek")  # ❌ Hardcoded
+verified_speaker = context.get("verified_speaker_name", "owner")  # ❌ Hardcoded
 
 # To:
 verified_speaker = context.get("verified_speaker_name", "User")    # ✅ Dynamic
@@ -271,10 +271,10 @@ if verified_speaker == "User":
 **Expected Flow:**
 1. ✅ Voice captured
 2. ✅ Features extracted
-3. ✅ Verified as "Derek" (87% confidence)
+3. ✅ Verified as "owner" (87% confidence)
 4. ✅ Owner check passes (is_primary_user = True)
 5. ✅ Screen unlocks
-6. ✅ Response: "Welcome back, Derek. Your screen is now unlocked."
+6. ✅ Response: "Welcome back, Sir. Your screen is now unlocked."
 
 ---
 
@@ -286,15 +286,15 @@ if verified_speaker == "User":
 **Expected Flow:**
 1. ⚠️ No audio data
 2. 📊 Query database for owner
-3. ✅ Found: "Derek" (is_primary_user = True)
+3. ✅ Found: "owner" (is_primary_user = True)
 4. ✅ Screen unlocks
-5. ✅ Response: "Welcome back, Derek. Your screen is now unlocked."
+5. ✅ Response: "Welcome back, Sir. Your screen is now unlocked."
 
 ---
 
 ### Test 3: Guest Voice
 ```bash
-# Guest says: "Jarvis, unlock Derek's screen"
+# Guest says: "Jarvis, unlock the owner's screen"
 ```
 
 **Expected Flow:**
@@ -303,7 +303,7 @@ if verified_speaker == "User":
 3. ✅ Verified as "Guest" (92% confidence)
 4. ❌ Owner check fails (is_primary_user = False)
 5. ❌ Screen stays locked
-6. ❌ Response: "Voice verified as Guest, but only the device owner Derek can unlock the screen."
+6. ❌ Response: "Voice verified as Guest, but only the device owner can unlock the screen."
 
 ---
 
@@ -313,7 +313,7 @@ if verified_speaker == "User":
 -- Speaker profile with is_primary_user flag
 CREATE TABLE speaker_profiles (
     speaker_id INTEGER PRIMARY KEY,
-    speaker_name TEXT NOT NULL,              -- "Derek J. Russell"
+    speaker_name TEXT NOT NULL,              -- "owner"
     voiceprint_embedding BYTEA,              -- 192D vector (768 bytes)
     is_primary_user BOOLEAN DEFAULT FALSE,   -- 👑 Owner flag
     security_level TEXT DEFAULT 'standard',  -- 'high' for owner
@@ -345,7 +345,7 @@ WHERE is_primary_user = TRUE;
 
 -- Result:
 -- speaker_name      | is_primary_user | total_samples | embedding_dimension
--- "Derek J. Russell" | true            | 190           | 192
+-- "owner" | true            | 190           | 192
 ```
 
 ---
@@ -390,12 +390,12 @@ async def _get_owner_name():
 ### 2. **Personalized Experience**
 ```
 Before: "Welcome back, User. Your screen is now unlocked."
-After:  "Welcome back, Derek. Your screen is now unlocked."
+After:  "Welcome back, Sir. Your screen is now unlocked."
 ```
 
 ### 3. **Security Transparency**
 ```
-Non-owner: "Voice verified as Guest, but only Derek can unlock"
+Non-owner: "Voice verified as Guest, but only the owner can unlock"
            ↑ Shows who was detected    ↑ Shows who has access
 ```
 
@@ -406,7 +406,7 @@ Non-owner: "Voice verified as Guest, but only Derek can unlock"
 
 ### 5. **Natural Language**
 - Uses first name only for natural speech
-- "Derek" instead of "Derek J. Russell"
+- "owner" instead of "owner"
 - Feels more human
 
 ---
@@ -457,12 +457,12 @@ elif location == "public":
 🎯 **When you say "Jarvis, unlock my screen":**
 1. Your voice is captured and analyzed
 2. Biometric features are compared to your enrolled profile
-3. Your identity is verified as "Derek" (87% confidence)
+3. Your identity is verified as "owner" (87% confidence)
 4. Owner status is confirmed (`is_primary_user = True`)
 5. Screen unlocks using your name dynamically
-6. JARVIS responds: "Welcome back, Derek"
+6. JARVIS responds: "Welcome back, Sir"
 
-**All without a single hardcoded "Derek" in the code!** 🎉
+**All without a single hardcoded "owner" in the code!** 🎉
 
 ---
 

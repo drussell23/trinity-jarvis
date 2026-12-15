@@ -31,8 +31,8 @@
 ### Task 1: Remove APARS Readiness Override in J-Prime (ROOT CAUSE FIX)
 
 **Files:**
-- Modify: /Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/server.py:1407-1421
-- Create: /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/tests/unit/core/test_jprime_health_inv3.py
+- Modify: `<repos-root>/jarvis-prime/jarvis_prime/server.py:1407-1421`
+- Create: `<repo-root>/tests/unit/core/test_jprime_health_inv3.py`
 
 - [ ] **Step 1: Write test that proves the APARS override bug and validates the fix**
 
@@ -48,7 +48,7 @@ Run: python3 -m pytest tests/unit/core/test_jprime_health_inv3.py -v
 
 - [ ] **Step 3: Apply the fix in J-Prime server.py**
 
-Edit /Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/server.py lines 1407-1421.
+Edit `<repos-root>/jarvis-prime/jarvis_prime/server.py` lines 1407-1421.
 
 Replace the APARS override block with:
 - Keep: result["apars"] = apars_payload (observational metadata)
@@ -57,7 +57,7 @@ Replace the APARS override block with:
 
 - [ ] **Step 4: Verify J-Prime tests still pass**
 
-Run: cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/ -v -x --timeout=30
+Run: cd `<repos-root>/jarvis-prime` && python3 -m pytest tests/ -v -x --timeout=30
 
 - [ ] **Step 5: Commit in jarvis-prime repo**
 
@@ -68,7 +68,7 @@ Message: "fix(health): INV-3 — stop APARS from overriding ready_for_inference"
 ### Task 2: Add ETA to APARS Progress File
 
 **Files:**
-- Modify: /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/core/gcp_vm_manager.py:9529-9574
+- Modify: `<repo-root>/backend/core/gcp_vm_manager.py:9529-9574`
 
 - [ ] **Step 1: Read current update_apars() function**
 
@@ -96,7 +96,7 @@ Message: "feat(gcp): add eta_seconds to APARS progress file"
 ### Task 3: Parallel Golden Image Startup (Validation + Model Loading)
 
 **Files:**
-- Modify: /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/core/gcp_vm_manager.py:9860-10242
+- Modify: `<repo-root>/backend/core/gcp_vm_manager.py:9860-10242`
 
 - [ ] **Step 1: Read current phase 4-5 transition**
 
@@ -134,8 +134,8 @@ Message: "perf(gcp): parallel validation + model loading on golden image"
 ### Task 4: Golden Image Timeout Profile + Adaptive Hysteresis
 
 **Files:**
-- Modify: /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/core/gcp_vm_manager.py:10237,10603-10680
-- Create: /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/tests/unit/core/test_golden_hysteresis.py
+- Modify: `<repo-root>/backend/core/gcp_vm_manager.py:10237,10603-10680`
+- Create: `<repo-root>/tests/unit/core/test_golden_hysteresis.py`
 
 - [ ] **Step 1: Write test for adaptive hysteresis**
 
@@ -177,8 +177,8 @@ Message: "feat(gcp): adaptive hysteresis + golden image timeout"
 ### Task 5: safe_say Voice Fallback Chain
 
 **Files:**
-- Modify: /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/core/supervisor/unified_voice_orchestrator.py:1285-1370
-- Create: /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/tests/unit/core/test_safe_say_voice_fallback.py
+- Modify: `<repo-root>/backend/core/supervisor/unified_voice_orchestrator.py:1285-1370`
+- Create: `<repo-root>/tests/unit/core/test_safe_say_voice_fallback.py`
 
 - [ ] **Step 1: Write test for voice fallback**
 

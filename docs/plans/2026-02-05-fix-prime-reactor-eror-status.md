@@ -243,7 +243,7 @@ actual runtime ports from heartbeat files instead of relying on config."
 **Problem:** `JARVIS-Prime/run_server.py` calls `sys.exit(1)` when its configured port is occupied. Prime should find a free port and update all registries.
 
 **Files:**
-- Modify: `/Users/djrussell23/Documents/repos/JARVIS-Prime/run_server.py` (lines 757-858, the `_check_port_available` function and `main()` startup logic)
+- Modify: `<repos-root>/JARVIS-Prime/run_server.py` (lines 757-858, the `_check_port_available` function and `main()` startup logic)
 
 **Step 1: Replace `sys.exit(1)` with intelligent port fallback**
 
@@ -340,7 +340,7 @@ if _args.port != original_port:
 **Step 4: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-Prime
+cd <repos-root>/JARVIS-Prime
 git add run_server.py
 git commit -m "fix: intelligent port fallback when configured port is occupied
 

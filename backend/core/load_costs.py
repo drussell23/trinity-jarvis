@@ -23,6 +23,11 @@ caller except :func:`load` (the import's own failure).
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import json
 import logging
 import sys
@@ -89,7 +94,6 @@ def settings() -> Optional[Loads]:
 
 
 def _path() -> Path:
-    from backend.core import state_dirs
     return state_dirs.get().data_dir / "memory" / "load_costs.json"
 
 
@@ -126,7 +130,6 @@ def record(name: str, added_bytes: int, s: Loads) -> Optional[float]:
     """Learn that loading *name* added *added_bytes*. Returns the new cost in
     MB; None when the reading is at or below ``min_learned_mb`` (refused:
     the earlier estimate stands). BLOCKS (file lock and sync)."""
-    from backend.core import state_dirs
     seen = int(added_bytes) / _MB
     if seen <= s.min_learned_mb:
         logger.info("[LoadCosts] %s: a reading of %.1f MB is not learned (at or below %.1f MB)",

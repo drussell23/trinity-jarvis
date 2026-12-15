@@ -13,7 +13,7 @@ Expected Flow:
 4. control_center_clicker executes connection
 5. Success response with time-aware announcement
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

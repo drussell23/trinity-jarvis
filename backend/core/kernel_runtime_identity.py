@@ -33,6 +33,11 @@ Python 3.9+, ``from __future__ import annotations``.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import json
 import logging
 import os
@@ -62,8 +67,7 @@ class IdentityUnknown(RuntimeError):
 
 
 def path() -> Path:
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().runtime_dir / NAME
+    return _sd.get().runtime_dir / NAME
 
 
 @dataclass(frozen=True)

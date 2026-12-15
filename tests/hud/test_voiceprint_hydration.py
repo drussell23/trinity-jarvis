@@ -190,7 +190,7 @@ def test_every_declared_dimension_round_trips(dim):
 
 def test_the_actual_local_voiceprint_hydrates():
     """Not a fixture. The 768-byte blob measured in
-    ~/.jarvis/learning/jarvis_learning.db for "Derek J. Russell"."""
+    ~/.jarvis/learning/jarvis_learning.db for "owner"."""
     import pathlib
     import sqlite3
 

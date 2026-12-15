@@ -18,6 +18,7 @@ from backend.core import tracing
 from backend.core import turn_trace
 from backend.core import voice_brain_lane as lane
 from backend.core import voice_deep_brain as vdb
+from backend.core.prompt_layout import marked_chars
 from backend.core import voice_two_brain as tb
 from tests.core.dw_stub import StubDW, call, say
 from tests.core.test_voice_two_brain import (  # noqa: F401 -- fixtures and the turn helpers
@@ -56,6 +57,16 @@ async def _interrupted_mid_chain(world, dw, request_id="r9"):
 
 # -- redirected by new words --------------------------------------------------------------------
 
+def _unmarked(messages):
+    """*messages* as words: a system prompt sent as text blocks (marked for a
+    provider's cache) read back as the one text it is."""
+    def text(content):
+        if isinstance(content, list):
+            return "".join(str(block.get("text") or "") for block in content)
+        return content
+    return [{**m, "content": text(m.get("content"))} for m in messages]
+
+
 def test_an_interrupted_task_goes_on_changed_as_the_user_says_without_being_planned_again(world):
     async def scenario():
         async with StubDW() as dw:
@@ -76,9 +87,13 @@ def test_an_interrupted_task_goes_on_changed_as_the_user_says_without_being_plan
     assert 'not yet said when they spoke: "ing."' in turn2.system and "call amend_task" in turn2.system
     plans = dw.of("plan")
     before, after = plans[0].body["messages"], plans[-2].body["messages"]
-    # The SAME planning conversation went on: its beginning is byte for byte
+    # The SAME planning conversation went on: its beginning is word for word
     # the first plan's, and the plan that ran with every step's outcome is in it.
-    assert after[:len(before)] == before
+    # (From its second use the system prompt's stable front is marked for the
+    # provider's cache -- 4c9f8a673b -- so it is sent as text blocks: the same
+    # words, cut where the cache point falls.)
+    assert _unmarked(after[:len(before)]) == _unmarked(before)
+    assert not marked_chars(before) and marked_chars(after)
     assert any(m.get("role") == "assistant" and m.get("tool_calls") for m in after)
     delta = after[-1]
     assert delta["role"] == "user" and "The user interrupted." in delta["content"]

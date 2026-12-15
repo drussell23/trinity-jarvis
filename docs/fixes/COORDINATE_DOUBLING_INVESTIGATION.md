@@ -86,8 +86,8 @@ The doubling happens **AFTER** the correct coordinates are sent to PyAutoGUI, wh
 
 ```bash
 # Clear cache before starting
-find /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent -name "*.pyc" -delete
-find /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null
+find <repo-root> -name "*.pyc" -delete
+find <repo-root> -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null
 
 # Clear old logs
 rm /tmp/jarvis_coordinate_debug.log

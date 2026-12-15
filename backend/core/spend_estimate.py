@@ -59,6 +59,12 @@ class Policy:
     cold_prompt_tokens: int = 0
     cold_widen: float = 1.0
     immediate_asked_lanes: str = ""
+    #: Jobs (a name, or its prefix before a colon) always held at their ceiling: speculative or
+    #: preemptible calls whose cancelled leg must never be held below what it can cost.
+    hold_at_ceiling: Tuple[str, ...] = ()
+
+    def at_ceiling(self, job: str) -> bool:
+        return any(job == name or job.startswith(name + ":") for name in self.hold_at_ceiling)
 
 
 @dataclass(frozen=True)
@@ -101,6 +107,7 @@ def policy() -> Policy:
             cold_prompt_tokens=int(cold["prompt_tokens"]),
             cold_widen=float(cold["widen"]),
             immediate_asked_lanes=str(raw.get("immediate_asked_lanes") or ""),
+            hold_at_ceiling=tuple(str(j) for j in (raw.get("hold_at_ceiling") or ()) if str(j)),
         )
         sound = (0.0 < read.reserve_quantile <= 1.0 and read.min_samples >= 1 and read.history >= read.min_samples
                  and read.cold_output_tokens > 0 and read.cold_prompt_tokens >= 0 and read.cold_widen >= 1.0)
@@ -206,7 +213,7 @@ async def estimate(price: Any, *, job: str, prompt_tokens: int, max_output_token
     whole = Estimate(price.provider, price.model, wanted, ceiling, ceiling, prompt_tokens, max_output_tokens,
                      max_output_tokens, CEILING)
     pol = policy()
-    if not pol.enabled:
+    if not pol.enabled or pol.at_ceiling(str(job or "")):
         return whole
     try:
         _prompt, output, basis, samples = await _predicted(price.model, job, pol)

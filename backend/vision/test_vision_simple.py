@@ -3,6 +3,7 @@
 Simple test to verify vision is working with actual screen capture
 """
 
+from backend.core import capture_gate
 import asyncio
 import os
 import subprocess
@@ -28,7 +29,7 @@ async def capture_and_test():
     
     try:
         # Capture using macOS command
-        subprocess.run(['screencapture', '-x', tmp_path], check=True)
+        subprocess.run([capture_gate.screencapture(), '-x', tmp_path], check=True)
         
         # Load image
         image = Image.open(tmp_path)

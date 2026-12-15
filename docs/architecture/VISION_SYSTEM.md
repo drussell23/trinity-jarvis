@@ -396,12 +396,19 @@ ScreenCaptureKit (SCK) framework — up to 60fps with sub-10ms latency.
 
 ### Motion Detection
 
-The pipeline uses dhash to skip static frames:
+The pipeline keeps a frame only when it changed something real (`backend/vision/change_notice.py`):
 
-1. Each frame → resize to `(hash_size+1, hash_size)` grayscale
-2. Adjacent pixel brightness → 64-bit integer
-3. Hamming distance between consecutive frames
-4. Frames below `VISION_MOTION_THRESHOLD` (default 0.05) are dropped
+1. The capture source's own dirty regions for each commit (read from the ring, no pixel copied);
+   a commit that did not say where it changed counts as changed throughout
+2. Regions merged only while the merged box is mostly changed pixels (`max_waste`), so edits in
+   opposite corners stay apart
+3. Each region padded to whole text lines (`context_lines` of `line_height_pt`) and `context_pad_pt`
+4. A region within `noise_levels` of the last frame kept is noise; a small region flipping back to
+   its picture of two notices ago is a blinking caret
+5. The frame is kept when a region survives; its regions travel with it (`FrameData.regions`)
+
+The bounds are the policy's `vision_loop.notice`. (The 8x8 dHash gate it replaced dropped typed
+characters and scrolled lines: 32 of 34 changed frames while typing, 2026-12-11.)
 
 ### Integration Status
 
@@ -457,15 +464,10 @@ Additionally:
 
 ### Frame Pipeline
 
-| Variable | Default | Purpose |
-|----------|---------|---------|
-| `VISION_MOTION_THRESHOLD` | `0.05` | dhash motion threshold |
-| `VISION_MOTION_DEBOUNCE_MS` | `0` | Minimum ms between motion events |
-| `VISION_DHASH_SIZE` | `8` | Hash grid size |
-
 A stream's cadence is the policy's `vision_loop.capture` (`brain_selection_policy.yaml`), per kind of
-stream; `VISION_CAPTURE_FPS`, `VISION_WINDOWS_CAPTURE_FPS` and `VISION_FRAME_QUEUE_SIZE` are retired
-(said once when set). The pipeline keeps only its latest changed frame; there is no frame queue.
+stream, and what counts as a change is its `vision_loop.notice`. `VISION_CAPTURE_FPS`,
+`VISION_WINDOWS_CAPTURE_FPS`, `VISION_FRAME_QUEUE_SIZE`, `VISION_MOTION_THRESHOLD`,
+`VISION_MOTION_DEBOUNCE_MS` and `VISION_DHASH_SIZE` are retired (said once when set). The pipeline keeps only its latest changed frame; there is no frame queue.
 
 ---
 

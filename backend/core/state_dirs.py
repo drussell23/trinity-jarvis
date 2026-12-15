@@ -302,6 +302,17 @@ def private_file(path: Path) -> Path:
     return path
 
 
+def owned_privately(st: os.stat_result) -> bool:
+    """Whether a file's ``stat`` shows what :func:`private_file` makes: a
+    regular file of this user that no one else can read or write. Windows
+    keeps no such bits, so there an existing regular file passes."""
+    if not stat.S_ISREG(st.st_mode):
+        return False
+    if os.name == "nt":
+        return True
+    return st.st_uid == os.getuid() and not st.st_mode & (stat.S_IRWXG | stat.S_IRWXO)
+
+
 def _json_or_none(path: Path) -> Any:
     """*path*'s JSON value; None when the file is absent or is not JSON."""
     try:
@@ -650,7 +661,7 @@ def reset_for_tests() -> None:
 
 
 __all__ = ["peek", "atomic_update_json", "ADOPTED", "ADOPTION_MARKERS", "EXPLICIT", "ROLES", "STANDARD", "StateDirError", "StateDirs",
-           "adoption_evidence", "get", "private_dir", "private_file", "reset_for_tests", "resolve", "shell_exports", "env_lines", "publish", "published_path", "venv_dir", "workspace", "workspace_dir", "workspace_root", "checkout_path", "workspace_here", "WORKSPACE_ENV", "WORKSPACE_NAME", "WORKSPACE_REDIRECT_ENV", "main"]
+           "adoption_evidence", "get", "owned_privately", "private_dir", "private_file", "reset_for_tests", "resolve", "shell_exports", "env_lines", "publish", "published_path", "venv_dir", "workspace", "workspace_dir", "workspace_root", "checkout_path", "workspace_here", "WORKSPACE_ENV", "WORKSPACE_NAME", "WORKSPACE_REDIRECT_ENV", "main"]
 
 
 # ---------------------------------------------------------------------------

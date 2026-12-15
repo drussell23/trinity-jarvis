@@ -589,7 +589,7 @@ export REACTOR_CORE_VISUAL_THREAT_MONITORING=true
 
 ```bash
 # Terminal 1 - Start JARVIS
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 
 # Expected output:
@@ -614,14 +614,14 @@ ls -la ~/.jarvis/cross_repo/
 # heartbeat.json
 
 # Terminal 3 - Start JARVIS Prime (if available)
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 python3 main.py  # (assuming main.py has startup integration)
 
 # Expected output:
 # ✅ VBIA cross-repo connection established
 
 # Terminal 4 - Start Reactor Core (if available)
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 python3 main.py  # (assuming main.py has startup integration)
 
 # Expected output:

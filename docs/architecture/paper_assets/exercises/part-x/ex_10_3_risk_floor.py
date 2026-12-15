@@ -51,12 +51,12 @@ def norm_tier(s: Optional[str]) -> str:
 def parse_quiet_hours(raw: Optional[str]) -> Optional[Tuple[int, int]]:
     """``"<start>-<end>"`` with integer hours in 0..23 (spaces around either number allowed, split at
     the FIRST ``-``) -> ``(start, end)``; anything else -> None. ``"22-7"`` -> ``(22, 7)``;
-    ``"-1-5"``, ``"9"``, ``"9-24"``, ``"a-b"``, ``""`` -> None (:213-229)."""
+    ``"-1-5"``, ``"9"``, ``"9-24"``, ``"a-b"``, ``""`` -> None (:197-213)."""
     raise NotImplementedError
 
 
 def resolve_tz(name: Optional[str]) -> tzinfo:
-    """The zone ``ENV_QUIET_HOURS_TZ`` names (:232-264): unset, blank, or ``utc`` in any case ->
+    """The zone ``ENV_QUIET_HOURS_TZ`` names (:216-248): unset, blank, or ``utc`` in any case ->
     ``timezone.utc``; otherwise ``zoneinfo.ZoneInfo(name.strip())``, falling back to ``timezone.utc``
     when the zone is unknown or cannot be built."""
     raise NotImplementedError
@@ -64,29 +64,26 @@ def resolve_tz(name: Optional[str]) -> tzinfo:
 
 def quiet_hours_active(env: Mapping[str, str], now: datetime) -> bool:
     """True iff ``ENV_QUIET_HOURS`` parses and the hour of ``now`` in the resolved zone is inside it
-    (:267-309). A naive ``now`` is UTC. ``start == end`` is the whole day; ``start < end`` is
+    (:251-293). A naive ``now`` is UTC. ``start == end`` is the whole day; ``start < end`` is
     ``start <= h < end``; otherwise the window wraps midnight (``h >= start or h < end``)."""
     raise NotImplementedError
 
 
-def env_floor(env: Mapping[str, str], session: Optional[str] = None) -> Optional[str]:
-    """The explicit floor (:178-210). ``raw = norm_tier(env[ENV_MIN_TIER])``. The session floor
-    (Shift+Tab), normalised, is used instead when it is a known tier and either ``raw`` is empty or
-    the session ranks above ``raw`` (an unknown ``raw`` ranks -1). Then: empty -> None; unknown -> None;
-    else the name."""
+def env_floor(env: Mapping[str, str]) -> Optional[str]:
+    """The explicit floor (:178-194). ``raw = norm_tier(env[ENV_MIN_TIER])``. Empty -> None;
+    unknown -> None; else the name."""
     raise NotImplementedError
 
 
 def vision_floor(env: Mapping[str, str]) -> str:
-    """Invariant I2 (:323-350): unset or unknown -> ``VISION_HARD_FLOOR``; a known tier ranking below it
+    """Invariant I2 (:307-334): unset or unknown -> ``VISION_HARD_FLOOR``; a known tier ranking below it
     -> raise ``RiskFloorConfigError``; otherwise the (normalised) value."""
     raise NotImplementedError
 
 
 def recommended_floor(env: Mapping[str, str], now: datetime, *, signal_source: str = "",
-                      session: Optional[str] = None,
                       extra: Sequence[Callable[[], Optional[str]]] = ()) -> Optional[str]:
-    """Strictest wins (:607-702). Candidates, in this order: ``env_floor``; ``notify_apply`` if
+    """Strictest wins (:591-686). Candidates, in this order: ``env_floor``; ``notify_apply`` if
     ``ENV_PARANOIA`` is truthy (stripped, lower-cased); ``notify_apply`` if quiet hours are active;
     ``vision_floor(env)`` if ``norm_tier(signal_source) == VISION_SOURCE`` (may raise); each non-None
     result of ``extra``. No candidate -> None. Otherwise the FIRST candidate of highest rank, an
@@ -95,11 +92,11 @@ def recommended_floor(env: Mapping[str, str], now: datetime, *, signal_source: s
 
 
 def apply_floor_to_name(tier_name: str, env: Mapping[str, str], now: datetime, *,
-                        signal_source: str = "", session: Optional[str] = None,
+                        signal_source: str = "",
                         extra: Sequence[Callable[[], Optional[str]]] = ()) -> Tuple[str, Optional[str]]:
-    """``(effective, applied)`` (:705-763). An input tier unknown after ``norm_tier`` passes through as
+    """``(effective, applied)`` (:689-747). An input tier unknown after ``norm_tier`` passes through as
     ``(tier_name, None)``. Compute ``recommended_floor``: a ``RiskFloorConfigError`` propagates; any
-    other exception is fail-closed by falling back to ``env_floor(env, session)``. No floor, or a floor
+    other exception is fail-closed by falling back to ``env_floor(env)``. No floor, or a floor
     not ranked strictly above the input -> ``(tier_name, None)`` (the input exactly as given);
     otherwise ``(floor, floor)``."""
     raise NotImplementedError

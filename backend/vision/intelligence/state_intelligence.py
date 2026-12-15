@@ -1116,7 +1116,7 @@ def initialize_state_intelligence(
     Example:
         ```python
         state_intelligence = initialize_state_intelligence(
-            user_id="derek",
+            user_id="operator",
             hybrid_monitoring_manager=get_hybrid_monitoring_manager(),
             implicit_resolver=get_implicit_reference_resolver(),
             stuck_alert_callback=handle_stuck_alert

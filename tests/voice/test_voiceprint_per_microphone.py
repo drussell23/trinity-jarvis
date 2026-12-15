@@ -31,11 +31,11 @@ from backend.core import voice_gate as vg
 from backend.voice_unlock import voiceprint_ledger as vl
 
 REPO = Path(__file__).resolve().parents[2]
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 CLIENT = "jarvis-audiod"
 BUILT_IN = ci.CaptureDevice(name="MacBook Pro Microphone", uid="BuiltInMicrophoneDevice", transport="built_in",
                             rate=48_000)
-AIRPODS = ci.CaptureDevice(name="Derek's Airpods", uid="AA-BB-CC-DD-EE-FF:input", transport="bluetooth", rate=24_000)
+AIRPODS = ci.CaptureDevice(name="The operator's Airpods", uid="AA-BB-CC-DD-EE-FF:input", transport="bluetooth", rate=24_000)
 
 
 @pytest.fixture(autouse=True)

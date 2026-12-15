@@ -1,6 +1,6 @@
 # SWE-Bench-Pro Stage 2 Runbook — HuggingFace dataset dry-run
 
-**Owner:** Derek J. Russell
+**Owner:**
 **Status:** Stage 2 prep (non-blocking on Stage 1.6 graduation soak)
 **Cost ceiling:** Operator-bound, ~$1.00 per 1–3 instance dry-run
 **Created:** 2026-05-13

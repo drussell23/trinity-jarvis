@@ -2,7 +2,7 @@
 
 **Date:** 2026-06-12
 **Branch:** `topology/slice-231-budget-synthesis`
-**Author:** Derek J. Russell (design via Claude)
+**Author:** JARVIS Contributors (design via Claude)
 **Manifesto principles:** §5 (intelligence-driven routing), §7 (absolute observability), Zero-shortcut mandate
 
 > Numbering note: "Slice 229" is already taken (route elevation, `bdf022d91a`). This

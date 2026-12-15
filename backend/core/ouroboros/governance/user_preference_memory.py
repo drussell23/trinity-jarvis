@@ -88,6 +88,11 @@ lives downstream in the provider's prompt template, not here.
 
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import logging
 import os
 import re
@@ -1277,7 +1282,6 @@ def get_default_store(
     global _DEFAULT_STORE
     with _DEFAULT_STORE_LOCK:
         if _DEFAULT_STORE is None:
-            from backend.core import state_dirs
             root = Path(project_root) if project_root else state_dirs.workspace_root()
             _DEFAULT_STORE = UserPreferenceStore(
                 root, auto_register_protected_paths=True

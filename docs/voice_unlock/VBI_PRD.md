@@ -74,7 +74,7 @@ User: "Hey JARVIS, unlock my screen"
   ├─ Physics Validation
   └─ Bayesian Fusion
   ↓
-JARVIS: "Voice verified, Derek. 94% confidence. Unlocking now..."
+JARVIS: "Voice verified, Sir. 94% confidence. Unlocking now..."
   ↓
 [Screen Unlocks]
 ```
@@ -346,7 +346,7 @@ sequenceDiagram
         
         VBI->>HealthMonitor: Operation complete
         HealthMonitor->>User: Success notification
-        VBI->>User: "Voice verified, Derek. Unlocking now..."
+        VBI->>User: "Voice verified, Sir. Unlocking now..."
     else ECAPA Load Timeout
         TimeoutMgr->>HealthMonitor: Timeout detected
         HealthMonitor->>VBI: Cancel operation

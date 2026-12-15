@@ -74,7 +74,7 @@ async def test_delegate_step_with_coordinator_fallback():
         goal="open LinkedIn",
         task_type="system_command",
         brain_id="qwen_coder",
-        context={"speaker": "Derek"},
+        context={"speaker": "speaker_primary"},
         timeout_s=1.0
     )
     
@@ -95,7 +95,7 @@ async def test_delegate_step_with_coordinator_success():
         goal="open LinkedIn",
         task_type="system_command",
         brain_id="qwen_coder",
-        context={"speaker": "Derek"},
+        context={"speaker": "speaker_primary"},
         timeout_s=1.0
     )
     

@@ -27,7 +27,7 @@ The `start_system.py` script now automatically detects and uses the best Python 
    🤖 AI-Powered Chatbot System Launcher 🚀 (M1 Optimized)
    ============================================================
    ✓ Real Language Models Available (TinyLlama, Phi-2, Mistral-7B)
-   Using Python: /Users/derekjrussell/miniforge3/bin/python
+   Using Python: ~/miniforge3/bin/python
    ```
 
 ## 🚀 Usage
@@ -46,13 +46,13 @@ python start_system.py --check-deps
 ### Manual Override (If Needed)
 ```bash
 # Force specific Python
-/Users/derekjrussell/miniforge3/bin/python start_system.py
+~/miniforge3/bin/python start_system.py
 ```
 
 ## 🔧 How It Works
 
 1. **On Startup**:
-   - Checks for miniforge Python at `/Users/derekjrussell/miniforge3/bin/python`
+   - Checks for miniforge Python at `~/miniforge3/bin/python`
    - Tests if llama-cpp-python is available
    - Selects the best Python automatically
 

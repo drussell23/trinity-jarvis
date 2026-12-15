@@ -234,7 +234,7 @@ One logical graph API, three physical partitions:
 | App-specific UI pattern | `semantic` | warm (24h TTL) | "Gmail compose always top-right" |
 | Action success pattern | `semantic` | warm (24h TTL) | "LinkedIn message needs 2 clicks" |
 | Vision model calibration | `semantic` | warm (24h TTL) | "LLaVA dropdown threshold: 0.90" |
-| User preference | `trinity` | durable | "Derek prefers dark mode" |
+| User preference | `trinity` | durable | "The operator prefers dark mode" |
 | Action audit log | `trinity` | durable | Full provenance per action |
 | Calibrated thresholds | `trinity` | durable | Per-app freshness, per-task confidence |
 

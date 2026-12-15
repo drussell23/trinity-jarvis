@@ -26,7 +26,7 @@ HERE = Path(__file__).parent / "golden"
 NOW = 1072.0
 SPEND = Spend(total_usd=0.031, by_op={"op-0082": 0.014, "op-0083": 0.003, "op-0085": 0.014})
 WIDTHS = (60, 80, 120, 200)
-ROOT, HOME = "/repo/jarvis", "/home/op"
+ROOT, HOME = "/repo/jarvis", "/home/example"
 _MODES = ("promote", "safe_auto", "notify_apply", "approval_required", "explore", "watch",
           "plan", "analyze", "apply", "auto")
 
@@ -147,47 +147,21 @@ def test_spend_equals_the_governor_while_ops_are_open():
 
 
 def test_spend_keeps_what_a_finished_op_spent():
-    """The governor forgets a finished op; the cockpit must not."""
-    gov = _governor()
-    tally = cockpit_sources.SpendTally(gov)
-    assert tally.attach()
-    try:
-        gov.start("op-1", "standard", "simple")
-        gov.charge("op-1", 0.25, "claude", "GENERATE")
-        gov.finish("op-1")
-        assert gov.session_total_cumulative_usd() == 0.0
-        assert tally.spend().total_usd == pytest.approx(0.25)
-    finally:
-        tally.detach()
-
-
-def test_an_op_finishing_between_the_reads_is_counted_once():
+    """A finished op's spend stays counted, by the governor itself: every
+    reader of the session total sees it (fix 2)."""
     gov = _governor()
     tally = cockpit_sources.SpendTally(gov)
     gov.start("op-1", "standard", "simple")
     gov.charge("op-1", 0.25, "claude", "GENERATE")
-    tally.on_finished("op-1", {"cumulative_usd": 0.25})
-    assert tally.spend().total_usd == pytest.approx(0.25)
-
-
-def test_a_detached_tally_hears_no_more_finishes():
-    gov = _governor()
-    tally = cockpit_sources.SpendTally(gov)
-    tally.attach()
-    tally.detach()
-    gov.start("op-1", "standard", "simple")
-    gov.charge("op-1", 0.25, "claude")
     gov.finish("op-1")
-    assert tally.spend().total_usd == 0.0
+    assert gov.session_total_cumulative_usd() == pytest.approx(0.25)
+    assert tally.spend().total_usd == pytest.approx(0.25) and tally.spend().by_op == pytest.approx({"op-1": 0.25})
 
 
-def test_a_broken_governor_or_summary_reads_as_unknown_never_raises():
+def test_a_broken_governor_reads_as_unknown_never_raises():
     assert cockpit_sources.SpendTally(object()).spend() is None
-    tally = cockpit_sources.SpendTally(_governor())
-    tally.on_finished("op-1", None)  # type: ignore[arg-type]
-    tally.on_finished("op-2", {"cumulative_usd": "nan?"})
-    tally.on_finished("op-3", {"cumulative_usd": -1})
-    assert tally.spend().by_op == {"op-2": 0.0, "op-3": 0.0}
+    broken = __import__("types").SimpleNamespace(spend_by_op=lambda: {"op-1": "nan?", "op-2": -1})
+    assert cockpit_sources.SpendTally(broken).spend().by_op == {"op-1": 0.0, "op-2": 0.0}
 
 
 # -- fix 1: one mode source --------------------------------------------------

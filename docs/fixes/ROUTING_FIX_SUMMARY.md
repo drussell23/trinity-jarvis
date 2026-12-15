@@ -121,7 +121,7 @@ Sir, I can see Space 5 is running VS Code:
 **Restart your JARVIS backend:**
 ```bash
 # In backend terminal (Ctrl+C)
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 ```
 

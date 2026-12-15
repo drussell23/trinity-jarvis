@@ -60,7 +60,7 @@ class VisionActivator:
         self._frame_pipeline: Any = None
         self._leases = Leases("VisionActivator", start=self._start, stop=self._stop, linger_s=_linger_s,
                               failed=lambda pipeline: bool(getattr(pipeline, "failure", None)),
-                              refuse=_refusal)
+                              refuse=_refusal, sight=True)
 
     @classmethod
     def get_instance(cls) -> "VisionActivator":

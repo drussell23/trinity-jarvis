@@ -849,7 +849,7 @@ async def test_model_assisted_regressed_below_threshold_does_not_route_l2():
 - [ ] **Step 1: Run full governance test suite** — all 175+ Phase 1/B tests + new Vision spine tests green
 - [ ] **Step 2: Run `test_attachment_export_ban.py`** — I7 passes on final state of codebase
 - [ ] **Step 3: Run `test_vision_threat_model.py`** — all T1–T7 + I8 pass
-- [ ] **Step 4: Add memory entry** in `/Users/djrussell23/.claude/projects/-Users-djrussell23-Documents-repos-JARVIS-AI-Agent/memory/` for vision sensor graduation arc + Slice 1/2/3/4 session IDs
+- [ ] **Step 4: Add memory entry** in `~/.claude/projects/-Users-djrussell23-Documents-repos-JARVIS-AI-Agent/memory/` for vision sensor graduation arc + Slice 1/2/3/4 session IDs
 - [ ] **Step 5: Update CLAUDE.md** with VisionSensor and Visual VERIFY subsystem entries under the appropriate section
 
 ---

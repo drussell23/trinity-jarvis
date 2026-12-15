@@ -192,7 +192,7 @@ class VoiceExperienceCollector:
         # After authentication:
         await collector.collect(
             session_id="auth_123",
-            user_id="derek",
+            user_id="owner",
             embedding=voice_embedding,
             outcome=ExperienceOutcome.TRUE_POSITIVE,
             confidence=0.92,

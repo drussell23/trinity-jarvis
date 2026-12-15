@@ -55,6 +55,11 @@ Python 3.9+, ``from __future__ import annotations``.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import functools
 import logging
 import os
@@ -221,7 +226,6 @@ _LEDGER_PATH = ".jarvis/ouroboros/dynamic_dispatch.jsonl"
 def _ledger_file(path: str = ""):
     """The ledger as a file of the checkout this process works in
     (``backend.core.state_dirs.checkout_path``), not of wherever it stands."""
-    from backend.core import state_dirs
     return state_dirs.checkout_path(path or _LEDGER_PATH)
 _last_flush_mono: float = 0.0
 

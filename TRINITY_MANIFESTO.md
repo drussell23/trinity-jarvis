@@ -1,7 +1,7 @@
 <!--
   THE TRINITY MANIFESTO
   Canonical architectural truth for the JARVIS Trinity AGI OS.
-  Author: Derek J. Russell — RSI/AGI Researcher & Trinity Architect.
+  Author: JARVIS Contributors — RSI/AGI Researcher & Trinity Architect.
   This document is the source of truth for the Body/Mind/Nerves boundaries,
   the RSI Flywheel, and the absolute safety laws. When code and this document
   disagree, one of them is a bug — reconcile, do not assume.

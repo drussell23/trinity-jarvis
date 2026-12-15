@@ -78,13 +78,13 @@ self.style_switch_count = 0
 
 **`_check_repeated_question()` (Lines 927-957):**
 - Detects if user asked the same question within last 10 minutes
-- Returns acknowledgment: "Same as 5 minutes ago, Derek"
+- Returns acknowledgment: "Same as 5 minutes ago, Sir"
 
 **`_check_long_gap()` (Lines 959-981):**
 - Detects long gaps since last interaction
-- 6+ hours: "Welcome back, Derek. It's been quiet for a while."
-- 2+ hours: "Welcome back, Derek. How can I help?"
-- 1+ hour: "Hey there, Derek. What's next?"
+- 6+ hours: "Welcome back, Sir. It's been quiet for a while."
+- 2+ hours: "Welcome back, Sir. How can I help?"
+- 1+ hour: "Hey there, Sir. What's next?"
 
 **`_check_interaction_milestone()` (Lines 983-1040):**
 - Celebrates interaction milestones (10, 25, 50, 100, 250, 500, 1000)
@@ -103,17 +103,17 @@ self.style_switch_count = 0
 - Transforms technical errors into helpful, encouraging messages
 - Error types: app_not_found, permission_denied, timeout, command_failed, network_error
 - Examples:
-  - "I can't find that app, Derek. Want me to help you install it?"
-  - "I need permission to do that, Derek. Should I guide you through enabling it?"
+  - "I can't find that app, Sir. Want me to help you install it?"
+  - "I need permission to do that, Sir. Should I guide you through enabling it?"
 
 **`_format_success_celebration()` (Lines 1152-1229):**
 - Formats success messages based on response style and context
 - Detects new commands vs frequent commands
 - Style-specific celebrations:
-  - ENERGETIC: "All set, Derek!"
+  - ENERGETIC: "All set, Sir!"
   - SUBDUED: "Done."
   - PROFESSIONAL: "Complete."
-  - RELAXED: "All done, Derek."
+  - RELAXED: "All done, Sir."
 
 ---
 
@@ -175,7 +175,7 @@ async def handle_command(self, text: str, context: Optional[Dict] = None) -> Tup
 **`_handle_system_command()` (Lines 1460-1500):**
 - Success: Uses `_format_success_celebration()` with style awareness
 - Failure: Uses `_format_encouraging_error()` instead of generic messages
-- Low confidence: "I'm not quite sure about that command, Derek. Could you rephrase or give me a bit more detail?"
+- Low confidence: "I'm not quite sure about that command, Sir. Could you rephrase or give me a bit more detail?"
 
 **`_handle_vision_command()` (Lines 1502-1629):**
 - Success: Returns vision analysis
@@ -184,15 +184,15 @@ async def handle_command(self, text: str, context: Optional[Dict] = None) -> Tup
   - 503/Service unavailable → network_error
   - Timeout → timeout
   - Permission denied → permission_denied
-- Low confidence: "I'm not quite sure about that vision command, Derek. Could you describe what you'd like me to look at?"
+- Low confidence: "I'm not quite sure about that vision command, Sir. Could you describe what you'd like me to look at?"
 
 **`_handle_conversation()` (Lines 1631-1649):**
 - Success: Returns chatbot response
 - Failure: Uses encouraging error format
-- Missing API: "I need my Claude API to have conversations, Derek. Would you like me to help you set it up?"
+- Missing API: "I need my Claude API to have conversations, Sir. Would you like me to help you set it up?"
 
 **`_handle_fallback()` (Lines 1651-1661):**
-- Low confidence (<0.3): "I'm not quite sure how to help with that, Derek. Could you rephrase or give me a bit more detail about what you'd like me to do?"
+- Low confidence (<0.3): "I'm not quite sure how to help with that, Sir. Could you rephrase or give me a bit more detail about what you'd like me to do?"
 - Otherwise: Tries conversation as fallback
 
 ---
@@ -233,32 +233,32 @@ JARVIS: "I've opened Chrome for you, Sir."
 **Scenario 1: First Interaction at 8 AM**
 ```
 User: "Open Chrome"
-JARVIS: "Got it! New command learned. I'll remember this, Derek!"
+JARVIS: "Got it! New command learned. I'll remember this, Sir!"
 ```
 
 **Scenario 2: 10th Interaction Milestone**
 ```
 User: "Open Terminal"
-JARVIS: "All set, Derek!
+JARVIS: "All set, Sir!
 
-        By the way, Derek - that's our 10th interaction!
+        By the way, Sir - that's our 10th interaction!
         I'm starting to learn your patterns."
 ```
 
 **Scenario 3: Repeated Question (3 PM)**
 ```
 User: "Open Chrome"
-JARVIS: "Done, Derek."
+JARVIS: "Done, Sir."
 
 [5 minutes later]
 User: "Open Chrome"
-JARVIS: "Same as 5 minutes ago, Derek. Complete."
+JARVIS: "Same as 5 minutes ago, Sir. Complete."
 ```
 
 **Scenario 4: Long Gap (After 6 hours)**
 ```
 User: "Open Terminal"
-JARVIS: "Welcome back, Derek. It's been quiet for a while. What can I do for you? Done."
+JARVIS: "Welcome back, Sir. It's been quiet for a while. What can I do for you? Done."
 ```
 
 **Scenario 5: Late Night (11 PM)**
@@ -271,23 +271,23 @@ JARVIS: "Done."
 **Scenario 6: Morning (8 AM)**
 ```
 User: "Open VSCode"
-JARVIS: "All set, Derek!"
+JARVIS: "All set, Sir!"
 [Energetic, enthusiastic - morning style]
 ```
 
 **Scenario 7: Error - App Not Found**
 ```
 User: "Open Docker"
-JARVIS: "I can't find that app, Derek. Want me to help you install it?"
+JARVIS: "I can't find that app, Sir. Want me to help you install it?"
 [Encouraging, helpful - not robotic]
 ```
 
 **Scenario 8: 100th Interaction Milestone**
 ```
 User: "Open Chrome"
-JARVIS: "Done, Derek.
+JARVIS: "Done, Sir.
 
-        🎯 Major milestone: 100 interactions, Derek!
+        🎯 Major milestone: 100 interactions, Sir!
         Your top commands: open chrome, open terminal, describe screen.
         5 apps in your rotation.
         I'm finely tuned to your workflow now."
@@ -396,7 +396,7 @@ python3 -m py_compile backend/voice/intelligent_command_handler.py
 
 ### Quick Test:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Start JARVIS
 python3 run_supervisor.py
@@ -516,15 +516,15 @@ python3 run_supervisor.py
 ```
 BEFORE: "I've opened Chrome for you, Sir."
 
-AFTER: "All set, Derek! New command learned. I'll remember this."
+AFTER: "All set, Sir! New command learned. I'll remember this."
        [8 AM energetic style, first-time command acknowledgment]
 
-AFTER: "Welcome back, Derek. It's been quiet for a while. What can I do for you? Done."
+AFTER: "Welcome back, Sir. It's been quiet for a while. What can I do for you? Done."
        [After 6-hour gap, welcome back + command completion]
 
-AFTER: "Done, Derek.
+AFTER: "Done, Sir.
 
-        🎯 Major milestone: 100 interactions, Derek!
+        🎯 Major milestone: 100 interactions, Sir!
         Your top commands: open chrome, open terminal, describe screen.
         5 apps in your rotation.
         I'm finely tuned to your workflow now."

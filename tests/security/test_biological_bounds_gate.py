@@ -235,7 +235,7 @@ def test_sanitize_nulls_the_impossible_and_keeps_the_key():
     result = validator.sanitize({
         "formant_f1_hz": ENROLLED_F1_HZ,
         "pitch_mean_hz": ENROLLED_PITCH_HZ,
-        "speaker_name": "Derek J. Russell",
+        "speaker_name": "speaker_primary",
     })
     assert result.clean["formant_f1_hz"] is None      # NULL, not deleted
     assert "formant_f1_hz" in result.clean            # key survives for SQL
@@ -441,7 +441,7 @@ def _poisoned_db(path):
             jitter_percent REAL
         )""")
     connection.execute(
-        "INSERT INTO speaker_profiles VALUES (1, 'Derek J. Russell', ?, ?, ?, ?, ?, ?, ?)",
+        "INSERT INTO speaker_profiles VALUES (1, 'speaker_primary', ?, ?, ?, ?, ?, ?, ?)",
         (np.zeros(192, dtype=np.float32).tobytes(), ENROLLED_PITCH_HZ,
          ENROLLED_F1_HZ, ENROLLED_F2_HZ, ENROLLED_RATE_WPM, ENROLLED_CENTROID_HZ, 1.0),
     )
@@ -466,7 +466,7 @@ async def test_sanitizer_nulls_impossible_values_and_keeps_the_voiceprint(tmp_pa
 
     assert report.changed is True
     assert report.rows_purged == 0
-    assert "Derek J. Russell" in report.flagged_for_reenrollment
+    assert "speaker_primary" in report.flagged_for_reenrollment
 
     connection = sqlite3.connect(str(db))
     connection.row_factory = sqlite3.Row

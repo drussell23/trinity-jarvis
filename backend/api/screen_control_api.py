@@ -53,7 +53,7 @@ async def unlock_screen(request: ScreenActionRequest, req: Request) -> ScreenAct
 
     Accepts either:
     - {"action": "unlock", ...}
-    - {"method": "keychain", "reason": "voice_authenticated", "authenticated_user": "Derek"}
+    - {"method": "keychain", "reason": "voice_authenticated", "authenticated_user": "operator"}
     """
     import time
 

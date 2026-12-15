@@ -1,7 +1,7 @@
 # Spec 2 — Cybernetic Reanimation (Phase C)
 
 **Date:** 2026-06-14
-**Author:** Derek J. Russell (O+V architect) / Claude
+**Author:** JARVIS Contributors (O+V architect) / Claude
 **Target:** `unified_supervisor.py` @ `origin/main` (post-Distillation, 98,877 lines) + a new focused module.
 **Depends on:** Spec 1 (Sovereign Distillation, merged via #69497 / #69498).
 **Execution:** Manual, on an isolated OCA-owned worktree. Spec is committed together with the implementation in the final PR (NOT committed early — the autonomous loop ingests committed specs).

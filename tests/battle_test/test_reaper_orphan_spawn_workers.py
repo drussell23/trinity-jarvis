@@ -81,7 +81,7 @@ def test_env_marker_battle_prefix(bt) -> None:
 
 def test_env_marker_rejects_foreign_env(bt) -> None:
     assert not bt._has_session_env_marker(
-        {"PATH": "/usr/bin", "HOME": "/Users/x", "VIRTUAL_ENV": "/x/venv"}
+        {"PATH": "/usr/bin", "HOME": "/Users/example", "VIRTUAL_ENV": "/x/venv"}
     )
 
 

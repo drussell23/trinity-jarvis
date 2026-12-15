@@ -307,7 +307,7 @@ The app requires the following macOS permissions:
 
 ## License
 
-Part of the JARVIS-AI-Agent project by Derek J. Russell.
+Part of the JARVIS-AI-Agent project by Owner.
 
 ## Related Files
 

@@ -258,7 +258,7 @@ if user_reports_error:
 coordinator = await get_learning_coordinator()
 
 rag_context = await coordinator.get_rag_context(
-    user_id="derek",
+    user_id="operator",
     network_context={'ssid_hash': 'abc123', 'trust_score': 0.95},
     temporal_context={'confidence': 0.88},
     device_context={'state': 'stationary', 'trust_score': 0.92}
@@ -275,7 +275,7 @@ print(f"Recommendation: {rag_context['recommendation']}")
 coordinator = await get_learning_coordinator()
 
 # Predict next unlock
-next_unlock = await coordinator.predict_next_unlock("derek")
+next_unlock = await coordinator.predict_next_unlock("operator")
 if next_unlock:
     print(f"Predicted next unlock: {next_unlock}")
     # Could pre-warm models here
@@ -286,7 +286,7 @@ if next_unlock:
 ```python
 coordinator = await get_learning_coordinator()
 
-insights = await coordinator.get_learning_insights("derek")
+insights = await coordinator.get_learning_insights("operator")
 
 print(f"Typical network trust: {insights.typical_network_trust:.1%}")
 print(f"Typical device state: {insights.typical_device_state}")
@@ -306,7 +306,7 @@ Stored in: `~/.jarvis/intelligence/authentication_learning.json`
 ```json
 {
   "timestamp": "2025-12-22T10:30:45",
-  "user_id": "derek",
+  "user_id": "operator",
   "outcome": "success",
   "voice_confidence": 0.94,
   "network_ssid_hash": "abc123",
@@ -539,7 +539,7 @@ Auto-adjust every 7 days
 # while maintaining privacy
 
 coordinator.enable_federated_learning(
-    users=["derek", "other_user"],
+    users=["operator", "other_user"],
     privacy_preserving=True
 )
 ```
@@ -548,8 +548,8 @@ coordinator.enable_federated_learning(
 
 ```python
 # Transfer learned patterns to new devices
-coordinator.export_learned_patterns("derek")
-coordinator.import_learned_patterns("derek", new_device=True)
+coordinator.export_learned_patterns("operator")
+coordinator.import_learned_patterns("operator", new_device=True)
 ```
 
 ### Explainable AI

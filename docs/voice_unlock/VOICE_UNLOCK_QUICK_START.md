@@ -35,7 +35,7 @@ That's it! This will:
 
    🔍 Verifying voice authentication readiness...
    ✅ SQLite cache ready: 1 profile(s)
-      • Derek J. Russell: 59 samples
+      • the owner: 59 samples
    ✅ Voice cache system ready
 ============================================================
 ```
@@ -47,7 +47,7 @@ After JARVIS starts:
 ```
 You: "Hey JARVIS, unlock my screen"
 
-JARVIS: "Of course, Derek. Unlocking your screen now."
+JARVIS: "Of course, Sir. Unlocking your screen now."
 [Screen unlocks] ✅
 ```
 
@@ -64,7 +64,7 @@ sqlite3 ~/.jarvis/jarvis_learning.db "SELECT speaker_name, total_samples FROM sp
 
 **Expected Output:**
 ```
-Derek J. Russell|59
+The owner|59
 ```
 
 **2. Check Logs:**
@@ -97,7 +97,7 @@ python start_system.py --restart
 **Enroll your voice:**
 ```bash
 # Use the voice enrollment script
-python backend/voice/enroll_voice.py --name "Derek J. Russell"
+python backend/voice/enroll_voice.py
 ```
 
 Then restart JARVIS to pull the new profile.

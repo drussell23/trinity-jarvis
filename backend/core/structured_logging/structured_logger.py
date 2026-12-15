@@ -23,7 +23,7 @@ Usage:
     logger = await get_structured_logger("my_module")
 
     # Basic logging
-    logger.info("User authenticated", user_id="derek", confidence=0.95)
+    logger.info("User authenticated", user_id="operator", confidence=0.95)
 
     # Error logging with auto-context
     try:

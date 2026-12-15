@@ -775,6 +775,24 @@ def _tone(token: str, fallback: str = "") -> str:
         return fallback
 
 
+def _say_stale_binary(console: Any, ui: Any) -> None:
+    """The stale-shim sentinel: a pyenv/pip copy shadowing the editable
+    install shows a GHOST of an older interface -- old renderers, old bugs,
+    hours lost re-fixing the fixed. One amber line at attach, on every
+    surface (the console now; the cockpit's seed via ``ui.boot_warnings``).
+    NEVER raises."""
+    try:
+        from rich.text import Text as _T
+        from backend.core.ouroboros.battle_test.daemon_provenance import client_binary_warning
+        _stale_bin = client_binary_warning()
+        if not _stale_bin:
+            return
+        console.print(_T(_stale_bin, style=_tone("warning", "yellow")), highlight=False)
+        ui.boot_warnings = [*getattr(ui, "boot_warnings", ()), _stale_bin]
+    except Exception:  # noqa: BLE001 -- a warning never stops an attach
+        pass
+
+
 def _render_truth(console: Any, truth: Any) -> bool:
     """The O+V header: whose organism this is, its mode, what happens to a
     landing -- ONLY as the organism itself reported it (``ui.truth_header``:
@@ -2700,21 +2718,8 @@ class AttachUI:
                 health = self.advisor.render()
         except Exception:  # noqa: BLE001
             health = ""
-        # The risk floor, when it is NOT the configured one. Silent while
-        # following config: a permanent badge saying "normal" is chrome. The
-        # moment it says anything, the operator changed something — which is
-        # exactly when they need to see it.
-        floor = ""
-        try:
-            from backend.core.ouroboros.governance.session_risk_floor import (
-                session_floor_label,
-            )
-            floor = session_floor_label()
-        except Exception:  # noqa: BLE001
-            floor = ""
         mic = self.acoustic_badge()
         badge = f"{mic} {sep} {badge}" if mic and badge else (mic or badge)
-        badge = f"{floor} {sep} {badge}" if floor and badge else (floor or badge)
         # Health LAST in the composed line, so it survives truncation least —
         # it is the least time-critical of the three and the only one with a
         # dedicated verb (`ov doctor`) that recovers the full detail.
@@ -3772,7 +3777,7 @@ def _client_extra_bindings(ui: Any, client: Any) -> Any:
         from prompt_toolkit.filters import Condition
         from prompt_toolkit.key_binding import KeyBindings
 
-        from backend.core.ouroboros.battle_test.keymap import bind_action
+        from backend.core.ouroboros.battle_test.keymap import bind_action, bind_cycle_trust
 
         kb = KeyBindings()
 
@@ -3785,18 +3790,11 @@ def _client_extra_bindings(ui: Any, client: Any) -> Any:
             except Exception:  # noqa: BLE001
                 return False
 
-        def _cycle_trust(event: Any) -> None:
-            try:
-                client.send_input("/trust cycle")
-                ui.flash("⛨ cycling trust dial…", seconds=2.0)
-            except Exception:  # noqa: BLE001
-                pass
+        def _send_cycle(line: str) -> None:
+            client.send_input(line)
+            ui.flash("⛨ cycling trust dial…", seconds=2.0)
 
-        bind_action(
-            kb, "app:cycleTrust", ("shift+tab",), _cycle_trust,
-            context="Chat",
-            description="cycle the autonomy trust dial (/trust cycle)",
-        )
+        bind_cycle_trust(kb, _send_cycle)
 
         @Condition
         def _panic_showing() -> bool:
@@ -4361,18 +4359,6 @@ def _build_selection_bindings(ui: Any, client: Any) -> Any:
                 install_newline_binding,
             )
             install_newline_binding(kb)
-        except Exception:  # noqa: BLE001
-            pass
-        # Shift+Tab raises the risk floor for this session. It composes
-        # into risk_tier_floor's strictest-wins resolution rather than
-        # overriding it, so the keystroke can only ever ADD friction —
-        # it cannot make the organism more permissive than the config
-        # already allows, in any cycle position.
-        try:
-            from backend.core.ouroboros.governance.session_risk_floor import (
-                cycle_session_floor,
-            )
-            kb.add("s-tab")(lambda event: cycle_session_floor())
         except Exception:  # noqa: BLE001
             pass
         # Ctrl+V pastes a SCREENSHOT. The most common way an operator has
@@ -5762,24 +5748,7 @@ def _attach_once(console: Any) -> int:
                 console.print(_bell_warn, markup=False, highlight=False)
         except Exception:  # noqa: BLE001
             pass
-        # The stale-shim sentinel: a pyenv/pip copy shadowing the editable
-        # install shows a GHOST of an older interface — old renderers, old
-        # bugs, hours lost re-fixing the fixed. Said loudly, at attach, on
-        # every surface (console now; cockpit seed via ui.boot_warnings).
-        try:
-            from backend.core.ouroboros.battle_test.daemon_provenance import (
-                client_binary_warning,
-            )
-            _stale_bin = client_binary_warning()
-            if _stale_bin:
-                console.print(_stale_bin, markup=False, highlight=False)
-                try:
-                    ui.boot_warnings = [*getattr(ui, "boot_warnings", ()),
-                                        _stale_bin]
-                except Exception:  # noqa: BLE001
-                    pass
-        except Exception:  # noqa: BLE001
-            pass
+        _say_stale_binary(console, ui)
         # The shield renders released gates through the SAME markup path
         # every other ⏺/⎿ line takes — one display, one ordering, and the
         # gate lands in scrollback the operator can page back to.

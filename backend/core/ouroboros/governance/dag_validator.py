@@ -7,7 +7,7 @@ the PLAN subagent (Phase B). Returns a structured DagValidationResult;
 never raises on valid OR invalid input — malformed DAGs surface as
 ``valid=False`` with a human-readable error list.
 
-Invariants enforced (Derek's Phase B roadmap §PLAN):
+Invariants enforced (the operator's Phase B roadmap §PLAN):
 
   1. **Acyclicity** — every dependency edge points "forward"; no
      cycles. Detected via DFS with WHITE/GRAY/BLACK coloring (cheaper

@@ -75897,11 +75897,31 @@ class JarvisSystemKernel:
         except Exception:
             return 0.0
 
+    async def _boot_body_services(self) -> None:
+        """Start, each on its own (one that fails is logged, the rest go on):
+        the HUD face (backend.ui.hud_face), and the operator's global hotkeys --
+        "stop looking" / "look again" (backend.core.global_hotkey, which says
+        loudly itself when a hotkey cannot be had)."""
+        async def hud_face() -> None:
+            from backend.ui.hud_face import supervisor_boot as _hud_face_boot
+            self._hud_face = await _hud_face_boot(lambda: self.config.backend_port)
+
+        async def hotkeys() -> None:
+            from backend.core.global_hotkey import supervisor_boot as _hotkey_boot
+            await _hotkey_boot()
+
+        for what, start in (("HUD face", hud_face), ("global hotkeys", hotkeys)):
+            try:
+                await start()
+            except Exception as err:  # noqa: BLE001 -- one start never blocks the next
+                self.logger.warning(f"[Kernel] {what} boot hook: {err}")
+
     async def _stop_body_services(self) -> None:
         """Stop, each on its own (one that fails is logged, the rest go on):
         2b the Mac audio daemon this kernel started; 2b' every power
         assertion it held (core.power_kernel); 2c the HUD face it started
-        (an adopted copy is left); 2d every leased resource still running --
+        (an adopted copy is left); 2c' the global hotkeys' helper
+        (core.global_hotkey); 2d every leased resource still running --
         Sight's streams of the main display and of JARVIS's own display
         (core.leases)."""
         async def audio_daemon() -> None:
@@ -75916,12 +75936,16 @@ class JarvisSystemKernel:
             from backend.ui.hud_face import supervisor_shutdown as _hud_face_stop
             await _hud_face_stop()
 
+        async def hotkeys() -> None:
+            from backend.core.global_hotkey import supervisor_shutdown as _hotkey_stop
+            await _hotkey_stop()
+
         async def leased() -> None:
             from backend.core.leases import stop_every as _stop_leases
             await _stop_leases()
 
         for what, stop in (("audio daemon", audio_daemon), ("power leases", power),
-                           ("HUD face", hud_face), ("leases", leased)):
+                           ("HUD face", hud_face), ("global hotkeys", hotkeys), ("leases", leased)):
             try:
                 await stop()
             except Exception as err:  # noqa: BLE001 -- one stop never blocks the next
@@ -83622,11 +83646,7 @@ class JarvisSystemKernel:
         # HUD that cannot be shown here. A service or --headless boot shows no
         # face. One answer for the HUD, the loading page and the frontend
         # (env_bootstrap.frontend_autolaunch_enabled asks the same module).
-        try:
-            from backend.ui.hud_face import supervisor_boot as _hud_face_boot
-            self._hud_face = await _hud_face_boot(lambda: self.config.backend_port)
-        except Exception as _hf_err:  # noqa: BLE001
-            self.logger.debug("[Kernel] HUD face boot hook: %s", _hf_err)
+        await self._boot_body_services()
         try:
             from backend.core.ui_face import (
                 describe as _face_describe, native_face as _native_face,

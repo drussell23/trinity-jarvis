@@ -51,6 +51,11 @@ malformed payload, nothing else — minimum cognitive surface.
 
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -206,7 +211,6 @@ def _audit_append(outcome: HealOutcome) -> None:
     """
     path_str = _envs(_ENV_AUDIT_PATH, _DEFAULT_AUDIT_PATH)
     try:
-        from backend.core import state_dirs
         path = state_dirs.checkout_path(path_str)       # a relative one is the checkout's, wherever its state is kept
         path.parent.mkdir(parents=True, exist_ok=True)
         row = {

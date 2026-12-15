@@ -378,7 +378,7 @@ def _accuracy_rows(run: rows.Run, case: Case, found: Sequence[Mapping[str, Any]]
 
 async def accuracy_case(run: rows.Run, case: Case, *, seed: int, target: str, os_reader: Any) -> None:
     """One ``accuracy`` case: the ring's word on what changed, against the pixels, at the highest rate."""
-    ext = level0.extension()
+    ext = await level0.extension()
     seconds = float(case.scene_settings["seconds"])
     steps = scenes.build(case.scene, testwindow.layout(), case.scene_settings, seed)
     stream_case = level0.Case(case.scene, int(max(settings.numbers("capture", "fps"))), False, case.theme, {})

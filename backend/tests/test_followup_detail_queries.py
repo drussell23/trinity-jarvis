@@ -45,7 +45,7 @@ async def test_followup_detail_query():
     terminal_ctx = TerminalContext(
         last_command="python app.py",
         errors=["ModuleNotFoundError: No module named 'requests'"],
-        working_directory="/Users/test/project",
+        working_directory="/Users/example/project",
         shell_type="zsh"
     )
 
@@ -82,7 +82,7 @@ async def test_followup_detail_query():
         "Contains space ID": "Space 2" in response2,
         "Contains error": "ModuleNotFoundError" in response2,
         "Contains command": "python app.py" in response2,
-        "Contains working directory": "/Users/test/project" in response2 or "Working directory" in response2,
+        "Contains working directory": "/Users/example/project" in response2 or "Working directory" in response2,
         "NOT hardcoded": "Would you like me to" not in response2  # Should be detailed, not asking
     }
 

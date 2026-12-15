@@ -236,11 +236,11 @@ class TestFileSystemEvent:
         event = FileSystemEvent(
             event_type=MacOSEventType.FILE_MODIFIED,
             source="fs_monitor",
-            path="/Users/test/code/main.py",
+            path="/Users/example/code/main.py",
             is_directory=False,
         )
 
-        assert event.path == "/Users/test/code/main.py"
+        assert event.path == "/Users/example/code/main.py"
         assert not event.is_directory
 
 

@@ -12,6 +12,11 @@ Stdlib only; nothing here imports O+V. NEVER raises.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import json
 import os
 from pathlib import Path
@@ -33,7 +38,6 @@ def cache_path() -> Path:
     raw = (os.environ.get(PATH_ENV) or "").strip()
     if raw:
         return Path(raw)
-    from backend.core import state_dirs
 
     return state_dirs.workspace_dir() / FILENAME
 

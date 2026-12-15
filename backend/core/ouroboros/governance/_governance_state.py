@@ -646,7 +646,7 @@ class OrchestratorState:
 #
 # Scope α routes BACKGROUND and SPECULATIVE operations to J-Prime first when
 # ``JARVIS_JPRIME_PRIMACY=true``. Two reload-hostile roots are required from
-# day one — per Derek's middle-path directive, both MUST live here and never
+# day one — per the operator's middle-path directive, both MUST live here and never
 # on a hot ``CandidateGenerator`` instance:
 #
 # 1. ``jprime_sem``: an ``asyncio.Semaphore(1)`` enforcing a single client-

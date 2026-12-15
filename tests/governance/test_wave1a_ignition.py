@@ -26,7 +26,6 @@ from types import SimpleNamespace
 import pytest
 
 from backend.core import kernel_checkout as kc
-from backend.core import spend_ledger as sl
 from backend.core import spend_pools as sp
 from backend.core import training_db_store as tds
 from backend.core.ouroboros.governance import accumulation_promotion_gate as gate
@@ -385,10 +384,10 @@ def test_ready_landings_edge_cases_ambiguous_invalid_and_reached_filters(tmp_pat
     assert [r["sha"] for r in rl.awaiting_stamp(tmp_path, lambda s, _t: s == sha1)] == [sha2]
 
     # Unique 8-char prefix stamps cleanly and preserves original `at`
-    ok_ok, _, stamped = rl.approve(tmp_path, "abcdef12", approved_by="derek")
+    ok_ok, _, stamped = rl.approve(tmp_path, "abcdef12", approved_by="operator")
     assert ok_ok and stamped is not None
     assert stamped["state"] == rl.OPERATOR_APPROVED_READY
-    assert stamped["approved_by"] == "derek"
+    assert stamped["approved_by"] == "operator"
     assert rl.is_approved(tmp_path, sha2) is True
     assert rl.is_approved(tmp_path, sha1) is False
 
@@ -398,14 +397,12 @@ def test_ready_landings_edge_cases_ambiguous_invalid_and_reached_filters(tmp_pat
 # ==============================================================================
 
 
-def test_shipped_policy_sets_six_dollar_cap_and_diagnoses_zero_headroom_lockouts(monkeypatch, caplog):
+def test_a_cap_at_or_below_a_pools_keep_is_diagnosed_as_a_zero_headroom_lockout(monkeypatch, caplog):
+    """(The shipped figures are checked for headroom by shape, not by value, in
+    tests/core/test_spend_ledger.py::test_the_shipped_policy_caps_are_sound_whatever_their_figures.)"""
     monkeypatch.delenv("JARVIS_CLAUDE_DAILY_CAP_USD", raising=False)
     monkeypatch.delenv("JARVIS_DW_DAILY_CAP_USD", raising=False)
     sp.reset_for_tests()
-
-    assert sl.daily_cap_usd("claude") == 6.00
-    assert sl.daily_cap_usd("doubleword") == 6.00
-    assert sp.diagnose_pool_headroom() == []
 
     # Explicit env override still wins and triggers ZERO HEADROOM LOCKOUT if <= $2.00!
     monkeypatch.setenv("JARVIS_CLAUDE_DAILY_CAP_USD", "2.00")

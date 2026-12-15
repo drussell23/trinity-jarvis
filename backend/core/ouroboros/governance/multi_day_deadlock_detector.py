@@ -115,6 +115,11 @@ diagnostic signals — operator action is NEVER autonomous.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import ast
 import enum
 import json
@@ -303,7 +308,6 @@ def ledger_path() -> Path:
     raw = os.environ.get(_ENV_LEDGER_PATH, "").strip()
     if raw:
         return Path(raw).expanduser()
-    from backend.core import state_dirs
     return state_dirs.checkout_path(_DEFAULT_LEDGER_REL)       # the checkout's, wherever its state is kept
 
 

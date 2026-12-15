@@ -89,6 +89,7 @@ except ImportError:
 # Detect Apple Silicon early
 import sys
 import platform
+from backend.core.owner import declared_owner_name, owner_name  # who the owner is, resolved when asked
 _IS_APPLE_SILICON = platform.machine() == 'arm64' and sys.platform == 'darwin'
 
 # ============================================================================
@@ -1751,8 +1752,8 @@ class VoiceFeedbackGenerator:
     Makes authentication feel like talking to a trusted security professional.
     """
 
-    def __init__(self, user_name: str = "Derek"):
-        self.user_name = user_name
+    def __init__(self, user_name: Optional[str] = None):
+        self.user_name = user_name = owner_name(user_name)  # the owner unless a name was given
         self._feedback_templates = {
             ConfidenceLevel.EXCELLENT: [
                 f"Of course, {user_name}. Unlocking for you.",
@@ -3371,7 +3372,7 @@ class SpeakerVerificationService:
         )
 
         # Voice Feedback Generator
-        self.feedback_generator = VoiceFeedbackGenerator(user_name="Derek")
+        self.feedback_generator = VoiceFeedbackGenerator()  # addresses the owner (backend/core/owner.py)
 
         # Multi-Factor Authentication Fusion
         self.multi_factor_fusion = MultiFactorAuthFusionEngine()
@@ -4005,7 +4006,7 @@ class SpeakerVerificationService:
         # as this path has existed.
         #
         # It is why nothing upstream helped. The profile was on disk the whole
-        # time ("Derek J. Russell", 768-byte embedding, 272 samples,
+        # time ("owner", 768-byte embedding, 272 samples,
         # is_primary_user=1). Local-first SQLite did not help because the query
         # never ran. The retry-on-empty did not fire because the function
         # containing it was never called. The 15s database timeout was real but
@@ -5494,7 +5495,7 @@ class SpeakerVerificationService:
                 #   17:19:48  No speaker match found. Primary user: None
                 #
                 # 68 seconds apart, with a profile sitting on disk the whole
-                # time — "Derek J. Russell", 768-byte embedding, 272 samples,
+                # time — "owner", 768-byte embedding, 272 samples,
                 # is_primary_user=1, in the very file this service opens. The
                 # load ran once during the worst contention window of boot,
                 # came back empty, and nothing ever asked again.
@@ -5640,9 +5641,6 @@ class SpeakerVerificationService:
             import getpass
 
             from backend.core.host_platform import account_full_name
-            from backend.core.owner import declared_owner_name
-
-            # The signed-in account, on every platform ($USER is absent on
             # Windows; dscl exists only on macOS).
             username = getpass.getuser()
             # The operator's name by the one owner answer: declared, else the
@@ -6614,7 +6612,7 @@ class SpeakerVerificationService:
 
     async def is_owner(self, audio_data: bytes) -> tuple[bool, float]:
         """
-        Check if audio is from the device owner (Derek J. Russell)
+        Check if audio is from the device owner
 
         Args:
             audio_data: Audio bytes

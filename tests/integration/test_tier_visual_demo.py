@@ -631,7 +631,7 @@ async def run_demo() -> None:
     print()
 
     await say(
-        "Hello Derek. I'm going to demonstrate the execution tier routing system. "
+        "Hello Operator. I'm going to demonstrate the execution tier routing system. "
         "I'll show you how I decide whether to use the API, control a native app, "
         "or drive the browser for each command you give me."
     )

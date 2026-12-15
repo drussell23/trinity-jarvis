@@ -2,7 +2,7 @@
 
 ## What Changed
 
-Removed all hardcoded "Derek" references and implemented 100% dynamic speaker recognition using the voice biometric system and database.
+Removed all hardcoded "owner" references and implemented 100% dynamic speaker recognition using the voice biometric system and database.
 
 ---
 
@@ -44,7 +44,7 @@ async def _get_owner_name():
 #### Changed: Non-Owner Error Message (Line 568)
 ```python
 # Before ❌
-message = f"Voice verified as {speaker_name}, but only the device owner Derek can unlock the screen."
+message = f"Voice verified as {speaker_name}, but only the device owner can unlock the screen."
 
 # After ✅
 owner_name = await _get_owner_name()
@@ -54,8 +54,8 @@ message = f"Voice verified as {speaker_name}, but only the device owner {owner_n
 #### Changed: Text Command Fallback (Line 907)
 ```python
 # Before ❌
-context["verified_speaker_name"] = "Derek"
-logger.info("⚠️ Using default owner 'Derek' for now")
+context["verified_speaker_name"] = "owner"
+logger.info("⚠️ Using default owner 'owner' for now")
 
 # After ✅
 owner_name = await _get_owner_name()
@@ -66,7 +66,7 @@ logger.info(f"⚠️ Using database owner '{owner_name}' - text command without 
 #### Changed: Verified Speaker Fallback (Line 917)
 ```python
 # Before ❌
-verified_speaker = context.get("verified_speaker_name", "Derek")
+verified_speaker = context.get("verified_speaker_name", "owner")
 
 # After ✅
 verified_speaker = context.get("verified_speaker_name")
@@ -77,7 +77,7 @@ if not verified_speaker:
 #### Changed: Response Enhancement (Line 1025)
 ```python
 # Before ❌
-verified_speaker = context.get("verified_speaker_name", "Derek")
+verified_speaker = context.get("verified_speaker_name", "owner")
 
 # After ✅
 verified_speaker = context.get("verified_speaker_name")
@@ -92,7 +92,7 @@ if not verified_speaker:
 #### Changed: AppleScript Handler (Line 33)
 ```python
 # Before ❌
-verified_speaker = context.get("verified_speaker_name", "Derek")
+verified_speaker = context.get("verified_speaker_name", "owner")
 
 # After ✅
 verified_speaker = context.get("verified_speaker_name", "User")
@@ -124,22 +124,22 @@ if verified_speaker == "User":
 2. Voice verification:
    verification_result = await speaker_service.verify_speaker(audio_data)
    → {
-       "speaker_name": "Derek",      # ✅ From voice biometrics
+       "speaker_name": "owner",      # ✅ From voice biometrics
        "verified": True,
        "is_owner": True,
        "confidence": 0.87
      }
 
 3. Store verified speaker:
-   context["verified_speaker_name"] = "Derek"  # ✅ From verification
+   context["verified_speaker_name"] = "owner"  # ✅ From verification
 
 4. Unlock screen:
    unlock_result = await unlock_service.unlock_screen(
-       verified_speaker="Derek"  # ✅ From context
+       verified_speaker="owner"  # ✅ From context
    )
 
 5. Response:
-   "Welcome back, Derek. Your screen is now unlocked."  # ✅ Dynamic name
+   "Welcome back, Sir. Your screen is now unlocked."  # ✅ Dynamic name
 ```
 
 ### Scenario 2: Text Command (No Audio)
@@ -149,18 +149,18 @@ if verified_speaker == "User":
 1. No audio data
 2. Get owner from database:
    owner_name = await _get_owner_name()  # ✅ Queries database
-   → "Derek"
+   → "owner"
 
 3. Store in context:
-   context["verified_speaker_name"] = "Derek"  # ✅ From database
+   context["verified_speaker_name"] = "owner"  # ✅ From database
 
 4. Unlock screen:
    unlock_result = await unlock_service.unlock_screen(
-       verified_speaker="Derek"  # ✅ From database
+       verified_speaker="owner"  # ✅ From database
    )
 
 5. Response:
-   "Welcome back, Derek. Your screen is now unlocked."  # ✅ Dynamic name
+   "Welcome back, Sir. Your screen is now unlocked."  # ✅ Dynamic name
 ```
 
 ### Scenario 3: Non-Owner Attempts Unlock
@@ -184,11 +184,11 @@ if verified_speaker == "User":
            "success": False,
            "message": f"Voice verified as Guest, but only {owner_name} can unlock"
                                                                       ↑
-                                                              "Derek" from database
+                                                              "owner" from database
        }
 
 4. Response:
-   "Voice verified as Guest, but only Derek can unlock the screen."  # ✅ Dynamic
+   "Voice verified as Guest, but only the owner can unlock the screen."  # ✅ Dynamic
 ```
 
 ---
@@ -196,14 +196,14 @@ if verified_speaker == "User":
 ## Benefits
 
 ### 1. **Zero Hardcoding**
-- ✅ No "Derek" anywhere in the code
+- ✅ No "owner" anywhere in the code
 - ✅ Works for any device owner
 - ✅ Change owner in database → Code adapts automatically
 
 ### 2. **Database-Driven**
 ```sql
 -- Simply change the primary user in database
-UPDATE speaker_profiles SET is_primary_user = FALSE WHERE speaker_name = 'Derek J. Russell';
+UPDATE speaker_profiles SET is_primary_user = FALSE WHERE speaker_name = 'owner';
 UPDATE speaker_profiles SET is_primary_user = TRUE WHERE speaker_name = 'John Smith';
 
 -- Code automatically uses "John" now!
@@ -212,19 +212,19 @@ UPDATE speaker_profiles SET is_primary_user = TRUE WHERE speaker_name = 'John Sm
 ### 3. **Personalized Responses**
 ```
 Before: "Welcome back, User. Your screen is now unlocked."
-After:  "Welcome back, Derek. Your screen is now unlocked."
+After:  "Welcome back, Sir. Your screen is now unlocked."
 ```
 
 ### 4. **Security Transparency**
 ```
-Guest attempt: "Voice verified as Guest, but only Derek can unlock the screen."
+Guest attempt: "Voice verified as Guest, but only the owner can unlock the screen."
                  ↑ Shows detected speaker    ↑ Shows authorized owner
 ```
 
 ### 5. **Performance**
 ```python
 # First call: ~50ms (database query)
-_owner_name_cache = "Derek"
+_owner_name_cache = "owner"
 
 # Subsequent calls: ~0ms (instant from cache)
 return _owner_name_cache
@@ -249,10 +249,10 @@ python test_voice_biometric_unlock_e2e.py
 
 # Expected behavior:
 # 1. Voice captured
-# 2. Biometric verification: "Derek" (87% confidence)
+# 2. Biometric verification: "owner" (87% confidence)
 # 3. Owner check passes
 # 4. Screen unlocks
-# 5. Response: "Welcome back, Derek. Your screen is now unlocked."
+# 5. Response: "Welcome back, Sir. Your screen is now unlocked."
 ```
 
 ### Test with Text Command
@@ -262,9 +262,9 @@ python test_voice_biometric_unlock_e2e.py
 
 # Expected behavior:
 # 1. No audio data
-# 2. Database query: owner = "Derek"
+# 2. Database query: owner = "owner"
 # 3. Screen unlocks
-# 4. Response: "Welcome back, Derek. Your screen is now unlocked."
+# 4. Response: "Welcome back, Sir. Your screen is now unlocked."
 ```
 
 ---
@@ -297,9 +297,9 @@ If someone else wants to use this system:
 
 ### Before (Hardcoded - BAD)
 ```python
-verified_speaker = context.get("verified_speaker_name", "Derek")  # ❌
-message = "only the device owner Derek can unlock"                # ❌
-context["verified_speaker_name"] = "Derek"                        # ❌
+verified_speaker = context.get("verified_speaker_name", "owner")  # ❌
+message = "only the device owner can unlock"                # ❌
+context["verified_speaker_name"] = "owner"                        # ❌
 ```
 
 ### After (Dynamic - GOOD)
@@ -314,7 +314,7 @@ context["verified_speaker_name"] = await _get_owner_name()                      
 
 ## Summary
 
-✅ **Removed all hardcoded "Derek" references**
+✅ **Removed all hardcoded "owner" references**
 ✅ **Implemented dynamic owner name retrieval from database**
 ✅ **Added caching for performance**
 ✅ **Voice biometric system provides verified speaker name**

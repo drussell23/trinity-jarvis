@@ -53,6 +53,11 @@ producers).
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import enum
 import json
 import logging
@@ -107,7 +112,6 @@ def ledger_path() -> Path:
     raw = os.environ.get("JARVIS_DECISION_TRACE_LEDGER_PATH")
     if raw:
         return Path(raw)
-    from backend.core import state_dirs
     return state_dirs.workspace_dir() / "decision_trace.jsonl"  # the checkout's, wherever its state is kept
 
 

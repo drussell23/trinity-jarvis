@@ -78,7 +78,7 @@ class AdaptivePromptBuilder:
 
     _JARVIS_IDENTITY = os.getenv(
         "JARVIS_BASE_IDENTITY",
-        "You are JARVIS, an advanced AI assistant created by Derek Russell."
+        "You are JARVIS, an advanced AI assistant created by JARVIS Contributors."
     )
 
     # SIMPLE: No identity prefix — avoids 7B model conflict between

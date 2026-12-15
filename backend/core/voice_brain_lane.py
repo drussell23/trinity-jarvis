@@ -1319,8 +1319,25 @@ async def stream(
             yield event
 
 
+def doubleword_body(model: str, effort: str, max_tokens: int) -> Tuple[Dict[str, Any], str]:
+    """A DoubleWord request for *model* without its messages, and the price
+    mode it asks for: *effort*'s reasoning as the provider writes it, and its
+    realtime tier where the model takes one (``apply_rt_service_tier``).
+
+    For a caller that may not import O+V itself -- the desktop engine ships to
+    consumers and O+V does not (desktop_distribution.md D2); sight's
+    understand stage asks DoubleWord through here."""
+    from backend.core.ouroboros.governance import doubleword_provider as dw
+    from backend.core.ouroboros.governance.metered_doubleword import mode_of
+
+    thinking = dw._reasoning_request_params(effort=effort, model=model)
+    body = dw.apply_rt_service_tier({"model": model, "max_tokens": int(max_tokens),
+                                     **dw._wire_reasoning_params(thinking)}, model)
+    return body, mode_of(body)
+
+
 __all__ = ["DEEP", "FAST", "BrainConfig", "BrainFault", "LaneBrain", "LaneDecision", "PaidCall", "brain_config",
-           "breaker", "call", "claude_client", "claude_message", "claude_request", "claude_stream", "classify",
+           "breaker", "call", "claude_client", "claude_message", "claude_request", "claude_stream", "classify", "doubleword_body",
            "job_model", "job_spec", "first_chunk_timeout_s", "lane_decision", "missing_models", "outbound",
            "open_call", "paid_call", "prompt_ceiling_tokens", "release_handed_over", "settle_handed_over", "provider_for", "reset_providers", "setting_float", "setting_int",
            "stream", "stream_transport", "substantive", "think_budget_for", "two_brain_enabled", "two_brain_mode"]

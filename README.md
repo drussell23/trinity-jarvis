@@ -2,7 +2,7 @@
 
 **An autonomous multi-agent operating system that writes, validates, and lands changes to its own codebase — served by a local 30B model at zero marginal inference cost, and fine-tuned on its own verified commits.**
 
-JARVIS is the control plane of the **Trinity** platform: three repositories, solo-architected by [Derek J. Russell](https://github.com/drussell23), that together close a full self-improvement loop on a single workstation GPU.
+JARVIS is the control plane of the **Trinity** platform: three repositories, solo-architected by [the operator](https://github.com/drussell23), that together close a full self-improvement loop on a single workstation GPU.
 
 | Repository | Tier | What it owns |
 |---|---|---|

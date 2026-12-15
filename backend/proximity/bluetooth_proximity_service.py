@@ -21,7 +21,7 @@ Technical Details:
   - n = 2.0-4.0 (path loss exponent, environment-dependent)
 - Kalman filter reduces RSSI variance by ~60%
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

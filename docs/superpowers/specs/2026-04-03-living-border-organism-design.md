@@ -1,7 +1,7 @@
 # JARVIS Living Border — The Intelligent Organism UX
 
 **Date:** 2026-04-03
-**Author:** Derek J. Russell + Claude Opus 4.6
+**Author:** JARVIS Contributors + Claude Opus 4.6
 **Status:** Approved
 **Philosophy:** JARVIS is not an app. It is a living AI organism that inhabits macOS. It sees, understands, remembers, and acts in real time.
 

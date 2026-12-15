@@ -4914,7 +4914,7 @@ class YabaiSpaceDetector:
         # ═══════════════════════════════════════════════════════════════════════
         # Window titles can contain ANY characters including:
         # - Double quotes: "My "Favorite" Website"
-        # - Backslashes: "C:\Users\Data"
+        # - Backslashes: "C:\Users\example"
         # - Newlines, tabs, special Unicode
         #
         # AppleScript uses DOUBLED QUOTES for escaping, not backslash:

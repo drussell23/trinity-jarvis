@@ -46,6 +46,11 @@ raises into sensor or promoter loops.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import hashlib
 import json
 import logging
@@ -169,8 +174,7 @@ def ledger_path(override_dir: Optional[Path] = None, *, name: str = LEDGER_FILEN
     if override_dir is not None:
         base = Path(override_dir)
     else:
-        from backend.core.state_dirs import get as get_state_dirs
-        base = get_state_dirs().data_dir / "ouroboros"
+        base = _sd.get().data_dir / "ouroboros"
     base.mkdir(parents=True, exist_ok=True)
     try:
         os.chmod(base, 0o700)

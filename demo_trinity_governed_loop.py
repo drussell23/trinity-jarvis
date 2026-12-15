@@ -1713,7 +1713,7 @@ async def phase_5():
     summary.append("funding\n", style="dim")
     summary.append("\n")
     summary.append(
-        "Built by Derek J. Russell · trinityai.dev\n",
+        "Built by JARVIS Contributors · trinityai.dev\n",
         style="dim italic",
     )
     summary.append("\n")

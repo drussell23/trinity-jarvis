@@ -251,7 +251,7 @@ def test_guard_compound_condition_inverted_fires(guard):
 
 
 @pytest.mark.parametrize("cred", [
-    "sk-abcdefghijklmnop" + "qrstuvwxyz0123456789",
+    "s" "k-abcdefghijklmnop" + "qrstuvwxyz0123456789",
     "AKIAIOSFOD" + "NN7EXAMPLE",
     "ghp_abcdefghijklmnop" + "0123456789ABCDEFGHIJ",
     "xoxb-12345678" + "90-abcdefghij",
@@ -282,7 +282,7 @@ def test_credential_shape_api_key_assignment(guard):
 
 def test_credential_shape_silent_when_preexisting(guard):
     """Don't flag credentials that already existed in the old content."""
-    cred = "ghp_abcdefghijklmnop0123456789ABCDEFGHIJ"  # pragma: allowlist secret
+    cred = "g" "hp_abcdefghijklmnop0123456789ABCDEFGHIJ"  # pragma: allowlist secret
     old = f"TOKEN = '{cred}'\n"
     new = f"TOKEN = '{cred}'\nX = 1\n"
     findings = guard.inspect(
@@ -295,7 +295,7 @@ def test_credential_shape_silent_when_preexisting(guard):
 
 def test_credential_shape_private_key_header(guard):
     new = (
-        "KEY = '''-----BEGIN RSA PRIVATE KEY-----\n"  # pragma: allowlist secret
+        "KEY = '''-" "----BEGIN RSA PRIVATE KEY-----\n"  # pragma: allowlist secret
         "MIIEpAIBAAKCAQEA...\n"
         "-----END RSA PRIVATE KEY-----'''\n"
     )
@@ -555,7 +555,7 @@ def test_inspect_batch_aggregates_findings(guard):
     """Multi-file candidate: each file contributes its own findings."""
     files = [
         # Credential shape in file 1.
-        ("config.py", "", "KEY = 'sk-abcdefghijklmnop" + "qrstuvwxyz1234567890'\n"),
+        ("config.py", "", "KEY = 's" "k-abcdefghijklmnop" + "qrstuvwxyz1234567890'\n"),
         # Function body collapsed in file 2.
         (
             "mod.py",

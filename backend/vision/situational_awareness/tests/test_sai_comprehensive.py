@@ -14,7 +14,7 @@ Test Coverage:
 - Multi-monitor scenarios
 - Error handling and resilience
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

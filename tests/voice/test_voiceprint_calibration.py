@@ -23,7 +23,7 @@ from backend.voice_unlock import voiceprint_calibration as cal
 from backend.voice_unlock import voiceprint_ledger as vl
 
 RAW = mvl.CLIENT
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 DIM = 192
 _OVERRIDES = ("VBI_CONFIDENT_THRESHOLD", "VBI_BORDERLINE_THRESHOLD", "VBI_REJECTION_THRESHOLD",
               "VOICE_VERIFICATION_THRESHOLD", "JARVIS_VOICE_MIN_CONFIDENCE",

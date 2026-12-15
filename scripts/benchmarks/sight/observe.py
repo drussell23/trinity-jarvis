@@ -12,6 +12,11 @@ runs, and its header says so.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import dataclasses
 from typing import Any
 
@@ -22,7 +27,6 @@ ROLE = "sight_bench"
 
 def recorder_settings() -> Any:
     """The policy's observer settings with the benchmark's role, folder and lock."""
-    from backend.core import state_dirs
     from backend.core.sovereign_observer import launch
 
     base = launch.configured()

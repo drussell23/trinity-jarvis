@@ -1,9 +1,10 @@
-"""Ghost sight and its stream's liveness.
+"""Ghost sight reads its stream's state from the stream's one owner.
 
-A look that finds nothing newer asks the stream whether it is alive (one
-shared, non-destructive check) rather than calling an unchanged display
-current on faith; a wedged stream is marked failed so the next reader starts
-it again; and a stream the user stopped, or one not authorised, is said --
+A look that finds nothing newer asks the pipeline's supervisor to judge the
+stream (one shared request; nothing is changed by asking) rather than calling
+an unchanged display current on faith. The reader never marks the stream
+failed or starts another: a wedged stream is the supervisor's to restart, and
+one it ended (the user stopped it, not authorised) is said by the pipeline and
 never started again. Every test fakes the stream.
 """
 from __future__ import annotations
@@ -16,7 +17,7 @@ import numpy as np
 import pytest
 
 from backend.core import ghost_geometry, ghost_sight
-from backend.vision.stream_liveness import Verdict
+from backend.vision.stream_supervisor import Phase
 
 GHOST = ghost_geometry.GhostGeometry(display_id=21, name="JARVIS GHOST", frame=(1440, 0, 1920, 1080),
                                      visible=(1440, 0, 1920, 1080), scale=1.0)
@@ -27,13 +28,23 @@ def frame(at: float):
                                  timestamp=at, frame_number=1)
 
 
-class Liveness:
-    def __init__(self, verdict: Verdict) -> None:
-        self.verdict, self.checks = verdict, 0
+class Supervisor:
+    """The pipeline's supervisor as a reader sees it: a phase, why, and a request to judge."""
 
-    async def check(self) -> Verdict:
-        self.checks += 1
-        return self.verdict
+    def __init__(self, pipeline: "Pipeline", phase: Phase, why: str = "") -> None:
+        self.pipeline, self.settles_on, self.why, self.asked = pipeline, phase, why, 0
+        self.phase = Phase.ACTIVE
+
+    @property
+    def readable(self) -> bool:
+        return self.phase is Phase.ACTIVE
+
+    async def request_probe(self) -> Phase:
+        self.asked += 1
+        self.phase = self.settles_on
+        if self.phase is Phase.TERMINATED:         # as the pipeline's capture task says an ended stream
+            self.pipeline.failure, self.pipeline.failure_terminal = self.why, True
+        return self.phase
 
 
 class Pipeline:
@@ -44,7 +55,7 @@ class Pipeline:
         self.latest_frame = frame(100.0)
         self.failure: Optional[str] = None
         self.failure_terminal = False
-        self.liveness: Optional[Liveness] = None
+        self.supervisor: Optional[Supervisor] = None
         self.started = self.stopped = 0
         Pipeline.made.append(self)
 
@@ -66,39 +77,44 @@ def stream(monkeypatch):
     ghost_sight.reset_for_tests()
 
 
-async def look_after(verdict: Verdict):
+async def look_after(phase: Phase, why: str = ""):
     async with ghost_sight.watching(GHOST) as eyes:
-        live = Liveness(verdict)
-        eyes._shared.pipeline.liveness = live
+        pipeline = eyes._shared.pipeline
+        pipeline.supervisor = supervisor = Supervisor(pipeline, phase, why)
         try:
-            return await eyes.look(after=200.0, budget_s=0.01), live
+            return await eyes.look(after=200.0, budget_s=0.01), supervisor
         except ghost_sight.SightUnavailable as exc:
-            return exc, live
+            return exc, supervisor
 
 
 def test_an_unchanged_display_of_a_live_stream_is_the_latest_picture_unchanged():
-    sight, live = asyncio.run(look_after(Verdict(True, "active")))
-    assert isinstance(sight, ghost_sight.Sight) and not sight.changed and live.checks == 1
+    sight, supervisor = asyncio.run(look_after(Phase.ACTIVE))
+    assert isinstance(sight, ghost_sight.Sight) and not sight.changed and supervisor.asked == 1
 
 
-def test_a_wedged_stream_is_said_and_marked_failed_so_the_next_reader_starts_it_again():
+def test_a_wedged_stream_is_said_but_left_to_its_supervisor_no_reader_marks_it_or_starts_another():
     async def go():
-        got, live = await look_after(Verdict(False, "active", "wedged: no delivery", recoverable=True))
+        got, _ = await look_after(Phase.STALLED_RECOVERING, "wedged: no delivery")
         first = Pipeline.made[0]
         async with ghost_sight.watching(GHOST):
             pass
         return got, first
     got, first = asyncio.run(go())
     assert isinstance(got, ghost_sight.SightUnavailable) and "wedged" in str(got)
-    assert first.failure and not first.failure_terminal
-    assert len(Pipeline.made) == 2 and Pipeline.made[1].started == 1
+    assert first.failure is None and not first.failure_terminal
+    assert len(Pipeline.made) == 1                     # the same stream: its supervisor restarts it
 
 
-@pytest.mark.parametrize("state, reason", [("user_stopped", "the capture was stopped by the user"),
-                                           ("permission_denied", "screen capture is not authorised")])
-def test_a_stream_the_user_stopped_or_not_authorised_is_never_started_again(state, reason):
+def test_a_stream_paused_off_screen_is_said_as_paused_not_failed():
+    got, _ = asyncio.run(look_after(Phase.PAUSED_OFFSCREEN, ""))
+    assert isinstance(got, ghost_sight.SightUnavailable) and "paused_offscreen" in str(got)
+    assert Pipeline.made[0].failure is None
+
+
+@pytest.mark.parametrize("reason", ["the capture was stopped by the user", "screen capture is not authorised"])
+def test_a_stream_the_user_stopped_or_not_authorised_is_never_started_again(reason):
     async def go():
-        got, _live = await look_after(Verdict(False, state, reason, terminal=True))
+        got, _ = await look_after(Phase.TERMINATED, reason)
         try:
             async with ghost_sight.watching(GHOST):
                 pass
@@ -114,9 +130,9 @@ def test_a_stream_the_user_stopped_or_not_authorised_is_never_started_again(stat
 def test_a_newer_frame_needs_no_check():
     async def go():
         async with ghost_sight.watching(GHOST) as eyes:
-            live = Liveness(Verdict(False, "active", "never asked"))
-            eyes._shared.pipeline.liveness = live
-            eyes._shared.pipeline.latest_frame = frame(300.0)
-            return await eyes.look(after=200.0, budget_s=0.01), live
-    sight, live = asyncio.run(go())
-    assert sight.changed and live.checks == 0
+            pipeline = eyes._shared.pipeline
+            pipeline.supervisor = supervisor = Supervisor(pipeline, Phase.TERMINATED, "never asked")
+            pipeline.latest_frame = frame(300.0)
+            return await eyes.look(after=200.0, budget_s=0.01), supervisor
+    sight, supervisor = asyncio.run(go())
+    assert sight.changed and supervisor.asked == 0

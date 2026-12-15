@@ -28,7 +28,7 @@ Uses:
 - ImplicitReferenceResolver for entity resolution
 - Error Handling Matrix for graceful degradation
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

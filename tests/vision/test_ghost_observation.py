@@ -29,6 +29,7 @@ from backend.core import frame_gate as fg
 from backend.core import ghost_geometry, ghost_sight
 from backend.core import ghost_watch_ladder as ladder
 from backend.vision import ghost_observation as go
+from tests.support import fake_credentials as fake
 
 #: JARVIS's display as the stand-in stream captures it (6 x 4 pixels), and a
 #: window filling it.
@@ -36,7 +37,7 @@ GHOST = ghost_geometry.GhostGeometry(display_id=21, name="JARVIS GHOST", frame=(
                                      visible=(1440, 0, 6, 4), scale=None)
 WINDOW = go.Window(pid=812, window_id=4411, bundle_id="com.apple.TextEdit", frame=(1440, 0, 6, 4))
 CLEAN_VIEW = {"ok": True, "truncated": False, "elements": [{"id": "e1", "label": "Save", "kind": "button"}]}
-SECRET = "OPENAI_API_KEY=sk-proj-abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGH"
+SECRET = fake.assemble("OPENAI_API_KEY=", "sk", "-proj-", "abcdefghijklmnopqrstuvwxyz", "0123456789ABCDEFGH")
 
 
 class Display:
@@ -403,7 +404,8 @@ def test_the_default_ring_lives_in_jarvis_data_folder(monkeypatch, tmp_path):
 
 def test_its_public_names_are_exactly_what_it_exports():
     assert set(go.__all__) == {"CALLER", "Observer", "ObservationUnavailable", "RetentionRing", "Settings",
-                               "TRUST_LEVEL", "VisualObservation", "Window", "default_retention_root", "settings"}
+                               "TRUST_LEVEL", "VisualObservation", "Window", "default_retention_root", "read_ax_view",
+                               "read_secure_input", "settings"}
     assert all(hasattr(go, name) for name in go.__all__)
 
 

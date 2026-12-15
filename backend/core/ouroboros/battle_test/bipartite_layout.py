@@ -1622,16 +1622,11 @@ def build_bipartite_application(
             install_history_search(kb, _hist_controller)
         except Exception:  # noqa: BLE001
             pass
-    # Shift+Tab raises the risk floor for this session. It composes
-    # into risk_tier_floor's strictest-wins resolution rather than
-    # overriding it, so the keystroke can only ever ADD friction —
-    # it cannot make the organism more permissive than the config
-    # already allows, in any cycle position.
+    # Shift+Tab cycles the one autonomy dial, sent as the typed line would be
+    # (cockpit spec §11 fix 1). A step up is still capped by the dial itself.
     try:
-        from backend.core.ouroboros.governance.session_risk_floor import (
-            cycle_session_floor,
-        )
-        kb.add("s-tab")(lambda event: cycle_session_floor())
+        from backend.core.ouroboros.battle_test.keymap import bind_cycle_trust
+        bind_cycle_trust(kb, on_accept)
     except Exception:  # noqa: BLE001
         pass
     # Ctrl+V pastes a SCREENSHOT. The most common way an operator has

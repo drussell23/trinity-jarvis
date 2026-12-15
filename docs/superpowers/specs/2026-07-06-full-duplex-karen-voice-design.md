@@ -1,7 +1,7 @@
 # Spec: Full-Duplex Karen — Conversational Voice of a Living Organism
 
 **Date:** 2026-07-06
-**Author:** Derek J. Russell (design conducted with Claude)
+**Author:** JARVIS Contributors (design conducted with Claude)
 **Status:** Design approved — Sprint 1 plan next
 **Scope tag:** Product Program · Karen Voice (Option C: full duplex)
 
@@ -11,7 +11,7 @@
 
 Karen is O+V's spoken persona. Today she is a **one-way narrator** driven by 13
 static mail-merge templates in `governance/comms/narrator_script.py` — the same
-sentences every time ("Derek, I'm analyzing {file}. Goal: {goal}."). The goal
+sentences every time ("Sir, I'm analyzing {file}. Goal: {goal}."). The goal
 is to turn her into a **full-duplex conversational colleague**: she narrates the
 FSM proactively *and* the operator can talk to her, interrupt her mid-sentence,
 and direct builds by voice — ChatGPT/Gemini-voice-grade interaction wrapped

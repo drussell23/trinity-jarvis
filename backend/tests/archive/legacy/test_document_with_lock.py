@@ -70,7 +70,7 @@ async def test_document_creation_with_lock():
     print("\n[STEP 4] Checking logs for context-aware behavior...")
     logs = subprocess.run([
         'tail', '-n', '100',
-        '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/logs/jarvis_optimized_*.log'
+        str(Path(__file__).resolve().parents[4].joinpath('backend/logs/jarvis_optimized_*.log'))
     ], capture_output=True, text=True)
 
     # Look for context-aware logs

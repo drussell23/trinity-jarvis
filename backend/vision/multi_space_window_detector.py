@@ -4,6 +4,7 @@ Multi-Space Window Detector for JARVIS
 Enhanced window detection with space awareness and metadata intelligence
 """
 
+from backend.core import capture_gate
 import os
 import time
 
@@ -890,7 +891,7 @@ class MultiSpaceWindowDetector:
             # Already on this space, capture normally
             from PIL import ImageGrab
 
-            screenshot = ImageGrab.grab()
+            screenshot = capture_gate.take(ImageGrab.grab)
             self.screenshot_cache[space_id] = (screenshot, datetime.now())
             return screenshot
 
@@ -911,7 +912,7 @@ class MultiSpaceWindowDetector:
             # Capture screenshot
             from PIL import ImageGrab
 
-            screenshot = ImageGrab.grab()
+            screenshot = capture_gate.take(ImageGrab.grab)
 
             # Cache it
             self.screenshot_cache[space_id] = (screenshot, datetime.now())

@@ -160,7 +160,7 @@ Status: ✅ All components load correctly with realistic timeouts
 
 ### 1. Test Startup
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Start JARVIS and monitor component loading
 python -m backend.main
@@ -236,11 +236,11 @@ User: "Jarvis, unlock my screen"
   ↓
 [JARVIS] Voice captured (3.2s)
 [JARVIS] BEAST MODE verification: 87% confidence
-[JARVIS] Owner: Derek (is_primary_user=True)
+[JARVIS] Owner: (is_primary_user=True)
 [JARVIS] Password retrieved from keychain
 [JARVIS] Screen unlocking...
 [JARVIS] ✅ Screen unlocked
-[JARVIS] "Welcome back, Derek. Your screen is now unlocked."
+[JARVIS] "Welcome back, Sir. Your screen is now unlocked."
 ```
 
 ---

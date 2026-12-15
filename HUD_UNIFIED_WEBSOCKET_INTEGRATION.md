@@ -224,7 +224,7 @@ let message = [
 
 ### Test 1: HUD Connection
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python start_system.py --restart macos
 ```
 

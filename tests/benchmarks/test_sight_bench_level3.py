@@ -351,7 +351,8 @@ def test_a_path_answers_only_the_questions_it_is_for_and_every_model_is_the_poli
     from backend.core import paid_prices
     for name in case.paths:
         spec = level3.path(name)
-        models = ([spec["model"]] if spec["via"] == "doubleword" else list(spec.get("priced_as", {}).values()))
+        named = spec.get("model") or (lane.job_spec(spec["job"])["model"] if spec.get("job") else None)
+        models = [named] if spec["via"] == "doubleword" else list(spec.get("priced_as", {}).values())
         assert all(paid_prices.price_of("doubleword", model) is not None for model in models)   # each can be held
         if spec["via"] == "claude":
             assert lane.job_spec(spec["job"])["provider"] == "claude"

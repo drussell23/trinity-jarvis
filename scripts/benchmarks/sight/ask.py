@@ -20,10 +20,11 @@ Nothing here retries, and nothing falls back to another path: a row says what it
 from __future__ import annotations
 
 import asyncio
-import base64
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional
+
+from backend.vision.understand import lanes
 
 from . import budget, settings
 from .settings import Refused
@@ -49,32 +50,8 @@ class Asked:
     max_tokens: int
 
 
-@dataclass
-class Answer:
-    outcome: str = "ok"
-    text: str = ""
-    detail: str = ""
-    model: str = ""
-    #: The grid the answer's positions are on, when its path says (None: the path's own, or pixels).
-    grid: Optional[int] = None
-    #: Why the provider stopped writing, in its own word ("" when it did not say).
-    finish: str = ""
-    stages: Dict[str, float] = field(default_factory=dict)
-    usage: Dict[str, int] = field(default_factory=dict)
-    usd: Optional[float] = None
-
-    @property
-    def cache_state(self) -> str:
-        """``warm`` when the provider read any of the prompt from its cache, ``cold`` when it
-        said it read none; "" when it reported no usage at all."""
-        if not self.usage:
-            return ""
-        return "warm" if self.usage.get("cache_read") else "cold"
-
-    @property
-    def cut_short(self) -> bool:
-        """The answer stopped at its token limit: what it says is not all it would have said."""
-        return self.finish in CUT_SHORT
+#: One answer (outcome, text, stages, usage, cost): the shape sight's understand stage uses too.
+Answer = lanes.Answer
 
 
 def job(path_name: str) -> str:
@@ -82,114 +59,30 @@ def job(path_name: str) -> str:
     return f"{budget.JOB}:{path_name}"
 
 
-def _ms(since_ns: int) -> float:
-    return round((time.monotonic_ns() - since_ns) / 1e6, 3)
-
-
-def _heard(answer: Answer, started_ns: int, kind: str, text: str) -> None:
-    """*text* of the answer (``content``) or of the model's thinking (``reasoning``) arrived."""
-    if not text:
-        return
-    answer.stages.setdefault("ttft_ms" if kind == "content" else "first_reasoning_ms", _ms(started_ns))
-    if kind == "content":
-        answer.text += text
-
-
-def _counted(answer: Answer, usage: Any, usd: Optional[float]) -> None:
-    """The provider's usage report (``paid_prices.Usage``) and what it cost, on the answer."""
-    if usage is None:
-        return
-    answer.usage = {"input": int(usage.input), "output": int(usage.output), "cache_read": int(usage.cache_read),
-                    "cache_write": sum(int(n) for _ttl, n in usage.cache_write)}
-    answer.usd = usd
-
-
-# ------------------------------------------------------------------ the question, in each provider's shape
-def _data_b64(asked: Asked) -> str:
-    return base64.b64encode(asked.jpeg).decode("ascii")
+def _sent(asked: Asked) -> lanes.Asked:
+    return lanes.Asked(asked.role, asked.instruction, asked.question, (asked.jpeg,), asked.max_tokens)
 
 
 def openai_messages(asked: Asked) -> List[Dict[str, Any]]:
-    picture = {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + _data_b64(asked)}}
-    return [{"role": "system", "content": asked.instruction},
-            {"role": "user", "content": [picture, {"type": "text", "text": asked.question}]}]
+    return lanes.openai_messages(_sent(asked))
 
 
 def claude_payload(asked: Asked) -> Dict[str, Any]:
-    """The fixed instruction is marked for the prompt cache: a prefix long enough to be cached is."""
-    picture = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": _data_b64(asked)}}
-    return {"system": [{"type": "text", "text": asked.instruction, "cache_control": {"type": "ephemeral"}}],
-            "messages": [{"role": "user", "content": [picture, {"type": "text", "text": asked.question}]}]}
+    return lanes.claude_payload(_sent(asked))
 
 
 # ------------------------------------------------------------------ the three ways
 async def _doubleword(name: str, path: Mapping[str, Any], asked: Asked, answer: Answer, started_ns: int) -> None:
+    """DoubleWord, by the model the path names or its ``job``'s (``assistant_models.jobs``)."""
     from backend.core import voice_brain_lane as lane
-    from backend.core.ouroboros.governance import doubleword_provider as dw
-    from backend.core.ouroboros.governance.metered_doubleword import mode_of
-    from backend.core.paid_prices import usage_from_openai
-    from backend.core.prime_client import closing_stream
 
-    answer.model = model = str(path["model"])
-    thinking = dw._reasoning_request_params(effort=str(path.get("effort") or ""), model=model)
-    body = dw.apply_rt_service_tier({"model": model, "max_tokens": asked.max_tokens,
-                                     **dw._wire_reasoning_params(thinking)}, model)
-    decision = lane.lane_decision()
-    async with lane.paid_call(lane.LANE, model, job=job(name), decision=decision, payload=openai_messages(asked),
-                              max_output_tokens=asked.max_tokens, mode=mode_of(body)) as paid, \
-            closing_stream(lane.provider_for(decision).stream_completion(
-                {**body, "messages": paid.payload}, caller_id=job(name),
-                first_chunk_timeout_s=settings.number("understand", "first_token_timeout_s"),
-                spend_scope=decision.spend_scope())) as events:
-        answer.stages["held_ms"] = _ms(started_ns)
-        async for event in events:
-            paid.sent()
-            for kind in ("reasoning", "content"):
-                text = getattr(event, kind, "") or ""
-                paid.emitted(text)
-                _heard(answer, started_ns, kind, text)
-            if getattr(event, "final", False):
-                answer.finish = str(getattr(event, "finish_reason", "") or "")
-                if getattr(event, "usage", None):
-                    paid.report(usage_from_openai(event.usage))
-        _counted(answer, paid.usage, paid.price.cost(paid.usage, paid.mode) if paid.usage is not None else None)
-
-
-def _claude_event(event: Any, paid: Any, answer: Answer, started_ns: int) -> None:
-    """One event of Claude's stream: the prompt's usage (its first), then thinking and answer text."""
-    from backend.core.paid_prices import usage_from_anthropic
-
-    kind = getattr(event, "type", "")
-    if kind == "message_start" and getattr(getattr(event, "message", None), "usage", None) is not None:
-        paid.report_input(usage_from_anthropic(event.message.usage))
-    elif kind == "content_block_delta":
-        for said, field_name in (("reasoning", "thinking"), ("content", "text")):
-            text = getattr(getattr(event, "delta", None), field_name, "") or ""
-            paid.emitted(text)
-            _heard(answer, started_ns, said, text)
+    model = str(path.get("model") or lane.job_spec(str(path["job"]))["model"])
+    await lanes.doubleword(job(name), model, str(path.get("effort") or ""), _sent(asked), answer, started_ns,
+                           settings.number("understand", "first_token_timeout_s"))
 
 
 async def _claude(name: str, path: Mapping[str, Any], asked: Asked, answer: Answer, started_ns: int) -> None:
-    from backend.core import claude_lane_transport, voice_brain_lane as lane
-    from backend.core.paid_prices import usage_from_anthropic
-
-    spec = lane.job_spec(str(path["job"]))               # the policy's model for that job, never one named here
-    answer.model = model = spec["model"]
-    async with lane.paid_call(spec["provider"], model, job=job(name), payload=claude_payload(asked),
-                              max_output_tokens=asked.max_tokens, cache_write_ttl="5m") as paid:
-        answer.stages["held_ms"] = _ms(started_ns)
-        paid.sent()
-        # Asked the way the policy asks this job (claude_lane.jobs), as that model accepts it.
-        request = claude_lane_transport.asked_as({"model": model, "max_tokens": asked.max_tokens, **paid.payload},
-                                                 job(name))
-        async with lane.claude_client().messages.stream(**request) as events:
-            async for event in events:
-                _claude_event(event, paid, answer, started_ns)
-            final = await events.get_final_message()
-            answer.finish = str(getattr(final, "stop_reason", "") or "")
-            if getattr(final, "usage", None) is not None:
-                paid.report(usage_from_anthropic(final.usage))
-        _counted(answer, paid.usage, paid.price.cost(paid.usage, paid.mode) if paid.usage is not None else None)
+    await lanes.claude(job(name), str(path["job"]), _sent(asked), answer, started_ns)
 
 
 def _mind_ceiling(model: str, messages: Any, max_tokens: int) -> Any:
@@ -214,7 +107,7 @@ async def _mind_settled(name: str, hold: Any, found: Any, price: Any, most: floa
     usage = paid_prices.usage_from_openai(found.usage) if found.usage else None
     served = paid_prices.price_of(lane.LANE, str(found.model or "")) or price
     cost = served.cost(usage) if usage is not None else None
-    _counted(answer, usage, cost)
+    lanes.counted(answer, usage, cost)
     answer.usd = most if cost is None else cost          # unreported: it may have cost the most it could
     await spend_ledger.settle(hold, answer.usd, {"job": job(name), "settled_at": "reported" if cost is not None
                                                  else "ceiling (the Mind reported no usage)"})
@@ -234,7 +127,7 @@ async def _mind(name: str, path: Mapping[str, Any], asked: Asked, answer: Answer
     if frame is None:
         raise Refused("a call through the Mind is held against the run's cap: there is no run to hold it against")
     hold = await budget.reserve(frame, "doubleword", price.model, most)
-    answer.stages["held_ms"] = _ms(started_ns)
+    answer.stages["held_ms"] = lanes.ms_since(started_ns)
     try:
         found = await client.chat(messages, max_tokens=asked.max_tokens, priority="foreground", role=asked.role)
     except BaseException:
@@ -294,7 +187,7 @@ async def ask(name: str, path: Mapping[str, Any], asked: Asked) -> Answer:
         raise
     except Exception as exc:  # noqa: BLE001 -- classified: the row says what its path did
         _refused(lane.classify(exc), answer)
-    answer.stages["total_ms"] = _ms(started_ns)
+    answer.stages["total_ms"] = lanes.ms_since(started_ns)
     if answer.outcome == "ok" and not answer.text.strip():
         # (every token it was allowed went on thinking, or nothing was written at all)
         answer.outcome = "reasoning_only" if "first_reasoning_ms" in answer.stages else "empty"

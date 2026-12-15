@@ -17,6 +17,11 @@ The mode is the operator's, in the policy file; this verb only reads.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import json
 import time
 from dataclasses import dataclass
@@ -94,8 +99,7 @@ def render_calibration(*, ledger_override: Optional[Path] = None) -> str:
     if ledger_override is not None:
         path = Path(ledger_override)
     else:
-        from backend.core.state_dirs import get as get_state_dirs
-        path = get_state_dirs().data_dir / "voiceprint" / "voiceprint_ledger.jsonl"
+        path = _sd.get().data_dir / "voiceprint" / "voiceprint_ledger.jsonl"
 
     if not path.exists():
         return "senses calibration: no voiceprint ledger present yet"

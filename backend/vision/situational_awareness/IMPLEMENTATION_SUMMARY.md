@@ -7,7 +7,7 @@
 **Implementation Date:** October 21, 2025
 **Version:** 1.0.0
 **Lines of Code:** 2,319 (core + integration + tests)
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 
 ---
 
@@ -616,8 +616,8 @@ if cached.failure_count > cached.success_count * 2:
 
 ## 📞 Contact
 
-**Author:** Derek J. Russell
-**Email:** derek@jarvis.ai
+**Author:** JARVIS Contributors
+**Email:** operator@jarvis.ai
 **GitHub:** [@derekjrussell](https://github.com/derekjrussell)
 **Project:** JARVIS AI Agent
 

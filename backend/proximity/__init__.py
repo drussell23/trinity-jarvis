@@ -15,7 +15,7 @@ Features:
 - Async/await architecture throughout
 - Zero hardcoding - fully configurable
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

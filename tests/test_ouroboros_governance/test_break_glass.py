@@ -26,11 +26,11 @@ class TestTokenIssuance:
             op_id="op-test-123",
             reason="emergency hotfix for prod outage",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         assert token.op_id == "op-test-123"
         assert token.ttl == 300
-        assert token.issuer == "derek"
+        assert token.issuer == "operator"
         assert not token.is_expired()
 
     @pytest.mark.asyncio
@@ -40,7 +40,7 @@ class TestTokenIssuance:
             op_id="op-test-456",
             reason="schema migration",
             ttl=60,
-            issuer="derek",
+            issuer="operator",
         )
         audit = manager.get_audit_trail()
         assert len(audit) == 1
@@ -57,7 +57,7 @@ class TestTokenValidation:
             op_id="op-valid",
             reason="testing",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         result = manager.validate(op_id="op-valid")
         assert result is True
@@ -69,7 +69,7 @@ class TestTokenValidation:
             op_id="op-expired",
             reason="testing",
             ttl=0,  # Expires immediately
-            issuer="derek",
+            issuer="operator",
         )
         # Token with ttl=0 is expired at creation
         with pytest.raises(BreakGlassExpired):
@@ -82,7 +82,7 @@ class TestTokenValidation:
             op_id="op-scoped",
             reason="testing",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         with pytest.raises(BreakGlassScopeMismatch):
             manager.validate(op_id="op-different")
@@ -102,7 +102,7 @@ class TestTokenRevocation:
             op_id="op-revoke",
             reason="testing",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         await manager.revoke(op_id="op-revoke", reason="no longer needed")
         result = manager.validate(op_id="op-revoke")
@@ -115,7 +115,7 @@ class TestTokenRevocation:
             op_id="op-audit-revoke",
             reason="testing",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         await manager.revoke(op_id="op-audit-revoke", reason="done")
         audit = manager.get_audit_trail()
@@ -132,7 +132,7 @@ class TestPromotion:
             op_id="op-promote",
             reason="emergency",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         promoted_tier = manager.get_promoted_tier(op_id="op-promote")
         assert promoted_tier == "APPROVAL_REQUIRED"
@@ -152,7 +152,7 @@ class TestAuditCompleteness:
             op_id="op-lifecycle",
             reason="prod fix",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         manager.validate(op_id="op-lifecycle")  # Records "validated" entry
         await manager.revoke(op_id="op-lifecycle", reason="complete")

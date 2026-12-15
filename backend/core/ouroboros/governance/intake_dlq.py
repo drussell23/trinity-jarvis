@@ -18,6 +18,11 @@ Design constraints
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -46,7 +51,6 @@ def _enabled() -> bool:
 def _default_path() -> str:
     """Canonical DLQ path, in the checkout this process works in
     (``backend.core.state_dirs.checkout_path``), not wherever it stands."""
-    from backend.core import state_dirs
     return str(state_dirs.checkout_path(os.path.join(".jarvis", "intake_dlq.jsonl")))
 
 

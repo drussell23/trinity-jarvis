@@ -1,7 +1,7 @@
 # Sovereign Telemetry Unification — Live-Fire Graduation Matrix
 
 **Date**: 2026-06-15
-**Author**: Derek J. Russell (design dialogue + agent execution)
+**Author**: JARVIS Contributors (design dialogue + agent execution)
 **Status**: IMPLEMENTED 2026-06-15 (uncommitted on `main` working tree) — 27 new tests + 297 affected-suite tests green
 **Goal**: `scripts/live_fire_graduation_soak.py` per PRD §P9.1 — reuse `telemetry_harvester.py` for the parse, with a `GraduationContract` per flag. Solve the root problem (duplicated parse + trajectory-blind contracts); no workarounds, no hardcoding.
 

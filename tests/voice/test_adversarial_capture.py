@@ -29,7 +29,7 @@ from backend.voice_unlock import voiceprint_calibration as cal
 from backend.voice_unlock import voiceprint_ledger as vl
 
 RAW = mvl.CLIENT
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 RATE = 16000
 DIM = 192
 MIC = ci.CaptureDevice(name="MacBook Pro Microphone", uid="BuiltInMicrophoneDevice", transport="built_in")

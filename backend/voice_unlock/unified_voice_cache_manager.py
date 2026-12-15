@@ -18,7 +18,7 @@ Architecture:
 │ SQLite/CloudSQL │ │    ChromaDB     │ │ VoiceBiometric  │ │ ParallelModel   │ │  Continuous     │
 │  (Voiceprints)  │ │   (Semantic)    │ │     Cache       │ │    Loader       │ │   Learning      │
 │                 │ │                 │ │                 │ │                 │ │                 │
-│ - Derek's embed │ │ - Pattern match │ │ - Session cache │ │ - Whisper       │ │ - Record auth   │
+│ - The owner's embed │ │ - Pattern match │ │ - Session cache │ │ - Whisper       │ │ - Record auth   │
 │ - Unlock hist   │ │ - Similarity    │ │ - Voice embed   │ │ - ECAPA-TDNN    │ │ - Update embed  │
 │ - Confidence    │ │ - Anti-spoofing │ │ - Command cache │ │ - Shared pool   │ │ - Adapt thresh  │
 └─────────────────┘ └─────────────────┘ └─────────────────┘ └─────────────────┘ └─────────────────┘
@@ -502,7 +502,7 @@ class UnifiedVoiceCacheManager:
     4. ChromaDB (semantic pattern matching, optional)
     5. Continuous Learning Engine (profile improvement)
 
-    CRITICAL: Preloads voice profiles at startup so Derek's voice is
+    CRITICAL: Preloads voice profiles at startup so the owner's voice is
     instantly recognized without recomputing embeddings!
     """
 
@@ -613,7 +613,7 @@ class UnifiedVoiceCacheManager:
         Initialize the unified cache system with ChromaDB and cost tracking.
 
         This is the CRITICAL startup path that:
-        1. Loads Derek's voice profile from SQLite
+        1. Loads the owner's voice profile from SQLite
         2. Preloads ML models (via ParallelModelLoader)
         3. Connects to VoiceBiometricCache for session caching
         4. Initializes ChromaDB for semantic pattern caching
@@ -2491,7 +2491,7 @@ class UnifiedVoiceCacheManager:
         Args:
             audio_data: Raw audio waveform
             sample_rate: Audio sample rate
-            expected_speaker: Optional speaker hint (e.g., "Derek")
+            expected_speaker: Optional speaker hint (e.g., "owner")
 
         Returns:
             MatchResult with verification details
@@ -3256,7 +3256,7 @@ async def initialize_unified_cache(
     """
     Initialize the global unified cache.
 
-    Call this at system startup to preload Derek's voice profile
+    Call this at system startup to preload the owner's voice profile
     for instant recognition.
 
     Args:

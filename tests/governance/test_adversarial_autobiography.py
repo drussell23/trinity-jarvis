@@ -339,7 +339,7 @@ class TestAutonomousDetection:
         assert _is_autonomous_commit(body, sig) is True
 
     def test_signature_absent_not_detected(self):
-        body = "fix: thing\nSigned-off-by: Derek\n"
+        body = "fix: thing\nSigned-off-by: The operator\n"
         sig = (
             "Ouroboros+Venom [O+V] — "
             "Autonomous Self-Development Engine"

@@ -3,6 +3,11 @@
 Comprehensive Voice Unlock Diagnostic
 Traces the entire flow from frontend → backend → verification
 """
+
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
 import asyncio
 import sys
 from pathlib import Path
@@ -99,7 +104,6 @@ async def diagnose_unlock_flow():
     print("\n7️⃣  Checking recent logs for unlock commands...")
     # JARVIS's log folder (backend/core/state_dirs.py) and the startup log
     # the supervisor writes in its working folder, this checkout.
-    from backend.core import state_dirs
     log_files = [
         str(state_dirs.get().log_dir / "*.log"),
         str(Path(__file__).resolve().parent / "jarvis_startup.log"),

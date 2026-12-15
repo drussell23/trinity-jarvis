@@ -69,7 +69,7 @@ async def test_voice_cache():
 
             # Test offline read
             print("5️⃣  Testing Offline Voice Profile Read...")
-            test_profile = await hs.read_voice_profile("Derek J. Russell")
+            test_profile = await hs.read_voice_profile("speaker_primary")
             if test_profile:
                 print("✅ Profile read successful (offline capable!)")
                 print(f"   Name: {test_profile['speaker_name']}")

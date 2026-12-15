@@ -38,7 +38,15 @@ resource (a display's stream, a model, a helper):
   old one being stopped -- for a resource whose stop may take long and
   whose successor shares nothing with it (a worker pool being drained);
 * :meth:`Leases.stop_all` stops every resource now; :func:`stop_every` does
-  it for every registry in the process (the kernel's shutdown).
+  it for every registry in the process (the kernel's shutdown);
+* a registry made with ``sight=True`` holds something that LOOKS (a capture
+  stream). :func:`revoke_all_sight_leases` is the operator's "stop looking":
+  it bumps the process's revocation epoch, latches the operator pause, halts
+  every registered in-flight look (:func:`register_sight_work`) and stops
+  every sight registry's resources at once, with no linger. While the pause
+  is latched a sight lease raises :class:`SightPaused` (nothing that looks
+  starts again by itself) until :func:`resume_sight`; a start that was under
+  way when the epoch moved is stopped as soon as it returns, never kept.
 
 The registry is ONE loop's (its home: the loop that first used it, or the
 next one once that loop is closed). Every count change happens on the home
@@ -54,6 +62,8 @@ from __future__ import annotations
 import asyncio
 import concurrent.futures
 import logging
+import threading
+import time
 import weakref
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
@@ -124,6 +134,82 @@ def _no_refusal(_resource: Any) -> Optional[BaseException]:
     return None
 
 
+class SightPaused(RuntimeError):
+    """The operator stopped sight ("stop looking"): nothing that looks starts
+    until :func:`resume_sight`."""
+
+
+class _SightGate:
+    """Every sight registry's one switch: the monotonic revocation epoch,
+    the operator's pause latch, and the in-flight looks a revoke halts.
+    Thread-safe: the hotkey's thread and any loop may read or move it."""
+
+    def __init__(self) -> None:
+        self.epoch = 0
+        self.paused: Optional[str] = None
+        self._work: "weakref.WeakSet[Any]" = weakref.WeakSet()
+        self._guard = threading.Lock()
+
+    def latch(self, reason: str) -> int:
+        with self._guard:
+            self.epoch += 1
+            self.paused = reason
+            return self.epoch
+
+    def resume(self) -> bool:
+        """The pause let go (False: it was not latched)."""
+        with self._guard:
+            was, self.paused = self.paused, None
+        return was is not None
+
+    def check(self) -> int:
+        """The epoch a start proceeds under; raises SightPaused while latched."""
+        paused = self.paused
+        if paused is not None:
+            raise SightPaused(f"sight was stopped by the operator ({paused}); it starts again only once resumed")
+        return self.epoch
+
+    def register(self, work: Any) -> None:
+        with self._guard:
+            self._work.add(work)
+
+    def reset_for_tests(self) -> None:
+        with self._guard:
+            self.epoch, self.paused = 0, None
+            self._work = weakref.WeakSet()
+
+    def halt_all(self) -> Tuple[int, Tuple[str, ...]]:
+        """Every registered look halted now: (how many, what failed)."""
+        with self._guard:
+            work = list(self._work)
+        failures = []
+        for item in work:
+            try:
+                item.halt()
+            except Exception as exc:  # noqa: BLE001 -- one failed halt never keeps the others looking
+                failures.append(f"{type(item).__name__}: {exc}")
+        return len(work) - len(failures), tuple(failures)
+
+
+#: The process's one sight gate (module docstring).
+SIGHT = _SightGate()
+
+
+@dataclass(frozen=True)
+class Revocation:
+    """What one "stop looking" did: its epoch, why, the sight registries
+    stopped, the resources they held, the looks halted, what failed, and how
+    long it took."""
+
+    epoch: int
+    reason: str
+    registries: Tuple[str, ...]
+    stopped: int
+    halted: int
+    failures: Tuple[str, ...]
+    elapsed_ms: float
+
+
 #: Every registry in this process, for :func:`stop_every` (weakly: a registry
 #: nothing else keeps is gone, and so are its resources' owners).
 _REGISTRIES: "weakref.WeakSet[Leases[Any]]" = weakref.WeakSet()
@@ -146,6 +232,8 @@ class Leases(Generic[R]):
     #: key's lock and the stop after it (module docstring).
     detach: Optional[Callable[[R], Any]] = None
     changed: Callable[[], None] = lambda: None
+    #: True: its resources look (a capture stream) -- governed by :data:`SIGHT`.
+    sight: bool = False
     #: key -> its running resource: what a reader that never starts one reads.
     held: Dict[Hashable, R] = field(default_factory=dict)
     _entries: Dict[Hashable, _Entry[R]] = field(default_factory=dict)
@@ -290,6 +378,8 @@ class Leases(Generic[R]):
 
     async def _admit(self, key: Hashable, start_args: tuple) -> _Entry[R]:
         async with self._lock(key):
+            if self.sight:
+                SIGHT.check()
             entry = self._entries.get(key)
             if entry is not None and self.failed(entry.resource):
                 why = self.refuse(entry.resource)
@@ -298,11 +388,24 @@ class Leases(Generic[R]):
                 await self._drop(entry)
                 entry = None
             if entry is None:
-                entry = _Entry(key, await self.start(key, *start_args))
+                entry = _Entry(key, await self._started(key, start_args))
                 self._register(entry)
             self._cancel_linger(entry)
             entry.readers += 1
             return entry
+
+    async def _started(self, key: Hashable, start_args: tuple) -> R:
+        """*key*'s new resource. A sight resource whose start was under way
+        when the operator stopped sight is stopped as it returns, never kept."""
+        if not self.sight:
+            return await self.start(key, *start_args)
+        epoch = SIGHT.check()
+        resource = await self.start(key, *start_args)
+        if SIGHT.epoch != epoch:
+            await (await self._retire(_Entry(key, resource)))()
+            SIGHT.check()
+            raise SightPaused("sight was stopped while it started; resume it to look again")
+        return resource
 
     def _register(self, entry: _Entry[R]) -> None:
         self._entries[entry.key] = entry
@@ -400,4 +503,47 @@ async def stop_every() -> None:
         await registry.stop_all()
 
 
-__all__ = ["Lease", "Leases", "stop_every"]
+def register_sight_work(work: Any) -> None:
+    """*work* (anything with ``halt()``: a look in flight and its queue) is
+    halted by the next "stop looking". Held weakly: work that is gone is gone."""
+    SIGHT.register(work)
+
+
+def resume_sight() -> bool:
+    """The operator's resume: sight may start again (False: it was not paused)."""
+    resumed = SIGHT.resume()
+    if resumed:
+        logger.info("[Leases] sight resumed by the operator (epoch %d)", SIGHT.epoch)
+    return resumed
+
+
+async def _stop_registries(registries: Tuple["Leases[Any]", ...]) -> Tuple[int, Tuple[str, ...]]:
+    """Every registry's resources stopped at once: (how many, what failed)."""
+    counts = [len(registry.held) for registry in registries]
+    done = await asyncio.gather(*(registry.stop_all() for registry in registries), return_exceptions=True)
+    failures = tuple(f"{registry.name}: {result}" for registry, result in zip(registries, done)
+                     if isinstance(result, BaseException))
+    stopped = sum(count for count, result in zip(counts, done) if not isinstance(result, BaseException))
+    return stopped, failures
+
+
+async def revoke_all_sight_leases(reason: str = "stop_looking") -> Revocation:
+    """The operator's "stop looking" (module docstring): the epoch moves and
+    the pause latches FIRST (so nothing restarts while the rest happens), then
+    every in-flight look is halted and every sight registry stopped, at once."""
+    began = time.monotonic()
+    epoch = SIGHT.latch(reason)
+    halted, halt_failures = SIGHT.halt_all()
+    registries = tuple(r for r in list(_REGISTRIES) if r.sight)
+    stopped, stop_failures = await _stop_registries(registries)
+    revocation = Revocation(epoch, reason, tuple(sorted(r.name for r in registries)), stopped, halted,
+                            halt_failures + stop_failures, (time.monotonic() - began) * 1000.0)
+    log = logger.warning if revocation.failures else logger.info
+    log("[Leases] sight revoked epoch=%d reason=%s registries=%s stopped=%d halted=%d failures=%s %.1fms",
+        epoch, reason, ",".join(revocation.registries), stopped, halted, list(revocation.failures),
+        revocation.elapsed_ms)
+    return revocation
+
+
+__all__ = ["Lease", "Leases", "Revocation", "SIGHT", "SightPaused", "register_sight_work", "resume_sight",
+           "revoke_all_sight_leases", "stop_every"]

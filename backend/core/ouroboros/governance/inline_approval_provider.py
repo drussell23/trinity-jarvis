@@ -28,6 +28,11 @@ Authority invariants (PRD §12.2):
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -74,7 +79,6 @@ def audit_ledger_path() -> Path:
     raw = os.environ.get("JARVIS_INLINE_APPROVAL_AUDIT_PATH")
     if raw:
         return Path(raw)
-    from backend.core import state_dirs
     return state_dirs.workspace_dir() / "inline_approval_audit.jsonl"   # wherever this checkout's state is kept
 
 

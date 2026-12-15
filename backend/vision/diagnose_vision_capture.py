@@ -4,6 +4,7 @@ Diagnostic script to test vision capture and analysis in real-time
 Tests if JARVIS can actually see and understand the screen
 """
 
+from backend.core import capture_gate
 import asyncio
 import os
 import sys
@@ -30,7 +31,7 @@ async def capture_screenshot_macos():
     
     try:
         # Use macOS screencapture command
-        cmd = ['screencapture', '-x', tmp_path]  # -x prevents capture sound
+        cmd = [capture_gate.screencapture(), '-x', tmp_path]  # -x prevents capture sound
         result = subprocess.run(cmd, capture_output=True, text=True)
         
         if result.returncode != 0:

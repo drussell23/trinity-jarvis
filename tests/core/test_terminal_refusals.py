@@ -273,7 +273,7 @@ STEP = {"app_name": "TextEdit", "goal": 'In the TextEdit document keep the line 
 
 def test_the_words_a_step_was_told_to_write_are_read_from_its_own_arguments():
     assert sn.dictated_in(STEP, {"app_name"}) == ["live test one", "i love dogs", "i love dock dock docks"]
-    assert sn.dictated_in({"app_name": 'the "odd" app', "text": "it's Derek's 'quoted part' here"},
+    assert sn.dictated_in({"app_name": 'the "odd" app', "text": "it's the operator's 'quoted part' here"},
                           {"app_name"}) == ["quoted part"]
     assert sn.dictated_in({"goal": "type “hello there”"}) == ["hello there"]
     assert sn.dictated_in(None) == [] and sn.dictated_in({"n": 3}) == []

@@ -116,7 +116,7 @@ def _is_remote_mic_name(name_lower: str) -> bool:
 
     A BLOCKLIST, and blocklists fail open — which is exactly how the iPhone
     got the microphone. macOS names a Continuity mic after its OWNER, not its
-    hardware: this machine enumerates ``"Derek J. Russell Microphone"`` as
+    hardware: this machine enumerates ``"The operator Microphone"`` as
     device 0 and makes it the system default. It matches none of iphone /
     ipad / continuity / airpods, so it sailed through the filter and took the
     mic — the operator watched the recording indicator light up on their
@@ -159,7 +159,7 @@ def _filter_local_input_devices(devices: list) -> list:
 
     # POSITIVE selection when a built-in is present. The blocklist below fails
     # OPEN — an unknown device is trusted — and macOS names Continuity mics
-    # after their owner ("Derek J. Russell Microphone"), so the unknown case is
+    # after their owner (" Microphone"), so the unknown case is
     # the common case, not the edge. When a device positively identifiable as
     # the built-in mic exists, every OTHER input is masked: unrecognised
     # hardware then loses by default instead of winning by default.

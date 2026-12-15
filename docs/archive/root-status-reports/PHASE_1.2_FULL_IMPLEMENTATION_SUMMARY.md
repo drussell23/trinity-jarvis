@@ -99,7 +99,7 @@ SCENE: You walk into living room with Apple Watch
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 [JARVIS - Internal Processing]
-1. Bluetooth scan: "Derek's Apple Watch detected"
+1. Bluetooth scan: "The operator's Apple Watch detected"
 2. RSSI: -55 dBm
 3. Distance calculation: 2.5 meters
 4. Proximity zone: NEAR

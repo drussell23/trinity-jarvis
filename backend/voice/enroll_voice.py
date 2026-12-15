@@ -13,8 +13,8 @@ Features:
 - Interactive user feedback with progress tracking
 
 Usage:
-    python backend/voice/enroll_voice.py --speaker "Derek J. Russell" --samples 25
-    python backend/voice/enroll_voice.py --speaker "Derek J. Russell" --resume
+    python backend/voice/enroll_voice.py --samples 25            # the owner
+    python backend/voice/enroll_voice.py --speaker "<name>" --resume
 """
 
 import argparse
@@ -33,6 +33,8 @@ import soundfile as sf
 
 # Add backend to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
+sys.path.insert(1, str(next(p for p in Path(__file__).resolve().parents  # the checkout, for backend.*
+                             if (p / "backend" / "core" / "owner.py").is_file())))
 
 from intelligence.learning_database import JARVISLearningDatabase
 from voice.biological_bounds import UNMEASURED, MeasuredAggregator, default_validator
@@ -44,6 +46,7 @@ from voice.voiceprint_enrollment import (
     AudioQualityMetrics,
     summarize_voiceprint,
 )
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 logging.basicConfig(
     level=logging.INFO,
@@ -843,8 +846,8 @@ async def main():
     parser.add_argument(
         "--speaker",
         type=str,
-        default="Derek J. Russell",
-        help="Speaker name (default: Derek J. Russell)",
+        default=owner_full_name(),
+        help="Speaker name (default: the owner)",
     )
     parser.add_argument(
         "--samples",

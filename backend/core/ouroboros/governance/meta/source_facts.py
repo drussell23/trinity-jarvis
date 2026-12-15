@@ -38,6 +38,11 @@ Blocking. From a coroutine call :func:`facts_for_async`.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import ast
 import asyncio
 import hashlib
@@ -201,7 +206,6 @@ def bounds() -> Optional[Bounds]:
 def cache_dir() -> Path:
     """``JARVIS_SOURCE_FACTS_CACHE_DIR``, else ``<cache_dir>/source-facts`` (``StateDirs``)."""
     raw = (os.environ.get(CACHE_DIR_ENV) or "").strip()
-    from backend.core import state_dirs
     if raw:
         return state_dirs.private_dir(Path(raw))
     return state_dirs.get().ensure("cache", "source-facts")
@@ -217,7 +221,6 @@ def _disk_fault(exc: BaseException) -> None:
 
 
 def _connect(b: Bounds) -> sqlite3.Connection:
-    from backend.core import state_dirs
     path = state_dirs.private_file(cache_dir() / DB_NAME)
     conn = sqlite3.connect(str(path), timeout=b.disk_busy_timeout_ms / 1000.0, isolation_level=None)
     conn.execute("CREATE TABLE IF NOT EXISTS facts (digest TEXT NOT NULL, analyzer TEXT NOT NULL, "

@@ -27,6 +27,11 @@ Blocking helpers are marked BLOCKS and are called off the loop.
 
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import contextlib
 import json
@@ -129,7 +134,6 @@ def scanner_command(policy: ScannerPolicy) -> str:
     """Where the scanner is: the policy's ``command`` with ``~`` expanded; a
     relative one is under JARVIS's data folder (``state_dirs``), so the
     policy names no host's home."""
-    from backend.core import state_dirs
     return str(state_dirs.get().data_dir / os.path.expanduser(policy.command))      # an absolute one stands
 
 
@@ -308,7 +312,6 @@ def _with_rating(adv: Advisory, rating: Optional[List[str]]) -> Advisory:
 
 
 def state_path() -> Path:
-    from backend.core import state_dirs
     return Path(state_dirs.get().data_dir) / "runtime_health" / "security_audit.json"
 
 
@@ -325,7 +328,6 @@ def save(outcome: ScanOutcome, *, learned: Optional[Dict[str, List[str]]] = None
          proposed: Iterable[str] = (), path: Optional[Path] = None, timeout_s: Optional[float] = None) -> None:
     """Record the outcome, ratings learned and advisories proposed, as one
     step (0600, locked, whole). BLOCKS."""
-    from backend.core import state_dirs
     marks = {key: time.time() for key in proposed}
 
     def _mutate(old: Any) -> Dict[str, Any]:
@@ -338,7 +340,6 @@ def save(outcome: ScanOutcome, *, learned: Optional[Dict[str, List[str]]] = None
 
 def mark_proposed(keys: Iterable[str], *, path: Optional[Path] = None, timeout_s: Optional[float] = None) -> None:
     """Add *keys* to the advisories already proposed. BLOCKS."""
-    from backend.core import state_dirs
     marks = {key: time.time() for key in keys}
 
     def _mutate(old: Any) -> Dict[str, Any]:

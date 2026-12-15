@@ -57,6 +57,12 @@ class ModelConfig:
     metadata: Dict = field(default_factory=dict)
 
 
+def _owner_speakers() -> List[str]:
+    """The speakers who get the best models by default: the owner (``backend/core/owner.py``)."""
+    from backend.core.owner import owner_full_name
+    return [owner_full_name()]
+
+
 @dataclass
 class STTConfig:
     """Master STT configuration - loaded from environment/file"""
@@ -84,7 +90,7 @@ class STTConfig:
     cloud_request_count: int = 0  # Current count (resets daily)
 
     # Priority users (get best models)
-    priority_speakers: List[str] = field(default_factory=lambda: ["Derek J. Russell"])
+    priority_speakers: List[str] = field(default_factory=lambda: _owner_speakers())
 
     # Model configurations
     models: Dict[str, ModelConfig] = field(default_factory=dict)

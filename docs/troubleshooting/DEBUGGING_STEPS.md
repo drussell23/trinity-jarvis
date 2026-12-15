@@ -24,7 +24,7 @@ I've made several improvements to help diagnose and fix the ValueError:
 
 ### Option 1: Run the Debug Script
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 test_desktop_spaces_debug.py
 ```
 

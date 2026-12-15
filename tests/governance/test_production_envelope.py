@@ -263,7 +263,7 @@ def test_environ_for_tests_drops_every_declared_name_whoever_set_it():
     )
     declared = set(build("soak").values) | set(build("cockpit").values)
     parent = {name: "operator-set" for name in declared}
-    parent.update({"PATH": "/usr/bin", "HOME": "/home/x", "UNRELATED_FLAG": "1"})
+    parent.update({"PATH": "/usr/bin", "HOME": "/home/example", "UNRELATED_FLAG": "1"})
     child = environ_for_tests(parent)
     assert "JARVIS_SINGLE_FILE_DIFF_SCHEMA_ENABLED" not in child
     assert not (declared - SAFETY_PINS) & set(child)

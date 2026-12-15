@@ -2,7 +2,7 @@
 
 **Date:** 2026-04-06  
 **Status:** Approved  
-**Author:** Derek J. Russell + Claude  
+**Author:** JARVIS Contributors + Claude  
 
 ---
 

@@ -5,6 +5,7 @@ Implements comprehensive multi-space screenshot capture with intelligent caching
 According to PRD requirements FR-1 and NFR-1
 """
 
+from backend.core import capture_gate
 import asyncio
 import hashlib
 import logging
@@ -809,7 +810,7 @@ class MultiSpaceCaptureEngine:
             temp_fd = None  # Mark as closed
 
             # Build command
-            cmd = ["screencapture", "-x", "-C"]  # -x: no sound, -C: capture cursor
+            cmd = [capture_gate.screencapture(), "-x", "-C"]  # -x: no sound, -C: capture cursor
 
             # Add quality settings
             if quality == CaptureQuality.FAST:

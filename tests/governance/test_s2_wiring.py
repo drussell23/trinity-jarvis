@@ -220,6 +220,80 @@ def test_cost_governor_session_total_sums_entries():
     assert total == pytest.approx(0.17)
 
 
+def test_cost_governor_session_total_keeps_finished_and_pruned_ops():
+    """Spend does not un-happen when an op ends (cockpit spec fix 2): a
+    finished op, a TTL-pruned op and a restarted op id all stay counted,
+    so the total every budget reads only grows."""
+    from backend.core.ouroboros.governance.cost_governor import (
+        CostGovernor, CostGovernorConfig,
+    )
+    g = CostGovernor(CostGovernorConfig(enabled=True))
+    g.start("op-1", "standard", "simple")
+    g.charge("op-1", 0.25, provider="claude")
+    g.finish("op-1")
+    assert g.session_total_cumulative_usd() == pytest.approx(0.25)
+    g.start("op-2", "standard", "simple")
+    g.charge("op-2", 0.10, provider="claude")
+    g._entries["op-2"].created_at -= g._config.ttl_s + 1
+    assert g._prune_stale() == 1
+    g.start("op-1", "standard", "simple")
+    g.charge("op-1", 0.05, provider="claude")
+    assert g.spend_by_op() == pytest.approx({"op-1": 0.30, "op-2": 0.10})
+    g.finish("op-1")                                   # settled twice: added, not replaced
+    assert g.spend_by_op() == pytest.approx({"op-1": 0.30, "op-2": 0.10})
+    assert g.session_total_cumulative_usd() == pytest.approx(0.40)
+
+
+def test_cost_governor_spend_survives_every_ending_once():
+    """Failed, cancelled and timed-out ops end through finish() like any
+    other; finishing twice counts once; the total is exactly rounded and a
+    non-finite charge never reaches it (a NaN total fails every cap open)."""
+    import math
+    from backend.core.ouroboros.governance.cost_governor import (
+        CostGovernor, CostGovernorConfig,
+    )
+    g = CostGovernor(CostGovernorConfig(enabled=True))
+    for n in range(1000):
+        g.start(f"op-{n}", "standard", "simple")
+        g.charge(f"op-{n}", 0.0001, provider="claude")
+        assert g.finish(f"op-{n}") is not None
+    assert g.finish("op-0") is None
+    assert g.session_total_cumulative_usd() == math.fsum([0.0001] * 1000)
+    g.start("op-x", "standard", "simple")
+    for bad in (float("nan"), float("inf"), -1.0):
+        g.charge("op-x", bad, provider="claude")
+    assert g.spend_by_op()["op-x"] == 0.0
+    assert math.isfinite(g.session_total_cumulative_usd())
+
+
+def test_cost_governor_no_read_sees_an_op_between_open_and_settled():
+    """A read made at the very moment an op moves from open to settled
+    (another thread, started from inside that move) sees its spend: the
+    total a reader sees never dips when an op ends."""
+    import threading
+    from backend.core.ouroboros.governance.cost_governor import (
+        CostGovernor, CostGovernorConfig,
+    )
+    g = CostGovernor(CostGovernorConfig(enabled=True))
+    g.start("op-1", "standard", "simple")
+    g.charge("op-1", 0.25, provider="claude")
+    seen, readers = [], []
+
+    class _Moment(dict):
+        def __setitem__(self, key, value):
+            reader = threading.Thread(target=lambda: seen.append(g.session_total_cumulative_usd()))
+            reader.start()
+            readers.append(reader)
+            reader.join(0.2)          # a reader that can run now runs in the gap
+            super().__setitem__(key, value)
+
+    g._settled = _Moment()
+    g.finish("op-1")
+    for reader in readers:
+        reader.join(5)
+    assert seen == [pytest.approx(0.25)]
+
+
 def test_cost_governor_session_total_failopen():
     """Any internal fault ⇒ 0.0 (no raise)."""
     from backend.core.ouroboros.governance.cost_governor import (

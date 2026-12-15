@@ -25,6 +25,7 @@ Features:
 - Color space transformations
 """
 
+from backend.core import capture_gate
 import os
 from PIL import Image, ImageDraw, ImageFont
 
@@ -771,7 +772,7 @@ class AdvancedCGWindowCapture:
         """Capture with timeout protection"""
         # Note: Python doesn't have true thread timeout for CG calls,
         # so we rely on the OS to handle this gracefully
-        return CG.CGWindowListCreateImage(
+        return capture_gate.take(CG.CGWindowListCreateImage,
             CG.CGRectNull,
             CG.kCGWindowListOptionIncludingWindow,
             window_id,

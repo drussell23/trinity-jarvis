@@ -26,6 +26,11 @@ The manifest cannot be read: every path is protected (fail closed).
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import ast
 import asyncio
 import functools
@@ -464,7 +469,6 @@ def diagnostic_report(ctx: Any, violations: Sequence[Violation], directory: Opti
     """A read-only diagnostic for a person: what the operation was asked to
     do, what of it lies inside a zone and why that zone is held. Written to
     the state directory; its path."""
-    from backend.core import state_dirs
 
     folder = Path(directory) if directory is not None else state_dirs.get().ensure("data", "ouroboros_diagnostics")
     folder.mkdir(parents=True, exist_ok=True)

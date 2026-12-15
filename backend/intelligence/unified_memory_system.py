@@ -47,6 +47,7 @@ from uuid import uuid4
 from pydantic import BaseModel, Field
 
 from backend.utils.env_config import get_env_str, get_env_int, get_env_float, get_env_bool
+from backend.core.owner import owner_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -294,13 +295,13 @@ class CoreMemory:
             "persona": MemoryBlock(
                 label="persona",
                 description="Information about JARVIS's personality, capabilities, and behavior",
-                value="I am JARVIS, an advanced AI assistant created to help Derek with software engineering, voice authentication, and autonomous task execution.",
+                value=f"I am JARVIS, an advanced AI assistant created to help {owner_name()} with software engineering, voice authentication, and autonomous task execution.",
                 limit=self.config.core_memory_char_limit // 4,
             ),
             "human": MemoryBlock(
                 label="human",
                 description="Information about the human user",
-                value="Derek is a software engineer working on the JARVIS AI ecosystem.",
+                value=f"{owner_name()} is a software engineer working on the JARVIS AI ecosystem.",
                 limit=self.config.core_memory_char_limit // 4,
             ),
             "context": MemoryBlock(

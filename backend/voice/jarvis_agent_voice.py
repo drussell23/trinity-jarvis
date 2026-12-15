@@ -4,6 +4,7 @@ JARVIS Agent Voice System - AI Agent with System Control
 Enhanced version with macOS control capabilities
 """
 
+from backend.core import capture_gate
 import os
 import asyncio
 import logging
@@ -1041,7 +1042,7 @@ class JARVISAgentVoice(MLEnhancedVoiceSystem):
                             # Try a quick screenshot test
                             import subprocess
                             result = subprocess.run(
-                                ['screencapture', '-x', '-t', 'png', '/dev/null'],
+                                [capture_gate.screencapture(), '-x', '-t', 'png', '/dev/null'],
                                 capture_output=True,
                                 timeout=0.5
                             )

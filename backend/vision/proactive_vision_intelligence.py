@@ -4,6 +4,7 @@ Proactive Vision Intelligence System for JARVIS
 Pure Claude Vision-based continuous monitoring with zero hardcoded rules
 """
 
+from backend.core import capture_gate
 import asyncio
 import logging
 import time
@@ -189,7 +190,7 @@ class ProactiveVisionIntelligence:
             else:
                 # Fallback to basic capture
                 import pyautogui
-                screenshot = pyautogui.screenshot()
+                screenshot = capture_gate.take(pyautogui.screenshot)
                 
             return screenshot
         except Exception as e:

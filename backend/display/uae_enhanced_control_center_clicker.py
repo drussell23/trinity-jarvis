@@ -17,7 +17,7 @@ Features:
 Architecture:
     UAE Engine → Context + Situation → Fused Decision → Execute → Learn
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 3.0.0
 """

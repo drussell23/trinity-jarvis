@@ -8,7 +8,7 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 
 ## 🎯 Track 1: Voice Biometric Authentication
 
-### **Goal**: Increase confidence in recognizing Derek's voice and reduce false rejections
+### **Goal**: Increase confidence in recognizing the owner's voice and reduce false rejections
 
 ### **ML Algorithms Used**:
 
@@ -18,8 +18,8 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 - **Implementation**: Weighted moving average of confidence scores
 
 #### 2. **Adaptive Thresholding**
-- **What it does**: Dynamically adjusts the confidence threshold based on Derek's authentication history
-- **Why**: If Derek consistently scores 60%+ confidence, the threshold can safely lower to 40% (less restrictive). If Derek is borderline, threshold increases to be more strict on imposters.
+- **What it does**: Dynamically adjusts the confidence threshold based on the owner's authentication history
+- **Why**: If the owner consistently scores 60%+ confidence, the threshold can safely lower to 40% (less restrictive). If the owner is borderline, threshold increases to be more strict on imposters.
 - **Algorithm**:
   ```
   If avg_recent_confidence > threshold + 15%:
@@ -33,7 +33,7 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 - **What it does**: Tracks how well confidence scores predict actual authentication success
 - **Why**: Ensures the confidence percentages are meaningful and accurate
 - **Metrics Tracked**:
-  - False Rejection Rate (FRR): Rejecting Derek when he should be accepted
+  - False Rejection Rate (FRR): Rejecting the owner when he should be accepted
   - Confidence trend (last 50 attempts)
   - Best/worst confidence ever seen
   - Improvement rate over time
@@ -54,9 +54,9 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
    ```
 
 2. **Adaptation logic**:
-   - ✅ **Derek consistently scores 65%+** → Lower threshold to 39%
-   - ⚠️ **Derek scores 41-45%** → Keep threshold at 40%
-   - 🚨 **Derek scores <35%** → Raise threshold to 42% (stricter)
+   - ✅ **The owner consistently scores 65%+** → Lower threshold to 39%
+   - ⚠️ **Owner scores 41-45%** → Keep threshold at 40%
+   - 🚨 **Owner scores <35%** → Raise threshold to 42% (stricter)
 
 3. **Safety bounds**:
    - Minimum threshold: 35% (never go below for security)
@@ -66,7 +66,7 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 - `total_samples`: Total voice samples collected
 - `confidence_trend`: Last 50 confidence scores
 - `avg_confidence`: Average confidence over time
-- `false_rejection_rate`: How often Derek is wrongly rejected
+- `false_rejection_rate`: How often the owner is wrongly rejected
 - `improvement_rate`: Rate of confidence improvement
 
 ---
@@ -182,7 +182,7 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 ┌─────────────────────────────────────────────────────────────┐
 │  Step 1: Voice Biometric Authentication                     │
 │  ─────────────────────────────────────────────────────      │
-│  • Capture Derek's voice                                    │
+│  • Capture the owner's voice                                │
 │  • Extract 192D embedding                                   │
 │  • Compare to enrolled profile                              │
 │  • Calculate confidence: 0.458 (45.8%)                      │
@@ -192,8 +192,8 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 │  📊 ML Learning:                                            │
 │  • Update confidence trend: [0.458, 0.512, 0.489, ...]     │
 │  • Check if threshold adjustment needed                     │
-│  • If Derek consistently high → lower threshold            │
-│  • If Derek borderline → raise threshold                    │
+│  • If the owner consistently high → lower threshold        │
+│  • If the owner borderline → raise threshold                │
 └─────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
@@ -281,7 +281,7 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 
 ### **Week 1-2** (0-20 attempts):
 - 📊 **Data Collection Phase**
-- System is learning Derek's voice patterns
+- System is learning the owner's voice patterns
 - Initial typing timings are conservative (safe but slow)
 - Success rate: 60-70%
 - **Status**: Learning
@@ -297,7 +297,7 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 ### **Month 2-3** (50-100 attempts):
 - 🎯 **Optimization Phase**
 - Voice confidence reaches 55-60% (excellent)
-- Adaptive threshold optimized to Derek's voice
+- Adaptive threshold optimized to the owner's voice
 - Typing speed improves by 40%
 - Success rate: 85-95%
 - **Status**: Good
@@ -315,7 +315,7 @@ JARVIS uses a **dual-track continuous learning system** to progressively improve
 ## 🔬 Advanced Features
 
 ### **1. Context-Aware Learning**
-- Learns that Derek's voice is different in the morning vs evening
+- Learns that the owner's voice is different in the morning vs evening
 - Adapts typing speed based on system load
 - Recognizes patterns like "Monday morning voice" or "tired voice"
 
@@ -346,7 +346,7 @@ SELECT
     COUNT(*) as attempts,
     SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) * 100.0 / COUNT(*) as success_rate
 FROM unlock_attempts
-WHERE speaker_name LIKE '%Derek%'
+WHERE speaker_name LIKE '%Owner%'
 GROUP BY date
 ORDER BY date DESC;
 
@@ -381,6 +381,6 @@ JARVIS uses **state-of-the-art ML algorithms** to continuously learn and improve
 1. **Voice Biometrics**: Online learning + adaptive thresholding
 2. **Password Typing**: Reinforcement learning (Q-Learning) + Bayesian optimization + Random Forest
 
-Every unlock attempt makes JARVIS smarter, faster, and more accurate. The system adapts to Derek's unique voice patterns and learns the optimal way to type his password under different conditions.
+Every unlock attempt makes JARVIS smarter, faster, and more accurate. The system adapts to the owner's unique voice patterns and learns the optimal way to type his password under different conditions.
 
 **Result**: Progressively better unlock experience that gets faster and more reliable with every use! 🚀

@@ -13,6 +13,7 @@ import subprocess
 import json
 import time
 import sys
+from pathlib import Path
 import websocket
 from typing import Dict, Any, List, Tuple
 from datetime import datetime
@@ -380,7 +381,7 @@ class ContextAwarenessTestSuite:
 
             logs = subprocess.run([
                 'tail', '-n', '200',
-                '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/logs/jarvis_optimized_*.log'
+                str(Path(__file__).resolve().parents[4].joinpath('backend/logs/jarvis_optimized_*.log'))
             ], capture_output=True, text=True, shell=True)
 
             log_lines = logs.stdout.split('\n') if logs.stdout else []
@@ -457,13 +458,13 @@ async def main():
         if response.status_code != 200:
             print("⚠️ Backend appears to be down. Starting it...")
             subprocess.Popen(["python3", "main.py"],
-                           cwd="/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend")
+                           cwd=str(Path(__file__).resolve().parents[4].joinpath("backend")))
             await asyncio.sleep(5)
     except:
         print("⚠️ Backend not responding. Please ensure it's running.")
         print("Starting backend...")
         subprocess.Popen(["python3", "main.py"],
-                       cwd="/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend")
+                       cwd=str(Path(__file__).resolve().parents[4].joinpath("backend")))
         await asyncio.sleep(5)
 
     # Run test suite

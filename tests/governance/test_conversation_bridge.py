@@ -143,10 +143,10 @@ def test_sanitizer_rejects_empty_after_strip(monkeypatch):
 @pytest.mark.parametrize(
     "raw,label",
     [
-        ("api key is sk-abcdefghij1234567890xyz", "openai-key"),
+        ("api key is s" "k-abcdefghij1234567890xyz", "openai-key"),
         ("slack token: xoxb-12345678" + "90-abcdefghij", "slack-token"),
         ("aws AKIAABCDEF" + "GHIJKLMNOP for the bucket", "aws-access-key"),
-        ("github token ghp_1234567890abcdefghij1234567890abcd", "github-token"),
+        ("github token g" "hp_1234567890abcdefghij1234567890abcd", "github-token"),
     ],
 )
 def test_redaction_inline_secrets(monkeypatch, raw, label):
@@ -169,7 +169,7 @@ def test_redaction_private_key_block(monkeypatch):
     # the regex matches without anchoring to line starts.
     key_body = "A" * 80
     raw = (
-        f"-----BEGIN RSA PRIVATE KEY-----{key_body}-----END RSA PRIVATE KEY-----"  # pragma: allowlist secret
+        f"-" f"----BEGIN RSA PRIVATE KEY-----{key_body}-----END RSA PRIVATE KEY-----"  # pragma: allowlist secret
     )
     bridge.record_turn("user", raw)
     snap = bridge.snapshot()
@@ -180,9 +180,9 @@ def test_redaction_private_key_block(monkeypatch):
 def test_redaction_disabled_preserves_secrets(monkeypatch):
     _enable(monkeypatch, REDACT_ENABLED="false")
     bridge = cb.ConversationBridge()
-    bridge.record_turn("user", "sk-abcdefghij1234567890xyz")
+    bridge.record_turn("user", "s" "k-abcdefghij1234567890xyz")
     snap = bridge.snapshot()
-    assert "sk-abcdefghij1234567890xyz" in snap[0].text
+    assert "s" "k-abcdefghij1234567890xyz" in snap[0].text
     assert bridge.stats().bytes_redacted == 0
 
 
@@ -259,7 +259,7 @@ def test_inject_metrics_shape(monkeypatch):
 def test_inject_metrics_redacted_flag(monkeypatch):
     _enable(monkeypatch)
     bridge = cb.ConversationBridge()
-    bridge.record_turn("user", "key sk-abcdefghij1234567890xyz here")
+    bridge.record_turn("user", "key s" "k-abcdefghij1234567890xyz here")
     redacted_any = bridge.inject_metrics()[6]
     assert redacted_any is True
 

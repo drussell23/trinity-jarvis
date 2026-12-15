@@ -67,6 +67,7 @@ Usage:
 
 from __future__ import annotations
 
+from backend.core import capture_gate
 import asyncio
 import contextlib
 import inspect
@@ -1918,7 +1919,7 @@ class AGIOSCoordinator:
                     os.close(_fd)
                     try:
                         proc = await asyncio.create_subprocess_exec(
-                            "screencapture", "-x", _path,
+                            capture_gate.screencapture(), "-x", _path,
                             stdout=asyncio.subprocess.DEVNULL,
                             stderr=asyncio.subprocess.PIPE,
                         )

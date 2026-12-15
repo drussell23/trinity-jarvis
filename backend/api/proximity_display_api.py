@@ -12,7 +12,7 @@ Endpoints:
 - GET /api/proximity-display/stats - Get service statistics
 - POST /api/proximity-display/scan - Trigger proximity scan
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-14
 """
 

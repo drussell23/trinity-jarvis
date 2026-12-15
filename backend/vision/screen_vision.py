@@ -2,6 +2,7 @@
 JARVIS Screen Vision System - Computer Vision for macOS Screen Understanding
 """
 
+from backend.core import capture_gate
 import asyncio
 import base64
 import io
@@ -217,7 +218,7 @@ class ScreenVisionSystem:
         # Use Quartz to capture screen
         if region:
             x, y, width, height = region
-            screenshot = Quartz.CGWindowListCreateImage(
+            screenshot = capture_gate.take(Quartz.CGWindowListCreateImage,
                 Quartz.CGRectMake(x, y, width, height),
                 Quartz.kCGWindowListOptionOnScreenOnly,
                 Quartz.kCGNullWindowID,
@@ -225,7 +226,7 @@ class ScreenVisionSystem:
             )
         else:
             # Capture entire screen
-            screenshot = Quartz.CGDisplayCreateImage(Quartz.CGMainDisplayID())
+            screenshot = capture_gate.take(Quartz.CGDisplayCreateImage, Quartz.CGMainDisplayID())
 
         # Check if screenshot was captured successfully
         if screenshot is None:

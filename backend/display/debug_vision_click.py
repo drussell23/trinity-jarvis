@@ -3,6 +3,7 @@
 Debug Vision Navigator - See what JARVIS sees and where it clicks
 """
 
+from backend.core import capture_gate
 import asyncio
 import sys
 from pathlib import Path
@@ -44,7 +45,7 @@ async def test_control_center_detection():
     temp_path.parent.mkdir(parents=True, exist_ok=True)
     
     import subprocess
-    subprocess.run(['screencapture', '-x', str(temp_path)], check=True)
+    subprocess.run([capture_gate.screencapture(), '-x', str(temp_path)], check=True)
     print(f"   ✅ Screenshot saved: {temp_path}")
     
     # Step 2: Show current heuristic click position

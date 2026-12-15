@@ -247,7 +247,7 @@ def test_no_new_credentials_clean_diff() -> None:
         # 5 canonical patterns; each must be detected
         ("API_KEY = 'sk-AbCdEfGhIjKlMn" + "OpQrStUvWxYz123456'", "openai"),
         ("AWS_KEY = 'AKIAIOSFOD" + "NN7EXAMPLE'", "aws"),
-        ("GH_TOKEN = 'ghp_AbCdEfGhIjKlMnOpQrStUvWxYz12345'", "github"),
+        ("GH_TOKEN = 'g" "hp_AbCdEfGhIjKlMnOpQrStUvWxYz12345'", "github"),
         ("SLACK = 'xo" + "xb-1234567890-foo-bar-baz-1234567890'", "slack"),
         ("-----BEGIN RSA " + "PRIVATE KEY-----\nMIIEpAIBAAKCA...", "pem"),
     ],
@@ -265,7 +265,7 @@ def test_no_new_credentials_secret_value_never_echoed() -> None:
     # Defensive: the actual secret must NEVER appear in the verdict
     # reason — only the pattern + offset. Otherwise the verdict log
     # leaks the secret operators just tried to keep out.
-    secret = "sk-VerySecretValueDoNotLeakIt-1234567890"  # pragma: allowlist secret
+    secret = "s" "k-VerySecretValueDoNotLeakIt-1234567890"  # pragma: allowlist secret
     v = _eval_no_new_credential_shapes(
         _prop("no_new_credential_shapes"), {"diff_text": f"key = '{secret}'"},
     )

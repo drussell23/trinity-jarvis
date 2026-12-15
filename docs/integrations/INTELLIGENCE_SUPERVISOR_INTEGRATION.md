@@ -286,7 +286,7 @@ Learning Coordinator → Fusion Engine → Device Monitor → Pattern Tracker �
 │              RLHF Recording (Async - 10-20ms)                   │
 │                                                                 │
 │  Learning Coordinator records authentication:                   │
-│  ├─ User: "Derek"                                               │
+│  ├─ User: "operator"                                            │
 │  ├─ Outcome: SUCCESS                                            │
 │  ├─ Voice: 78% → Final: 87% (multi-factor boost)               │
 │  ├─ Contexts: Network, Temporal, Device                         │

@@ -45,6 +45,11 @@ Python 3.9+, ``from __future__ import annotations``.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import asyncio
 import logging
 import re
@@ -108,8 +113,7 @@ def bounds() -> Optional[Dict[str, Any]]:
 
 def ledger_path() -> Path:
     """The user's own state (StateDirs ``data``), in a folder of its own."""
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().data_dir / "hands" / NAME
+    return _sd.get().data_dir / "hands" / NAME
 
 
 _LEDGER = BoundedLedger(SCHEMA, lambda: ledger_path(), bounds)

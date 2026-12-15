@@ -218,7 +218,7 @@ Configuration file: `~/.jarvis/voice_unlock/config.json`
 {
   "unlockPhrases": [
     "Hello JARVIS, unlock my Mac",
-    "JARVIS, this is Derek",
+    "JARVIS, this is me",
     "Open sesame, JARVIS"
   ],
   "options": {
@@ -486,7 +486,7 @@ JARVIS: "I'm having trouble hearing you clearly - there's some
          background noise. Could you try again?"
 
 You: "unlock my screen" (91% confidence)
-JARVIS: "Much better! Unlocking for you now, Derek."
+JARVIS: "Much better! Unlocking for you now, Sir."
 ```
 
 ### LangChain Multi-Factor Authentication
@@ -557,7 +557,7 @@ cat /tmp/jarvis_auth_logs/auth_$(date +%Y%m%d).jsonl | jq .
 # Example log entry:
 {
   "trace_id": "auth_8e46b9f078754d7e",
-  "speaker_name": "Derek",
+  "speaker_name": "owner",
   "phases": [
     {"phase": "audio_capture", "duration_ms": 45.2, "metrics": {"snr_db": 18.5}},
     {"phase": "speaker_verification", "duration_ms": 150.0, "metrics": {"confidence": 0.92}}
@@ -621,8 +621,8 @@ Confidence-aware responses that feel natural:
 
 | Confidence | Response Style |
 |------------|----------------|
-| **>90%** | "Of course, Derek. Unlocking for you." |
-| **85-90%** | "Good morning, Derek. Unlocking now." |
+| **>90%** | "Of course, Sir. Unlocking for you." |
+| **85-90%** | "Good morning, Sir. Unlocking now." |
 | **80-85%** | "One moment... yes, verified. Unlocking." |
 | **75-80%** | "I'm having trouble hearing you. Try again?" |
 | **<75%** | "Voice verification didn't match. Use password?" |
@@ -674,10 +674,10 @@ JARVIS: "Your voice sounds different - hope you're feeling okay.
 
 ```python
 # Session groups multiple authentication attempts
-session_id = audit.start_session(user_id='Derek', device='mac')
+session_id = audit.start_session(user_id='owner', device='mac')
 
 # Each attempt creates a trace
-trace_id = audit.start_trace(speaker_name='Derek', environment='home')
+trace_id = audit.start_trace(speaker_name='owner', environment='home')
 
 # Phases are logged as nested spans
 audit.log_phase(trace_id, 'audio_capture', 45.2, {'snr_db': 18.5})

@@ -347,8 +347,8 @@ def test_reactor_is_judged_by_the_identity_it_reports(monkeypatch, tmp_path):
 def test_an_engine_on_another_host_is_never_judged(monkeypatch, tmp_path):
     # Across the WSL/Windows loopback the reported PID and path name nothing here.
     import os
-    assert _reporting(monkeypatch, {"pid": os.getpid(), "root": r"C:\Users\x\prime" if os.sep == "/"
-                                    else "/home/x/prime", "started_at": 1.0,
+    assert _reporting(monkeypatch, {"pid": os.getpid(), "root": r"C:\Users\example\prime" if os.sep == "/"
+                                    else "/home/example/prime", "started_at": 1.0,
                                     "sources": ["jarvis_prime/engine.py"]}) is None
 
 

@@ -2113,17 +2113,17 @@ class TestApproveCommand:
         result = await handle_approve(
             service=service,
             op_id="op-test-001",
-            approver="derek",
+            approver="operator",
         )
         service._approval_provider.approve.assert_called_once_with(
-            "op-test-001", "derek"
+            "op-test-001", "operator"
         )
 
     async def test_approve_with_no_service_raises(self) -> None:
         from backend.core.ouroboros.governance.loop_cli import handle_approve
 
         with pytest.raises(RuntimeError, match="not_active"):
-            await handle_approve(service=None, op_id="op-001", approver="derek")
+            await handle_approve(service=None, op_id="op-001", approver="operator")
 
 
 @pytest.mark.asyncio
@@ -2137,11 +2137,11 @@ class TestRejectCommand:
         result = await handle_reject(
             service=service,
             op_id="op-test-001",
-            approver="derek",
+            approver="operator",
             reason="Too risky",
         )
         service._approval_provider.reject.assert_called_once_with(
-            "op-test-001", "derek", "Too risky"
+            "op-test-001", "operator", "Too risky"
         )
 ```
 

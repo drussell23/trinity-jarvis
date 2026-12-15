@@ -601,7 +601,7 @@ class VoiceAuthenticationReasoningGraph:
 
     Usage:
         graph = VoiceAuthenticationReasoningGraph()
-        result = await graph.authenticate(audio_data, user_id="derek")
+        result = await graph.authenticate(audio_data, user_id="owner")
     """
 
     def __init__(

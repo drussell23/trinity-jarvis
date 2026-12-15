@@ -28,7 +28,6 @@ Rows of a case (``what``):
 from __future__ import annotations
 
 import asyncio
-import importlib
 import os
 import time
 from dataclasses import dataclass
@@ -71,12 +70,18 @@ def plan(scene_names: Sequence[str], rates: Sequence[float], theme: str) -> List
             for fps in rates for skip in settings.flags("capture", "skip_idle_frames")]
 
 
-def extension() -> Any:
+async def extension() -> Any:
+    """The capture extension, loaded the one way JARVIS loads it (``capture_extension``): rebuilt
+    off the loop when its sources changed, never a build older than them, and a rebuild after it
+    was loaded said at once. A direct import would measure whatever build is on disk, and would
+    also hide a later rebuild from ``capture_extension``'s own check. :class:`Refused` says why
+    it cannot be had."""
+    from backend.vision import capture_extension
+
     try:
-        return importlib.import_module("backend.native_extensions.fast_capture_stream")
-    except ImportError as exc:
-        raise Refused(f"the capture extension is not built for this interpreter ({exc}): "
-                      f"backend/native_extensions/build_capture_stream.sh builds it") from exc
+        return await capture_extension.ensure_loaded()
+    except capture_extension.Unavailable as exc:
+        raise Refused(exc.reason) from exc
 
 
 class Costs:
@@ -223,7 +228,7 @@ def _capture_row(run: rows.Run, case: Case, seconds: float, window: testwindow.T
 
 async def run_case(run: rows.Run, case: Case, *, seed: int, target: str, os_reader: Any) -> None:
     """One case: the window up, the stream on it (or on the display), the scene played, the rows written."""
-    ext = extension()
+    ext = await extension()
     seconds = float(case.scene_settings["seconds"])
     steps = scenes.build(case.scene, testwindow.layout(), case.scene_settings, seed)
     async with testwindow.TestWindow(steps, seconds=seconds, theme_name=case.theme) as window:

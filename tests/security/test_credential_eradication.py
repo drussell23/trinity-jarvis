@@ -129,7 +129,7 @@ def test_unlock_screen_reports_rather_than_raises():
     from backend import macos_keychain_unlock
 
     service = macos_keychain_unlock.MacOSKeychainUnlock()
-    result = asyncio.run(service.unlock_screen(verified_speaker="Derek J. Russell"))
+    result = asyncio.run(service.unlock_screen(verified_speaker="speaker_primary"))
 
     assert result["success"] is False
     assert result["action"] == "eradicated"

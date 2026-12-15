@@ -17,6 +17,11 @@ configFiles:
 settings:
   base:
     DEVELOPMENT_TEAM: $(JARVIS_DEVELOPMENT_TEAM)
+    # The Keychain service holding the paired device's credentials (read at run time,
+    # never built in). Each app's Info.plist names it as JARVISKeychainService. The one
+    # truth is brain_selection_policy.yaml (security.device_secret_keychain_service);
+    # tests/core/test_device_credentials_contract.py fails if this copy differs.
+    JARVIS_KEYCHAIN_SERVICE: com.jarvis.brainstem
 
 packages:
   JARVISKit:
@@ -50,6 +55,7 @@ targets:
         SWIFT_VERSION: "6.0"
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_FILE: JARVISPhone/Info.plist
 
   JARVISWatch:
     type: application
@@ -70,6 +76,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         WATCHOS_DEPLOYMENT_TARGET: "10.0"
         GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_FILE: JARVISWatch/Info.plist
 
   JARVISHUD:
     type: application
@@ -90,6 +97,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
         MACOSX_DEPLOYMENT_TARGET: "14.0"
         GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_FILE: JARVISHUD/Info.plist
         # The HUD is JARVIS's face (backend/ui/hud_face.py): it opens no
         # microphone and no speech recogniser -- those are the supervisor's
         # (jarvis-audiod) -- so it declares no usage of either and holds no
@@ -128,6 +136,6 @@ schemes:
         # the generated artefact is not a setting, it is a countdown. Recorded
         # at the source so it survives the next regeneration.
         OS_ACTIVITY_MODE: disable
-        JARVIS_DEVICE_ID: mac-m1-derek
-        JARVIS_DEVICE_SECRET: b110e2fd04a9baf2d5923373929af3a06e7abac06168120f063a05329de7151d
-        JARVIS_VERCEL_URL: https://jarvis-cloud-five.vercel.app
+        # No device id, secret or cloud URL here: the HUD reads its pairing from the
+        # Keychain at run time (KeychainStore). A scheme variable is in every build log
+        # and in `ps eww`, and this file is tracked.

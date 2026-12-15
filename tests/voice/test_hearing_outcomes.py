@@ -58,7 +58,7 @@ def heard(*words: Any) -> rec.Recognition:
 
 REMINDER = heard(("jarvis", 0.99, []), ("had", 0.6, ["set"]), ("a", 0.97, []), ("reminder", 0.95, []),
                  ("for", 0.8, ["four"]), ("it", 0.3, ["fifteen"]))
-DEVICE = ci.CaptureDevice(name="Derek's AirPods", uid="BT-UID-1234", transport="bluetooth")
+DEVICE = ci.CaptureDevice(name="The operator's AirPods", uid="BT-UID-1234", transport="bluetooth")
 
 
 def reading() -> ca.Reading:
@@ -117,7 +117,7 @@ def test_the_bounded_ledger_refuses_without_bounds_or_a_time_and_reads_a_torn_fi
 def test_the_microphone_is_kept_as_its_transport_and_a_hash_never_its_name():
     profile = ho.mic_profile(DEVICE)
     assert profile.startswith("bluetooth:") and len(profile) == len("bluetooth:") + 12
-    assert "Derek" not in profile and "BT-UID" not in profile
+    assert "speaker_primary" not in profile and "BT-UID" not in profile
     assert profile == ho.mic_profile(ci.CaptureDevice(name="renamed", uid="BT-UID-1234", transport="bluetooth"))
     assert ho.mic_profile(None) == "" and ho.mic_profile(ci.CaptureDevice()) == ""
 

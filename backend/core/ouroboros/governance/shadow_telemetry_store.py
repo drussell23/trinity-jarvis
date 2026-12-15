@@ -11,6 +11,11 @@ FIFO cap keeps the footprint microscopic.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -72,7 +77,6 @@ class ShadowTelemetryStore:
     ) -> None:
         if db_path is None:
             # the checkout this process works in, wherever its state is kept
-            from backend.core import state_dirs
             db_path = state_dirs.workspace_dir() / "shadow_telemetry.db"
         self._db_path = pathlib.Path(db_path)
         self._evaluator = evaluator

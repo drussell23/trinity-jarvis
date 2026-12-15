@@ -23,6 +23,11 @@ a surprise against it under the sense's own :class:`Rule` (its policy's
 * :func:`excess_s` -- the seconds a reading lies over its usual when it is
   slow: above ``slow_factor`` times the median AND at least ``slow_excess_s``
   over it; None when it is not (or there is no usual);
+* :class:`P2Quantile` -- one tail quantile of a stream of readings, kept
+  online in five numbers (Jain and Chlamtac's P-squared estimator): a slow
+  reading is judged against the stream's own p95 without keeping its
+  history (sight's hedge: a look slower than its own tail is asked again
+  elsewhere);
 * :func:`deviation` -- how far a reading lies from the usual in robust
   spreads (median absolute deviation, scaled to a standard deviation for a
   normal spread: ``MAD_TO_SIGMA``, a constant of arithmetic, not a tunable);
@@ -38,6 +43,8 @@ from __future__ import annotations
 import statistics
 from dataclasses import dataclass
 from typing import Any, Dict, Hashable, Iterable, List, Mapping, Optional, Tuple
+
+from backend.core.streaming_quantile import P2Quantile  # the engine's sight hedge reads it too: kept in core
 
 #: The median absolute deviation of a normal distribution, times this, is
 #: its standard deviation (1 / the 0.75 quantile of the standard normal).
@@ -112,4 +119,4 @@ def medians(usual: Mapping[Hashable, Usual]) -> Dict[Hashable, float]:
     return {key: u.median for key, u in usual.items()}
 
 
-__all__ = ["MAD_TO_SIGMA", "Rule", "Usual", "deviation", "excess_s", "learn", "medians"]
+__all__ = ["MAD_TO_SIGMA", "P2Quantile", "Rule", "Usual", "deviation", "excess_s", "learn", "medians"]

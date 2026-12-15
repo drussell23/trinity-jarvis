@@ -14,7 +14,7 @@ This enables behavioral verification like:
 - "Unknown network - requires additional verification"
 - "Trusted network - confidence boost applied"
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Version: 1.0.0
 """
 

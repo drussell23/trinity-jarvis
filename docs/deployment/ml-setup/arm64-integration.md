@@ -334,7 +334,7 @@ arm64_simd.softmax(hidden, len(hidden))
 
 ### **Build ARM64 Extension**
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/core
+cd <repo-root>/backend/core
 python setup_arm64.py build_ext --inplace
 ```
 

@@ -161,8 +161,8 @@ def _processor():
     return proc
 
 
-@pytest.mark.parametrize("audio, speaker, barge_in", [(None, None, False), (b"pcm", "Derek", False),
-                                                      (b"pcm", None, True), (None, "Derek", True)])
+@pytest.mark.parametrize("audio, speaker, barge_in", [(None, None, False), (b"pcm", "speaker_primary", False),
+                                                      (b"pcm", None, True), (None, "speaker_primary", True)])
 async def test_words_that_cannot_be_echo_never_ask_the_communicator(communicator, audio, speaker, barge_in):
     assert await _processor()._echo_of_jarvis("open notes", audio, speaker, barge_in) is None
     assert communicator.asked == 0

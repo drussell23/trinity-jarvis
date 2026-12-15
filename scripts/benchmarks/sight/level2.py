@@ -321,7 +321,7 @@ async def _capture(case: Case, seed: int, target: str,
                    most: Optional[int] = None) -> Tuple[List[Picture], Dict[str, Any]]:
     """The scene played and captured at the case's scale: its pictures (*most* of them: the
     policy's for a reading, unless the caller says), and the frame's size."""
-    ext = level0.extension()
+    ext = await level0.extension()
     seconds = float(case.scene_settings["seconds"])
     steps = scenes.build(case.scene, testwindow.layout(), case.scene_settings, seed)
     rate = int(max(settings.numbers("capture", "fps")))

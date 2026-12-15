@@ -190,10 +190,10 @@ class JarvisVoiceBridge:
             return {"success": False, "result": str(exc)}
 
     async def _on_barge_in(self, signal: str) -> None:
-        """Called when Derek interrupts JARVIS mid-speech.
+        """Called when the owner interrupts JARVIS mid-speech.
 
         The barge-in detector killed the TTS process. Now we need to
-        re-enable listening and process whatever Derek said.
+        re-enable listening and process whatever owner said.
         """
         logger.info("[VoiceBridge] Barge-in detected — JARVIS interrupted")
         # The STT pipeline will automatically pick up the next utterance

@@ -18,6 +18,7 @@ Example:
     ...     result.image.save('screenshot.png')
 """
 
+from backend.core import capture_gate
 import logging
 import os
 import subprocess
@@ -533,7 +534,7 @@ class ReliableScreenshotCapture:
             # Create composite image
             rect = CGRectMake(bounds["x"], bounds["y"], bounds["width"], bounds["height"])
 
-            cg_image = CGWindowListCreateImage(
+            cg_image = capture_gate.take(CGWindowListCreateImage,
                 rect, kCGWindowListOptionOnScreenOnly, kCGNullWindowID, kCGWindowImageDefault
             )
 
@@ -579,7 +580,7 @@ class ReliableScreenshotCapture:
             window_images = []
             for window in windows[:10]:  # Limit to prevent memory issues
                 if "kCGWindowID" in window:
-                    cg_image = CGWindowListCreateImage(
+                    cg_image = capture_gate.take(CGWindowListCreateImage,
                         CGRectNull,
                         kCGWindowListOptionOnScreenOnly,
                         window["kCGWindowID"],
@@ -637,7 +638,7 @@ class ReliableScreenshotCapture:
             window_list = kCGWindowListOptionOnScreenOnly
             image_rect = CGRectMake(0, 0, rect.size.width, rect.size.height)
 
-            cg_image = CGWindowListCreateImage(
+            cg_image = capture_gate.take(CGWindowListCreateImage,
                 image_rect, window_list, kCGNullWindowID, kCGWindowImageDefault
             )
 
@@ -679,7 +680,7 @@ class ReliableScreenshotCapture:
 
             # Run screencapture
             result = subprocess.run(
-                ["screencapture", "-x", "-C", temp_file], capture_output=True, timeout=5
+                [capture_gate.screencapture(), "-x", "-C", temp_file], capture_output=True, timeout=5
             )
 
             if result.returncode == 0 and os.path.exists(temp_file):

@@ -76,6 +76,11 @@ sibling surfaces, not coupled.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import ast
 import enum
 import json
@@ -210,7 +215,6 @@ def ledger_path() -> Path:
         except Exception:  # noqa: BLE001 — defensive
             pass
     try:
-        from backend.core import state_dirs
         return state_dirs.workspace_dir(_resolve_repo_root()) / Path(_DEFAULT_LEDGER_RELATIVE).name
     except Exception:  # noqa: BLE001
         return Path(_DEFAULT_LEDGER_RELATIVE)

@@ -123,8 +123,8 @@ VoiceAuthOrchestrator.authenticate():
   4. Compare to stored voiceprint
 
   5. ENHANCED FEEDBACK:
-     - If 95%+: "Good morning, Derek. Unlocking for you." (7 AM)
-     - If 85-90%: "Got it despite the background noise, Derek."
+     - If 95%+: "Good morning, Sir. Unlocking for you." (7 AM)
+     - If 85-90%: "Got it despite the background noise, Sir."
      - If 80-85%: "Your voice was lower, but patterns match perfectly."
 
   6. POST-AUTHENTICATION HOOK:
@@ -152,7 +152,7 @@ orchestrator = await get_voice_auth_orchestrator()
 # Authenticate
 result = await orchestrator.authenticate(
     audio_data=audio_bytes,
-    user_id="derek",
+    user_id="operator",
     context={
         "microphone": "Mac Built-in",
         "location_hash": "home_wifi_abc123",
@@ -162,7 +162,7 @@ result = await orchestrator.authenticate(
 )
 
 print(result.response_text)
-# Output: "Good morning, Derek. Unlocking for you."  (if 7 AM and 95%+ confidence)
+# Output: "Good morning, Sir. Unlocking for you."  (if 7 AM and 95%+ confidence)
 ```
 
 ### Check Integration Status:
@@ -218,7 +218,7 @@ When you use the orchestrator now, these features are **automatically active** (
 - Automatic cache management
 
 ✅ **Progressive Feedback**
-- Time-aware greetings ("Good morning, Derek")
+- Time-aware greetings ("Good morning, Sir")
 - Environment-aware messages ("despite the background noise")
 - Specific failure guidance ("move to quieter location")
 
@@ -278,12 +278,12 @@ And continues with v1.0 behavior (no enhancements).
 # 7:15 AM, quiet home environment, Mac microphone
 result = await orchestrator.authenticate(
     audio_data=audio_bytes,
-    user_id="derek",
+    user_id="operator",
     context={"microphone": "Mac Built-in", "snr_db": 18.2}
 )
 
-# v1.0 would return: "Verified. Unlocking for you, derek."
-# v2.0 returns: "Good morning, Derek. Unlocking for you."
+# v1.0 would return: "Verified. Unlocking for you, Sir."
+# v2.0 returns: "Good morning, Sir. Unlocking for you."
 
 # Behind the scenes:
 # - Checked cache: MISS (first unlock today)
@@ -300,12 +300,12 @@ result = await orchestrator.authenticate(
 # 2 PM, noisy coffee shop, AirPods microphone
 result = await orchestrator.authenticate(
     audio_data=audio_bytes,
-    user_id="derek",
+    user_id="operator",
     context={"microphone": "AirPods", "snr_db": 12.1, "noise_level_db": -32.0}
 )
 
-# v1.0 would return: "Verified. Unlocking for you, derek."
-# v2.0 returns: "Got it despite the background noise, Derek. Unlocking for you."
+# v1.0 would return: "Verified. Unlocking for you, Sir."
+# v2.0 returns: "Got it despite the background noise, Sir. Unlocking for you."
 
 # Behind the scenes:
 # - Found similar AirPods pattern in ChromaDB (learned from previous)
@@ -317,10 +317,10 @@ result = await orchestrator.authenticate(
 ### Scenario 3: Replay Attack Blocked
 
 ```python
-# Attacker plays recorded audio of Derek
+# Attacker plays recorded audio of the operator
 result = await orchestrator.authenticate(
     audio_data=recorded_audio_bytes,
-    user_id="derek",
+    user_id="operator",
 )
 
 # v1.0 would return: "Verified" (would be fooled!)
@@ -396,7 +396,7 @@ export LANGFUSE_SECRET_KEY="your-secret"
 ```python
 # No code changes needed - just use as before!
 orchestrator = await get_voice_auth_orchestrator()
-result = await orchestrator.authenticate(audio_data, "derek")
+result = await orchestrator.authenticate(audio_data, "operator")
 print(result.response_text)  # Now enhanced!
 ```
 

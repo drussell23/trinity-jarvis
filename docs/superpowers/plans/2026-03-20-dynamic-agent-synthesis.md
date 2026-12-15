@@ -131,7 +131,7 @@ def test_singleton():
 - [ ] **Step 2: Run test to verify it fails**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest tests/unit/synthesis/test_gap_signal_bus.py -v 2>&1 | head -20
 ```
 Expected: `ModuleNotFoundError`.

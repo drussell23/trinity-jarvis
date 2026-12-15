@@ -383,18 +383,21 @@ async def find_app_window(app_name: str) -> Dict[str, Any]:
 # Internal helpers
 # ---------------------------------------------------------------------------
 
-async def _check_app_filesystem(app_name: str) -> Optional[AppInfo]:
-    """Check standard macOS app directories for an installed app."""
+def _app_search_dirs() -> List["pathlib.Path"]:
+    """Where macOS keeps installed apps: the system's folders, then the user's
+    own. (One seam, so a test says what is installed instead of reading this
+    machine's disk.)"""
     import pathlib
 
-    search_dirs = [
-        pathlib.Path("/Applications"),
-        pathlib.Path("/System/Applications"),
-        pathlib.Path.home() / "Applications",
-    ]
+    return [pathlib.Path("/Applications"), pathlib.Path("/System/Applications"),
+            pathlib.Path.home() / "Applications"]
+
+
+async def _check_app_filesystem(app_name: str) -> Optional[AppInfo]:
+    """Check standard macOS app directories for an installed app."""
     name_lower = app_name.lower()
 
-    for search_dir in search_dirs:
+    for search_dir in _app_search_dirs():
         if not search_dir.exists():
             continue
         try:

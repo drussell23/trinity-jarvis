@@ -1,6 +1,6 @@
 # Sight benchmark spec: real-time screen sight with DoubleWord and Claude (2026-12-11, main 248deee456)
 
-**Status (2026-12-12).** Step 1a is merged (#71312) and Phase 0 is merged (#71313; main `14d35b7ef7`). Step 1b part 1, the protected-web-page rules, is #71314 (open, its comparison next). Next, in the locked order: the Phase 1 baseline, run with the operator at the Mac (screen on, mains power, nothing else running), then Step 1b part 2 (browser windows and protected domains, with the Chrome and Safari probes the operator runs). Nothing of Phase 2 is built before the baseline is in.
+**Status (2026-12-14).** Step 1a (#71312), Phase 0 (#71313) and Step 1b part 1 (#71314) are merged, and **the Phase 1 baseline is in** (2026-12-13, both conditions, $0.51 spent): see "Phase 1 baseline" below. **Merged 2026-12-14:** the baseline (#71330, #71331), the live-egress prerequisite (#71333), most of Phase 2a (#71335, #71336), Phase 2b (#71337), "stop looking" (#71339), the clipboard fix (#71340) and exact window identity (#71332); see "Merged 2026-12-14" near the end. Not live yet: continuous cloud sight stays shut until the data terms are verified (fourth round, decision 4), and 2b runs only in the benchmark. Next: the live checks owed at the Mac, then Step 1b part 2, then 2c and 2d.
 
 ## The goal
 
@@ -244,7 +244,7 @@ Each level of the benchmark settles one design choice above; nothing in Part II 
 
 1. **Phase 0:** fix the instrument defects 1–4, build the harness and its tests (function limit, mutants, a comparison as sized).
 2. **Privacy layer 1 now, not after the benchmark:** the content filter excludes protected apps' windows in today's capture core, live, fail closed. It removes a real exposure and is needed by every later step; the engine inherits it when the core moves.
-3. **Phase 1, baseline:** levels 0–3 and end to end on today's code, both conditions. Report written into this file.
+3. **Phase 1, baseline:** levels 0–3 and end to end on today's code, both conditions. Report written into this file. **Done 2026-12-13** ("Phase 1 baseline" below).
 4. **Phase 2, the engine, one PR each, each with its own before and after:** (a) `jarvis-sightd` hosts the capture core, owned process, change events over the socket, legacy ring fed from it; (b) zero copy and GPU-side scaling; (c) notice from dirty rects (+ Metal tiles if level 1 says so); (d) Accessibility-first read + region OCR; (e) scene state + salience; (f) cleared crops + streaming + latest wins + budget; (g) the egress record and the operator's controls; (h) legacy readers moved, the ring and the Python copy-and-hash gate deleted.
 5. Then hearing, hands, body and promise get their own specs in the same row format, then the combined five-sense run.
 
@@ -500,9 +500,196 @@ Privacy Layer 1 is built stricter than lock 1 words it. The lock says to exclude
 17. The audio daemon needs a newer Swift than its package declares (see the status checklist's 12-12 follow-ups). GitHub's macOS pool therefore builds with Xcode 27.2, the Mac's own build, on a macOS 27 image.
 18. The sight benchmark itself still runs on the Mac: it needs the operator's screen, Screen Recording permission and a real display, which a GitHub Mac does not have [inferred; the first macOS-pool run of the native capture tests will show which of them a GitHub Mac can run].
 
+## Phase 1 baseline (run 2026-12-13)
+
+**How it was run.** Levels 0–3 and end to end, conditions `quiet` (nobody at the keyboard) and `working` (the operator using the Mac as usual: browser, editor, terminal), the test window only, on the Mac (M1, 16 GB, 60 Hz display, mains power, Low Power Mode off, nothing else running: no comparison engine, no JARVIS, no tests). Harness from branch `fix/sight-bench-window-app-nap` at `d39ca9461b` (main `a0d8d9e848` plus two fixes to the test window, below). Spent: **$0.51 of the $5.00** baseline (level 3: $0.25 a condition; end to end: under $0.01). The run files are in `<data>/bench/sight/` (ids in the table at the end of this section); `python -m scripts.benchmarks.sight summary <file>` reads one back.
+
+Every number below is from those runs. Levels 0 to 2 differed between `quiet` and `working` by less than the run-to-run spread, except where a row says otherwise, so one figure is given for both. Level 3 and end to end give both.
+
+### Level 0: capture
+
+| Scene (drawn at) | Captured at | Frames delivered a second | Drawn → in the ring, p50 / p95 | Display time → ring, p95 | CPU: harness / `replayd` / test window (ms a second) |
+|---|---|---|---|---|---|
+| static | 15 / 30 / 60 | 0.03 (one change a minute) | 38–54 ms (one frame) | 0.8–1.9 ms | 30–35 / 2–12 / 0.5 |
+| typing (8 a second) | 15 / 30 / 60 | 7.8 | 20–27 / 27–87 ms | 1.4–1.8 ms | 41–47 / 8–17 / 40–44 |
+| scroll (12 lines a second) | 15 / 30 / 60 | 12.0 | 21 / 23–77 ms | 1.2–1.7 ms | 36–38 / 10–12 / 138–142 |
+| video (30 fps) | 15 / 30 / 60 | 14.8 / 29 / 30 | 34 / 15 / 19–22 ms (p95 21–65) | 1.7–2.0 ms | 63–87 / 16–37 / 126–139 |
+| video (60 fps) | 15 / 30 / 60 | 14.8 / 29 / **56.4** | 34 / 17 / **10 ms** (p95 17) | 1.4–1.9 ms | 80–107 / 16–47 / 209–263 |
+| dialog, burst | 15 / 30 / 60 | 0.1–1.3 | 14–55 / 41–80 ms | 1.2–2.0 ms (one 6.0) | 30–37 / 4–14 / 2–14 |
+
+- **The capture core holds 60 fps.** A 60 fps scene captured at 60 fps delivered 56.4 frames a second, and a drawn step reached the ring in 10 ms at the median (17 ms p95). The locked rate envelope (60 while moving, at least 30) is met by today's core in both conditions.
+- **The clock holds.** Every frame of every case was inside the lock-4 delivery bound (0 outside), no frame came early, and a frame was in the ring at most 2 ms after its display time (one burst case: 6 ms). The ring was never lapped and nothing was quarantined.
+- **What was drawn was captured:** 8 or 9 of about 10,800 video steps were never seen (0.08%); every step of the other scenes was.
+- **`skip_idle_frames` made no difference to what was delivered.** With it off, a still window still delivered 0.03 frames a second: ScreenCaptureKit sends nothing new for a still window either way, only heartbeats.
+- **A change after a quiet spell is slow to arrive:** 38 to 55 ms for the first changed frame of `static` and `dialog`, against 10 to 21 ms while something keeps moving. The engine's notice target has to be read against this.
+- **The harness itself wakes about 1,100 times a second even on a still screen** (30 ms of CPU a second). That is most likely the benchmark's ring listener, not the capture core [inferred]; the engine must not copy it.
+- Costs at 60 fps video: `replayd` 47 ms of CPU a second, the harness 106 ms. Today's ring copy and Python read are inside the harness figure.
+
+### Level 1: notice (today's `FramePipeline` motion gate)
+
+| Scene | Steps noticed | Steps never noticed | Notice, p50 / p95 | Frames copied / handed over | Gate CPU (ms a second) | Copied |
+|---|---|---|---|---|---|---|
+| static | 2 | 0 | 57 ms | 6 / 6 | 0.1 | 0.1 MB/s |
+| typing | 2 | **318** | 60 ms | 314 / 4 | 18 | 13.6 MB/s |
+| scroll | 2 | **478** | 57 ms | 482 / 4 | 24 | 20.8 MB/s |
+| video | 3,588 | 12 | 40 / 73 ms | 1,188 / 1,137 | 33 | 25.7 MB/s |
+| dialog | 5–6 | 0–1 | 55 / 91 ms `quiet`; **6.5 / 17 s `working`** | 10–11 / 6–10 | 0.3 | 0.3 MB/s |
+| burst | 12–13 | 9–10 | **2.3–3.5 s** / 2.9–4.0 s | 25–26 / 5–7 | 2.5 | 2.2 MB/s |
+
+- **The development finding holds on the baseline: the motion gate hides small changes.** Of 320 typing steps it noticed 2; of 480 scroll steps, 2. Every one of those frames was still copied and hashed (13.6 and 20.8 MB a second).
+- **The ring's own word was right.** Its dirty regions covered the pixels that changed in 107 of 107 typing changes, 239 of 239 scroll changes, all dialog and burst changes, and 1,702–1,706 of about 1,720 video frames. It never missed a change; it said "changed" for identical pixels 51 to 56 times a run (48 of them in typing), and for capture noise 6 times `quiet` and once `working`. **Level 1's design question is answered: dirty regions alone are enough for notice; no Metal tile hash is needed** (the third-round blueprint's L1 item is struck unless a later scene shows otherwise).
+- **A burst is noticed seconds late.** The gate's debounce holds the next change back, so the burst's changes were seen 2.3 to 3.5 s after they were drawn, and 9 to 10 of 22 never were.
+- **One figure differs by condition:** a dialog was noticed in 55 ms `quiet` and in 6.5 s (17 s p95) `working`. It is one scene of a few steps per run; it needs a repeat before it is read as an effect of load.
+- The gate thread's own time per frame is small (copy 0.2–0.4 ms, hash 0.7–1.6 ms); the cost is that it runs on every frame and still answers wrong.
+
+### Level 2: read (Apple Vision, the dialog and burst scenes)
+
+Time is the p50 (p95 in brackets). "Words" is the mean share of the expected words read, then how many reads got every word.
+
+| Way, recogniser | Changed region | Crop (400 × 100 pt) | Whole window |
+|---|---|---|---|
+| In process from the ring, accurate | **20–24 ms** (80–100); 95%, 60% whole | 21–38 ms; 94–96%, 71% whole | 60–108 ms (160–240); 98–99%, 57% whole |
+| In process from the ring, fast, at points | 4–5 ms; **47%**, none whole | 4–6 ms; 36%, none whole | 9–17 ms; 39%, none whole |
+| In process from the ring, fast, at pixels | 4–6 ms; 85%, 60% whole | 7–12 ms; 83%, 57% whole | 13–57 ms; 89%, 57% whole |
+| Swift helper process, compiled, accurate | 175 ms; as accurate above | 171–191 ms | 215–264 ms |
+| Swift helper process, interpreted, accurate | 494–518 ms | 493–511 ms | 544–588 ms |
+
+(`live` = the live observer's way, through a PNG; `memory` = straight from the ring's pixels. They read the same; `memory` is 1 to 40 ms faster, most at pixels on the whole window.)
+
+- **Reading the changed region is the cheap read:** about 21 ms against 60 to 108 ms for the window, at nearly the same accuracy (95% of words against 98–99%). The read target (under 150 ms p95 for a dialog-sized region) is met in process.
+- **No recogniser here reads every word every time.** Accurate gets every word in 57 to 71% of reads; the misses are a word or two (its worst read found 76% of the words). This is the ceiling a read-only notice can reach; the model or Accessibility has to supply the rest.
+- **The fast recogniser needs the display's pixels and is still not enough alone.** At points it read 36 to 47% of the words; at pixels 83 to 89%, in 4 to 12 ms (inside one 60 Hz frame). Pixels, then, for any fast read; and fast is a cheap first pass, with accurate (about 21 ms) as the read that counts.
+- **A process per read costs 150 to 500 ms before any text.** Reading must stay in process (or in one long-lived helper).
+
+### Level 3: understand (the dialog scene, 56 asks a path a condition)
+
+| Path (model) | First token, p50 / p95 `quiet` | `working` | Whole answer, p50 `quiet` / `working` | How right | Cost an ask |
+|---|---|---|---|---|---|
+| Claude, `screen_observation` (Haiku 5.5) | **0.46 / 0.64 s** | 0.47 / 1.07 s | 0.85 / 0.86 s | 99% of words (64–71% of asks every word); inside the target 28 of 28, about 1 pt from its centre | $0.00013 |
+| Claude, `hands_vision` (Sonnet 5.5) | 0.65 / 1.58 s | 0.59 / 1.25 s | 1.45 / 1.17 s | 99.7% (86% every word); inside 24–26 of 28 | $0.0026 |
+| DoubleWord look (Qwen3.6-35B) | 1.68 / 1.95 s | 1.24 / 1.74 s | 3.49 / 1.70 s | 95–96% of words (33–37% every word; worst ask 40%) | $0.00017 |
+| DoubleWord locate (Qwen3.8-27B) | 1.28 / 1.82 s | 1.12 / 1.38 s | 1.36 / 1.17 s | inside the target **18–19 of 28**; 8–16 pt from its centre (p95 83–89) | $0.00009 |
+
+(43 DoubleWord look asks and 28 locate asks a condition: the policy asks DoubleWord fewer shapes. The Mind's path was not measured: J-Prime was not running, and a benchmark starts nothing.)
+
+- **Claude Haiku answers first and more right, at DoubleWord's price.** Half a second to the first token, 99% of words read and the target located every time, for $0.00013 an ask. DoubleWord starts 0.8 to 1.2 s later, reads 95–96% of words, and locates inside the target only two times in three.
+- **Claude Sonnet costs 20 times Haiku here** for slightly better reading (99.7% against 99%) and slightly worse locating (24–26 of 28 against 28).
+- **DoubleWord's whole answer varies between runs** (3.5 s `quiet`, 1.7 s `working`); its first token does not (1.2–1.7 s). The difference is answer length, not load.
+- **Pixels or points for the model:** DoubleWord's median ask read 99% of words at points and 98% at pixels; Claude's read all of them at both. For the model, points are enough on this scene; the fast recogniser (level 2) is what needs pixels.
+- Target check: DoubleWord's first token is over the proposed "about 1 s" and its whole answer over "under 2.5 s" at p95 in `quiet`. Haiku meets both.
+
+### End to end (notice → read → understand, cascade DoubleWord then Claude, one run a scene a condition)
+
+| Scene | Steps | Handed over / looked at | Steps understood | Drawn → understood | Longest the model was behind |
+|---|---|---|---|---|---|
+| dialog, `quiet` | 3 | 6 / 3 | 3 | 7.7 s (a 479-token answer: 6.8 s look) | 9.2 s |
+| dialog, `working` | 3 | 6 / 5 | 3 | 1.7 s | 3.0 s |
+| burst, `quiet` | 11 | 2 / 1 | 1 (10 superseded) | 1.8 s | 9.0 s |
+| burst, `working` | 11 | 4 / 3 | 3 (8 superseded) | 0.9 s | 2.0 s |
+
+- **End to end is bounded by the gate and by DoubleWord's answer length, not by capture or reading.** Capture-to-ring is about 10 to 20 ms and reading about 0.1 to 0.4 s inside the run; the rest is the gate holding changes back and the model writing out the whole window.
+- **In a burst most changes are never understood** (8 to 10 of 11 superseded): the gate hands over one or two frames during the burst. The freshness target ("never more than one understand-time behind") is not met.
+- These rows are one run each, and the two conditions differ more by chance (answer length) than by load. The engine's before-and-after must run each scene several times.
+
+### What the baseline decides for Phase 2
+
+1. **Notice from the capture source's dirty regions; delete the motion gate.** It misses 99% of typing and scrolling while copying every frame, and holds bursts back by seconds; the ring's word was right throughout. No GPU tile hash is needed for notice (level 1).
+2. **Read the changed region in process, accurate** (about 21 ms, 95% of words); the fast recogniser only at the display's pixels and only as a first pass (83–89%); never a process per read. No recogniser reads every word every time, so the reading is a hint for salience, and the model or Accessibility is the authority (level 2).
+3. **Claude Haiku first for a screen look, DoubleWord as the cheap second opinion,** not the other way round as the cascade has it today: Haiku is faster to the first token (0.46 s against 1.2–1.7 s), reads more (99% against 95–96%), locates every time (against two in three), and costs the same. This reverses the end-to-end cascade order the harness assumed; it is the operator's call, since DoubleWord-first was a cost choice (level 3).
+4. **Ask about the changed region, not the whole window:** the whole-window answers are what made end to end slow (6.8 s for one look).
+5. **Capture stays as it is for now:** today's core already meets the locked envelope at 60 Hz. Zero copy and GPU scaling are for cost (the harness's 106 ms a second at 60 fps), not for rate.
+
+### Found while running it (all fixed or recorded)
+
+1. **The test window crashed or stalled about once in three 60 fps video runs.** It asked AppKit for a system font on every step (about 120 times a second) and now and then got nil: inside `drawRect_` AppKit then ended the window (`+[NSApplication _crashOnException:]`, SIGTRAP); inside the step timer the scene stopped and "done" never came. No crash report was written (the crash reporter was not running), and `lldb` cannot attach to this Python (no `get-task-allow`), so it was found with a native backtrace taken in the window itself. Fixed: fonts are made once before the window shows (`d39ca9461b`); the video scene then passed 8 runs of 8. The window also opts out of App Nap (`a3653cb4dc`), so macOS cannot coalesce its step timers.
+2. **The checkout's compiled capture extension was about two weeks older than its sources** and lacked a setting #71312 added. Nothing rebuilds it except a JARVIS boot. Run `python -m backend.core.native_build fast-capture-stream` before any sight run (the baseline script does).
+3. **A hands-off run locks the screen** at the display's sleep timer, and the harness then refuses, as designed. Wrap runs in `caffeinate -d -i` (display, not only system).
+4. **Low Power Mode is set per power source** (`pmset -g custom`): it was off on battery and on on the charger.
+5. **A paid run from a worktree had no keys** (finding 13 above, again): DoubleWord answered 401, Claude's lane was off, and the run still ended `ok`, because each path's refusal is a row outcome. Read the outcomes, not the end line; the baseline script now sets `JARVIS_ENV_FILE`.
+6. **One `working` end-to-end run handed over no frame of the window for 42 s** (all steps `not_noticed`); the same run repeated a minute later was clean. Levels 0–2 under `working` were unaffected. The discarded run is kept (`20261214T054015Z-507149`). What its rows show: the test window drew all 14 steps on schedule, the same as the clean re-run; each case's pipeline handed over only the frame from before its scene, then nothing; the Mac was less loaded than during the clean run. **Cause, from the operator (2026-12-13):** Terminal, Chrome and Sublime Text were full screen and the operator had switched to another Space, so the test window was not on the screen being shown, and ScreenCaptureKit delivered no new frames of it [operator-reported; consistent with the rows, not recorded by them]. The run still ended `ok`: neither the harness nor today's pipeline says that a window it watches has left the screen. JARVIS live would have been blind the same way, silently.
+
+| Level | `quiet` run | `working` run |
+|---|---|---|
+| 0 | `20261213T205831Z-99f89b` | `20261214T050420Z-c6ec84` |
+| 1 | `20261213T211701Z-3c8421` | `20261214T052250Z-848378` |
+| 2 | `20261213T212616Z-800eb4` | `20261214T053205Z-c7d114` |
+| 3 | `20261213T213129Z-71381b` ($0.2512) | `20261214T053504Z-955110` ($0.2507) |
+| end to end | `20261213T213845Z-94a957` ($0.0015) | `20261214T054156Z-87f083` |
+
+## Locked by the operator, fourth round (2026-12-13, after the baseline)
+
+Every value below lives in `brain_selection_policy.yaml` as each step lands; nothing is hard-coded.
+
+1. **Cascade order: Claude Haiku first.** `screen_observation` (Haiku 5.5) is the primary look: 99% average word recall, every word in 64–71% of asks, located 28 of 28, first token 0.46 s, $0.00013 an ask. DoubleWord is second and the fallback: 95–96% average, every word in 33–37%, located 18–19 of 28, first token 1.2–1.7 s, $0.00017 an ask. A slow primary is hedged to the second at an online tail quantile of its own latency (a P² estimator; `sense_baseline.py` has none today [read], so it is added there and reused). Sonnet 5.5 is escalation only. The Mind (J-Prime on the 5090) plugs in later as one more path. **Prerequisite before any live call is flipped:** `claude_lane_transport._text_blocks` keeps validated image blocks (finding 12), and each role has its own bounded `max_tokens`, so one long answer (the baseline's 479 tokens, 6.8 s) cannot hold a look.
+2. **Resolution: points to the models, pixels to the local reader.** A region crop goes to a cloud model at points (1×) by default, and at Retina pixels (2×) only when the local OCR's confidence is under `sight.ocr_confidence_retina_threshold` or the crop is shorter than `sight.small_crop_retina_pt`. The in-process recogniser always reads pixels (fast: 83–89% of words at pixels against 36–47% at points).
+3. **Targets (`working` condition).** The column on the right is the baseline against each.
+
+| Measure | Target | Baseline |
+|---|---|---|
+| Capture | 60 fps moving, never under 30, about 0 when still | met (56.4 fps of 60; 0.03 fps still) |
+| Notice, moving | ≤ 35 ms p95 | video 17 ms; **typing and scroll 23–87 ms p95 from capture alone**: not met by capture as it is |
+| Notice, first change after a still spell | ≤ 65 ms p95 | 41–80 ms p95: at risk |
+| Read, changed region | ≤ 100 ms p95 | 80–100 ms p95 (accurate, in process): at the edge |
+| Understand (Haiku, changed region, streamed) | first token ≤ 0.65 s p50, ≤ 1.10 s p95; whole answer ≤ 1.0 s p50, ≤ 1.8 s p95 | first token 0.46–0.47 / 0.64–1.07 s, met; whole answer p50 0.85 s, met; p95 not yet read out |
+| Freshness during `burst` | at most one understand-time behind | not met (8–10 of 11 superseded) |
+| Wake-ups on a still screen | < 5 a second | the harness: about 1,100 a second; the engine's own not measured yet |
+
+4. **Data terms: a hard gate, fail closed.** `sight.continuous_egress_terms_verified: false` blocks continuous live cloud sight until the operator has verified Anthropic's commercial API terms and DoubleWord's (retention, training use) and set it `true`. Local-only work is not held by it: Step 1b part 2, notice from dirty regions, Accessibility and region OCR, scene state, `jarvis-sightd`.
+5. **"Stop looking" hotkey: yes.** A global macOS hotkey, set in policy, beside voice and the cockpit, revokes every sight lease with no grace, in under 50 ms, with the microphone muted or the cockpit hidden.
+
+**Three baseline findings to close before live egress.**
+- The transport and `max_tokens` prerequisite of decision 1, with prompts in a stable prefix order (fixed rubric, then running scene state, then the crop), so the provider's prompt cache can warm.
+- The 42-second blind `working` run (finding 6 of "Found while running it": the window was on another Space). Phase 2a gets a stream liveness watchdog, and both the engine and the harness record whether the watched window is on the screen being shown (a window off screen is said as that, not as "nothing changed"; a benchmark case it spoils is marked, not `ok`). When a running stream has delivered neither a frame nor a heartbeat for `sight.stream_stall_timeout_s`, it is said through `recurring_failure` (kernel audit K6) and the `SCStream` is restarted cleanly, so JARVIS is never silently blind while the recording indicator is lit.
+- Stale native builds and single runs. The process already loads the capture extension only through `backend/vision/capture_extension.py`, which never loads a build older than its sources (`native_build.stale_reason`); the benchmark's level 0 imported the module directly and went around it (`scripts/benchmarks/sight/level0.py`, `extension()`), which is how the baseline met a stale build. Fix: level 0 asks `capture_extension`, no second checker. And Phase 2's before-and-after end-to-end runs repeat each case `sight_bench.e2e_repeats` times (at least 5, seeded; median, p95 and MAD reported), under `caffeinate -d -i`, refusing at start when the keys `JARVIS_ENV_FILE` names are missing.
+
+**Order from here.** Merge #71331 and #71330 in the agreed queue order; Step 1b part 2 (the operator's Chrome and Safari probes); then Phase 2 in the baseline's order. The Metal tile hash is struck unless later telemetry asks for it.
+- **2a, notice:** the Python dHash motion gate deleted; notice from ScreenCaptureKit's dirty regions, event-driven (under 5 wake-ups a second when still); the settled-capture noise rule (at most `sight_bench.noise_levels` levels); a two-state caret filter; the liveness watchdog. Regions are merged only while the merged box wastes little: `Area(hull(A, B)) ≤ α · (Area(A) + Area(B))`, α from policy, so two small changes in opposite corners never become one whole-window crop. A crop is padded out to whole text lines, so no word is cut. One mapping between points, Retina pixels and DoubleWord's 0–1000 grid, used everywhere.
+- **2b, understand:** changed-region crops; Haiku first, DoubleWord hedged; streamed; one look in flight, the newest frame wins (a look in flight is preempted by a newer change); a settle detector with two regimes (no added lag on a step change such as a dialog; adaptive coalescing for continuous scroll or typing); a damped PI controller holding spend to its budget; prompt prefix order for caching; the stop-looking hotkey.
+- **2c, read:** Accessibility first, then in-process accurate OCR of the region (about 21 ms); redacted running scene state; learned salience; the egress audit log.
+- **2d, the host:** `jarvis-sightd` in Swift; a bounded three-slot zero-copy `IOSurface` ring (at most 150 MB wired on this 16 GB M1); GPU scaling; the legacy ring deleted.
+
+## Phase 2b as built: understand (2026-12-14)
+
+`backend/vision/understand/`, one unit per locked part, every bound in `sight.understand` (policy):
+
+- **Crops** (`crops.py`): the change notice's regions (#71336) cut from the kept frame at points, and at Retina pixels only under `sight.small_crop_retina_pt` or `sight.ocr_confidence_retina_threshold` (decision 2). More than `max_crops` regions go as the one box holding them. The frame's pixels per point is the capture source's own word, per delivery (ScreenCaptureKit's frame-info scale, through the ring), carried by the notice (`FrameData.scale_factor`, which the ring path had stamped 1.0); a delivery that does not say keeps the last scale said, and a source with no ring keeps its frame's own.
+- **Settle** (`settle.py`): a CUSUM over the gaps between changes chooses the regime. A step after quiet is asked about at once; a run of changes waits `coalesce_factor` EWMA gaps for the motion to stop, never past `max_coalesce_s` (freshness).
+- **One look in flight** (`latest.py`): a newer change cancels the look in flight (M/G/1/1, preemptive).
+- **Hedge** (`hedge.py`): Haiku (`screen_observation`) first; DoubleWord (`screen_understand_second`) too when Haiku fails or passes the `quantile` of its own answer time, a P² estimate now in `sense_baseline.P2Quantile`; the first good answer wins. A Haiku cut off by the hedge, or out of time, still teaches its tail at the time it was cut (right-censored, so a slow spell never vanishes from the tail); a refusal teaches nothing.
+- **Spend** (`spend.py`): a damped PI controller fed by the spend ledger's own total for the job (`spend_ledger.job_spend`: settled at cost, in flight at its hold -- a hedge's losing leg and a cancelled look included; sight's jobs are held at their ceiling, `allocator.hold_at_ceiling`), its EWMA rate against `budget_usd_per_hour` (operator: $0.20/h; pool `sight_understand` $1/day) spaces the looks between `min_gap_s` and `max_gap_s`. Anti-windup: no integration while the brakes are full, and the integral bleeds to 0 and stops there under budget; an unreadable ledger is full pressure. Phase 2c's salience bar reads the same pressure.
+- **Prompt order** (`lanes.py`, shared with the benchmark's `ask.py`): instruction (cache-marked), the running context, the crops, the question; `max_tokens` bounded by the role (`claude_lane.jobs.sight_understand`).
+- **Privacy**: every crop passes `frame_gate.evaluate_frame_egress` as caller `sight_understand` (strict profile) with the window's facts; the TOCTOU mark is (stream epoch, frame number), so a frame that changed during the check is refused. The stage will not start for the operator's screen while `sight.continuous_egress_terms_verified` is not `true` (decision 4); only the benchmark's own test window is exempt.
+
+Not yet: the stage runs only in the benchmark (`end-to-end --design phase2b`, operator's choice 2026-12-14), not live; a display-wide stream's crops are refused (a crop is checked against one window's facts until 2c maps regions to windows); the stop-looking hotkey is its own PR (merged as #71339, 2026-12-14).
+
+## Merged 2026-12-14
+
+In merge order, each as its own merge commit:
+
+| PR | What | Phase |
+|---|---|---|
+| #71330 | The test window makes its fonts once and opts out of App Nap; the harness never loads a stale capture build | baseline |
+| #71331 | The Phase 1 baseline results (this file) | baseline |
+| #71333 | Pictures reach Claude through the lane (validated image blocks kept); each job's `max_tokens` bounds its requests | fourth round, decision 1 prerequisite |
+| #71335 | One supervisor owns each capture stream's liveness and restarts it (a stall is said through K6, never silent) | 2a (bug 3) |
+| #71336 | Notice from the capture source's dirty regions; the dHash motion gate is deleted. Wasted-area clustering, line-snapped padding, the noise rule, a two-state caret filter | 2a (bug 1) |
+| #71337 | Understand from the changed regions' crops: Haiku first, DoubleWord hedged, streamed, latest wins, spend controller, egress gate (see "Phase 2b as built") | 2b |
+| #71339 | "Stop looking": one capture gate before all 58 direct capture sites (AST-enforced), revoke of every sight lease (epoch + pause latch), audit and confirmation, and the global hotkey in its own helper process (press to stop about 3–24 ms, measured live) | fourth round, decision 5 |
+| #71340 | The voice-unlock lock probe no longer runs `screencapture -c` (it put the whole screen on the operator's clipboard) | found during #71339 |
+| #71332 | A window's identity is the window server's exact id, never a frame match (an Incognito window stacked on a normal one took its id) | found during Step 1b part 2 |
+
+**Combos (operator-confirmed):** stop `ctrl+option+cmd+escape`, resume `ctrl+option+cmd+return` (`sight.stop_looking`). The hotkey starts with JARVIS's next boot.
+
+**Owed after these merges.**
+- Live at the Mac: `end-to-end --design phase2b`; level 1 re-run for typing and scroll (kept frames should now track captured ones); wake-ups on a still screen (target under 5 a second); the end-to-end p95 and freshness during `burst`.
+- The local comparisons for #71333–#71337 (merged without them, by the operator's word).
+- 2a, not yet built: one mapping between points, Retina pixels and DoubleWord's 0–1000 grid (today only a `grid` field in `understand/lanes.py` [read]); what to do when a watched window leaves the shown screen (open question 5 below).
+- Stop looking: the HUD app shows no `sight_stopped` / `sight_hotkey_unavailable` yet (voice and the event spine carry them); Windows and Linux hotkey helpers.
+
 ## Still open (after the baseline)
 
-1. Whether the model should see Retina pixels or points (decided from the level 3 accuracy numbers).
-2. The final latency targets.
-3. The data terms for the DoubleWord and Claude accounts (retention, training use): a hard gate before continuous egress.
-4. Whether "stop looking" also needs a hotkey.
+1. ~~Retina pixels or points~~: decided, fourth round, decision 2.
+2. ~~The final latency targets~~: decided, fourth round, decision 3.
+3. The data terms for the DoubleWord and Claude accounts (retention, training use): now a policy gate that fails closed (fourth round, decision 4); open until the operator verifies the terms.
+4. ~~Whether "stop looking" also needs a hotkey~~: yes, fourth round, decision 5.
+5. ~~Why the `working` run `20261214T054015Z-507149` was blind for 42 s~~: the test window was on another Space (finding 6). What JARVIS should do when a watched window leaves the shown screen (say it, follow it, or watch the display) is a Phase 2a design question.

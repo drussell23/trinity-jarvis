@@ -4,7 +4,7 @@ owner - who JARVIS is talking to, answered once.
 Six places named the operator, each its own way: ``JARVIS_OWNER_NAME`` with
 "Sir", ``JARVIS_USER_NAME`` with "Sir", ``$USER`` (absent on Windows) with
 "there", the login name ("Jarvis" -- the account, not a person), and a literal
-"Derek". One boot greeted "there", "Jarvis" and "Derek".
+"operator". One boot greeted "there", "Jarvis" and "operator".
 
 The answer, best evidence first:
 
@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import sys
+from typing import Optional
 
 _NAME_VARS = ("JARVIS_OWNER_NAME", "JARVIS_USER_NAME")
 
@@ -52,17 +53,23 @@ def _enrolled_owner_name() -> str:
     return ""
 
 
-def owner_full_name() -> str:
+def owner_full_name(given: Optional[str] = None) -> str:
     """The operator's name by the best evidence available, or the form of
-    address when there is none."""
+    address when there is none. A name the caller was given wins, even an
+    empty one (the caller judges it): only ``None`` means no name was given."""
+    if given is not None:
+        return given
     from backend.core.host_platform import account_full_name
 
     return (declared_owner_name() or _enrolled_owner_name()
             or account_full_name() or form_of_address())
 
 
-def owner_name() -> str:
-    """What JARVIS calls the operator: a first name, or the form of address."""
+def owner_name(given: Optional[str] = None) -> str:
+    """What JARVIS calls the operator: a first name, or the form of address.
+    A name the caller was given wins, as in ``owner_full_name``."""
+    if given is not None:
+        return given
     full = owner_full_name()
     return full.split()[0] if full.split() else form_of_address()
 

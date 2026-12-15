@@ -13,6 +13,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import asyncio
 import hashlib
 import json
@@ -7162,7 +7163,7 @@ class UnifiedCommandProcessor:
                 #   - "monitor all Xcode windows for compile success" ✓
                 #
                 #   Communication Apps:
-                #   - "watch all Slack windows for Derek mentioned" ✓
+                #   - "watch all Slack windows for the operator mentioned" ✓
                 #   - "monitor every Discord tab for new message" ✓
                 #   - "track all Teams windows for meeting started" ✓
                 #   - "watch each Zoom window for participant joined" ✓
@@ -10014,7 +10015,7 @@ class UnifiedCommandProcessor:
             # v307: async subprocess avoids fork crash (SIGABRT) when
             # native C extensions (sounddevice, numpy) are loaded.
             _cap_proc = await asyncio.create_subprocess_exec(
-                "screencapture", "-x", "-t", "png", tmp_path,
+                capture_gate.screencapture(), "-x", "-t", "png", tmp_path,
                 stdout=asyncio.subprocess.DEVNULL,
                 stderr=asyncio.subprocess.DEVNULL,
             )

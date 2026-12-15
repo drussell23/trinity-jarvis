@@ -9,7 +9,7 @@ Handles all API and network-related edge cases:
 - Image optimization for API size limits
 - Network offline detection with graceful degradation
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

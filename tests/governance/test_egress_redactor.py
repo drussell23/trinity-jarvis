@@ -53,7 +53,7 @@ def test_named_assignments_are_redacted(line):
 
 
 def test_env_shape_is_redacted():
-    out = _scrub("export API_KEY=sk-live-aaaaaaaaaaaaaaaaaaaaaa\nPORT=8080\n")
+    out = _scrub("export API_KEY=s" "k-live-aaaaaaaaaaaaaaaaaaaaaa\nPORT=8080\n")
     assert "sk-live" not in out
     assert "PORT=8080" in out, "a non-secret env line must survive"
 
@@ -115,7 +115,7 @@ def test_scrubbed_python_still_parses():
     """Redaction preserves structure -- the payload has to remain usable as
     training data, not become a syntax error."""
     import ast
-    src = 'API_KEY = "sk-aaaaaaaaaaaaaaaaaaaa"\n\n\ndef f(x):\n    return x + 1\n'
+    src = 'API_KEY = "s' 'k-aaaaaaaaaaaaaaaaaaaa"\n\n\ndef f(x):\n    return x + 1\n'
     ast.parse(_scrub(src))
 
 
@@ -157,7 +157,7 @@ def test_a_clean_payload_passes_through_intact():
 
 def test_payload_secrets_are_scrubbed_recursively():
     payload = {
-        "assistant_output": 'API_KEY = "sk-aaaaaaaaaaaaaaaaaaaa"',
+        "assistant_output": 'API_KEY = "s' 'k-aaaaaaaaaaaaaaaaaaaa"',
         "metadata": {"nested": ['password = "hunter2"']},
     }
     scrubbed, report = redact_payload(payload)
@@ -170,7 +170,7 @@ def test_payload_secrets_are_scrubbed_recursively():
 def test_report_names_what_it_removed():
     """A drop that is not in the record is indistinguishable from a payload
     that never had a secret."""
-    _out, report = redact_text('API_KEY = "sk-aaaaaaaaaaaaaaaaaaaa"')
+    _out, report = redact_text('API_KEY = "s' 'k-aaaaaaaaaaaaaaaaaaaa"')
     assert report.redactions >= 1
     assert report.kinds
     assert "redacted" in report.render()

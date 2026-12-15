@@ -48,13 +48,13 @@ The block to insert:
 
 # --- Repo Paths (critical for multi-repo patching) ---
 # Absolute path to the JARVIS repo (required; defaults to "." if unset)
-JARVIS_REPO_PATH=/Users/yourname/repos/JARVIS-AI-Agent
+JARVIS_REPO_PATH=/Users/example/repos/JARVIS-AI-Agent
 
 # Absolute path to the J-Prime repo (optional; omit to disable Prime patching)
-JARVIS_PRIME_REPO_PATH=/Users/yourname/repos/J-Prime
+JARVIS_PRIME_REPO_PATH=/Users/example/repos/J-Prime
 
 # Absolute path to the Reactor-Core repo (optional; omit to disable Reactor patching)
-JARVIS_REACTOR_REPO_PATH=/Users/yourname/repos/reactor-core
+JARVIS_REACTOR_REPO_PATH=/Users/example/repos/reactor-core
 
 # --- Governed Loop Core ---
 OUROBOROS_LEDGER_DIR=~/.jarvis/ouroboros/ledger

@@ -7,7 +7,7 @@ a BLOCKED operation to APPROVAL_REQUIRED.  Every issuance, validation, and
 revocation is recorded in an audit trail.
 
 Flow:
-1. Derek: ``jarvis break-glass --scope <op_id> --ttl 300``
+1. The operator: ``jarvis break-glass --scope <op_id> --ttl 300``
 2. Token stored with audit (who, when, why, scope)
 3. Operation proceeds under APPROVAL_REQUIRED rules (NOT unguarded)
 4. Token auto-expires after TTL

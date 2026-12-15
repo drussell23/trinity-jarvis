@@ -5,6 +5,7 @@ NO TEMPLATES. NO HARDCODING. PURE CLAUDE VISION INTELLIGENCE.
 Every response is generated fresh by Claude based on what it sees.
 """
 
+from backend.core import capture_gate
 import asyncio
 import logging
 import os
@@ -2759,7 +2760,7 @@ Provide a comprehensive analysis of what you see in Space {space_id}."""
 
                     # Capture screen with timeout
                     result = subprocess.run(
-                        ["screencapture", "-x", tmp_path],
+                        [capture_gate.screencapture(), "-x", tmp_path],
                         capture_output=True,
                         text=True,
                         timeout=10.0  # 10 second timeout for direct capture

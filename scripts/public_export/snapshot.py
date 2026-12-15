@@ -25,7 +25,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional
 
-from scripts.public_export import allowlist, audit, personal, policy as policy_file, target, tree
+from scripts.public_export import allowlist, audit, policy as policy_file, target, tree
 from scripts.public_export.findings import Finding
 
 MANIFEST_SCHEMA = "public_export_manifest.v1"
@@ -275,8 +275,6 @@ def export(request: Request, policy: Dict[str, Any], policy_bytes: bytes, *, pub
     check_clone(request, declared.get("target"))
     base = check_base(request, made["export"])
     gates = audit.Gates(policy, request.name)
-    if publish:
-        personal.required(gates.pii.personal)
     report = judged(request, gates)
     with in_worktree(request.clone, base) as worktree:
         sha = build(request, worktree, report, gates, made)

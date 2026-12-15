@@ -54,7 +54,6 @@ _SECRET_VALUE_RE = re.compile(
     r"(sk-[A-Za-z0-9_\-]{8,}|gh[pousr]_[A-Za-z0-9]{8,}|hf_[A-Za-z0-9]{8,}|"
     r"AKIA[0-9A-Z]{12,}|eyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{6,})"
 )
-_HOME = os.path.expanduser("~")
 _REDACTED = "***REDACTED***"
 
 
@@ -75,8 +74,11 @@ def sanitize_state_dump(payload: Any) -> Any:
             return [sanitize_state_dump(v) for v in payload]
         if isinstance(payload, str):
             s = _SECRET_VALUE_RE.sub(_REDACTED, payload)
-            if _HOME and _HOME in s:
-                s = s.replace(_HOME, "~")
+            # Read per call, not at import: the home of the process doing the
+            # dump, even when HOME changed after this module was imported.
+            home = os.path.expanduser("~")
+            if home and home != "~" and home in s:
+                s = s.replace(home, "~")
             return s
         return payload
     except Exception:  # noqa: BLE001 — sanitizer must never break the dump path

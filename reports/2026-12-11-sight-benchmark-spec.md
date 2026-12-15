@@ -1,6 +1,6 @@
 # Sight benchmark spec: real-time screen sight with DoubleWord and Claude (2026-12-11, main 248deee456)
 
-**Status (2026-12-14).** Step 1a (#71312), Phase 0 (#71313) and Step 1b part 1 (#71314) are merged, and **the Phase 1 baseline is in** (2026-12-13, both conditions, $0.51 spent): see "Phase 1 baseline" below. **Merged 2026-12-14:** the baseline (#71330, #71331), the live-egress prerequisite (#71333), most of Phase 2a (#71335, #71336), Phase 2b (#71337), "stop looking" (#71339), the clipboard fix (#71340) and exact window identity (#71332); see "Merged 2026-12-14" near the end. Not live yet: continuous cloud sight stays shut until the data terms are verified (fourth round, decision 4), and 2b runs only in the benchmark. Next: the live checks owed at the Mac, then Step 1b part 2, then 2c and 2d.
+**Status (2026-12-15).** Step 1a (#71312), Phase 0 (#71313) and Step 1b part 1 (#71314) are merged, and **the Phase 1 baseline is in** (2026-12-13, both conditions, $0.51 spent): see "Phase 1 baseline" below. **Merged 2026-12-14:** the baseline (#71330, #71331), the live-egress prerequisite (#71333), most of Phase 2a (#71335, #71336), Phase 2b (#71337), "stop looking" (#71339), the clipboard fix (#71340) and exact window identity (#71332). **Since (2026-12-15):** the window-lookup fix that let 2b run live (#71342), **the first live 2b run** (`20261215T000509Z-0dd9fd`), the desktop engine importing no O+V again (#71343), and main's last red tests (#71347); see "Merged 2026-12-14" and "Merged 2026-12-15" near the end. **About 59% done** (7.65 of 13 milestones; 2 of 7 targets met; see "Progress"). Not live yet: continuous cloud sight stays shut until the data terms are verified (fourth round, decision 4), and 2b runs only in the benchmark. Next: the live checks still owed at the Mac, then Step 1b part 2, then 2c and 2d.
 
 ## The goal
 
@@ -655,12 +655,12 @@ Every value below lives in `brain_selection_policy.yaml` as each step lands; not
 - **Crops** (`crops.py`): the change notice's regions (#71336) cut from the kept frame at points, and at Retina pixels only under `sight.small_crop_retina_pt` or `sight.ocr_confidence_retina_threshold` (decision 2). More than `max_crops` regions go as the one box holding them. The frame's pixels per point is the capture source's own word, per delivery (ScreenCaptureKit's frame-info scale, through the ring), carried by the notice (`FrameData.scale_factor`, which the ring path had stamped 1.0); a delivery that does not say keeps the last scale said, and a source with no ring keeps its frame's own.
 - **Settle** (`settle.py`): a CUSUM over the gaps between changes chooses the regime. A step after quiet is asked about at once; a run of changes waits `coalesce_factor` EWMA gaps for the motion to stop, never past `max_coalesce_s` (freshness).
 - **One look in flight** (`latest.py`): a newer change cancels the look in flight (M/G/1/1, preemptive).
-- **Hedge** (`hedge.py`): Haiku (`screen_observation`) first; DoubleWord (`screen_understand_second`) too when Haiku fails or passes the `quantile` of its own answer time, a P² estimate now in `sense_baseline.P2Quantile`; the first good answer wins. A Haiku cut off by the hedge, or out of time, still teaches its tail at the time it was cut (right-censored, so a slow spell never vanishes from the tail); a refusal teaches nothing.
+- **Hedge** (`hedge.py`): Haiku (`screen_observation`) first; DoubleWord (`screen_understand_second`) too when Haiku fails or passes the `quantile` of its own answer time, a P² estimate now in `backend/core/streaming_quantile.py` (#71343; `sense_baseline` re-exports it, so the desktop engine imports no O+V); the first good answer wins. A Haiku cut off by the hedge, or out of time, still teaches its tail at the time it was cut (right-censored, so a slow spell never vanishes from the tail); a refusal teaches nothing.
 - **Spend** (`spend.py`): a damped PI controller fed by the spend ledger's own total for the job (`spend_ledger.job_spend`: settled at cost, in flight at its hold -- a hedge's losing leg and a cancelled look included; sight's jobs are held at their ceiling, `allocator.hold_at_ceiling`), its EWMA rate against `budget_usd_per_hour` (operator: $0.20/h; pool `sight_understand` $1/day) spaces the looks between `min_gap_s` and `max_gap_s`. Anti-windup: no integration while the brakes are full, and the integral bleeds to 0 and stops there under budget; an unreadable ledger is full pressure. Phase 2c's salience bar reads the same pressure.
-- **Prompt order** (`lanes.py`, shared with the benchmark's `ask.py`): instruction (cache-marked), the running context, the crops, the question; `max_tokens` bounded by the role (`claude_lane.jobs.sight_understand`).
+- **Prompt order** (`lanes.py`, shared with the benchmark's `ask.py`): instruction (cache-marked), the running context, the crops, the question; `max_tokens` bounded by the role (`claude_lane.jobs.sight_understand`). DoubleWord's request body comes from `voice_brain_lane.doubleword_body` (#71343), not from O+V's provider.
 - **Privacy**: every crop passes `frame_gate.evaluate_frame_egress` as caller `sight_understand` (strict profile) with the window's facts; the TOCTOU mark is (stream epoch, frame number), so a frame that changed during the check is refused. The stage will not start for the operator's screen while `sight.continuous_egress_terms_verified` is not `true` (decision 4); only the benchmark's own test window is exempt.
 
-Not yet: the stage runs only in the benchmark (`end-to-end --design phase2b`, operator's choice 2026-12-14), not live; a display-wide stream's crops are refused (a crop is checked against one window's facts until 2c maps regions to windows); the stop-looking hotkey is its own PR (merged as #71339, 2026-12-14).
+Not yet: the stage runs only in the benchmark (`end-to-end --design phase2b`, operator's choice 2026-12-14), not live; a display-wide stream's crops are refused (a crop is checked against one window's facts until 2c maps regions to windows); the stop-looking hotkey is its own PR (merged as #71339, 2026-12-14). It first ran live in the benchmark on 2026-12-15, after #71342 (see "Merged 2026-12-15").
 
 ## Merged 2026-12-14
 
@@ -681,10 +681,57 @@ In merge order, each as its own merge commit:
 **Combos (operator-confirmed):** stop `ctrl+option+cmd+escape`, resume `ctrl+option+cmd+return` (`sight.stop_looking`). The hotkey starts with JARVIS's next boot.
 
 **Owed after these merges.**
-- Live at the Mac: `end-to-end --design phase2b`; level 1 re-run for typing and scroll (kept frames should now track captured ones); wake-ups on a still screen (target under 5 a second); the end-to-end p95 and freshness during `burst`.
+- Live at the Mac: ~~`end-to-end --design phase2b`~~ (done 2026-12-15, see below); level 1 re-run for typing and scroll (kept frames should now track captured ones); wake-ups on a still screen (target under 5 a second); the end-to-end p95 and freshness during `burst`.
 - The local comparisons for #71333–#71337 (merged without them, by the operator's word).
 - 2a, not yet built: one mapping between points, Retina pixels and DoubleWord's 0–1000 grid (today only a `grid` field in `understand/lanes.py` [read]); what to do when a watched window leaves the shown screen (open question 5 below).
 - Stop looking: the HUD app shows no `sight_stopped` / `sight_hotkey_unavailable` yet (voice and the event spine carry them); Windows and Linux hotkey helpers.
+
+## Merged 2026-12-15
+
+| PR | What | Phase |
+|---|---|---|
+| #71342 | A window named by its exact window-server id is found whatever its kind. The benchmark's test window is borderless (`AXUnknown`), so the screen gate had refused every crop as `ax_unavailable`: 2b's live path had never worked, on main before #71332 too | 2b, found by the live run |
+| #71343 | The desktop engine imports no O+V again (D2): `P2Quantile` moves to `backend/core/streaming_quantile.py`, and DoubleWord's request body comes from `voice_brain_lane.doubleword_body`. Also two other red tests | 2b follow-up |
+| #71347 | main's last 9 red tests: the DoubleWord and Claude daily caps back to $5.00 (`1437587dbf` had raised them to $6.00), the state-folder resolver imported the either-name way at every site (a last resort for runnable files; the audio host could not start when spawned by path), contract-checked test doubles | testing |
+
+### The first live 2b run (2026-12-15, `20261215T000509Z-0dd9fd`) [measured]
+
+Quiet condition, AC power, Low Power Mode off, $0.0004 spent. Before #71342 the same run (`20261214T235246Z-364120`) made no look at all.
+
+| Scene | Understood | Time |
+|---|---|---|
+| dialog | 3 of 3 steps | first token 524 ms p50 / 592 ms p95; whole answer 880 ms p50 / 928 ms p95; the run's first look 2.59 s |
+| burst | 2 of 11 steps | newest change wins, plus look spacing; up to 2.1 s behind; one crop refused, its reason not recorded |
+
+Notice in this run: 94–130 ms p95, against the 35 ms target.
+
+**Owed after these merges** (replaces the list above):
+- Live at the Mac: the level 1 re-run for typing and scroll; wake-ups on a still screen (target under 5 a second); repeated end-to-end runs for the p95 and freshness during `burst`; why one burst crop was refused.
+- The local comparisons for #71333–#71337.
+- 2a: one mapping between points, Retina pixels and DoubleWord's 0–1000 grid; what to do when a watched window leaves the shown screen (open question 5).
+- Stop looking: the HUD's display, and the Windows and Linux hotkey helpers. On GitHub's machines, `test_stop_looking` and `test_global_hotkey` fail on Linux and `test_sight_bench_core` needs a no-Quartz skip on its Macs (the next PR).
+
+### Progress (estimate, 2026-12-15)
+
+No official measure, so 13 milestones with partial credit where something is built but not finished:
+
+| Milestone | Status | Credit |
+|---|---|---|
+| Phase 0: instrument fixes and harness | ✅ #71313 | 1 |
+| Step 1a: protected apps never captured | ✅ #71312 | 1 |
+| Step 1b part 1: protected-web-page rules | ✅ #71314 | 1 |
+| Phase 1 baseline | ✅ #71330, #71331 | 1 |
+| Live-egress prerequisites (pictures through the lane, `max_tokens`, no stale build) | ✅ #71333, #71330 | 1 |
+| 2a notice | 🟡 dirty regions, motion gate deleted, liveness supervisor (#71335, #71336); missing the points/pixels/0–1000 mapping and a window leaving the screen | 0.8 |
+| 2b understand | 🟡 works live in the benchmark (#71337, #71342, #71343); bursts do not keep up, not live for real use | 0.8 |
+| Stop-looking hotkey | 🟡 macOS (#71339); missing the HUD's display, Windows and Linux | 0.8 |
+| Live measurements owed at the Mac | 🟡 the 2b run is done; missing the level 1 re-run, still-screen wake-ups, repeated end-to-end runs | 0.25 |
+| Step 1b part 2: Chrome and Safari probes | ❌ design approved, not built | 0 |
+| 2c read: Accessibility first, region OCR, scene state, salience, egress audit log | ❌ | 0 |
+| 2d host: `jarvis-sightd`, zero-copy ring, GPU scaling, legacy ring deleted | ❌ | 0 |
+| Data terms verified (before continuous live sight) | ❌ the operator's check | 0 |
+
+**7.65 of 13, about 59%.** Against the seven targets, 2 are met (capture rate; understand speed, dialog, warm), 2 are not (freshness during bursts; notice at p95, 94–130 ms against 35 ms), and 3 are not measured yet (notice after a still spell, read time for a changed region, wake-ups on a still screen). The biggest pieces left are 2c and 2d.
 
 ## Still open (after the baseline)
 

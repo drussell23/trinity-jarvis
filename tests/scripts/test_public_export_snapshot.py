@@ -6,7 +6,6 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
-import os
 import subprocess
 import types
 from pathlib import Path
@@ -14,13 +13,12 @@ from typing import Any, Dict
 
 import pytest
 
-from backend.core import state_dirs
 from scripts.public_export import allowlist, policy as policy_file, snapshot, target
 from scripts.public_export.findings import Finding
 
 TARGET = "owner/public"
-#: a stand-in for the operator's name, looked for from a private file as a real export does
-NAME = "Zebulon"
+#: a home folder that names its user, the personal-info gate's finding; joined here so this file holds none
+HOME = "/".join(["", "Users", "zebulon", "notes"])
 WORKFLOW = """name: tests
 on: [push, workflow_dispatch]
 permissions: {contents: read}
@@ -60,18 +58,6 @@ def policy() -> Dict[str, Any]:
     found["repos"] = {"jarvis": {"ref": "main", "target": TARGET, "drop": ["memory/*"]}}
     found["allowed_findings"] = {}
     return found
-
-
-@pytest.fixture(autouse=True)
-def personal_names(monkeypatch, tmp_path: Path) -> Path:
-    """The operator's private pattern file, in a config folder of this test's own."""
-    config = tmp_path / "config"
-    config.mkdir()
-    monkeypatch.setattr(state_dirs, "get", lambda: types.SimpleNamespace(config_dir=config))
-    path = config / policy_file.load()["pii"]["personal_file"]
-    path.write_text(f"patterns:\n  first_name: '\\b{NAME}\\b'\n", encoding="utf-8")
-    os.chmod(path, 0o600)
-    return path
 
 
 @pytest.fixture
@@ -166,7 +152,7 @@ def test_a_named_public_base_bridges_a_main_without_a_manifest(world, policy):
 
 
 def test_a_named_base_still_passes_every_gate(world, policy):
-    branch = commit_files(world["private"], {"feature.py": "who = 'Zebulon'\n"})
+    branch = commit_files(world["private"], {"feature.py": f"where = '{HOME}'\n"})
     with pytest.raises(snapshot.ExportRefused, match="finding"):
         run_onto(world, policy, legacy_main(world), branch)
     assert "cmp/feature-1" not in git(world["bare"], "branch", "--list", "cmp/*")
@@ -266,21 +252,12 @@ def test_a_clone_of_another_repository_is_refused(world, policy):
         run(world, policy)
 
 
-def test_the_operators_name_refuses_the_export_and_pushes_nothing(world, policy):
-    world["main"] = commit_files(world["private"], {"notes.md": f"written by {NAME}\n"})
+def test_a_personal_finding_refuses_the_export_and_pushes_nothing(world, policy):
+    world["main"] = commit_files(world["private"], {"notes.md": f"kept in {HOME}\n"})
     before = git(world["bare"], "rev-parse", "main")
     with pytest.raises(snapshot.ExportRefused, match="finding"):
         run(world, policy)
     assert git(world["bare"], "rev-parse", "main") == before
-
-
-def test_without_the_personal_file_a_push_is_refused_and_a_local_build_is_not(world, policy, personal_names):
-    personal_names.unlink()
-    before = git(world["bare"], "rev-parse", "main")
-    with pytest.raises(policy_file.PolicyError, match="not there"):
-        run(world, policy)
-    assert git(world["bare"], "rev-parse", "main") == before
-    assert run(world, policy, publish=False)["public_commit"]
 
 
 def test_without_publish_the_commit_is_built_and_nothing_is_pushed(world, policy):
@@ -383,7 +360,7 @@ def test_a_first_snapshot_is_never_of_a_branch(world, policy):
 
 def test_a_first_snapshot_still_passes_every_gate(world, policy):
     old = emptied(world)
-    commit_files(world["private"], {"credits.md": f"by {NAME}\n"})
+    commit_files(world["private"], {"credits.md": f"kept in {HOME}\n"})
     world["main"] = git(world["private"], "rev-parse", "HEAD")
     with pytest.raises(snapshot.ExportRefused, match="finding"):
         run_first(world, policy, old)

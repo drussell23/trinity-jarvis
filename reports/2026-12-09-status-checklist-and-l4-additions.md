@@ -1,10 +1,10 @@
-# Design-doc checklist, with proposed additions (2026-12-09, updated 2026-12-10, 2026-12-11, 2026-12-12 and 2026-12-14)
+# Design-doc checklist, with proposed additions (2026-12-09, updated 2026-12-10, 2026-12-11, 2026-12-12, 2026-12-14 and 2026-12-15)
 
-The operator · December 9th, 2026 · updated December 10th, 11th, 12th and 14th, 2026
+The operator · December 9th, 2026 · updated December 10th, 11th, 12th, 14th and 15th, 2026
 
 **🔷 Names (12-11):** L4 and L5 are rungs of one autonomy ladder; L5 is reached through L4, sense by sense. The cockpit spec's §0 maps them to the North Star tiers and separates them from autonomy stages (capability gates), the §17 locks (now Lock 1–6) and memory tiers.
 
-**Key:** ✅ merged on main · 🟡 built, not merged · 🟠 partly done · 📝 decided, design only · ❌ not started · ❔ unverified · 🆕 changed since 12-08 · 🔄 changed 12-10 · 🔷 changed 12-11 · 🔶 changed 12-12 · 🟢 changed 12-14 · 💡 PROPOSED, not yet in any doc: needs your OK before it counts
+**Key:** ✅ merged on main · 🟡 built, not merged · 🟠 partly done · 📝 decided, design only · ❌ not started · ❔ unverified · 🆕 changed since 12-08 · 🔄 changed 12-10 · 🔷 changed 12-11 · 🔶 changed 12-12 · 🟢 changed 12-14 · 🔵 changed 12-15 · 💡 PROPOSED, not yet in any doc: needs your OK before it counts
 
 Totals below count only items already in the three docs. 💡 items are listed separately in each section and counted at the end.
 
@@ -504,7 +504,7 @@ The doc already covers swap, the compressor, true footprint, memory held by syst
 - ✅ 🔶 #71316 comparisons sized by what a test reaches, not by package or file name
 - ✅ 🔶 #71317 the O+V work follower ends with its O+V and never answers its own answer
 
-## 🟢 Sight merged 12-12 to 12-14 (outside the three docs; detail in the sight spec's "Merged 2026-12-14")
+## 🟢 Sight merged 12-12 to 12-15 (outside the three docs; detail in the sight spec's "Merged 2026-12-14" and "Merged 2026-12-15")
 - ✅ 🟢 #71314 sight Step 1b part 1: the protected-web-page rules (merged 12-12)
 - ✅ 🟢 #71330 the benchmark's test window stops crashing (fonts made once, no App Nap); the harness never loads a stale capture build
 - ✅ 🟢 #71331 the Phase 1 baseline results (in the sight spec)
@@ -515,7 +515,11 @@ The doc already covers swap, the compressor, true footprint, memory held by syst
 - ✅ 🟢 #71339 "stop looking": one capture gate for all 58 capture sites, every sight lease revoked, audit + confirmation, global hotkey (helper process)
 - ✅ 🟢 #71340 the voice-unlock lock probe no longer overwrites the clipboard with a screenshot
 - ✅ 🟢 #71332 a window's identity is the window server's exact id (hands, desktop watcher and sight)
-- 🟢 Owed at the Mac: the live 2b run, the level-1 re-run, still-screen wake-ups; the comparisons for #71333–#71337
+- ✅ 🔵 #71342 a window named by its exact id is found whatever its kind, so 2b runs live: the first live run understood the dialog 3 of 3 (0.88 s median answer) and the burst 2 of 11 (up to 2.1 s behind)
+- ✅ 🔵 #71343 the desktop engine imports no O+V again (the streaming quantile moved to core, DoubleWord's body through the voice lane); two other red tests
+- ✅ 🔵 #71347 main's last 9 red tests: daily caps back to $5.00, the state-folder resolver imported the either-name way at every site, contract-checked test doubles
+- 🔵 The sight spec is about **59% done** (7.65 of 13 milestones; 2 of 7 targets met): the table is in its "Progress"
+- 🔵 Owed at the Mac: ~~the live 2b run~~ (done 12-15), the level-1 re-run, still-screen wake-ups, repeated end-to-end runs; the comparisons for #71333–#71337
 
 **In flight (not counted)**
 - 🟡 #71288 an approval binds to one plan, and every wait is on the spine (open)
@@ -528,6 +532,7 @@ The doc already covers swap, the compressor, true footprint, memory held by syst
 **🔶 Testing moved to GitHub (12-12; not counted)**
 - Public snapshot repos (`trinity-jarvis`, `-prime`, `-reactor`: text only, no history; the originals stay private) run every comparison on GitHub: about 2,900 files on Linux machines, and the files Linux cannot judge on up to 5 GitHub Macs with the Mac's own Xcode (27.2), within GitHub's 20 machines at once. Machines per pool are chosen per run from measured times.
 - The Mac stays the merge gate until GitHub's verdicts match its own: no false green, no unjudged file, and a run of exact matches. The first pairs (#71317, #71313) count as diagnostic only, not toward the switch.
+- 🔵 **Your decision, 12-14 evening:** GitHub is the gate, and the Mac runs only the files GitHub cannot judge (the parity plan's Stage 1 subset). First used for #71347: GitHub run 49453606436 (Linux 3,052 and macOS 240 files, no new failures) and a Mac subset of 334 files (nothing new, 7 fixed). Each such PR also counts as a parity pair.
 
 **🔷 Follow-ups found during Wave 2 (not counted)**
 - the semantic index's background build outlives a stopped router, leaving a `git log` child (also on main before Wave 2). It needs a build that can be abandoned, on Fix 2's `owned_work`; 🔶 Fix 2 is merged (#71309), so it can be built now
@@ -539,6 +544,11 @@ The doc already covers swap, the compressor, true footprint, memory held by syst
 - the audio daemon's package says it builds with Swift 6.0 or later (`swift-tools-version: 6.0`), but the Xcode 16 compiler rejects two lines that newer Swift accepts (`Models.swift:175` sends a non-Sendable stream; `Diagnostics.swift:184` is too slow to type-check). Either the declared version rises or the two lines change
 - the ONNX Runtime archive comes from a mirror until Microsoft's `download.onnxruntime.ai` serves a certificate for its own name; the URL then points back and the checksum stays (`VENDORED.md`)
 - GitHub's native build job reports one result for both trees; it should report the branch and the base separately, so a broken base never reads as a broken branch
+
+**🔵 Follow-ups found 12-14 and 12-15 (not counted)**
+- On GitHub's Linux machines `test_stop_looking` fails to import (it looks for portaudio at import time) and `test_global_hotkey` times out; `test_sight_bench_core` needs a skip on Macs without Quartz. Next PR
+- `scripts/install_live_fire_soak_cron.sh` creates the live log folder even on `--launchd-dry-run`, so its test errors on a fresh tree's first run
+- in the Mac subset, pytest hangs at exit after its summary: a test leaves a thread running
 
 ---
 

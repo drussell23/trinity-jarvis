@@ -50,11 +50,13 @@ def test_sanitize_redacts_by_value_shape():
         assert out["field"] == "***REDACTED***"
 
 
-def test_sanitize_collapses_home_path():
-    import os
-    home = os.path.expanduser("~")
+def test_sanitize_collapses_home_path(monkeypatch, tmp_path):
+    # A home this test owns, set after the module was imported: the
+    # sanitizer reads it per call, and the test never reads the real home.
+    home = str(tmp_path / "someone")
+    monkeypatch.setenv("HOME", home)
     out = lkv.sanitize_state_dump({"path": f"{home}/secret/file"})
-    assert home not in out["path"] and out["path"].startswith("~")
+    assert out["path"] == "~/secret/file"
 
 
 def test_sanitize_recurses_and_never_raises():

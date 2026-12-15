@@ -331,12 +331,12 @@ await sync.initialize()
 # Priority 1: FAISS cache (<1ms)
 # Priority 2: SQLite (<5ms)
 # Priority 3: NEVER queries CloudSQL ✅
-profile = await sync.read_voice_profile("Derek J. Russell")
+profile = await sync.read_voice_profile("operator")
 
 # Result:
-# ⚡ Cache hit: Derek J. Russell in 0.8ms
+# ⚡ Cache hit: The operator in 0.8ms
 # {
-#     "speaker_name": "Derek J. Russell",
+#     "speaker_name": "operator",
 #     "embedding": array([...]),  # 192D
 #     "acoustic_features": {...},
 #     "total_samples": 191
@@ -349,7 +349,7 @@ profile = await sync.read_voice_profile("Derek J. Russell")
 # Write with priority (HIGH = user-facing)
 await sync.write_voice_profile(
     speaker_id=1,
-    speaker_name="Derek J. Russell",
+    speaker_name="operator",
     embedding=np.array([...]),  # 192D
     acoustic_features={
         "pitch_mean_hz": 246.85,
@@ -361,8 +361,8 @@ await sync.write_voice_profile(
 )
 
 # Result:
-# ✅ Write-behind complete: Derek J. Russell (local: 4.2ms, priority: HIGH)
-# ⚡ FAISS cache updated: Derek J. Russell
+# ✅ Write-behind complete: The operator (local: 4.2ms, priority: HIGH)
+# ⚡ FAISS cache updated: The operator
 # 🔄 Queued for CloudSQL sync (background)
 ```
 
@@ -408,7 +408,7 @@ python start_system.py
 
 # Test voice unlock
 You: "unlock my screen"
-# ⚡ Cache hit: Derek J. Russell in 0.8ms
+# ⚡ Cache hit: The operator in 0.8ms
 # ✅ Unlocked
 ```
 
@@ -419,7 +419,7 @@ pkill -f cloud-sql-proxy
 
 # Test voice unlock (should still work!)
 You: "unlock my screen"
-# ⚡ Cache hit: Derek J. Russell in 0.9ms  (still works!)
+# ⚡ Cache hit: The operator in 0.9ms  (still works!)
 # ✅ Unlocked
 
 # Background logs:

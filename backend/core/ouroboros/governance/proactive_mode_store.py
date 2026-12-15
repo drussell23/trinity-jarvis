@@ -41,6 +41,11 @@ Python 3.9+, ``from __future__ import annotations``.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -168,7 +173,6 @@ async def locate(cwd: Optional[Path] = None) -> StoreLocation:
     top = await _git_toplevel(base)
     if top is None:
         return StoreLocation(None, None, False, "not a git working tree")
-    from backend.core import state_dirs
     path = state_dirs.workspace_dir(top) / STATE_FILENAME      # wherever that checkout's state is kept
     writable, reason = await asyncio.to_thread(_probe_writable, path)
     return StoreLocation(top, path if writable else path, writable, reason)
@@ -355,7 +359,6 @@ class ProactiveModeStore:
     def _write(self, path: Path, payload: Dict[str, Any]) -> bool:
         """Through ``state_dirs.atomic_update_json`` (one writer at a time
         across processes: flock; 0600; synced; put in place whole). BLOCKS."""
-        from backend.core import state_dirs
         try:
             state_dirs.atomic_update_json(path, lambda _old: payload, timeout_s=write_timeout_s())
             with self._lock:

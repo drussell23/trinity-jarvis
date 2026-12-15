@@ -16,7 +16,7 @@ Based on your screenshots showing "Living Room TV" in your Screen Mirroring menu
 ### Option 1: Test the Monitor Now
 
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_tv_monitoring.py
 ```
 
@@ -233,10 +233,10 @@ rm backend/api/proximity_display_api.py
 **Fix**:
 ```bash
 # Ensure you're in the right directory
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Ensure backend is in Python path
-export PYTHONPATH="${PYTHONPATH}:/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend"
+export PYTHONPATH="${PYTHONPATH}:<repo-root>/backend"
 ```
 
 ## Documentation
@@ -284,7 +284,7 @@ Turn your TV on/off and watch it detect! 🚀
 
 ---
 
-**Author**: Derek Russell (with Claude)
+**Author**: JARVIS Contributors (with Claude)
 **Date**: October 15, 2025
 **Status**: ✅ **READY TO USE!**
 

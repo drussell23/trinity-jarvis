@@ -110,7 +110,7 @@ class MockVoiceMemoryAgent:
 
     def __init__(self) -> None:
         self.voice_memory = {
-            "Derek": {"samples": 10, "freshness": 0.95},
+            "speaker_primary": {"samples": 10, "freshness": 0.95},
             "Guest": {"samples": 3, "freshness": 0.60},
         }
         self.initialized = False
@@ -138,7 +138,7 @@ class MockSpeakerVerificationService:
     """Mock SpeakerVerificationService for testing."""
 
     def __init__(self) -> None:
-        self.enrolled_speakers = {"Derek": True}
+        self.enrolled_speakers = {"speaker_primary": True}
 
     async def verify_speaker(
         self,
@@ -375,7 +375,7 @@ async def test_voice_adapter_check_freshness():
 
     result = await adapter.execute_task({
         "action": "check_freshness",
-        "input": {"speaker": "Derek"},
+        "input": {"speaker": "speaker_primary"},
     })
 
     assert "freshness" in result
@@ -395,7 +395,7 @@ async def test_voice_verification_adapter():
         "action": "verify_speaker",
         "input": {
             "audio_data": b"test_audio",
-            "expected_speaker": "Derek",
+            "expected_speaker": "speaker_primary",
         },
     })
 

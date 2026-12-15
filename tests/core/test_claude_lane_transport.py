@@ -239,11 +239,13 @@ def test_the_fast_voice_lane_is_asked_at_low_effort_with_no_thinking_by_the_poli
     assert clt.cache_lifetime_s() == 300.0
 
 
-def test_how_much_may_be_written_is_the_requests_else_the_jobs_and_never_a_number_written_here(monkeypatch):
+def test_how_much_may_be_written_is_the_requests_within_its_jobs_bound_and_never_a_number_written_here(monkeypatch):
     monkeypatch.setattr(clt, "how_asked", lambda job="": {"effort": "", "thinking": "", "max_tokens": 250 if job == "voice_fast:turn" else 0})
     unlimited = {k: v for k, v in body().items() if k != "max_tokens"}
     assert clt.request_from(unlimited, "voice_fast:turn")["max_tokens"] == 250
-    assert clt.request_from(body(), "voice_fast:turn")["max_tokens"] == 300        # the request's own wins
+    assert clt.request_from(body(), "voice_fast:turn")["max_tokens"] == 250        # 300 asked: the job's bound holds
+    assert clt.request_from({**body(), "max_tokens": 100}, "voice_fast:turn")["max_tokens"] == 100   # less: its own
+    assert clt.request_from(body(), "unbounded:job")["max_tokens"] == 300           # a job with no bound: its own
     with pytest.raises(ValueError):
         clt.request_from(unlimited, "another:job")
     client = Client([text("x")])
@@ -571,3 +573,72 @@ def test_the_adapter_speaks_through_the_lanes_one_client(monkeypatch):
     assert len(made) == 1 and len(made[0].requests) == 2
     source = (REPO / "backend/core/claude_lane_transport.py").read_text(encoding="utf-8")
     assert "AsyncAnthropic" not in source and "httpx" not in source and "aiohttp" not in source
+
+
+# -- pictures: sent as Claude image blocks by the policy's rules, never dropped unsaid ---------------
+
+import base64  # noqa: E402
+
+PNG = base64.b64encode(b"\x89PNG\r\n\x1a\n" + b"\x00" * 64).decode()
+JPEG = base64.b64encode(b"\xff\xd8\xff\xe0" + b"\x00" * 64).decode()
+
+
+def asking_about(*parts):
+    return body(messages=[{"role": "system", "content": "You are JARVIS."},
+                          {"role": "user", "content": [{"type": "text", "text": "what is on screen?"}, *parts]}])
+
+
+def image_url(mime, data):
+    return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{data}"}}
+
+
+def test_a_screenshot_reaches_claude_as_an_image_block_beside_the_question():
+    """2026-12-13: every screenshot asked of Claude through this lane was dropped; Claude answered blind."""
+    sent = clt.request_from(asking_about(image_url("image/png", PNG)))["messages"][0]["content"]
+    assert sent == [{"type": "text", "text": "what is on screen?"},
+                    {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": PNG}}]
+
+
+def test_a_claude_shaped_picture_is_sent_as_it_is():
+    block = {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": JPEG}}
+    assert clt.request_from(asking_about(block))["messages"][0]["content"][1] == block
+
+
+@pytest.mark.parametrize("part, why", [
+    (image_url("image/png", JPEG), "bytes"),                              # says png, is jpeg
+    (image_url("image/gif", PNG), "not sent"),                            # a type the policy does not send claude
+    (image_url("image/png", "%%%not-base64%%%"), "base64"),
+    ({"type": "image_url", "image_url": {"url": "https://example.invalid/a.png"}}, "not carried"),
+    ({"type": "image", "source": {"type": "url", "url": "https://example.invalid/a.png"}}, "not carried"),
+    ({"type": "input_audio", "input_audio": {"data": "AAAA"}}, "input_audio"),
+])
+def test_a_part_that_may_not_go_refuses_the_request_instead_of_vanishing(part, why):
+    with pytest.raises(ValueError) as refused:
+        clt.request_from(asking_about(part))
+    assert why in str(refused.value)
+
+
+def test_a_picture_in_a_system_or_assistant_turn_is_refused():
+    picture = [image_url("image/png", PNG)]
+    for turns in ([{"role": "system", "content": picture}, {"role": "user", "content": "hi"}],
+                  [{"role": "user", "content": "hi"}, {"role": "assistant", "content": picture},
+                   {"role": "user", "content": "and?"}]):
+        with pytest.raises(ValueError):
+            clt.request_from(body(messages=turns))
+
+
+def test_the_requests_pictures_together_keep_the_policys_bound(monkeypatch):
+    from backend.core.ouroboros.governance import attachment_admission as aa
+    real = aa.send_rules("claude")
+    monkeypatch.setattr(aa, "send_rules", lambda provider: aa.SendRules(
+        real.provider, real.types, len(PNG) + 1, real.max_file_bytes, real.policy))
+    clt.request_from(asking_about(image_url("image/png", PNG)))                   # one fits
+    with pytest.raises(ValueError, match="bound"):
+        clt.request_from(asking_about(image_url("image/png", PNG), image_url("image/png", PNG)))
+
+
+def test_a_malformed_picture_through_the_stream_is_a_malformed_fault_not_a_blind_answer():
+    client = Client([text("x")])
+    with pytest.raises(lane.BrainFault) as fault:
+        asked(client, asking_about(image_url("image/gif", PNG)))
+    assert fault.value.kind == "malformed" and client.requests == []

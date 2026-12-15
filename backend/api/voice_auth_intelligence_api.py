@@ -26,9 +26,18 @@ from typing import Any, Dict, List, Optional
 from uuid import uuid4
 
 import numpy as np
-from fastapi import APIRouter, HTTPException, UploadFile, File, Query, Body
+from fastapi import APIRouter, HTTPException, UploadFile, File, Query, Body, Depends
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+
+
+from backend.core.owner import owner_full_name, owner_name  # who the owner is, resolved when asked
+
+
+def _speaker(speaker_name: Optional[str] = Query(default=None, description="Speaker name (default: the owner)")) -> str:
+    """The speaker a request names, or the owner when it names none (``backend/core/owner.py``:
+    declared, then the enrolled primary voice profile, then the OS account)."""
+    return owner_full_name(speaker_name)
 
 logger = logging.getLogger(__name__)
 
@@ -42,7 +51,7 @@ router = APIRouter(prefix="/api/voice-auth-intelligence", tags=["voice_auth_inte
 class AuthenticateEnhancedRequest(BaseModel):
     """Request model for enhanced authentication."""
     audio_base64: Optional[str] = Field(None, description="Base64 encoded audio data")
-    speaker_name: str = Field(default="Derek", description="Speaker name to verify against")
+    speaker_name: str = Field(default_factory=owner_full_name, description="Speaker name to verify against (default: the owner)")
     use_adaptive: bool = Field(default=True, description="Use LangGraph adaptive reasoning")
     max_attempts: int = Field(default=3, description="Maximum retry attempts")
     require_watch: bool = Field(default=False, description="Require Apple Watch proximity")
@@ -51,7 +60,7 @@ class AuthenticateEnhancedRequest(BaseModel):
 class SimulateAuthRequest(BaseModel):
     """Request model for simulating authentication scenarios."""
     scenario: str = Field(..., description="Scenario: 'success', 'borderline', 'sick_voice', 'replay_attack', 'unknown_speaker', 'noisy_environment'")
-    speaker_name: str = Field(default="Derek", description="Speaker name")
+    speaker_name: str = Field(default_factory=owner_full_name, description="Speaker name (default: the owner)")
     voice_confidence: Optional[float] = Field(None, description="Override voice confidence (0-1)")
     behavioral_confidence: Optional[float] = Field(None, description="Override behavioral confidence (0-1)")
 
@@ -66,14 +75,14 @@ class StorePatternRequest(BaseModel):
 
 class ChallengeQuestionRequest(BaseModel):
     """Request model for challenge question verification."""
-    speaker_name: str = Field(default="Derek", description="Speaker name")
+    speaker_name: str = Field(default_factory=owner_full_name, description="Speaker name (default: the owner)")
     answer: str = Field(..., description="User's answer to the challenge question")
     challenge_id: str = Field(..., description="Challenge question ID from previous response")
 
 
 class AuditSessionStartRequest(BaseModel):
     """Request model for starting an audit session (JSON body version)."""
-    user_id: str = Field(default="Derek", description="User ID for the session")
+    user_id: str = Field(default_factory=owner_full_name, description="User ID for the session (default: the owner)")
     source: str = Field(default="api", description="Source of the authentication request")
     device: str = Field(default="mac", description="Device type")
     metadata: Optional[Dict[str, Any]] = Field(default_factory=dict, description="Additional metadata")
@@ -93,7 +102,7 @@ class ReplayDetectionRequest(BaseModel):
     check_spectral_fingerprint: bool = Field(default=True, description="Check spectral fingerprint")
     check_environmental_signature: bool = Field(default=False, description="Check environmental audio signature")
     audio_fingerprint: Optional[str] = Field(None, description="SHA-256 fingerprint of audio (auto-generated if not provided)")
-    speaker_name: str = Field(default="Derek", description="Speaker name for context")
+    speaker_name: str = Field(default_factory=owner_full_name, description="Speaker name for context (default: the owner)")
     time_window_seconds: int = Field(default=300, description="Lookback window in seconds")
 
 
@@ -230,7 +239,6 @@ async def get_feedback_generator():
     if _feedback_generator is None:
         try:
             from voice.speaker_verification_service import VoiceFeedbackGenerator
-            from backend.core.owner import owner_name
             _feedback_generator = VoiceFeedbackGenerator(user_name=owner_name())
             logger.info("✅ Voice feedback generator initialized")
         except Exception as e:
@@ -613,8 +621,8 @@ async def start_audit_session(
     Start a new Langfuse audit session for tracking authentication attempts.
 
     Accepts either JSON body or query parameters:
-    - JSON body: {"user_id": "Derek", "source": "postman_flow", "device": "mac", "metadata": {...}}
-    - Query params: ?user_id=Derek&device=mac
+    - JSON body: {"user_id": "owner", "source": "postman_flow", "device": "mac", "metadata": {...}}
+    - Query params: ?user_id=the owner&device=mac
     """
     # Prioritize JSON body, fallback to query params
     if request:
@@ -623,7 +631,7 @@ async def start_audit_session(
         source = request.source
         metadata = request.metadata
     else:
-        effective_user_id = user_id or "Derek"
+        effective_user_id = user_id or owner_full_name()
         effective_device = device or "mac"
         source = "api"
         metadata = {}
@@ -836,7 +844,7 @@ async def detect_replay_attack(
 
     Accepts either JSON body or query parameters:
     - JSON body: {"check_exact_match": true, "check_spectral_fingerprint": true, ...}
-    - Query params: ?speaker_name=Derek&audio_fingerprint=abc...&time_window_seconds=300
+    - Query params: ?speaker_name=the owner&audio_fingerprint=abc...&time_window_seconds=300
 
     For simpler testing, when no audio_fingerprint is provided, performs a simulated check.
     """
@@ -851,7 +859,7 @@ async def detect_replay_attack(
         check_spectral = request.check_spectral_fingerprint
         check_env = request.check_environmental_signature
     else:
-        effective_speaker = speaker_name or "Derek"
+        effective_speaker = speaker_name or owner_full_name()
         effective_fingerprint = audio_fingerprint
         effective_window = time_window_seconds
         check_exact = True
@@ -1303,7 +1311,7 @@ async def generate_security_alert(
 
 @router.post("/test/full-pipeline")
 async def test_full_pipeline(
-    speaker_name: str = Query(default="Derek", description="Speaker name"),
+    speaker_name: str = Depends(_speaker),
     simulate_success: bool = Query(default=True, description="Simulate successful auth")
 ):
     """
@@ -1504,20 +1512,20 @@ async def get_calibrated_auth_system():
 class CalibratedAuthRequest(BaseModel):
     """Request model for calibrated authentication."""
     embedding: List[float] = Field(..., description="192-dimensional speaker embedding")
-    is_owner_known: Optional[bool] = Field(None, description="True if known Derek, False if impostor, None if unknown")
+    is_owner_known: Optional[bool] = Field(None, description="True if known to be the owner, False if impostor, None if unknown")
     security_level: str = Field(default="base", description="Security level: 'base', 'high', or 'critical'")
 
 
 class CalibrationSampleRequest(BaseModel):
     """Request model for adding calibration samples."""
     raw_score: float = Field(..., ge=0, le=1, description="Raw model score (0-1)")
-    is_genuine: bool = Field(..., description="True if genuine Derek, False if impostor")
+    is_genuine: bool = Field(..., description="True if it was the owner, False if impostor")
 
 
 class TrainFineTuningRequest(BaseModel):
     """Request model for training the fine-tuning system."""
     embeddings: List[List[float]] = Field(..., description="List of 192-dim embeddings")
-    labels: List[int] = Field(..., description="Labels: 1=Derek, 0=non-Derek")
+    labels: List[int] = Field(..., description="Labels: 1=owner, 0=non-owner")
     use_triplet: bool = Field(default=True, description="Include triplet loss in training")
 
 
@@ -1588,7 +1596,7 @@ async def add_calibration_sample(request: CalibrationSampleRequest):
 
     Args:
         raw_score: The raw model score (0-1)
-        is_genuine: True if this was actually Derek, False if impostor
+        is_genuine: True if this was actually the owner, False if impostor
     """
     system = await get_calibrated_auth_system()
     if not system:
@@ -1688,7 +1696,7 @@ async def get_adaptive_thresholds():
     Returns:
     - Current thresholds (base, high, critical)
     - Target thresholds (0.90, 0.95, 0.98)
-    - FRR (False Rejection Rate) - how often Derek gets rejected
+    - FRR (False Rejection Rate) - how often the owner gets rejected
     - FAR (False Acceptance Rate) - how often impostors get through
     """
     system = await get_calibrated_auth_system()
@@ -1767,7 +1775,7 @@ async def fine_tuning_train_step(request: TrainFineTuningRequest):
 
     Args:
         embeddings: List of 192-dim embeddings
-        labels: Class labels (1=Derek, 0=non-Derek)
+        labels: Class labels (1=the owner, 0=non-owner)
         use_triplet: Whether to include triplet loss
 
     Returns:
@@ -1811,7 +1819,7 @@ async def fine_tuning_train_step(request: TrainFineTuningRequest):
 @router.post("/fine-tuning/evaluate")
 async def evaluate_embedding(request: EvaluateEmbeddingRequest):
     """
-    Evaluate how well an embedding fits the Derek vs non-Derek classes.
+    Evaluate how well an embedding fits the owner vs non-owner classes.
 
     Returns distances and scores useful for understanding classification.
     """
@@ -1834,7 +1842,7 @@ async def evaluate_embedding(request: EvaluateEmbeddingRequest):
             "success": True,
             "evaluation": result,
             "classification": result["classification"],
-            "derek_probability": result["derek_probability"],
+            "owner_probability": result["owner_probability"],
             "inter_class_distance": result["inter_class_distance"]
         }
 
@@ -1908,7 +1916,7 @@ async def save_fine_tuning_state():
 
 @router.post("/test/full-calibrated-pipeline")
 async def test_full_calibrated_pipeline(
-    simulate_owner: bool = Query(default=True, description="Simulate as owner (Derek)"),
+    simulate_owner: bool = Query(default=True, description="Simulate as the owner"),
     voice_confidence_override: Optional[float] = Query(None, description="Override voice confidence"),
     security_level: str = Query(default="base", description="Security level to test")
 ):
@@ -1966,9 +1974,9 @@ async def test_full_calibrated_pipeline(
         results["steps"].append({
             "step": "embedding_evaluation",
             "success": True,
-            "derek_probability": eval_result["derek_probability"],
+            "owner_probability": eval_result["owner_probability"],
             "classification": eval_result["classification"],
-            "derek_center_distance": eval_result["derek_center_distance"]
+            "owner_center_distance": eval_result["owner_center_distance"]
         })
 
         # Step 4: Run calibrated authentication
@@ -2028,7 +2036,7 @@ async def test_full_calibrated_pipeline(
 
 class ComprehensiveAntiSpoofRequest(BaseModel):
     """Request model for comprehensive anti-spoofing check."""
-    speaker_name: str = Field(default="Derek", description="Speaker name")
+    speaker_name: str = Field(default_factory=owner_full_name, description="Speaker name (default: the owner)")
     audio_features: Dict[str, float] = Field(
         default_factory=lambda: {
             "pitch_std": 25.0,
@@ -2049,7 +2057,7 @@ class ComprehensiveAntiSpoofRequest(BaseModel):
 
 class SynthesisDetectionRequest(BaseModel):
     """Request model for synthesis attack detection."""
-    speaker_name: str = Field(default="Derek", description="Speaker name")
+    speaker_name: str = Field(default_factory=owner_full_name, description="Speaker name (default: the owner)")
     pitch_std: float = Field(default=25.0, description="Pitch standard deviation")
     jitter: float = Field(default=0.02, description="Jitter percentage")
     shimmer: float = Field(default=0.05, description="Shimmer percentage")
@@ -2061,7 +2069,7 @@ class SynthesisDetectionRequest(BaseModel):
 
 class VoiceConversionDetectionRequest(BaseModel):
     """Request model for voice conversion attack detection."""
-    speaker_name: str = Field(default="Derek", description="Speaker name")
+    speaker_name: str = Field(default_factory=owner_full_name, description="Speaker name (default: the owner)")
     current_embedding: List[float] = Field(..., description="Current 192-dim embedding")
     session_embeddings: Optional[List[List[float]]] = Field(None, description="Previous embeddings in session")
 
@@ -2259,7 +2267,7 @@ async def detect_voice_conversion_attack(request: VoiceConversionDetectionReques
 
 @router.post("/anti-spoofing/analyze-environment")
 async def analyze_environment(
-    speaker_name: str = Query(default="Derek", description="Speaker name"),
+    speaker_name: str = Depends(_speaker),
     reverb_time: float = Query(default=0.3, description="Reverb time in seconds"),
     noise_floor_db: float = Query(default=-45, description="Noise floor in dB")
 ):
@@ -2325,7 +2333,7 @@ async def test_anti_spoofing_pipeline(
         default="legitimate",
         description="Scenario: 'legitimate', 'replay_attack', 'deepfake', 'voice_conversion', 'mixed_attack'"
     ),
-    speaker_name: str = Query(default="Derek", description="Speaker name")
+    speaker_name: str = Depends(_speaker)
 ):
     """
     Test the full anti-spoofing pipeline with predefined scenarios.
@@ -2586,7 +2594,7 @@ async def test_threshold_progress():
             "summary": progress["summary"],
             "recommendation": progress["recommendation"],
             "what_helps": [
-                "More successful Derek authentications (trains the model)",
+                "More successful owner authentications (trains the model)",
                 "Occasional impostor attempts (calibrates separation)",
                 "Consistent usage patterns (improves behavioral confidence)",
                 "High-quality audio samples (better embeddings)"

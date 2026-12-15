@@ -77,7 +77,7 @@ def kinds(text: str):
     ("jarvis is my test code is four hundred and a one thousand five hundred and ninety nine tip",
      f"jarvis is my test code is {R} tip"),                            # as the recogniser wrote it, live
     ("no drivers my test code is four hundred and eighty one nine two", f"no drivers my test code is {R}"),
-    ("Derek's test code is forty eight fifteen ninety two", f"Derek's test code is {R}"),
+    ("The operator's test code is forty eight fifteen ninety two", f"The operator's test code is {R}"),
     ("the cabin code is 2468", f"the cabin code is {R}"),
     ("our new studio code is 4 8 1 5", f"our new studio code is {R}"),
     ("enter lobby code 4815 now", f"enter lobby code {R} now"),

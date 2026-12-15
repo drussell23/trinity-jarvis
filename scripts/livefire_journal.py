@@ -26,7 +26,10 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from backend.core import state_dirs  # noqa: E402
+try:  # noqa: E402 -- after the checkout is on sys.path
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
 
 #: The folder under the log role that holds every live-fire run.
 LOG_SUBDIR = "livefire"

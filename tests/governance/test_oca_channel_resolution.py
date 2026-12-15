@@ -71,8 +71,8 @@ def _isolated_oca(monkeypatch, tmp_path):
     yield
 
 
-REPO = Path("/Users/op/checkout-A")
-OTHER = Path("/Users/op/checkout-B")
+REPO = Path("/Users/example/checkout-A")
+OTHER = Path("/Users/example/checkout-B")
 C = oca.CommitChannel
 
 

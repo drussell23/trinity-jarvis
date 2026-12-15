@@ -92,7 +92,7 @@ class TestHelperFunctions:
         assert not _slug("foo_____", max_len=5).endswith("_")
 
     def test_build_memory_id(self):
-        assert _build_memory_id(MemoryType.USER, "Derek Profile") == "user_derek_profile"
+        assert _build_memory_id(MemoryType.USER, "Operator Profile") == "user_operator_profile"
         assert _build_memory_id(MemoryType.FORBIDDEN_PATH, "auth middleware") == "forbidden_path_auth_middleware"
 
     def test_build_memory_id_fallback(self):
@@ -266,9 +266,9 @@ class TestUserMemory:
 
 class TestCRUD:
     def test_add_basic(self, store):
-        mem = store.add(MemoryType.USER, "Derek", "The user's name")
-        assert mem.id == "user_derek"
-        assert mem.name == "Derek"
+        mem = store.add(MemoryType.USER, "operator", "The user's name")
+        assert mem.id == "user_operator"
+        assert mem.name == "operator"
         assert mem.description == "The user's name"
         assert mem.created_at  # stamped
         assert mem.updated_at == mem.created_at
@@ -286,10 +286,10 @@ class TestCRUD:
             store.add(MemoryType.USER, "name", "   ")
 
     def test_add_upsert_preserves_created_at(self, store):
-        original = store.add(MemoryType.USER, "Derek", "first desc")
+        original = store.add(MemoryType.USER, "operator", "first desc")
         # Sleep a tick so updated_at can differ.
         time.sleep(0.01)
-        updated = store.add(MemoryType.USER, "Derek", "second desc")
+        updated = store.add(MemoryType.USER, "operator", "second desc")
         assert updated.id == original.id
         assert updated.description == "second desc"
         assert updated.created_at == original.created_at
@@ -307,12 +307,12 @@ class TestCRUD:
         assert mem.paths == ("src/foo", "src/bar")
 
     def test_get(self, store):
-        mem = store.add(MemoryType.USER, "Derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         assert store.get(mem.id) == mem
         assert store.get("user_nonexistent") is None
 
     def test_update_whitelist_enforced(self, store):
-        mem = store.add(MemoryType.USER, "Derek", "orig desc")
+        mem = store.add(MemoryType.USER, "operator", "orig desc")
         # Try to mutate identity fields — should be silently ignored.
         updated = store.update(
             mem.id,
@@ -325,7 +325,7 @@ class TestCRUD:
         assert updated is not None
         assert updated.id == mem.id  # unchanged
         assert updated.type is MemoryType.USER
-        assert updated.name == "Derek"
+        assert updated.name == "operator"
         assert updated.created_at == mem.created_at
         assert updated.description == "new desc"
 
@@ -333,19 +333,19 @@ class TestCRUD:
         assert store.update("user_missing", description="x") is None
 
     def test_update_no_mutable_fields_returns_existing(self, store):
-        mem = store.add(MemoryType.USER, "Derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         updated = store.update(mem.id, id="ignored")
         assert updated == mem
 
     def test_update_tags_paths_normalized(self, store):
-        mem = store.add(MemoryType.USER, "Derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         updated = store.update(mem.id, tags=["  a  ", "", "b"], paths=[" x ", "y"])
         assert updated is not None
         assert updated.tags == ("a", "b")
         assert updated.paths == ("x", "y")
 
     def test_delete(self, store, tmp_path):
-        mem = store.add(MemoryType.USER, "Derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         on_disk = tmp_path / ".jarvis" / "user_preferences" / f"{mem.id}.md"
         assert on_disk.exists()
         assert store.delete(mem.id) is True
@@ -368,7 +368,7 @@ class TestCRUD:
         assert all_mems[2].id == "user_b_user"
 
     def test_find_by_type(self, store):
-        store.add(MemoryType.USER, "derek", "d")
+        store.add(MemoryType.USER, "operator", "d")
         store.add(MemoryType.STYLE, "tabs", "d")
         store.add(MemoryType.STYLE, "braces", "d")
         styles = store.find_by_type(MemoryType.STYLE)
@@ -383,15 +383,15 @@ class TestCRUD:
 
 class TestPersistence:
     def test_add_writes_file(self, store, tmp_path):
-        mem = store.add(MemoryType.USER, "derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         memory_file = tmp_path / ".jarvis" / "user_preferences" / f"{mem.id}.md"
         assert memory_file.exists()
         raw = memory_file.read_text(encoding="utf-8")
-        assert "id: user_derek" in raw
+        assert "id: user_operator" in raw
         assert "description: desc" in raw
 
     def test_index_rebuilt_on_add(self, store, tmp_path):
-        store.add(MemoryType.USER, "derek", "Derek is the user")
+        store.add(MemoryType.USER, "operator", "The operator is the user")
         store.add(MemoryType.STYLE, "tabs", "use tabs not spaces")
         index = tmp_path / ".jarvis" / "user_preferences" / "MEMORY.md"
         assert index.exists()
@@ -399,16 +399,16 @@ class TestPersistence:
         assert "# User Preference Memory — Index" in content
         assert "## user" in content
         assert "## style" in content
-        assert "[derek](user_derek.md)" in content
+        assert "[operator](user_operator.md)" in content
         assert "[tabs](style_tabs.md)" in content
 
     def test_index_rebuilt_on_delete(self, store, tmp_path):
-        mem = store.add(MemoryType.USER, "derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         store.delete(mem.id)
         index = tmp_path / ".jarvis" / "user_preferences" / "MEMORY.md"
         assert index.exists()
         content = index.read_text(encoding="utf-8")
-        assert "user_derek.md" not in content
+        assert "user_operator.md" not in content
 
     def test_load_picks_up_external_file(self, tmp_path, clean_provider):
         # Write a memory file by hand and verify load() picks it up.
@@ -468,7 +468,7 @@ class TestPersistence:
 
     def test_reload_discards_in_memory_state(self, tmp_path, clean_provider):
         store = UserPreferenceStore(tmp_path, auto_register_protected_paths=False)
-        mem = store.add(MemoryType.USER, "derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         # Delete the file directly (simulating external edit).
         (tmp_path / ".jarvis" / "user_preferences" / f"{mem.id}.md").unlink()
         store.reload()
@@ -495,7 +495,7 @@ class TestForbiddenPaths:
             paths=("secrets/",),
         )
         # A USER memory with a paths field should NOT match here.
-        store.add(MemoryType.USER, "derek", "desc", paths=("src/foo.py",))
+        store.add(MemoryType.USER, "operator", "desc", paths=("src/foo.py",))
 
         matches = store.find_forbidden_for_path("src/auth/login.py")
         assert len(matches) == 1
@@ -520,7 +520,7 @@ class TestForbiddenPaths:
             "no touch",
             paths=("secrets/",),
         )
-        store.add(MemoryType.USER, "derek", "desc", paths=("ignored/",))
+        store.add(MemoryType.USER, "operator", "desc", paths=("ignored/",))
 
         paths = store._provide_protected_paths()
         assert "auth/" in paths
@@ -563,7 +563,7 @@ class TestForbiddenPaths:
 class TestRelevanceScoring:
     def test_path_match_beats_type_bonus(self, store):
         # A STYLE memory with matching path should beat an untargeted USER memory.
-        store.add(MemoryType.USER, "derek", "just a user memory")
+        store.add(MemoryType.USER, "operator", "just a user memory")
         store.add(
             MemoryType.STYLE,
             "auth style",
@@ -574,7 +574,7 @@ class TestRelevanceScoring:
         assert ranked[0].name == "auth style"
 
     def test_tag_match_beats_type_bonus(self, store):
-        store.add(MemoryType.USER, "derek", "just a user memory")
+        store.add(MemoryType.USER, "operator", "just a user memory")
         store.add(
             MemoryType.FEEDBACK,
             "testing rule",
@@ -585,7 +585,7 @@ class TestRelevanceScoring:
         assert ranked[0].name == "testing rule"
 
     def test_forbidden_path_surfaces_on_match(self, store):
-        store.add(MemoryType.USER, "derek", "normal memory")
+        store.add(MemoryType.USER, "operator", "normal memory")
         store.add(
             MemoryType.FORBIDDEN_PATH,
             "auth",
@@ -661,10 +661,10 @@ class TestFormatForPrompt:
         assert store.format_for_prompt() == ""
 
     def test_renders_section_header(self, store):
-        store.add(MemoryType.USER, "derek", "the user")
+        store.add(MemoryType.USER, "operator", "the user")
         out = store.format_for_prompt()
         assert "## User Preferences (persistent memory)" in out
-        assert "user:derek" in out
+        assert "user:operator" in out
         assert "the user" in out
 
     def test_renders_why_and_how(self, store):
@@ -693,7 +693,7 @@ class TestFormatForPrompt:
     def test_includes_tags_in_bullet(self, store):
         store.add(
             MemoryType.USER,
-            "derek",
+            "operator",
             "Go expert",
             tags=("go", "backend"),
         )
@@ -765,11 +765,11 @@ class TestPostmortemHooks:
             description="desc",
             target_files=[],
             reason="reason",
-            approver="derek",
+            approver="operator",
             provenance="stated",
         )
         assert mem is not None
-        assert "derek" in mem.source
+        assert "operator" in mem.source
 
     def test_approval_rejection_path_capped_at_four(self, store):
         mem = store.record_approval_rejection(
@@ -847,15 +847,15 @@ class TestPostmortemHooks:
 
 class TestCorruptFileHandling:
     def test_load_after_external_corruption(self, store, tmp_path):
-        mem = store.add(MemoryType.USER, "derek", "desc")
+        mem = store.add(MemoryType.USER, "operator", "desc")
         # Corrupt the file externally.
         path = tmp_path / ".jarvis" / "user_preferences" / f"{mem.id}.md"
         path.write_text("garbage without frontmatter", encoding="utf-8")
         store.reload()
         assert store.get(mem.id) is None
         # No crash — store is still functional.
-        store.add(MemoryType.USER, "derek_again", "works")
-        assert store.get("user_derek_again") is not None
+        store.add(MemoryType.USER, "operator_again", "works")
+        assert store.get("user_operator_again") is not None
 
 
 # ---------------------------------------------------------------------------

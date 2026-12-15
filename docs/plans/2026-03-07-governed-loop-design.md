@@ -410,7 +410,7 @@ Self-referential but low-blast-radius. Failures only affect governance internals
 | Step | Action | Gate |
 |------|--------|------|
 | 5 | Enable `can_write()` gate in SANDBOX mode | Write gate returns `(True, "ok")` for canary slice |
-| 6 | Run 30+ operations with APPROVAL_REQUIRED on all | Derek approves/rejects each via CLI |
+| 6 | Run 30+ operations with APPROVAL_REQUIRED on all | The operator approves/rejects each via CLI |
 | 7 | Track approval latency, rejection reasons | <5% rejection rate, p95 approval < 10min |
 | 8 | Verify rollback works on rejected ops | Every rejection -> clean rollback confirmed |
 
@@ -424,7 +424,7 @@ Self-referential but low-blast-radius. Failures only affect governance internals
 | Stability window | 72h | No POSTMORTEM in window |
 | Shadow confidence | Mean >= 0.85 | Last 20 shadow runs |
 
-**Promotion**: When all thresholds met -> canary state PENDING -> ACTIVE. Derek signs off. Governance mode eligible for GOVERNED.
+**Promotion**: When all thresholds met -> canary state PENDING -> ACTIVE. The operator signs off. Governance mode eligible for GOVERNED.
 
 ### Phase 4: Second Slice (Week 7+)
 

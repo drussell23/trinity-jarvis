@@ -158,7 +158,7 @@ When you run `python start_system.py` or `python start_system.py --restart`:
       ✅ Auto-loaded voice profiles from database
       ✅ Auto-archived 12 stale samples (>60 days)
       ✅ Auto-optimized profile with top 100 samples
-   🎤 Derek J. Russell: 73% fresh
+   🎤 the owner: 73% fresh
 
 OR if critical freshness detected:
 
@@ -170,7 +170,7 @@ OR if critical freshness detected:
       ✅ Auto-rebalanced sample distribution
       ⚠️  Prediction: Freshness will drop below 30% in 7 days
    ✅ Auto-fixed: 3 issues
-   🎤 Derek J. Russell: 38% fresh (recovered from 25%)
+   🎤 the owner: 38% fresh (recovered from 25%)
    💡 Recommend recording 20-30 new samples for optimal performance
 ```
 
@@ -259,7 +259,7 @@ Every time you say "unlock my screen":
 ```json
 {
   "voice_memory": {
-    "Derek J. Russell": {
+    "owner": {
       "speaker_id": 1,
       "total_samples": 190,
       "last_trained": "2025-11-11T00:00:00",
@@ -274,10 +274,10 @@ Every time you say "unlock my screen":
     }
   },
   "last_interaction": {
-    "Derek J. Russell": "2025-11-11T01:15:00"
+    "owner": "2025-11-11T01:15:00"
   },
   "interaction_count": {
-    "Derek J. Russell": 45
+    "owner": 45
   },
   "last_freshness_check": "2025-11-11T01:00:00",
   "timestamp": "2025-11-11T01:15:00"
@@ -299,7 +299,7 @@ Output:
 🤖 Autonomous actions:
    ✅ Auto-loaded voice profiles from database
    ✅ Validated data integrity (0 issues)
-🎤 Derek J. Russell: 73% fresh
+🎤 the owner: 73% fresh
 ```
 
 ### **2. Startup with Auto-Fix (Medium Priority)**
@@ -315,7 +315,7 @@ Output:
    ✅ Auto-archived 8 stale samples (>60 days)
    ✅ Auto-rebalanced sample distribution
 ✅ Auto-fixed: 1 issue
-🎤 Derek J. Russell: 56% fresh
+🎤 the owner: 56% fresh
 💡 Recommend recording 10-20 new samples
 ```
 
@@ -334,7 +334,7 @@ Output:
    ✅ Auto-rebalanced sample distribution
    ⚠️  Prediction: Freshness will drop below 30% in 7 days
 ✅ Auto-fixed: 3 issues
-🎤 Derek J. Russell: 38% fresh (recovered from 25%)
+🎤 the owner: 38% fresh (recovered from 25%)
 💡 Record 20-30 new samples for optimal performance
 ```
 
@@ -382,7 +382,7 @@ Provides intelligent recommendations on:
   ✓ Voice Memory Agent: Active
     └─ Speakers: 1
     └─ Total interactions: 147
-    └─ Derek J. Russell: 🟢 73% fresh (147 interactions)
+    └─ the owner: 🟢 73% fresh (147 interactions)
        ├─ 📊 Latest confidence: 47.89%
        ├─ Average: 32.15% (all) → 45.23% (recent 10) 📈
        ├─ 📈 Trend: IMPROVING (+13.08%)
@@ -709,14 +709,14 @@ The agent includes multiple safety mechanisms to prevent data loss:
 from agents.voice_memory_agent import get_voice_memory_agent
 
 agent = await get_voice_memory_agent()
-summary = await agent.get_memory_summary("Derek J. Russell")
+summary = await agent.get_memory_summary("owner")
 print(summary)
 ```
 
 Output:
 ```python
 {
-    'speaker_name': 'Derek J. Russell',
+    'speaker_name': 'owner',
     'memory_loaded': True,
     'total_interactions': 45,
     'last_interaction': datetime(2025, 11, 11, 1, 15),

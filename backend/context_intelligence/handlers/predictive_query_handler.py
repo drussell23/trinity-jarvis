@@ -14,7 +14,7 @@ Handles queries like:
 - "Are there any potential bugs?"
 - "Explain what this code does"
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

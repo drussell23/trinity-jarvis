@@ -11,6 +11,7 @@ them precise: what it does, what it returns, when to use it.
 """
 from __future__ import annotations
 
+from backend.core import capture_gate
 import asyncio
 import base64
 import io
@@ -292,7 +293,7 @@ async def _capture_subprocess() -> Optional[ScreenFrame]:
 
     try:
         proc = await asyncio.create_subprocess_exec(
-            "screencapture", "-x", "-C", tmp_path,
+            capture_gate.screencapture(), "-x", "-C", tmp_path,
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,
         )

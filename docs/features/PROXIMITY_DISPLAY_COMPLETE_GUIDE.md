@@ -321,7 +321,7 @@ curl http://localhost:8000/api/proximity-display/status
 ```json
 {
   "user_proximity": {
-    "device_name": "Derek's Apple Watch",
+    "device_name": "The operator's Apple Watch",
     "distance": 2.5,
     "proximity_zone": "near"
   },

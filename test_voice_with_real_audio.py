@@ -31,7 +31,7 @@ async def test_with_real_audio():
     )
 
     try:
-        # Get a stored voice sample for Derek J. Russell
+        # Get a stored voice sample for the owner
         print("\n1️⃣  RETRIEVING STORED VOICE SAMPLE:")
         print("-" * 40)
 
@@ -92,7 +92,7 @@ async def test_with_real_audio():
 
             if result.get('verified'):
                 print(f"\n🎉 SUCCESS! Voice verification passed!")
-                print(f"   The system correctly recognized Derek J. Russell")
+                print(f"   The system correctly recognized speaker_primary")
             else:
                 print(f"\n⚠️  Verification failed but confidence is {result.get('confidence', 0):.2%}")
                 print(f"   This is using the owner's actual voice sample")

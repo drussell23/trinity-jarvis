@@ -27,8 +27,8 @@ def test_user_prompt_carries_ledger_context_no_code():
 
 
 def test_persona_ctx_injected_when_present():
-    sys, _ = build_prompt(LedgerView(phase="intent"), {"user_name": "Derek", "time_of_day": "evening"})
-    assert "Derek" in sys and "evening" in sys
+    sys, _ = build_prompt(LedgerView(phase="intent"), {"user_name": "operator", "time_of_day": "evening"})
+    assert "operator" in sys and "evening" in sys
 
 def test_tier1_multi_proof_persona():
     assert sum(range(5)) == 10

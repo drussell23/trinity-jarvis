@@ -4,6 +4,7 @@ macOS Native Space Detection using Accessibility and Window APIs
 Provides accurate detection of spaces, windows, and applications
 """
 
+from backend.core import capture_gate
 import os
 import json
 import subprocess
@@ -639,7 +640,7 @@ class MacOSSpaceDetector:
 
             if window_ids:
                 # Capture composite image of all windows
-                image = CGWindowListCreateImage(
+                image = capture_gate.take(CGWindowListCreateImage,
                     CGRectNull,
                     kCGWindowListOptionAll,
                     window_ids[0],  # Primary window

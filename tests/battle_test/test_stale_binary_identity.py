@@ -100,10 +100,17 @@ def test_a_real_copy_elsewhere_still_warns_and_names_both(monkeypatch, tmp_path)
     code_root = Path(backend.__file__).resolve().parent.parent
     monkeypatch.setenv("JARVIS_REPO_PATH", str(tmp_path))
     said = dp.client_binary_warning()
-    assert "stale ov binary" in said and str(code_root) in said and str(tmp_path.resolve()) in said
+    assert dp._shown(code_root) in said and dp._shown(tmp_path.resolve()) in said
+    assert "pip install" not in said and "\n" not in said
 
 
 def test_a_filesystem_that_cannot_answer_is_silent(monkeypatch, tmp_path):
     monkeypatch.setenv("JARVIS_REPO_PATH", str(tmp_path))
     monkeypatch.setattr(dp, "_inside", lambda a, b: (_ for _ in ()).throw(RuntimeError("boom")))
     assert dp.client_binary_warning() == ""
+
+
+def test_a_path_under_home_is_shown_from_home(tmp_path):
+    from pathlib import Path
+    assert dp._shown(Path.home() / "Trinity AI" / "jarvis") == "~/Trinity AI/jarvis"
+    assert dp._shown(Path("/opt/other")) == "/opt/other"

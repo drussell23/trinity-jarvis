@@ -261,8 +261,8 @@ Reactor Core watches `~/.jarvis/trinity/events/` for experience files.
     {
       "type": "voice_auth",
       "input": {"audio_embedding": [0.1, 0.2, ...]},
-      "expected_output": {"user": "Derek J. Russell"},
-      "actual_output": {"user": "Derek J. Russell"},
+      "expected_output": {"user": "operator"},
+      "actual_output": {"user": "operator"},
       "success": true,
       "confidence": 0.95,
       "metadata": {"duration_ms": 250, "snr_db": 16.2},

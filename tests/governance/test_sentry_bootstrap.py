@@ -227,7 +227,7 @@ class TestBiometricEvolution:
         )
         base = np.linspace(0.1, 1.0, dim).astype(np.float32)
         con.execute(
-            "INSERT INTO speaker_profiles VALUES (1, 'Derek J. Russell', "
+            "INSERT INTO speaker_profiles VALUES (1, 'speaker_primary', "
             "?, ?, 272)", (base.tobytes(), dim),
         )
         con.commit(); con.close()
@@ -339,7 +339,7 @@ class TestBiometricWarmupQueue:
         return XVectorScorer(
             load_fn=_slow_load,
             embed_fn=_embed,
-            enrollment_loader=lambda: (1, "Derek J. Russell", base),
+            enrollment_loader=lambda: (1, "speaker_primary", base),
         )
 
     async def test_wake_200ms_before_load_completes_queued_not_lost(self):

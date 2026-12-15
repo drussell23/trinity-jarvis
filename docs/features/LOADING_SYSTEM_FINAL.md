@@ -186,7 +186,7 @@ window.JARVIS_CONFIG = { backendPort: 8010 }
 
 **Try it now:**
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python start_system.py --restart
 ```
 

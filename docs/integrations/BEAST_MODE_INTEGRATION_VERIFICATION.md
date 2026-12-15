@@ -17,7 +17,7 @@
 profiles = await db.get_all_speaker_profiles()
 # Returns:
 {
-    'speaker_name': 'Derek J. Russell',
+    'speaker_name': 'operator',
     'voiceprint_embedding': <bytes>,
     'pitch_mean_hz': 246.85,           # ← BEAST MODE
     'pitch_std_hz': 32.56,             # ← BEAST MODE
@@ -140,11 +140,11 @@ logger.info(f"      Acoustic match: {result.acoustic_match_score:.1%}")
 From your test run on 2025-11-11 22:55, here's the proof:
 
 ```
-2025-11-11 22:55:35,252 - intelligence.learning_database - INFO - ✅ Profile 'Derek J. Russell' has BEAST MODE acoustic features
+2025-11-11 22:55:35,252 - intelligence.learning_database - INFO - ✅ Profile 'operator' has BEAST MODE acoustic features
                                                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
                                                                       THIS CONFIRMS FEATURES ARE IN DATABASE
 
-2025-11-11 22:55:51,096 - voice.speaker_verification_service - INFO - ✅ Loaded: Derek J. Russell (ID: 1, Primary: True, 192D, Quality: excellent, Threshold: 45%, Samples: 190) 🔬 BEAST MODE
+2025-11-11 22:55:51,096 - voice.speaker_verification_service - INFO - ✅ Loaded: The operator (ID: 1, Primary: True, 192D, Quality: excellent, Threshold: 45%, Samples: 190) 🔬 BEAST MODE
                                                                                                                                                                                    ^^^^^^^^^
                                                                                                                                                 THIS CONFIRMS FEATURES ARE LOADED
 ```

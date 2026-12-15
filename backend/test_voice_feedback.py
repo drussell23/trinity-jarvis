@@ -33,8 +33,8 @@ async def test_jarvis_voice():
 
     # Test 1: Normal welcome message
     print("\n🎤 Test 1: Welcome Message (Normal Rate)")
-    print("   Testing: 'Welcome, Derek J. Russell!'")
-    await voice_unlock._speak_jarvis("Welcome, Derek J. Russell!", urgent=False)
+    print("   Testing: 'Welcome, speaker_primary!'")
+    await voice_unlock._speak_jarvis("Welcome, speaker_primary!", urgent=False)
     await asyncio.sleep(3)  # Wait for speech to complete
 
     # Test 2: Urgent failure message

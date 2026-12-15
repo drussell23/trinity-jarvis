@@ -29,7 +29,18 @@ M = 1_000_000
 
 
 @pytest.fixture
-def ledger(tmp_path, monkeypatch):
+def policy_caps(monkeypatch):
+    """The provider caps the policy declares, as a test says (by lane name):
+    none unless it sets one. The ledger's behaviour is tested against these,
+    never against the shipped policy, whose figures the operator tunes."""
+    from backend.core import spend_pools
+    caps: dict = {}
+    monkeypatch.setattr(spend_pools, "policy_provider_cap_usd", lambda provider: caps.get(provider))
+    return caps
+
+
+@pytest.fixture
+def ledger(tmp_path, monkeypatch, policy_caps):
     path = tmp_path / "spend" / "ledger.db"
     monkeypatch.setattr(sl, "ledger_path", lambda: path)
     for env in ("JARVIS_CLAUDE_DAILY_CAP_USD", "JARVIS_DW_DAILY_CAP_USD", sl.BUDGET_TZ_ENV, "JARVIS_SPEND_HOLD_TTL_S",
@@ -169,10 +180,44 @@ def test_released_costs_nothing_and_a_hold_closes_once(ledger):
     assert released and not again and (standing.spent_usd, standing.held_usd) == (0.0, 0.0)
 
 
-def test_the_default_cap_is_five_dollars_and_a_bad_cap_falls_back_to_it(ledger, monkeypatch):
-    assert sl.daily_cap_usd("claude") == sl.daily_cap_usd("dw") == 5.0
-    monkeypatch.setenv("JARVIS_DW_DAILY_CAP_USD", "lots")
-    assert sl.daily_cap_usd("doubleword") == 5.0
+def test_with_no_cap_declared_anywhere_the_default_applies(ledger):
+    assert sl.daily_cap_usd("claude") == sl.daily_cap_usd("dw") == sl.DEFAULT_CAP_USD
+
+
+def test_the_environment_beats_the_policy_and_a_bad_value_falls_back_to_the_policy(ledger, monkeypatch, policy_caps):
+    lane = paid_lanes.lane_for("dw")
+    policy_caps[lane.name] = sl.DEFAULT_CAP_USD + 2.5                    # any figure but the default
+    assert sl.daily_cap_usd("doubleword") == policy_caps[lane.name]
+    monkeypatch.setenv(lane.daily_cap_env, "1.25")
+    assert sl.daily_cap_usd("doubleword") == 1.25
+    monkeypatch.setenv(lane.daily_cap_env, "-3")
+    assert sl.daily_cap_usd("doubleword") == 0.0                         # never below nothing
+    monkeypatch.setenv(lane.daily_cap_env, "lots")
+    assert sl.daily_cap_usd("doubleword") == policy_caps[lane.name]      # ignored: what applies without it
+    del policy_caps[lane.name]
+    assert sl.daily_cap_usd("doubleword") == sl.DEFAULT_CAP_USD
+    assert sl.daily_cap_usd("claude") == sl.DEFAULT_CAP_USD              # one provider's figures are its own
+
+
+def test_only_a_value_that_is_not_a_number_is_warned_about(ledger, monkeypatch, caplog):
+    """An unset or blank cap is the normal case and says nothing; a value that
+    is not a number is said once, so the operator sees why it was ignored."""
+    lane = paid_lanes.lane_for("dw")
+    monkeypatch.setattr(sl, "_warned", set())
+    caplog.set_level("WARNING")
+    for unset in (None, "", "   "):
+        if unset is None:
+            monkeypatch.delenv(lane.daily_cap_env, raising=False)
+        else:
+            monkeypatch.setenv(lane.daily_cap_env, unset)
+        sl.daily_cap_usd("doubleword")
+    assert not [r for r in caplog.records if lane.daily_cap_env in r.getMessage()]
+    monkeypatch.setenv(lane.daily_cap_env, "lots")
+    sl.daily_cap_usd("doubleword"); sl.daily_cap_usd("doubleword")
+    assert len([r for r in caplog.records if lane.daily_cap_env in r.getMessage()]) == 1
+
+
+def test_a_zero_cap_lets_nothing_be_spent(ledger, monkeypatch):
     monkeypatch.setenv("JARVIS_DW_DAILY_CAP_USD", "0")
     with pytest.raises(sl.BudgetExhausted):                  # a zero cap: nothing may be spent
         run(sl.reserve("doubleword", "zai-org/GLM-5.3", job="t", usd=0.0001))
@@ -218,8 +263,9 @@ def test_a_live_hold_stays_held(ledger):
 
 
 def test_many_processes_racing_for_one_cap_never_pass_it(ledger, tmp_path):
-    """Eight processes each try to hold $1 of a $5 cap at the same instant:
-    exactly five get it, whatever the order."""
+    """Eight processes each try to hold $1 of a cap of five at the same
+    instant (set for them, not read from the shipped policy): exactly five
+    get it, whatever the order."""
     script = tmp_path / "racer.py"
     script.write_text(textwrap.dedent(f"""
         import asyncio, sys, time
@@ -241,11 +287,12 @@ def test_many_processes_racing_for_one_cap_never_pass_it(ledger, tmp_path):
     """), encoding="utf-8")
     run(sl.standing("claude"))                               # created before the race, as in life
     start = time.time() + 2.0
-    env = {k: v for k, v in os.environ.items() if k != "JARVIS_CLAUDE_DAILY_CAP_USD"}
+    cap, racing = 5, 8
+    env = {**os.environ, "JARVIS_CLAUDE_DAILY_CAP_USD": f"{cap:.2f}"}
     racers = [subprocess.Popen([sys.executable, str(script), str(start)], stdout=subprocess.PIPE, text=True, env=env)
-              for _ in range(8)]
+              for _ in range(racing)]
     said = sorted(p.communicate(timeout=120)[0].strip() for p in racers)
-    assert said.count("held") == 5 and said.count("refused") == 3, said
+    assert said.count("held") == cap and said.count("refused") == racing - cap, said
     standing = run(sl.standing("claude"))
     # The racers have exited, so their holds lapsed: no longer held, all counted.
     assert (standing.spent_usd, standing.held_usd) == (pytest.approx(5.0), 0.0)
@@ -481,3 +528,39 @@ def test_a_stand_in_that_refuses_spends_nothing(ledger, monkeypatch):
         run(go())
     assert fault.value.kind == "rate_limited"
     assert [(s, a) for _m, s, _r, a, _d in _ledger_rows(ledger)] == [("released", 0.0)]
+
+
+def test_a_jobs_spend_counts_every_hold_whatever_became_of_it(ledger):
+    """What sight's spend controller reads: settled at cost, still held at its hold (a call in
+    flight), released at nothing; other jobs and older holds are not in it."""
+    async def scenario():
+        since = time.time()
+        won = await sl.reserve("claude", "claude-haiku-5-5", job="sight_understand", usd=0.010)
+        await sl.settle(won, 0.004)
+        lost = await sl.reserve("doubleword", "zai-org/GLM-5.3", job="sight_understand:hedge", usd=0.003)
+        unsent = await sl.reserve("claude", "claude-haiku-5-5", job="sight_understand", usd=0.020)
+        await sl.release(unsent, "not sent")
+        await sl.reserve("claude", "claude-haiku-5-5", job="voice", usd=0.500)
+        await sl.reserve("claude", "claude-haiku-5-5", job="sight_understander", usd=0.500)
+        total = await sl.job_spend("sight_understand", since)
+        later = await sl.job_spend("sight_understand", time.time() + 60)
+        await sl.release(lost, "cancelled")
+        return total, later
+    total, later = run(scenario())
+    assert total == pytest.approx(0.004 + 0.003) and later == 0.0
+
+
+def test_the_shipped_policy_caps_are_sound_whatever_their_figures(monkeypatch):
+    """The live policy, checked for its shape only: each paid provider's cap
+    is a positive number, the ledger applies exactly that cap, and no pool is
+    locked out under it (its keeps_for_live below the cap). No figure here:
+    the operator tunes them in brain_selection_policy.yaml."""
+    from backend.core import spend_pools
+    spend_pools.reset_for_tests()
+    for provider in ("claude", "doubleword"):
+        lane = paid_lanes.lane_for(provider)
+        monkeypatch.delenv(lane.daily_cap_env, raising=False)
+        declared = spend_pools.policy_provider_cap_usd(lane.name)
+        assert declared is not None and declared > 0, provider
+        assert sl.daily_cap_usd(provider) == declared
+    assert spend_pools.diagnose_pool_headroom() == []

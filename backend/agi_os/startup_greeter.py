@@ -31,7 +31,7 @@ Features:
 Example:
     >>> greeter = await get_startup_greeter()
     >>> await greeter.greet_on_startup()
-    # JARVIS: "Good morning, Derek. You have a meeting in 30 minutes."
+    # JARVIS: "Good morning, Sir. You have a meeting in 30 minutes."
 """
 
 import asyncio

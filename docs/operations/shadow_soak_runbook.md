@@ -21,7 +21,7 @@ read-only at run time) and cold-boots fast. Build it multi-arch (arm64 for the M
 amd64 for GCP Spot VMs):
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 SBX=backend/core/ouroboros/governance/sandbox_profiles
 docker buildx build --platform linux/arm64,linux/amd64 \
   -f "$SBX/Dockerfile.verify-sandbox" \

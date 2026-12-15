@@ -12,7 +12,7 @@ Endpoints:
 - POST /api/display-monitor/start - Start monitoring
 - POST /api/display-monitor/stop - Stop monitoring
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 """
 

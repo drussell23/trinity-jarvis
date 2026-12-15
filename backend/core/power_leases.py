@@ -51,6 +51,11 @@ except the system calls, which run off it. NEVER raises out of a lease.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import contextlib
 import itertools
@@ -355,7 +360,6 @@ class PowerState:
 
 
 def ledger_path() -> Path:
-    from backend.core import state_dirs
     return state_dirs.get().data_dir / "power" / "awake_ledger.jsonl"
 
 
@@ -363,7 +367,6 @@ def append_ledger(path: Path, entry: Dict[str, Any], *, max_bytes: int) -> None:
     """One line, private (0600 in a 0700 folder); past *max_bytes* the older
     half is dropped, atomically. Blocking: called off the loop. NEVER raises."""
     try:
-        from backend.core import state_dirs
         state_dirs.private_dir(path.parent)
         state_dirs.private_file(path)
         with open(path, "a", encoding="utf-8") as out:
@@ -755,7 +758,6 @@ class Registry:
         if where is None:
             return
         try:
-            from backend.core import state_dirs
             from backend.core.kernel_runtime_identity import write_private_json
             state_dirs.private_dir(where)
             write_private_json(where / f"{self.role}.json", {"role": self.role, "pid": os.getpid(), **state.record()})
@@ -828,7 +830,6 @@ class Registry:
 def states_dir() -> Optional[Path]:
     """Where each process's current state is kept (``runtime/power``), or None."""
     with contextlib.suppress(Exception):
-        from backend.core import state_dirs
         return state_dirs.get().runtime_dir / "power"
     return None
 

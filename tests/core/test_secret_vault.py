@@ -451,3 +451,28 @@ def test_an_approval_that_cannot_be_asked_is_a_no(macos):
         token = sv.TOKEN.search(sv.tokenized(CODE_SAID)).group(0)
         done, requests = _type_in_browser(token, Broken(True), {**BANK, "view": 5})
     assert done["ok"] is False and requests == []
+
+
+class _Running:
+    def __init__(self, name, bundle):
+        self.name, self.bundle = name, bundle
+
+    def localizedName(self):
+        return self.name
+
+    def bundleIdentifier(self):
+        return self.bundle
+
+
+def test_the_app_typed_into_is_named_from_the_apps_running_now(monkeypatch):
+    """Not AppKit's list, which froze at its first answer: an app opened since is found."""
+    from backend.ghost_hands import running_apps
+    now = [_Running("Finder", "com.apple.finder")]
+    monkeypatch.setattr(running_apps, "running", lambda: list(now))
+    monkeypatch.setattr(running_apps, "bundle_of", lambda pid: "com.tinyspeck.slackmacgap" if pid == 77 else "")
+    assert sv._bundle_of("TextEdit", None) is None
+    now.append(_Running("TextEdit", "com.apple.TextEdit"))                # opened after the first ask
+    assert sv._bundle_of("textedit", None) == "com.apple.textedit"
+    assert sv._bundle_of("com.apple.textedit", None) == "com.apple.textedit"
+    assert sv._bundle_of("anything", 77) == "com.tinyspeck.slackmacgap"   # by pid first
+    assert sv._bundle_of("TextEdit", 99) == "com.apple.textedit"          # no app at that pid: by name

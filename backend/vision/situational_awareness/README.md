@@ -721,7 +721,7 @@ See [CONTRIBUTING.md](../../../CONTRIBUTING.md) for guidelines.
 
 ## License
 
-Copyright © 2025 Derek J. Russell. All rights reserved.
+Copyright © 2025 Operator. All rights reserved.
 
 ---
 
@@ -730,7 +730,7 @@ Copyright © 2025 Derek J. Russell. All rights reserved.
 For issues, questions, or feature requests:
 - GitHub Issues: [jarvis-ai-agent/issues](https://github.com/derekjrussell/JARVIS-AI-Agent/issues)
 - Documentation: [docs/sai/](../../../docs/sai/)
-- Email: derek@jarvis.ai
+- Email: operator@jarvis.ai
 
 ---
 

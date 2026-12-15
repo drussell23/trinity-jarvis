@@ -29,7 +29,7 @@ Task-type routing is deterministic (risk engine decides where code gets generate
 | Tier | Examples | Gate |
 |------|----------|------|
 | `SAFE_AUTO` | Single-file bug fix, test fix, lint cleanup, localized perf | Auto-apply after validation + hard invariants pass |
-| `APPROVAL_REQUIRED` | Multi-file changes, API changes, dependency upgrades, architecture | Show diff + plan + rollback preview, wait for Derek's approval |
+| `APPROVAL_REQUIRED` | Multi-file changes, API changes, dependency upgrades, architecture | Show diff + plan + rollback preview, wait for the operator's approval |
 | `BLOCKED` | Security-impacting, cross-repo schema changes, supervisor self-modification | Blocked unless break-glass token issued |
 
 ### Degradation Modes
@@ -99,7 +99,7 @@ Output: tier, reason_code, policy_version, auto_rollback_plan
 ```
 
 **Break-glass flow (Phase 1A implementation, Phase 0A policy stub):**
-1. Derek issues time-limited token: `jarvis break-glass --scope <op_id> --ttl 300`
+1. The operator issues time-limited token: `jarvis break-glass --scope <op_id> --ttl 300`
 2. Token stored with audit trail (who, when, why, scope)
 3. Operation proceeds under APPROVAL_REQUIRED rules (not unguarded)
 4. Token auto-expires after TTL
@@ -147,7 +147,7 @@ Pipeline (per operation):
                All hard invariants pass?
 
 4. GATE        If safe_auto: proceed
-               If approval_required: notify Derek, pause, wait
+               If approval_required: notify the operator, pause, wait
                If blocked: stop (unless break-glass active)
 
 5. APPLY       Atomic write to production files
@@ -458,7 +458,7 @@ FULL ROLLOUT:
 [x] All domain slices passing canary criteria
 [x] Cross-slice operations tested
 [x] 72 hours stable across all slices
-[x] Derek signs off on autonomy scope
+[x] the operator signs off on autonomy scope
 ```
 
 ---

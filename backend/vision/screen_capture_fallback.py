@@ -4,6 +4,7 @@ Enhanced screen capture with optional Claude Vision intelligence
 This is where your revolutionary insight comes to life!
 """
 
+from backend.core import capture_gate
 import subprocess
 import tempfile
 import os
@@ -26,7 +27,7 @@ def capture_screen_fallback():
 
         # Use screencapture command (usually has better permissions)
         result = subprocess.run(
-            ["screencapture", "-x", "-C", tmp_path], capture_output=True, text=True
+            [capture_gate.screencapture(), "-x", "-C", tmp_path], capture_output=True, text=True
         )
 
         if result.returncode == 0 and os.path.exists(tmp_path):

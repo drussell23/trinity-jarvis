@@ -6,6 +6,7 @@ Test Control Center Detection
 Test the icon detection for Control Center specifically.
 """
 
+from backend.core import capture_gate
 import asyncio
 import sys
 from pathlib import Path
@@ -62,7 +63,7 @@ async def test_control_center_detection():
     
     # Capture just the menu bar (top 30px)
     process = await asyncio.create_subprocess_exec(
-        'screencapture', '-R', f'0,0,{screen_width},30', '-x', str(menu_bar_path),
+        capture_gate.screencapture(), '-R', f'0,0,{screen_width},30', '-x', str(menu_bar_path),
         stdout=asyncio.subprocess.PIPE,
         stderr=asyncio.subprocess.PIPE
     )

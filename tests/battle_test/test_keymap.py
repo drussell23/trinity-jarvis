@@ -402,3 +402,37 @@ class TestUndo:
 
         src = inspect.getsource(bipartite_layout.build_bipartite_application)
         assert 'get_by_name("undo")' in src
+
+
+def test_shift_tab_sends_the_trust_cycle_line_through_the_surface():
+    """Cockpit spec §11 fix 1: one dial, one key, one line on every surface."""
+    from prompt_toolkit.key_binding import KeyBindings
+    from backend.core.ouroboros.battle_test.keymap import bind_cycle_trust
+    from backend.core.ouroboros.governance.trust_repl import CYCLE_LINE
+    kb, sent = KeyBindings(), []
+    assert bind_cycle_trust(kb, sent.append)
+    (binding,) = kb.get_bindings_for_keys(("s-tab",))
+    binding.handler(None)
+    assert sent == [CYCLE_LINE] == ["/trust cycle"]
+
+
+def test_a_surface_that_cannot_send_does_not_break_the_keystroke():
+    from prompt_toolkit.key_binding import KeyBindings
+    from backend.core.ouroboros.battle_test.keymap import bind_cycle_trust
+
+    def refuses(line):
+        raise ConnectionError("detached")
+    kb = KeyBindings()
+    assert bind_cycle_trust(kb, refuses)
+    kb.get_bindings_for_keys(("s-tab",))[0].handler(None)
+
+
+def test_both_surfaces_bind_shift_tab_to_the_trust_dial_only():
+    """ov attach and the in-process layout bind Shift+Tab through
+    bind_cycle_trust, and nothing else binds s-tab (one meaning, fix 1)."""
+    from pathlib import Path
+    repo = Path(__file__).resolve().parents[2]
+    for path in ("backend/core/ouroboros/cli/ov.py",
+                 "backend/core/ouroboros/battle_test/bipartite_layout.py"):
+        src = (repo / path).read_text()
+        assert "bind_cycle_trust(" in src and '"s-tab"' not in src, path

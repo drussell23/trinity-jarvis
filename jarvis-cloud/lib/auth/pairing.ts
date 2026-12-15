@@ -1,9 +1,10 @@
 import { randomBytes } from "crypto";
 import { getRedis } from "../redis/client";
-import { deriveDeviceSecret } from "./hkdf";
+import { currentHkdfVersion, deriveDeviceSecret } from "./hkdf";
 import type { DeviceType, PairingSession } from "../routing/types";
 
-const PAIRING_TTL = 300;
+/** How long an issued pairing code stays valid, in seconds. */
+export const PAIRING_TTL = 300;
 const MAX_ATTEMPTS = 3;
 const KEY_PREFIX = "pairing:";
 
@@ -32,7 +33,7 @@ export async function generatePairingCode(
 export async function validatePairingCode(
   code: string,
   deviceId: string,
-): Promise<{ success: boolean; device_secret?: string }> {
+): Promise<{ success: boolean; device_secret?: string; hkdf_version?: number }> {
   const redis = getRedis();
   const raw = await redis.get(`${KEY_PREFIX}${code}`);
   if (!raw) return { success: false };
@@ -45,8 +46,10 @@ export async function validatePairingCode(
     return { success: false };
   }
 
-  const deviceSecret = await deriveDeviceSecret(deviceId, 1);
+  // A new pairing takes the newest master secret, so re-pairing is how a device rotates.
+  const hkdfVersion = currentHkdfVersion();
+  const deviceSecret = await deriveDeviceSecret(deviceId, hkdfVersion);
   await redis.del(`${KEY_PREFIX}${code}`);
 
-  return { success: true, device_secret: deviceSecret };
+  return { success: true, device_secret: deviceSecret, hkdf_version: hkdfVersion };
 }

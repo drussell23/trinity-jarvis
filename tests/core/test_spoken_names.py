@@ -106,7 +106,7 @@ def test_the_actions_declare_what_their_arguments_name(capability, argument, kin
 
 def test_a_file_is_named_by_its_name_and_people_one_by_one():
     contract = types.SimpleNamespace(names={"path": "file", "to": "person", "attendees": "person"})
-    got = sn.values_named(contract, {"path": "/Users/x/Documents/Q3 report.pdf", "to": "Sam, Lee",
+    got = sn.values_named(contract, {"path": "/Users/example/Documents/Q3 report.pdf", "to": "Sam, Lee",
                                      "attendees": ["ann@x.com", ""], "other": "Spotify"})
     assert got == [("Q3 report", "file"), ("Sam", "person"), ("Lee", "person"), ("ann@x.com", "person")]
 

@@ -113,7 +113,7 @@ class TestNotificationDeliveryResult:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_schemas.py -v -k "TestTriageCycleReportVersioning or TestTriagedEmailMessageId or TestNotificationDeliveryResult"`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_schemas.py -v -k "TestTriageCycleReportVersioning or TestTriagedEmailMessageId or TestNotificationDeliveryResult"`
 Expected: FAIL — `triage_schema_version` unexpected keyword, `NotificationDeliveryResult` not found
 
 **Step 3: Add schema fields**
@@ -143,18 +143,18 @@ Add version fields to `TriageCycleReport` (as defaults so existing tests don't b
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_schemas.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_schemas.py -v`
 Expected: ALL PASS
 
 **Step 5: Run full triage test suite for regression**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v`
 Expected: ALL PASS (existing 77 tests + new tests)
 
 **Step 6: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/schemas.py tests/unit/backend/email_triage/test_schemas.py && git commit -m "feat(email-triage): add report versioning and NotificationDeliveryResult schema"
+cd <repo-root> && git add backend/autonomy/email_triage/schemas.py tests/unit/backend/email_triage/test_schemas.py && git commit -m "feat(email-triage): add report versioning and NotificationDeliveryResult schema"
 ```
 
 ---
@@ -210,7 +210,7 @@ class TestIntegrationConfig:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_config.py -v -k "TestIntegrationConfig"`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_config.py -v -k "TestIntegrationConfig"`
 Expected: FAIL — `dep_backoff_base_s` not a field
 
 **Step 3: Add config fields**
@@ -246,13 +246,13 @@ In `from_env()`, add corresponding env var reads:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_config.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_config.py -v`
 Expected: ALL PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/config.py tests/unit/backend/email_triage/test_config.py && git commit -m "feat(email-triage): add integration layer config fields"
+cd <repo-root> && git add backend/autonomy/email_triage/config.py tests/unit/backend/email_triage/test_config.py && git commit -m "feat(email-triage): add integration layer config fields"
 ```
 
 ---
@@ -299,7 +299,7 @@ class TestDependencyEvents:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_events.py -v -k "TestDependencyEvents"`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_events.py -v -k "TestDependencyEvents"`
 Expected: FAIL — `EVENT_DEPENDENCY_UNAVAILABLE` cannot be imported
 
 **Step 3: Add event constants**
@@ -320,13 +320,13 @@ _ERROR_EVENTS = frozenset({EVENT_TRIAGE_ERROR, EVENT_DEPENDENCY_UNAVAILABLE})
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_events.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_events.py -v`
 Expected: ALL PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/events.py tests/unit/backend/email_triage/test_events.py && git commit -m "feat(email-triage): add dependency and notification delivery events"
+cd <repo-root> && git add backend/autonomy/email_triage/events.py tests/unit/backend/email_triage/test_events.py && git commit -m "feat(email-triage): add dependency and notification delivery events"
 ```
 
 ---
@@ -521,7 +521,7 @@ class TestDependencyResolver:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_dependencies.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_dependencies.py -v`
 Expected: FAIL — `dependencies` module not found
 
 **Step 3: Implement dependencies module**
@@ -752,13 +752,13 @@ class DependencyResolver:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_dependencies.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_dependencies.py -v`
 Expected: ALL PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/dependencies.py tests/unit/backend/email_triage/test_dependencies.py && git commit -m "feat(email-triage): add dependency resolution with backoff"
+cd <repo-root> && git add backend/autonomy/email_triage/dependencies.py tests/unit/backend/email_triage/test_dependencies.py && git commit -m "feat(email-triage): add dependency resolution with backoff"
 ```
 
 ---
@@ -895,7 +895,7 @@ class TestDeliverSummary:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_notifications.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_notifications.py -v`
 Expected: FAIL — `notifications` module not found
 
 **Step 3: Implement notifications module**
@@ -1142,13 +1142,13 @@ async def deliver_summary(
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_notifications.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_notifications.py -v`
 Expected: ALL PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/notifications.py tests/unit/backend/email_triage/test_notifications.py && git commit -m "feat(email-triage): add notification adapter with bounded async delivery"
+cd <repo-root> && git add backend/autonomy/email_triage/notifications.py tests/unit/backend/email_triage/test_notifications.py && git commit -m "feat(email-triage): add notification adapter with bounded async delivery"
 ```
 
 ---
@@ -1313,7 +1313,7 @@ class TestEnrichWithTriage:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_enrichment.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_enrichment.py -v`
 Expected: FAIL — `enrichment` module not found
 
 **Step 3: Implement enrichment module**
@@ -1419,13 +1419,13 @@ def enrich_with_triage(
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_enrichment.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_enrichment.py -v`
 Expected: ALL PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/enrichment.py tests/unit/backend/email_triage/test_enrichment.py && git commit -m "feat(email-triage): add triage enrichment function for command processor"
+cd <repo-root> && git add backend/autonomy/email_triage/enrichment.py tests/unit/backend/email_triage/test_enrichment.py && git commit -m "feat(email-triage): add triage enrichment function for command processor"
 ```
 
 ---
@@ -1546,7 +1546,7 @@ class TestTriageCache:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_runner.py -v -k "TestDependencyResolution or TestTriageCache"`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_runner.py -v -k "TestDependencyResolution or TestTriageCache"`
 Expected: FAIL — new methods/attributes not found
 
 **Step 3: Modify runner.py**
@@ -1616,18 +1616,18 @@ Also update `_fetch_unread` and `_apply_label` to use `self._resolver.get("works
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_runner.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_runner.py -v`
 Expected: ALL PASS (both new and existing tests)
 
 **Step 5: Run full test suite for regression**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v`
 Expected: ALL PASS
 
 **Step 6: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/runner.py tests/unit/backend/email_triage/test_runner.py && git commit -m "feat(email-triage): integrate dependency resolution and triage cache in runner"
+cd <repo-root> && git add backend/autonomy/email_triage/runner.py tests/unit/backend/email_triage/test_runner.py && git commit -m "feat(email-triage): integrate dependency resolution and triage cache in runner"
 ```
 
 ---
@@ -1673,7 +1673,7 @@ Add to `tests/unit/backend/email_triage/test_agent_runtime_integration.py`:
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v -k "test_run_cycle_result_logged"`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v -k "test_run_cycle_result_logged"`
 Expected: May pass or fail depending on existing code — the key test is that run_cycle is called.
 
 **Step 3: Modify agent_runtime.py**
@@ -1699,13 +1699,13 @@ to:
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v`
 Expected: ALL PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/agent_runtime.py tests/unit/backend/email_triage/test_agent_runtime_integration.py && git commit -m "feat(email-triage): capture and log triage cycle report in agent runtime"
+cd <repo-root> && git add backend/autonomy/agent_runtime.py tests/unit/backend/email_triage/test_agent_runtime_integration.py && git commit -m "feat(email-triage): capture and log triage cycle report in agent runtime"
 ```
 
 ---
@@ -1822,7 +1822,7 @@ class TestCommandProcessorEnrichmentContract:
 
 **Step 2: Run tests to verify they pass** (these test the enrichment function, should pass from Task 6)
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_command_processor_enrichment.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_command_processor_enrichment.py -v`
 Expected: ALL PASS
 
 **Step 3: Modify unified_command_processor.py**
@@ -1861,13 +1861,13 @@ Add:
 
 **Step 4: Run full triage test suite**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v`
 Expected: ALL PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/api/unified_command_processor.py tests/unit/backend/email_triage/test_command_processor_enrichment.py && git commit -m "feat(email-triage): add triage enrichment to workspace fast-path compose"
+cd <repo-root> && git add backend/api/unified_command_processor.py tests/unit/backend/email_triage/test_command_processor_enrichment.py && git commit -m "feat(email-triage): add triage enrichment to workspace fast-path compose"
 ```
 
 ---
@@ -1915,18 +1915,18 @@ __all__ = [
 
 **Step 2: Run import smoke test**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "from autonomy.email_triage import enrich_with_triage, DependencyResolver, DependencyHealth; print('OK')" 2>&1 | head -5`
+Run: `cd <repo-root> && python3 -c "from autonomy.email_triage import enrich_with_triage, DependencyResolver, DependencyHealth; print('OK')" 2>&1 | head -5`
 Expected: `OK`
 
 **Step 3: Run full test suite**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v`
 Expected: ALL PASS
 
 **Step 4: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonomy/email_triage/__init__.py && git commit -m "feat(email-triage): update package API for v1.1 integration layer"
+cd <repo-root> && git add backend/autonomy/email_triage/__init__.py && git commit -m "feat(email-triage): update package API for v1.1 integration layer"
 ```
 
 ---
@@ -1940,12 +1940,12 @@ cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && git add backend/autonom
 
 **Step 1: Run complete email triage test suite**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v --tb=short`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v --tb=short`
 Expected: ALL PASS (original 77 + new tests from Tasks 1-9)
 
 **Step 2: Run import smoke test for all public API**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "
+Run: `cd <repo-root> && python3 -c "
 from autonomy.email_triage import (
     EmailTriageRunner, TriageConfig, get_triage_config,
     score_email, extract_features, enrich_with_triage,
@@ -1960,7 +1960,7 @@ Expected: `All imports OK`
 
 **Step 3: Verify disabled-by-default**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "
+Run: `cd <repo-root> && python3 -c "
 from autonomy.email_triage.config import TriageConfig
 c = TriageConfig()
 assert c.enabled is False, 'FAIL: enabled should be False by default'
@@ -1970,7 +1970,7 @@ Expected: `Disabled-by-default: PASS`
 
 **Step 4: Verify enrichment graceful fallback**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -c "
+Run: `cd <repo-root> && python3 -c "
 from autonomy.email_triage.enrichment import enrich_with_triage
 emails = [{'id': 'msg_1', 'subject': 'Hello'}]
 result, enriched, age = enrich_with_triage(emails, None)

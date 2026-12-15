@@ -25,7 +25,7 @@ JARVIS now adapts responses based on OCR confidence levels:
 
 #### High Confidence (>90%)
 ```
-"Found it, Derek! I detected 'Error' in Chrome on Space 3.
+"Found it, Sir! I detected 'Error' in Chrome on Space 3.
 Confidence: 94%. I was watching 5 Chrome windows in parallel - this one triggered first."
 ```
 - Natural, confident tone
@@ -34,7 +34,7 @@ Confidence: 94%. I was watching 5 Chrome windows in parallel - this one triggere
 
 #### Medium Confidence (85-90%)
 ```
-"I believe I found it, Derek. 'Build Complete' detected in Terminal on Space 2.
+"I believe I found it, Sir. 'Build Complete' detected in Terminal on Space 2.
 Confidence: 88%. Monitoring 3 windows - this one matched."
 ```
 - Brief acknowledgment
@@ -43,7 +43,7 @@ Confidence: 88%. Monitoring 3 windows - this one matched."
 
 #### Borderline Confidence (80-85%)
 ```
-"I detected what appears to be 'SUCCESS' in Terminal, Derek.
+"I detected what appears to be 'SUCCESS' in Terminal, Sir.
 Confidence is 83% - slightly lower than usual, possibly due to
 partial occlusion or font rendering. Want me to keep watching to confirm?"
 ```
@@ -53,7 +53,7 @@ partial occlusion or font rendering. Want me to keep watching to confirm?"
 
 #### Low Confidence (<80%)
 ```
-"I detected something that might be 'Error' in Chrome, Derek.
+"I detected something that might be 'Error' in Chrome, Sir.
 OCR confidence is only 74%, which is below my usual threshold.
 This could be due to small font size, partial visibility, or text overlap.
 Want me to try again with enhanced OCR?"
@@ -103,21 +103,21 @@ Errors are communicated naturally with **multiple variations** to avoid repetiti
 
 #### Initialization Failed:
 ```
-- "I'm sorry, Derek. My visual surveillance system isn't responding right now.
+- "I'm sorry, Sir. My visual surveillance system isn't responding right now.
    Try again in a moment?"
-- "The monitoring system failed to start, Derek. This usually resolves itself -
+- "The monitoring system failed to start, Sir. This usually resolves itself -
    want to try once more?"
 ```
 
 #### No Windows Found:
 ```
-- "I don't see any Chrome windows open right now, Derek. Could you open Chrome first?"
+- "I don't see any Chrome windows open right now, Sir. Could you open Chrome first?"
 - "I'm not finding any Terminal windows to monitor. Is Terminal open?"
 ```
 
 #### Runtime Error:
 ```
-- "I hit a snag while monitoring Chrome, Derek. Want to try again?"
+- "I hit a snag while monitoring Chrome, Sir. Want to try again?"
 - "Had an issue watching Terminal. This is unusual - shall we try once more?"
 ```
 
@@ -134,7 +134,7 @@ Timeout messages are:
 
 #### Examples:
 ```
-"I watched Terminal for 5 minutes, Derek, but didn't see 'DONE'.
+"I watched Terminal for 5 minutes, Sir, but didn't see 'DONE'.
 Want me to keep looking?"
 
 "No 'Error' showed up in Chrome after 2 minutes. Everything else okay?"
@@ -150,18 +150,18 @@ JARVIS acknowledges when learning new patterns:
 
 #### First App Monitored:
 ```
-"First time monitoring Chrome, Derek. I've learned its visual characteristics now."
+"First time monitoring Chrome, Sir. I've learned its visual characteristics now."
 ```
 
 #### First God Mode Operation:
 ```
-"First God Mode operation activated, Derek. Parallel surveillance is now
+"First God Mode operation activated, Sir. Parallel surveillance is now
 part of my skill set."
 ```
 
 #### Confidence Improvement:
 ```
-"Detection confidence is improving, Derek. This one was 96% -
+"Detection confidence is improving, Sir. This one was 96% -
 well above my average of 88%."
 ```
 
@@ -175,20 +175,20 @@ JARVIS celebrates surveillance milestones at **10, 25, 50, 100, 250, 500, 1000**
 
 #### 10th Operation:
 ```
-"Fun milestone: That's 10 surveillance operations, Derek!
+"Fun milestone: That's 10 surveillance operations, Sir!
 8 successful detections so far. I'm learning your patterns."
 ```
 
 #### 25th Operation:
 ```
-"Milestone achieved! 25 surveillance operations completed, Derek.
+"Milestone achieved! 25 surveillance operations completed, Sir.
 22 successful detections (88% success rate).
 You've used God Mode 15 times across 4 different apps."
 ```
 
 #### 100th Operation:
 ```
-"🎯 Major milestone: 100 surveillance operations completed, Derek!
+"🎯 Major milestone: 100 surveillance operations completed, Sir!
 Stats: 94/100 successful (94%), God Mode used 67 times,
 342 total windows monitored, average confidence 91%.
 Fastest detection: 2.3s. You're a surveillance pro!"
@@ -271,14 +271,14 @@ God Mode detection includes:
 
 ### Example:
 ```
-"Found it, Derek! I detected 'BOUNCE COUNT' in Chrome on Space 4.
+"Found it, Sir! I detected 'BOUNCE COUNT' in Chrome on Space 4.
 Confidence: 94%. I was watching 5 Chrome windows in parallel -
 this one triggered first.
 
-First time monitoring Chrome, Derek. I've learned its visual
+First time monitoring Chrome, Sir. I've learned its visual
 characteristics now.
 
-Fun milestone: That's 10 surveillance operations, Derek!
+Fun milestone: That's 10 surveillance operations, Sir!
 8 successful detections so far. I'm learning your patterns."
 ```
 
@@ -397,14 +397,14 @@ JARVIS: "Surveillance complete. Trigger detected."
 
 ### After:
 ```
-JARVIS: "Found it, Derek! I detected 'Error' in Chrome on Space 3.
+JARVIS: "Found it, Sir! I detected 'Error' in Chrome on Space 3.
         Confidence: 94%. I was watching 5 Chrome windows in parallel -
         this one triggered first.
 
-        First time monitoring Chrome, Derek. I've learned its visual
+        First time monitoring Chrome, Sir. I've learned its visual
         characteristics now.
 
-        Fun milestone: That's 10 surveillance operations, Derek!
+        Fun milestone: That's 10 surveillance operations, Sir!
         8 successful detections so far. I'm learning your patterns."
 ```
 - Human-like, conversational
@@ -454,7 +454,7 @@ JARVIS: "Found it, Derek! I detected 'Error' in Chrome on Space 3.
 
 **Initial Acknowledgment (Dynamic):**
 ```
-"Got it, Derek. I'll scan every Terminal window across all your desktop
+"Got it, Sir. I'll scan every Terminal window across all your desktop
 spaces for 'Build Complete' until I find it."
 ```
 
@@ -466,10 +466,10 @@ spaces for 'Build Complete' until I find it."
 Confidence: 96%. I was watching 3 Terminal windows in parallel -
 this one triggered first.
 
-Detection confidence is improving, Derek. This one was 96% -
+Detection confidence is improving, Sir. This one was 96% -
 well above my average of 88%.
 
-Milestone achieved! 25 surveillance operations completed, Derek.
+Milestone achieved! 25 surveillance operations completed, Sir.
 22 successful detections (88% success rate). You've used God Mode
 15 times across 4 different apps."
 ```
@@ -523,7 +523,7 @@ To test enhanced narration:
 
 2. **10th Operation:**
    - Run 10 surveillance operations
-   - Should celebrate: "That's 10 surveillance operations, Derek!"
+   - Should celebrate: "That's 10 surveillance operations, Sir!"
 
 3. **God Mode:**
    - Say: "watch all Chrome windows for Error"

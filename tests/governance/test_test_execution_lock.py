@@ -135,7 +135,7 @@ def _fake_proc(root: Path, pid: int, argv, environ=None):
 
 def test_daemon_found_from_any_checkout_supervisor_excluded(tmp_path):
     _fake_proc(tmp_path, 100, ["/v/bin/python3", "scripts/ouroboros_battle_test.py", "--headless"])
-    _fake_proc(tmp_path, 101, ["/v/bin/python3", "/home/x/wt-other/scripts/ouroboros_battle_test.py"])
+    _fake_proc(tmp_path, 101, ["/v/bin/python3", "/home/example/wt-other/scripts/ouroboros_battle_test.py"])
     # The supervisor embeds the daemon argv, but runs a different program.
     _fake_proc(tmp_path, 102, ["/v/bin/python3", "-m", "backend.core.ouroboros.battle_test.terminal_supervisor",
                                "--", "/v/bin/python3", "scripts/ouroboros_battle_test.py"])

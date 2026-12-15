@@ -79,7 +79,7 @@ AsyncPipeline (orchestrator)
     Command: python app.py
 
 💻 RECENT TERMINAL ACTIVITY:
-  • Space 2: `python app.py` in /Users/project
+  • Space 2: `python app.py` in /Users/example
 
 📱 ACTIVE APPLICATIONS (3 windows):
   • Terminal (Space 2): terminal
@@ -145,7 +145,7 @@ if hasattr(vision_command_handler, 'vision_intelligence'):
 - Terminal (Space 2)
 - Error: `ModuleNotFoundError: No module named 'requests'`
 - Command: `python app.py`
-- Directory: `/Users/project`
+- Directory: `/Users/example`
 
 **Vision Intelligence Sees:**
 - Terminal window with error text
@@ -166,7 +166,7 @@ Would you like me to explain what's happening in detail?
 User: "explain in detail"
 
 JARVIS: **Terminal (Space 2)**
-Working directory: `/Users/project`
+Working directory: `/Users/example`
 
 Last command: `python app.py`
 
@@ -227,7 +227,7 @@ Would you like me to correlate the error with your research?
             "space": 2,
             "app": "Terminal",
             "command": "python app.py",
-            "directory": "/Users/project"
+            "directory": "/Users/example"
         }
     ]
 }

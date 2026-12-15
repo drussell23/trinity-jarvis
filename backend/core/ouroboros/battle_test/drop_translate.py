@@ -8,8 +8,8 @@ else.
 
 So the drop is translated at the moment it lands:
 
-    /Users/dj/repos/JARVIS/backend/auth.py   →  @backend/auth.py
-    /Users/dj/Desktop/screenshot.png         →  /attach /Users/dj/Desktop/screenshot.png
+    /Users/example/repos/JARVIS/backend/auth.py   →  @backend/auth.py
+    /Users/example/Desktop/screenshot.png         →  /attach /Users/example/Desktop/screenshot.png
 
 Why translate rather than transport
 ------------------------------------

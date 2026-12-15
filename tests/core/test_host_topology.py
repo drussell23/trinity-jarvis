@@ -76,15 +76,15 @@ def test_a_mac_with_no_audio_device_may_not_run_the_daemon() -> None:
 
 def test_wsl_engine_never_runs_the_daemon_and_speaks_through_its_body() -> None:
     r = classify(platform="linux", wsl_kernel=True, audio=AudioEvidence(True, source="not_macos"),
-                 links=[link("server", state="resuming", peer="derek-mbp")], jprime=("serving", "http://127.0.0.1:8000"))
+                 links=[link("server", state="resuming", peer="sample-device-03")], jprime=("serving", "http://127.0.0.1:8000"))
     assert r.role is HostRole.WSL_ENGINE and not r.may_run_audio_daemon
-    assert r.bodies == ("derek-mbp",) and r.speech_destination == "remote_body"
+    assert r.bodies == ("sample-device-03",) and r.speech_destination == "remote_body"
     assert r.lanes["jprime"]
 
 
 def test_mac_asleep_while_the_engine_runs_means_answer_in_text() -> None:
     r = classify(platform="linux", wsl_kernel=True, audio=AudioEvidence(True, source="not_macos"),
-                 links=[link("server", state="parked", peer="derek-mbp")], jprime=("serving", ""))
+                 links=[link("server", state="parked", peer="sample-device-03")], jprime=("serving", ""))
     assert r.role is HostRole.WSL_ENGINE and r.bodies == () and r.speech_destination == "none"
 
 

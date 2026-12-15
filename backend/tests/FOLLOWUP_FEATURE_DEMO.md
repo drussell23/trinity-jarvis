@@ -25,7 +25,7 @@ Would you like me to explain what's happening in detail?
 **JARVIS:**
 ```
 **Terminal (Space 2)**
-Working directory: `/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent`
+Working directory: `<repo-root>`
 
 Recent commands:
   • `cd backend`

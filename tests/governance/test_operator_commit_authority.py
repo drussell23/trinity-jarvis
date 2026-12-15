@@ -154,7 +154,7 @@ class TestRoundtrip:
             branch="main",
             channel="ide",
             scopes=("docs/", "src/"),  # already canonical (sorted)
-            operator_label="derek",
+            operator_label="operator",
             governance_amend=True,
         )
         back = oca.CommitGrant.from_dict(g.to_dict())
@@ -233,7 +233,7 @@ class TestGrantLifecycle:
         _on(monkeypatch)
         out = oca.issue_grant(
             channel="ide",
-            operator_label="derek",
+            operator_label="operator",
             repo_root=tmp_path,
             now_unix=1000.0,
         )

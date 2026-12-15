@@ -48,10 +48,10 @@ async def test_cloud_sql_connection():
                         f"Embedding={p['embedding_size']} bytes"
                     )
 
-                    if p["speaker_name"] and "Derek" in p["speaker_name"]:
-                        global derek_profile
-                        derek_profile = p
-                        logger.info(f"  ✅ Found Derek's profile!")
+                    if p["speaker_name"] and "speaker_primary" in p["speaker_name"]:
+                        global owner_profile
+                        owner_profile = p
+                        logger.info(f"  ✅ Found the operator's profile!")
             else:
                 logger.error("❌ No speaker profiles found in database")
                 return False
@@ -74,17 +74,17 @@ async def test_speaker_verification_service():
 
         logger.info(f"✅ Speaker service initialized with {len(service.speaker_profiles)} profiles")
 
-        # Check if Derek's profile is loaded
-        if "Derek" in service.speaker_profiles:
-            profile = service.speaker_profiles["Derek"]
-            logger.info(f"✅ Derek's profile loaded:")
+        # Check if the owner's profile is loaded
+        if "speaker_primary" in service.speaker_profiles:
+            profile = service.speaker_profiles["speaker_primary"]
+            logger.info(f"✅ The operator's profile loaded:")
             logger.info(f"  - Primary User: {profile['is_primary_user']}")
             logger.info(f"  - Security Level: {profile['security_level']}")
             logger.info(
                 f"  - Embedding Shape: {profile['embedding'].shape if hasattr(profile['embedding'], 'shape') else 'N/A'}"
             )
         else:
-            logger.warning("⚠️ Derek's profile not found in loaded profiles")
+            logger.warning("⚠️ The operator's profile not found in loaded profiles")
             logger.info(f"Available profiles: {list(service.speaker_profiles.keys())}")
 
         return service

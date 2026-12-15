@@ -20,6 +20,7 @@ Example:
     >>> print(f"Generated {len(actions)} autonomous actions")
 """
 
+from backend.core import capture_gate
 import asyncio
 import re
 import os
@@ -235,7 +236,7 @@ class MessageHandler:
                             tmp_path = tmp.name
                         
                         _cap = await asyncio.create_subprocess_exec(
-                            'screencapture', '-x', tmp_path,
+                            capture_gate.screencapture(), '-x', tmp_path,
                             stdout=asyncio.subprocess.DEVNULL,
                             stderr=asyncio.subprocess.DEVNULL,
                         )

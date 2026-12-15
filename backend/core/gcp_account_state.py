@@ -40,9 +40,30 @@ Standard library only. NEVER raises.
 from __future__ import annotations
 
 try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    try:
+        from core import state_dirs  # type: ignore[no-redef]
+    except ModuleNotFoundError:  # run as a file: the checkout this file is in
+        import sys as _sys
+        from pathlib import Path as _Path
+
+        _sys.path.insert(0, str(next(p for p in _Path(__file__).resolve().parents
+                                     if (p / "backend" / "core" / "state_dirs.py").is_file())))
+        from backend.core import state_dirs  # type: ignore[no-redef]
+
+try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
-    from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+    try:
+        from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+    except ModuleNotFoundError:  # run as a file: the checkout this file is in
+        import sys as _sys
+        from pathlib import Path as _Path
+
+        _sys.path.insert(0, str(next(p for p in _Path(__file__).resolve().parents
+                                     if (p / "backend" / "core" / "state_dirs.py").is_file())))
+        from backend.core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
 import logging
 import os
 import threading
@@ -183,7 +204,6 @@ def _update_store(change: Any) -> None:
     if not _persisting():
         return
     try:
-        from backend.core import state_dirs
         state_dirs.atomic_update_json(_store_path(), lambda raw: change(raw if isinstance(raw, dict) else {}))
     except Exception as exc:  # noqa: BLE001 -- memory still holds it; the next boot asks Google
         logger.debug("[GCP] account state not written: %s", exc)

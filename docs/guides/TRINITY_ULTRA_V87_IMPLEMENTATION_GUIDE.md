@@ -1096,7 +1096,7 @@ Add these elements to `loading.html`:
 Run these commands to apply all changes:
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # 1. Backend is already complete - verify
 grep -A 2 "v87.0 Trinity Ultra" loading_server.py

@@ -115,7 +115,7 @@ class TestReasonRequest:
             trace_id="trace-001",
             parent_request_id="req-001",
             command="research competitors",
-            context={"speaker": "Derek", "active_app": "Safari"},
+            context={"speaker": "operator", "active_app": "Safari"},
             constraints=Constraints(
                 deadline_ms=30000,
                 deadline_at_ms=1710876543210,
@@ -1035,7 +1035,7 @@ async def test_reason_brain_select():
         session_id="sess-test",
         trace_id="trace-test",
         command="open Safari",
-        context={"speaker": "Derek"},
+        context={"speaker": "operator"},
     )
     resp = await handle_brain_select(req)
     assert resp["status"] == "plan_ready"
@@ -1265,7 +1265,7 @@ class TestBrainSelect:
             result = await client.select_brain(
                 command="check email",
                 task_type="classification",
-                context={"speaker": "Derek"},
+                context={"speaker": "operator"},
             )
             assert result["classification"]["brain_used"] == "qwen_coder"
 ```

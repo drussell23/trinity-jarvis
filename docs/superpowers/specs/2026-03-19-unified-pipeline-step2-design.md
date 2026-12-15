@@ -580,7 +580,7 @@ async def send_command(
    a. Execute plan sub-goals with LangChain tools
    b. mind_client.send_feedback(results)
 4. If response is not None and response.status == "needs_approval":
-   a. VoiceApprovalManager asks Derek
+   a. VoiceApprovalManager asks the operator
    b. If approved: execute plan
    c. If denied: discard plan, inform user
 5. If response is None (Mind unavailable):

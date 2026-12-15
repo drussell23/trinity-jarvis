@@ -19,7 +19,7 @@ Options:
     --test-voice     Test voice output before starting
     --add-display    Add a new display to monitoring
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 Version: 2.0
 """

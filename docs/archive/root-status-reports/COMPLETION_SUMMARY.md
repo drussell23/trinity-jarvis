@@ -185,7 +185,7 @@ Adapts to:
 
 ### Quick Test (5 minutes):
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 
 # Start JARVIS
 python3 run_supervisor.py
@@ -233,13 +233,13 @@ handler.surveillance_stats
 ```
 User: "JARVIS, watch Terminal for Build Complete"
 
-JARVIS: "On it, Derek. Watching Terminal for 'Build Complete'."
+JARVIS: "On it, Sir. Watching Terminal for 'Build Complete'."
 
 [After detection]
 
-JARVIS: "Found it, Derek! 'Build Complete' just appeared in Terminal.
+JARVIS: "Found it, Sir! 'Build Complete' just appeared in Terminal.
 
-        First time monitoring Terminal, Derek. I've learned its visual
+        First time monitoring Terminal, Sir. I've learned its visual
         characteristics now."
 ```
 
@@ -247,7 +247,7 @@ JARVIS: "Found it, Derek! 'Build Complete' just appeared in Terminal.
 ```
 User: "JARVIS, watch all Chrome windows for Error"
 
-JARVIS: "Got it, Derek. I'll scan every Chrome window across all your
+JARVIS: "Got it, Sir. I'll scan every Chrome window across all your
         desktop spaces for 'Error' until I find it."
 
 [After detection]
@@ -267,7 +267,7 @@ JARVIS: "Sure. Monitoring Terminal for 'DONE'."
 
 JARVIS: "Got it! 'DONE' showed up in Terminal.
 
-        Fun milestone: That's 10 surveillance operations, Derek!
+        Fun milestone: That's 10 surveillance operations, Sir!
         8 successful detections so far. I'm learning your patterns."
 ```
 
@@ -390,10 +390,10 @@ JARVIS: "Success! I spotted 'Error' in Chrome on Space 3.
         Confidence: 94%. I was watching 5 Chrome windows in parallel -
         this one triggered first.
 
-        First time monitoring Chrome, Derek. I've learned its visual
+        First time monitoring Chrome, Sir. I've learned its visual
         characteristics now.
 
-        Fun milestone: That's 10 surveillance operations, Derek!
+        Fun milestone: That's 10 surveillance operations, Sir!
         8 successful detections so far. I'm learning your patterns."
 ```
 - Human-like, conversational
@@ -434,7 +434,7 @@ User-configurable milestone numbers:
 ### 5. Multi-User Support
 Track stats per user with personalized milestones:
 ```python
-# Derek's 100th operation vs Sarah's 10th operation
+# The operator's 100th operation vs Sarah's 10th operation
 ```
 
 ---
@@ -470,7 +470,7 @@ Everything is implemented, integrated, and documented. JARVIS now has:
 
 ### Start Testing Now:
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 

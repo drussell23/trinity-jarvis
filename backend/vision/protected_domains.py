@@ -38,6 +38,11 @@ protected by every caller.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import posixpath
 from dataclasses import dataclass
 from pathlib import Path
@@ -152,7 +157,6 @@ def _declared() -> Mapping[str, Any]:
 def personal_file(declared: Optional[Mapping[str, Any]] = None) -> Path:
     """Where the user's own additions live: the policy's ``local_file`` name
     in the config folder (``state_dirs``)."""
-    from backend.core import state_dirs
 
     name = (declared if declared is not None else _declared()).get("local_file")
     if not isinstance(name, str) or not name.strip() or Path(name).name != name:

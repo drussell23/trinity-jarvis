@@ -17,7 +17,7 @@ from backend.voice_unlock import voiceprint_calibration as cal
 from backend.voice_unlock import voiceprint_ledger as vl
 
 RAW = mvl.CLIENT
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 DIM = 192
 TARGETS = {"act": 0.002, "read": 0.01}
 RNG = np.random.default_rng(7)
@@ -50,7 +50,7 @@ def owner_on_device(n, seed, noise=0.35, channel=CHANNEL):
 
 
 class State:
-    def __init__(self, device="Derek's AirPods"):
+    def __init__(self, device="The operator's AirPods"):
         v = vl.Version(seq=1, event="enroll", speaker=SPEAKER, channel=RAW, embedding=TEMPLATE.astype(np.float32),
                        digest="d", at=0.0, anchor_seq=1, parent_seq=None, provenance={"device": device})
         self.speaker, self.channel, self.active, self.anchor = SPEAKER, RAW, v, v
@@ -98,7 +98,7 @@ def test_the_mapping_recovers_the_channel_and_scores_leave_one_out():
     in_sample = [vl.cosine(dev.apply(e), TEMPLATE) for e in embs]
     assert np.mean(in_sample) > np.mean(loo)
     # The root device is keyed by the anchor's device and needs no mapping.
-    root = maps["name:Derek's AirPods"]
+    root = maps["name:The operator's AirPods"]
     assert root.root and root.shift is None and np.allclose(root.apply(TEMPLATE), unit(TEMPLATE))
 
 
@@ -202,7 +202,7 @@ def test_file_recordings_are_scored_through_every_device_and_live_ones_through_t
     other = Set([rand(52), rand(53)], [{"kind": vl.ADV_HUMAN, "device_key": "OtherMic", "snr_db": 30.0,
                                         "person": "q"}] * 2)
     ev = ie.evaluate(state, [genuine_set(owner_on_device(5, 9), [30.0] * 5), file_h, other], synthetic(300), TARGETS)
-    assert len(ev["BuiltInMicrophoneDevice"].human) == 2 and len(ev["name:Derek's AirPods"].human) == 2
+    assert len(ev["BuiltInMicrophoneDevice"].human) == 2 and len(ev["name:The operator's AirPods"].human) == 2
 
 
 # ---------------------------------------------------------------- false rejects
@@ -221,7 +221,7 @@ def test_an_unmapped_device_says_what_it_needs():
     state = State()
     sets = [Set([rand(60)], [{"kind": vl.ADV_HUMAN, "device_key": "file", "snr_db": 20.0, "person": "p"}])]
     rep = ie.report(ie.evaluate(state, sets, synthetic(300), TARGETS))
-    root = rep["devices"]["name:Derek's AirPods"]
+    root = rep["devices"]["name:The operator's AirPods"]
     assert root["device"]["root"] and "needs" not in root
     assert "assumes" in rep and rep["schema"] == ie.SCHEMA
 
@@ -250,7 +250,7 @@ def test_the_calibration_carries_the_identity_evaluation_and_new_evidence_re_der
     book = vl.VoiceprintLedger()
     s = summarize_voiceprint([TEMPLATE + 0.2 * rand(100 + i) for i in range(6)], [0.9] * 6)
     book.append(vl.EVENT_ENROLL, speaker=SPEAKER, channel=RAW, embedding=s.embedding, stats=s.stats(),
-                provenance={"device": "Derek's AirPods"})
+                provenance={"device": "The operator's AirPods"})
     book.append_evidence(vl.EVENT_IMPOSTORS, speaker=vl.ANY_SPEAKER, channel=RAW,
                          embeddings=[e.astype(np.float32) for e in synthetic(600)],
                          provenance={"basis": "synthetic: test"})
@@ -277,7 +277,7 @@ def test_status_prints_the_identity_evaluation(monkeypatch, capsys):
     book = vl.VoiceprintLedger()
     s = summarize_voiceprint([TEMPLATE + 0.2 * rand(200 + i) for i in range(6)], [0.9] * 6)
     book.append(vl.EVENT_ENROLL, speaker=SPEAKER, channel=RAW, embedding=s.embedding, stats=s.stats(),
-                provenance={"device": "Derek's AirPods"})
+                provenance={"device": "The operator's AirPods"})
     book.append_evidence(vl.EVENT_IMPOSTORS, speaker=vl.ANY_SPEAKER, channel=RAW,
                          embeddings=[e.astype(np.float32) for e in synthetic(600)], provenance={"basis": "synthetic: t"})
     rows = [{"kind": vl.ADV_GENUINE_LIVE, "origin": "live", "device_key": "BuiltInMicrophoneDevice",

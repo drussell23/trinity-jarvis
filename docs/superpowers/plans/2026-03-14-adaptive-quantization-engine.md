@@ -10,7 +10,7 @@
 
 **Spec:** `docs/superpowers/specs/2026-03-14-adaptive-quantization-engine-design.md`
 
-**Target repo:** `/Users/djrussell23/Documents/repos/jarvis-prime/`
+**Target repo:** `<repos-root>/jarvis-prime`
 
 ---
 
@@ -113,13 +113,13 @@ def mock_executor() -> MagicMock:
 
 - [ ] **Step 2: Verify test infrastructure works**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/conftest.py --co -q`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/conftest.py --co -q`
 Expected: No errors (conftest loaded successfully)
 
 - [ ] **Step 3: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add tests/conftest.py
 git commit -m "test: add shared fixtures for adaptive quantization engine"
 ```
@@ -180,7 +180,7 @@ class TestQuantizationProfile:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py::TestQuantizationProfile -v 2>&1 | head -20`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py::TestQuantizationProfile -v 2>&1 | head -20`
 Expected: FAIL with `ModuleNotFoundError: No module named 'jarvis_prime.core.quantization_intelligence'`
 
 - [ ] **Step 3: Implement data models**
@@ -330,13 +330,13 @@ _OVERHEAD_BYTES: int = 500_000_000  # 500MB CUDA/framework overhead
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py::TestQuantizationProfile -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py::TestQuantizationProfile -v`
 Expected: 4 PASSED
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/quantization_intelligence.py tests/test_quantization_intelligence.py
 git commit -m "feat: add quantization intelligence data models and known profiles"
 ```
@@ -503,7 +503,7 @@ class TestRankQuantizations:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py::TestEstimateThroughput -v 2>&1 | head -10`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py::TestEstimateThroughput -v 2>&1 | head -10`
 Expected: FAIL (functions not yet implemented)
 
 - [ ] **Step 3: Implement scoring functions**
@@ -699,13 +699,13 @@ def rank_quantizations(
 
 - [ ] **Step 4: Run all tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/quantization_intelligence.py tests/test_quantization_intelligence.py
 git commit -m "feat: implement quantization intelligence scoring engine with rate-distortion model"
 ```
@@ -840,7 +840,7 @@ class TestComputeFeasibleProfiles:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_kv_cache_optimizer.py -v 2>&1 | head -10`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_kv_cache_optimizer.py -v 2>&1 | head -10`
 Expected: FAIL with ModuleNotFoundError
 
 - [ ] **Step 3: Implement kv_cache_optimizer.py**
@@ -1012,13 +1012,13 @@ def compute_feasible_profiles(
 
 - [ ] **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_kv_cache_optimizer.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_kv_cache_optimizer.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/kv_cache_optimizer.py tests/test_kv_cache_optimizer.py
 git commit -m "feat: implement KV cache optimizer with context window maximization"
 ```
@@ -1125,7 +1125,7 @@ class TestVRAMPressureMonitor:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_vram_pressure_monitor.py -v 2>&1 | head -10`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_vram_pressure_monitor.py -v 2>&1 | head -10`
 Expected: FAIL with ModuleNotFoundError
 
 - [ ] **Step 3: Implement vram_pressure_monitor.py**
@@ -1381,13 +1381,13 @@ class VRAMPressureMonitor:
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_vram_pressure_monitor.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_vram_pressure_monitor.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/vram_pressure_monitor.py tests/test_vram_pressure_monitor.py
 git commit -m "feat: implement VRAM pressure monitor with zone-based events"
 ```
@@ -1495,7 +1495,7 @@ class TestProposeOptimal:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_adaptive_model_selector.py -v 2>&1 | head -10`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_adaptive_model_selector.py -v 2>&1 | head -10`
 Expected: FAIL
 
 - [ ] **Step 3: Implement adaptive_model_selector.py**
@@ -1755,13 +1755,13 @@ async def propose_optimal(
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_adaptive_model_selector.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_adaptive_model_selector.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/adaptive_model_selector.py tests/test_adaptive_model_selector.py
 git commit -m "feat: implement adaptive model selector with inventory scanning and proposal engine"
 ```
@@ -1849,7 +1849,7 @@ class TestVRAMBudgetAuthority:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py::TestVRAMBudgetAuthority -v 2>&1 | head -10`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py::TestVRAMBudgetAuthority -v 2>&1 | head -10`
 Expected: FAIL
 
 - [ ] **Step 3: Implement VRAMBudgetAuthority + FSM skeleton**
@@ -2320,7 +2320,7 @@ class ModelTransitionManager:
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py::TestVRAMBudgetAuthority -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py::TestVRAMBudgetAuthority -v`
 Expected: All tests PASS
 
 - [ ] **Step 5: Write FSM transition tests**
@@ -2466,13 +2466,13 @@ class TestModelTransitionManager:
 
 - [ ] **Step 6: Run all transition manager tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 7: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/model_transition_manager.py tests/test_model_transition_manager.py
 git commit -m "feat: implement model transition manager with VRAMBudgetAuthority and FSM"
 ```
@@ -2566,7 +2566,7 @@ class TestQualityRegressionTester:
 
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_quality_regression_tester.py -v 2>&1 | head -10`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_quality_regression_tester.py -v 2>&1 | head -10`
 Expected: FAIL
 
 - [ ] **Step 3: Implement quality_regression_tester.py**
@@ -2759,13 +2759,13 @@ class QualityRegressionTester:
 
 - [ ] **Step 4: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_quality_regression_tester.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_quality_regression_tester.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/quality_regression_tester.py tests/test_quality_regression_tester.py
 git commit -m "feat: implement quality regression tester with calibration persistence"
 ```
@@ -2833,13 +2833,13 @@ Then in the return dict, append (keeping schema_version as "1.0"):
 
 - [ ] **Step 3: Verify server syntax**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -c "import ast; ast.parse(open('jarvis_prime/server.py').read()); print('OK')"`
+Run: `cd <repos-root>/jarvis-prime && python3 -c "import ast; ast.parse(open('jarvis_prime/server.py').read()); print('OK')"`
 Expected: OK
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/server.py
 git commit -m "feat: add AQE fields to /v1/capability (additive, non-breaking)"
 ```
@@ -3005,13 +3005,13 @@ Inside the existing shutdown handler, add BEFORE executor close:
 
 - [ ] **Step 5: Verify syntax**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -c "import ast; ast.parse(open('run_server.py').read()); print('OK')"`
+Run: `cd <repos-root>/jarvis-prime && python3 -c "import ast; ast.parse(open('run_server.py').read()); print('OK')"`
 Expected: OK
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add run_server.py
 git commit -m "feat: wire AQE into run_server.py with proper task lifecycle and pressure binding"
 ```
@@ -3133,13 +3133,13 @@ Append to `tests/test_model_transition_manager.py`:
 
 - [ ] **Step 5: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_model_transition_manager.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 6: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/model_transition_manager.py tests/test_model_transition_manager.py
 git commit -m "feat: add inventory digest gate, drain admission control, and degraded state"
 ```
@@ -3316,13 +3316,13 @@ class TestVerifyModelIntegrity:
 
 - [ ] **Step 3: Run tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_adaptive_model_selector.py::TestVerifyModelIntegrity -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_adaptive_model_selector.py::TestVerifyModelIntegrity -v`
 Expected: All tests PASS
 
 - [ ] **Step 4: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/adaptive_model_selector.py tests/test_adaptive_model_selector.py
 git commit -m "feat: add Phase 1 download integrity guardrails (hash, size, atomic rename)"
 ```
@@ -3340,18 +3340,18 @@ git commit -m "feat: add Phase 1 download integrity guardrails (hash, size, atom
 
 - [ ] **Step 1: Run all new tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py tests/test_kv_cache_optimizer.py tests/test_adaptive_model_selector.py tests/test_model_transition_manager.py tests/test_vram_pressure_monitor.py tests/test_quality_regression_tester.py -v`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/test_quantization_intelligence.py tests/test_kv_cache_optimizer.py tests/test_adaptive_model_selector.py tests/test_model_transition_manager.py tests/test_vram_pressure_monitor.py tests/test_quality_regression_tester.py -v`
 Expected: All tests PASS
 
 - [ ] **Step 2: Run existing tests to ensure no regressions**
 
-Run: `cd /Users/djrussell23/Documents/repos/jarvis-prime && python3 -m pytest tests/ -v --timeout=60 2>&1 | tail -20`
+Run: `cd <repos-root>/jarvis-prime && python3 -m pytest tests/ -v --timeout=60 2>&1 | tail -20`
 Expected: No new failures
 
 - [ ] **Step 3: Final commit with all files**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add -A
 git status
 git commit -m "feat: complete adaptive quantization engine — 6 modules + tests + integration"

@@ -86,7 +86,8 @@ def how_asked(job: str = "") -> Dict[str, Any]:
     policy file): ``effort`` (``output_config.effort``), ``thinking`` (the
     request's ``thinking.type``) and ``max_tokens`` (when the request names
     none). The job's own entry (``voice_fast:turn``), else its role's
-    (``voice_fast``); a field not given is empty / 0: not sent. Unreadable,
+    (``voice_fast``); a field not given is empty / 0: not sent. ``max_tokens``
+    bounds what a request of the job may ask (:func:`bounded_limit`). Unreadable,
     or a job the policy does not name: nothing beyond the request itself."""
     found: Mapping[str, Any] = {}
     try:
@@ -160,19 +161,101 @@ def fault_of(exc: BaseException, caller_id: str = "") -> Any:
     return BrainFault(read.kind, detail, read.status)
 
 
+def _text_block(part: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
+    """One text part as an Anthropic text block, its cache point kept (at the
+    provider's default lifetime: what the lane's ledger prices a write at)."""
+    if not part.get("text"):
+        return None
+    block: Dict[str, Any] = {"type": "text", "text": str(part["text"])}
+    if part.get("cache_control"):
+        block["cache_control"] = {"type": "ephemeral"}
+    return block
+
+
 def _text_blocks(content: Any) -> List[Dict[str, Any]]:
-    """A message's content as Anthropic text blocks, cache points kept (at
-    the provider's default lifetime: what the lane's ledger prices a write at)."""
+    """A message's text as Anthropic text blocks (what is cache-marked)."""
     if isinstance(content, str):
         return [{"type": "text", "text": content}] if content else []
+    return [b for part in content or () if isinstance(part, Mapping) and part.get("type") == "text"
+            for b in [_text_block(part)] if b is not None]
+
+
+class _Media:
+    """The pictures of one request, as Claude is sent them: each a type the
+    policy sends Claude (``attachments.provider_types``), its bytes that type
+    by their signature, all of them within the request's media bound
+    (``request_media_bytes``) -- the rules every other attachment to Claude
+    keeps (``attachment_admission.send_rules``). They reach here already
+    cleared to leave (``voice_brain_lane``'s egress seam). Raises
+    ``ValueError`` (why) for one that may not go: never dropped unsaid."""
+
+    def __init__(self) -> None:
+        self.rules: Any = None
+        self.spent = 0
+
+    def block(self, part: Mapping[str, Any]) -> Dict[str, Any]:
+        mime, data = _picture_of(part)
+        if self.rules is None:
+            from backend.core.ouroboros.governance.attachment_admission import send_rules
+            self.rules = send_rules("claude")
+        if mime not in self.rules.types:
+            raise ValueError(f"claude is not sent {mime or 'an untyped picture'}")
+        from backend.core.ouroboros.governance.attachment_admission import check_type, _head_len
+        head = _b64_head(data, _head_len(self.rules.policy))
+        check_type(head, mime, self.rules.policy)
+        self.spent += len(data)
+        if self.spent > self.rules.request_bytes:
+            raise ValueError(f"the request's pictures pass claude's bound of {self.rules.request_bytes} bytes")
+        return {"type": "image", "source": {"type": "base64", "media_type": mime, "data": data}}
+
+
+def _picture_of(part: Mapping[str, Any]) -> "tuple[str, str]":
+    """``(media type, base64 data)`` of a picture part: an OpenAI ``image_url``
+    carrying a data URI, or a Claude base64 ``image`` block. A picture by
+    address is refused: what leaves is only what was cleared, here."""
+    if part.get("type") == "image":
+        source = part.get("source") if isinstance(part.get("source"), Mapping) else {}
+        if source.get("type") == "base64":
+            return str(source.get("media_type") or ""), str(source.get("data") or "")
+        raise ValueError("a picture not carried in the request is not sent")
+    url = part.get("image_url")
+    url = str((url.get("url") if isinstance(url, Mapping) else url) or "")
+    said, comma, data = url.partition(",")
+    if not (said.startswith("data:") and said.endswith(";base64") and comma and data):
+        raise ValueError("a picture not carried in the request is not sent")
+    return said[len("data:"):-len(";base64")].strip().lower(), data
+
+
+def _b64_head(data: str, size: int) -> bytes:
+    """The first *size* bytes *data* (base64) decodes to; ValueError when it is not base64."""
+    import base64
+    import binascii
+
+    take = -(-max(1, size) // 3) * 4
+    try:
+        return base64.b64decode(data[:take], validate=True)[:size]
+    except (binascii.Error, ValueError) as exc:
+        raise ValueError("a picture's data is not base64") from exc
+
+
+def _content_blocks(content: Any, media: Optional[_Media]) -> List[Dict[str, Any]]:
+    """A message's content as Anthropic blocks: its text, and its pictures
+    when *media* takes them (a user turn's). Any other part -- or a picture
+    where none may be -- raises ``ValueError``: a question is never sent
+    with part of it silently gone (2026-12-13: every screenshot asked of
+    Claude through this lane was dropped, and Claude answered blind)."""
+    if isinstance(content, str) or not content:
+        return _text_blocks(content)
     blocks: List[Dict[str, Any]] = []
-    for part in content or ():
-        if not isinstance(part, Mapping) or part.get("type") != "text" or not part.get("text"):
-            continue
-        block: Dict[str, Any] = {"type": "text", "text": str(part["text"])}
-        if part.get("cache_control"):
-            block["cache_control"] = {"type": "ephemeral"}
-        blocks.append(block)
+    for part in content:
+        kind = part.get("type") if isinstance(part, Mapping) else None
+        if kind == "text":
+            block = _text_block(part)
+            blocks.extend([block] if block is not None else [])
+        elif kind in ("image_url", "image") and media is not None:
+            blocks.append(media.block(part))
+        else:
+            raise ValueError(f"a {kind or 'malformed'} part is not sent in a {'user' if media else 'system or assistant'} turn")
     return blocks
 
 
@@ -282,14 +365,9 @@ def _input_schema(parameters: Any, description: str) -> "tuple[Dict[str, Any], s
     return schema, said
 
 
-def request_from(body: Mapping[str, Any], job: str = "") -> Dict[str, Any]:
-    """The lane's request *body* (OpenAI-compatible: what its own provider is
-    sent) as the arguments of ``messages.stream``, asked the way the policy
-    asks *job*. Raises ``ValueError`` on a body with no model, nothing to
-    answer, or no token limit from the request or the policy."""
-    model = str(body.get("model") or "")
-    if not model:
-        raise ValueError("the request names no model")
+def _turns(said: Any) -> "tuple[List[Dict[str, Any]], List[Dict[str, Any]]]":
+    """The lane's messages (OpenAI-compatible) as Anthropic ``(system, messages)``:
+    consecutive turns of one role joined, tool results as the user's turn."""
     system: List[Dict[str, Any]] = []
     messages: List[Dict[str, Any]] = []
 
@@ -301,28 +379,53 @@ def request_from(body: Mapping[str, Any], job: str = "") -> Dict[str, Any]:
         else:
             messages.append({"role": role, "content": list(blocks)})
 
-    for message in body.get("messages") or ():
+    media = _Media()
+    for message in said:
         if not isinstance(message, Mapping):
             continue
         role, content = message.get("role"), message.get("content")
         if role == "system":
-            system.extend(_text_blocks(content))
+            system.extend(_content_blocks(content, None))
         elif role == "tool":
             add("user", [{"type": "tool_result", "tool_use_id": str(message.get("tool_call_id") or ""),
                           "content": content if isinstance(content, str) else json.dumps(content, ensure_ascii=False)}])
         elif role == "assistant":
-            blocks = _text_blocks(content)
+            blocks = _content_blocks(content, None)
             for call in message.get("tool_calls") or ():
                 function = (call or {}).get("function") or {}
                 blocks.append({"type": "tool_use", "id": str(call.get("id") or ""), "name": str(function.get("name") or ""),
                                "input": _arguments(function.get("arguments"))})
             add("assistant", blocks)
         elif role == "user":
-            add("user", _text_blocks(content))
+            add("user", _content_blocks(content, media))
+    return system, messages
+
+
+def bounded_limit(own: Any, bound: int) -> int:
+    """What a request may write: its own limit, never past its job's bound in
+    the policy (``claude_lane.jobs.<job>.max_tokens``: the room that kind of
+    answer gets, whoever asks); the bound alone when the request names none.
+    0: neither says (refused by the caller)."""
+    try:
+        own = max(0, int(own or 0))
+    except (TypeError, ValueError):
+        own = 0
+    return min(own, bound) if own and bound > 0 else (own or max(0, bound))
+
+
+def request_from(body: Mapping[str, Any], job: str = "") -> Dict[str, Any]:
+    """The lane's request *body* (OpenAI-compatible: what its own provider is
+    sent) as the arguments of ``messages.stream``, asked the way the policy
+    asks *job*. Raises ``ValueError`` on a body with no model, nothing to
+    answer, or no token limit from the request or the policy."""
+    model = str(body.get("model") or "")
+    if not model:
+        raise ValueError("the request names no model")
+    system, messages = _turns(body.get("messages") or ())
     if not messages or messages[0]["role"] != "user":
         raise ValueError("the request has no user message to answer")
     asked = how_asked(job)
-    limit = int(body.get("max_tokens") or 0) or asked["max_tokens"]
+    limit = bounded_limit(body.get("max_tokens"), asked["max_tokens"])
     if limit <= 0:
         raise ValueError(f"no limit on what may be written: the request names none and the policy none for {job or 'this job'}")
     request: Dict[str, Any] = {"model": model, "max_tokens": limit, "messages": messages}

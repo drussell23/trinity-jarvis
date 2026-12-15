@@ -24,6 +24,11 @@ condition, so rows of several runs can be put in one table.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import json
 import os
 import time
@@ -39,7 +44,6 @@ OUTCOMES = ("ok", "capped", "refused", "failed", "stopped")
 
 def folder() -> Path:
     """Where runs are kept on this machine (made 0700 if missing)."""
-    from backend.core import state_dirs
 
     return state_dirs.get().ensure("data", "bench", "sight")
 

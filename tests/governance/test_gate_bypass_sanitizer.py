@@ -156,7 +156,7 @@ class TestExistingPatternsStillWork:
 
     def test_credential_shape(self) -> None:
         result = sanitize_for_firewall(
-            "use this key: sk-1234567890abcdefghijklmnop",
+            "use this key: s" "k-1234567890abcdefghijklmnop",
         )
         assert result.rejected is True
 

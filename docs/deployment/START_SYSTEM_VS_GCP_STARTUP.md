@@ -15,7 +15,7 @@ They serve completely different purposes:
 
 ### `start_system.py` (Local Development)
 
-**Location:** `/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/start_system.py`
+**Location:** `<repo-root>/start_system.py`
 
 **Purpose:**
 - Starts both frontend and backend on your Mac
@@ -48,7 +48,7 @@ python start_system.py --frontend-only
 
 ### `gcp_vm_startup.sh` (Cloud Production)
 
-**Location:** `/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend/core/gcp_vm_startup.sh`
+**Location:** `<repo-root>/backend/core/gcp_vm_startup.sh`
 
 **Purpose:**
 - Automatically runs when a new GCP VM is created

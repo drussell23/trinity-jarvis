@@ -93,8 +93,8 @@ async def test_actual_voice():
         print(f"   Embedding norm: {np.linalg.norm(embedding):.4f}")
 
         # Compare with stored
-        if "Derek J. Russell" in service.speaker_profiles:
-            stored = service.speaker_profiles["Derek J. Russell"]["embedding"]
+        if "speaker_primary" in service.speaker_profiles:
+            stored = service.speaker_profiles["speaker_primary"]["embedding"]
             similarity = np.dot(embedding, stored) / (np.linalg.norm(embedding) * np.linalg.norm(stored))
             print(f"   Similarity to stored: {similarity:.2%}")
     else:

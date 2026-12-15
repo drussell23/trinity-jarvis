@@ -38,7 +38,7 @@ class TestTheOutputIsSafeToShow:
         """Shell output is arbitrary. A command echoing an env var would
         spray a secret across every attached cockpit AND into terminal
         scrollback, where it outlives the session."""
-        out = sanitize_stream_text("export TOKEN=sk-abcdefghijklmnopqrstuvwx12")
+        out = sanitize_stream_text("export TOKEN=s" "k-abcdefghijklmnopqrstuvwx12")
         assert "sk-" not in out
         assert "[redacted]" in out
 

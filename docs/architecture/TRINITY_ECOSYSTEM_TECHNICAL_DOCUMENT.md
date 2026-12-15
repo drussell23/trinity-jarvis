@@ -2,7 +2,7 @@
 
 ## Technical Architecture Document
 
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Date:** March 2026
 **Version:** 3.0
 **Status:** Active Development — First Agentic Pipeline Validated March 23, 2026
@@ -1353,7 +1353,7 @@ Architectural documents tend toward aspiration. This section aims for accuracy. 
 | GCP VM Manager | 11,688 lines | Single file, on-demand lifecycle management |
 | Model Serving | 4,761 lines | 3-tier routing: PRIME_API → PRIME_LOCAL → CLAUDE |
 | Test suite | 1,361+ tests | Across 3 repos (JARVIS, J-Prime, Reactor Core) |
-| Development duration | 7 months | Solo developer (Derek J. Russell) |
+| Development duration | 7 months | Solo developer (the operator) |
 | Voice samples enrolled | 59 | ECAPA-TDNN 192-dim embeddings in Cloud SQL |
 | GPU | NVIDIA L4 (16GB VRAM) | GCP g2-standard-4, static IP 136.113.252.164 |
 | Local hardware | Mac M-series, 16GB RAM | Primary runtime, ~81% RAM during model loading |

@@ -12,28 +12,25 @@ Wraps an SCK capture stream with:
 
 from __future__ import annotations
 
+from backend.core import capture_gate
 import asyncio
 import logging
 import os
 import sys
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Iterable, Optional
+from typing import Any, Callable, Iterable, Optional, Tuple
 
 import numpy as np
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
-# Environment-driven defaults (no hardcoding)
-# ---------------------------------------------------------------------------
-_DEFAULT_MOTION_THRESHOLD = float(os.environ.get("VISION_MOTION_THRESHOLD", "0.05"))
-_DEFAULT_DEBOUNCE_MS = int(os.environ.get("VISION_MOTION_DEBOUNCE_MS", "0"))
-_DEFAULT_HASH_SIZE = int(os.environ.get("VISION_DHASH_SIZE", "8"))
-
-#: Settings the policy's ``vision_loop.capture`` replaced (the frame queue is
-#: gone): still set, they are said once and change nothing.
-RETIRED_KNOBS = ("VISION_CAPTURE_FPS", "VISION_WINDOWS_CAPTURE_FPS", "VISION_FRAME_QUEUE_SIZE")
+#: Settings the policy replaced, and where (the frame queue is gone; the
+#: dHash motion gate is the notice, change_notice): still set, they are said
+#: once and change nothing.
+RETIRED_KNOBS = {"VISION_CAPTURE_FPS": "vision_loop.capture", "VISION_WINDOWS_CAPTURE_FPS": "vision_loop.capture",
+                 "VISION_FRAME_QUEUE_SIZE": "vision_loop.capture", "VISION_MOTION_THRESHOLD": "vision_loop.notice",
+                 "VISION_MOTION_DEBOUNCE_MS": "vision_loop.notice", "VISION_DHASH_SIZE": "vision_loop.notice"}
 _retired_said = False
 
 
@@ -44,8 +41,8 @@ def _say_retired() -> None:
     _retired_said = True
     still = [name for name in RETIRED_KNOBS if os.environ.get(name)]
     if still:
-        logger.warning("[FramePipeline] %s no longer set anything: a stream's cadence is the policy's "
-                       "vision_loop.capture", ", ".join(still))
+        logger.warning("[FramePipeline] %s no longer set anything", ", ".join(
+            f"{name} (now the policy's {RETIRED_KNOBS[name]})" for name in still))
 
 
 def capture_setting(name: str, stream_class: Optional[str] = None) -> float:
@@ -78,157 +75,10 @@ class FrameData:
     height: int
     timestamp: float          # time.time() at capture
     frame_number: int
+    #: Its pixels per point (the capture source's word, carried by the change notice).
     scale_factor: float = 1.0
-
-
-# ---------------------------------------------------------------------------
-# dhash helper
-# ---------------------------------------------------------------------------
-
-def _dhash(frame: np.ndarray, hash_size: int = _DEFAULT_HASH_SIZE) -> int:
-    """
-    Compute a perceptual difference hash (dhash) for a frame.
-
-    Pure numpy — no PIL. Uses block-mean downsampling instead of
-    PIL LANCZOS resize. 50x faster: ~0.5ms vs ~30ms at 1440x900.
-
-    Divides the frame into (hash_size x hash_size+1) blocks, computes
-    the mean luminance of each block, then encodes left/right brightness
-    relationships into a 64-bit integer.
-    """
-    h, w = frame.shape[:2]
-    rows, cols = hash_size, hash_size + 1
-
-    # Trim frame to evenly divisible dimensions
-    bh = h // rows
-    bw = w // cols
-    trimmed_h = rows * bh
-    trimmed_w = cols * bw
-
-    if len(frame.shape) == 3:
-        # Multichannel: use green channel (fastest single-channel approx of luma)
-        # Green contributes ~59% of perceived luminance — good enough for dhash
-        gray = frame[:trimmed_h, :trimmed_w, 1]
-    else:
-        gray = frame[:trimmed_h, :trimmed_w]
-
-    # Block-mean: reshape into (rows, bh, cols, bw) then mean over block dims
-    # This is pure numpy — vectorized, no Python loops, no PIL
-    blocks = gray.reshape(rows, bh, cols, bw).mean(axis=(1, 3))
-
-    # Difference hash: compare adjacent columns
-    diff = blocks[:, 1:] > blocks[:, :-1]
-    return int.from_bytes(np.packbits(diff.flatten()[:64]).tobytes(), "big")
-
-
-def _hamming_distance(a: int, b: int) -> int:
-    """Count differing bits between two 64-bit integers."""
-    return bin(a ^ b).count("1")
-
-
-def _mean_luminance(frame: np.ndarray) -> float:
-    """Return mean luminance in [0, 1] for a frame.
-
-    Uses subsampled mean (every 8th pixel) instead of full-frame mean.
-    ~8x faster for 1440x900: ~0.4ms vs ~3ms.
-    """
-    # Subsample every 8th pixel in both dimensions — 64x fewer pixels
-    sampled = frame[::8, ::8]
-    return float(np.mean(sampled)) / 255.0
-
-
-# ---------------------------------------------------------------------------
-# MotionDetector
-# ---------------------------------------------------------------------------
-
-class MotionDetector:
-    """
-    Per-stream motion detector using dhash.
-
-    Parameters
-    ----------
-    threshold : float
-        Fraction of hash bits that must differ to consider a frame "changed"
-        (Hamming distance / 64).  Range 0.0–1.0; default from env
-        VISION_MOTION_THRESHOLD (0.05).
-    debounce_ms : int
-        Minimum milliseconds between reported motion events.  Frames arriving
-        within this window after a change are suppressed.  Default from env
-        VISION_MOTION_DEBOUNCE_MS (0: every change is reported).
-    hash_size : int
-        Side length of the dhash grid (produces hash_size² bits).  Default 8.
-    """
-
-    def __init__(
-        self,
-        threshold: float = _DEFAULT_MOTION_THRESHOLD,
-        debounce_ms: int = _DEFAULT_DEBOUNCE_MS,
-        hash_size: int = _DEFAULT_HASH_SIZE,
-    ) -> None:
-        self._threshold = threshold
-        self._debounce_s = debounce_ms / 1000.0
-        self._hash_size = hash_size
-        self._prev_hash: Optional[int] = None
-        self._prev_luminance: Optional[float] = None
-        self._last_change_ts: float = 0.0
-
-    # ------------------------------------------------------------------
-    # Public API
-    # ------------------------------------------------------------------
-
-    def detect_change(self, frame: np.ndarray) -> bool:
-        """
-        Return True if the frame represents meaningful motion relative to the
-        previous call.
-
-        - First call always returns True (no baseline yet).
-        - Subsequent calls return True only when:
-          1. The dhash Hamming distance exceeds the threshold, AND
-          2. The debounce window has elapsed since the last reported change.
-        """
-        now = time.monotonic()
-        current_hash = _dhash(frame, self._hash_size)
-        current_luminance = _mean_luminance(frame)
-
-        # First frame — establish baseline and report as changed
-        if self._prev_hash is None:
-            self._prev_hash = current_hash
-            self._prev_luminance = current_luminance
-            self._last_change_ts = now
-            return True
-
-        # Debounce: suppress if we just reported a change
-        if (now - self._last_change_ts) < self._debounce_s:
-            # Still update the baseline so we track the latest frame
-            self._prev_hash = current_hash
-            self._prev_luminance = current_luminance
-            return False
-
-        # --- Primary signal: dhash Hamming distance ---
-        distance = _hamming_distance(current_hash, self._prev_hash)
-        hash_fraction = distance / (self._hash_size * self._hash_size)
-
-        # --- Secondary signal: mean-luminance delta ---
-        # dhash encodes *structure* but is blind to uniform brightness shifts
-        # (e.g. all-black vs all-white both hash to 0).  The luminance delta
-        # catches that class of change regardless of threshold.
-        lum_delta = abs(current_luminance - (self._prev_luminance or 0.0))
-
-        # A frame is "changed" if *either* signal exceeds the threshold
-        changed = (hash_fraction > self._threshold) or (lum_delta > self._threshold)
-
-        if changed:
-            self._last_change_ts = now
-
-        self._prev_hash = current_hash
-        self._prev_luminance = current_luminance
-        return changed
-
-    def reset(self) -> None:
-        """Clear baseline — next frame will always be reported as changed."""
-        self._prev_hash = None
-        self._prev_luminance = None
-        self._last_change_ts = 0.0
+    #: What changed in it (change_notice): boxes (left, top, right, bottom) in its pixels.
+    regions: Tuple[Tuple[int, int, int, int], ...] = ()
 
 
 # ---------------------------------------------------------------------------
@@ -243,8 +93,9 @@ class FramePipeline:
     Features
     --------
     - Latest frame only -- a reader asks for what the screen shows now.
-    - The ring says whether a frame changed before it is copied; dhash
-      motion detection then filters static frames before they are kept.
+    - The ring says whether a frame changed before it is copied; its notice
+      (change_notice: the regions the source said changed, less noise and a
+      blinking caret) then decides whether it is kept.
     - use_sck=False mode — SCK capture is skipped entirely; frames are
       injected directly via _keep_frame() / _deliver() for test environments.
 
@@ -254,8 +105,8 @@ class FramePipeline:
         When True, start() launches a capture task via AsyncCaptureStream.
         When False, no capture task is started (test / mock mode).
     motion_detect : bool
-        When True, frames identical to the previous one (per dhash) are
-        filtered out and never kept.  Default True.
+        When True, a frame that changed nothing real (change_notice) is
+        never kept.  Default True.
     window_id : int
         SCK window ID to capture (only used when use_sck=True); 0 captures a
         whole display.
@@ -264,10 +115,6 @@ class FramePipeline:
         display). Each display streams into its own shared-memory ring, so a
         pipeline on JARVIS's ghost display and one on the user's screen run
         side by side.
-    motion_threshold : float
-        Forwarded to MotionDetector.  Default from env.
-    motion_debounce_ms : int
-        Forwarded to MotionDetector.  Default from env.
     """
 
     def __init__(
@@ -275,8 +122,6 @@ class FramePipeline:
         use_sck: bool = True,
         motion_detect: bool = True,
         window_id: int = 0,
-        motion_threshold: float = _DEFAULT_MOTION_THRESHOLD,
-        motion_debounce_ms: int = _DEFAULT_DEBOUNCE_MS,
         display_id: int = 0,
         skip_idle_frames: bool = False,
         granted_apps: Iterable[str] = (),
@@ -303,6 +148,8 @@ class FramePipeline:
         self.failure_terminal = False
         #: The SHM stream's liveness (stream_liveness), while it runs.
         self.liveness: Any = None
+        #: The one owner of the stream's phase, restarts and epoch (stream_supervisor), once capture runs.
+        self.supervisor: Any = None
         #: What the stream may see (capture_scope): the scope it started
         #: under, and the keeper that keeps it true while it runs (made with
         #: the native stream; none where there is no native stream).
@@ -312,10 +159,8 @@ class FramePipeline:
         self._start_error = ""
         self._start_state = ""
 
-        self._motion_detector = MotionDetector(
-            threshold=motion_threshold,
-            debounce_ms=motion_debounce_ms,
-        )
+        #: What each frame changed (change_notice), made at the first frame judged.
+        self._notice: Any = None
 
         self._capture_task: Optional[asyncio.Task] = None
         #: The capture extension, current (``capture_extension``), once ensured.
@@ -351,7 +196,8 @@ class FramePipeline:
             return
 
         self._running = True
-        self._motion_detector.reset()
+        if self._notice is not None:
+            self._notice.reset()
 
         if self._use_sck:
             self._capture_task = asyncio.get_event_loop().create_task(
@@ -405,6 +251,12 @@ class FramePipeline:
         return self._running
 
     @property
+    def stream_epoch(self) -> int:
+        """Which session of the stream frames now come from (bumped by each restart): a reader
+        drops what it kept from an earlier one."""
+        return self.supervisor.epoch if self.supervisor is not None else 0
+
+    @property
     def targeted(self) -> bool:
         """A stream of a particular display or window (not the main display)."""
         return bool(self._display_id or self._window_id)
@@ -428,24 +280,29 @@ class FramePipeline:
     # Internal helpers
     # ------------------------------------------------------------------
 
-    def _ring_changed(self, reader: Any) -> bool:
+    def _ring_changed(self, reader: Any) -> "tuple[bool, Any]":
         """Whether a frame committed since the last one asked about changed
-        the picture -- the ring's word, no pixel copied. A ring that cannot
-        say, one that lapped (a frame since is gone, so what it changed is
-        not known), and a stream with no picture yet all count as changed."""
+        the picture -- the ring's word, no pixel copied -- and what each said
+        (``FrameChanges``; None where the ring cannot say, or for a stream's
+        first picture: then all of it is new). A ring that cannot say, one
+        that lapped (a frame since is gone, so what it changed is not known),
+        and a stream with no picture yet all count as changed."""
         asked = getattr(reader, "changes_since", None)
         got = asked(self._ring_seen) if asked is not None else None
         if got is None:
-            return True
+            return True, None
         self._ring_seen = int(got.counter)
-        return self._latest_frame is None or bool(got.lapped) or any(c.changed for c in got.changes)
+        if self._latest_frame is None:
+            return True, None
+        return bool(got.lapped) or any(c.changed for c in got.changes), got
 
     def _take_frame(self, reader: Any) -> "tuple[Optional[FrameData], bool]":
         """The newest frame in the ring, copied out (RGB: the reader converts
         as it copies) only when the ring says the picture changed, and
         whether it passes the motion gate. Blocking: run on the frame worker
         (:meth:`_off_loop`), never on the loop."""
-        if not self._ring_changed(reader):
+        changed, changes = self._ring_changed(reader)
+        if not changed:
             return None, False
         frame_arr, _counter = reader.read_latest(rgb=True)
         if frame_arr is None:
@@ -453,7 +310,7 @@ class FramePipeline:
         self._frame_counter += 1
         frame = FrameData(data=frame_arr, width=reader.width, height=reader.height, timestamp=time.time(),
                           frame_number=self._frame_counter, scale_factor=1.0)
-        return frame, self._should_process(frame)
+        return frame, self._should_process(frame, changes)
 
     async def _off_loop(self, fn: Callable[..., Any], *args: Any) -> Any:
         """*fn* on this pipeline's ONE frame worker thread (frames are taken
@@ -477,15 +334,22 @@ class FramePipeline:
         if worker is not None:
             worker.shutdown(wait=False)
 
-    def _should_process(self, frame: FrameData) -> bool:
-        """
-        Gate: return True if the frame should be enqueued.
-
-        When motion_detect is disabled, every frame passes.
-        """
+    def _should_process(self, frame: FrameData, changes: Any = None) -> bool:
+        """Whether *frame* changed anything real (change_notice: the regions
+        the source said changed -- all of it when *changes* is None -- less
+        its noise and a blinking caret); its regions are kept on it. With
+        motion_detect off, every frame passes, changed throughout."""
         if not self._motion_detect:
+            frame.regions = ((0, 0, frame.width, frame.height),)
             return True
-        return self._motion_detector.detect_change(frame.data)
+        if self._notice is None:
+            from backend.vision.change_notice import ChangeNotice
+            self._notice = ChangeNotice()
+        noticed = self._notice.notice(frame.data, changes, frame.scale_factor)
+        frame.regions = noticed.regions
+        if noticed.scale is not None:                # the source said: its word over the frame's default
+            frame.scale_factor = noticed.scale
+        return noticed.kept
 
     def _keep_frame(self, frame: FrameData) -> None:
         """*frame* is the latest picture."""
@@ -552,6 +416,7 @@ class FramePipeline:
     #   "coregraphics"   — force CG subprocess (always safe, ~3fps)
     #   "sck"            — force SCK direct (only for dedicated CFRunLoop thread)
 
+    @capture_gate.gated
     async def _sck_capture_loop(self) -> None:
         """Capability-gated capture backend selection. Zero dead time."""
         backend = os.environ.get("VISION_CAPTURE_BACKEND", "auto").lower()
@@ -593,12 +458,12 @@ class FramePipeline:
         # Frames land in SHM ring buffer. Python polls SHM from asyncio.
         # This completely bypasses the "asyncio can't pump CFRunLoop" problem.
         # Falls back to CoreGraphics subprocess ONLY if SHM fails to start.
-        logger.info(
-            "[FramePipeline] Auto mode — attempting SHM bridge "
-            "(SCK thread → SHM → asyncio poll)"
-        )
+        logger.info("[FramePipeline] Auto mode — attempting SHM bridge (SCK thread → SHM → asyncio poll)")
+        from backend.vision import stream_supervisor
         try:
             await self._shm_capture_loop()
+        except (stream_supervisor.StreamStalled, stream_supervisor.StreamTerminated):
+            raise                                    # the supervisor's: never a reason to change backend
         except Exception as exc:
             if self.targeted or self.failure_terminal:
                 # (A capture the user stopped, or one not authorised, is not
@@ -622,14 +487,40 @@ class FramePipeline:
         awaits the task, so an error raised out of it would only go
         unretrieved (live 2026-11-27: "Unhandled task exception ... the
         capture stream did not start"). Cancellation propagates."""
+        from backend.vision import stream_supervisor
         try:
-            await self._sck_capture_loop()
+            supervisor = self._supervised()
+            stream_supervisor.register(self._ring, supervisor)
+            try:
+                await supervisor.supervise(self._sck_capture_loop, lambda: self._running)
+            finally:
+                stream_supervisor.unregister(self._ring, supervisor)
         except asyncio.CancelledError:
             raise
+        except stream_supervisor.StreamTerminated as exc:
+            self.failure, self.failure_terminal = str(exc), True
         except Exception as exc:  # noqa: BLE001 -- said through self.failure
             if not self.failure:
                 self.failure = str(exc)
             logger.debug("[FramePipeline] the capture task ended: %s", exc)
+
+    def _supervised(self) -> Any:
+        """This stream's supervisor (made once, for its target's kind; raises ValueError when the
+        policy does not give its bounds: a stream is not run unsupervised)."""
+        if self.supervisor is None:
+            from backend.vision import stream_supervisor
+            self.supervisor = stream_supervisor.StreamSupervisor(
+                stream_supervisor.probe_for(self._window_id, self._display_id))
+        return self.supervisor
+
+    def _new_session(self) -> Any:
+        """A session of the stream begins: no wake from an earlier one is taken for its own, and
+        after a restart the frame kept from before it is dropped (it is not the screen now)."""
+        supervisor = self._supervised()
+        supervisor.wake.clear()
+        if supervisor.epoch:
+            self._latest_frame = None
+        return supervisor
 
     async def _sck_stream_loop(self) -> None:
         """SCK streaming loop — only called when CFRunLoop is available."""
@@ -904,14 +795,15 @@ class FramePipeline:
             self._sck_thread_stop.set()
             raise RuntimeError(f"the shared-memory ring {self._ring.decode()}: {reader.last_error}")
         loop = asyncio.get_running_loop()
-        woken = asyncio.Event()
+        supervisor = self._new_session()
+        woken = supervisor.wake
         loop.add_reader(wake_fd, woken.set)
         first_frame_s = float(os.environ.get("VISION_SHM_FIRST_FRAME_S", "5"))
 
         # Its liveness: learned from its deliveries, asked when it is quiet,
         # and told when the screens sleep or wake or the Space changes (a gap
         # across those is not its cadence).
-        from backend.vision import stream_liveness
+        from backend.vision import stream_liveness, stream_supervisor
         native = self
 
         def _running() -> bool:
@@ -935,29 +827,20 @@ class FramePipeline:
         )
 
         try:
-            first = True
+            first_wait, delivered_beats = first_frame_s, 0
             while self._running:
-                if first:
-                    try:
-                        await asyncio.wait_for(woken.wait(), timeout=first_frame_s)
-                    except asyncio.TimeoutError:
-                        raise RuntimeError(f"no frame reached the shared-memory ring {self._ring.decode()} "
-                                           f"(display {self._display_id or 'main'}) within {first_frame_s:g}s")
-                    first = False
-                else:
-                    await woken.wait()
+                await self._await_wake(supervisor, first_wait)
+                first_wait = None
                 woken.clear()
                 alive = reader.ack()                 # taken BEFORE the ring is read
                 ring_commits.woke(self._ring)
                 self.liveness.observe()
-                said = self.liveness.assess()
-                if said.terminal or said.state in ("stopped_error", "stopped"):
-                    if not self._running:
-                        break                        # its own stop: not a failure
-                    self.failure = said.reason
-                    self.failure_terminal = said.terminal
-                    ended_why = said.reason
-                    logger.warning("[FramePipeline] %s: %s", self._ring.decode(), said.reason)
+                if reader.beat_count() > delivered_beats:   # a delivery, not a reader's request to judge
+                    delivered_beats = reader.beat_count()
+                    supervisor.delivered()
+                stopped = self._stopped_by(self.liveness.assess())
+                if stopped is not None:
+                    ended_why = stopped or ended_why
                     break
                 while self._running:
                     # The ring's word on "changed", the frame's copy out of
@@ -980,6 +863,9 @@ class FramePipeline:
         except asyncio.CancelledError:
             logger.debug("SHM capture loop cancelled")
             raise
+        except (stream_supervisor.StreamStalled, stream_supervisor.StreamTerminated) as exc:
+            ended_why = str(exc)
+            raise
         except Exception as exc:
             logger.exception("SHM capture loop error: %s", exc)
         finally:
@@ -991,6 +877,29 @@ class FramePipeline:
             self.liveness.save()
             reader.close()
             await self._end_native_stream()
+
+    async def _await_wake(self, supervisor: Any, first_frame_s: Optional[float]) -> None:
+        """The stream's next wake: its first within *first_frame_s* (else it did not start); each
+        later one through its supervisor, which judges a quiet wait."""
+        if first_frame_s is None:
+            await supervisor.next_wake(self.liveness)
+            return
+        try:
+            await asyncio.wait_for(supervisor.wake.wait(), timeout=first_frame_s)
+        except asyncio.TimeoutError:
+            raise RuntimeError(f"no frame reached the shared-memory ring {self._ring.decode()} "
+                               f"(display {self._display_id or 'main'}) within {first_frame_s:g}s") from None
+
+    def _stopped_by(self, said: Any) -> Optional[str]:
+        """Whether the stream's own state ended it: None (it runs), "" (this pipeline's own stop),
+        or why (said, and kept as :attr:`failure`)."""
+        if not (said.terminal or said.state in ("stopped_error", "stopped")):
+            return None
+        if not self._running:
+            return ""
+        self.failure, self.failure_terminal = said.reason, said.terminal
+        logger.warning("[FramePipeline] %s: %s", self._ring.decode(), said.reason)
+        return said.reason
 
     async def _windows_desktop_capture_loop(self) -> None:
         """Frames of the CURRENT Windows virtual desktop, from the desktop agent.
@@ -1090,7 +999,7 @@ class FramePipeline:
             while self._running:
                 try:
                     proc = await asyncio.create_subprocess_exec(
-                        "screencapture", "-x", "-m", "-C", tmp_path,
+                        capture_gate.screencapture(), "-x", "-m", "-C", tmp_path,
                         stdout=asyncio.subprocess.DEVNULL,
                         stderr=asyncio.subprocess.DEVNULL,
                     )

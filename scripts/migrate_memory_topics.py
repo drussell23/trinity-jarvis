@@ -402,17 +402,24 @@ def build_frontmatter(title: str, modules: list[str], status: str, source: str) 
 # ---------------------------------------------------------------------------
 # Non-architectural "other" files to skip
 _NON_ARCH_SKIP = frozenset({
-    "derek-job-search-profile.md",
     "user_role.md",
     "project-comma-openpilot-engagement.md",
     "MEMORY.md",
 })
+#: personal files, skipped by what they are rather than by whose they are
+_NON_ARCH_SKIP_SUFFIXES = ("-job-search-profile.md",)
+
+
+def skipped(name: str) -> bool:
+    """Whether a memory file is non-architectural and stays where it is."""
+    return name in _NON_ARCH_SKIP or name.endswith(_NON_ARCH_SKIP_SUFFIXES)
+
 
 
 def should_migrate(filename: str) -> bool:
     """Return True if the file should be migrated to docs/memory_topics/."""
     name = os.path.basename(filename)
-    if name in _NON_ARCH_SKIP:
+    if skipped(name):
         return False
     if name.startswith("feedback_"):
         return False
@@ -561,7 +568,7 @@ def main(argv: list[str] | None = None) -> int:
         if name.startswith("feedback_"):
             skipped_feedback += 1
             continue
-        if name in _NON_ARCH_SKIP:
+        if skipped(name):
             skipped_other += 1
             if args.dry_run:
                 print(f"  [skip non-arch] {name}")

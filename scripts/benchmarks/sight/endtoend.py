@@ -27,6 +27,14 @@ look (``look``): what it cost in time and money, and which path answered. And ev
 ``freshness_every_s`` (``freshness``): the age of the newest frame the model has understood,
 and for how long the screen has been showing something it has not.
 
+``--design phase2b`` plays the same scenes with sight's understand stage
+(``backend.vision.understand``) attached to the pipeline instead: changed-region crops, settled,
+one look in flight with the newest winning, Haiku first and DoubleWord hedged, spend held by its
+controller, every crop through the screen gate. Its looks are rows of the same kinds; nothing is
+read locally in this design (Phase 2c), so a look is placed on the last step drawn before its
+frame was captured, and a ``stage`` row says what the stage counted (frames, looks, superseded,
+refused by the gate, unanswered).
+
 Beside the times counted from the step being drawn, rows count from the glass (``clock``):
 ``glass_to_read_ns`` and ``glass_to_understand_ns`` from when the frame was displayed, never
 negative; a look's ``compositor_lead_ns`` keeps the sign of the frame's arrival.
@@ -45,6 +53,9 @@ from . import ask, budget, clock, guards, level1, level2, level3, rows, scenes, 
 from .settings import Refused
 
 Drawn = Sequence[Mapping[str, Any]]
+#: How a run composes the parts: today's (one look at a time through the cascade) or Phase 2b's stage.
+TODAY, PHASE2B = "today", "phase2b"
+DESIGNS = (TODAY, PHASE2B)
 
 
 @dataclass(frozen=True)
@@ -55,8 +66,11 @@ class Case:
     cascade: Tuple[str, ...]
     shape: str
     question: str
+    design: str = TODAY
 
     def named(self) -> Dict[str, Any]:
+        if self.design != TODAY:
+            return {"theme": self.theme, "design": self.design}
         return {"theme": self.theme, "cascade": ">".join(self.cascade), "shape": self.shape,
                 "question": self.question}
 
@@ -102,6 +116,7 @@ class Played:
     failed: Optional[BaseException] = None       # what ended the looking, when something did
     cold: bool = False                           # its first look was the run's first
     shown: Dict[int, int] = field(default_factory=dict)   # when each frame is on the glass, by its capture time
+    stage: Dict[str, int] = field(default_factory=dict)   # what the understand stage counted (phase2b)
 
     def named(self, case: Case, look: Optional[Look]) -> Dict[str, Any]:
         """What the case is called in a row about *look*: ``cold`` when it was the run's first."""
@@ -110,9 +125,15 @@ class Played:
 
 
 # ------------------------------------------------------------------ the plan
-def plan(scene_names: Optional[Sequence[str]], theme: str, cascade: Optional[Sequence[str]] = None) -> List[Case]:
+def plan(scene_names: Optional[Sequence[str]], theme: str, cascade: Optional[Sequence[str]] = None,
+         design: str = TODAY) -> List[Case]:
     """Each scene with the cascade asked about it (the policy's unless one is named, in the
-    order named). Everything is checked here, before anything starts."""
+    order named), composed as *design* says. Everything is checked here, before anything starts."""
+    if design not in DESIGNS:
+        raise Refused(f"--design is one of {', '.join(DESIGNS)}, not {design!r}")
+    if design == PHASE2B:
+        from backend.vision.understand import engine
+        engine.bounds()                                  # the stage's policy whole, or refused now
     paths = tuple(cascade or settings.names("end_to_end", "cascade"))
     form, name = str(settings.get("end_to_end", "shape")), str(settings.get("end_to_end", "question"))
     if level3.shape(form).region != "window":
@@ -125,7 +146,7 @@ def plan(scene_names: Optional[Sequence[str]], theme: str, cascade: Optional[Seq
         if own and name not in own:
             raise Refused(f"the path {path_name} does not answer the question {name!r} (it answers: {', '.join(own)})")
     look = testwindow.theme(theme)
-    return [Case(scene, look, settings.scene(scene), paths, form, name)
+    return [Case(scene, look, settings.scene(scene), paths, form, name, design)
             for scene in (scene_names or settings.names("end_to_end", "scenes"))]
 
 
@@ -289,7 +310,78 @@ async def played(run: rows.Run, case: Case, seed: int) -> Played:
         pipeline = level1.pipeline_on(int(window.ready["window_id"]))
         if not pipeline.targeted:
             raise Refused("the pipeline is not a stream of the test window alone: nothing it hands over is sent")
+        if case.design == PHASE2B:
+            return await _staged(window, pipeline)
         return await _watched(case, window, pipeline, dead)
+
+
+# ------------------------------------------------------------------ Phase 2b: the understand stage
+def stage_path(lane: str) -> str:
+    """The benchmark path that is the stage's *lane* (``primary`` / ``second``): the one asking
+    the same job the same way, so a look's row names a path as today's rows do ("" when none)."""
+    from backend.vision.understand import engine
+
+    spec = getattr(engine.look(), lane)
+    for name, path in (settings.get("understand", "paths") or {}).items():
+        if path.get("via") == spec.get("via") and path.get("job") == spec.get("job"):
+            return str(name)
+    return ""
+
+
+def _staged_look(understood: Any, numbered: Mapping[int, int], newest: Newest) -> Look:
+    """An understanding of the stage, as a look of today's rows."""
+    index = numbered.get(int(understood.frame_number), -1)
+    handed_ns = newest.handed_ns[index] if index >= 0 else 0
+    heard_ns = int(understood.at * 1e9)
+    return Look(index, handed_ns, int(understood.asked_at * 1e9), tried=[(stage_path(understood.lane),
+                understood.answer)], answered_ns=heard_ns, done_ns=heard_ns)
+
+
+class OwnWindowTarget:
+    """The test window as the stage's target: JARVIS's own picture (``own_pictures``: the data-terms
+    gate does not hold it), its facts gathered for the screen gate as for any window."""
+    own_pictures = True
+
+    def __init__(self, ready: Mapping[str, Any]) -> None:
+        from backend.vision.understand import engine
+        self._window = engine.WindowTarget(int(ready["pid"]), int(ready["window_id"]), str(ready.get("bundle_id") or ""),
+                                           settings.number("end_to_end", "phase2b_ax_timeout_s"))
+
+    async def facts(self, images: Any, mark_before: Any, mark_after: Any) -> Any:
+        return await self._window.facts(images, mark_before, mark_after)
+
+
+async def _staged(window: Any, pipeline: Any) -> Played:
+    """The scene played with the understand stage on the pipeline: every understanding a look."""
+    from backend.vision.understand import engine
+
+    newest, looks, numbered, probe = Newest(), [], {}, level1.GateProbe(pipeline)
+    stage = engine.Understand(OwnWindowTarget(window.ready), job=ask.job(PHASE2B))
+    refused: List[BaseException] = []
+
+    def take(frame: np.ndarray, number: int = 0, stamp: float = 0.0) -> None:
+        newest.take(frame, number, stamp)
+        numbered[int(number)] = len(newest.handed_ns) - 1
+        try:
+            own_window(frame)
+        except Refused as exc:                           # not the test window: nothing more is sent
+            refused.append(exc)
+            stage.halt()
+    pipeline.subscribe(take)
+    stage.on(lambda understood: looks.append(_staged_look(understood, numbered, newest)))
+    await pipeline.start()
+    try:
+        await level1._first_frame(pipeline, newest.arrived)
+        stage.attach(pipeline)                           # the window before its scene began is not asked about
+        drawn = list(await window.play())
+        await stage.drained(settings.number("end_to_end", "settle_s"))
+    finally:
+        await stage.close()
+        await pipeline.stop()
+    found = Played(drawn, level1.handed_frames(probe.takes, newest.handed_ns), looks, time.monotonic_ns(),
+                   refused[0] if refused else None, shown=level1.displayed(probe.takes))
+    found.stage = dict(stage.counts)
+    return found
 
 
 # ------------------------------------------------------------------ what happened, judged after the scene
@@ -369,6 +461,7 @@ def _step_rows(run: rows.Run, case: Case, found: Played) -> None:
 
 def _look_row(run: rows.Run, case: Case, found: Played, look: Look) -> None:
     name, answer = look.tried[-1] if look.tried else ("", None)
+    via = str(level3.path(name)["via"]) if name else ""
     metrics: Dict[str, Any] = {**look.stages, "frame_age_ms": _ms(look.began_ns, look.seen_ns),
                                "paths_tried": len(look.tried)}
     if look.done_ns:
@@ -381,7 +474,7 @@ def _look_row(run: rows.Run, case: Case, found: Played, look: Look) -> None:
         if answer.finish:
             metrics["cut_short"] = int(answer.cut_short)
     outcome = "unfinished" if not look.done_ns else answer.outcome if answer is not None else "not_asked"
-    run.sample("look", scenario=case.scene, provider_path=str(level3.path(name)["via"]) if name else "",
+    run.sample("look", scenario=case.scene, provider_path=via,
                case={**found.named(case, look), "answered_by": name if look.understood else ""}, metrics=metrics,
                sizes=look.sizes, outcome=outcome, cost_usd=sum(tried.usd or 0.0 for _name, tried in look.tried),
                step=look.step, tried=[f"{tried_name}:{tried.outcome}" for tried_name, tried in look.tried])
@@ -430,6 +523,8 @@ def record(run: rows.Run, case: Case, found: Played) -> None:
     samples = _freshness_rows(run, case, found)
     understood = sum(1 for index in range(len(found.drawn)) if step_outcome(index, found.looks)[0] == "ok")
     looks_understood = sum(1 for look in found.looks if look.understood)
+    if found.stage:
+        run.sample("stage", scenario=case.scene, case=case.named(), metrics=dict(found.stage), outcome="ok")
     run.sample("end_to_end", scenario=case.scene, case=case.named(), outcome="ok" if found.failed is None else "cut",
                metrics={"steps": len(found.drawn), "steps_understood": understood, "handed": len(found.handed),
                         "looks": len(found.looks), "looks_understood": looks_understood,
@@ -465,5 +560,6 @@ def describe(cases: Sequence[Case]) -> List[Dict[str, Any]]:
     return [{"scene": case.scene, **case.named()} for case in cases]
 
 
-__all__ = ["Case", "Look", "Newest", "Played", "describe", "fresh_at", "freshness", "look_at", "looking",
-           "own_window", "placed", "plan", "played", "record", "run_cases", "shows", "step_outcome", "words_of"]
+__all__ = ["DESIGNS", "PHASE2B", "TODAY", "Case", "Look", "Newest", "Played", "OwnWindowTarget", "describe", "fresh_at", "freshness", "look_at", "looking",
+           "own_window", "placed", "plan", "played", "record", "run_cases", "shows", "stage_path", "step_outcome",
+           "words_of"]

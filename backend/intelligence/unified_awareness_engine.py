@@ -25,7 +25,7 @@ Architecture:
     ├── AwarenessIntegrationLayer (decision fusion)
     └── FeedbackLoop (continuous learning)
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 2.0.0 - Learning Database Integration
 """

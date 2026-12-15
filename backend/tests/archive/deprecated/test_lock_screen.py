@@ -3,7 +3,8 @@
 
 import asyncio
 import sys
-sys.path.insert(0, '/Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend')
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[4].joinpath('backend')))
 
 from system_control.macos_controller import MacOSController
 

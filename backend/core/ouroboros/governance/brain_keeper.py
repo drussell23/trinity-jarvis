@@ -50,6 +50,11 @@ Env knobs (all resolved at call time -- zero baked assumptions):
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -95,7 +100,6 @@ _DEFAULT_FENCE_DELIVER_TIMEOUT_S = 15.0
 def _default_bucket_path() -> Path:
     # backend/core/ouroboros/governance/brain_keeper.py -> repo root is 4 up.
     repo_root = Path(__file__).resolve().parents[4]
-    from backend.core import state_dirs
     return state_dirs.workspace_dir(repo_root) / "manifests" / "resurrect_bucket.jsonl"
 
 

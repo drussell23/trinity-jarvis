@@ -14,7 +14,7 @@ Features:
 - Match discovered devices with registered displays
 - Trigger AirPlay connection via AppleScript
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 """
 

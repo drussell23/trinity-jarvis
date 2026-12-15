@@ -49,6 +49,11 @@ so the step's record in the causal ledger has the same signature.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -241,8 +246,7 @@ def _state_dir() -> Path:
     raw = (os.environ.get("JARVIS_WINDOW_SETTLE_STATE_DIR") or "").strip()
     if raw:
         return Path(raw).expanduser()
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().data_dir / "vision"
+    return _sd.get().data_dir / "vision"
 
 
 class FlickerBook:

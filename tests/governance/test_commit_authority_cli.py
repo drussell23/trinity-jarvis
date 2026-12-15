@@ -182,7 +182,7 @@ class TestHookMasterOn:
         ).environ
         out = oca.issue_grant(
             channel="ide",
-            operator_label="derek",
+            operator_label="operator",
             repo_root=tmp_path,
         )
         assert out.ok

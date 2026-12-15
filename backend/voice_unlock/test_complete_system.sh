@@ -116,7 +116,7 @@ if [ $? -eq 0 ]; then
     echo "-------------------------"
     echo "Say one of these phrases:"
     echo "  • 'Hello JARVIS, unlock my Mac'"
-    echo "  • 'JARVIS, this is Derek'"  
+    echo "  • 'JARVIS, this is me'"  
     echo "  • 'Open sesame, JARVIS'"
     echo
     echo "The system should unlock your screen!"

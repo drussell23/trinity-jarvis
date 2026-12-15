@@ -271,7 +271,13 @@ def dispatch_trust_command(line: str) -> TrustReplDispatchResult:
         return TrustReplDispatchResult(ok=False, text="trust dial unavailable")
 
 
+#: The line Shift+Tab sends on every surface (cockpit spec §11 fix 1: one
+#: mode, cycled with Shift+Tab): exactly what an operator would type.
+CYCLE_LINE = "/trust cycle"
+
+
 __all__ = [
+    "CYCLE_LINE",
     "TRUST_REPL_SCHEMA_VERSION",
     "TrustReplDispatchResult",
     "current_floor",

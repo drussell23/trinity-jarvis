@@ -274,11 +274,11 @@ def test_the_raw_tap_watchdog_is_logged_end_to_end(caplog: pytest.LogCaptureFixt
                                                 "raw_frames": 1, "processed_frames": 2})
             await vl.handle("raw_tap_restart_failed", {"attempt": 1, "error": "hardware not ready",
                                                        "retry_in_ms": 250.0})
-            await vl.handle("raw_tap_restarted", {"input_device": "Derek's Airpods", "raw_rate": 24000.0})
+            await vl.handle("raw_tap_restarted", {"input_device": "Sample Airpods", "raw_rate": 24000.0})
         text = " ".join(r.getMessage() for r in caplog.records)
         assert "raw tap stalled: silent 840.0 ms past a 21.0 ms tolerance" in text
         assert "restart 1 failed (hardware not ready); retrying in 250 ms" in text
-        assert "raw tap restarted on Derek's Airpods at 24000.0 Hz" in text
+        assert "raw tap restarted on Sample Airpods at 24000.0 Hz" in text
     asyncio.run(go())
 
 

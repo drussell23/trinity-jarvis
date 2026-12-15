@@ -18,7 +18,7 @@ Usage:
     voice = await get_voice_communicator()
 
     # Simple speech
-    await voice.speak("Good morning, Derek")
+    await voice.speak("Good morning, Sir")
 
     # With mode
     await voice.speak("Alert detected", mode=VoiceMode.URGENT)

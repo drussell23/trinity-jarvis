@@ -50,3 +50,19 @@ describe("pairing", () => {
     expect(result.success).toBe(false);
   });
 });
+
+describe("pairing takes the newest master secret", () => {
+  it("returns the version its secret came from", async () => {
+    vi.stubEnv("JARVIS_MASTER_SECRET_V2", "v2-master-secret-at-least-32-bytes-long!!");
+    mockRedis.get.mockResolvedValue(JSON.stringify({
+      code: "ABCD1234", created_by_session: "s", created_at: new Date().toISOString(),
+      attempts_remaining: 3, device_type_hint: "iphone",
+    }));
+    const { validatePairingCode } = await import("../pairing");
+    const { deriveDeviceSecret } = await import("../hkdf");
+    const result = await validatePairingCode("ABCD1234", "device-new");
+    expect(result.hkdf_version).toBe(2);
+    expect(result.device_secret).toBe(await deriveDeviceSecret("device-new", 2));
+    vi.unstubAllEnvs();
+  });
+});

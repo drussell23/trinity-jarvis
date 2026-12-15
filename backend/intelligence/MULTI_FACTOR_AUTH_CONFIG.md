@@ -186,7 +186,7 @@ vbi = await get_voice_biometric_intelligence()
 # Perform authentication (multi-factor automatically enabled)
 result = await vbi.verify_and_announce(
     audio_data=audio_bytes,
-    context={'user_id': 'derek'},
+    context={'user_id': 'owner'},
     speak=True
 )
 
@@ -259,7 +259,7 @@ fusion = await get_fusion_engine()
 
 # Run fusion with explicit contexts
 result = await fusion.fuse_and_decide(
-    user_id="derek",
+    user_id="owner",
     voice_confidence=0.92,
     voice_reasoning="Strong voice match",
     network_context={

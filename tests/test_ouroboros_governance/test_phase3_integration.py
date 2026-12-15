@@ -828,11 +828,11 @@ class TestCLIBreakGlassGoNoGo:
             op_id="op-blocked-jarvis",
             reason="emergency deploy fix",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         assert isinstance(token, BreakGlassToken)
         assert token.op_id == "op-blocked-jarvis"
-        assert token.issuer == "derek"
+        assert token.issuer == "operator"
         assert token.ttl == 300
         assert not token.is_expired()
 
@@ -881,7 +881,7 @@ class TestCLIBreakGlassGoNoGo:
             op_id="op-expire-jarvis",
             reason="short-lived",
             ttl=0,
-            issuer="derek",
+            issuer="operator",
         )
 
         with pytest.raises(BreakGlassExpired):
@@ -896,7 +896,7 @@ class TestCLIBreakGlassGoNoGo:
             op_id="op-right-jarvis",
             reason="test",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
 
         with pytest.raises(BreakGlassScopeMismatch):
@@ -912,7 +912,7 @@ class TestCLIBreakGlassGoNoGo:
             op_id="op-audit-jarvis",
             reason="audit test",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         manager.validate("op-audit-jarvis")
         await revoke_break_glass(
@@ -939,7 +939,7 @@ class TestCLIBreakGlassGoNoGo:
             op_id="op-check-jarvis",
             reason="test",
             ttl=300,
-            issuer="derek",
+            issuer="operator",
         )
         tier = manager.get_promoted_tier("op-check-jarvis")
         assert tier == "APPROVAL_REQUIRED"

@@ -376,6 +376,8 @@ def test_a_window_asked_for_by_id_is_that_window_or_none_never_another(monkeypat
                                                         "AXWindows": [users, jarviss]}.get(name))
     monkeypatch.setattr(axw, "shown", lambda w: True)
     monkeypatch.setattr(axw, "describe_window", lambda pid, w: {"window_id": ids[id(w)]})
+    monkeypatch.setattr(axw, "server_windows", lambda pid: {4711: {}, 5100: {}})
+    monkeypatch.setattr(axw, "exact_window_id", lambda pid, w, listed=None: ids[id(w)] if ids[id(w)] in listed else None)
     monkeypatch.setattr(axw, "window_of", lambda app: users)
     assert axw.window_by_id(NOTES, 5100, strict=True) is jarviss
     assert axw.window_by_id(NOTES, 9999, strict=True) is None          # gone: never the user's instead

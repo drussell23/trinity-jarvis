@@ -13,7 +13,7 @@ This demonstrates:
 4. Handling UI drift automatically
 5. Collecting metrics and monitoring health
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

@@ -421,11 +421,11 @@ Teach J-Prime to emit graph-shaped plans instead of only a linear patch response
 
 ### Files in `jarvis-prime`
 
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/core/cross_repo_orchestrator.py`
-- Modify: `/Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/server.py`
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/schemas/execution_graph_schema.py`
-- Extend: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_managed_mode_contract.py`
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_execution_graph_schema.py`
+- Modify: `<repos-root>/jarvis-prime/jarvis_prime/core/cross_repo_orchestrator.py`
+- Modify: `<repos-root>/jarvis-prime/jarvis_prime/server.py`
+- Create: `<repos-root>/jarvis-prime/jarvis_prime/schemas/execution_graph_schema.py`
+- Extend: `<repos-root>/jarvis-prime/tests/test_managed_mode_contract.py`
+- Create: `<repos-root>/jarvis-prime/tests/test_execution_graph_schema.py`
 
 ### Interface
 
@@ -476,11 +476,11 @@ Expose planner capability in managed mode / health metadata:
 
 ### Acceptance Tests
 
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_execution_graph_schema.py`
+- Create: `<repos-root>/jarvis-prime/tests/test_execution_graph_schema.py`
   - schema validator rejects duplicate ids and cycles
-- Extend: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_managed_mode_contract.py`
+- Extend: `<repos-root>/jarvis-prime/tests/test_managed_mode_contract.py`
   - planner capability advertised in server metadata
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_cross_repo_orchestrator_execution_graph.py`
+- Create: `<repos-root>/jarvis-prime/tests/test_cross_repo_orchestrator_execution_graph.py`
   - disjoint units become parallel-ready
   - overlapping file ownership is serialized by plan
 
@@ -494,11 +494,11 @@ Add L3 observability so we can prove parallel execution is helping instead of hi
 
 ### Files in `reactor-core`
 
-- Modify: `/Users/djrussell23/Documents/repos/reactor-core/reactor_core/api/telemetry.py`
-- Modify: `/Users/djrussell23/Documents/repos/reactor-core/reactor_core/api/server.py`
-- Modify: `/Users/djrussell23/Documents/repos/reactor-core/reactor_core/api/health_aggregator.py`
-- Extend: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_pipeline_events.py`
-- Extend: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_managed_mode_contract.py`
+- Modify: `<repos-root>/reactor-core/reactor_core/api/telemetry.py`
+- Modify: `<repos-root>/reactor-core/reactor_core/api/server.py`
+- Modify: `<repos-root>/reactor-core/reactor_core/api/health_aggregator.py`
+- Extend: `<repos-root>/reactor-core/tests/test_pipeline_events.py`
+- Extend: `<repos-root>/reactor-core/tests/test_managed_mode_contract.py`
 
 ### Interface
 
@@ -531,11 +531,11 @@ Required metrics:
 
 ### Acceptance Tests
 
-- Extend: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_pipeline_events.py`
+- Extend: `<repos-root>/reactor-core/tests/test_pipeline_events.py`
   - graph and work unit state events ingest successfully
-- Extend: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_managed_mode_contract.py`
+- Extend: `<repos-root>/reactor-core/tests/test_managed_mode_contract.py`
   - telemetry capability advertises L3 fields
-- Create: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_execution_graph_telemetry.py`
+- Create: `<repos-root>/reactor-core/tests/test_execution_graph_telemetry.py`
   - correlation by `graph_id` and `causal_parent_id` works
 
 ---

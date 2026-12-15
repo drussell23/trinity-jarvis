@@ -120,7 +120,7 @@ delegate = get_vbia_delegate(
 
 result = await delegate.authenticate_speaker(
     audio_data_b64=audio_b64,
-    context={"user_id": "derek"},
+    context={"user_id": "owner"},
     timeout=30.0,
 )
 
@@ -359,7 +359,7 @@ from backend.voice_unlock.voice_unlock_integration import authenticate_voice_unl
 # Full authentication with all 4 factors
 result = await authenticate_voice_unlock(
     audio_data=audio_bytes,
-    user_id="derek",
+    user_id="owner",
     enable_visual_security=True,        # Enable visual security ✨
     enable_langgraph_reasoning=True,    # Enable deep reasoning
     enable_pattern_learning=True,       # Store patterns
@@ -387,7 +387,7 @@ analyzer = get_visual_security_analyzer()
 
 evidence = await analyzer.analyze_screen_security(
     session_id="session-123",
-    user_id="derek",
+    user_id="owner",
 )
 
 print(f"Security status: {evidence.security_status.value}")
@@ -406,7 +406,7 @@ from jarvis_prime.core.vbia_delegate import delegate_voice_authentication
 
 result = await delegate_voice_authentication(
     audio_data_b64=audio_b64,
-    context={"user_id": "derek"},
+    context={"user_id": "owner"},
 )
 
 if result.authenticated:
@@ -517,7 +517,7 @@ Alternatively, use `~/.jarvis/vbia_config.json`:
 ### Run Complete Test Suite
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 PYTHONPATH="$PWD:$PWD/backend" python3 backend/tests/test_vbia_enhanced_complete.py
 ```
 
@@ -578,7 +578,7 @@ All cross-repo communication happens via `~/.jarvis/cross_repo/`:
   "timestamp": "2025-12-25T10:30:45.123Z",
   "event_type": "vbia_visual_security",
   "session_id": "session-12345",
-  "user_id": "derek",
+  "user_id": "owner",
   "security_status": "safe",
   "threat_detected": false,
   "visual_confidence": 0.95,
@@ -594,7 +594,7 @@ All cross-repo communication happens via `~/.jarvis/cross_repo/`:
   "timestamp": "2025-12-25T10:30:45.456Z",
   "request_id": "auth-67890",
   "authenticated": true,
-  "speaker_name": "Derek J. Russell",
+  "speaker_name": "owner",
   "ml_confidence": 0.88,
   "physics_confidence": 0.92,
   "behavioral_confidence": 0.85,
@@ -634,21 +634,21 @@ All cross-repo communication happens via `~/.jarvis/cross_repo/`:
 3. **Dependencies**:
    ```bash
    # JARVIS
-   cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+   cd <repo-root>
    pip install -r requirements.txt
 
    # JARVIS Prime
-   cd /Users/djrussell23/Documents/repos/jarvis-prime
+   cd <repos-root>/jarvis-prime
    pip install -r requirements.txt
 
    # Reactor Core
-   cd /Users/djrussell23/Documents/repos/reactor-core
+   cd <repos-root>/reactor-core
    pip install -r requirements.txt
    ```
 
 4. **Run Tests**:
    ```bash
-   cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+   cd <repo-root>
    PYTHONPATH="$PWD:$PWD/backend" python3 backend/tests/test_vbia_enhanced_complete.py
    ```
 

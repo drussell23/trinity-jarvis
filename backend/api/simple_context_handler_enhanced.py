@@ -471,7 +471,7 @@ class EnhancedSimpleContextHandler:
         owner_name = await _get_owner_name()
 
         if speaker_name:
-            # Case-insensitive partial match (e.g., "Derek J. Russell" matches "Derek")
+            # Case-insensitive partial match (e.g., "operator" matches "operator")
             speaker_lower = speaker_name.lower()
             owner_lower = owner_name.lower()
 
@@ -767,7 +767,7 @@ class EnhancedSimpleContextHandler:
                 from macos_keychain_unlock import get_keychain_unlock_service
 
                 unlock_service = await get_keychain_unlock_service()
-                # v265.0: Use dynamic owner name instead of hardcoded "Derek"
+                # v265.0: Use dynamic owner name instead of hardcoded "operator"
                 _fallback_speaker = await _get_owner_name()
                 result = await asyncio.wait_for(
                     unlock_service.unlock_screen(verified_speaker=speaker_name or _fallback_speaker),

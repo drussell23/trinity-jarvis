@@ -11,7 +11,7 @@
 ### 1. Start JARVIS
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 
@@ -65,7 +65,7 @@ JARVIS Response:
    ✅ Task 5: Fetching Jira tasks (Space 5) - 1.8s
 
  All 5 tasks completed in 2.3 seconds (4.1x speedup)!
- Good morning, Derek! You're all set."
+ Good morning, Sir! You're all set."
 ```
 
 #### Alternative Commands:
@@ -103,7 +103,7 @@ JARVIS Response:
    ✅ Opening meeting notes
    ✅ Fetching participants
 
- Ready for your 2 PM design review, Derek!"
+ Ready for your 2 PM design review, Sir!"
 ```
 
 #### Alternative Commands:
@@ -144,7 +144,7 @@ JARVIS Response:
    ✅ Latest RFC fetched
 
  Research gathered in 2.2 seconds!
- Where should we start, Derek?"
+ Where should we start, Sir?"
 ```
 
 #### Alternative Commands:
@@ -182,7 +182,7 @@ JARVIS Response:
    ✅ Time tracked: 7.2 hours
    ✅ Slack status updated
 
- All set, Derek. Have a great weekend!"
+ All set, Sir. Have a great weekend!"
 ```
 
 #### Alternative Commands:
@@ -255,7 +255,7 @@ Expected Behavior:
 
 JARVIS Response:
 "Time for a break! Closing work apps...
- Spotify is ready. Enjoy your break, Derek!"
+ Spotify is ready. Enjoy your break, Sir!"
 ```
 
 ---
@@ -305,7 +305,7 @@ python3 run_supervisor.py
 
 ### Step 2: Wait for "JARVIS Ready" announcement
 ```
-JARVIS (voice): "All systems operational. I'm ready, Derek."
+JARVIS (voice): "All systems operational. I'm ready, Sir."
 ```
 
 ### Step 3: Say a test command

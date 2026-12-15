@@ -1,4 +1,10 @@
-export type DeviceType = "watch" | "iphone" | "mac" | "browser";
+/** Every kind of device that can pair; the type and the runtime check both come from this list. */
+export const DEVICE_TYPES = ["watch", "iphone", "mac", "browser"] as const;
+export type DeviceType = (typeof DEVICE_TYPES)[number];
+
+export function isDeviceType(value: unknown): value is DeviceType {
+  return typeof value === "string" && (DEVICE_TYPES as readonly string[]).includes(value);
+}
 export type Priority = "realtime" | "background" | "deferred";
 export type ResponseMode = "stream" | "notify";
 export type BrainId = "claude" | "doubleword_397b" | "doubleword_235b" | "vla_local";

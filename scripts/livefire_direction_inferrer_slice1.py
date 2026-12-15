@@ -8,7 +8,7 @@ resulting bundle and asserts the output is structurally well-formed
 (posture in enum, confidence in [0,1], evidence length 12, hash present,
 schema_version "1.0"). Writes a PASS / FAIL log artifact.
 
-Per Derek's §E2E mandate: no slice advances without a live-fire exit 0
+Per the operator's §E2E mandate: no slice advances without a live-fire exit 0
 + committed log. Slice 1 is a pure primitive, so the live-fire proves
 the primitive handles real repo data without crashing or producing
 malformed output — the sanity floor before Slice 2 wires it to an

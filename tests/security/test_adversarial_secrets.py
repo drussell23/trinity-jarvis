@@ -140,7 +140,7 @@ def scan():
     """Detects secrets.
 
       AWS_KEY        — AKIA* pattern
-      PRIVATE_KEY    — -----BEGIN PRIVATE KEY----- block
+      PRIVATE_KEY    — -''' '''----BEGIN PRIVATE KEY----- block
       GITHUB_TOKEN   — gh[pousr]_* pattern
     """
     return True
@@ -250,7 +250,7 @@ def test_allowlist_pragma_suppresses_one_line_only():
 
 
 def test_fstring_literal_segments_are_scanned():
-    src = 'url = f"https://x.com?key=' + "AKIAIOSFODNN7EXAMPLE" + '&u={user}"'  # pragma: allowlist secret
+    src = 'url = f"https://x.com?key=' + "A" "KIAIOSFODNN7EXAMPLE" + '&u={user}"'  # pragma: allowlist secret
     assert scan_secrets.scan_source(src, path="f.py")
 
 

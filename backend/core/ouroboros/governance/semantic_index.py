@@ -41,6 +41,11 @@ Dependency direction (beef #3):
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import hashlib
 import re
 import logging
@@ -64,7 +69,6 @@ _ON_LOOP_WARNED: "set" = set()
 
 def _checkout_workspace(root: Path) -> Path:
     """The workspace of the checkout at *root*, wherever its state is kept."""
-    from backend.core import state_dirs
     return state_dirs.workspace_dir(root)
 
 def _on_loop_thread() -> bool:
@@ -2441,7 +2445,6 @@ class SemanticIndex:
         except Exception:
             return
         try:
-            from backend.core import state_dirs
             cache_dir = state_dirs.workspace_dir(self._root)   # wherever this checkout's state is kept
             cache_dir.mkdir(parents=True, exist_ok=True)
             path = cache_dir / "semantic_index.npz"
@@ -2474,7 +2477,6 @@ class SemanticIndex:
         except Exception:  # noqa: BLE001
             return False
         try:
-            from backend.core import state_dirs
             path = state_dirs.workspace_dir(self._root) / "semantic_index.npz"
             if not path.exists():
                 return False

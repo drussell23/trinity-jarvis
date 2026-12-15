@@ -5,7 +5,7 @@ TV Monitor Configuration
 All configurable parameters for TV/Display monitoring.
 No hardcoding - everything is configurable!
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 """
 

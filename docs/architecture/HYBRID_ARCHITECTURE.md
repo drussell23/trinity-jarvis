@@ -5522,7 +5522,7 @@ class DatabaseFailoverHandler:
 
     async def restart_cloud_sql_proxy(self):
         """Auto-restart Cloud SQL Proxy"""
-        subprocess.run(["bash", "/Users/derekjrussell/start_cloud_sql_proxy.sh"])
+        subprocess.run(["bash", "~/start_cloud_sql_proxy.sh"])
         await asyncio.sleep(2)  # Wait for startup
 ```
 

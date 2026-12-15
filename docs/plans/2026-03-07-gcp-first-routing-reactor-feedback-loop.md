@@ -141,7 +141,7 @@ class TestGCPFirstRouting:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py -v`
 Expected: Multiple FAILs — current `_decide_route` does NOT put GCP first when circuit is open, and does NOT route to CLOUD before LOCAL when GCP is unavailable.
 
 ### Step 3: Implement GCP-first routing policy
@@ -197,14 +197,14 @@ def _decide_route(self) -> RoutingDecision:
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py -v`
 Expected: All PASS
 
 ### Step 5: Update existing pressure gate tests
 
 The tests in `tests/unit/backend/email_triage/test_triage_pressure_gate.py` assume the old routing behavior. Verify they still pass since the agent_runtime memory pressure code is separate from `_decide_route`:
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
 Expected: All PASS (pressure gate tests mock at the runner level, not PrimeRouter)
 
 ### Step 6: Commit
@@ -365,7 +365,7 @@ class TestOutcomeDetection:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_outcome_detection.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_outcome_detection.py -v`
 Expected: FAILs — `check_outcomes_for_cycle` is a placeholder returning `[]`
 
 ### Step 3: Implement real outcome detection
@@ -464,7 +464,7 @@ def _classify_outcome(
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_outcome_detection.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_outcome_detection.py -v`
 Expected: All PASS
 
 ### Step 5: Commit
@@ -507,7 +507,7 @@ outcome_collection_enabled=_env_bool("EMAIL_TRIAGE_OUTCOME_COLLECTION", True),
 
 ### Step 2: Run existing tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v --timeout=30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v --timeout=30`
 Expected: All PASS (outcome collection is guarded — even enabled, it gracefully no-ops when workspace_agent lacks `get_message_labels`)
 
 ### Step 3: Commit
@@ -595,7 +595,7 @@ class TestExperienceQueueLifecycle:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_experience_queue_lifecycle.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_experience_queue_lifecycle.py -v`
 Expected: FAILs — `_start_experience_processor` doesn't exist yet
 
 ### Step 3: Implement experience processor lifecycle
@@ -650,7 +650,7 @@ if not self._experience_processor_started:
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_experience_queue_lifecycle.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_experience_queue_lifecycle.py -v`
 Expected: All PASS
 
 ### Step 5: Commit
@@ -713,7 +713,7 @@ class TestTrainingCaptureNotification:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py -v`
 Expected: FAIL — `build_training_capture_message` doesn't exist
 
 ### Step 3: Implement training capture notification
@@ -765,7 +765,7 @@ if captured_outcomes:
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_training_notifications.py -v`
 Expected: All PASS
 
 ### Step 5: Commit
@@ -863,7 +863,7 @@ class TestModelArtifactManifest:
 
 ### Step 2: Run tests to verify they fail
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_model_artifact_manifest.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_model_artifact_manifest.py -v`
 Expected: FAIL — module doesn't exist
 
 ### Step 3: Implement model artifact manifest
@@ -964,7 +964,7 @@ def is_compatible(
 
 ### Step 4: Run tests to verify they pass
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_model_artifact_manifest.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_model_artifact_manifest.py -v`
 Expected: All PASS
 
 ### Step 5: Commit
@@ -1029,7 +1029,7 @@ class TestBrainScopedOutcomes:
 
 ### Step 2: Run test to verify it fails
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_brain_scoped_outcomes.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_brain_scoped_outcomes.py -v`
 Expected: FAIL — current `_enqueue_to_reactor_core` doesn't include `brain_id`
 
 ### Step 3: Add brain_id to reactor enqueue
@@ -1067,7 +1067,7 @@ async def _enqueue_to_reactor_core(self, record: Dict[str, Any]) -> None:
 
 ### Step 4: Run test to verify it passes
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_brain_scoped_outcomes.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_brain_scoped_outcomes.py -v`
 Expected: PASS
 
 ### Step 5: Commit
@@ -1204,7 +1204,7 @@ def test_route_matrix(gcp, circuit, emergency, cloud, local, expected):
 
 ### Step 2: Run tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_route_selection_matrix.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_route_selection_matrix.py -v`
 Expected: All 12 PASS
 
 ### Step 3: Commit
@@ -1224,17 +1224,17 @@ conditions."
 
 ### Step 1: Run all email triage tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ -v --timeout=30`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ -v --timeout=30`
 Expected: All PASS
 
 ### Step 2: Run new routing tests
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py tests/unit/core/test_route_selection_matrix.py tests/unit/core/test_model_artifact_manifest.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/core/test_prime_router_gcp_first.py tests/unit/core/test_route_selection_matrix.py tests/unit/core/test_model_artifact_manifest.py -v`
 Expected: All PASS
 
 ### Step 3: Run experience queue lifecycle test
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_experience_queue_lifecycle.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_experience_queue_lifecycle.py -v`
 Expected: All PASS
 
 ---

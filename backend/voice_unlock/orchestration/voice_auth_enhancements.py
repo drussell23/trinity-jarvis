@@ -915,7 +915,7 @@ class ProgressiveConfidenceCommunicator:
         # Generic failure based on confidence
         if confidence < 0.30:
             return (
-                "I don't recognize this voice. This device is locked to Derek. "
+                "I don't recognize this voice. This device is locked to its owner. "
                 "If you need access, please use the password."
             )
         elif confidence < 0.50:

@@ -1,7 +1,7 @@
 # A1 Harness — Faithful Fast-Forward Fixture + Continuous GCS Telemetry Sidecar
 
 **Date:** 2026-06-28
-**Author:** Derek J. Russell + O+V (Claude Opus 4.8)
+**Author:** JARVIS Contributors + O+V (Claude Opus 4.8)
 **Status:** Foundation built test-first (25 tests green); harness wiring (Cycle 9) pending
 **Topic:** Decouple the deterministic `written=True` git-plumbing proof from the 50-min DW gauntlet, and make on-node telemetry teardown-race-proof.
 

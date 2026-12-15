@@ -10,7 +10,7 @@ Captures screen and performs intelligent region segmentation using:
 - Noise normalization
 - DPI/Retina scaling detection
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 
@@ -18,6 +18,7 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
+from backend.core import capture_gate
 import asyncio
 import logging
 import subprocess
@@ -213,7 +214,7 @@ class ScreenRegionAnalyzer:
             # Build screencapture command
             if region_config['width'] == -1:
                 # Full screen
-                cmd = ['screencapture', '-x', str(temp_path)]
+                cmd = [capture_gate.screencapture(), '-x', str(temp_path)]
             else:
                 # Specific region
                 # Note: screencapture -R uses x,y,width,height
@@ -222,7 +223,7 @@ class ScreenRegionAnalyzer:
                 w = region_config['width']
                 h = region_config['height']
                 
-                cmd = ['screencapture', '-R', f'{x},{y},{w},{h}', '-x', str(temp_path)]
+                cmd = [capture_gate.screencapture(), '-R', f'{x},{y},{w},{h}', '-x', str(temp_path)]
             
             process = await asyncio.create_subprocess_exec(
                 *cmd,
@@ -345,7 +346,7 @@ class ScreenRegionAnalyzer:
             
             # Capture 100x100 region
             process = await asyncio.create_subprocess_exec(
-                'screencapture', '-R', '0,0,100,100', '-x', str(temp_path),
+                capture_gate.screencapture(), '-R', '0,0,100,100', '-x', str(temp_path),
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE
             )

@@ -21,7 +21,7 @@ from backend.voice_unlock import voiceprint_anchor as va
 from backend.voice_unlock import voiceprint_ledger as vl
 
 RAW = mvl.CLIENT
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 DIM = 192
 
 

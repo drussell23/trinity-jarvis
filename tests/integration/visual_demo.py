@@ -441,7 +441,7 @@ async def run_demo():
     print("  Watch your screen — JARVIS will perform tasks visually.")
     print()
 
-    await say_wait("Hello Derek. I'm going to demonstrate the Trinity pipeline.")
+    await say_wait("Hello Operator. I'm going to demonstrate the Trinity pipeline.")
     await asyncio.sleep(0.5)
 
     command = "Start my day — check email, calendar, and draft a summary"

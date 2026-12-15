@@ -10,7 +10,7 @@ Physics-based coordinate calculation with:
 - Boundary clamping
 - Sub-pixel precision
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

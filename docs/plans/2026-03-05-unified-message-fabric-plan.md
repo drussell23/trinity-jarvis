@@ -2368,12 +2368,12 @@ Expected: PASS (types already implemented in Task 1)
 **Step 3: Copy to other repos**
 
 Copy `tests/unit/core/umf/test_umf_contract_golden.py` to:
-- `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_umf_contract_golden.py`
-- `/Users/djrussell23/Documents/repos/reactor-core/tests/test_umf_contract_golden.py`
+- `<repos-root>/jarvis-prime/tests/test_umf_contract_golden.py`
+- `<repos-root>/reactor-core/tests/test_umf_contract_golden.py`
 
 Also copy `backend/core/umf/types.py` to both repos (adjusted for import paths):
-- `/Users/djrussell23/Documents/repos/jarvis-prime/umf_types.py`
-- `/Users/djrussell23/Documents/repos/reactor-core/umf_types.py`
+- `<repos-root>/jarvis-prime/umf_types.py`
+- `<repos-root>/reactor-core/umf_types.py`
 
 **Note:** In the copies, change `from backend.core.umf.types import ...` to `from umf_types import ...`.
 
@@ -2396,14 +2396,14 @@ git commit -m "test(umf): add golden contract tests for UMF envelope shape (Task
 
 Prime:
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add umf_types.py tests/test_umf_contract_golden.py
 git commit -m "feat(umf): add UMF types and golden contract tests (Task 10)"
 ```
 
 Reactor:
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 git add umf_types.py tests/test_umf_contract_golden.py
 git commit -m "feat(umf): add UMF types and golden contract tests (Task 10)"
 ```
@@ -2413,8 +2413,8 @@ git commit -m "feat(umf): add UMF types and golden contract tests (Task 10)"
 ### Task 11: Prime UMF Client Integration
 
 **Files:**
-- Create: `/Users/djrussell23/Documents/repos/jarvis-prime/umf_client.py`
-- Test: `/Users/djrussell23/Documents/repos/jarvis-prime/tests/test_umf_client_integration.py`
+- Create: `<repos-root>/jarvis-prime/umf_client.py`
+- Test: `<repos-root>/jarvis-prime/tests/test_umf_client_integration.py`
 
 **Context:** jarvis-prime gets a copy of the UMF client SDK adapted for standalone import. Must import from local `umf_types.py` instead of `backend.core.umf.types`.
 
@@ -2475,8 +2475,8 @@ class TestPrimeUmfClient:
 ### Task 12: Reactor UMF Client Integration
 
 **Files:**
-- Create: `/Users/djrussell23/Documents/repos/reactor-core/umf_client.py`
-- Test: `/Users/djrussell23/Documents/repos/reactor-core/tests/test_umf_client_integration.py`
+- Create: `<repos-root>/reactor-core/umf_client.py`
+- Test: `<repos-root>/reactor-core/tests/test_umf_client_integration.py`
 
 **Context:** Same pattern as Task 11 but for reactor-core. Repo="reactor-core", component="reactor".
 

@@ -266,7 +266,7 @@ python -m spacy download en_core_web_sm
 ### Step 2: Start JARVIS (Single Command!)
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 
@@ -277,8 +277,8 @@ python3 run_supervisor.py
 [v88.0]    Embedding model: all-MiniLM-L6-v2
 [v88.0]    Chunk size: 512 tokens
 [v88.0]    Min quality: 0.6
-[v88.0]    Vector DB: /Users/djrussell23/.jarvis/data/vector_db
-[v88.0]    Training export: /Users/djrussell23/.jarvis/reactor/training_data
+[v88.0]    Vector DB: ~/.jarvis/data/vector_db
+[v88.0]    Training export: ~/.jarvis/reactor/training_data
 ```
 
 ### Step 3: Verify It's Working

@@ -10,7 +10,7 @@ JARVIS can now see and understand your **entire multi-monitor setup**! Ask about
 
 ### **1. Restart JARVIS:**
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 ```
 

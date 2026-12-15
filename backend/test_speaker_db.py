@@ -60,20 +60,20 @@ async def test_speaker_profiles():
                     count = await conn.fetchval("SELECT COUNT(*) FROM speaker_profiles;")
                     logger.info(f"📊 Total rows in speaker_profiles: {count}")
 
-                    # Check for Derek specifically
-                    derek_profile = await conn.fetchrow(
+                    # Check for the owner specifically
+                    owner_profile = await conn.fetchrow(
                         """
                         SELECT * FROM speaker_profiles
-                        WHERE speaker_name = 'Derek J. Russell'
-                        OR speaker_name = 'Derek'
-                        OR speaker_name ILIKE '%derek%';
+                        WHERE speaker_name = 'speaker_primary'
+                        OR speaker_name = 'operator'
+                        OR speaker_name ILIKE '%operator%';
                     """
                     )
 
-                    if derek_profile:
-                        logger.info(f"✅ Found Derek's profile: {dict(derek_profile)}")
+                    if owner_profile:
+                        logger.info(f"✅ Found the operator's profile: {dict(owner_profile)}")
                     else:
-                        logger.warning("❌ No profile found for Derek")
+                        logger.warning("❌ No profile found for the operator")
                 else:
                     logger.error("❌ Table 'speaker_profiles' does not exist!")
         else:
@@ -104,13 +104,13 @@ async def test_speaker_profiles():
             sample_count = await conn.fetchval(
                 """
                 SELECT COUNT(*) FROM voice_samples
-                WHERE speaker_name = 'Derek J. Russell'
-                OR speaker_name = 'Derek'
-                OR speaker_name ILIKE '%derek%';
+                WHERE speaker_name = 'speaker_primary'
+                OR speaker_name = 'operator'
+                OR speaker_name ILIKE '%operator%';
             """
             )
 
-            logger.info(f"📊 Found {sample_count} voice samples for Derek")
+            logger.info(f"📊 Found {sample_count} voice samples for the operator")
 
             if sample_count > 0:
                 # Get sample details
@@ -120,7 +120,7 @@ async def test_speaker_profiles():
                            LENGTH(audio_data) as audio_size,
                            LENGTH(embedding_data) as embedding_size
                     FROM voice_samples
-                    WHERE speaker_name ILIKE '%derek%'
+                    WHERE speaker_name ILIKE '%operator%'
                     ORDER BY created_at DESC
                     LIMIT 5;
                 """

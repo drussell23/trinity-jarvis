@@ -30,7 +30,7 @@ def _mine() -> list:
     (["/usr/bin/open", "-a", "Google Chrome", "https://example.com"], "LaunchServices"),
     (["osascript", "-e", "return 1"], "AppleScript"),
     (["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "--headless=new"], "Google Chrome"),
-    (["/Users/x/Library/Caches/ms-playwright/chromium-1/chrome-mac/Chromium.app/Contents/MacOS/Chromium"],
+    (["/Users/example/Library/Caches/ms-playwright/chromium-1/chrome-mac/Chromium.app/Contents/MacOS/Chromium"],
      "Chromium"),
     (["/venv/lib/python3.11/site-packages/playwright/driver/node", "cli.js", "run-driver"], "Playwright"),
 ])

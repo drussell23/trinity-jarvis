@@ -9,7 +9,7 @@ Ferrari Engine is JARVIS's GPU-accelerated window capture system, using Apple's 
 Run this to confirm Ferrari Engine is working:
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 PYTHONPATH="$PWD:$PWD/backend" python3 test_ferrari_integration_simple.py
 ```
 

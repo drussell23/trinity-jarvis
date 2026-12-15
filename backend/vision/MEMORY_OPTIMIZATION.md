@@ -201,7 +201,7 @@ Run comprehensive memory profiling to validate Priority 3 targets:
 
 ```bash
 # Run full benchmark suite
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 backend/vision/memory_profiler.py
 ```
 
@@ -227,7 +227,7 @@ Monitor memory usage during typical workflow:
 
 ```bash
 # Terminal 1: Start JARVIS
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 start_system.py
 
 # Terminal 2: Monitor memory

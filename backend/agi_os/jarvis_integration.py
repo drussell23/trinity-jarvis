@@ -38,6 +38,7 @@ Usage:
 
 from __future__ import annotations
 
+from backend.core import capture_gate
 import asyncio
 import base64
 import hashlib
@@ -1329,7 +1330,7 @@ CONFIDENCE: <0.0-1.0 confidence score>
                 temp_path = f.name
 
             subprocess.run(
-                ['screencapture', '-x', '-t', 'png', temp_path],
+                [capture_gate.screencapture(), '-x', '-t', 'png', temp_path],
                 check=True,
                 capture_output=True
             )

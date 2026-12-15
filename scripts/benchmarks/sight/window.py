@@ -21,7 +21,7 @@ import json
 import sys
 import threading
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import AppKit
 import Foundation
@@ -39,10 +39,33 @@ def say(line: Dict[str, Any]) -> None:
     sys.stdout.flush()
 
 
+# Every font a scene uses, made once before the window shows and held for its life.
+_FONTS: Dict[Tuple[str, float], Any] = {}
+
+
+def _make_font(font: str, size_pt: float) -> Any:
+    if font == scenes.CODE:
+        return AppKit.NSFont.monospacedSystemFontOfSize_weight_(size_pt, AppKit.NSFontWeightRegular)
+    return AppKit.NSFont.systemFontOfSize_(size_pt)
+
+
+def load_fonts(steps: List[scenes.Step]) -> None:
+    """Make the fonts of every item of every step, once. Asking AppKit for a system
+    font on every step (the video scene: ~120 times a second) now and then got nil
+    back (measured 2026-12-13): inside drawRect_ that raised and AppKit ended the
+    window (SIGTRAP, +[NSApplication _crashOnException:]); inside a step's timer it
+    stopped the scene for good, so "done" never came. A font that cannot be made
+    is refused here, before the window shows, naming it."""
+    for key in sorted({(item.font, float(item.size_pt)) for step in steps for item in step.items}):
+        made = _FONTS.get(key) or _make_font(*key)
+        if made is None:
+            raise RuntimeError(f"the system has no {key[0]} font at {key[1]} pt")
+        _FONTS[key] = made
+
+
 def font_of(item: scenes.Item) -> Any:
-    if item.font == scenes.CODE:
-        return AppKit.NSFont.monospacedSystemFontOfSize_weight_(item.size_pt, AppKit.NSFontWeightRegular)
-    return AppKit.NSFont.systemFontOfSize_(item.size_pt)
+    """The item's font, as :func:`load_fonts` made it (a font not made there is a fault, not a fallback)."""
+    return _FONTS[(item.font, float(item.size_pt))]
 
 
 class SceneView(AppKit.NSView):
@@ -281,13 +304,32 @@ def listen(player: Any, app: Any) -> None:
     on_main(lambda: app.terminate_(None))
 
 
+def kept_awake() -> Any:
+    """An activity held for the window's whole life: App Nap off, timers on time.
+
+    The window is a background app (no Dock icon, never active): macOS may nap it,
+    coalescing and holding back the timers that show each step and say the scene is
+    done, which would make steps draw late in the timings the benchmark records.
+    (The stall seen on 2026-12-13 was not this: it was a font AppKit returned as nil,
+    see :func:`load_fonts`.)"""
+    options = Foundation.NSActivityUserInitiated | Foundation.NSActivityLatencyCritical
+    return Foundation.NSProcessInfo.processInfo().beginActivityWithOptions_reason_(
+        options, "sight benchmark test window: every step on time")
+
+
 def main() -> int:
     spec = json.loads(sys.stdin.readline())
+    steps = scenes.from_dicts(spec["steps"])
+    try:
+        load_fonts(steps)
+    except RuntimeError as exc:                          # the harness reports what the window said, then refuses
+        print(f"sight-bench-window: {exc}", file=sys.stderr)
+        return 1
+    activity = kept_awake()                              # held until the process ends  # noqa: F841
     app = AppKit.NSApplication.sharedApplication()
     app.setActivationPolicy_(AppKit.NSApplicationActivationPolicyAccessory)     # no Dock icon, never active
     window = make_window(spec)
-    player = Player.alloc().initWithView_steps_seconds_(window.contentView(), scenes.from_dicts(spec["steps"]),
-                                                        float(spec["seconds"]))
+    player = Player.alloc().initWithView_steps_seconds_(window.contentView(), steps, float(spec["seconds"]))
     window.orderFrontRegardless()                        # shown without taking the keyboard or the cursor
     window.displayIfNeeded()
     hears = threading.Thread(target=listen, args=(player, app), name="sight-bench-window-stdin", daemon=True)

@@ -15,7 +15,7 @@ Capabilities:
 
 Security: All input is sanitized via whitelist before sympy parsing.
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 """
 import logging
 import re

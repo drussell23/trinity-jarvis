@@ -44,10 +44,10 @@ You: "unlock my screen"
 JARVIS:
   1. Captures your voice (✅ tested)
   2. Extracts biometric embedding - ECAPA-TDNN 192D (✅ tested)
-  3. Compares to database - 59 samples of Derek (✅ tested)
-  4. Recognizes: "This is Derek!" - 95% confidence (✅ tested)
+  3. Compares to database - 59 samples of the owner (✅ tested)
+  4. Recognizes: "This is me!" - 95% confidence (✅ tested)
   5. Unlocks screen (✅ tested)
-  6. Says: "Of course, Derek. Unlocking your screen now." (✅ tested)
+  6. Says: "Of course, Sir. Unlocking your screen now." (✅ tested)
 ```
 
 **No wake word needed - just voice biometrics!**
@@ -62,8 +62,8 @@ JARVIS:
 - ✅ Distorted audio (clipped)
 
 ### Speaker Recognition (4 tests)
-- ✅ Exact match - Derek (96% confidence)
-- ✅ Partial match - Derek (75-90%)
+- ✅ Exact match - The owner (96% confidence)
+- ✅ Partial match - The owner (75-90%)
 - ✅ Unknown speaker
 - ✅ Similar voice attack
 
@@ -117,7 +117,7 @@ gh workflow run voice-biometric-edge-cases.yml
 ```bash
 gh workflow run biometric-voice-unlock-e2e.yml \
   -f test_mode=real-time \
-  -f real_time_expected_speaker=Derek \
+  -f real_time_expected_speaker=the owner \
   -f voice_samples_count=59 \
   -f verification_threshold=0.95
 ```
@@ -161,13 +161,13 @@ Success Rate: 100%
      Max similarity: 0.9645, Avg: 0.7234
 
 📍 Step 4: Recognizing speaker...
-  ✅ Speaker recognized: Derek (96.4% confidence) - 80ms
+  ✅ Speaker recognized: The owner (96.4% confidence) - 80ms
 
 📍 Step 5: Unlocking screen...
   ✅ Screen unlocked - 900ms
 
 📍 Step 6: Generating TTS response...
-  ✅ TTS response: "Of course, Derek. Unlocking your screen now." - 200ms
+  ✅ TTS response: "Of course, Sir. Unlocking your screen now." - 200ms
 
 📊 FLOW TEST REPORT
 Overall Success: ✅ YES
@@ -181,7 +181,7 @@ Steps Completed: 6/6
 
 These **MUST** pass for the system to work:
 
-1. ✅ `exact_match_authorized` - Derek recognized with 95%+ confidence
+1. ✅ `exact_match_authorized` - The owner recognized with 95%+ confidence
 2. ✅ `database_full_samples` - 59 samples loaded correctly
 3. ✅ `embedding_valid_192` - ECAPA-TDNN 192D embeddings valid
 4. ✅ `confidence_95_percent_exact` - Threshold working correctly
@@ -314,7 +314,7 @@ Retention: 30 days
 
 1. **Ensure prerequisites:**
    - macOS runner (GitHub Actions or self-hosted)
-   - Voice samples in Cloud SQL (59 for Derek)
+   - Voice samples in Cloud SQL (59 for the owner)
    - ECAPA-TDNN model accessible
 
 2. **Run real-time test:**

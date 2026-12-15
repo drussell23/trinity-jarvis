@@ -22,6 +22,35 @@ from backend.core_contexts.tools.apps import (
 )
 
 
+
+def _inventory(answer):
+    """The inventory service's module, its class held to the real one's surface
+    (create_autospec: _check_app keeps its signature and stays async). *answer*:
+    what _check_app returns, or an exception it raises."""
+    import types
+    from unittest.mock import create_autospec
+    from backend.neural_mesh.agents.app_inventory_service import AppInventoryService
+    cls = create_autospec(AppInventoryService)
+    if isinstance(answer, BaseException):
+        cls.return_value._check_app.side_effect = answer
+    else:
+        cls.return_value._check_app.return_value = answer
+    return types.SimpleNamespace(AppInventoryService=cls)
+
+
+@pytest.fixture
+def installed(tmp_path, monkeypatch):
+    """What is installed is what a test says: its own Applications folder,
+    never this machine's. Call it with an app's name to install it."""
+    from backend.core_contexts.tools import apps
+    folder = tmp_path / "Applications"
+    folder.mkdir()
+    monkeypatch.setattr(apps, "_app_search_dirs", lambda: [folder])
+
+    def install(name: str):
+        (folder / f"{name}.app").mkdir()
+    return install
+
 @pytest.mark.asyncio
 class TestAppsTools:
     """Test suite for apps tools module."""
@@ -137,29 +166,39 @@ class TestAppsTools:
             assert result == []
 
 
-    async def test_check_app_installed_not_found(self):
-        """Test check_app_installed function with app not found."""
-        mock_service = AsyncMock()
-        mock_service._check_app.return_value = {"found": False}
-        
-        with patch("importlib.import_module", return_value=mock_service):
-            result = await check_app_installed("NonExistentApp")
-            assert result is None
+    async def test_check_app_installed_not_found(self, installed):
+        """The service's "not found" is the answer, even with an app of that name on disk."""
+        installed("NonExistentApp")
+        with patch("importlib.import_module", return_value=_inventory({"found": False})):
+            assert await check_app_installed("NonExistentApp") is None
 
-    async def test_check_app_installed_import_error(self):
-        """Test check_app_installed function with import error."""
+    async def test_check_app_installed_found_by_the_service(self, installed):
+        found = {"found": True, "app_name": "Safari", "bundle_id": "com.apple.Safari",
+                 "path": "/Applications/Safari.app", "is_running": True, "window_count": 2}
+        module = _inventory(found)
+        with patch("importlib.import_module", return_value=module):
+            info = await check_app_installed("safari")
+        assert (info.name, info.bundle_id, info.is_running, info.window_count) == ("Safari", "com.apple.Safari", True, 2)
+        module.AppInventoryService.return_value._check_app.assert_awaited_once_with(
+            {"action": "check_app", "app_name": "safari"})
+
+    async def test_check_app_installed_import_error(self, installed):
+        """No inventory service: what is on disk answers."""
         with patch("importlib.import_module", side_effect=ImportError()):
-            result = await check_app_installed("Safari")
-            assert result is None
+            assert await check_app_installed("Safari") is None
+            installed("Safari")
+            info = await check_app_installed("Safari")
+        assert info is not None and info.name == "Safari" and info.path.endswith("Safari.app")
 
-    async def test_check_app_installed_exception(self):
-        """Test check_app_installed function with exception."""
-        mock_service = AsyncMock()
-        mock_service._check_app.side_effect = Exception("Error")
-        
-        with patch("importlib.import_module", return_value=mock_service):
-            result = await check_app_installed("Safari")
-            assert result is None
+    async def test_check_app_installed_exception(self, installed):
+        """A service that fails: what is on disk answers."""
+        module = _inventory(Exception("Error"))
+        with patch("importlib.import_module", return_value=module):
+            assert await check_app_installed("Safari") is None
+            installed("Safari")
+            info = await check_app_installed("Safari")
+        assert info is not None and info.name == "Safari"
+        module.AppInventoryService.return_value._check_app.assert_awaited()
 
     async def test_get_spatial_context_success(self):
         """Test get_spatial_context function with successful execution."""
@@ -238,3 +277,13 @@ class TestAppsTools:
             assert result["spaces"] == []
             assert result["is_focused"] is False
             assert result["current_space"] == 1
+
+
+def test_the_app_folders_are_the_systems_then_the_users(monkeypatch, tmp_path):
+    """Where installed apps are looked for: the system's two folders, then the
+    user's own Applications folder under their home."""
+    import pathlib
+    from backend.core_contexts.tools import apps
+    monkeypatch.setattr(pathlib.Path, "home", classmethod(lambda cls: tmp_path))
+    assert apps._app_search_dirs() == [pathlib.Path("/Applications"), pathlib.Path("/System/Applications"),
+                                       tmp_path / "Applications"]

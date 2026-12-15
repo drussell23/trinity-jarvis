@@ -12,7 +12,7 @@
 **Last Updated:** December 11, 2025  
 **Status:** ✅ Production Ready
 
-> **Success Screenshot:** The VBI system successfully authenticating Derek with 98% confidence, demonstrating the advanced voice biometric verification with real-time progress tracking and transparent user feedback.
+> **Success Screenshot:** The VBI system successfully authenticating the owner with 98% confidence, demonstrating the advanced voice biometric verification with real-time progress tracking and transparent user feedback.
 
 ---
 
@@ -166,7 +166,7 @@ sequenceDiagram
 
     Note over VBI,DB: Stage 3: Speaker Verification
     VBI->>DB: Retrieve enrolled profiles
-    DB-->>VBI: Derek's reference embeddings
+    DB-->>VBI: The owner's reference embeddings
     VBI->>VBI: Cosine<br/>similarity calculation
     VBI-->>WS: Progress: 55% - Speaker matched
 
@@ -182,8 +182,8 @@ sequenceDiagram
     VBI-->>WS: Progress: 90% - Verification complete
 
     Note over VBI,TTS: Stage 6: Response
-    VBI->>TTS: "Voice verified, Derek. 98% confidence."
-    VBI-->>WS: Progress: 100% - Welcome, Derek!
+    VBI->>TTS: "Voice verified, Sir. 98% confidence."
+    VBI-->>WS: Progress: 100% - Welcome, Sir!
     VBI->>API: Execute<br/>screen unlock
 
     API-->>Frontend: Success response
@@ -477,7 +477,7 @@ EmbeddingExtraction --> VoiceQuality
     ThresholdCheck --> OwnerVerified: >= 40% (Adaptive)
     ThresholdCheck --> NotVerified: < 40%
 
-    OwnerVerified --> Announcement: "Voice verified, Derek"
+    OwnerVerified --> Announcement: "Voice verified, Sir"
     NotVerified --> RetryGuidance: Suggest Improvements
 
     Announcement --> ExecuteUnlock: Proceed
@@ -855,10 +855,10 @@ WS-->>Client: pong
     VBI-->>WS: {type: "vbi_progress", stage: "anti_spoof", progress: 75}
     WS-->>Client: Forward progress
 
-    VBI-->>WS: {type: "vbi_progress", stage: "complete", progress: 100, speaker: "Derek", confidence: 0.98}
+    VBI-->>WS: {type: "vbi_progress", stage: "complete", progress: 100, speaker: "owner", confidence: 0.98}
     WS-->>Client: Forward progress
 
-    VBI-->>WS: {type: "voice_unlock", success: true, speaker_name: "Derek"}
+    VBI-->>WS: {type: "voice_unlock", success: true, speaker_name: "owner"}
     WS-->>Client: Forward result
 ```
 
@@ -1100,7 +1100,7 @@ pie title "Verification Latency Breakdown (Cached Path)"
 
 #### 1.1 Audio Digitization
 
-When Derek says "Hey JARVIS, unlock my screen," the analog sound wave is digitized:
+When the owner says "Hey JARVIS, unlock my screen," the analog sound wave is digitized:
 
 📐 Sampling Theorem (Nyquist-Shannon)
 
@@ -1526,7 +1526,7 @@ $$P(\text{Owner}) = \sum_{j=1}^{m} w_j \cdot P_j(\text{Owner})$$
 
 **Example Prior Calculation:**
 ```
-Derek says "unlock my screen" at:
+The owner says "unlock my screen" at:
 - Time: 8:30 AM (typical usage) → P_time = 0.85
 - Location: Home office (known) → P_location = 0.95
 - Device: MacBook Pro (registered) → P_device = 0.90
@@ -1602,7 +1602,7 @@ Where $T_0$ is the period of vocal fold vibration.
 **Typical Ranges:**
 - Adult male: 85-180 Hz
 - Adult female: 165-255 Hz
-- Derek (from VBI data): 95-145 Hz
+- The owner (from VBI data): 95-145 Hz
 
 #### 5.3 Formant Frequencies
 
@@ -1615,7 +1615,7 @@ Where:
 - $L$ = vocal tract length
 - $n$ = formant number
 
-**Derek's Measured Formants:**
+**The owner's Measured Formants:**
 | Vowel | F1 (Hz) | F2 (Hz) | F3 (Hz) |
 |-------|---------|---------|---------|
 | /a/ (unlock) | 730 | 1090 | 2440 |
@@ -1628,7 +1628,7 @@ VTL is a stable biometric identifier:
 
 $$\text{VTL} = \frac{c}{4 \cdot F_1^{avg}}$$
 
-**Example Calculation (Derek):**
+**Example Calculation (the owner):**
 ```
 Average F1 across vowels: 547 Hz
 Speed of sound: 343 m/s
@@ -1636,7 +1636,7 @@ Speed of sound: 343 m/s
 VTL = 343 / (4 × 547) = 343 / 2188 = 0.157 m = 15.7 cm
 
 Adult male range: 14-18 cm
-Derek's VTL: 15.7 cm ✓ (consistent with male speaker)
+The owner's VTL: 15.7 cm ✓ (consistent with male speaker)
 ```
 
 ---
@@ -1657,7 +1657,7 @@ $$\text{Pass} \iff z_{VTL} < 2.0$$
 
 **Example:**
 ```
-Derek's enrolled VTL: 15.7 cm (σ = 0.3 cm)
+The owner's enrolled VTL: 15.7 cm (σ = 0.3 cm)
 Test sample VTL: 15.5 cm
 
 z_VTL = |15.5 - 15.7| / 0.3 = 0.2 / 0.3 = 0.67
@@ -1687,7 +1687,7 @@ Replay attack (phone speaker):
 
 **Given:**
 
-Derek's enrolled embedding (first 10 dimensions shown):
+The owner's enrolled embedding (first 10 dimensions shown):
 ```
 e_enrolled = [0.23, -0.15, 0.42, 0.08, -0.31, 0.19, -0.27, 0.35, 0.11, -0.22, ...]
 ```
@@ -1781,7 +1781,7 @@ $$P(\text{Owner} | E) = \frac{P(E | \text{Owner}) \times P(\text{Owner})}{P(E | 
 #### Problem 3: Vocal Tract Length Estimation
 
 **Given:**
-Derek's vowel formants from "unlock my screen":
+The owner's vowel formants from "unlock my screen":
 
 | Vowel | Word | F1 (Hz) | F2 (Hz) |
 |-------|------|---------|---------|
@@ -1790,7 +1790,7 @@ Derek's vowel formants from "unlock my screen":
 | /i/ | screen | 270 | 2290 |
 
 **Question:** 
-a) Estimate Derek's vocal tract length
+a) Estimate the owner's vocal tract length
 b) Verify it's consistent with adult male range (14-18 cm)
 
 **Solution:**
@@ -1832,7 +1832,7 @@ For /a/ vowel:
 
 $$15.7 \in [14, 18] \rightarrow \text{CONSISTENT} \, \checkmark$$
 
-**Conclusion:** Derek's VTL is **15.7 cm**, consistent with adult male physiology. ✓
+**Conclusion:** The owner's VTL is **15.7 cm**, consistent with adult male physiology. ✓
 
 ---
 
@@ -1897,7 +1897,7 @@ $$= 0.183 + 0.184 + 0.20 + 0.20 + 0.15 = 0.917$$
 
 ### 10. Real-World Example: "Unlock My Screen"
 
-Let's trace through the **complete VBI pipeline** when Derek says "Hey JARVIS, unlock my screen."
+Let's trace through the **complete VBI pipeline** when the owner says "Hey JARVIS, unlock my screen."
 
 #### Stage 1: Audio Capture (0-3200ms)
 
@@ -2001,7 +2001,7 @@ L2 Normalize: ||e|| = 1
   Final embedding: [192] (unit vector)
 ```
 
-**Derek's Embedding (first 20 values):**
+**The owner's Embedding (first 20 values):**
 ```
 e = [0.0823, -0.0456, 0.1234, 0.0312, -0.0891, 0.0567, -0.0789, 0.1012,
      0.0345, -0.0678, 0.0901, -0.0234, 0.0567, 0.0890, -0.0123, 0.0456,
@@ -2017,7 +2017,7 @@ e = [0.0823, -0.0456, 0.1234, 0.0312, -0.0891, 0.0567, -0.0789, 0.1012,
 **Step 4a: Retrieve Enrolled Embeddings**
 ```sql
 SELECT embedding FROM speaker_profiles 
-WHERE speaker_name = 'Derek J. Russell' AND is_owner = TRUE;
+WHERE speaker_name = 'owner' AND is_owner = TRUE;
 
 -- Returns 5 enrolled embeddings (from different sessions)
 ```
@@ -2046,7 +2046,7 @@ Confidence mapping:
   Calibrated: P(same_speaker | score=0.856) = 0.94
 ```
 
-**Output:** Speaker = "Derek J. Russell", Confidence = 94%
+**Output:** Speaker = "owner", Confidence = 94%
 
 ---
 
@@ -2179,12 +2179,12 @@ action = "UNLOCK"
 **Generate Announcement:**
 ```python
 announcement = f"Voice verified, {speaker_name}. {confidence*100:.0f}% confidence. Unlocking now..."
-# Output: "Voice verified, Derek. 98% confidence. Unlocking now..."
+# Output: "Voice verified, Sir. 98% confidence. Unlocking now..."
 ```
 
 **TTS Generation:**
 ```
-Text: "Voice verified, Derek. 98% confidence. Unlocking now..."
+Text: "Voice verified, Sir. 98% confidence. Unlocking now..."
 Engine: gTTS (cached)
 - **Audio file:** /tmp/jarvis_tts_abc123.mp3
 Playback: pygame mixer (async)
@@ -2245,7 +2245,7 @@ success = not screen_locked
 │           Speaker Verification (50ms)                                    │
 │           • Cosine similarity: 0.856                                     │
 │           • Threshold: 0.40                                              │
-│           • Result: MATCH (Derek)                                        │
+│           • Result: MATCH (the owner)                                    │
 │                                                                          │
 │  3550ms   ██  3650ms                                                    │
 │           Anti-Spoofing (100ms)                                          │
@@ -2261,7 +2261,7 @@ success = not screen_locked
 │                                                                          │
 │  3700ms   ██  3800ms                                                    │
 │           TTS Response (100ms)                                           │
-│           • "Voice verified, Derek. 98%..."                              │
+│           • "Voice verified, Sir. 98%..."                                │
 │           • Async playback started                                       │
 │                                                                          │
 │  3800ms   ██████████  4500ms                                            │
@@ -2316,7 +2316,7 @@ Multiple independent verification layers:
 
 The system improves with every use:
 
-- **Week 1:** 94% accuracy (learning Derek's voice)
+- **Week 1:** 94% accuracy (learning the owner's voice)
 - **Week 4:** 96% accuracy (patterns established)
 - **Week 12:** 98% accuracy (fully adapted ✅)
 

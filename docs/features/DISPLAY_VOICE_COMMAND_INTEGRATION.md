@@ -258,7 +258,7 @@ This means JARVIS understands:
 
 ### Run the test:
 ```bash
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python test_display_reference_simple.py
 ```
 
@@ -285,5 +285,5 @@ The integration successfully:
 ---
 
 *Generated: 2025-10-19*
-*Author: Derek Russell*
+*Author: JARVIS Contributors*
 *System: JARVIS AI Assistant v14.1.0*

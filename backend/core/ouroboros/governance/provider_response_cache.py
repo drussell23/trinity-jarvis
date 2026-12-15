@@ -44,6 +44,11 @@ byte-identical to today. Graduation-gated per the PRD.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import enum
 import hashlib
 import json
@@ -127,7 +132,6 @@ def _cache_path() -> Path:
             return Path(raw).expanduser()
         except Exception:  # noqa: BLE001
             pass
-    from backend.core import state_dirs
     return state_dirs.checkout_path(Path(*_DEFAULT_REL_PATH))   # the checkout's, wherever its state is kept
 
 

@@ -25,6 +25,11 @@ the event loop (the bring-up already runs there).
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import contextlib
 import json
 import logging
@@ -36,7 +41,7 @@ from dataclasses import MISSING, asdict, dataclass, replace
 from pathlib import Path
 from typing import Iterator, Optional
 
-from backend.core import adaptive_poll, state_dirs
+from backend.core import adaptive_poll
 
 try:
     import fcntl as _fcntl

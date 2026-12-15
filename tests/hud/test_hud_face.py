@@ -404,7 +404,9 @@ def test_the_kernel_starts_and_stops_the_face_and_the_dead_launcher_is_gone() ->
     assert "from backend.ui.hud_face import supervisor_boot" in kernel
     assert "lambda: self.config.backend_port" in kernel
     phase0 = kernel[kernel.index("async def _phase_loading_experience"):]
-    assert phase0.index("supervisor_boot as _hud_face_boot") < phase0.index("_web_face()")
+    assert phase0.index("await self._boot_body_services()") < phase0.index("_web_face()")
+    boot = kernel[kernel.index("async def _boot_body_services"):kernel.index("async def _stop_body_services")]
+    assert "supervisor_boot as _hud_face_boot" in boot
     assert "from backend.ui.hud_face import supervisor_shutdown" in kernel
     assert not (root / "backend" / "ui" / "macos_launcher.py").exists()
     # Nothing that starts JARVIS reaches for it: the kernel is the one entry

@@ -47,7 +47,7 @@ Two tiers, and the difference is what makes a number a secret:
     (the policy's ``code_qualifiers``), or is only a determiner ("my code", "the
     code"); or
   - the speaker FRAMES it as a code of their own or one to enter -- "my
-    test code", "the cabin code", "Derek's lobby code", "enter test code"
+    test code", "the cabin code", "The operator's lobby code", "enter test code"
     -- and the word is not one of the kinds of code that are never a
     credential (the policy's ``benign_code_qualifiers``: zip, area, postal, country, error,
     status, exit, promo, colour ...). The open class is the SECRET one
@@ -618,7 +618,7 @@ _MIN_DIGITS: Dict[str, int] = {CODE: 4, CVV: 3, SSN: 4, BANK: 6, CARD_SAID: 12}
 def _framed(toks: Sequence[_Tok], at: int, text: str) -> bool:
     """Is the word at *at* (the one before "code") framed as a code of the
     speaker's own, or one to enter? The word before it is a determiner or a
-    possessive ("my", "the", "Derek's"), or a verb of entering it -- in the
+    possessive ("my", "the", "The operator's"), or a verb of entering it -- in the
     same line."""
     if at < 1 or toks[at - 1].opaque or "\n" in text[toks[at - 1].end:toks[at].start]:
         return False

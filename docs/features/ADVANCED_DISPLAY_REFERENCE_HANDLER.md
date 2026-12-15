@@ -533,6 +533,6 @@ self.mode_keywords[ModeType.EXTENDED] = {"extend", "extended"}  # Seed
 ---
 
 *Generated: 2025-10-19*
-*Author: Derek Russell*
+*Author: JARVIS Contributors*
 *System: JARVIS AI Assistant v14.1.0*
 *Version: 2.0 (Advanced)*

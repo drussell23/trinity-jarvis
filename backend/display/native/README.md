@@ -385,7 +385,7 @@ Monitor these metrics in production:
 ## 🙏 Credits
 
 - Built for JARVIS AI Assistant
-- Author: Derek Russell
+- Author: JARVIS Contributors
 - Date: October 2025-10-15
 - Version: 2.0
 

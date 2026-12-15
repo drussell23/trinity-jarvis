@@ -34,6 +34,11 @@ Python 3.9+, ``from __future__ import annotations``.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import contextlib
 import json
@@ -48,7 +53,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterator, List, Mapping, Optional, Sequence, Tuple
 
-from backend.core import adaptive_poll, state_dirs
+from backend.core import adaptive_poll
 
 # Loaded with the module, never on a spawn's first use (core.spawn_seam).
 try:

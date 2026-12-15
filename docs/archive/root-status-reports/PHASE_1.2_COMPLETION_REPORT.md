@@ -113,7 +113,7 @@ n = 2.5           # Path loss exponent (environment)
 **Example Output:**
 ```json
 {
-  "device_name": "Derek's Apple Watch",
+  "device_name": "The operator's Apple Watch",
   "device_type": "apple_watch",
   "rssi": -55,
   "estimated_distance": 2.3,
@@ -220,7 +220,7 @@ Get current proximity and display status
 ```json
 {
   "user_proximity": {
-    "device_name": "Derek's Apple Watch",
+    "device_name": "The operator's Apple Watch",
     "distance": 2.3,
     "proximity_zone": "near"
   },
@@ -351,7 +351,7 @@ curl http://localhost:8000/api/proximity-display/status
 ```json
 {
   "user_proximity": {
-    "device_name": "Derek's Apple Watch",
+    "device_name": "The operator's Apple Watch",
     "distance": 2.3,
     "proximity_zone": "near",
     "rssi": -55

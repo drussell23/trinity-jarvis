@@ -39,10 +39,10 @@ You: "unlock my screen"
 JARVIS:
   1. Captures your voice
   2. Extracts biometric embedding (ECAPA-TDNN 192D)
-  3. Compares to database (59 samples of Derek)
-  4. Recognizes: "This is Derek!" (95% confidence)
+  3. Compares to database (59 samples of the owner)
+  4. Recognizes: "This is me!" (95% confidence)
   5. Unlocks screen
-  6. Says: "Of course, Derek. Unlocking your screen now."
+  6. Says: "Of course, Sir. Unlocking your screen now."
 ```
 
 **Key Point:** NO wake word needed - just voice biometrics!
@@ -53,11 +53,11 @@ JARVIS:
 flowchart TD
     Start["You: 'unlock my screen'"] --> Capture["1. Capture Voice<br/>(~50ms)"]
     Capture --> Extract["2. Extract Embedding<br/>ECAPA-TDNN 192D<br/>(~150ms)"]
-    Extract --> Compare["3. Compare to Database<br/>59 samples of Derek<br/>(~120ms)"]
+    Extract --> Compare["3. Compare to Database<br/>59 samples of the owner<br/>(~120ms)"]
     Compare --> Recognize{"4. Recognize Speaker<br/>Confidence ≥ 95%?"}
     Recognize -->|Yes| Unlock["5. Unlock Screen<br/>(~900ms)"]
     Recognize -->|No| Reject["Reject<br/>'Speaker not recognized'"]
-    Unlock --> TTS["6. TTS Response<br/>'Of course, Derek'<br/>(~200ms)"]
+    Unlock --> TTS["6. TTS Response<br/>'Of course, the owner'<br/>(~200ms)"]
 
     style Start fill:#e1f5ff,stroke:#01579b
     style Extract fill:#fff3e0,stroke:#e65100
@@ -96,7 +96,7 @@ flowchart TD
 ```bash
 gh workflow run voice-biometric-edge-cases.yml \
   -f test_environment=mock \
-  -f speaker_name=Derek \
+  -f speaker_name=the owner \
   -f confidence_threshold=0.95 \
   -f sample_count=59 \
   -f run_all_edge_cases=true
@@ -115,7 +115,7 @@ gh workflow run voice-biometric-edge-cases.yml \
 ```bash
 gh workflow run biometric-voice-unlock-e2e.yml \
   -f test_mode=real-time \
-  -f real_time_expected_speaker=Derek \
+  -f real_time_expected_speaker=the owner \
   -f voice_samples_count=59 \
   -f verification_threshold=0.95
 ```
@@ -147,8 +147,8 @@ gh workflow run complete-unlock-test-suite.yml \
 
 | Test | Scenario | Expected Result |
 |------|----------|-----------------|
-| **Exact Match - Derek** | Perfect match (96% confidence) | Should accept |
-| **Partial Match - Derek** | Medium match (75-90%) | Should reject (below threshold) |
+| **Exact Match - The owner** | Perfect match (96% confidence) | Should accept |
+| **Partial Match - The owner** | Medium match (75-90%) | Should reject (below threshold) |
 | **Unknown Speaker** | Not in database (<70%) | Should reject as unknown |
 | **Similar Voice** | Similar but unauthorized (88%) | Should detect spoofing |
 
@@ -158,7 +158,7 @@ gh workflow run complete-unlock-test-suite.yml \
 |------|----------|-----------------|
 | **Empty Database** | 0 samples | Should fail gracefully |
 | **Single Sample** | 1 sample only | Should work with warning |
-| **59 Samples - Derek** | Full optimal samples | Should accept optimally |
+| **59 Samples - The owner** | Full optimal samples | Should accept optimally |
 | **Connection Lost** | Mid-verification disconnect | Should fallback/retry |
 
 ### Embedding Edge Cases
@@ -243,7 +243,7 @@ Test the actual end-to-end flow:
 ```bash
 gh workflow run biometric-voice-unlock-e2e.yml \
   -f test_mode=real-time \
-  -f real_time_expected_speaker=Derek \
+  -f real_time_expected_speaker=the owner \
   -f voice_samples_count=59 \
   -f verification_threshold=0.95
 ```
@@ -268,7 +268,7 @@ For real-time testing, you need:
 
 1. ✅ macOS runner (GitHub Actions or self-hosted)
 2. ✅ Python 3.10+ with dependencies
-3. ✅ Voice samples in Cloud SQL (59 samples for Derek)
+3. ✅ Voice samples in Cloud SQL (59 samples for the owner)
 4. ✅ ECAPA-TDNN model accessible
 
 ### What Real-Time Tests Verify
@@ -287,13 +287,13 @@ The real-time test validates each step of the flow:
      Max similarity: 0.9645, Avg: 0.7234
 
 📍 Step 4: Recognizing speaker...
-  ✅ Speaker recognized: Derek (96.4% confidence) - 80ms
+  ✅ Speaker recognized: The owner (96.4% confidence) - 80ms
 
 📍 Step 5: Unlocking screen...
   ✅ Screen unlocked - 900ms
 
 📍 Step 6: Generating TTS response...
-  ✅ TTS response: "Of course, Derek. Unlocking your screen now." - 200ms
+  ✅ TTS response: "Of course, Sir. Unlocking your screen now." - 200ms
 
 ==================================================
 📊 FLOW TEST REPORT
@@ -344,7 +344,7 @@ Steps Completed: 6/6
 
 These tests MUST pass for the system to work:
 
-1. ✅ `exact_match_authorized` - Derek recognized with 95%+ confidence
+1. ✅ `exact_match_authorized` - The owner recognized with 95%+ confidence
 2. ✅ `database_full_samples` - 59 samples loaded correctly
 3. ✅ `embedding_valid_192` - ECAPA-TDNN embeddings valid
 4. ✅ `confidence_95_percent_exact` - Threshold working

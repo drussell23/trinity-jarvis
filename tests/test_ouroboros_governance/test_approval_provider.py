@@ -71,13 +71,13 @@ class TestApprovalResult:
         ts = datetime(2026, 3, 7, 12, 0, 0, tzinfo=timezone.utc)
         result = ApprovalResult(
             status=ApprovalStatus.APPROVED,
-            approver="derek",
+            approver="operator",
             reason="Looks good",
             decided_at=ts,
             request_id="req-123",
         )
         assert result.status is ApprovalStatus.APPROVED
-        assert result.approver == "derek"
+        assert result.approver == "operator"
         assert result.reason == "Looks good"
         assert result.decided_at == ts
         assert result.request_id == "req-123"
@@ -149,9 +149,9 @@ class TestCLIApprovalProvider:
         self, provider: CLIApprovalProvider, ctx: OperationContext
     ) -> None:
         request_id = await provider.request(ctx)
-        result = await provider.approve(request_id, approver="derek")
+        result = await provider.approve(request_id, approver="operator")
         assert result.status is ApprovalStatus.APPROVED
-        assert result.approver == "derek"
+        assert result.approver == "operator"
         assert result.request_id == request_id
         assert isinstance(result.decided_at, datetime)
 
@@ -160,8 +160,8 @@ class TestCLIApprovalProvider:
         self, provider: CLIApprovalProvider, ctx: OperationContext
     ) -> None:
         request_id = await provider.request(ctx)
-        first = await provider.approve(request_id, approver="derek")
-        second = await provider.approve(request_id, approver="derek")
+        first = await provider.approve(request_id, approver="operator")
+        second = await provider.approve(request_id, approver="operator")
         assert first.status is ApprovalStatus.APPROVED
         assert second.status is ApprovalStatus.APPROVED
         # Same decision object returned
@@ -176,10 +176,10 @@ class TestCLIApprovalProvider:
     ) -> None:
         request_id = await provider.request(ctx)
         result = await provider.reject(
-            request_id, approver="derek", reason="Too risky"
+            request_id, approver="operator", reason="Too risky"
         )
         assert result.status is ApprovalStatus.REJECTED
-        assert result.approver == "derek"
+        assert result.approver == "operator"
         assert result.reason == "Too risky"
         assert result.request_id == request_id
         assert isinstance(result.decided_at, datetime)
@@ -194,12 +194,12 @@ class TestCLIApprovalProvider:
 
         async def _approve_after_delay() -> None:
             await asyncio.sleep(0.05)
-            await provider.approve(request_id, approver="derek")
+            await provider.approve(request_id, approver="operator")
 
         asyncio.create_task(_approve_after_delay())
         result = await provider.await_decision(request_id, timeout_s=5.0)
         assert result.status is ApprovalStatus.APPROVED
-        assert result.approver == "derek"
+        assert result.approver == "operator"
 
     @pytest.mark.asyncio
     async def test_await_decision_timeout_returns_expired(
@@ -221,7 +221,7 @@ class TestCLIApprovalProvider:
         expired = await provider.await_decision(request_id, timeout_s=0.05)
         assert expired.status is ApprovalStatus.EXPIRED
         # Now try to approve after expiry
-        result = await provider.approve(request_id, approver="derek")
+        result = await provider.approve(request_id, approver="operator")
         assert result.status is ApprovalStatus.SUPERSEDED
 
     # -- unknown request_id --
@@ -231,7 +231,7 @@ class TestCLIApprovalProvider:
         self, provider: CLIApprovalProvider
     ) -> None:
         with pytest.raises(KeyError):
-            await provider.approve("nonexistent-id", approver="derek")
+            await provider.approve("nonexistent-id", approver="operator")
 
     @pytest.mark.asyncio
     async def test_reject_unknown_request_raises_key_error(
@@ -239,7 +239,7 @@ class TestCLIApprovalProvider:
     ) -> None:
         with pytest.raises(KeyError):
             await provider.reject(
-                "nonexistent-id", approver="derek", reason="No"
+                "nonexistent-id", approver="operator", reason="No"
             )
 
     @pytest.mark.asyncio
@@ -270,7 +270,7 @@ class TestCLIApprovalProvider:
         self, provider: CLIApprovalProvider, ctx: OperationContext
     ) -> None:
         request_id = await provider.request(ctx)
-        await provider.approve(request_id, approver="derek")
+        await provider.approve(request_id, approver="operator")
         pending = await provider.list_pending()
         assert len(pending) == 0
 
@@ -282,10 +282,10 @@ class TestCLIApprovalProvider:
     ) -> None:
         request_id = await provider.request(ctx)
         first = await provider.reject(
-            request_id, approver="derek", reason="No"
+            request_id, approver="operator", reason="No"
         )
         second = await provider.reject(
-            request_id, approver="derek", reason="Still no"
+            request_id, approver="operator", reason="Still no"
         )
         assert first.status is ApprovalStatus.REJECTED
         assert second.status is ApprovalStatus.REJECTED
@@ -302,7 +302,7 @@ class TestCLIApprovalProvider:
         request_id = await provider.request(ctx)
         await provider.await_decision(request_id, timeout_s=0.05)
         result = await provider.reject(
-            request_id, approver="derek", reason="Too late"
+            request_id, approver="operator", reason="Too late"
         )
         assert result.status is ApprovalStatus.SUPERSEDED
 
@@ -313,8 +313,8 @@ class TestCLIApprovalProvider:
         self, provider: CLIApprovalProvider, ctx: OperationContext
     ) -> None:
         request_id = await provider.request(ctx)
-        await provider.reject(request_id, approver="derek", reason="No")
-        result = await provider.approve(request_id, approver="derek")
+        await provider.reject(request_id, approver="operator", reason="No")
+        result = await provider.approve(request_id, approver="operator")
         assert result.status is ApprovalStatus.SUPERSEDED
 
     # -- reject after approve -> SUPERSEDED --
@@ -324,9 +324,9 @@ class TestCLIApprovalProvider:
         self, provider: CLIApprovalProvider, ctx: OperationContext
     ) -> None:
         request_id = await provider.request(ctx)
-        await provider.approve(request_id, approver="derek")
+        await provider.approve(request_id, approver="operator")
         result = await provider.reject(
-            request_id, approver="derek", reason="Changed mind"
+            request_id, approver="operator", reason="Changed mind"
         )
         assert result.status is ApprovalStatus.SUPERSEDED
 
@@ -421,7 +421,7 @@ class TestRequestPlan:
         """Plan requests approve via the standard approve() method,
         using the composite key."""
         plan_id = await provider.request_plan(ctx, "# Plan")
-        result = await provider.approve(plan_id, approver="derek")
+        result = await provider.approve(plan_id, approver="operator")
         assert result.status is ApprovalStatus.APPROVED
         assert result.request_id == plan_id
 
@@ -431,7 +431,7 @@ class TestRequestPlan:
     ) -> None:
         plan_id = await provider.request_plan(ctx, "# Plan")
         result = await provider.reject(
-            plan_id, approver="derek", reason="Wrong approach"
+            plan_id, approver="operator", reason="Wrong approach"
         )
         assert result.status is ApprovalStatus.REJECTED
         assert result.reason == "Wrong approach"
@@ -444,7 +444,7 @@ class TestRequestPlan:
 
         async def _approve_after_delay() -> None:
             await asyncio.sleep(0.05)
-            await provider.approve(plan_id, approver="derek")
+            await provider.approve(plan_id, approver="operator")
 
         asyncio.create_task(_approve_after_delay())
         result = await provider.await_decision(plan_id, timeout_s=2.0)

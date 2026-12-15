@@ -55,7 +55,15 @@ from __future__ import annotations
 try:
     from backend.core import state_dirs as _sd
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
-    from core import state_dirs as _sd  # type: ignore[no-redef]
+    try:
+        from core import state_dirs as _sd  # type: ignore[no-redef]
+    except ModuleNotFoundError:  # run as a file: the checkout this file is in
+        import sys as _sys
+        from pathlib import Path as _Path
+
+        _sys.path.insert(0, str(next(p for p in _Path(__file__).resolve().parents
+                                     if (p / "backend" / "core" / "state_dirs.py").is_file())))
+        from backend.core import state_dirs as _sd  # type: ignore[no-redef]
 
 import argparse
 import asyncio

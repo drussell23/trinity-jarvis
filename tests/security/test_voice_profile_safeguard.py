@@ -27,7 +27,7 @@ def _store(path: Path, *, f1: float = 42.91, rate: float = 420.0) -> Path:
     connection.execute("""CREATE TABLE speaker_profiles (
         speaker_id INTEGER PRIMARY KEY, speaker_name TEXT, voiceprint_embedding BLOB,
         pitch_mean_hz REAL, formant_f1_hz REAL, speaking_rate_wpm REAL)""")
-    connection.execute("INSERT INTO speaker_profiles VALUES (1, 'Derek J. Russell', ?, 246.85, ?, ?)",
+    connection.execute("INSERT INTO speaker_profiles VALUES (1, 'speaker_primary', ?, 246.85, ?, ?)",
                        (VOICEPRINT, f1, rate))
     connection.commit()
     connection.close()

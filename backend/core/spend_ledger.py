@@ -129,23 +129,33 @@ def _warn_once(text: str) -> None:
 
 
 def daily_cap_usd(provider: str) -> float:
+    """*provider*'s cap for today: its ``JARVIS_<PROVIDER>_DAILY_CAP_USD``,
+    else the policy's ``spend_pools`` provider cap, else
+    :data:`DEFAULT_CAP_USD`. A value that is not a number is ignored -- the
+    cap is then what applies without it (the policy's, not the constant)."""
     from backend.core.ouroboros.governance.paid_lanes import lane_for
     from backend.core import spend_pools
 
     lane = lane_for(provider)
     if lane is None:
         return 0.0
-    raw = (os.environ.get(lane.daily_cap_env, "") or "").strip()
-    if raw:
-        try:
-            cap = max(0.0, float(raw))
-        except ValueError:
-            _warn_once(f"[SpendLedger] {lane.daily_cap_env}={raw!r} is not a number: the cap is ${DEFAULT_CAP_USD:.2f}")
-            cap = DEFAULT_CAP_USD
-    else:
-        pol_cap = spend_pools.policy_provider_cap_usd(lane.name)
-        cap = pol_cap if pol_cap is not None else DEFAULT_CAP_USD
-    return cap
+    cap = _env_cap_usd(lane.daily_cap_env)
+    if cap is None:
+        cap = spend_pools.policy_provider_cap_usd(lane.name)
+    return cap if cap is not None else DEFAULT_CAP_USD
+
+
+def _env_cap_usd(name: str) -> Optional[float]:
+    """The cap the environment sets under *name* (never below 0); None when
+    it sets none, or sets something that is not a number (said once)."""
+    raw = (os.environ.get(name, "") or "").strip()
+    if not raw:
+        return None
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        _warn_once(f"[SpendLedger] {name}={raw!r} is not a number: ignored, the policy's cap applies")
+        return None
 
 
 #: The ledger file's schema, as ``PRAGMA user_version``. Another process that
@@ -424,6 +434,16 @@ class _Ledger:
                               "calls": int(calls), "daily_cap_usd": pool.daily_cap_usd}
         return use
 
+    def job_spend(self, jobs: Any, since: float) -> float:
+        """Every hold of *jobs* made since *since*: what settled or lapsed at what it cost, and
+        what is still held at what it holds (a call in flight counts now, not when it ends)."""
+        mine, params = self._of_jobs(jobs)
+        total = self.conn().execute(
+            "SELECT COALESCE(SUM(CASE WHEN state IN (?, ?) THEN actual_usd WHEN state = ? THEN reserved_usd "
+            f"ELSE 0 END), 0) FROM holds WHERE created_at >= ? AND {mine}",
+            (SETTLED, LAPSED, HELD, since, *params)).fetchone()[0]
+        return float(total)
+
     def name_hold(self, hold_id: str, ref: str) -> bool:
         db = self.conn()
         db.execute("BEGIN IMMEDIATE")
@@ -646,6 +666,14 @@ async def reserve(provider: str, model: str, *, job: str, usd: float, mode: str 
                             ttl_s)
 
 
+async def job_spend(job: str, since: float) -> float:
+    """What calls of *job* (or ``job:<anything>``) have spent and hold since *since* (wall
+    time): settled, lapsed and in-flight alike -- a hedge's losing leg and a cancelled look
+    included, as every paid call is held here before it leaves."""
+    ledger = _get()
+    return await ledger.run(ledger.job_spend, (job,), float(since))
+
+
 async def name_hold(hold: Hold, ref: str) -> bool:
     """Give *hold* the provider's name for its work (a batch id): from now on it
     lapses only by its TTL, and any process finds it by :func:`hold_named`.
@@ -770,4 +798,4 @@ async def close_ledger() -> None:
 __all__ = ["BUDGET_TZ_ENV", "BudgetExhausted", "DEFAULT_CAP_USD", "EXHAUSTED", "Hold", "LOCAL_KINDS", "SCHEMA_VERSION",
            "Standing", "TASK_EXHAUSTED", "TaskBudgetExhausted", "TaskCaps",
            "ALL_JOBS", "PoolExhausted", "budget_day", "cache_use", "close_ledger", "pool_use", "daily_cap_usd", "hold_ttl_s", "ledger_path", "local_counts", "note_local",
-           "hold_named", "name_hold", "owner_spend", "release", "reserve", "settle", "settled_usage", "standing"]
+           "hold_named", "job_spend", "name_hold", "owner_spend", "release", "reserve", "settle", "settled_usage", "standing"]

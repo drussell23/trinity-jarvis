@@ -34,7 +34,7 @@ A comprehensive hybrid database synchronization system for JARVIS voice biometri
 # Dual write with automatic fallback
 await hybrid_sync.write_voice_profile(
     speaker_id=1,
-    speaker_name="Derek J. Russell",
+    speaker_name="operator",
     embedding=np.array([...]),  # 192D ECAPA-TDNN
     acoustic_features={...}
 )
@@ -42,7 +42,7 @@ await hybrid_sync.write_voice_profile(
 # ⏳ Queued for CloudSQL sync (background)
 
 # Fast local read
-profile = await hybrid_sync.read_voice_profile("Derek J. Russell")
+profile = await hybrid_sync.read_voice_profile("operator")
 # ✅ Returns in < 10ms from SQLite
 ```
 
@@ -231,7 +231,7 @@ await db.initialize()
 # Dual write to SQLite + CloudSQL
 await db.hybrid_sync.write_voice_profile(
     speaker_id=1,
-    speaker_name="Derek J. Russell",
+    speaker_name="operator",
     embedding=np.array([...]),  # 192D
     acoustic_features={
         "pitch_mean_hz": 246.85,
@@ -249,12 +249,12 @@ await db.hybrid_sync.write_voice_profile(
 
 ```python
 # Always reads from local SQLite
-profile = await db.hybrid_sync.read_voice_profile("Derek J. Russell")
+profile = await db.hybrid_sync.read_voice_profile("operator")
 
 # Returns:
 # {
 #     "speaker_id": 1,
-#     "speaker_name": "Derek J. Russell",
+#     "speaker_name": "operator",
 #     "embedding": array([...]),  # 192D numpy array
 #     "acoustic_features": {...},
 #     "total_samples": 191,
@@ -410,7 +410,7 @@ print(f"100 writes: {elapsed:.1f}ms ({elapsed/100:.2f}ms per write)")
 start = time.time()
 
 for _ in range(1000):
-    profile = await db.hybrid_sync.read_voice_profile("Derek J. Russell")
+    profile = await db.hybrid_sync.read_voice_profile("operator")
 
 elapsed = (time.time() - start) * 1000
 print(f"1000 reads: {elapsed:.1f}ms ({elapsed/1000:.2f}ms per read)")

@@ -12,7 +12,7 @@ This integration enables:
 - Continuous learning from user behavior
 - Dynamic adaptation without hardcoding
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 Version: 1.0.0
 """

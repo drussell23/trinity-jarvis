@@ -336,9 +336,9 @@ flowchart TD
     WakeWord -->|Detected| AudioCapture["Audio Capture<br/>(Local, 3.2s recording)<br/>+ Preprocessing<br/>SNR: 18.5 dB"]
     AudioCapture --> STT["Speech-to-Text<br/>(Local or Cloud based on RAM)<br/>SpeechBrain<br/>RTF: 0.08, Latency: 156ms"]
     STT -->|Text: 'unlock my screen'| Speaker["Speaker Recognition<br/>(Cloud SQL lookup)<br/>ECAPA-TDNN<br/>Confidence: 95%"]
-    Speaker -->|Speaker: Derek (OWNER)| Intent["CAI Intent Predict<br/>(Local if RAM allows)<br/>Intent: unlock<br/>Auth required: TRUE"]
+    Speaker -->|Speaker: The operator (OWNER)| Intent["CAI Intent Predict<br/>(Local if RAM allows)<br/>Intent: unlock<br/>Auth required: TRUE"]
     Intent --> Orchestrator["Hybrid Orchestrator<br/>(Routing decision)<br/>Route: Local<br/>(Screen unlock = LOCAL only)"]
-    Orchestrator --> TTS1["TTS Response<br/>(Unified engine, cached)<br/>'Of course, Derek'<br/>Playback: pygame"]
+    Orchestrator --> TTS1["TTS Response<br/>(Unified engine, cached)<br/>'Of course, the operator'<br/>Playback: pygame"]
     TTS1 --> Execute["Execute Unlock<br/>(Local, macOS keychain)<br/>Password typer<br/>Success: TRUE"]
     Execute --> Verify["Verify + Confirm<br/>(Screen unlocked)<br/>TTS: 'Success'<br/>Total time: 2.8s"]
 

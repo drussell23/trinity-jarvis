@@ -2,7 +2,7 @@
 
 **Date:** 2026-07-05
 **Status:** DRAFT — awaiting operator sign-off (spec gate; no implementation until approved)
-**Author:** O+V campaign (Claude, for Derek J. Russell)
+**Author:** O+V campaign (Claude, for JARVIS Contributors)
 **Depends on:** Stages 0-4 (all live-proven 2026-07-04): the distributed `TrinityEventBus` transport, the Brain-VM runtime, the Body↔Brain single-writer split, the generation-fenced sovereign Brain.
 **North Star:** the sensory organ of Intent-Driven Development — the graph that lets O+V *see* the downstream blast radius of a structural change across JARVIS / J-Prime / Reactor-Core, so intent can be inferred rather than instructed. Domains 2-4 (bounded speculation, intent-invalidation, adversarial falsifier) consume this graph; it ships first.
 

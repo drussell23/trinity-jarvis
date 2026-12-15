@@ -79,8 +79,8 @@ async def test_fixed_verification():
     print(f"   Speaker: {result.get('speaker_name', 'None')}")
 
     # Check what the threshold is
-    if "Derek J. Russell" in service.speaker_profiles:
-        profile = service.speaker_profiles["Derek J. Russell"]
+    if "speaker_primary" in service.speaker_profiles:
+        profile = service.speaker_profiles["speaker_primary"]
         threshold = profile.get('threshold', 0.45)
         print(f"\n   Threshold: {threshold*100:.0f}%")
 

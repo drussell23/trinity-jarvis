@@ -2,7 +2,7 @@
 
 ## From Self-Programming to Self-Governing — The Seven Tiers of Transcendence
 
-**Author:** Derek J. Russell
+**Author:** JARVIS Contributors
 **Date:** March 2026
 **Status:** Architecture Specification — Pre-Implementation
 **Prerequisite:** Ouroboros Governance Engine v1.0 (complete)
@@ -134,7 +134,7 @@ Sensor alerts → AlertAccumulator → Severity Assessment:
       ├─ Disconnect from all external APIs
       ├─ Preserve complete system state snapshot
       ├─ Voice: "HOUSE PARTY PROTOCOL. All operations halted. Preserving state."
-      ├─ Page Derek via ALL channels simultaneously
+      ├─ Page the operator via ALL channels simultaneously
       └─ Enter READ-ONLY mode until human confirmation to resume
 ```
 
@@ -158,7 +158,7 @@ Sensor alerts → AlertAccumulator → Severity Assessment:
 After an emergency:
 1. **ORANGE → GREEN:** Requires 1 hour of no new alerts + successful health probe of all 13 sensors
 2. **RED → GREEN:** Requires human confirmation via voice command or GitHub issue comment
-3. **HOUSE PARTY → GREEN:** Requires Derek's explicit voice authentication (ECAPA-TDNN verified)
+3. **HOUSE PARTY → GREEN:** Requires the operator's explicit voice authentication (ECAPA-TDNN verified)
 
 ### Named Protocols (extensible)
 
@@ -318,7 +318,7 @@ Domain Reasoning Modules (all deterministic sensors):
   │   └─ INSIGHT: "Switch non-critical ops to Doubleword batch to save $8/day"
   │
   ├─ UserBehaviorDomain (NEW)
-  │   ├─ Commit time patterns (Derek codes most at 10 PM–2 AM)
+  │   ├─ Commit time patterns (operator codes most at 10 PM–2 AM)
   │   ├─ File access patterns (voice_unlock code on Wednesdays)
   │   ├─ Error frequency by time of day
   │   └─ INSIGHT: "Pre-index voice_unlock module before Wednesday session"
@@ -344,7 +344,7 @@ The power of JARVIS isn't in any single domain — it's in connecting them:
 ```
 CrossDomainFusion:
   Code: "voice_unlock has 60% chronic failure rate"
-  + User: "Derek works on voice_unlock every Wednesday"
+  + User: "The operator works on voice_unlock every Wednesday"
   + Business: "Pax interview on Thursday requires voice demo"
   + Infrastructure: "GCP VM will be available Wednesday evening"
   = SYNTHESIS: "Schedule a focused voice_unlock improvement sprint
@@ -451,7 +451,7 @@ Every 24 hours (or on human request):
   │      + upcoming Pax demo). Deprioritize infrastructure changes
   │      until after the interview."
   │
-  └─ Report: Tell Derek what happened
+  └─ Report: Tell the operator what happened
       ├─ Voice summary: "Today I fixed 7 issues, graduated 1 capability,
       │   and learned 3 new constraints. Voice unlock is still my weakest
       │   area — I'd like to focus there tomorrow."

@@ -36,7 +36,7 @@ class _Target:
 
     async def notify(self):
         self.ran.append("notify")
-        return (True, "🔒 Locking the screen now, Derek.")
+        return (True, "🔒 Locking the screen now, Sir.")
 
     async def approve(self):
         self.ran.append("approve")

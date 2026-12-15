@@ -16,7 +16,7 @@ Features:
 - Retry logic with exponential backoff
 - Telemetry and error reporting
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-16
 Version: 1.0
 

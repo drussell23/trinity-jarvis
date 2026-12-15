@@ -242,9 +242,9 @@ def test_a_payload_survives_a_plan_that_cannot_render():
 
 async def test_approval_proceeds_and_the_op_is_held_while_it_waits(controller, ledger, holds):
     ctx = _Ctx()
-    asyncio.ensure_future(_soon(lambda: controller.approve(ctx.op_id, reviewer="derek")))
+    asyncio.ensure_future(_soon(lambda: controller.approve(ctx.op_id, reviewer="operator")))
     d = await pg.ask(ctx, _Plan(), _settings(), lambda: False)
-    assert d.proceeds and d.approver == "derek"
+    assert d.proceeds and d.approver == "operator"
     assert holds == [(ctx.op_id, True), (ctx.op_id, False)]
 
 

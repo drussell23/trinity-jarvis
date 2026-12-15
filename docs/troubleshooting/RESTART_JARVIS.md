@@ -85,7 +85,7 @@ This will add 50+ acoustic features for advanced biometric verification.
 If voice verification still fails:
 1. Run diagnostic: `python diagnose_verification_failure.py`
 2. Check embedding shape is (192,) not (384,)
-3. Ensure profile shows "Derek J. Russell" as primary owner
+3. Ensure profile shows "operator" as primary owner
 
 ### Vision Issues
 If still slow after restart:

@@ -165,7 +165,7 @@ class VoiceSystemAdapter(BaseNeuralMeshAgent):
     Example - Voice verification:
         result = await adapter.execute_task({
             "action": "verify_speaker",
-            "input": {"audio_data": audio_bytes, "expected_speaker": "Derek"}
+            "input": {"audio_data": audio_bytes, "expected_speaker": "owner"}
         })
     """
 

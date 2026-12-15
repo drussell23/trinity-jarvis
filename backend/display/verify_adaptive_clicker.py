@@ -24,7 +24,7 @@ Options:
     --visual        Generate visual detection heatmaps
     --report        Generate HTML report
 
-Author: Derek J. Russell
+Author: JARVIS Contributors
 Date: October 2025
 """
 

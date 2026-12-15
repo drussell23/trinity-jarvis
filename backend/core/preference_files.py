@@ -17,6 +17,11 @@ Stdlib only; nothing here imports O+V.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import logging
 import os
 import re
@@ -43,7 +48,6 @@ def folder(root: Optional[os.PathLike] = None) -> Path:
     """The store's folder for the checkout at *root* (default: the working
     folder): ``user_preferences`` in the developer workspace, which
     ``JARVIS_OV_STATE_DIR`` may place elsewhere. Nothing is made."""
-    from backend.core import state_dirs
 
     return state_dirs.workspace_dir(root) / FOLDER
 

@@ -21,6 +21,11 @@ Every public function NEVER raises.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import json
 import logging
 import math
@@ -58,8 +63,7 @@ def policy() -> Optional[Dict[str, float]]:
 
 
 def ledger_path() -> Path:
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().data_dir / "asr_bias" / "sightings.json"
+    return _sd.get().data_dir / "asr_bias" / "sightings.json"
 
 
 def _words(text: str) -> tuple:

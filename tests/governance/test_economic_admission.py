@@ -270,6 +270,22 @@ def test_with_the_policy_off_or_unsound_every_call_is_held_at_its_ceiling(monkey
         assert run(se.forecast("doubleword", GLM, job="t")) is None
 
 
+def test_a_job_held_at_its_ceiling_is_never_held_at_a_prediction(monkeypatch):
+    """Speculative and preemptible calls (sight's hedge leg, a superseded look): a leg cut off
+    before its provider reports usage is settled at its hold, so the hold must be the most it
+    can cost. Other jobs keep their predictions."""
+    allocator(monkeypatch, hold_at_ceiling=["look"])
+    for job in ("look", "look:hedge"):
+        paid = run(call(job=job, output=10))
+        assert paid.estimate.basis == se.CEILING and paid.hold.reserved_usd == pytest.approx(glm(PROMPT, 16000)), job
+    for job in ("t", "looking"):
+        assert run(call(job=job, output=10)).estimate.basis == se.PRIOR, job
+
+
+def test_the_shipped_policy_holds_sights_looks_at_their_ceiling():
+    assert se.policy().at_ceiling("sight_understand") and se.policy().at_ceiling("sight_understand:x")
+
+
 def test_a_mode_the_model_does_not_price_is_still_refused_unpriced():
     async def scenario():
         async with lane.paid_call("claude", SONNET, job="t", payload=WORDS, max_output_tokens=10, mode="async"):

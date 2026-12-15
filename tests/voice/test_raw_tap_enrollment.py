@@ -26,7 +26,7 @@ from backend.voice_unlock import raw_tap_enrollment as rte
 from backend.voice_unlock import voiceprint_ledger as vl
 
 RAW = mvl.CLIENT
-SPEAKER = "Derek J. Russell"
+SPEAKER = "speaker_primary"
 DIM = 192
 RATE = 16000
 
@@ -602,8 +602,8 @@ def test_the_recognition_engine_invents_no_score():
     from backend.voice.speaker_recognition import SpeakerRecognitionEngine as E
 
     e = E.__new__(E)
-    e.profiles = {"Derek": object()}
-    e.owner_profile = types.SimpleNamespace(speaker_name="Derek")
+    e.profiles = {"speaker_primary": object()}
+    e.owner_profile = types.SimpleNamespace(speaker_name="speaker_primary")
     assert asyncio.run(e._identify_speaker_heuristic(b"x")) == (None, 0.0)
 
 
@@ -665,7 +665,7 @@ def test_enroll_waits_for_the_backend_and_ends_with_it(world, monkeypatch, capsy
 
 # ---------------------------------------------------------------- per microphone (Step 1, item 4a)
 MAC_MIC = ci.CaptureDevice(name="MacBook Pro Microphone", uid="BuiltInMicrophoneDevice", transport="built_in", rate=48_000)
-POD_MIC = ci.CaptureDevice(name="Derek's Airpods", uid="AA-BB:input", transport="bluetooth", rate=24_000)
+POD_MIC = ci.CaptureDevice(name="The operator's Airpods", uid="AA-BB:input", transport="bluetooth", rate=24_000)
 
 
 def through(utt, device):

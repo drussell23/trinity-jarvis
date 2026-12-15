@@ -11,7 +11,7 @@ Key Features:
 4. **Dependency Management** - Handles action dependencies
 5. **Safety Validation** - Validates actions are safe to execute
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

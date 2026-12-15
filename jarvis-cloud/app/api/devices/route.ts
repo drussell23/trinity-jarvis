@@ -1,7 +1,10 @@
+import { requireOperator } from "@/lib/auth/operator";
 import { getRedis } from "@/lib/redis/client";
 import type { DeviceRecord } from "@/lib/routing/types";
 
-export async function GET(): Promise<Response> {
+export async function GET(req: Request): Promise<Response> {
+  const denied = requireOperator(req);
+  if (denied) return denied;
   const redis = getRedis();
   const listRaw = await redis.get("devices:active_list");
   if (!listRaw) return Response.json({ devices: [] });

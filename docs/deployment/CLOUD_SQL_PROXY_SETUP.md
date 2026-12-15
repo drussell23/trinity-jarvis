@@ -208,7 +208,7 @@ lsof -i :5432
 PGPASSWORD=YOUR_DB_PASSWORD_HERE psql -h 127.0.0.1 -U jarvis -d jarvis_learning -c "SELECT COUNT(*) FROM speaker_profiles;"
 ```
 
-**Expected output:** `2` (Derek profiles)
+**Expected output:** `2` (operator profiles)
 
 ### Logs
 

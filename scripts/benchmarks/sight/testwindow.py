@@ -10,6 +10,11 @@ lives in the benchmark's cache folder.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import asyncio
 import collections
 import json
@@ -40,7 +45,6 @@ def theme(name: str) -> str:
 
 def app_bundle(into: Optional[Path] = None) -> Path:
     """The test window's app bundle, made if missing or stale; returns its executable."""
-    from backend.core import state_dirs
 
     bundle_id = str(settings.get("window", "bundle_id"))
     root = (into or state_dirs.get().ensure("cache", "bench", "sight")) / "SightBenchWindow.app" / "Contents"

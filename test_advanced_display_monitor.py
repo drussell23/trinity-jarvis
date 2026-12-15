@@ -13,7 +13,7 @@ Tests all components of the advanced display monitoring system:
 Usage:
     python3 test_advanced_display_monitor.py [--verbose] [--quick]
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-15
 Version: 1.0
 """

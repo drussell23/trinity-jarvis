@@ -65,7 +65,7 @@ class Voice:
             await asyncio.sleep(self.delay)
         if self.raises is not None:
             raise self.raises
-        return vi.Identification(verdict=self.verdict, confidence=self.confidence, speaker="Derek",
+        return vi.Identification(verdict=self.verdict, confidence=self.confidence, speaker="speaker_primary",
                                  spoken_reason="That didn't sound like you.", marks=dict(self.marks))
 
     async def liveness(self, audio: Any, *, speaker: str, confidence: float):
@@ -73,7 +73,7 @@ class Voice:
         return PHYSICS_AUTHENTIC, "live"
 
     def enrolled_speaker(self) -> str:
-        return "Derek"
+        return "speaker_primary"
 
 
 def ident(verdict: str, confidence: float) -> vi.Identification:

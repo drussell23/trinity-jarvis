@@ -116,9 +116,10 @@ final class SupervisorLink: ObservableObject {
     /// (`event:power`); nil until it has said so on this stream.
     @Published private(set) var power: PowerEvent?
 
-    static let deviceIdKey = "JARVIS_DEVICE_ID"
-    static let deviceSecretKey = "JARVIS_DEVICE_SECRET"
     private static let defaultDeviceId = "mac-local"
+    /// Where the pairing lives: the Keychain, read at run time (never a scheme
+    /// variable, which ends up in build logs and `ps eww`).
+    private let credentials: CredentialStore
 
     private let policy = ReconnectPolicy()
     private var client: SSEClient?
@@ -126,6 +127,10 @@ final class SupervisorLink: ObservableObject {
     private var task: Task<Void, Never>?
     /// Commands being answered (their tokens streaming).
     private var answering = Set<String>()
+
+    init(credentials: CredentialStore = KeychainStore.shared) {
+        self.credentials = credentials
+    }
 
     /// Start reaching for the supervisor, and keep reaching. Idempotent.
     func start() {
@@ -188,11 +193,15 @@ final class SupervisorLink: ObservableObject {
     /// One stream to the supervisor at *location*, until it ends. True when
     /// the supervisor answered (the stream was open).
     private func stream(_ location: SupervisorLocation) async -> Bool {
-        let env = ProcessInfo.processInfo.environment
-        let deviceId = env[Self.deviceIdKey].flatMap { $0.isEmpty ? nil : $0 } ?? Self.defaultDeviceId
-        let secret = env[Self.deviceSecretKey] ?? DeviceAuth.derivedLocalSecret(forDeviceId: deviceId)
+        let deviceId = credentials.load(.deviceId).flatMap { $0.isEmpty ? nil : $0 } ?? Self.defaultDeviceId
+        let local = URL(string: location.url).flatMap { DeviceAuth.localSecret(for: $0, deviceId: deviceId) }
+        guard let secret = credentials.load(.deviceSecret) ?? local else {
+            BootLogFile.shared.note("[HUD] not paired: no device secret in the Keychain, and the supervisor is not on this Mac")
+            connection = .error
+            return false
+        }
         guard let auth = DeviceAuth(deviceId: deviceId, deviceType: .mac, deviceSecret: secret) else {
-            BootLogFile.shared.note("[HUD] \(Self.deviceSecretKey) is not usable (an even number of hex characters is required)")
+            BootLogFile.shared.note("[HUD] the Keychain's device secret is not usable (an even number of hex characters is required)")
             connection = .error
             return false
         }

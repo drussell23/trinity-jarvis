@@ -170,7 +170,7 @@ closed to the incumbent.
 **Live results — it works, and it correctly declines:**
 
 ```
-01:28:59  candidate 0 'Derek J. Russell Microphone' sqi=0.801 continuity
+01:28:59  candidate 0 'the owner Microphone' sqi=0.801 continuity
 01:28:59  candidate 1 'MacBook Pro Microphone'      sqi=0.732
 01:28:59  staying on 1 — nothing cleared the margin
 01:29:32  Continuity 0.842 vs MacBook 0.740 — staying

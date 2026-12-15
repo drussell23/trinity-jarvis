@@ -11,6 +11,11 @@ Boundary Principle (Manifesto §4 — The Synthetic Soul):
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import json
 import logging
 import os
@@ -1187,7 +1192,6 @@ _GOAL_FILE = ".jarvis/active_goals.json"
 def _goal_file(root: Path) -> Path:
     """The goals file of the checkout at *root*, wherever that checkout's
     state is kept (``backend.core.state_dirs.workspace_dir``)."""
-    from backend.core import state_dirs
     return state_dirs.workspace_dir(root) / Path(_GOAL_FILE).name
 # Schema history:
 #   v1 — pre-Week-2 bare list

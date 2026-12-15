@@ -31,7 +31,7 @@ tail -f /tmp/daemon_test.log
 ### Step 4: Test Voice Unlock
 1. With screen locked, clearly say one of:
    - "Hello JARVIS, unlock my Mac"
-   - "JARVIS, this is Derek"
+   - "JARVIS, this is me"
    - "Open sesame, JARVIS"
 
 2. The system should:

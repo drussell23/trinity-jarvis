@@ -82,13 +82,13 @@ def _fake_router(monkeypatch, routed):
 async def test_lock_my_screen_reaches_the_capability_with_the_model_dead(
         router, monkeypatch):
     calls = _fake_router(monkeypatch, _Routed(
-        "executed", result=(True, "🔒 Locking the screen now, Derek.")))
+        "executed", result=(True, "🔒 Locking the screen now, Sir.")))
 
     res = await router.route("lock my screen")
 
     assert calls == [("lock_screen", {})], "the capability was never reached"
     assert res.success and res.category == "system_action"
-    assert res.response_text == "🔒 Locking the screen now, Derek."
+    assert res.response_text == "🔒 Locking the screen now, Sir."
 
 
 @pytest.mark.asyncio
@@ -259,7 +259,7 @@ def test_a_real_reason_is_never_replaced_with_you_declined():
     """Measured 01:41:27. The voice authority answered "I don't have a
     voiceprint for you on this Mac yet"; the DENIED branch recognised only the
     no-provider case and said "You declined unlock screen, so I left it
-    alone." Derek declined nothing — the truth was discarded and replaced with
+    alone." The owner declined nothing — the truth was discarded and replaced with
     a fabrication about the operator's own behaviour."""
     from backend.hud.voice_command_router import _reads_like_a_sentence
     authority = ("I don't have a voiceprint for you on this Mac yet, so I "
@@ -271,7 +271,7 @@ def test_a_real_reason_is_never_replaced_with_you_declined():
 
 @pytest.mark.asyncio
 async def test_the_same_action_does_not_run_twice_concurrently(monkeypatch):
-    """Boot held the loop for 31s, so Derek said it again and the screen
+    """Boot held the loop for 31s, so the owner said it again and the screen
     locked TWICE. Echo suppression is blind to this: the repeat arrived before
     JARVIS had spoken, so there was nothing to be an echo of."""
     import backend.system_control.capability_router as CR
@@ -318,7 +318,7 @@ def test_the_echo_window_outlives_the_recognisers_silence_timeout():
     from backend.hud.speech_bridge import estimate_speech_ms
     from backend.hud.voice_command_router import echo_grace_s
 
-    spoken = "🔒 Locking the screen now, Derek. See you soon."
+    spoken = "🔒 Locking the screen now, Sir. See you soon."
     window = estimate_speech_ms(spoken) / 1000.0 + echo_grace_s()
     assert window >= 9.0, f"window {window:.2f}s still misses the measured echo"
     assert echo_grace_s() > 2.5, "must outlast the recogniser's silence timeout"
@@ -326,6 +326,6 @@ def test_the_echo_window_outlives_the_recognisers_silence_timeout():
 
 def test_that_exact_echo_is_now_suppressed():
     reset_spoken()
-    note_spoken("🔒 Locking the screen now, Derek. See you soon.")
+    note_spoken("🔒 Locking the screen now, Sir. See you soon.")
     assert is_own_echo("See you soon")
     assert not is_own_echo("unlock my screen")

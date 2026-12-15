@@ -57,6 +57,11 @@ said once. Python 3.9+. Cross-platform (the lock is ``cross_process_jsonl``'s).
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import atexit
 import json
 import logging
@@ -87,6 +92,7 @@ KINDS: Tuple[str, ...] = (
     "backlog.filed", "backlog.taken",
     "turn.opened", "turn.milestone", "turn.look", "turn.act", "turn.settled",
     "sense.turn",
+    "sight.stopped", "sight.resumed",          # the operator's "stop looking" / "look again" (core.stop_looking)
     "spine.dropped",
 )
 
@@ -192,7 +198,6 @@ def settings() -> Optional[Settings]:
 
 
 def directory() -> Path:
-    from backend.core import state_dirs
     return state_dirs.get().data_dir / "event_spine"
 
 
@@ -268,7 +273,6 @@ class Ring:
         """Number *records* and append them as one write; ``(first, last)`` seq.
         BLOCKS (a lock and a file): never on the event loop. :class:`SpineError`
         when the lock is not had in ``lock_timeout_s``; nothing is then written."""
-        from backend.core import state_dirs
         from backend.core.ouroboros.governance.cross_process_jsonl import flock_critical_section
         state_dirs.private_dir(self.folder)
         with flock_critical_section(self.folder / "events", timeout_s=self.s.lock_timeout_s) as held:
@@ -420,7 +424,6 @@ class Ids:
 
     def reserve(self, family: str) -> None:
         """Reserve the next block for *family*. BLOCKS: never on the event loop."""
-        from backend.core import state_dirs
         prefix, block = ID_PREFIX[family], self._ring.s.id_block
         got: List[int] = []
 
@@ -470,7 +473,6 @@ class Ids:
     def release(self) -> None:
         """Hand back what was reserved and not used, for each family whose
         counter no other process has moved since. BLOCKS. NEVER raises."""
-        from backend.core import state_dirs
         with self._lock:
             unused = {ID_PREFIX[family]: _last_run(have) for family, have in self._have.items() if have}
             for have in self._have.values():
@@ -748,7 +750,6 @@ def has_position(folder: Path, name: str) -> bool:
 
 def save_position(folder: Path, name: str, after: int) -> None:
     """Keep the reader *name*'s position. BLOCKS (an atomic 0600 write)."""
-    from backend.core import state_dirs
     from backend.core.ouroboros.governance import durable_io
     path = _cursor_path(folder, name)
     state_dirs.private_dir(path.parent)

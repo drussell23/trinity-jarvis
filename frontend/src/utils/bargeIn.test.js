@@ -1,11 +1,11 @@
 import { decideHeard, echoOverlap, judgeHeardWhileSpeaking, reportBargeIn, wordsOf } from './bargeIn';
 
 const policy = { enabled: true, min_words: 2, echo_overlap: 0.6, cooldown_ms: 500, echo_tail_ms: 2500 };
-const line = 'Derek, you have three meetings tomorrow. First up is a screening at 8 AM on Microsoft Teams.';
+const line = 'Sir, you have three meetings tomorrow. First up is a screening at 8 AM on Microsoft Teams.';
 
 describe('bargeIn', () => {
   test('words ignore case, punctuation and accents', () => {
-    expect(wordsOf("Derek, it's 8 AM — café!")).toEqual(['derek', "it's", '8', 'am', 'cafe']);
+    expect(wordsOf("Sir, it's 8 AM — café!")).toEqual(['sir', "it's", '8', 'am', 'cafe']);
   });
 
   test('a fragment of the line being said is its echo', () => {
@@ -36,7 +36,7 @@ describe('bargeIn', () => {
   test('the operator decides: off, or a stricter threshold', () => {
     expect(judgeHeardWhileSpeaking('stop that now', [line], { ...policy, enabled: false }).verdict)
       .toBe('undecided');
-    expect(judgeHeardWhileSpeaking('derek stop now', [line], { ...policy, echo_overlap: 0.3 }).verdict)
+    expect(judgeHeardWhileSpeaking('Sir stop now', [line], { ...policy, echo_overlap: 0.3 }).verdict)
       .toBe('echo');
     expect(judgeHeardWhileSpeaking('stop that what about friday', [line], null).verdict).toBe('undecided');
   });
@@ -89,7 +89,7 @@ describe('decideHeard', () => {
 // "8:30 to 9 a.m.", matched 2 words in 6, and JARVIS stopped itself).
 describe('one canonical form for what was said and what was heard', () => {
   const said = 'First up is a Babel Audio onboarding session in Google Meet from eight thirty to nine AM.';
-  const lunch = 'Then you have lunch with Derek from one to two PM.';
+  const lunch = 'Then you have lunch with the operator from one to two PM.';
 
   test('number words become the digits a recogniser writes', () => {
     expect(wordsOf('eight thirty to nine AM')).toEqual(['8', '30', 'to', '9', 'am']);
@@ -104,7 +104,7 @@ describe('one canonical form for what was said and what was heard', () => {
 
   test('the live echo is recognised as JARVIS, not the user', () => {
     expect(echoOverlap('in google meet from 8:30 to 9 a.m.', said)).toBe(1);
-    expect(echoOverlap('lunch with Derek from 1 to 2 p.m.', lunch)).toBe(1);
+    expect(echoOverlap('lunch with the operator from 1 to 2 p.m.', lunch)).toBe(1);
     const moment = { speaking: true, msSinceSpoke: null, msSinceBargeIn: null, utteranceJudged: false };
     expect(decideHeard('from 8:30 to 9 a.m.', [said, lunch], policy, moment).action).toBe('ignore');
   });

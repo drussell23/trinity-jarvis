@@ -26,6 +26,11 @@ Python 3.9+, ``from __future__ import annotations``.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import asyncio
 import logging
 import threading
@@ -40,8 +45,7 @@ NAME = "work.json"
 
 def state_path() -> Path:
     """The user's own state (StateDirs ``data``), beside the sibling's footprint."""
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().data_dir / "ov_sibling" / NAME
+    return _sd.get().data_dir / "ov_sibling" / NAME
 
 
 def working_phases() -> Optional[FrozenSet[str]]:

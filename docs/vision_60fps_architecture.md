@@ -222,8 +222,6 @@ The `_mean_luminance()` function was also optimized with 8x subsampling (every 8
 | `VISION_CAPTURE_BACKEND` | `auto` | `auto` (SHM preferred), `shm`, `sck`, `coregraphics` |
 | `VISION_CAPTURE_FPS` | `60` | Target FPS for SCK stream |
 | `VISION_SHM_POLL_SLEEP_S` | `0.001` | Base poll sleep in seconds (adaptive backoff) |
-| `VISION_MOTION_THRESHOLD` | `0.05` | dhash change threshold (fraction of 64 bits) |
-| `VISION_MOTION_DEBOUNCE_MS` | `0` | Minimum ms between motion events |
 | `VISION_FRAME_QUEUE_SIZE` | `10` | Bounded asyncio queue capacity |
 
 ---

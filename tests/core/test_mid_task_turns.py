@@ -271,6 +271,49 @@ def test_the_voice_says_what_the_user_heard_word_precise_after_a_barge_in():
     assert reply == before                                                    # handed to the voice is not heard
 
 
+def _done_report(goal: str, said: str):
+    """A REAL ChainReport (no stand-in to drift from it): one step, done, with
+    no words of its own to say -- so the summary is a model's to write."""
+    from backend.core import voice_deep_brain as vdb
+    report = vdb.ChainReport()
+    report.add(vdb.StepRecord(sid="s1", goal=goal, capability="check_weather", status=vdb.DONE,
+                              ran_goal=goal, result_message=said))
+    return report
+
+
+def _deep_task(task: str, report):
+    """A DeepTask held to the real class's surface (create_autospec: a method it
+    does not have, or a call that does not fit its signature, fails), with the
+    two things its __init__ sets that a turn reads."""
+    from unittest import mock
+    from backend.core import voice_deep_brain as vdb
+    deep = mock.create_autospec(vdb.DeepTask, instance=True)
+    deep.task, deep.report = task, report
+    return deep
+
+
+def test_the_doubles_of_a_delegated_task_match_the_real_classes():
+    """The real report is used, so its methods are the real ones; the task's
+    stand-in has exactly DeepTask's methods, with their signatures and their
+    async-ness."""
+    import inspect
+    from unittest import mock
+    from backend.core import voice_deep_brain as vdb
+    report = _done_report("check the forecast", "Done: forecast.")
+    assert type(report) is vdb.ChainReport and report.said_by_its_one_step() == ""
+    deep = _deep_task("the weather today", report)
+    real = {n: f for n, f in inspect.getmembers(vdb.DeepTask, inspect.isfunction) if not n.startswith("__")}
+    assert real, "DeepTask has methods to stand in for"
+    for name, fn in real.items():
+        stand_in = getattr(deep, name)
+        assert inspect.signature(stand_in) == inspect.signature(fn).replace(
+            parameters=list(inspect.signature(fn).parameters.values())[1:]), name
+        # (inspect.iscoroutinefunction cannot be asked of a mock: its __code__ is a mock too)
+        assert isinstance(stand_in, mock.AsyncMock) == inspect.iscoroutinefunction(fn), name
+    with pytest.raises(AttributeError):
+        deep.no_such_method_of_a_deep_task
+
+
 def test_the_summary_is_told_what_the_user_heard_not_what_was_handed_to_the_voice(monkeypatch):
     """A fact cut off before it was heard is not "already told": the summary says it."""
     import json as _json
@@ -290,8 +333,7 @@ def test_the_summary_is_told_what_the_user_heard_not_what_was_handed_to_the_voic
     async def scenario():
         with ci.command_scope("cmd-sum"), ci.voice_scope(sink), ci.voiced_scope():
             turn = tb.VoiceTurn("the weather")
-            turn.deep = types.SimpleNamespace(task="the weather today",
-                                              report=types.SimpleNamespace(outcome=lambda **_k: ["Done: forecast."]))
+            turn.deep = _deep_task("the weather today", _done_report("check the forecast", "Done: forecast."))
             await turn.voice.say("Your calendar is clear today.")
             await turn.voice.say("The forecast says rain after four.")
             note_heard("cmd-sum", "Your calendar is clear today.")           # cut before the forecast

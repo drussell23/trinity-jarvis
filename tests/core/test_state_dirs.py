@@ -503,47 +503,78 @@ def test_the_resolver_is_one_module_under_both_of_its_names():
     assert done.returncode == 0 and "one module" in done.stdout, done.stderr[-2000:]
 
 
+#: The resolver's two names: the full one, and the one a module imported as
+#: ``core.x`` (only backend/ on sys.path) has.
+_FULL, _SHORT = "backend.core", "core"
+
+
+def _imports_the_resolver(node, package: str = _FULL) -> bool:
+    """*node* imports the resolver from *package*, in either form:
+    ``from <package>.state_dirs import ...`` or ``from <package> import state_dirs``."""
+    import ast
+    if not isinstance(node, ast.ImportFrom) or node.level:
+        return False
+    return node.module == f"{package}.state_dirs" or (
+        node.module == package and any(alias.name == "state_dirs" for alias in node.names))
+
+
+def _files_importing_the_resolver():
+    """Every non-test file that imports the resolver, in either form (a word
+    search, then the AST decides: an import split over lines is still one)."""
+    import ast
+    named = subprocess.run(["git", "-C", str(ROOT), "grep", "-l", "-w", "-F", "state_dirs", "--", "*.py", ":!tests"],
+                           capture_output=True, text=True).stdout.split()
+    for rel in named:
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        tree = ast.parse(text)
+        if any(_imports_the_resolver(node) for node in ast.walk(tree)):
+            yield rel, text, tree
+
+
+def _falls_back_to_the_short_name(handlers) -> bool:
+    """A handler of an import's ``try`` imports the resolver as ``core`` has it
+    (directly, or in the nested ``try`` of a file's last resort)."""
+    import ast
+    return any(_imports_the_resolver(node, _SHORT) for h in handlers for node in ast.walk(h))
+
+
+def _guarded_resolver_imports(tree) -> set:
+    """The ids of the resolver imports a ``try`` guards: those in its body when
+    a handler falls back to the short name, and those in its handlers (the last
+    resort imports again once it has found its checkout)."""
+    import ast
+    guarded = set()
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Try) or not _falls_back_to_the_short_name(node.handlers):
+            continue
+        guarded.update(id(b) for b in node.body)
+        guarded.update(id(b) for h in node.handlers for b in ast.walk(h))
+    return guarded
+
+
 def test_every_module_imports_the_resolver_under_either_name():
     """A module imported as ``core.x`` (only backend/ on sys.path) has no
-    ``backend`` package to import from: every import of the resolver falls
-    back to ``core.state_dirs`` (2026-11-19: #70930 and #70931 broke the
-    short-name import of 111 modules that had it before)."""
+    ``backend`` package to import from: every import of the resolver -- as
+    ``backend.core.state_dirs`` or as ``backend.core``'s ``state_dirs`` --
+    falls back to the short name (2026-11-19: #70930 and #70931 broke the
+    short-name import of 111 modules that had it before; 2026-12-14: 21
+    imports in 19 files had none)."""
     import ast
-
-    found = subprocess.run(["git", "-C", str(ROOT), "grep", "-l", "from backend.core.state_dirs import", "--",
-                            "*.py", ":!tests"], capture_output=True, text=True).stdout.split()
     bare = []
-    for rel in found:
-        tree = ast.parse((ROOT / rel).read_text(encoding="utf-8"))
-        guarded = set()
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Try) and any(
-                    isinstance(h.type, ast.Name) and h.type.id in ("ModuleNotFoundError", "ImportError")
-                    for h in node.handlers):
-                guarded.update(id(b) for b in node.body)
-                # The last resort of a file run directly imports again once it
-                # has found its checkout: inside the handler is guarded too.
-                for h in node.handlers:
-                    guarded.update(id(b) for b in h.body)
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ImportFrom) and node.module == "backend.core.state_dirs" and id(node) not in guarded:
-                bare.append(f"{rel}:{node.lineno}")
+    for rel, _text, tree in _files_importing_the_resolver():
+        guarded = _guarded_resolver_imports(tree)
+        bare.extend(f"{rel}:{node.lineno}" for node in ast.walk(tree)
+                    if _imports_the_resolver(node) and id(node) not in guarded)
     assert bare == [], bare
 
 
 def _runnable_with_a_module_level_resolver_import():
     import ast
-
-    found = subprocess.run(["git", "-C", str(ROOT), "grep", "-l", "from backend.core.state_dirs import", "--",
-                            "*.py", ":!tests"], capture_output=True, text=True).stdout.split()
-    for rel in found:
-        text = (ROOT / rel).read_text(encoding="utf-8")
+    for rel, text, tree in _files_importing_the_resolver():
         if "/" not in rel or ('__name__ == "__main__"' not in text and "__name__ == '__main__'" not in text):
             continue                    # a root file runs with the repo root first on its path already
-        tree = ast.parse(text)
         for node in tree.body:
-            if isinstance(node, ast.Try) and any(isinstance(b, ast.ImportFrom) and b.module == "backend.core.state_dirs"
-                                                 for b in node.body):
+            if isinstance(node, ast.Try) and any(_imports_the_resolver(b) for b in node.body):
                 yield rel, node
 
 
@@ -557,17 +588,34 @@ def test_every_runnable_file_finds_the_resolver_from_its_own_checkout():
     import ast
 
     def last_resort(handlers) -> bool:
-        for h in handlers:
-            for inner in h.body:
-                if isinstance(inner, ast.Try) and any(
-                        isinstance(b, ast.ImportFrom) and b.module == "backend.core.state_dirs"
-                        for hh in inner.handlers for b in hh.body):
-                    return True
-        return False
+        return any(isinstance(inner, ast.Try) and any(_imports_the_resolver(b) for hh in inner.handlers for b in hh.body)
+                   for h in handlers for inner in h.body)
 
     missing = [f"{rel}:{node.lineno}" for rel, node in _runnable_with_a_module_level_resolver_import()
                if not last_resort(node.handlers)]
     assert missing == [], missing
+
+
+def test_the_rule_knows_both_forms_and_a_handler_that_does_not_fall_back():
+    """The checks above, on source they must judge: either form of the import
+    is seen, and only a handler that really imports the short name guards it."""
+    import ast
+    full, module = "from backend.core.state_dirs import get", "from backend.core import state_dirs"
+    split = ast.parse("from backend.core import (\n    paths,\n    state_dirs,\n)")
+    assert [_imports_the_resolver(n) for n in split.body] == [True]          # one import over four lines
+    for line in (full, module):
+        bare = ast.parse(line)
+        assert [_imports_the_resolver(n) for n in bare.body] == [True]
+        assert _guarded_resolver_imports(bare) == set()
+        wrong = ast.parse(f"try:\n    {line}\nexcept ImportError:\n    pass\n")   # caught, never falls back
+        assert not _guarded_resolver_imports(wrong) & {id(n) for n in ast.walk(wrong) if _imports_the_resolver(n)}
+    for short in ("from core.state_dirs import get", "from core import state_dirs"):
+        good = ast.parse(f"try:\n    {full}\nexcept ModuleNotFoundError:\n    {short}\n")
+        assert {id(n) for n in ast.walk(good) if _imports_the_resolver(n)} <= _guarded_resolver_imports(good)
+    assert not _imports_the_resolver(ast.parse("from backend.core import paths").body[0])
+    assert not _imports_the_resolver(ast.parse("from .state_dirs import get").body[0])
+    assert not _imports_the_resolver(ast.parse("from .backend.core import state_dirs").body[0])  # relative: another module
+    assert not _imports_the_resolver(ast.parse("from backend.vision import state_dirs").body[0])  # another package's name
 
 
 def test_a_script_run_as_a_file_from_anywhere_finds_the_resolver(tmp_path):

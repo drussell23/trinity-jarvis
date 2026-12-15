@@ -53,9 +53,9 @@ def test_a_frame_is_copied_out_and_gated_on_the_frame_worker_not_the_loop(monkey
     gated: List[str] = []
     real = pipe._should_process
 
-    def should(frame):
+    def should(frame, changes=None):
         gated.append(threading.current_thread().name)
-        return real(frame)
+        return real(frame, changes)
     pipe._should_process = should                                   # type: ignore[assignment]
     reader = Reader()
 

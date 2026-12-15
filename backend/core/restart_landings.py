@@ -34,6 +34,11 @@ on the code that is there.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import asyncio
 import logging
 import os
@@ -51,8 +56,7 @@ NAME = "landing_boot.json"
 
 
 def record_path() -> Path:
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().runtime_dir / NAME
+    return _sd.get().runtime_dir / NAME
 
 
 def policy() -> Optional[Dict[str, Any]]:

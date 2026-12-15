@@ -1,7 +1,7 @@
 # HUD Collapsible Redesign — Design Spec
 
 **Date:** 2026-04-02
-**Author:** Derek J. Russell + Claude Opus 4.6
+**Author:** JARVIS Contributors + Claude Opus 4.6
 **Status:** Approved
 
 ## Overview

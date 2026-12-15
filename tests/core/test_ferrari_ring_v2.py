@@ -91,10 +91,10 @@ def test_the_stream_target_keeps_ieee_floats():
     assert "-ffast-math" not in block and "-ffinite-math-only" not in block
 
 
-def test_the_lean_loop_reads_the_current_frame_only_of_a_live_stream():
+def test_the_lean_loop_reads_the_current_frame_only_of_a_readable_stream():
     loop = (ROOT / "backend/vision/lean_loop.py").read_text()
     shm = loop[loop.index("def _try_shm_direct"):]
     shm = shm[:shm.index("\n    def ", 1)]
-    gate = shm.index("stream_liveness.of(SHM_NAME)")
+    gate = shm.index("stream_supervisor.of(SHM_NAME)")       # the stream's one owner, never a second judge
     assert gate < shm.index("read_current(rgb=True)")
-    assert ".assess().alive" in shm and 'stream_state() != "active"' in shm
+    assert ".readable" in shm and 'stream_state() != "active"' in shm and ".assess()" not in shm

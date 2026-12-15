@@ -49,7 +49,7 @@ When talking to JARVIS, you can use these commands:
 When your screen is locked and voice monitoring is enabled:
 
 - **"Hello JARVIS, unlock my Mac"**
-- **"JARVIS, this is Derek"**
+- **"JARVIS, this is me"**
 - **"Open sesame, JARVIS"**
 
 ## Architecture

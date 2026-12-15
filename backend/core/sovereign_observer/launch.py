@@ -27,6 +27,11 @@ Every function here NEVER raises into the kernel.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import atexit
 import json
 import os
@@ -51,7 +56,7 @@ Command = Callable[[Settings, int, int], List[str]]
 
 def configured() -> Settings:
     """The policy's settings, with where this machine keeps captures and the lock."""
-    from backend.core import policy_file, state_dirs
+    from backend.core import policy_file
 
     dirs = state_dirs.get()
     return parse(policy_file.section(SECTION).get(KEY),

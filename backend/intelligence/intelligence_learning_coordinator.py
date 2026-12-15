@@ -66,6 +66,7 @@ try:
 except ImportError:
     NUMPY_AVAILABLE = False
     np = None
+from backend.core.owner import owner_full_name  # who the owner is, resolved when asked
 
 logger = logging.getLogger(__name__)
 
@@ -808,7 +809,7 @@ if __name__ == "__main__":
         # Simulate authentication
         print("Test 1: Recording successful authentication")
         record_id = await coordinator.record_authentication(
-            user_id="derek",
+            user_id=owner_full_name(),
             outcome=AuthOutcome.SUCCESS,
             voice_confidence=0.94,
             voice_embedding=None,
@@ -825,7 +826,7 @@ if __name__ == "__main__":
         # Get RAG context
         print("\nTest 2: Getting RAG context")
         rag_context = await coordinator.get_rag_context(
-            user_id="derek",
+            user_id=owner_full_name(),
             network_context={'ssid_hash': 'abc123', 'trust_score': 0.95},
             temporal_context={'confidence': 0.88},
             device_context={'state': 'stationary', 'trust_score': 0.92}
@@ -845,7 +846,7 @@ if __name__ == "__main__":
 
         # Get learning insights
         print("\nTest 4: Getting learning insights")
-        insights = await coordinator.get_learning_insights("derek")
+        insights = await coordinator.get_learning_insights(owner_full_name())
         print(f"Typical network trust: {insights.typical_network_trust:.1%}")
         print(f"Typical device state: {insights.typical_device_state}")
         print(f"Avg successful confidence: {insights.avg_successful_confidence:.1%}")

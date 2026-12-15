@@ -63,7 +63,7 @@ class UtteranceType(str, Enum):
 @dataclass
 class Turn:
     """One turn in the conversation."""
-    speaker: str               # "derek" or "jarvis"
+    speaker: str               # "owner" or "jarvis"
     text: str
     utterance_type: Optional[UtteranceType] = None
     timestamp: float = field(default_factory=time.time)
@@ -178,6 +178,7 @@ class VoiceResponseGenerator:
 
     def generate_greeting(self, context: ConversationContext) -> str:
         """Generate a personality-aware greeting."""
+        from backend.core.owner import owner_name  # the owner, looked up when used
         hour = time.localtime().tm_hour
         if hour < 12:
             tod = "Good morning"
@@ -187,7 +188,7 @@ class VoiceResponseGenerator:
             tod = "Good evening"
 
         # Add status summary
-        status_parts = [f"{tod}, Derek."]
+        status_parts = [f"{tod}, {owner_name()}."]
 
         if self._emergency:
             state = self._emergency.get_status()
@@ -248,13 +249,14 @@ class VoiceResponseGenerator:
 
     def generate_farewell(self) -> str:
         """Generate a personality-aware farewell."""
+        from backend.core.owner import owner_name  # the owner, looked up when used
         if self._personality:
             state = self._personality._current_state.value
             if state == "proud":
-                return "Good session today. The organism grew. Rest well, Derek."
+                return f"Good session today. The organism grew. Rest well, {owner_name()}."
             elif state == "concerned":
                 return "I'll keep monitoring while you're away. Rest well."
-        return "That will be all. Good night, Derek."
+        return f"That will be all. Good night, {owner_name()}."
 
     def generate_confirmation_response(self, context: ConversationContext) -> str:
         """Respond to a confirmation like 'yes, do it'."""
@@ -324,7 +326,7 @@ class ProactiveSpeechEngine:
 class ConversationManager:
     """Voice-first interactive conversation coordinator.
 
-    The primary interface between Derek and JARVIS. Receives transcribed
+    The primary interface between the owner and JARVIS. Receives transcribed
     speech, classifies it, maintains multi-turn context, routes to the
     appropriate handler, generates responses, and speaks them.
 
@@ -370,8 +372,8 @@ class ConversationManager:
         # Classify the utterance
         utype = classify_utterance(text)
 
-        # Record Derek's turn
-        self._context.add_turn("derek", text, utype)
+        # Record the owner's turn
+        self._context.add_turn("owner", text, utype)
 
         # Route to handler based on type
         response = await self._route_utterance(text, utype)
@@ -409,7 +411,7 @@ class ConversationManager:
                 from backend.core.ouroboros.governance.emergency_protocols import AlertType
                 self._emergency.record_alert(
                     AlertType.INFRASTRUCTURE_FAILURE,
-                    "Voice emergency command from Derek",
+                    "Voice emergency command from the owner",
                 )
             return self._response_gen.generate_emergency_response()
 
@@ -435,7 +437,7 @@ class ConversationManager:
                     description=self._context.last_topic or "voice interaction",
                     target_files=(),
                     provider="voice",
-                    approach_summary="Positive voice feedback from Derek",
+                    approach_summary="Positive voice feedback from the owner",
                 )
             except Exception:
                 pass
@@ -448,7 +450,7 @@ class ConversationManager:
                 store = NegativeConstraintStore()
                 store.add_constraint(
                     domain_key="voice_interaction",
-                    constraint=f"Derek said this was wrong: {self._context.last_topic}",
+                    constraint=f"The owner said this was wrong: {self._context.last_topic}",
                     reason="Direct negative voice feedback",
                     severity="soft",
                 )

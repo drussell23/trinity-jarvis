@@ -22,7 +22,7 @@ Features:
 Note: For full screen mirroring, this integrates with macOS's native
 AirPlay system rather than reimplementing the entire H.264 encoding pipeline.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-16
 Version: 2.0
 """

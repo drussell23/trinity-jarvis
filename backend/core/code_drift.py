@@ -29,6 +29,11 @@ running monitor but for a cancellation.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import asyncio
 import logging
 import os
@@ -50,8 +55,7 @@ _BACKSTOP_BOUNDS = (5.0, 3600.0)
 
 
 def path() -> Path:
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().runtime_dir / NAME
+    return _sd.get().runtime_dir / NAME
 
 
 def backstop_s() -> float:

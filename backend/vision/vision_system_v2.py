@@ -3,6 +3,7 @@ Vision System v2.0 - ML-Powered Intelligence Implementation
 Built with revolutionary 5-phase architecture for zero-hardcoding vision analysis
 """
 
+from backend.core import capture_gate
 import asyncio
 import logging
 import json
@@ -331,7 +332,7 @@ class VisionSystemV2:
             
             # Fallback to PIL ImageGrab
             from PIL import ImageGrab
-            return ImageGrab.grab()
+            return capture_gate.take(ImageGrab.grab)
             
         except Exception as e:
             logger.error(f"Screen capture failed: {e}")

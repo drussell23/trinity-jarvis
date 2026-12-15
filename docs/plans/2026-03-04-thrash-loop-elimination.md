@@ -87,7 +87,7 @@ async def test_emergency_drops_to_thrashing_below_exit_threshold(quantizer):
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/core/test_memory_quantizer_thrash_hysteresis.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/core/test_memory_quantizer_thrash_hysteresis.py -v`
 
 Expected: FAIL — `thrash_state` property doesn't exist, hysteresis test fails
 
@@ -146,7 +146,7 @@ Replace with:
 
 **Step 5: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/core/test_memory_quantizer_thrash_hysteresis.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/core/test_memory_quantizer_thrash_hysteresis.py -v`
 
 Expected: PASS
 
@@ -247,7 +247,7 @@ async def test_generate_proceeds_when_not_swapping(prime_local_client):
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_model_serving_swap_guard.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_model_serving_swap_guard.py -v`
 
 Expected: FAIL — no swap guard exists, generate() blocks during swap
 
@@ -270,7 +270,7 @@ Insert between lines 1136 and 1138.
 
 **Step 4: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/test_model_serving_swap_guard.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/test_model_serving_swap_guard.py -v`
 
 Expected: PASS
 
@@ -380,7 +380,7 @@ async def test_run_cycle_propagates_deadline_to_extract_features():
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_deadline_propagation.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_deadline_propagation.py -v`
 
 Expected: FAIL — `run_cycle()` doesn't accept `deadline` parameter
 
@@ -438,7 +438,7 @@ To:
 
 **Step 5: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_deadline_propagation.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_deadline_propagation.py -v`
 
 Expected: PASS
 
@@ -621,7 +621,7 @@ async def test_skip_count_resets_on_healthy():
 
 **Step 2: Run tests to verify they fail**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
 
 Expected: FAIL — no pressure gate exists, `_triage_pressure_skip_count` not initialized
 
@@ -680,13 +680,13 @@ In `backend/autonomy/agent_runtime.py`, in `_maybe_run_email_triage()`, insert a
 
 **Step 5: Run tests to verify they pass**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
 
 Expected: PASS
 
 **Step 6: Run existing triage integration tests for regression**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/test_agent_runtime_integration.py -v`
 
 Expected: PASS (existing tests unaffected — they don't mock memory quantizer, so gate falls through via import exception)
 
@@ -714,13 +714,13 @@ Co-Authored-By: Claude Opus 4.6 <noreply@anthropic.com>"
 
 **Step 1: Run all new tests together**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/core/test_memory_quantizer_thrash_hysteresis.py tests/unit/backend/test_model_serving_swap_guard.py tests/unit/backend/email_triage/test_deadline_propagation.py tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/core/test_memory_quantizer_thrash_hysteresis.py tests/unit/backend/test_model_serving_swap_guard.py tests/unit/backend/email_triage/test_deadline_propagation.py tests/unit/backend/email_triage/test_triage_pressure_gate.py -v`
 
 Expected: ALL PASS
 
 **Step 2: Run existing related test suites for regression**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python3 -m pytest tests/unit/backend/email_triage/ tests/unit/backend/core/test_memory_quantizer_admission_snapshot.py tests/unit/backend/core/test_memory_quantizer_recovery_callbacks.py tests/unit/backend/test_unified_model_serving_memory_recovery.py -v`
+Run: `cd <repo-root> && python3 -m pytest tests/unit/backend/email_triage/ tests/unit/backend/core/test_memory_quantizer_admission_snapshot.py tests/unit/backend/core/test_memory_quantizer_recovery_callbacks.py tests/unit/backend/test_unified_model_serving_memory_recovery.py -v`
 
 Expected: ALL PASS
 

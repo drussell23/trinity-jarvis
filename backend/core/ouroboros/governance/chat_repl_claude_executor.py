@@ -63,6 +63,11 @@ subagent factory so an operator with all three flags on gets:
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import json
 import logging
 import os
@@ -141,7 +146,6 @@ def is_enabled() -> bool:
 
 
 def _audit_path(project_root: Path) -> Path:
-    from backend.core import state_dirs
     return state_dirs.workspace_dir(project_root) / _AUDIT_FILENAME   # wherever that checkout's state is kept
 
 

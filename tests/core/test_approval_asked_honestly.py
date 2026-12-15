@@ -35,7 +35,7 @@ from backend.core.ouroboros.governance.approval_provider import ApprovalStatus  
 from backend.core.ouroboros.governance.op_context import OperationContext  # noqa: E402
 
 HEARD = "jarvis is my access code is four eight one five nine two"
-FACT = "Derek's access code is four eight one five nine two"
+FACT = "The operator's access code is four eight one five nine two"
 DIGITS = ("four eight one five nine two", "481592")
 
 

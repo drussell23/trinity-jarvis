@@ -31,7 +31,7 @@ A special sibling of READ_ONLY that the controller enters when the
 provider substrate (DoubleWord, Claude) is unreachable.  The BG pool is
 paused, the idle watchdog is frozen, and no new sandbox or governed
 operations are accepted — but interactive surfaces (REPL, voice, CLI)
-remain responsive so Derek can still inspect state.  When health probes
+remain responsive so the operator can still inspect state.  When health probes
 confirm providers are back, ``wake_from_hibernation()`` restores the
 prior mode (GOVERNED) and resumes the DAG exactly where it left off.
 """

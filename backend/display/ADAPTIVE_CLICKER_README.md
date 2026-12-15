@@ -574,7 +574,7 @@ Part of the JARVIS AI Agent project.
 
 ## 👤 Author
 
-**Derek J. Russell**
+**The operator**
 Date: October 2025
 Version: 1.0.0
 

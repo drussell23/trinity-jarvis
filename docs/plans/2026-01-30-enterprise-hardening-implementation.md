@@ -97,7 +97,7 @@ class TestLogComponentFailure:
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/.worktrees/enterprise-hardening && python3 -m pytest tests/unit/core/test_log_severity_bridge.py -v`
+Run: `cd <repo-root>/.worktrees/enterprise-hardening && python3 -m pytest tests/unit/core/test_log_severity_bridge.py -v`
 
 Expected: FAIL with "ModuleNotFoundError: No module named 'backend.core.log_severity_bridge'"
 
@@ -243,14 +243,14 @@ def is_component_optional(component: str) -> bool:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/.worktrees/enterprise-hardening && python3 -m pytest tests/unit/core/test_log_severity_bridge.py -v`
+Run: `cd <repo-root>/.worktrees/enterprise-hardening && python3 -m pytest tests/unit/core/test_log_severity_bridge.py -v`
 
 Expected: All tests PASS
 
 **Step 5: Commit**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/.worktrees/enterprise-hardening
+cd <repo-root>/.worktrees/enterprise-hardening
 git add backend/core/log_severity_bridge.py tests/unit/core/test_log_severity_bridge.py
 git commit -m "feat(core): add log severity bridge for criticality-based logging
 
@@ -331,7 +331,7 @@ log_component_failure(
 
 **Step 5: Run existing tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/.worktrees/enterprise-hardening && python3 -m pytest tests/integration/ -k "orchestrator" -v --tb=short 2>&1 | head -50`
+Run: `cd <repo-root>/.worktrees/enterprise-hardening && python3 -m pytest tests/integration/ -k "orchestrator" -v --tb=short 2>&1 | head -50`
 
 Expected: Existing tests still pass (or skip gracefully if dependencies missing)
 

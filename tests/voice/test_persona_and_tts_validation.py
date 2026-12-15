@@ -442,10 +442,10 @@ def test_the_prompt_says_her_name_means_her():
 
 
 def test_the_prompt_names_the_operator_when_known(monkeypatch):
-    monkeypatch.setenv("JARVIS_OPERATOR_NAME", "Derek")
+    monkeypatch.setenv("JARVIS_OPERATOR_NAME", "operator")
     from backend.voice.agent_persona import system_prompt_for
 
-    assert "Derek" in system_prompt_for(AgentPersona.KAREN)
+    assert "operator" in system_prompt_for(AgentPersona.KAREN)
 
 
 def test_the_operator_name_is_resolved_not_invented(monkeypatch):

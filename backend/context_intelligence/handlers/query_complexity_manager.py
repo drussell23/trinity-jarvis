@@ -31,7 +31,7 @@ Level 5: Expert (Complex Multi-Step Reasoning)
 
 Uses ImplicitReferenceResolver for resolving ambiguous queries.
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-10-19
 """
 

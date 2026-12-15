@@ -14,7 +14,7 @@
 
 ## Task 1: J-Prime — Phi Classifier Engine (llama_cpp_executor.py)
 
-**Repo:** `/Users/djrussell23/Documents/repos/jarvis-prime`
+**Repo:** `<repos-root>/jarvis-prime`
 
 **Files:**
 - Modify: `jarvis_prime/core/llama_cpp_executor.py` (1,710 lines)
@@ -104,7 +104,7 @@ async def classify(self, query: str, system_prompt: str) -> dict:
 **Step 6:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/llama_cpp_executor.py
 git commit -m "feat: add permanently-resident Phi classifier to LlamaCppExecutor
 
@@ -117,7 +117,7 @@ Classifier is never unloaded during model swaps."
 
 ## Task 2: J-Prime — Classification Schema & System Prompt
 
-**Repo:** `/Users/djrussell23/Documents/repos/jarvis-prime`
+**Repo:** `<repos-root>/jarvis-prime`
 
 **Files:**
 - Create: `jarvis_prime/core/classification_schema.py`
@@ -242,7 +242,7 @@ Examples:
 **Step 2:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/classification_schema.py
 git commit -m "feat: add Trinity classification schema and Phi system prompt
 
@@ -255,7 +255,7 @@ with action registry support."
 
 ## Task 3: J-Prime — Dual-Model Routing in run_server.py
 
-**Repo:** `/Users/djrussell23/Documents/repos/jarvis-prime`
+**Repo:** `<repos-root>/jarvis-prime`
 
 **Files:**
 - Modify: `run_server.py` (3,437 lines)
@@ -418,7 +418,7 @@ if (_classification
 **Step 7:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add run_server.py
 git commit -m "feat: integrate Phi-3.5-mini dual-model classification in chat_completions
 
@@ -432,7 +432,7 @@ Escalation signal for Claude-bound queries."
 
 ## Task 4: J-Prime — Seed Reflex Manifest
 
-**Repo:** `/Users/djrussell23/Documents/repos/jarvis-prime`
+**Repo:** `<repos-root>/jarvis-prime`
 
 **Files:**
 - Create: `jarvis_prime/config/seed_reflex_manifest.json`
@@ -516,7 +516,7 @@ if seed_manifest.exists():
 **Step 3:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/config/seed_reflex_manifest.json run_server.py
 git commit -m "feat: add seed reflex manifest and publish on startup
 
@@ -528,7 +528,7 @@ mute, greeting). Published to ~/.jarvis/trinity/ on J-Prime boot."
 
 ## Task 5: Body — Extend JarvisPrimeClient
 
-**Repo:** `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`
+**Repo:** `<repo-root>`
 
 **Files:**
 - Modify: `backend/core/jarvis_prime_client.py` (1,916 lines)
@@ -696,7 +696,7 @@ async def _brain_vacuum_fallback(
 **Step 4:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/core/jarvis_prime_client.py
 git commit -m "feat: add classify_and_complete() to JarvisPrimeClient
 
@@ -709,7 +709,7 @@ StructuredResponse with full routing metadata."
 
 ## Task 6: Body — Hollow Out UCP (THE BIG SURGERY)
 
-**Repo:** `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`
+**Repo:** `<repo-root>`
 
 **Files:**
 - Modify: `backend/api/unified_command_processor.py` (6,747 lines)
@@ -959,7 +959,7 @@ async def _execute_reflex(
 **Step 7:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/api/unified_command_processor.py
 git commit -m "feat: hollow out UCP — replace classification with Spinal Reflex Arc
 
@@ -972,7 +972,7 @@ call + action executor. Zero caller changes."
 
 ## Task 7: Body — Clean Up Caller Pre-Classification
 
-**Repo:** `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`
+**Repo:** `<repo-root>`
 
 **Files:**
 - Modify: `backend/api/jarvis_voice_api.py` (5,450 lines)
@@ -993,7 +993,7 @@ Replace with a clean pass-through: the voice pipeline should transcribe speech, 
 **Step 3:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/api/jarvis_voice_api.py main.py
 git commit -m "feat: remove pre-classification from voice API and main.py
 
@@ -1006,7 +1006,7 @@ J-Prime via process_command(). ~320 lines removed."
 
 ## Task 8: Body — Delete Dead Files
 
-**Repo:** `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`
+**Repo:** `<repo-root>`
 
 **Files:**
 - Delete: `backend/core/tiered_command_router.py` (1,356 lines)
@@ -1030,7 +1030,7 @@ Remove any remaining imports in other files.
 **Step 3:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git rm backend/core/tiered_command_router.py backend/core/tiered_vbia_adapter.py backend/api/unified_command_processor_pure.py
 git commit -m "feat: delete dead classification files
 
@@ -1043,7 +1043,7 @@ now handled entirely by J-Prime's Phi classifier."
 
 ## Task 9: Reactor Core — Telemetry Integration
 
-**Repo:** `/Users/djrussell23/Documents/repos/reactor-core`
+**Repo:** `<repos-root>/reactor-core`
 
 **Files:**
 - Modify: `reactor_core/ingestion/telemetry_ingestor.py` (296 lines)
@@ -1087,7 +1087,7 @@ if routing.get("escalated_to_claude"):
 **Step 3:** Commit.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/reactor-core
+cd <repos-root>/reactor-core
 git add reactor_core/ingestion/telemetry_ingestor.py
 git commit -m "feat: parse x_jarvis_routing telemetry from Trinity architecture
 
@@ -1100,7 +1100,7 @@ as DPO training candidates for local model improvement."
 
 ## Task 10: Verification — Golden Test Corpus
 
-**Repo:** `/Users/djrussell23/Documents/repos/JARVIS-AI-Agent`
+**Repo:** `<repo-root>`
 
 **Context:** Verify the surgery worked. Create a test corpus of diverse queries and verify each produces correct behavior through the new routing.
 
@@ -1149,7 +1149,7 @@ GOLDEN_CORPUS = [
 **Step 3:** Commit test corpus.
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add tests/verify_trinity_routing.py
 git commit -m "test: add golden test corpus for Trinity routing verification
 

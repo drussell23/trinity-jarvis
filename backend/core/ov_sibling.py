@@ -65,6 +65,11 @@ it), and the boot never waits for O+V to be ready.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import asyncio
 import json
 import logging
@@ -99,8 +104,7 @@ def restart_request_path() -> Path:
     """Where ``ov restart`` asks the kernel that owns O+V to restart it
     (:func:`request_restart`): the kernel's own O+V is restarted by the
     kernel, never killed from outside and replaced by one that outlives it."""
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().data_dir / "ov_sibling" / "restart.json"
+    return _sd.get().data_dir / "ov_sibling" / "restart.json"
 
 
 def request_restart(*, path: Optional[Path] = None) -> bool:
@@ -125,8 +129,7 @@ def requested_at(path: Optional[Path] = None) -> float:
 
 
 def footprint_path() -> Path:
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().data_dir / "ov_sibling" / "footprint.json"
+    return _sd.get().data_dir / "ov_sibling" / "footprint.json"
 
 
 def tree_rss(pid: int) -> Optional[int]:

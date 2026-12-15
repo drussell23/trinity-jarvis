@@ -3,6 +3,7 @@ Claude Vision-enabled Chatbot for JARVIS
 Extends the basic Claude chatbot with vision capabilities for screen analysis
 """
 
+from backend.core import capture_gate
 import os
 
 # Fix import path for vision modules
@@ -730,7 +731,7 @@ class ClaudeVisionChatbot:
             tmp_path = f"/tmp/jarvis_screen_{os.getpid()}.png"
 
             # Run screencapture with minimal options for speed
-            cmd = ["screencapture", "-x", "-t", "png", tmp_path]
+            cmd = [capture_gate.screencapture(), "-x", "-t", "png", tmp_path]
 
             # Use asyncio subprocess for true async
             process = await asyncio.create_subprocess_exec(
@@ -766,7 +767,7 @@ class ClaudeVisionChatbot:
         """Capture using macOS screencapture command (fallback method)"""
         try:
             with tempfile.NamedTemporaryFile(suffix=".png", delete=False) as tmp:
-                cmd = ["screencapture", "-x"]
+                cmd = [capture_gate.screencapture(), "-x"]
                 # Add cursor if needed based on intent
                 if hasattr(self, "_last_vision_intent") and self._last_vision_intent.get(
                     "show_cursor"

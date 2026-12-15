@@ -316,3 +316,16 @@ def test_sse_publish_soak_trip(monkeypatch):
     assert len(hist) == 1
     assert hist[0].payload["reason"] == "test"
     S.reset_default_broker()
+
+
+def test_a_finished_op_still_counts_against_the_soak_cap(monkeypatch):
+    """The breaker reads the governor's session total, which keeps what a
+    finished op spent: a soak cannot spend past its cap one op at a time."""
+    from backend.core.ouroboros.governance import cost_governor as cg
+    gov = cg.CostGovernor(cg.CostGovernorConfig(enabled=True))
+    monkeypatch.setattr(cg, "get_default_cost_governor", lambda: gov)
+    for n in range(3):
+        gov.start(f"op-{n}", "standard", "simple")
+        gov.charge(f"op-{n}", 0.40, provider="claude")
+        gov.finish(f"op-{n}")
+    assert SCB.get_soak_breaker()._llm_spend_usd() == pytest.approx(1.20)

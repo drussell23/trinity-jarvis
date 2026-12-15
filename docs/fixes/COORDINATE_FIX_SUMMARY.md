@@ -13,7 +13,7 @@ JARVIS was dragging the mouse to incorrect coordinates (e.g., 2470, 20) instead 
 ## Solution Applied
 
 ### 1. **Cached Coordinates (Priority 1) - Already Correct**
-   - Location: `/Users/derekjrussell/.jarvis/control_center_cache.json`
+   - Location: `~/.jarvis/control_center_cache.json`
    - Coordinates are stored in logical pixels: `[1235, 10]`
    - No conversion needed - used directly ✅
 

@@ -29,7 +29,7 @@
 <rect x="12" y="221" width="1176" height="22" rx="4" fill="#e8f0fa"/>
 <text x="22" y="232" font-size="12.5" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">GATE floors — raise-only, strictest wins</text>
 <text x="22" y="261" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_MIN_RISK_TIER (+ Shift+Tab session floor)</text>
-<text x="22" y="278" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#5b6372">default unset · risk_tier_floor.py:178–210</text>
+<text x="22" y="278" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#5b6372">default unset · risk_tier_floor.py:178–194</text>
 <line x1="560" y1="262" x2="1150" y2="262" stroke="#6b7280" stroke-width="2"/>
 <line x1="560" y1="257" x2="560" y2="267" stroke="#a8650a" stroke-width="2"/>
 <line x1="1150" y1="257" x2="1150" y2="267" stroke="#2e7d4f" stroke-width="2"/>
@@ -47,7 +47,7 @@
 <text x="1150" y="325" font-size="10.6" text-anchor="end" dominant-baseline="middle" fill="#2e7d4f">off</text>
 <line x1="12" y1="338" x2="1188" y2="338" stroke="#e5e7eb" stroke-width="1"/>
 <text x="22" y="353" font-size="12" text-anchor="start" dominant-baseline="middle" fill="#1f2430" font-weight="700">JARVIS_RISK_CEILING (/risk)</text>
-<text x="22" y="370" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#5b6372">default unset · risk_tier_floor.py:843–868</text>
+<text x="22" y="370" font-size="10.6" text-anchor="start" dominant-baseline="middle" fill="#5b6372">default unset · risk_tier_floor.py:827–852</text>
 <line x1="560" y1="354" x2="1150" y2="354" stroke="#6b7280" stroke-width="2"/>
 <line x1="560" y1="349" x2="560" y2="359" stroke="#a8650a" stroke-width="2"/>
 <line x1="1150" y1="349" x2="1150" y2="359" stroke="#2e7d4f" stroke-width="2"/>

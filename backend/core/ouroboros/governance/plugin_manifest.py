@@ -9,7 +9,7 @@ Manifest format (YAML):
   name: my-plugin
   version: 1.0.0
   description: Custom sensor for monitoring X
-  author: derek
+  author: JARVIS Contributors
   components:
     sensors:
       - module: my_plugin.sensors.custom_sensor

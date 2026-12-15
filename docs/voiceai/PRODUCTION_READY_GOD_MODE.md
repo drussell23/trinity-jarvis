@@ -94,7 +94,7 @@ async def _get_intelligent_handler(self) -> Optional[Any]:
         return self._intelligent_handler
     try:
         logger.info("[VISION] Initializing IntelligentCommandHandler for God Mode...")
-        user_name = os.getenv("USER_NAME", "Derek")
+        user_name = os.getenv("USER_NAME", "owner")
         self._intelligent_handler = IntelligentCommandHandler(user_name=user_name)
         self._intelligent_handler_initialized = True
         logger.info("[VISION] ✅ IntelligentCommandHandler ready - God Mode activated")
@@ -143,7 +143,7 @@ except Exception as e:
 
 ### 1. **Start JARVIS**
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 run_supervisor.py
 ```
 
@@ -197,7 +197,7 @@ Expected: Same as Test 2, but looking for "Error" text
 
 **Voice Response:**
 ```
-"Understood, Derek. Activating God Mode surveillance -
+"Understood, Sir. Activating God Mode surveillance -
  I'll watch ALL Chrome windows across every desktop space for 'BOUNCE COUNT'.
 
  Success! I detected 'BOUNCE COUNT' in Chrome on Space 2. Confidence: 94%.

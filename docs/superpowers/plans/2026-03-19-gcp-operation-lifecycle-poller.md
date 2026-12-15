@@ -119,7 +119,7 @@ class TestOperationScope:
 - [ ] **Step 2: Run to confirm failure**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest backend/tests/test_gcp_operation_poller.py::TestOperationScope -v 2>&1 | head -30
 ```
 Expected: `ImportError: cannot import name 'OperationScope'`
@@ -1808,8 +1808,8 @@ git commit -m "fix(gcp): wire GCPOperationPoller into gcp_vm_manager — fix zon
 - [ ] **Step 1: Copy primary module to JARVIS-Prime**
 
 ```bash
-cp /Users/djrussell23/Documents/repos/JARVIS-AI-Agent/backend/core/gcp_operation_poller.py \
-   /Users/djrussell23/Documents/repos/jarvis-prime/jarvis_prime/core/gcp_operation_poller.py
+cp <repo-root>/backend/core/gcp_operation_poller.py \
+   <repos-root>/jarvis-prime/jarvis_prime/core/gcp_operation_poller.py
 ```
 
 - [ ] **Step 2: Add cross-repo import with hash-check to JARVIS-Prime**
@@ -1916,7 +1916,7 @@ Find `_wait_for_operation` at ~line 654 in `jarvis_prime/core/gcp_vm_manager.py`
 - [ ] **Step 4: Parity test**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest backend/tests/test_gcp_operation_poller.py::TestGCPOperationPoller::test_jarvis_prime_parity -v
 ```
 
@@ -1924,11 +1924,11 @@ python3 -m pytest backend/tests/test_gcp_operation_poller.py::TestGCPOperationPo
 
 ```bash
 # Commit to both repos
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add backend/tests/test_gcp_operation_poller.py
 git commit -m "test(gcp): add JARVIS-Prime parity test"
 
-cd /Users/djrussell23/Documents/repos/jarvis-prime
+cd <repos-root>/jarvis-prime
 git add jarvis_prime/core/gcp_operation_poller.py jarvis_prime/core/gcp_vm_manager.py
 git commit -m "fix(gcp): wire GCPOperationPoller — fix zone-mismatch 404s, parity with JARVIS (v296.0)"
 ```
@@ -1943,7 +1943,7 @@ git commit -m "fix(gcp): wire GCPOperationPoller — fix zone-mismatch 404s, par
 - [ ] **Step 1: Run all 14 tests**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python3 -m pytest backend/tests/test_gcp_operation_poller.py -v --tb=short 2>&1 | tee /tmp/gcp_poller_test_results.txt
 ```
 Expected: **14 tests PASS, 0 fail**.
@@ -1974,7 +1974,7 @@ print('TerminalReason values:', [r.value for r in TerminalReason])
 - [ ] **Step 4: Final commit — version bump and changelog**
 
 ```bash
-cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 git add .
 git commit -m "$(cat <<'EOF'
 fix(gcp): cure GCP operation 404 spam — scope-aware lifecycle poller v296.0

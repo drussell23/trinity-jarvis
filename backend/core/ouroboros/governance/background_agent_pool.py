@@ -1966,7 +1966,7 @@ class BackgroundAgentPool:
                     except Exception:
                         _target_file_count = 0
                     # Read-only subagent fan-out override (Session 7,
-                    # Derek 2026-04-17). Read-only cartography ops
+                    # The operator 2026-04-17). Read-only cartography ops
                     # dispatch MAX_PARALLEL_SCOPES subagents each
                     # consuming PRIMARY_PROVIDER_TIMEOUT_S wall-clock,
                     # then the parent Claude synthesizes findings. This

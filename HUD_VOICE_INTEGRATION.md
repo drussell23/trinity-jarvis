@@ -251,7 +251,7 @@ return {
 ### Test 1: Simple Voice Response
 ```bash
 # 1. Start JARVIS with HUD
-cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent
+cd <repo-root>
 python start_system.py --restart macos
 
 # 2. Send a test command via WebSocket

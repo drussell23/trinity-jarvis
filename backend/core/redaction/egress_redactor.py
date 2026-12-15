@@ -73,6 +73,10 @@ _SECRET_NAME = re.compile(
 # (``SERPER_KEY``, ``GOOGLE_SEARCH_KEY``) by the same convention. Only for a
 # name that is a variable's: in code, ``key = "id"`` is a dict key.
 _ENV_KEY_SUFFIX = re.compile(r"(?i)(?<![a-z0-9])key$")
+# How an environment variable is spelled where it is NOT on a .env line (in
+# code, YAML, JSON): upper case. Case matters here, unlike in _ENV_LINE, which
+# reads a .env file where every name is a variable's.
+_ENV_SPELLING = re.compile(r"[A-Z][A-Z0-9_]*")
 
 # `NAME = "value"` / `NAME: str = "value"` / `NAME='value'`
 _ASSIGN = re.compile(
@@ -265,6 +269,14 @@ _DIGEST_CONTEXT = re.compile(
 # trace's ``continues.trace_id`` and 98 logged ``request_id`` values read as
 # key material.) Whatever the alphabet.
 _ID_CONTEXT = re.compile(r"(?i)(?:trace|span|request)[_ -]?id[\w\s\"':=(\[]{0,24}$")
+# A digest that names its own algorithm: Subresource Integrity's ``sha512-<base64>``
+# (W3C SRI; every npm lockfile's ``integrity``). The label says what it is, so the
+# base64 after it is a digest of public content, never key material.
+_SRI_DIGEST = re.compile(r"^sha(?:256|384|512)-[A-Za-z0-9+/]+$")
+# The same, with the scheme as a prefix the token stands right after: Go's module
+# hash ``h1:<base64>`` (go.sum, Terraform's ``.terraform.lock.hcl``) and
+# Terraform's zip hash ``zh:<hex>``. Adjacent only -- a scheme word nearby is not one.
+_SCHEME_LABEL = re.compile(r"(?<![A-Za-z0-9])(?:h1|zh):$")
 
 
 def _secret_bits() -> float:
@@ -339,15 +351,27 @@ def _tail(z: float) -> float:
 
 
 def _upper_tail(n: int, k: int, p: float) -> float:
-    """``P(X >= k)`` for ``X ~ Binomial(n, p)``, exactly."""
-    return sum(math.comb(n, i) * p ** i * (1 - p) ** (n - i) for i in range(k, n + 1))
+    """``P(X >= k)`` for ``X ~ Binomial(n, p)``, summed in log space: exact to
+    a float's precision at any length. (``math.comb``'s integers outgrow a float
+    past a few hundred trials, so a long run -- a notebook's embedded image --
+    raised OverflowError here.)"""
+    if k <= 0 or p >= 1.0:
+        return 1.0
+    if k > n or p <= 0.0:
+        return 0.0
+    log_p, log_q = math.log(p), math.log1p(-p)
+    whole = math.lgamma(n + 1)
+    terms = [whole - math.lgamma(i + 1) - math.lgamma(n - i + 1) + i * log_p + (n - i) * log_q
+             for i in range(k, n + 1)]
+    top = max(terms)
+    return min(1.0, math.exp(top) * math.fsum(math.exp(term - top) for term in terms))
 
 
 def high_entropy_secret(token: str, preceding: str = "") -> bool:
     """Whether *token* reads as key material (pass 4). *preceding* is the text
     just before it, which says whether a hex run is a digest."""
     token = token.strip("=")
-    if not token or _UUID.match(token):
+    if not token or _UUID.match(token) or _SRI_DIGEST.match(token) or _SCHEME_LABEL.search(preceding):
         return False
     if _ID_CONTEXT.search(preceding[-64:]):
         return False
@@ -636,6 +660,29 @@ def truncate_redacted(text: str, max_len: int) -> str:
     return text[:cut]
 
 
+def secret_part(kind: str, matched: str) -> str:
+    """The part of a ``TOKEN_SHAPES`` match that would be the secret: a URL's
+    password (``scheme://user:<password>@``), else the whole match."""
+    return matched[:-1].rsplit(":", 1)[1] if kind == "url_credentials" else matched
+
+
+def made_of(value: str, fields: "re.Pattern[str]") -> bool:
+    """Whether *value* is nothing but a template's *fields* (``${TOKEN}``,
+    ``{{token}}``): one concrete character beside them and it is not, so a real
+    value written where the placeholder was still counts."""
+    return bool(value) and fields.sub("", value) == ""
+
+
+def names_a_credential(name: str) -> bool:
+    """Whether a name found in code, YAML or JSON names a credential: the
+    named-assignment rule always; the ``*_KEY`` convention only for a name
+    spelled as an environment variable is (``SERPER_KEY``), since in code
+    ``key``, ``cache_key`` or ``partition_key`` names a lookup, not a secret."""
+    name = str(name)
+    return bool(_SECRET_NAME.search(name)
+                or (_ENV_SPELLING.fullmatch(name) and _ENV_KEY_SUFFIX.search(name)))
+
+
 def is_secret_variable(name: str, value: str = "") -> bool:
     """Whether an environment variable carries a credential -- by its NAME
     (the named-assignment rule, plus the ``*_KEY`` convention) or by its
@@ -709,6 +756,9 @@ __all__ = [
     "TOKEN_SHAPES",
     "high_entropy_secret",
     "is_secret_variable",
+    "made_of",
+    "names_a_credential",
+    "secret_part",
     "redact_payload",
     "redact_text",
     "truncate_redacted",

@@ -1,7 +1,7 @@
 """
 Barge-In Detector — Interrupt JARVIS mid-speech by speaking.
 
-When Derek talks while JARVIS is speaking, this module:
+When the owner talks while JARVIS is speaking, this module:
 1. Detects voice activity via energy threshold (VAD)
 2. Kills the afplay TTS process immediately (SIGTERM → SIGKILL)
 3. Re-enables audio capture
@@ -31,7 +31,7 @@ _COOLDOWN_S = float(os.environ.get("JARVIS_BARGE_IN_COOLDOWN_S", "0.3"))
 
 
 class BargeInDetector:
-    """Detects when Derek speaks during TTS and interrupts JARVIS.
+    """Detects when the owner speaks during TTS and interrupts JARVIS.
 
     Monitors audio capture energy every 50ms during TTS playback.
     Energy above threshold → kill TTS, notify ConversationManager.

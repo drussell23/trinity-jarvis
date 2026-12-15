@@ -274,7 +274,7 @@ TUI renders pending approvals in existing notification area. No approve/reject b
 
 On `APPROVAL_PENDING`, fire via existing `safe_say()`:
 
-> "Derek, I'd like to modify test_utils.py to add edge case coverage. This is approval-required. Use the CLI to approve or reject op test zero zero one."
+> "Sir, I'd like to modify test_utils.py to add edge case coverage. This is approval-required. Use the CLI to approve or reject op test zero zero one."
 
 Constraints:
 - Notify-only, no voice-based approval in Phase 1.

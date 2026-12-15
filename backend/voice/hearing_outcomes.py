@@ -40,6 +40,11 @@ are kept. Every public function NEVER raises.
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs as _sd
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs as _sd  # type: ignore[no-redef]
+
 import asyncio
 import difflib
 import hashlib
@@ -109,8 +114,7 @@ def policy() -> Optional[Dict[str, Any]]:
 
 
 def ledger_path() -> Path:
-    from backend.core.state_dirs import get as state_dirs
-    return state_dirs().data_dir / "asr_evidence" / "outcomes.json"
+    return _sd.get().data_dir / "asr_evidence" / "outcomes.json"
 
 
 def _bounds() -> Optional[Dict[str, Any]]:

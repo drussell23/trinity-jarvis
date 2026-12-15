@@ -705,11 +705,33 @@ async def test_the_lease_note_rereads_only_when_its_file_changed(monkeypatch, tm
 
 
 def test_the_voice_turn_bounds_the_lease_note_by_the_desktop_budget():
+    """The turn asks for the lease note through the bounded call (7b5707d008
+    moved the bound out of VoiceTurn.run into ghost_task.bounded_lease_notes)."""
     from backend.core import desktop_truth, ghost_task, voice_two_brain as vtb
 
-    src = inspect.getsource(vtb.VoiceTurn.run)
-    assert "asyncio.wait_for(lease_notes(), lease_notes_budget_s())" in src and "except asyncio.TimeoutError" in src
+    assert "bounded_lease_notes()" in inspect.getsource(vtb.VoiceTurn.run)
     assert ghost_task.lease_notes_budget_s() == desktop_truth.query_budget_s()
+
+
+@pytest.mark.asyncio
+async def test_a_slow_lease_note_costs_the_turn_its_budget_and_no_more(monkeypatch):
+    from backend.core import ghost_task
+
+    async def stuck():
+        await asyncio.sleep(30)
+        return "never"
+
+    async def quick():
+        return "a lease note"
+
+    monkeypatch.setattr(ghost_task, "lease_notes_budget_s", lambda: 0.05)
+    monkeypatch.setattr(ghost_task, "lease_notes", stuck)
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    assert await ghost_task.bounded_lease_notes() == ""
+    assert loop.time() - started < 5.0
+    monkeypatch.setattr(ghost_task, "lease_notes", quick)
+    assert await ghost_task.bounded_lease_notes() == "a lease note"
 
 
 # ---------------------------------------------------------------------------

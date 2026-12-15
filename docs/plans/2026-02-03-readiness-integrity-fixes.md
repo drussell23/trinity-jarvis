@@ -73,7 +73,7 @@ class TestReadinessConfig:
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_readiness_config.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_readiness_config.py -v`
 Expected: ModuleNotFoundError
 
 **Step 3: Write the implementation**
@@ -250,7 +250,7 @@ def get_readiness_config() -> ReadinessConfig:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_readiness_config.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_readiness_config.py -v`
 Expected: All tests pass
 
 **Step 5: Commit**
@@ -389,7 +389,7 @@ class TestReadinessPredicate:
 
 **Step 2: Run test to verify it fails**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_readiness_predicate.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_readiness_predicate.py -v`
 Expected: ModuleNotFoundError
 
 **Step 3: Write the implementation**
@@ -538,7 +538,7 @@ class ReadinessPredicate:
 
 **Step 4: Run test to verify it passes**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/unit/backend/core/test_readiness_predicate.py -v`
+Run: `cd <repo-root> && python -m pytest tests/unit/backend/core/test_readiness_predicate.py -v`
 Expected: All tests pass
 
 **Step 5: Commit**
@@ -606,7 +606,7 @@ comp_parts.append(f"{short_name}:{color}{display_code}{self.RESET}")
 
 **Step 4: Run existing tests**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -m pytest tests/ -k "supervisor" --ignore=tests/integration -v --tb=short 2>/dev/null | head -50`
+Run: `cd <repo-root> && python -m pytest tests/ -k "supervisor" --ignore=tests/integration -v --tb=short 2>/dev/null | head -50`
 
 **Step 5: Commit**
 
@@ -701,7 +701,7 @@ Add method around line 60000:
 
 **Step 4: Test manually**
 
-Run: `cd /Users/djrussell23/Documents/repos/JARVIS-AI-Agent && python -c "from unified_supervisor import JarvisSystemKernel; print('Import OK')"`
+Run: `cd <repo-root> && python -c "from unified_supervisor import JarvisSystemKernel; print('Import OK')"`
 
 **Step 5: Commit**
 

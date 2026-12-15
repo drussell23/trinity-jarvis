@@ -1,7 +1,7 @@
 # Sovereign Transport Profiler & Batch Exemption Matrix — Design Spec
 
 **Date:** 2026-06-20
-**Author:** Derek J. Russell (O+V) / Claude Opus 4.8
+**Author:** JARVIS Contributors (O+V) / Claude Opus 4.8
 **Status:** Approved (Option 1 — Learn-then-detach, immortal profile)
 
 ## Problem

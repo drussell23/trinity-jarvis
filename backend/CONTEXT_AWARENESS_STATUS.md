@@ -34,13 +34,13 @@
 
 1. **Ensure Backend is Running**
    ```bash
-   cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+   cd <repo-root>/backend
    tail -f jarvis_backend.log | grep -E "JARVIS WS|CONTEXT|WebSocket.*jarvis"
    ```
 
 2. **Test with Direct Script**
    ```bash
-   cd /Users/derekjrussell/Documents/repos/JARVIS-AI-Agent/backend
+   cd <repo-root>/backend
    python test_context_directly.py
    ```
 

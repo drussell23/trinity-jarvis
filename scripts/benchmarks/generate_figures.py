@@ -4,7 +4,7 @@ Generate presentation-grade data visualizations for the DW benchmark report.
 
 Output: PNG files in docs/benchmarks/figures/ at 300 DPI, research-paper styled.
 
-Design principles (v2, tuned after Derek's feedback on v1 clutter):
+Design principles (v2, tuned after the operator's feedback on v1 clutter):
 - Larger base figure size so each chart has breathing room in the PDF.
 - 300 DPI for print sharpness.
 - Fewer elements per chart — ONE headline insight per figure.

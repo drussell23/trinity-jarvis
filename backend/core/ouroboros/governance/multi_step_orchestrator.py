@@ -71,6 +71,11 @@ operator-side glue).
 """
 from __future__ import annotations
 
+try:
+    from backend.core import state_dirs
+except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+    from core import state_dirs  # type: ignore[no-redef]
+
 import ast
 import asyncio
 import enum
@@ -177,7 +182,6 @@ def completion_ledger_path() -> Path:
     raw = os.environ.get(_ENV_COMPLETION_LEDGER_PATH, "").strip()
     if raw:
         return Path(raw).expanduser()
-    from backend.core import state_dirs
     return state_dirs.checkout_path(_DEFAULT_COMPLETION_LEDGER_REL)
 
 
@@ -185,7 +189,6 @@ def ledger_path() -> Path:
     raw = os.environ.get(_ENV_LEDGER_PATH, "").strip()
     if raw:
         return Path(raw).expanduser()
-    from backend.core import state_dirs
     return state_dirs.checkout_path(_DEFAULT_LEDGER_REL)
 
 

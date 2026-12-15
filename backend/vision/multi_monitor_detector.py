@@ -11,10 +11,11 @@ Key Features:
 - Per-monitor screenshot capture for vision analysis
 - Display-aware context understanding and query routing
 
-Author: Derek Russell
+Author: JARVIS Contributors
 Date: 2025-01-14
 Branch: multi-monitor-support
 """
+from backend.core import capture_gate
 from backend.core.desktop_truth import yabai_message_process, yabai_message_run  # the one yabai transport
 
 import asyncio
@@ -396,7 +397,7 @@ class MultiMonitorDetector:
             )
             
             # Capture the display
-            image_ref = Quartz.CGWindowListCreateImage(
+            image_ref = capture_gate.take(Quartz.CGWindowListCreateImage,
                 bounds,
                 Quartz.kCGWindowListOptionOnScreenOnly,
                 Quartz.kCGNullWindowID,

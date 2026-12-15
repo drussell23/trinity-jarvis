@@ -21,34 +21,54 @@ Usage:
     await bus.start()
 """
 
-from backend.audio.audio_bus import (
-    AudioBus,
-    AudioSink,
-    LocalSpeakerSink,
-    WebSocketSink,
-    get_audio_bus,
-    get_audio_bus_safe,
-)
-from backend.audio.full_duplex_device import DeviceConfig, FullDuplexDevice
-from backend.audio.playback_ring_buffer import PlaybackRingBuffer
-from backend.audio.turn_detector import TurnDetector
-from backend.audio.barge_in_controller import BargeInController
-from backend.audio.conversation_pipeline import (
-    ConversationPipeline,
-    ConversationSession,
-    ConversationTurn,
-)
-from backend.audio.mode_dispatcher import ModeDispatcher, VoiceMode
+from importlib import import_module
+from typing import Any
 
-try:
-    from backend.audio.audio_pipeline_bootstrap import (
-        start_audio_bus as bootstrap_start_audio_bus,
-        wire_conversation_pipeline,
-        shutdown as bootstrap_shutdown,
-        PipelineHandle,
-    )
-except ImportError:
-    pass
+#: Each public name and the submodule that defines it. Names load on first
+#: use (PEP 562), so importing one submodule, such as the audio daemon's
+#: client, never loads the whole voice stack: ``sounddevice`` alone loads
+#: PortAudio, which on Linux runs ``ldconfig`` and ``gcc`` to find it.
+_EXPORTS = {
+    "AudioBus": "audio_bus",
+    "AudioSink": "audio_bus",
+    "LocalSpeakerSink": "audio_bus",
+    "WebSocketSink": "audio_bus",
+    "get_audio_bus": "audio_bus",
+    "get_audio_bus_safe": "audio_bus",
+    "DeviceConfig": "full_duplex_device",
+    "FullDuplexDevice": "full_duplex_device",
+    "PlaybackRingBuffer": "playback_ring_buffer",
+    "TurnDetector": "turn_detector",
+    "BargeInController": "barge_in_controller",
+    "ConversationPipeline": "conversation_pipeline",
+    "ConversationSession": "conversation_pipeline",
+    "ConversationTurn": "conversation_pipeline",
+    "ModeDispatcher": "mode_dispatcher",
+    "VoiceMode": "mode_dispatcher",
+    "PipelineHandle": "audio_pipeline_bootstrap",
+    "wire_conversation_pipeline": "audio_pipeline_bootstrap",
+}
+
+#: Names exported under another name than their module gives them.
+_RENAMED = {
+    "bootstrap_start_audio_bus": ("audio_pipeline_bootstrap", "start_audio_bus"),
+    "bootstrap_shutdown": ("audio_pipeline_bootstrap", "shutdown"),
+}
+
+
+def __getattr__(name: str) -> Any:
+    """Load *name* from its submodule the first time it is asked for, and
+    keep it here so the next use is a plain attribute."""
+    if name in _EXPORTS:
+        module, attr = _EXPORTS[name], name
+    elif name in _RENAMED:
+        module, attr = _RENAMED[name]
+    else:
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+    value = getattr(import_module(f"{__name__}.{module}"), attr)
+    globals()[name] = value
+    return value
+
 
 __all__ = [
     "AudioBus",

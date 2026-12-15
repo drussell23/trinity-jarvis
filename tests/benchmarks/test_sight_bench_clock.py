@@ -122,9 +122,8 @@ class Screen:
 
 @pytest.mark.parametrize("active, most, said", [(120.0, 120, 120.0), (60.0, 120, 60.0), (0.0, 60, 60.0), (0.0, 0, 0.0)])
 def test_the_window_says_its_displays_active_refresh_and_else_the_most_its_screen_can_show(active, most, said,
-                                                                                         monkeypatch):
-    pytest.importorskip("AppKit")
-    from scripts.benchmarks.sight import window
+                                                                                         monkeypatch, native_window):
+    window = native_window
     asked = []
     monkeypatch.setattr(window.Quartz, "CGDisplayCopyDisplayMode", lambda number: asked.append(number) or "mode")
     monkeypatch.setattr(window.Quartz, "CGDisplayModeGetRefreshRate", lambda mode: active)
@@ -132,9 +131,8 @@ def test_the_window_says_its_displays_active_refresh_and_else_the_most_its_scree
 
 
 def test_a_screen_that_cannot_be_asked_for_its_mode_says_the_most_it_can_show_and_no_screen_says_nothing(
-        monkeypatch):
-    pytest.importorskip("AppKit")
-    from scripts.benchmarks.sight import window
+        monkeypatch, native_window):
+    window = native_window
     assert window.refresh_hz(types.SimpleNamespace(screen=lambda: Screen(None, 75))) == 75.0
     no_screen = types.SimpleNamespace(NSScreen=types.SimpleNamespace(mainScreen=lambda: None))
     monkeypatch.setattr(window, "AppKit", no_screen)

@@ -454,12 +454,11 @@ def test_a_recorder_that_cannot_be_set_up_does_not_stop_the_run(monkeypatch):
     assert observe.mark("static.fps30.skip") is False and observe.stop() == "no observer"
 
 
-def test_the_test_window_opts_out_of_app_nap_for_its_whole_life(monkeypatch):
+def test_the_test_window_opts_out_of_app_nap_for_its_whole_life(monkeypatch, native_window):
     """A background window app may be napped: its step timers coalesced and held back,
     so steps would draw late. The window begins a latency-critical, user-initiated
     activity before anything else."""
-    pytest.importorskip("AppKit")
-    from scripts.benchmarks.sight import window
+    window = native_window
     asked = []
 
     class Info:
@@ -482,12 +481,11 @@ def _video_steps():
     return scenes.build("video", testwindow.layout(), {"seconds": 1, "frames_per_s": 60}, 1)
 
 
-def test_every_font_a_scene_uses_is_made_once_before_the_window_shows(monkeypatch):
+def test_every_font_a_scene_uses_is_made_once_before_the_window_shows(monkeypatch, native_window):
     """AppKit now and then answered nil for a system font asked on every step (2026-12-13:
     the window ended with SIGTRAP in drawRect_, or its step timer died and "done" never
     came). Fonts are made once, up front; drawing only looks them up."""
-    pytest.importorskip("AppKit")
-    from scripts.benchmarks.sight import window
+    window = native_window
     made = []
     monkeypatch.setattr(window, "_FONTS", {})
     monkeypatch.setattr(window, "_make_font", lambda font, size: made.append((font, size)) or f"{font}@{size}")
@@ -502,20 +500,47 @@ def test_every_font_a_scene_uses_is_made_once_before_the_window_shows(monkeypatc
             assert window.font_of(item) == f"{item.font}@{float(item.size_pt)}"
 
 
-def test_a_font_the_system_cannot_make_is_refused_by_name(monkeypatch):
-    pytest.importorskip("AppKit")
-    from scripts.benchmarks.sight import window
+def test_a_font_the_system_cannot_make_is_refused_by_name(monkeypatch, native_window):
+    window = native_window
     monkeypatch.setattr(window, "_FONTS", {})
     monkeypatch.setattr(window, "_make_font", lambda font, size: None)
     with pytest.raises(RuntimeError, match=r"no code font at \d+(\.\d+)? pt"):
         window.load_fonts(_video_steps())
 
 
-def test_drawing_never_asks_appkit_for_a_font(monkeypatch):
+def test_drawing_never_asks_appkit_for_a_font(monkeypatch, native_window):
     """A font not made up front is a fault (KeyError), never a fresh AppKit call."""
-    pytest.importorskip("AppKit")
-    from scripts.benchmarks.sight import window
+    window = native_window
     monkeypatch.setattr(window, "_FONTS", {})
     monkeypatch.setattr(window, "_make_font", lambda font, size: pytest.fail("a font was made while drawing"))
     with pytest.raises(KeyError):
         window.font_of(_video_steps()[0].items[0])
+
+
+def test_a_missing_package_skips_only_when_it_is_not_this_checkouts_own(tmp_path, monkeypatch):
+    """A framework this Python lacks is a skip that names it; a missing part of this
+    checkout is a fault, raised."""
+    from tests.benchmarks.conftest import import_or_skip_foreign
+    (tmp_path / "needs_a_framework.py").write_text("import NoSuchFrameworkKit\n")
+    (tmp_path / "needs_our_own.py").write_text("import scripts.benchmarks.sight.no_such_part\n")
+    monkeypatch.syspath_prepend(str(tmp_path))
+    with pytest.raises(pytest.skip.Exception, match="NoSuchFrameworkKit"):
+        import_or_skip_foreign("needs_a_framework")
+    try:                                   # a skip here would skip this test, not fail it
+        import_or_skip_foreign("needs_our_own")
+    except pytest.skip.Exception:
+        pytest.fail("a missing part of this checkout was skipped, not raised")
+    except ModuleNotFoundError as missing:
+        assert missing.name == "scripts.benchmarks.sight.no_such_part"
+    else:
+        pytest.fail("a missing part of this checkout imported")
+    assert import_or_skip_foreign("json").__name__ == "json"
+
+
+def test_this_checkouts_own_is_a_folder_or_a_file_at_its_top(tmp_path, monkeypatch):
+    from tests.benchmarks import conftest
+    (tmp_path / "a_package").mkdir()
+    (tmp_path / "a_script.py").write_text("")
+    monkeypatch.setattr(conftest, "ROOT", tmp_path)
+    assert conftest._ours("a_package.part") and conftest._ours("a_script")
+    assert not conftest._ours("Quartz") and not conftest._ours("a_script_not.part")

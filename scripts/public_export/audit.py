@@ -24,7 +24,6 @@ class Report:
     findings: List[Finding] = field(default_factory=list)
     allowed: int = 0                                            #: findings a reviewed allowlist entry covers
     stale_allowances: int = 0                                   #: allowlist entries this tree no longer needs
-    personal_names: bool = False                                #: whether the operator's own names were looked for
 
     @property
     def clean(self) -> bool:
@@ -62,7 +61,7 @@ class Gates:
 
 def audit(name: str, repo: str, ref: str, gates: Gates) -> Report:
     """The tree at *ref* of *repo*, judged file by file."""
-    report = Report(name, tree.commit_of(repo, ref), personal_names=gates.pii.personal.loaded)
+    report = Report(name, tree.commit_of(repo, ref))
     kept = []
     for entry in tree.at_commit(repo, ref):
         report.entries += 1

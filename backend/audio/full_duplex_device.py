@@ -35,14 +35,32 @@ from typing import Any, Callable, List, Optional
 
 import numpy as np
 
-try:
-    import sounddevice as sd
-except ImportError:
-    sd = None
+#: The sounddevice module, imported at the first use that needs the audio
+#: host (``_sounddevice``), never at import: importing sounddevice initialises
+#: PortAudio, so importing this module (and with it ``backend.audio``) would
+#: touch audio hardware, and fail outright on a host that has none.
+sd: Any = None
+_sd_tried = False
 
 from backend.audio.playback_ring_buffer import PlaybackRingBuffer
 
 logger = logging.getLogger(__name__)
+
+
+def _sounddevice() -> Any:
+    """sounddevice, imported on first call; None when it is not installed or
+    the audio host cannot be initialised (the reason is logged once). A
+    module already assigned to ``sd`` is used as it is."""
+    global sd, _sd_tried
+    if sd is None and not _sd_tried:
+        _sd_tried = True
+        try:
+            import sounddevice as module
+        except Exception as exc:  # noqa: BLE001 -- ImportError, or PortAudioError when no audio host starts
+            logger.warning("[FullDuplexDevice] sounddevice unavailable: %s: %s", type(exc).__name__, exc)
+        else:
+            sd = module
+    return sd
 
 
 _AUDIO_IO_EXECUTOR = ThreadPoolExecutor(
@@ -77,8 +95,7 @@ def _device_label(index: Any) -> str:
     try:
         if index is None:
             return "default"
-        import sounddevice as sd
-        return str(sd.query_devices()[int(index)].get("name", "?"))
+        return str(_sounddevice().query_devices()[int(index)].get("name", "?"))
     except Exception:  # noqa: BLE001
         return "?"
 
@@ -339,8 +356,8 @@ class FullDuplexDevice:
 
         self._cancel_requested.clear()  # v278.2: reset for fresh init
 
-        if sd is None:
-            raise ImportError("sounddevice is not installed")
+        if _sounddevice() is None:
+            raise ImportError("sounddevice is not installed, or no audio host could be initialised")
 
         loop = asyncio.get_running_loop()
         await loop.run_in_executor(
@@ -661,7 +678,7 @@ class FullDuplexDevice:
 
     def _get_output_default_sample_rate(self) -> Optional[int]:
         """Return output device default sample rate, if available."""
-        if sd is None:
+        if _sounddevice() is None:
             return None
         try:
             output_device = self.config.output_device
@@ -1079,7 +1096,7 @@ class FullDuplexDevice:
 
     def get_device_info(self) -> dict:
         """Get info about the currently active audio devices."""
-        if sd is None:
+        if _sounddevice() is None:
             return {"error": "sounddevice not available"}
 
         try:

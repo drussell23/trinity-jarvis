@@ -99,9 +99,12 @@ class World:
             self.pressed.append(name)
         return run
 
-    def service(self, combos: Any = None, platform: str = "darwin") -> gh.HotkeyService:
+    def service(self, combos: Any = None, platform: str = "darwin", **actions: Any) -> gh.HotkeyService:
+        """The service on the macOS helper (the one there is yet, whatever OS runs the test), each
+        action recorded unless *actions* names its own."""
         combos = combos or {"stop_looking": "ctrl+option+cmd+escape", "look_again": "ctrl+option+cmd+return"}
-        return gh.HotkeyService({n: self.action(n) for n in ("stop_looking", "look_again")}, combos,
+        actions = {n: actions.get(n) or self.action(n) for n in ("stop_looking", "look_again")}
+        return gh.HotkeyService(actions, combos,
                                 start=self.start, end=self.end, sleep=self.sleep, said=self.say, platform=platform)
 
 
@@ -220,9 +223,7 @@ async def test_an_action_that_fails_is_logged_and_the_next_press_still_runs(capl
 
     async def broken() -> None:
         raise RuntimeError("revoke broke")
-    service = gh.HotkeyService({"stop_looking": broken, "look_again": world.action("look_again")},
-                               {"stop_looking": "ctrl+cmd+k", "look_again": "ctrl+cmd+j"},
-                               start=world.start, end=world.end, sleep=world.sleep, said=world.say)
+    service = world.service({"stop_looking": "ctrl+cmd+k", "look_again": "ctrl+cmd+j"}, stop_looking=broken)
     service.start()
     await asyncio.wait_for(service.ready.wait(), 5)
     for _ in range(4):

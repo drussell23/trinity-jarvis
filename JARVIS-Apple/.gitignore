@@ -14,7 +14,8 @@ build/
 
 # Swift Package Manager
 .swiftpm/xcode/xcuserdata/
-Package.resolved
+# Package.resolved is tracked: every machine builds the versions it pins
+# (native_build.py passes --only-use-versions-from-resolved-file).
 
 # macOS junk
 .DS_Store

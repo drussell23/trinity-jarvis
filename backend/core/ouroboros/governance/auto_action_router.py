@@ -1181,17 +1181,24 @@ _LEDGER_FILENAME = "auto_action_proposals.jsonl"
 def _ledger_path() -> Path:
     """Resolve the on-disk path for the advisory proposal ledger.
 
-    Default ``.jarvis/auto_action_proposals.jsonl`` under the
-    repo root. Env override
-    ``JARVIS_AUTO_ACTION_LEDGER_PATH`` for tests + custom layouts.
+    Default: in the checkout's workspace (``.jarvis/`` of the checkout
+    ``JARVIS_REPO_PATH`` names, else the working folder), as
+    ``backend.core.state_dirs.workspace_dir`` decides -- so a checkout whose
+    state is kept elsewhere keeps this ledger there too. Env override
+    ``JARVIS_AUTO_ACTION_LEDGER_PATH`` for custom layouts.
     """
     explicit = os.environ.get(
         "JARVIS_AUTO_ACTION_LEDGER_PATH", "",
     ).strip()
     if explicit:
         return Path(explicit)
-    repo_root = Path(os.environ.get("JARVIS_REPO_PATH", ".")).resolve()
-    return repo_root / ".jarvis" / _LEDGER_FILENAME
+    try:
+        from backend.core.state_dirs import workspace_dir
+    except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+        from core.state_dirs import workspace_dir  # type: ignore[no-redef]
+
+    checkout = os.environ.get("JARVIS_REPO_PATH", "").strip()
+    return workspace_dir(Path(checkout).resolve() if checkout else None) / _LEDGER_FILENAME
 
 
 def _action_to_jsonl_record(action: AdvisoryAction) -> str:

@@ -249,6 +249,10 @@ class CaptureStream:
         """
         Change the running stream's capture scope; every frame is quarantined until the capture source confirms it. The change's epoch, or 0 (last_error() says why): the stream then delivers nothing
         """
+    def set_frame_rate(self, fps: typing.SupportsInt | typing.SupportsIndex, timeout_ms: typing.SupportsInt | typing.SupportsIndex) -> bool:
+        """
+        Change how often the running stream may deliver a frame, in place (no restart). False (last_error says why) when it is not running or the source refuses
+        """
     def quarantine(self) -> int:
         """
         Keep no frame from now on, until a later set_scope is confirmed. Never blocks

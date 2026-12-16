@@ -11,6 +11,7 @@ import importlib
 import itertools
 import os
 import time
+import types
 
 import numpy as np
 import pytest
@@ -145,7 +146,9 @@ def test_a_step_is_noticed_by_the_first_frame_handed_over_that_was_captured_afte
     # (the frame handed at 9.5 ms was captured BEFORE step a was drawn: it does not show it)
     assert found[0]["metrics"] == {"notice_ms": 26.0, "ring_to_handed_ms": 5.0} and found[0]["outcome"] == "ok"
     assert found[1]["metrics"] == {} and found[1]["outcome"] == "not_noticed"
-    assert found[0]["stages"] == {"drawn_ns": 10_000_000, "capture_ns": 31_000_000, "handed_ns": 36_000_000}
+    # (no delivered frames were given: delivered_ns 0 says the window server delivered none after it)
+    assert found[0]["stages"] == {"drawn_ns": 10_000_000, "capture_ns": 31_000_000, "handed_ns": 36_000_000,
+                                  "delivered_ns": 0}
 
 
 def test_a_noticed_row_says_how_long_after_the_glass_and_the_frames_signed_lead(tmp_path):
@@ -321,3 +324,17 @@ def test_what_a_runs_streams_learn_is_kept_beside_the_benchmark(monkeypatch, tmp
     cli._own_state()
     from backend.vision import stream_liveness
     assert stream_liveness._store_path() == tmp_path / "stream_cadence.json"
+
+
+def test_the_probe_says_the_rate_the_stream_was_asked_and_what_its_ring_bore():
+    from backend.vision import capture_rate
+    from backend.vision.realtime.frame_pipeline import FramePipeline
+
+    pipeline = FramePipeline(use_sck=False)
+    probe = level1.GateProbe(pipeline)
+    pipeline.ring_health.laps, pipeline.ring_health.wakes = 1, 7
+    assert probe.capture() == {"asked_fps": None, "rate_mode": None, "rate_changes": None, "ring_wakes": 7,
+                               "ring_laps": 1, "ring_reads": 0, "ring_retries": 0, "ring_retries_max": 0}
+    pipeline.rate_keeper = types.SimpleNamespace(status=lambda: {"fps": 60, "mode": capture_rate.TARGET, "changes": 2})
+    assert {k: probe.capture()[k] for k in ("asked_fps", "rate_mode", "rate_changes")} == {
+        "asked_fps": 60, "rate_mode": "target", "rate_changes": 2}

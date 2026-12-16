@@ -97,4 +97,40 @@ def displays_from_watch(watched: Any) -> List[Dict[str, Any]]:
     return out
 
 
-__all__ = ["displays", "displays_from_watch", "displays_off_loop", "main_display_size"]
+def refresh_hz(display_id: int = 0) -> float:
+    """How many times a second *display_id* (0: the main display) refreshes now,
+    as its current mode says; 0.0 when it cannot say -- a virtual display, a
+    mode that reports no rate, no display server. Never a guess."""
+    try:
+        import Quartz
+        display = int(display_id) or int(Quartz.CGMainDisplayID())
+        mode = Quartz.CGDisplayCopyDisplayMode(display)
+        hz = float(Quartz.CGDisplayModeGetRefreshRate(mode)) if mode is not None else 0.0
+        return hz if hz > 0 else 0.0
+    except Exception as exc:  # noqa: BLE001 -- not macOS, no pyobjc, no display server
+        logger.debug("[NativeDisplay] refresh unavailable: %s: %s", type(exc).__name__, exc)
+        return 0.0
+
+
+def display_of_window(window_id: int) -> int:
+    """The display a window is shown on: the one under its centre (the window
+    server's own bounds for that exact id). 0 when the window is not listed or
+    no display is under it."""
+    try:
+        import Quartz
+        found = Quartz.CGWindowListCopyWindowInfo(Quartz.kCGWindowListOptionIncludingWindow, int(window_id)) or []
+        bounds = next((w.get("kCGWindowBounds") for w in found
+                       if int(w.get("kCGWindowNumber", 0)) == int(window_id)), None)
+        if not bounds:
+            return 0
+        centre = Quartz.CGPointMake(float(bounds["X"]) + float(bounds["Width"]) / 2,
+                                    float(bounds["Y"]) + float(bounds["Height"]) / 2)
+        err, ids, count = Quartz.CGGetDisplaysWithPoint(centre, 1, None, None)
+        return int(ids[0]) if err == 0 and count else 0
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("[NativeDisplay] window's display unavailable: %s: %s", type(exc).__name__, exc)
+        return 0
+
+
+__all__ = ["display_of_window", "displays", "displays_from_watch", "displays_off_loop", "main_display_size",
+           "refresh_hz"]

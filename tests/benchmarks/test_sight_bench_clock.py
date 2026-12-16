@@ -17,7 +17,8 @@ MS = 1_000_000
 
 def test_the_refresh_is_what_the_display_said_and_the_policys_only_when_it_said_nothing():
     assert clock.refresh_hz(120.0) == 120.0 and clock.refresh_hz(60) == 60.0
-    fallback = settings.number("clock", "fallback_refresh_hz")
+    from backend.vision import capture_rate
+    fallback = capture_rate.envelope().fallback_refresh_hz
     assert [clock.refresh_hz(said) for said in (0, 0.0, None, -60, True, "120")] == [fallback] * 6
 
 
@@ -69,10 +70,12 @@ def test_the_rate_envelope_is_the_policys_and_its_target_is_never_above_the_disp
     assert clock.envelope(240.0) == {"active_target_fps": float(declared["active_target_fps"]),
                                      "active_floor_fps": float(declared["active_floor_fps"])}
     assert clock.envelope(48.0)["active_target_fps"] == 48.0
+    assert clock.envelope(24.0) == {"active_target_fps": 24.0, "active_floor_fps": 24.0}
+    assert clock.refresh_hz(0) == float(declared["fallback_refresh_hz"])
     assert declared["active_floor_fps"] <= declared["active_target_fps"]
     real = policy_file.section
     monkeypatch.setattr(policy_file, "section", lambda name: {"capture": {}} if name == "vision_loop" else real(name))
-    with pytest.raises(Refused, match="vision_loop.capture.envelope.active_target_fps"):
+    with pytest.raises(Refused, match="vision_loop.capture.envelope is not declared"):
         clock.envelope(60.0)
 
 

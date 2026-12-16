@@ -6,10 +6,10 @@ import asyncio
 import sys
 from typing import Any, List
 
-from . import budget, endtoend, guards, host, level0, level1, level2, level3, observe, rows, settings, summary
+from . import budget, endtoend, guards, host, level0, level1, level2, level3, observe, rows, settings, summary, validity
 from .settings import Refused
 
-EXIT_OK, EXIT_USAGE, EXIT_REFUSED, EXIT_FAILED, EXIT_CAPPED = 0, 2, 3, 1, 4
+EXIT_OK, EXIT_USAGE, EXIT_REFUSED, EXIT_FAILED, EXIT_CAPPED, EXIT_INVALID = 0, 2, 3, 1, 4, 5
 
 
 def _arguments(argv: List[str]) -> argparse.Namespace:
@@ -67,8 +67,17 @@ def _plan(args: argparse.Namespace) -> Any:
     target = guards.check_target(LEVELS[args.command][0], getattr(args, "allow_full_display", False))
     cases = _cases(args, args.theme or settings.names("window", "themes")[0])
     asyncio.run(level0.extension())                      # current before anything starts (built if not)
+    asyncio.run(_askable(cases))                         # every brain path it will ask can be asked here
     seed = args.seed if args.seed is not None else int(settings.number("seed"))
     return os_reader, target, cases, seed
+
+
+async def _askable(cases: Any) -> None:
+    from backend.core.env_bootstrap import load_env_once
+
+    if validity.planned_paths(cases):
+        load_env_once()                                  # the lanes' switches and keys, as the run will read them
+        await validity.preflight(cases)
 
 
 def _header(module: Any, target: str, cases: Any, seed: int, recorder: str) -> dict:
@@ -105,7 +114,7 @@ def run_level(args: argparse.Namespace) -> int:
     code = EXIT_OK
     try:
         asyncio.run(module.run_cases(run, cases, seed=seed, target=target, os_reader=os_reader))
-        run.end("ok")
+        code = _judged(run)
     except budget.Capped as exc:                         # (a Refused: said first) the money is spent, not a fault
         run.end("capped", str(exc))
         code = EXIT_CAPPED
@@ -122,6 +131,17 @@ def run_level(args: argparse.Namespace) -> int:
         observe.stop()
     print(summary.text(rows.load(run.path), str(run.path)))
     return code
+
+
+def _judged(run: rows.Run) -> int:
+    """The run's end, by what its rows show it measured (:mod:`validity`)."""
+    verdict = validity.evaluate_run_validity(rows.load(run.path))
+    if verdict is None:
+        run.end("ok")
+        return EXIT_OK
+    run.end(verdict.name, verdict.why)
+    print(f"[sight_bench] {verdict.name}: {verdict.why}", file=sys.stderr)
+    return EXIT_INVALID
 
 
 def main(argv: List[str]) -> int:

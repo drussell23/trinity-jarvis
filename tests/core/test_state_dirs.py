@@ -626,3 +626,15 @@ def test_a_script_run_as_a_file_from_anywhere_finds_the_resolver(tmp_path):
     done = subprocess.run([sys.executable, str(script), "--help"], cwd=str(tmp_path), env=env,
                           capture_output=True, text=True, timeout=120)
     assert done.returncode == 0 and "--check" in done.stdout, done.stderr[-2000:]
+
+
+def test_the_command_line_prints_the_workspace(tmp_path, monkeypatch, capsys):
+    """``--workspace [CHECKOUT]`` is workspace_dir() for a program that cannot import it."""
+    monkeypatch.delenv("JARVIS_OV_STATE_DIR", raising=False)
+    kept = tmp_path / "kept"
+    monkeypatch.setenv("JARVIS_OV_WORKSPACE_REDIRECT", f"{tmp_path / 'co'}{os.pathsep}{kept}")
+    assert sd.main(["--workspace", str(tmp_path / "co")]) == 0
+    assert capsys.readouterr().out.strip() == str(kept / ".jarvis")
+    monkeypatch.chdir(tmp_path)
+    assert sd.main(["--workspace"]) == 0
+    assert capsys.readouterr().out.strip() == str(tmp_path / ".jarvis")

@@ -62,16 +62,25 @@ def history_enabled() -> bool:
 
 
 def history_path() -> Path:
-    """Where the operator's typing lives.
+    """Where the operator's typing lives: the checkout's workspace, as
+    ``backend.core.state_dirs`` names it, beside the other durable state this
+    organism keeps -- discoverable and deletable where an operator already looks.
 
-    Under `.jarvis/` beside the other durable state this organism keeps, so
-    it is discoverable and deletable in the place an operator already looks.
+    The workspace is asked for, never built here: a checkout whose state is
+    kept elsewhere (``JARVIS_OV_WORKSPACE_REDIRECT``, how a test session keeps
+    the checkout it runs from out of reach) keeps its history there too.
+    ``JARVIS_REPO_PATH`` names the checkout when set; else the working folder.
     """
     override = os.environ.get("JARVIS_INPUT_HISTORY_PATH", "").strip()
     if override:
         return Path(override).expanduser()
-    root = os.environ.get("JARVIS_REPO_PATH", "").strip() or "."
-    return Path(root).expanduser() / ".jarvis" / "input_history"
+    try:
+        from backend.core.state_dirs import workspace_dir
+    except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+        from core.state_dirs import workspace_dir  # type: ignore[no-redef]
+
+    checkout = os.environ.get("JARVIS_REPO_PATH", "").strip()
+    return workspace_dir(Path(checkout).expanduser() if checkout else None) / "input_history"
 
 
 def _trim(path: Path, max_entries: int = _MAX_ENTRIES) -> None:

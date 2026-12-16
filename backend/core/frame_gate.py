@@ -24,8 +24,12 @@ of :data:`CHECKS` and names which profile each CALLER gets:
   (``protected_apps.is_protected_app``, the one answer: the fixed denylist,
   the policy's ``sensitive_app_classes``, the user's ``forbidden_app``
   memories), or its app cannot be told;
-* ``toctou_generation_check`` -- the frame changed while it was being
-  checked (``(generation, seq)`` before and after differ, or is unknown).
+* ``toctou_generation_check`` -- what was checked changed while it was
+  being checked: the caller's mark before and after differ, or one is
+  unknown. A reader of whole frames marks a frame ``(generation, seq)``;
+  sight's understand stage marks ``(stream epoch, digest of the window's
+  security state)`` (``backend.vision.understand.bracket``), so new pixels
+  alone are not a change.
 
 A caller the policy does not name gets its ``default_unknown_caller``
 profile (shipped: the strictest), never a weaker one. A policy section that
@@ -70,8 +74,8 @@ class FrameFacts:
     ax_view: Optional[Mapping[str, Any]] = None       # the worker's ``ax_view`` reply for the window shown
     secure_input: Optional[Any] = None                # ``secure_input.read()``
     bundle_id: Optional[str] = None                   # the window's app
-    mark_before: Optional[Tuple[int, int]] = None     # (generation, seq) before the checks
-    mark_after: Optional[Tuple[int, int]] = None      # ... and after them
+    mark_before: Optional[Tuple[int, int]] = None     # the caller's mark before the checks
+    mark_after: Optional[Tuple[int, int]] = None      # ... and after them (None: unknown)
 
 
 @dataclass(frozen=True)

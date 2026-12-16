@@ -971,6 +971,17 @@ sight:
       quantile: 0.95
       min_samples: 20               # below this many answers the tail is not known ...
       cold_hedge_s: 1.8             # ... and this stands in (the whole-answer p95 target, decision 3)
+    # How looks flow while the window moves (backend/vision/understand/flow.py). A look in flight is
+    # never cancelled for a newer change: the newest waits in one overwrite slot, its changed regions
+    # gathered, and is asked once a look is free. Only "stop looking", a stream restart or another
+    # window cancels a look in flight.
+    flow:
+      max_in_flight: 1              # looks at once; each more one halves the lag in a burst, at its cost
+      # A crop is cleared when the window's security state (its secure fields, focus, secure entry,
+      # app, window) read before the picture was taken equals the state read after its crops were
+      # cut. When it changed, the look is tried again on the newest frame this many times, then
+      # refused. Any other refusal is final at once.
+      max_toctou_retries: 2
     crops:
       max_crops: 4                  # more changed regions than this go as the one box holding them all
       jpeg_quality: 80
@@ -1012,31 +1023,45 @@ vision_loop:
     noise_levels: 2              # a region within this many levels (of 255) of the last kept frame is noise
     caret_max_pt2: 800.0         # a region at most this large (points squared, padded) may be a blinking caret
     caret_memory: 64             # places a caret is watched at, at most (the least recently seen forgotten)
-  # How often a capture stream may deliver a frame (backend/vision/realtime/frame_pipeline.py), per
-  # kind of stream (a window, the main display, another display). The window settle
-  # (vision_loop.settle) needs a few frames inside its quietest wait (quiet_initial_s 0.3 s: 4 frames
-  # at 15 fps); a look after an action waits at most one interval longer (67 ms) for its frame. Each
-  # changed frame is one whole-frame copy (about 15 MB on a Retina display), so 60 fps under motion
-  # moved about 0.9 GB/s through this process; 15 fps is a quarter of that. An unchanged frame is
-  # never copied (the ring says so first). Missing or malformed: the stream does not start (said why).
+  # How often a capture stream may deliver a frame. One resolver reads it for every
+  # ScreenCaptureKit stream and for the sight benchmark (backend/vision/capture_rate.py); the
+  # stream's rate is changed in place (SCStream updateConfiguration), never by a restart.
+  # coregraphics_fps and windows_desktop_fps are other capture paths (one subprocess or one
+  # composite per frame), outside the envelope.
   capture:
-    fps:
-      "display:main": 15
-      "display:other": 15
-      window: 15
-    sck_direct_fps: 30               # the ScreenCaptureKit-direct path (VISION_CAPTURE_BACKEND=sck only)
     coregraphics_fps: 3              # the screencapture fallback: one subprocess per frame
     windows_desktop_fps: 1           # Windows: one PrintWindow composite from the desktop agent per frame
     buffer_frames: 3                 # frames a native stream may hold before it drops the oldest
-    # The sight engine's rate envelope (operator lock 2026-12-11). Today's streams still run at the
-    # fps above (each changed frame is a whole-frame copy today); the engine of Phase 2 runs to
-    # this, and the sight benchmark stamps it on its capture rows (scripts/benchmarks/sight/clock.py).
-    # Below the floor only as Memory Sovereign's emergency valve under critical heat or memory
-    # pressure, said each time through recurring_failure: never silently.
+    # The rate envelope (operator locks 2026-12-11 and 2026-12-15). A stream asks for
+    # min(active_target_fps, the live refresh of the display it shows) -- fallback_refresh_hz where
+    # the display cannot say (a virtual display, a mode that reports 0 Hz) -- and is moved in place
+    # when the display, the window's display or the conditions change. ScreenCaptureKit delivers
+    # only when the picture changes, so a still screen costs next to nothing at any rate.
+    # Each changed frame is still one whole-frame copy (until zero copy), so the governor steps
+    # down to active_floor_fps only while sustained motion (delivered_fps >= high_motion_fps_threshold
+    # for downshift_dwell_s) meets strain (on battery, Low Power Mode, or thermal at strained_thermal
+    # or hotter), and back up only after upshift_dwell_s without it. high_motion_fps_threshold is
+    # at most the floor: a stream held at the floor must still read as moving, or it would swing
+    # between the two. Below the floor only as the emergency valve (thermal at emergency.thermal,
+    # or memory pressure at emergency.memory_pressure_level: 1 normal, 2 warn, 4 critical), said
+    # each time through recurring_failure (K6): never silently. Missing or malformed: no stream starts.
     envelope:
       active_target_fps: 60          # while the screen moves; never above the display's live refresh
-      active_floor_fps: 30           # the least while it moves, quiet or working
-      skip_idle_frames: true         # a still screen costs next to nothing
+      active_floor_fps: 30           # the least while it moves, outside the emergency valve
+      skip_idle_frames: true         # an unchanged frame is not written to the ring (its heartbeat still moves)
+      fallback_refresh_hz: 60        # a display that cannot say its refresh
+      apply_timeout_ms: 500          # the longest a rate change waits for the capture source
+      governor:
+        high_motion_fps_threshold: 24  # changed frames a second that count as sustained motion
+        motion_window_s: 1.0           # the window delivered_fps is counted over
+        downshift_dwell_s: 5.0         # motion under strain this long before stepping down
+        upshift_dwell_s: 10.0          # this long without it before stepping back up
+        strained_thermal: serious      # nominal | fair | serious | critical
+        conditions_max_age_s: 2.0      # power and memory re-read at most this often, only while frames come
+      emergency:
+        fps: 15
+        thermal: critical
+        memory_pressure_level: 4
     # The capture scope (backend/vision/capture_scope.py): a stream captures ONLY the windows of the
     # running apps NAMED in allowed_apps. An app nobody named is never captured. Denial wins: an app
     # that is protected (protected_apps: the fixed denylist, the sensitive classes in
@@ -1181,7 +1206,7 @@ vision_egress:
       mind: tainted_fields
       vision_sensor: strict
       ghost_watch: strict                 # a watch reads JARVIS's display for a condition: every check
-    sight_understand: strict            # crops of the operator's screen bound for a cloud model: every check
+      sight_understand: strict            # crops of the operator's screen bound for a cloud model: every check
     default_unknown_caller: strict
     # Apps whose windows are never read, beside protected_apps.py's fixed denylist (bundle ids;
     # * matches any run of characters). Read by protected_apps, the one answer for every reader
@@ -1988,6 +2013,11 @@ task_budget:
 #     test window's ever do (operator lock 2026-12-11).
 # ---------------------------------------------------------------------------
 sight_bench:
+  # A run is invalid (invalid_blackout, scripts/benchmarks/sight/validity.py) when a change it
+  # drew went this long without the window server delivering a frame -- the capture's own
+  # delivery, before the motion gate keeps or drops anything. A window on a Space not showing
+  # (2026-12-14: 14 of 14 changes, 30 s) is the case it catches.
+  max_unexplained_gap_s: 5.0
   # The baseline every paid run draws from (task_budget.profiles.sight_bench_baseline: one
   # frame in the spend ledger, named by this). A new name is a new $5.00: the operator's call.
   baseline: phase1
@@ -2013,7 +2043,6 @@ sight_bench:
   clock:
     max_compositor_lead_frames: 2.0
     max_delivery_lag_ns: 100000000   # 100 ms
-    fallback_refresh_hz: 60          # only where no display can say its refresh (a run without one)
   scenes:
     static: {seconds: 60}
     typing: {seconds: 20, characters_per_s: 8}
@@ -3990,3 +4019,40 @@ ci:
     bot_events: [push, pull_request, pull_request_review, issue_comment, issues, workflow_run]
     write_scopes: [contents, pull-requests, issues, actions, checks, statuses]
     bot_guard: "github.actor != 'github-actions[bot]'"
+
+  # The environment every test file starts in, the same on the Mac and on GitHub's machines
+  # (operator locks 2026-12-12). A test file is started by scripts/ci/cleanroom.py from an EMPTY
+  # environment; nothing from the caller's shell reaches it unless named here. (A shell profile that
+  # exported JARVIS_REPO_PATH made 13 battle_test files write outside their tree on the Mac and pass,
+  # where GitHub's machines, without that variable, failed them.)
+  #   expected_xcode_version: the Xcode the macOS pool builds with (its image's default may differ).
+  #   runtime_env.pass_through: names copied from the caller's environment when the caller has them:
+  #     PATH to find tools, DEVELOPER_DIR to keep the pinned Xcode, and what the callers themselves
+  #     own -- the comparison engine's probe path and plugin path, the native products' cache and log
+  #     folders (a fresh HOME would otherwise make the native cache look empty), and the pool's
+  #     native-test switches.
+  #   runtime_env.set: fixed values, the same on every machine.
+  #   runtime_env.per_file_dirs: each a new empty folder for each test file, inside the caller's
+  #     scratch folder (the caller removes it).
+  #   The comparison's thread caps (comparison.thread_caps) are set too; a caller may pass its own
+  #   value for one of those names.
+  expected_xcode_version: "27.2"
+  runtime_env:
+    pass_through:
+      - PATH
+      - DEVELOPER_DIR
+      - PYTHONPATH
+      - CMP_PROBE_OUT
+      - JARVIS_NATIVE_CACHE_DIR
+      - JARVIS_LOG_DIR
+      - JARVIS_NATIVE_TESTS_REQUIRED
+      - JARVIS_CI_FORBID_NATIVE_REBUILD
+    set:
+      TZ: UTC
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+      PYTHONHASHSEED: "0"
+      PYTHONDONTWRITEBYTECODE: "1"
+    per_file_dirs:
+      - HOME
+      - TMPDIR

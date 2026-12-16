@@ -106,7 +106,7 @@ class PhoneSessionManager: ObservableObject {
             }
         case .status(let data):
             lastDaemon = "[\(data.phase)] \(data.message)"
-        case .heartbeat, .action, .power:
+        case .heartbeat, .action, .power, .sight:
             break
         }
     }

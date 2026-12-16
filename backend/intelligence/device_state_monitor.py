@@ -11,7 +11,6 @@ voice authentication. Monitors:
 
 Part of the multi-factor authentication system integrating with:
 - Voice Biometric Intelligence (VBI)
-- Unified Awareness Engine (UAE)
 - Situational Awareness Intelligence (SAI)
 - Contextual Awareness Intelligence (CAI)
 

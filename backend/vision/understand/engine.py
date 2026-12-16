@@ -362,7 +362,8 @@ class Understand:
             return picture, cut, None
         second = await self._target.read()
         after = bracket.mark(self._epoch(), second) if self._newest() is not None else None
-        facts = bracket.for_gate(second, [c.jpeg for c in cut], bracket.mark(epoch, first), after)
+        facts = bracket.for_gate(second, [c.jpeg for c in cut], bracket.mark(epoch, first), after,
+                                 [crops.on_screen(c) for c in cut])
         return picture, cut, evaluate_frame_egress(CALLER, facts)
 
     def _picture(self, taken: flow.Taken) -> flow.Taken:

@@ -149,13 +149,14 @@ def test_the_real_reading_names_the_real_mode_and_the_files_it_is_read_from(tmp_
     from backend.core.ouroboros.governance.intake.sensors import sense_sensor
     assert ct._sense_mode() == sense_sensor.mode()
     from backend.core.ouroboros.governance import boot_recovery_quarantine
-    from backend.core import power_leases
+    from backend.core import power_leases, sight_indicator
     from backend.core.ouroboros.governance import provider_liquidity_ledger
     power = power_leases.states_dir()
     assert ct.watched(root=tmp_path) == [policy_file.location(), ready_landings.ledger_path(tmp_path),
                                          Path(supervisor_singleton.SUPERVISOR_STATE_FILE),
                                          boot_recovery_quarantine.quarantine_dir().resolve(),
                                          provider_liquidity_ledger.ledger_path(),
+                                         sight_indicator.states_dir(),            # each live process's sight
                                          power / "kernel.json", power / "ov.json"]
 
 

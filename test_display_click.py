@@ -31,10 +31,7 @@ async def test_display_connection():
 
     # Get the best clicker
     print("🔧 Getting clicker...")
-    clicker = get_best_clicker(
-        enable_verification=True,
-        prefer_uae=False  # Use simple adaptive for testing
-    )
+    clicker = get_best_clicker(enable_verification=True)
     print(f"   Using: {clicker.__class__.__name__}")
 
     # Test the 3-step process

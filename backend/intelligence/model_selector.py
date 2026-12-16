@@ -1,10 +1,10 @@
 """
-Intelligent Model Selector - UAE/SAI/CAI Integrated Decision Engine
-==================================================================
+Intelligent Model Selector - SAI/CAI Integrated Decision Engine
+==============================================================
 
 Selects the best model for each query based on:
 1. Task requirements (CAI: intent classification)
-2. Context awareness (UAE: user context, focus level)
+2. Context awareness (caller context: user focus level, urgency)
 3. RAM availability (SAI: memory pressure, loaded models)
 4. Model capabilities (Registry: what each model can do)
 5. Cost vs quality trade-offs (user preferences)
@@ -42,7 +42,7 @@ class QueryContext:
     quality_requirement: str = "balanced"  # quick, balanced, best
     user_focus_level: str = "casual"  # deep_work, focused, casual, idle
     urgency: str = "normal"  # urgent, normal, low
-    context_data: Optional[Dict] = None  # UAE context
+    context_data: Optional[Dict] = None  # caller-supplied context
 
     def __post_init__(self):
         if self.required_capabilities is None:
@@ -66,11 +66,11 @@ class ModelOption:
 
 class IntelligentModelSelector:
     """
-    Intelligent model selection engine with UAE/SAI/CAI integration
+    Intelligent model selection engine with SAI/CAI integration
 
     Responsibilities:
     - Analyze queries with CAI for intent
-    - Consider UAE context (focus, urgency)
+    - Consider caller context (focus, urgency)
     - Check SAI RAM availability
     - Score all capable models
     - Select optimal model
@@ -118,7 +118,7 @@ class IntelligentModelSelector:
             query: User's query text
             intent: Pre-classified intent (if available)
             required_capabilities: Required capabilities (if known)
-            context: Additional context from UAE/SAI/CAI
+            context: Additional context from SAI/CAI
 
         Returns:
             Selected ModelDefinition or None if no suitable model
@@ -214,7 +214,7 @@ class IntelligentModelSelector:
         elif complexity == "complex":
             quality_requirement = "best"
 
-        # User focus level from UAE
+        # User focus level from caller context
         user_focus_level = "casual"
         if context:
             user_focus_level = context.get("user_focus", "casual")

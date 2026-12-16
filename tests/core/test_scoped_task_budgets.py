@@ -236,7 +236,7 @@ def test_the_ledger_file_is_migrated_and_says_its_version(ledger) -> None:
     asyncio.run(go())
     db = sqlite3.connect(str(ledger))
     try:
-        assert db.execute("PRAGMA user_version").fetchone()[0] == sl.SCHEMA_VERSION == 4
+        assert db.execute("PRAGMA user_version").fetchone()[0] == sl.SCHEMA_VERSION == 5
         names = {r[0] for r in db.execute("SELECT name FROM sqlite_master WHERE type IN ('table','index')")}
         assert {"hold_frames", "hold_frames_frame"} <= names
     finally:

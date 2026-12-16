@@ -71,17 +71,26 @@ def claude_payload(asked: Asked) -> Dict[str, Any]:
     return lanes.claude_payload(_sent(asked))
 
 
+def _cleared(asked: Asked) -> None:
+    """The case's picture cleared by the screen gate as the benchmark (``image_egress``: the paid
+    seam sends no picture the gate did not clear). Raises ``PicturesWithheld``."""
+    from backend.core.frame_gate import require_payload_egress
+    require_payload_egress(budget.JOB, claude_payload(asked))
+
+
 # ------------------------------------------------------------------ the three ways
 async def _doubleword(name: str, path: Mapping[str, Any], asked: Asked, answer: Answer, started_ns: int) -> None:
     """DoubleWord, by the model the path names or its ``job``'s (``assistant_models.jobs``)."""
     from backend.core import voice_brain_lane as lane
 
+    _cleared(asked)
     model = str(path.get("model") or lane.job_spec(str(path["job"]))["model"])
     await lanes.doubleword(job(name), model, str(path.get("effort") or ""), _sent(asked), answer, started_ns,
                            settings.number("understand", "first_token_timeout_s"))
 
 
 async def _claude(name: str, path: Mapping[str, Any], asked: Asked, answer: Answer, started_ns: int) -> None:
+    _cleared(asked)
     await lanes.claude(job(name), str(path["job"]), _sent(asked), answer, started_ns)
 
 

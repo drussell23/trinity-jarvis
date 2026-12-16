@@ -7,7 +7,7 @@
 * Memory tier changed: optimal -> abundant (a WARNING) -- the quantizer read
   macOS-only fields on Windows (0% in use), and an assumed starting tier made
   its first reading a "change".
-* UAE / SAI / Learning DB: ❌ -- the quantizer was never connected to them.
+* SAI / Learning DB: ❌ -- the quantizer was never connected to them.
 """
 from __future__ import annotations
 
@@ -187,15 +187,12 @@ def test_only_a_worse_tier_is_a_warning(caplog, old, new, level):
 def test_engines_are_connected_when_they_come_up(monkeypatch):
     from backend.core.memory_quantizer import MemoryQuantizer
     q = MemoryQuantizer.__new__(MemoryQuantizer)
-    q.uae_engine = q.sai_engine = None
+    q.sai_engine = None
     monkeypatch.setitem(sys.modules, "vision.situational_awareness.core_engine",
                         types.SimpleNamespace(_sai_engine=object()))
-    monkeypatch.delitem(sys.modules, "intelligence.unified_awareness_engine", raising=False)
-    monkeypatch.delitem(sys.modules, "backend.intelligence.unified_awareness_engine", raising=False)
 
     q._attach_collaborators()
     assert q.sai_engine is not None             # found under its other import name
-    assert q.uae_engine is None                 # never imported or created here
 
 
 def test_the_quantizer_keeps_its_patterns_and_never_the_learning_database():

@@ -5,7 +5,6 @@ Provides seamless integration between:
 - Neural Mesh (multi-agent coordination)
 - Autonomous Agent (reasoning)
 - Computer Use (action execution)
-- UAE (awareness)
 
 This module enables the Neural Mesh to orchestrate complex multi-step
 tasks using Computer Use capabilities as part of the agent network.
@@ -104,23 +103,6 @@ except ImportError:
         COMPUTER_USE_AVAILABLE = True
     except ImportError:
         COMPUTER_USE_AVAILABLE = False
-
-# Import UAE
-try:
-    from backend.intelligence.unified_awareness_engine import (
-        UnifiedAwarenessEngine,
-        get_uae_engine,
-    )
-    UAE_AVAILABLE = True
-except ImportError:
-    try:
-        from intelligence.unified_awareness_engine import (
-            UnifiedAwarenessEngine,
-            get_uae_engine,
-        )
-        UAE_AVAILABLE = True
-    except ImportError:
-        UAE_AVAILABLE = False
 
 # Import Configuration
 try:
@@ -226,7 +208,6 @@ if NEURAL_MESH_AVAILABLE:
 
             self.tts_callback = tts_callback
             self._tool: Optional[ComputerUseTool] = None
-            self._uae: Optional[UnifiedAwarenessEngine] = None
 
             logger.info("[NeuralMesh] ComputerUseNeuralAgent created")
 
@@ -240,14 +221,6 @@ if NEURAL_MESH_AVAILABLE:
                     tts_callback=self.tts_callback
                 )
                 logger.info("[NeuralMesh] Computer Use Tool initialized")
-
-            # Initialize UAE connection
-            if UAE_AVAILABLE:
-                try:
-                    self._uae = get_uae_engine()
-                    logger.info("[NeuralMesh] UAE connection established")
-                except Exception as e:
-                    logger.warning(f"[NeuralMesh] Could not connect to UAE: {e}")
 
         async def process_task(self, task: Dict[str, Any]) -> Dict[str, Any]:
             """
@@ -310,7 +283,6 @@ if NEURAL_MESH_AVAILABLE:
                 return {
                     "status": "active" if self._running else "stopped",
                     "tool_available": self._tool is not None,
-                    "uae_available": self._uae is not None,
                 }
 
             elif message_type == "ping":
@@ -360,7 +332,6 @@ class AgenticWorkflowExecutor:
         self.neural_mesh = neural_mesh
         self.tts_callback = tts_callback
         self._computer_use_tool: Optional[ComputerUseTool] = None
-        self._uae: Optional[UnifiedAwarenessEngine] = None
 
         self.metrics = {
             "workflows_executed": 0,
@@ -378,13 +349,6 @@ class AgenticWorkflowExecutor:
             self._computer_use_tool = get_computer_use_tool(
                 tts_callback=self.tts_callback
             )
-
-        # Initialize UAE
-        if UAE_AVAILABLE:
-            try:
-                self._uae = get_uae_engine()
-            except Exception as e:
-                logger.warning(f"[WorkflowExecutor] Could not connect to UAE: {e}")
 
         # Initialize Neural Mesh if needed
         if NEURAL_MESH_AVAILABLE and self.neural_mesh is None:
@@ -524,14 +488,7 @@ class AgenticWorkflowExecutor:
         self.metrics["steps_executed"] += 1
 
         try:
-            if self._uae:
-                # Use UAE routing
-                result = await self._uae.route_to_computer_use(
-                    goal=step.goal,
-                    context=step.context,
-                    narrate=narrate,
-                )
-            elif self._computer_use_tool:
+            if self._computer_use_tool:
                 # Direct Computer Use
                 cu_result = await self._computer_use_tool.run(
                     goal=step.goal,

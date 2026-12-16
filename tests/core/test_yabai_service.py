@@ -580,53 +580,33 @@ def test_the_monitor_follows_yabais_status_instead_of_asking_a_binary(monkeypatc
     asyncio.run(go())
 
 
-# -- UAE: a yabai not answering at boot is wired, and monitored when it answers ------------------------
+# -- the N-Optic Nerve asks for the yabai monitoring its window events come from -----------------------
 
-@pytest.mark.parametrize("state, wired", [(dt.INSTALLED_NOT_RUNNING, True), (dt.RUNNING_HEALTHY, True),
-                                          (dt.NOT_INSTALLED, False)])
-def test_uae_wires_an_installed_yabai_whether_or_not_it_answers_at_boot(monkeypatch, state, wired):
-    uae_integration = pytest.importorskip("intelligence.uae_integration")
-    monkeypatch.setenv("JARVIS_SPACE_BACKEND", "yabai")
-    _state(monkeypatch, _health(state), False)
-    made: Dict[str, Any] = {}
+@pytest.mark.parametrize("backend, monitored", [("yabai", True), ("cgs", False)])
+def test_the_optic_nerve_asks_for_yabai_monitoring_where_yabai_is_the_space_backend(monkeypatch, backend, monitored):
+    """Its WINDOW_CREATED / WINDOW_DESTROYED listeners hear nothing unless yabai is
+    monitored; the retired UAE started that at boot, so the listener asks for it
+    (start_monitoring follows yabai_service: now, or when yabai answers)."""
+    yabai_si = pytest.importorskip("intelligence.yabai_spatial_intelligence")
+    windows_desktop = pytest.importorskip("vision.windows_desktop")
+    from backend.ghost_hands.n_optic_nerve import NOpticNerve
+    asked: List[str] = []
 
     class SI:
-        yabai_available = state == dt.RUNNING_HEALTHY
+        def register_event_listener(self, kind, callback):
+            asked.append(f"listen {kind.name}")
 
         async def start_monitoring(self):
-            made["monitoring"] = True
-    si = SI()
+            asked.append("monitor")
 
     async def get_yabai_intelligence(**kw):
-        return si
-
-    async def get_pattern_learner(**kw):
-        made["learner"] = True
-        return "learner"
-
-    async def initialize_bridge(**kw):
-        made["bridge"] = kw.get("yabai_intelligence")
-        return "bridge"
-
-    class UAE:
-        context_layer = None
-
-        async def start(self):
-            pass
-    monkeypatch.setattr(uae_integration, "get_yabai_intelligence", get_yabai_intelligence)
-    monkeypatch.setattr(uae_integration, "get_pattern_learner", get_pattern_learner)
-    monkeypatch.setattr(uae_integration, "initialize_bridge", initialize_bridge)
-    monkeypatch.setattr(uae_integration, "get_sai_engine", lambda **kw: "sai")
-    monkeypatch.setattr(uae_integration, "get_uae_engine", lambda **kw: UAE())
-    for name in ("_uae_instance", "_yabai_instance", "_pattern_learner_instance", "_bridge_instance"):
-        monkeypatch.setattr(uae_integration, name, None)
-    monkeypatch.setattr(uae_integration, "_uae_initialized", False)
-    asyncio.run(uae_integration.initialize_uae(enable_proactive_intelligence=False, enable_chain_of_thought=False,
-                                               enable_unified_orchestrator=False))
-    if wired:
-        assert made == {"learner": True, "bridge": si, "monitoring": True}   # monitoring: now, or when it answers
-    else:
-        assert made == {}
+        return SI()
+    monkeypatch.setattr(yabai_si, "get_yabai_intelligence", get_yabai_intelligence)
+    monkeypatch.setattr(windows_desktop, "space_backend", lambda: backend)
+    nerve = SimpleNamespace(_yabai_intelligence=None, _on_window_created=None, _on_window_destroyed=None)
+    asyncio.run(NOpticNerve._init_yabai_integration(nerve))
+    assert asked[:2] == ["listen WINDOW_CREATED", "listen WINDOW_DESTROYED"]
+    assert ("monitor" in asked) is monitored
 
 
 def test_a_yabai_that_starts_while_the_watch_is_being_armed_is_not_missed(monkeypatch):

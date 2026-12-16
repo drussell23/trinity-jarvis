@@ -27,14 +27,6 @@ try:
 except Exception as e:
     print(f"⚠️  Could not clear SAI clicker: {e}")
 
-# Clear UAE clicker singleton
-try:
-    import backend.display.uae_enhanced_control_center_clicker as uae
-    uae._uae_clicker = None
-    print("✅ Cleared UAE clicker singleton")
-except Exception as e:
-    print(f"⚠️  Could not clear UAE clicker: {e}")
-
 # Clear display monitor singleton
 try:
     import backend.display.advanced_display_monitor as adm

@@ -1477,7 +1477,7 @@ class UnifiedDataFlywheel:
             insight_type: Type of insight (pattern, recommendation, anomaly)
             topic: Related topic
             description: Insight description
-            source_systems: Contributing systems (uae, sai, mas, cai)
+            source_systems: Contributing systems (sai, mas, cai)
             confidence: Confidence score (0.0 to 1.0)
             data: Additional data
 

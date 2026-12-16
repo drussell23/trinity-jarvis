@@ -210,8 +210,9 @@ def test_a_verdict_never_carries_a_title_a_label_or_a_value():
 
 
 def test_its_public_names_are_exactly_what_it_exports():
-    assert set(fg.__all__) == {"CHECKS", "FrameFacts", "MaskGateVerdict", "Reason", "evaluate_frame_egress",
-                               "profile_of"}
+    assert set(fg.__all__) == {"CHECKS", "FrameFacts", "MaskGateVerdict", "PicturesWithheld", "Reason",
+                               "evaluate_frame_egress", "evaluate_payload_egress", "profile_of",
+                               "require_payload_egress"}
     assert all(hasattr(fg, name) for name in fg.__all__)
 
 

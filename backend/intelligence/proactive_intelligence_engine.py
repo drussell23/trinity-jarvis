@@ -116,14 +116,12 @@ class ProactiveIntelligenceEngine:
     Integrates with:
     - Pattern Learner (ML predictions)
     - Yabai (spatial context)
-    - UAE (decision fusion)
     """
 
     def __init__(
         self,
         pattern_learner=None,
         yabai_intelligence=None,
-        uae_engine=None,
         voice_callback: Optional[Callable] = None,
         notification_callback: Optional[Callable] = None
     ):
@@ -133,13 +131,11 @@ class ProactiveIntelligenceEngine:
         Args:
             pattern_learner: Workspace Pattern Learner instance
             yabai_intelligence: Yabai Spatial Intelligence instance
-            uae_engine: UAE engine instance
             voice_callback: Async function for voice output
             notification_callback: Async function for notifications
         """
         self.pattern_learner = pattern_learner
         self.yabai = yabai_intelligence
-        self.uae = uae_engine
         self.voice_callback = voice_callback
         self.notification_callback = notification_callback
 
@@ -708,7 +704,6 @@ _pie_instance: Optional[ProactiveIntelligenceEngine] = None
 async def initialize_proactive_intelligence(
     pattern_learner=None,
     yabai_intelligence=None,
-    uae_engine=None,
     voice_callback: Optional[Callable] = None,
     notification_callback: Optional[Callable] = None
 ) -> ProactiveIntelligenceEngine:
@@ -719,7 +714,6 @@ async def initialize_proactive_intelligence(
         _pie_instance = ProactiveIntelligenceEngine(
             pattern_learner=pattern_learner,
             yabai_intelligence=yabai_intelligence,
-            uae_engine=uae_engine,
             voice_callback=voice_callback,
             notification_callback=notification_callback
         )

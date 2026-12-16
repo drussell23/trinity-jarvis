@@ -196,7 +196,6 @@ FENCE: Dict[str, Site] = {
     "backend/display/adaptive_control_center_clicker.py": _site("pyautogui", why=DISPLAY),
     "backend/display/control_center_clicker.py": _site("pyautogui", why=DISPLAY),
     "backend/display/native/ScreenMirroringHelper.swift": _site("hid_mouse", why=DISPLAY),
-    "backend/display/uae_enhanced_control_center_clicker.py": _site("pyautogui", why=DISPLAY),
     "backend/display/vision_ui_navigator.py": _site("pyautogui", why=DISPLAY),
     "backend/vision/enhanced_vision_pipeline/mouse_automation_controller.py": _site("pyautogui", why=DISPLAY),
     "backend/voice_unlock/objc/security/JARVISScreenUnlockManager.m": _site("hid_mouse", why=PARKED),

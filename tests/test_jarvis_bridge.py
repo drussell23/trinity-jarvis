@@ -67,7 +67,7 @@ class TestJARVISNeuralMeshBridge:
         """Test that bridge can be created with custom config."""
         config = AgentDiscoveryConfig(
             enabled_categories={SystemCategory.INTELLIGENCE},
-            skip_agents={"intelligence_uae"}
+            skip_agents={"intelligence_sai"}
         )
         bridge = JARVISNeuralMeshBridge(config=config)
         assert bridge._config is config

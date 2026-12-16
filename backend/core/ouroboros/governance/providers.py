@@ -1858,6 +1858,7 @@ def _attachment_block(att: Any, rules: Any, spent: int) -> "Tuple[Dict[str, Any]
         raise ValueError(f"{rules.provider} is not sent {att.mime_type}")
     data = att.read_bytes_verified(max_bytes=rules.max_file_bytes)
     check_type(data, att.mime_type, rules.policy)
+    _operator_approval(att, data)
     weight = 4 * ((len(data) + 2) // 3)
     if spent + weight > rules.request_bytes:
         raise ValueError(
@@ -1868,6 +1869,42 @@ def _attachment_block(att: Any, rules: Any, spent: int) -> "Tuple[Dict[str, Any]
     # Anthropic Messages API: a document block for a PDF, an image block otherwise.
     shape = "document" if att.mime_type == "application/pdf" else "image"
     return {"type": shape, "source": {"type": "base64", "media_type": att.mime_type, "data": b64}}, weight
+
+
+#: Who O+V's attachments leave as, to the exits' check (``image_egress.callers``):
+#: the operator's own files, and O+V's own screen captures (Visual VERIFY's).
+ATTACHMENT_CALLER = "ov_attachments"
+CAPTURE_CALLER = "visual_verify"
+#: Attachment kinds that are O+V's own captures of the screen (op_context).
+_SCREEN_KINDS = frozenset({"pre_apply", "post_apply"})
+
+
+def _operator_approval(att: Any, data: bytes) -> None:
+    """A picture attached to an operation gets its approval here, for the bytes
+    read: the operator's own file (``image_egress.seal_operator``, never one
+    from JARVIS's own folders), or O+V's own capture of the screen, cleared by
+    the screen gate like every other (``frame_gate``, as ``visual_verify``).
+    Raises ``ValueError`` (withheld) for any other kind, or a picture refused."""
+    if not att.mime_type.startswith("image/"):
+        return                                   # a document: not a picture
+    from backend.core import image_egress
+    kind = getattr(att, "kind", "")
+    if kind in _SCREEN_KINDS:
+        return _screen_approval(data)
+    if kind != "user_provided":
+        raise ValueError(f"a {kind or '?'} attachment is neither the operator's file nor a screen capture")
+    try:
+        image_egress.seal_operator(ATTACHMENT_CALLER, att.image_path, data)
+    except image_egress.ImageRefused as exc:
+        raise ValueError(str(exc)) from exc
+
+
+def _screen_approval(data: bytes) -> None:
+    """O+V's own screen capture, through the screen gate (it issues the approval)."""
+    from backend.core.frame_gate import FrameFacts, evaluate_frame_egress
+    verdict = evaluate_frame_egress(CAPTURE_CALLER, FrameFacts(images=[data]))
+    if not verdict.allowed:
+        raise ValueError(f"the screen gate withheld a screen capture: {verdict.reason.value}")
 
 
 def _log_multi_modal(tag: str, context: Any, blocks: int) -> None:
@@ -7145,15 +7182,19 @@ def _client_accepts_on_token(client: Any) -> bool:
     return accepts
 
 
-def _client_takes_media(client: Any) -> bool:
-    """Does *client*'s ``generate`` NAME a ``media_parts`` parameter? A ``**kwargs``
-    sink does not count: ``PrimeClient`` used to file every extra under request
-    metadata, where a model never sees it."""
+def _client_names(client: Any, parameter: str) -> bool:
+    """Does *client*'s ``generate`` NAME *parameter*? A ``**kwargs`` sink does not
+    count: ``PrimeClient`` used to file every extra under request metadata,
+    where a model never sees it."""
     try:
         import inspect  # noqa: PLC0415
-        return "media_parts" in inspect.signature(client.generate).parameters
+        return parameter in inspect.signature(client.generate).parameters
     except (TypeError, ValueError, AttributeError):
         return False
+
+
+def _client_takes_media(client: Any) -> bool:
+    return _client_names(client, "media_parts")
 
 
 def _prime_content_kw(client: Any, context: Any, prompt: str) -> Dict[str, Any]:
@@ -7170,7 +7211,8 @@ def _prime_content_kw(client: Any, context: Any, prompt: str) -> Dict[str, Any]:
         if not blocks:
             return {"prompt": prompt}
         _log_multi_modal("[PrimeProvider]", context, len(blocks))
-        return {"prompt": prompt, "media_parts": blocks}
+        said = {"image_caller": ATTACHMENT_CALLER} if _client_names(client, "image_caller") else {}
+        return {"prompt": prompt, "media_parts": blocks, **said}
     reason = _attachment_gate_refusal(context, "jprime", "generate")
     _withhold_attachments(context, "jprime", atts, reason or f"{type(client).__name__} sends text only")
     return {"prompt": prompt}

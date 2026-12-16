@@ -493,22 +493,11 @@ def _sanitized(node: Any, known: Any) -> Any:
 
 
 def _images(node: Any, found: List[Any]) -> List[Any]:
-    """Every picture in *node*, as it would leave: a Claude image block's
-    base64 data, an image_url's data URI (anything else unreadable: itself,
-    which is never cleared)."""
-    if isinstance(node, list):
-        for item in node:
-            _images(item, found)
-    elif isinstance(node, dict):
-        if node.get("type") == "image":
-            source = node.get("source") if isinstance(node.get("source"), dict) else {}
-            found.append(source.get("data") if source.get("type") == "base64" else node)
-        elif node.get("type") == "image_url":
-            url = node.get("image_url")
-            found.append((url.get("url") if isinstance(url, dict) else url) or node)
-        else:
-            for value in node.values():
-                _images(value, found)
+    """Every picture in *node*, as it would leave (``image_egress.pictures``,
+    the one walk every exit uses): its base64 or ``data:`` URI, or None for
+    one whose bytes cannot be read (never cleared)."""
+    from backend.core.image_egress import pictures
+    found.extend(pictures(node))
     return found
 
 
@@ -740,13 +729,12 @@ async def paid_call(provider: str, model: str, *, job: str, payload: Any, max_ou
     call = PaidCall(provider, model, job, mode, price, hold, clean, prompt_tokens, max_output_tokens)
     call.estimate = predicted
     opened = _open.set(call) if publish else None
-    from backend.core import anthropic_seam
-
     try:
         try:
             # Held: a billed Anthropic request sent in this block may leave
-            # (anthropic_seam, gate C). Whether or not the call is published.
-            with anthropic_seam.held(job):
+            # (anthropic_seam, gate C), and only the pictures cleared for its
+            # job's caller. Whether or not the call is published.
+            async with _pictures_checked(call, clean, hold):
                 yield call
         finally:
             if opened is not None:
@@ -776,6 +764,25 @@ async def paid_call(provider: str, model: str, *, job: str, payload: Any, max_ou
             await _close_quietly(spend_ledger.name_hold(hold, call.handed_to))
             return
         await _close_quietly(_settle(call) if call.was_sent else spend_ledger.release(hold, "not sent"))
+
+
+@asynccontextmanager
+async def _pictures_checked(call: "PaidCall", clean: Any, hold: Any) -> AsyncIterator[None]:
+    """Around a paid call's block: held (a billed Anthropic request may leave,
+    ``anthropic_seam`` gate C), with its pictures checked, recorded and
+    counted (``image_egress``) as its job's caller -- after its spend is held
+    and before anything is sent. A picture that may not leave raises
+    ``BrainFault("image_refused")`` with the closed reason."""
+    from backend.core import anthropic_seam, image_egress
+
+    send = image_egress.Send(image_egress.caller_for_job(call.job) or call.job, image_egress.CLOUD,
+                             call.provider, call.model, str(getattr(hold, "id", "") or ""))
+    try:
+        with anthropic_seam.held(call.job):
+            async with image_egress.sending(clean, send):
+                yield
+    except image_egress.ImageRefused as exc:
+        raise BrainFault("image_refused", str(exc)) from exc
 
 
 #: The paid call whose block is running in this context (paid_call, publish=True).

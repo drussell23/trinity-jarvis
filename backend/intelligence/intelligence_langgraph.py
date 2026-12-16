@@ -2,7 +2,7 @@
 Unified Intelligence System with LangGraph Chain-of-Thought Reasoning
 
 This module provides LangGraph-enhanced versions of SAI and CAI, plus a unified
-orchestrator that coordinates all three intelligence systems (UAE, SAI, CAI)
+orchestrator that coordinates both intelligence systems (SAI, CAI)
 with advanced chain-of-thought reasoning.
 
 Components:
@@ -993,7 +993,7 @@ class EnhancedCAI:
 
 class UnifiedIntelligenceOrchestrator:
     """
-    Orchestrates UAE, SAI, and CAI with unified chain-of-thought reasoning.
+    Orchestrates SAI and CAI with unified chain-of-thought reasoning.
 
     Provides:
     - Cross-system intelligence fusion
@@ -1004,11 +1004,9 @@ class UnifiedIntelligenceOrchestrator:
 
     def __init__(
         self,
-        enhanced_uae: Optional[Any] = None,
         enhanced_sai: Optional[EnhancedSAI] = None,
         enhanced_cai: Optional[EnhancedCAI] = None
     ):
-        self.uae = enhanced_uae
         self.sai = enhanced_sai or EnhancedSAI()
         self.cai = enhanced_cai or EnhancedCAI()
 
@@ -1021,7 +1019,6 @@ class UnifiedIntelligenceOrchestrator:
         self,
         workspace_state: Dict[str, Any],
         activity_data: Optional[Dict[str, Any]] = None,
-        element_id: Optional[str] = None,
         environmental_changes: Optional[List[Dict]] = None
     ) -> Dict[str, Any]:
         """
@@ -1030,7 +1027,6 @@ class UnifiedIntelligenceOrchestrator:
         Args:
             workspace_state: Current workspace state
             activity_data: User activity data
-            element_id: Element to locate (for UAE)
             environmental_changes: Detected changes (for SAI)
 
         Returns:
@@ -1048,10 +1044,6 @@ class UnifiedIntelligenceOrchestrator:
         # SAI analysis (if changes provided)
         if environmental_changes:
             tasks.append(self._run_sai(workspace_state, environmental_changes))
-
-        # UAE analysis (if element specified)
-        if element_id and self.uae:
-            tasks.append(self._run_uae(element_id))
 
         # Execute in parallel
         parallel_results = await asyncio.gather(*tasks, return_exceptions=True)
@@ -1075,7 +1067,6 @@ class UnifiedIntelligenceOrchestrator:
             "systems_used": list(results.keys()),
             "cai_result": results.get("cai"),
             "sai_result": results.get("sai"),
-            "uae_result": results.get("uae"),
             "unified_conclusion": unified_conclusion,
             "overall_confidence": self._calculate_overall_confidence(results)
         }
@@ -1093,18 +1084,6 @@ class UnifiedIntelligenceOrchestrator:
         result = await self.sai.analyze_environment_with_reasoning(workspace, None, changes)
         return {"sai": result}
 
-    async def _run_uae(self, element_id: str) -> Dict[str, Any]:
-        """Run UAE analysis."""
-        if self.uae:
-            result = await self.uae.get_element_position_with_reasoning(element_id)
-            return {"uae": {
-                "element_id": element_id,
-                "position": result.chosen_position,
-                "confidence": result.confidence,
-                "reasoning_trace": result.reasoning_trace
-            }}
-        return {}
-
     async def _unified_reasoning(self, results: Dict[str, Any]) -> Dict[str, Any]:
         """Perform unified reasoning across all system results."""
         # Use CoT engine for unified reasoning
@@ -1113,7 +1092,6 @@ class UnifiedIntelligenceOrchestrator:
             "cai_cognitive_load": results.get("cai", {}).get("cognitive_load"),
             "sai_stability": results.get("sai", {}).get("stability_score"),
             "sai_changes": results.get("sai", {}).get("change_significance"),
-            "uae_confidence": results.get("uae", {}).get("confidence")
         }
 
         # Filter out None values
@@ -1138,8 +1116,6 @@ class UnifiedIntelligenceOrchestrator:
             confidences.append(results["cai"].get("confidence", 0))
         if results.get("sai"):
             confidences.append(results["sai"].get("confidence", 0))
-        if results.get("uae"):
-            confidences.append(results["uae"].get("confidence", 0))
 
         if not confidences:
             return 0.0
@@ -1152,7 +1128,6 @@ class UnifiedIntelligenceOrchestrator:
             "total_analyses": len(self._unified_history),
             "avg_confidence": np.mean([h.get("overall_confidence", 0) for h in self._unified_history]) if self._unified_history else 0,
             "systems_available": {
-                "uae": self.uae is not None,
                 "sai": self.sai is not None,
                 "cai": self.cai is not None
             },
@@ -1175,11 +1150,9 @@ def create_enhanced_cai(base_cai: Optional[Any] = None) -> EnhancedCAI:
 
 
 def create_unified_orchestrator(
-    uae: Optional[Any] = None,
     sai: Optional[EnhancedSAI] = None,
     cai: Optional[EnhancedCAI] = None,
     # v21.0.0: Accept enhanced_* naming convention for compatibility
-    enhanced_uae: Optional[Any] = None,
     enhanced_sai: Optional[EnhancedSAI] = None,
     enhanced_cai: Optional[EnhancedCAI] = None
 ) -> UnifiedIntelligenceOrchestrator:
@@ -1187,18 +1160,16 @@ def create_unified_orchestrator(
     Create unified intelligence orchestrator.
 
     Accepts both naming conventions for flexibility:
-    - uae/sai/cai (original)
-    - enhanced_uae/enhanced_sai/enhanced_cai (v21.0.0)
+    - sai/cai (original)
+    - enhanced_sai/enhanced_cai (v21.0.0)
 
     The enhanced_* parameters take precedence if both are provided.
     """
     # Use enhanced_* if provided, otherwise fall back to original names
-    final_uae = enhanced_uae if enhanced_uae is not None else uae
     final_sai = enhanced_sai if enhanced_sai is not None else sai
     final_cai = enhanced_cai if enhanced_cai is not None else cai
 
     return UnifiedIntelligenceOrchestrator(
-        enhanced_uae=final_uae,
         enhanced_sai=final_sai,
         enhanced_cai=final_cai
     )

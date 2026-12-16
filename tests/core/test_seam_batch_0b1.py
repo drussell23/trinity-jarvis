@@ -107,10 +107,13 @@ def test_a_claude_answer_goes_through_the_seam_and_is_settled_to_its_usage(ledge
     image = png(1440, 900)
 
     async def go():
+        from backend.core import frame_gate
         with secret_vault.turn_scope():
-            return await lane.claude_message("screen_observation", max_tokens=256, messages=[{"role": "user", "content": [
-                {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": image}},
-                {"type": "text", "text": "my verification code is 4 3 9 1 8 2; describe the screen"}]}])
+            # Cleared at the screen gate as a real sender does: the seam sends no other picture (image_egress).
+            return await lane.claude_message("screen_observation", max_tokens=256, messages=frame_gate.require_payload_egress(
+                "screen_observation", [{"role": "user", "content": [
+                    {"type": "image", "source": {"type": "base64", "media_type": "image/png", "data": image}},
+                    {"type": "text", "text": "my verification code is 4 3 9 1 8 2; describe the screen"}]}]))
     text = asyncio.run(go())
     assert text == "A spreadsheet is open."
     [body] = messages.sent

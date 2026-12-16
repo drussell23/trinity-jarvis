@@ -204,6 +204,9 @@ OV_ENGINE_READS = {
     "backend/core/ouroboros/battle_test/attach_heartbeat.py": (1, "vision.black_box.snapshot: the flight "
                                                                   "recorder's last frames, read for the cockpit"),
     "backend/core/ouroboros/battle_test/cockpit_mount.py": (1, "vision.black_box.snapshot, as attach_heartbeat"),
+    "backend/core/ouroboros/governance/providers.py": (1, "frame_gate: O+V's own screen captures (Visual "
+                                                          "VERIFY's) cleared by the one screen gate before "
+                                                          "they may leave (image_egress); reads no desktop"),
     "backend/core/ouroboros/governance/comms/duplex/cross_space_gaze.py": (1, "vision.cross_space_context: "
                                                                               "which Spaces hold which windows"),
     "backend/core/ouroboros/governance/comms/duplex/semantic_gaze.py": (2, "vision.screen_vision and "

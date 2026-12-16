@@ -335,7 +335,7 @@ class IntelligentStartupOrchestrator:
             dependencies=["speaker_verification"],
         ))
 
-        # Agentic System (Computer Use + UAE routing)
+        # Agentic System (Computer Use)
         self.register_component(ComponentDef(
             name="agentic_system",
             required_for_level=ReadinessLevel.FULL,

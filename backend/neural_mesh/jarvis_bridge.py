@@ -21,10 +21,10 @@ Usage:
     await bridge.start()
 
     # Access any agent
-    uae_adapter = bridge.get_agent("intelligence_uae")
-    result = await uae_adapter.execute_task({
-        "action": "analyze_workspace",
-        "input": {"space_id": 3}
+    sai_adapter = bridge.get_agent("intelligence_sai")
+    result = await sai_adapter.execute_task({
+        "action": "get_cognitive_state",
+        "input": {}
     })
 
     # Or use the coordinator directly
@@ -68,7 +68,6 @@ from .adapters.legacy_agent_adapter import LegacyAgentAdapter, adapt_agent
 from .adapters.intelligence_adapter import (
     IntelligenceEngineAdapter,
     IntelligenceEngineType,
-    create_uae_adapter,
     create_sai_adapter,
     create_cai_adapter,  # v6.2: Contextual Awareness Intelligence
     create_cot_adapter,
@@ -397,7 +396,6 @@ class JARVISNeuralMeshBridge:
         concurrently instead of sequentially (saves 10-15s on a 7-agent category).
         """
         intelligence_agents = [
-            ("intelligence_uae", create_uae_adapter, IntelligenceEngineType.UAE),
             ("intelligence_sai", create_sai_adapter, IntelligenceEngineType.SAI),
             ("intelligence_cai", create_cai_adapter, IntelligenceEngineType.CAI),  # v6.2: CAI
             ("intelligence_cot", create_cot_adapter, IntelligenceEngineType.COT),

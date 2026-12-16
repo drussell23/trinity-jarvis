@@ -200,12 +200,6 @@ async def _register_jarvis_agents(jarvis_instance: Any) -> int:
 
     try:
         # Register intelligence engines if available
-        if hasattr(jarvis_instance, 'uae'):
-            from neural_mesh.adapters import create_uae_adapter
-            adapter = create_uae_adapter(jarvis_instance.uae)
-            await _neural_mesh_coordinator.register_agent(adapter)
-            registered += 1
-
         if hasattr(jarvis_instance, 'sai'):
             from neural_mesh.adapters import create_sai_adapter
             adapter = create_sai_adapter(jarvis_instance.sai)

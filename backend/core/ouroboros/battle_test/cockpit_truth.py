@@ -130,6 +130,23 @@ def _power() -> Dict[str, Any]:
     return {"power": [{"role": str(s.get("role") or ""), "badge": str(s.get("badge") or "")} for s in states]}
 
 
+def _sight() -> Dict[str, Any]:
+    """Whether JARVIS watches the screen and who is sending pictures, from each live process's
+    own state (core.sight_indicator): one state, the same the HUD is told. A state past its
+    expiry is reported stale, never as current."""
+    from backend.core import sight_indicator
+    states = sight_indicator.live_states()
+    if not states:
+        return {}
+    sends = [dict(s, stale=sight_indicator.stale(r)) for r in states for s in r.get("active_sends") or ()
+             if isinstance(s, dict)]
+    return {"sight": {"watching": any(r.get("watching") is True and not sight_indicator.stale(r) for r in states),
+                      "sending": any(s["stale"] is False for s in sends),
+                      "active_sends": sends,
+                      "stale": any(sight_indicator.stale(r) for r in states),
+                      "degraded": sorted({str(r.get("degraded")) for r in states if r.get("degraded")})}}
+
+
 def _dial() -> Dict[str, Any]:
     """The trust dial as the organism holds it (``proactive_mode.dial_view``):
     the attach line draws THIS, never the client's own reading of the saved
@@ -168,8 +185,16 @@ def snapshot(environ: Optional[Mapping[str, str]] = None, *, root: Optional[Any]
          lambda v: out.__setitem__("landings", v), "landings")
     take(_quarantine, out.update, "quarantine")
     take(_power, out.update, "power")
+    take(_sight, out.update, "sight")
     take(_dial, out.update, "trust dial")
     return out
+
+
+def _sight_dir() -> Optional[Path]:
+    """Where each live process says what sight is doing: its file is named by its
+    pid, so the folder changes whenever any is written (core.sight_indicator)."""
+    from backend.core import sight_indicator
+    return sight_indicator.states_dir()
 
 
 def watched(*, root: Optional[Any] = None) -> List[Path]:
@@ -211,7 +236,7 @@ def watched(*, root: Optional[Any] = None) -> List[Path]:
         from backend.core.ouroboros.governance import provider_liquidity_ledger
         return provider_liquidity_ledger.ledger_path()
 
-    for read in (policy, ledger, kernel, quarantine, liquidity, _dial_path):
+    for read in (policy, ledger, kernel, quarantine, liquidity, _dial_path, _sight_dir):
         add(read)
     try:
         found.extend(power())

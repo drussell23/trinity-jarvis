@@ -1,23 +1,20 @@
 """
 JARVIS Neural Mesh - Intelligence Engine Adapter
 
-Adapts the JARVIS Intelligence Engines (UAE, SAI, CAI, ChainOfThought,
-ReasoningGraph) for seamless integration with the Neural Mesh system.
+Adapts the JARVIS Intelligence Engines (SAI, CAI, ChainOfThought,
+ReasoningGraph, PIE, Wisdom) for seamless integration with the Neural Mesh system.
 
 This adapter enables:
-- Unified awareness and spatial intelligence sharing
+- Self-awareness and contextual intelligence sharing
 - Chain-of-thought reasoning distributed across agents
 - Knowledge graph integration for collective learning
 - Cross-engine coordination for complex tasks
 
 Usage:
-    # Wrap an existing UAE instance
-    from intelligence.unified_awareness_engine import UnifiedAwarenessEngine
-
-    uae = UnifiedAwarenessEngine()
+    # Wrap an existing SAI instance
     adapted = IntelligenceEngineAdapter(
-        engine=uae,
-        engine_type="uae",
+        engine=sai,
+        engine_type="sai",
     )
 
     # Register with Neural Mesh
@@ -58,7 +55,6 @@ logger = logging.getLogger(__name__)
 
 class IntelligenceEngineType(str, Enum):
     """Types of intelligence engines in JARVIS."""
-    UAE = "uae"  # Unified Awareness Engine
     SAI = "sai"  # Self-Aware Intelligence
     CAI = "cai"  # Context Awareness Intelligence
     COT = "cot"  # Chain of Thought Engine
@@ -70,7 +66,6 @@ class IntelligenceEngineType(str, Enum):
 @dataclass
 class IntelligenceCapabilities:
     """Capabilities matrix for intelligence engines."""
-    spatial_awareness: bool = False
     contextual_understanding: bool = False
     chain_of_thought: bool = False
     reasoning_graphs: bool = False
@@ -82,8 +77,6 @@ class IntelligenceCapabilities:
     def to_set(self) -> Set[str]:
         """Convert capabilities to set of strings."""
         caps = set()
-        if self.spatial_awareness:
-            caps.add("spatial_awareness")
         if self.contextual_understanding:
             caps.add("contextual_understanding")
         if self.chain_of_thought:
@@ -103,14 +96,6 @@ class IntelligenceCapabilities:
 
 # Capability mappings for each engine type
 ENGINE_CAPABILITIES: Dict[IntelligenceEngineType, IntelligenceCapabilities] = {
-    IntelligenceEngineType.UAE: IntelligenceCapabilities(
-        spatial_awareness=True,
-        contextual_understanding=True,
-        proactive_suggestions=True,
-        workspace_learning=True,
-        natural_communication=True,
-        goal_tracking=True,
-    ),
     IntelligenceEngineType.SAI: IntelligenceCapabilities(
         contextual_understanding=True,
         proactive_suggestions=True,
@@ -147,8 +132,8 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
     """
     Adapter for JARVIS Intelligence Engines to work with Neural Mesh.
 
-    This adapter wraps UAE, SAI, CAI, ChainOfThought, and ReasoningGraph
-    engines, exposing their capabilities through the Neural Mesh interface.
+    This adapter wraps SAI, CAI, ChainOfThought, ReasoningGraph, PIE and
+    Wisdom engines, exposing their capabilities through the Neural Mesh interface.
 
     Key Features:
     - Automatic capability detection from engine type
@@ -157,20 +142,17 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
     - Cross-engine coordination via message bus
     - Lazy initialization for resource efficiency
 
-    Example - Wrapping UAE:
-        uae = UnifiedAwarenessEngine()
-        await uae.initialize()
-
+    Example - Wrapping SAI:
         adapter = IntelligenceEngineAdapter(
-            engine=uae,
-            engine_type=IntelligenceEngineType.UAE,
+            engine=sai,
+            engine_type=IntelligenceEngineType.SAI,
         )
         await coordinator.register_agent(adapter)
 
-    Example - Requesting spatial analysis:
+    Example - Requesting the cognitive state:
         result = await adapter.execute_task({
-            "action": "analyze_workspace",
-            "input": {"space_id": 3, "include_windows": True}
+            "action": "get_cognitive_state",
+            "input": {}
         })
     """
 
@@ -186,7 +168,7 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
 
         Args:
             engine: The intelligence engine instance to wrap
-            engine_type: Type of engine (UAE, SAI, CAI, etc.)
+            engine_type: Type of engine (SAI, CAI, etc.)
             agent_name: Optional custom name (defaults to engine type)
             additional_capabilities: Extra capabilities beyond defaults
             version: Adapter version
@@ -224,11 +206,6 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
         self._task_handlers: Dict[str, Callable] = {}
         self._setup_handlers()
 
-        # Cache for engine state
-        self._last_analysis: Optional[Dict[str, Any]] = None
-        self._analysis_cache_ttl = 5.0  # seconds
-        self._last_analysis_time: float = 0
-
     def _setup_handlers(self) -> None:
         """Setup action handlers based on engine type."""
         # Common handlers
@@ -236,16 +213,6 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
         self._task_handlers["get_insights"] = self._handle_get_insights
 
         # Engine-specific handlers
-        if self._engine_type == IntelligenceEngineType.UAE:
-            self._task_handlers["analyze_workspace"] = self._handle_analyze_workspace
-            self._task_handlers["get_spatial_context"] = self._handle_spatial_context
-            self._task_handlers["suggest_organization"] = self._handle_suggest_organization
-
-        if self._engine_type == IntelligenceEngineType.UAE:
-            self._task_handlers["process_query"] = self._handle_process_query
-            self._task_handlers["get_awareness_state"] = self._handle_awareness_state
-            self._task_handlers["update_context"] = self._handle_update_context
-
         if self._engine_type == IntelligenceEngineType.SAI:
             self._task_handlers["get_cognitive_state"] = self._handle_get_cognitive_state
             self._task_handlers["record_execution"] = self._handle_record_execution
@@ -293,10 +260,6 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
         await self.subscribe(
             MessageType.CONTEXT_UPDATE,
             self._handle_context_update,
-        )
-        await self.subscribe(
-            MessageType.CUSTOM,
-            self._handle_custom_message,
         )
 
         # Load any existing knowledge relevant to this engine
@@ -509,161 +472,6 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
                 for i in insights
             ]
         return []
-
-    async def _handle_analyze_workspace(
-        self,
-        input_data: Dict[str, Any],
-    ) -> Dict[str, Any]:
-        """Analyze workspace using spatial intelligence."""
-        space_id = input_data.get("space_id")
-        include_windows = input_data.get("include_windows", True)
-
-        # Check cache
-        import time
-        now = time.time()
-        cache_key = f"workspace_{space_id}"
-        if (
-            self._last_analysis
-            and self._last_analysis.get("cache_key") == cache_key
-            and (now - self._last_analysis_time) < self._analysis_cache_ttl
-        ):
-            return self._last_analysis.get("result", {})
-
-        # Perform analysis
-        result = {}
-
-        if hasattr(self._engine, "analyze_workspace"):
-            analysis = self._engine.analyze_workspace(
-                space_id=space_id,
-                include_windows=include_windows,
-            )
-            if asyncio.iscoroutine(analysis):
-                analysis = await analysis
-            result = analysis or {}
-
-        elif hasattr(self._engine, "get_workspace_state"):
-            state = self._engine.get_workspace_state(space_id)
-            if asyncio.iscoroutine(state):
-                state = await state
-            result = {"workspace_state": state}
-
-        # Cache result
-        self._last_analysis = {
-            "cache_key": cache_key,
-            "result": result,
-        }
-        self._last_analysis_time = now
-
-        # Share with other agents
-        await self.broadcast(
-            message_type=MessageType.KNOWLEDGE_SHARED,
-            payload={
-                "source": self.agent_name,
-                "knowledge_type": "workspace_analysis",
-                "space_id": space_id,
-                "summary": result.get("summary", ""),
-            },
-        )
-
-        return result
-
-    async def _handle_spatial_context(
-        self,
-        input_data: Dict[str, Any],
-    ) -> Dict[str, Any]:
-        """Get spatial context for current workspace."""
-        if hasattr(self._engine, "get_spatial_context"):
-            context = self._engine.get_spatial_context()
-            if asyncio.iscoroutine(context):
-                context = await context
-            return context or {}
-
-        if hasattr(self._engine, "get_context"):
-            context = self._engine.get_context()
-            if asyncio.iscoroutine(context):
-                context = await context
-            return {"context": context}
-
-        return {}
-
-    async def _handle_suggest_organization(
-        self,
-        input_data: Dict[str, Any],
-    ) -> Dict[str, Any]:
-        """Suggest workspace organization improvements."""
-        space_id = input_data.get("space_id")
-
-        suggestions = []
-
-        if hasattr(self._engine, "suggest_organization"):
-            result = self._engine.suggest_organization(space_id=space_id)
-            if asyncio.iscoroutine(result):
-                result = await result
-            suggestions = result or []
-
-        elif hasattr(self._engine, "get_suggestions"):
-            result = self._engine.get_suggestions()
-            if asyncio.iscoroutine(result):
-                result = await result
-            suggestions = result or []
-
-        return {
-            "suggestions": suggestions,
-            "space_id": space_id,
-        }
-
-    async def _handle_process_query(
-        self,
-        input_data: Dict[str, Any],
-    ) -> Dict[str, Any]:
-        """Process a natural language query through UAE."""
-        query = input_data.get("query", "")
-        context = input_data.get("context", {})
-
-        if hasattr(self._engine, "process_query"):
-            result = self._engine.process_query(query, context=context)
-            if asyncio.iscoroutine(result):
-                result = await result
-            return {"response": result}
-
-        if hasattr(self._engine, "process"):
-            result = self._engine.process(query)
-            if asyncio.iscoroutine(result):
-                result = await result
-            return {"response": result}
-
-        return {"response": None, "error": "No query processor available"}
-
-    async def _handle_awareness_state(
-        self,
-        input_data: Dict[str, Any],
-    ) -> Dict[str, Any]:
-        """Get current awareness state from UAE."""
-        if hasattr(self._engine, "get_awareness_state"):
-            state = self._engine.get_awareness_state()
-            if asyncio.iscoroutine(state):
-                state = await state
-            return state or {}
-
-        if hasattr(self._engine, "state"):
-            return {"state": self._engine.state}
-
-        return {}
-
-    async def _handle_update_context(
-        self,
-        input_data: Dict[str, Any],
-    ) -> Dict[str, Any]:
-        """Update UAE context."""
-        context_update = input_data.get("context", {})
-
-        if hasattr(self._engine, "update_context"):
-            result = self._engine.update_context(context_update)
-            if asyncio.iscoroutine(result):
-                result = await result
-            return {"success": True, "result": result}
-
-        return {"success": False, "error": "No context updater available"}
 
     async def _handle_reason(
         self,
@@ -923,22 +731,6 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
         if hasattr(self._engine, "update_context"):
             await self._call_engine_method("update_context", context)
 
-    async def _handle_custom_message(self, message: AgentMessage) -> None:
-        """Handle custom messages."""
-        event = message.payload.get("event", "")
-
-        # Handle specific events
-        if event == "request_analysis":
-            space_id = message.payload.get("space_id")
-            result = await self._handle_analyze_workspace({"space_id": space_id})
-
-            if self.message_bus:
-                await self.message_bus.respond(
-                    message,
-                    payload={"analysis": result},
-                    from_agent=self.agent_name,
-                )
-
     async def _call_engine_method(
         self,
         method_name: str,
@@ -970,36 +762,6 @@ class IntelligenceEngineAdapter(BaseNeuralMeshAgent):
 # =============================================================================
 # Factory Functions
 # =============================================================================
-
-async def create_uae_adapter(
-    engine: Optional[Any] = None,
-    agent_name: str = "uae_adapter",
-) -> IntelligenceEngineAdapter:
-    """Create an adapter for the Unified Awareness Engine.
-
-    Args:
-        engine: Existing UAE instance (creates new if None)
-        agent_name: Name for the adapter agent
-
-    Returns:
-        Configured IntelligenceEngineAdapter
-    """
-    if engine is None:
-        try:
-            from intelligence.unified_awareness_engine import (
-                UnifiedAwarenessEngine,
-            )
-            engine = UnifiedAwarenessEngine()
-        except ImportError:
-            logger.warning("Could not import UnifiedAwarenessEngine")
-            raise
-
-    return IntelligenceEngineAdapter(
-        engine=engine,
-        engine_type=IntelligenceEngineType.UAE,
-        agent_name=agent_name,
-    )
-
 
 async def create_sai_adapter(
     engine: Optional[Any] = None,

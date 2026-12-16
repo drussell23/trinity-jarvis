@@ -224,8 +224,7 @@
   "key_read": 1
  },
  "backend/vision/claude_vision_analyzer_main.py": {
-  "endpoint": 1,
-  "key_read": 6
+  "key_read": 5
  },
  "backend/vision/debug_intelligent_system.py": {
   "key_read": 1

@@ -53,6 +53,12 @@ class Crop:
     jpeg: bytes
 
 
+def on_screen(crop: Crop) -> Tuple[float, float, float, float]:
+    """Where *crop* was cut, ``(x, y, width, height)`` in points."""
+    x0, y0, x1, y1 = crop.box_pt
+    return x0, y0, x1 - x0, y1 - y0
+
+
 def hull(boxes: Sequence[Box]) -> Box:
     return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
 
@@ -94,4 +100,4 @@ def cut(pixels: Any, regions: Sequence[Box], per_point: float, bounds: Settings,
     return out
 
 
-__all__ = ["Crop", "PIXELS", "POINTS", "Settings", "cut", "hull", "resolution", "settings"]
+__all__ = ["Crop", "PIXELS", "POINTS", "Settings", "cut", "hull", "on_screen", "resolution", "settings"]

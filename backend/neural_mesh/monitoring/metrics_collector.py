@@ -127,7 +127,7 @@ class MetricsCollector:
         await collector.start()
 
         # Record metrics
-        collector.increment("messages.sent", labels={"agent": "uae"})
+        collector.increment("messages.sent", labels={"agent": "sai"})
         collector.gauge("memory.usage", 75.5)
         collector.histogram("task.duration_ms", 123.5)
 

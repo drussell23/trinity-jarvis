@@ -10,7 +10,7 @@ This module provides:
 - Window position and focus tracking
 - App usage pattern detection
 - Cross-workspace behavioral analysis
-- Spatial intelligence for UAE + SAI integration
+- Spatial intelligence for SAI integration
 
 Features:
 - Monitors all macOS Spaces continuously

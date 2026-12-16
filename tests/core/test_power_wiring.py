@@ -313,8 +313,10 @@ def test_o_v_s_resident_lease_is_idle_and_counts_on_mains_only():
 def test_the_kernel_starts_the_registry_after_the_microphone_is_decided_and_stops_it_at_shutdown():
     source = (ROOT / "unified_supervisor.py").read_text()
     boot = source.index("self._audio_daemon = await _audiod_boot()")
-    begin = source.index("await _power_kernel.begin(owns_microphone=")
+    begin = source.index("await self._start_state_faces()")
     assert boot < begin < source.index("_audio_probe_boot()")
+    faces = source[source.index("async def _start_state_faces"):source.index("async def _startup_impl")]
+    assert "await _power_kernel.begin(owns_microphone=" in faces and "_sight_indicator.start(hud=True)" in faces
     stop = source.index("await _audiod_stop()")
     assert stop < source.index("await _power_kernel.end()") < source.index("await _hud_face_stop()")
 
@@ -323,8 +325,10 @@ def test_a_connecting_face_is_given_the_power_frames():
     frames = (ROOT / "backend/api/unified_websocket.py").read_text()
     start = frames.index("def _bus_lifecycle_frames")
     replay = frames[start:frames.index("return StreamingResponse", start)]
-    assert "from backend.core.power_kernel import cold_frames as power_frames" in replay
-    assert "frames.extend(power_frames())" in replay
+    faces = replay[replay.index("for face in ("):]
+    for face in ("backend.api.readiness_face", "backend.core.power_kernel", "backend.core.sight_indicator"):
+        assert f'"{face}"' in faces.splitlines()[0], face
+    assert "frames.extend(importlib.import_module(face).cold_frames())" in faces
 
 
 # -- what shows it ---------------------------------------------------------------------------------------------------------

@@ -385,6 +385,9 @@ class PrimeRequest:
     # OpenAI content parts sent with the prompt (an operation's attachments as
     # image_url parts; the serializer in providers.py builds them).
     media_parts: Optional[List[Dict[str, Any]]] = None
+    # Who the pictures in media_parts leave as (image_egress.callers): checked,
+    # recorded and counted at each send; unnamed, no picture leaves.
+    image_caller: str = ""
 
     def __post_init__(self):
         if self.request_id is None:
@@ -635,6 +638,14 @@ def _user_content(request: PrimeRequest) -> Any:
     if not request.media_parts:
         return request.prompt
     return [{"type": "text", "text": request.prompt}, *request.media_parts]
+
+
+def _checked(payload: Dict[str, Any], image_caller: str) -> Any:
+    """One send to J-Prime through the exits' check (``image_egress.sending``):
+    its pictures, if any, leave as *image_caller* or not at all."""
+    from backend.core import image_egress
+    send = image_egress.Send(image_caller, image_egress.LOCAL, "jprime", str(payload.get("model") or ""))
+    return image_egress.sending(payload, send)
 
 
 class PrimeClient:
@@ -1324,6 +1335,7 @@ class PrimeClient:
         model_name: Optional[str] = None,
         task_profile: Optional[TaskProfile] = None,
         media_parts: Optional[List[Dict[str, Any]]] = None,
+        image_caller: str = "",
         **kwargs
     ) -> PrimeResponse:
         """
@@ -1360,6 +1372,7 @@ class PrimeClient:
             model_name=model_name,
             task_profile=task_profile,
             media_parts=media_parts,
+            image_caller=image_caller,
         )
 
         return await self._execute_request(request)
@@ -1488,7 +1501,7 @@ class PrimeClient:
                 # aiohttp.ClientSession - use context manager for response
                 try:
                     data, response_headers = await self._post_inference(
-                        session, url, payload, _req_headers,
+                        session, url, payload, _req_headers, request.image_caller,
                     )
                 except Exception as post_exc:
                     # Fail-soft (bulletproof mandate): a request-side cache field
@@ -1509,7 +1522,7 @@ class PrimeClient:
                         "retrying with legacy body", post_exc,
                     )
                     data, response_headers = await self._post_inference(
-                        session, url, _legacy, _req_headers,
+                        session, url, _legacy, _req_headers, request.image_caller,
                     )
 
                 # v276.0: Extract incoming trace context from Prime response
@@ -1623,7 +1636,7 @@ class PrimeClient:
             payload["stream"] = True
             url = self._chat_completions_url()
 
-            async with self._pool.get_session() as session:
+            async with _checked(payload, request.image_caller), self._pool.get_session() as session:
                 # v276.0: Inject trace context headers for cross-boundary tracing
                 _req_headers = {}
                 if _TRACE_HTTP_AVAILABLE and _merge_trace_headers:
@@ -1768,6 +1781,7 @@ class PrimeClient:
         url: str,
         payload: Dict[str, Any],
         req_headers: Dict[str, str],
+        image_caller: str = "",
     ) -> "tuple[Dict[str, Any], Dict[str, Any]]":
         """POST one inference ``payload``; return ``(data, response_headers)``.
 
@@ -1776,7 +1790,16 @@ class PrimeClient:
         the exact behavior the inline block had before, extracted so the
         fail-soft retry in ``_do_execute_request`` can re-issue with a stripped
         body without duplicating the transport logic.
+
+        Each POST is one send to the exits' check (``image_egress``): its
+        pictures, if any, leave as *image_caller* or not at all.
         """
+        async with _checked(payload, image_caller):
+            return await self._posted(session, url, payload, req_headers)
+
+    async def _posted(self, session: Any, url: str, payload: Dict[str, Any],
+                      req_headers: Dict[str, str]) -> "tuple[Dict[str, Any], Dict[str, Any]]":
+        """The POST itself, aiohttp or httpx (:meth:`_post_inference`)."""
         try:
             async with session.post(
                 url, json=payload, headers=req_headers or None,

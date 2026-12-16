@@ -5,7 +5,7 @@ This module provides the core AGI OS functionality:
 - Proactive, intelligent autonomous operation
 - Real-time voice communication with Daniel TTS
 - Voice-based approval workflows
-- Integration with MAS + SAI + CAI + UAE
+- Integration with MAS + SAI + CAI
 - Event-driven architecture for autonomous decisions
 
 Components:

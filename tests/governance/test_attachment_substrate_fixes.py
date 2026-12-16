@@ -30,6 +30,12 @@ from backend.core.ouroboros.governance.op_context import (
 )
 from backend.core.ouroboros.governance.providers import _serialize_attachments
 
+from tests.support.operator_files import operator_files_in_tmp  # noqa: F401,E402 -- the fixture, by name
+
+# The attachments these tests write are the operator's files (tests/support/operator_files.py).
+pytestmark = pytest.mark.usefixtures("operator_files_in_tmp")
+
+
 PNG = b"\x89PNG\r\n\x1a\n" + b"pixels"
 PNG_B = b"\x89PNG\r\n\x1a\n" + b"other pixels"
 PDF = b"%PDF-1.4 a document"

@@ -7,8 +7,6 @@ Handles natural language queries with Trinity integration.
 ROUTING ARCHITECTURE:
     User Query
          ↓
-    UAE Context (if available)
-         ↓
     Prime Router (Trinity Integration)
          ↓
     ┌──────────────────────────────────┐
@@ -33,10 +31,6 @@ import re
 from dataclasses import dataclass
 from typing import Dict, Any, List, Optional
 
-try:
-    from backend.core.runtime_module_resolver import get_main_app
-except ImportError:
-    from core.runtime_module_resolver import get_main_app
 try:
     from backend.core.prime_router import generation_failure, generation_ok, unanswered_reply
 except ImportError:
@@ -433,24 +427,10 @@ async def handle_query(
     try:
         logger.info(f"[QUERY] Processing query: {command}")
 
-        # Try to get UAE context for enhanced understanding
-        uae_context = None
-        try:
-            app = get_main_app(strict=False)
-            uae_engine = getattr(app.state, 'uae_engine', None)
-            if uae_engine:
-                # Get contextual information from UAE
-                uae_context = await uae_engine.get_current_context()
-                logger.debug("[QUERY] UAE context available")
-        except Exception as e:
-            logger.debug(f"[QUERY] UAE context not available: {e}")
-
         # Build conversation context
         conversation_context = []
         if context and "history" in context:
             conversation_context = context["history"]
-        elif uae_context and "conversation_history" in uae_context:
-            conversation_context = uae_context.get("conversation_history", [])
 
         # Route through Prime Router (Trinity integration)
         try:
@@ -554,8 +534,7 @@ async def handle_query(
 
         except ImportError as e:
             logger.warning(f"[QUERY] Prime Router not available: {e}")
-            # Fall back to direct UAE if Prime Router not available
-            return await _fallback_to_uae(command, context)
+            return await _fallback_to_cloud(command)
 
     except Exception as e:
         logger.error(f"[QUERY] Error processing query: {e}")
@@ -565,38 +544,6 @@ async def handle_query(
             "error": str(e),
             "source": "error",
         }
-
-
-async def _fallback_to_uae(command: str, context: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Fallback to UAE engine when Prime Router is not available.
-
-    Note (v236.0): UAE engine has its own internal prompting system.
-    When UAE processes directly (line ~132), it does NOT use AdaptivePromptBuilder.
-    When it falls through to _fallback_to_cloud, generous defaults (4096/0.7) apply.
-    """
-    try:
-        app = get_main_app(strict=False)
-        uae_engine = getattr(app.state, 'uae_engine', None)
-
-        if uae_engine:
-            logger.info("[QUERY] Using UAE engine fallback")
-            response = await uae_engine.process_query(command)
-
-            return {
-                "success": True,
-                "response": response.get("response", "Query processed successfully"),
-                "analysis": response.get("analysis", {}),
-                "suggestions": response.get("suggestions", []),
-                "source": "uae_engine",
-                "fallback_used": True,
-            }
-        else:
-            # Final fallback - direct cloud call
-            return await _fallback_to_cloud(command)
-
-    except Exception as e:
-        logger.warning(f"[QUERY] UAE fallback failed: {e}")
-        return await _fallback_to_cloud(command)
 
 
 async def _fallback_to_cloud(command: str) -> Dict[str, Any]:

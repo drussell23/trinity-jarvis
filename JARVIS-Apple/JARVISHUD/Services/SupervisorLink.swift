@@ -115,6 +115,10 @@ final class SupervisorLink: ObservableObject {
     /// Whether JARVIS keeps the Mac awake, as the supervisor last said
     /// (`event:power`); nil until it has said so on this stream.
     @Published private(set) var power: PowerEvent?
+    /// Whether JARVIS watches the screen and who sends pictures (`core.sight_indicator`); nil when not said,
+    /// not renewed in time, or the stream is not open.
+    @Published private(set) var sight: SightEvent?
+    private var sightExpiry: Task<Void, Never>?
 
     private static let defaultDeviceId = "mac-local"
     /// Where the pairing lives: the Keychain, read at run time (never a scheme
@@ -242,6 +246,7 @@ final class SupervisorLink: ObservableObject {
         systemStatus.reset()
         lifecycleDetail = ""
         power = nil
+        setSight(nil)
     }
 
     private func handle(_ event: JARVISEvent) {
@@ -255,10 +260,27 @@ final class SupervisorLink: ObservableObject {
             answering.remove(data.commandId)
         case .power(let data):
             power = data
+        case .sight(let data):
+            if data.supersedes(sight) { setSight(data) }
         case .status, .action, .heartbeat:
             break
         }
         isActive = !answering.isEmpty
+    }
+}
+
+extension SupervisorLink {
+    /// The sight state shown, cleared when its expiry passes unrenewed (a kernel that stopped saying).
+    func setSight(_ state: SightEvent?) {
+        sightExpiry?.cancel()
+        sight = state.flatMap { $0.expired(at: Date()) ? nil : $0 }
+        guard let shown = sight, let expires = shown.expiresAt else { return }
+        let wait = max(0, expires - Date().timeIntervalSince1970)
+        sightExpiry = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+            guard !Task.isCancelled, let self, self.sight == shown else { return }
+            self.sight = nil
+        }
     }
 }
 

@@ -386,3 +386,66 @@ def test_a_stream_the_middleware_holds_does_not_answer_for_the_callers_next_requ
             [line async for line in resp.content]
     run(fake, scenario)
     assert len(holds(ledger)) == 2                                      # each request its own hold
+
+
+# ================================================================== pictures (image_egress, gap G2)
+OPERATORS_FILE = "/Users/someone/Pictures/plan.png"         # not under any of JARVIS's own folders
+
+
+def _picture(seed: int) -> str:
+    import base64
+    import io as _io
+
+    from PIL import Image
+    out = _io.BytesIO()
+    Image.new("RGB", (4, 3), (seed, 1, 2)).save(out, format="PNG")
+    return base64.b64encode(out.getvalue()).decode("ascii")
+
+
+def _with_picture(data: str) -> dict:
+    return chat_body(messages=[{"role": "user", "content": [
+        {"type": "text", "text": "what is wrong in this screenshot?"},
+        {"type": "image_url", "image_url": {"url": "data:image/png;base64," + data}}]}])
+
+
+@pytest.fixture
+def approvals():
+    from backend.core import image_egress
+    image_egress.reset_for_tests()
+    yield image_egress
+    image_egress.reset_for_tests()
+
+
+def test_a_completion_carrying_a_picture_nobody_cleared_never_leaves(ledger, approvals):
+    fake = FakeDoubleWord()
+    cleared, uncleared = _picture(1), _picture(2)
+    approvals.seal_operator("ov_attachments", OPERATORS_FILE, __import__("base64").b64decode(cleared))
+
+    async def scenario(session, base):
+        with mc.purpose("generate"):
+            with pytest.raises(lane.BrainFault) as refused:
+                await session.post(f"{base}/chat/completions", json=_with_picture(uncleared))
+            assert refused.value.kind == "image_refused" and fake.seen == []
+            async with session.post(f"{base}/chat/completions", json=_with_picture(cleared)) as resp:
+                return resp.status
+    assert run(fake, scenario) == 200 and len(fake.seen) == 1
+    assert [(r["caller"], r["destination"], r["provider"], r["outcome"])
+            for r in asyncio.run(sl.image_sends(5))] == [
+        ("ov_attachments", "cloud_paid", "doubleword", "completed"),
+        ("ov_attachments", "cloud_paid", "doubleword", "refused")]
+
+
+def test_a_batch_carrying_a_picture_nobody_cleared_is_refused_before_its_file_is_uploaded(ledger, approvals):
+    fake = FakeDoubleWord()
+    body = _with_picture(_picture(3))
+
+    async def scenario(session, base):
+        with mc.purpose("generate"):
+            async with mc._paid(body, payload={"messages": body["messages"]}, max_output_tokens=400, mode="batch",
+                                ttl_s=md.batch_ttl_s("1h"), provider="doubleword"):
+                with md.batch_scope():
+                    await session.post(f"{base}/files", data=json.dumps({"body": body}).encode())
+    with pytest.raises(lane.BrainFault) as refused:
+        run(fake, scenario)
+    assert refused.value.kind == "image_refused" and fake.seen == []
+    assert [state for state, *_ in holds(ledger)] == ["released"]              # nothing was spent

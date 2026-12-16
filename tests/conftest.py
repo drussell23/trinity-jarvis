@@ -870,8 +870,8 @@ def _no_real_yabai(monkeypatch):
 @pytest.fixture(autouse=True)
 def _no_real_desktop_watcher(monkeypatch):
     """No test starts the real desktop watcher process (backend.core.
-    desktop_watch: it watches the operator's live desktop) -- the UAE
-    context, the system event monitor and SAI each start it when they run.
+    desktop_watch: it watches the operator's live desktop) -- the
+    system event monitor and SAI each start it when they run.
     A test of the watch passes its own ``spawn`` (a stand-in process)."""
     monkeypatch.setenv("JARVIS_DESKTOP_WATCH_ENABLED", "false")
     for name in ("backend.core.ambient_context", "backend.core.ghost_guard", "backend.core.desktop_watch"):

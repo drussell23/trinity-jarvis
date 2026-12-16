@@ -67,7 +67,8 @@ import time
 import weakref
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from typing import Any, AsyncIterator, Awaitable, Callable, Dict, Generic, Hashable, Optional, Set, Tuple, TypeVar
+from typing import (Any, AsyncIterator, Awaitable, Callable, Dict, Generic, Hashable, List, Optional, Set, Tuple,
+                    TypeVar)
 
 logger = logging.getLogger(__name__)
 
@@ -154,12 +155,15 @@ class _SightGate:
         with self._guard:
             self.epoch += 1
             self.paused = reason
-            return self.epoch
+            epoch = self.epoch
+        _sight_changed()
+        return epoch
 
     def resume(self) -> bool:
         """The pause let go (False: it was not latched)."""
         with self._guard:
             was, self.paused = self.paused, None
+        _sight_changed()
         return was is not None
 
     def check(self) -> int:
@@ -213,6 +217,29 @@ class Revocation:
 #: Every registry in this process, for :func:`stop_every` (weakly: a registry
 #: nothing else keeps is gone, and so are its resources' owners).
 _REGISTRIES: "weakref.WeakSet[Leases[Any]]" = weakref.WeakSet()
+
+#: Told (from whatever thread moved it) when whether JARVIS watches may have changed: a sight
+#: registry started or let go of a stream, or the operator stopped or resumed sight.
+_SIGHT_LISTENERS: List[Callable[[], None]] = []
+
+
+def on_sight_change(listener: Callable[[], None]) -> Callable[[], None]:
+    """Tell *listener* whenever :func:`watching` may have changed; returns its removal."""
+    _SIGHT_LISTENERS.append(listener)
+    return lambda: _SIGHT_LISTENERS.remove(listener) if listener in _SIGHT_LISTENERS else None
+
+
+def _sight_changed() -> None:
+    for listener in list(_SIGHT_LISTENERS):
+        try:
+            listener()
+        except Exception:  # noqa: BLE001 -- a listener never stops a lease or a pause
+            logger.debug("[Leases] a sight listener failed", exc_info=True)
+
+
+def watching() -> bool:
+    """Whether JARVIS is looking now: sight not stopped, and a sight registry holds a stream."""
+    return SIGHT.paused is None and any(r.sight and r.held for r in list(_REGISTRIES))
 
 
 @dataclass(eq=False)
@@ -411,6 +438,8 @@ class Leases(Generic[R]):
         self._entries[entry.key] = entry
         self.held[entry.key] = entry.resource
         self.changed()
+        if self.sight:
+            _sight_changed()
 
     def _forget(self, entry: _Entry[R]) -> bool:
         """*entry* out of the registry (False: it was not the key's entry)."""
@@ -419,6 +448,8 @@ class Leases(Generic[R]):
         del self._entries[entry.key]
         self.held.pop(entry.key, None)
         self.changed()
+        if self.sight:
+            _sight_changed()
         return True
 
     async def _drop(self, entry: _Entry[R]) -> None:
@@ -545,5 +576,5 @@ async def revoke_all_sight_leases(reason: str = "stop_looking") -> Revocation:
     return revocation
 
 
-__all__ = ["Lease", "Leases", "Revocation", "SIGHT", "SightPaused", "register_sight_work", "resume_sight",
-           "revoke_all_sight_leases", "stop_every"]
+__all__ = ["Lease", "Leases", "Revocation", "SIGHT", "SightPaused", "on_sight_change", "register_sight_work",
+           "resume_sight", "revoke_all_sight_leases", "stop_every", "watching"]

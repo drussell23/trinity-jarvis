@@ -16,6 +16,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.core import cursor_free
+from backend.core import frame_gate
 from backend.core import secret_vault as sv
 from backend.vision import capture_mask as cm
 from backend.vision.capture_geometry import CaptureGeometry, union
@@ -197,6 +198,13 @@ def test_the_minds_jpeg_of_a_cleared_picture_is_cleared_too():
     assert cleared is None and uncleared is not None
 
 
+def _block(data, *, cleared=False):
+    """One picture asked about; *cleared*: through the screen gate first, as a real sender's is."""
+    asked = [{"role": "user", "content": [{"type": "image", "source": {"type": "base64",
+                                                                      "media_type": "image/png", "data": data}}]}]
+    return frame_gate.require_payload_egress("screen_observation", asked) if cleared else asked
+
+
 def test_the_seam_sends_a_cleared_picture_and_withholds_any_other(monkeypatch, tmp_path):
     from backend.core import spend_ledger as sl
     from backend.core import voice_brain_lane as lane
@@ -215,17 +223,13 @@ def test_the_seam_sends_a_cleared_picture_and_withholds_any_other(monkeypatch, t
     monkeypatch.setattr(lane, "claude_client", lambda: SimpleNamespace(messages=Messages()))
     masked, raw = png(), png(colour=(5, 5, 5))
 
-    def block(data):
-        return [{"role": "user", "content": [{"type": "image", "source": {"type": "base64",
-                                                                        "media_type": "image/png", "data": data}}]}]
-
     async def go():
         with sv.turn_scope() as vault:
             sv.clear_frame(masked)
             vault.taint("p1", 812, 3021)
-            answer = await lane.claude_message("screen_observation", block(masked), max_tokens=16)
+            answer = await lane.claude_message("screen_observation", _block(masked, cleared=True), max_tokens=16)
             with pytest.raises(lane.BrainFault) as fault:
-                await lane.claude_message("screen_observation", block(raw), max_tokens=16)
+                await lane.claude_message("screen_observation", _block(raw), max_tokens=16)
             return answer, fault.value.kind
     try:
         answer, kind = asyncio.run(go())

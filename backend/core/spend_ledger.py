@@ -66,7 +66,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, Iterator, List, Optional, Tuple
+from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
 logger = logging.getLogger("JARVIS.SpendLedger")
 
@@ -161,7 +161,7 @@ def _env_cap_usd(name: str) -> Optional[float]:
 #: The ledger file's schema, as ``PRAGMA user_version``. Another process that
 #: writes this file (J-Prime, Step 0b-2c) checks it and refuses on a mismatch.
 #: 4: ``hold_frames`` -- each frame of a task a hold counts against.
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 TASK_EXHAUSTED = "task_budget_exhausted"
 
 
@@ -282,6 +282,18 @@ COMMIT;
 """
 
 
+_IMAGE_SENDS = """CREATE TABLE IF NOT EXISTS image_sends (
+    id TEXT PRIMARY KEY, at REAL NOT NULL, day TEXT NOT NULL, caller TEXT NOT NULL, provenance TEXT NOT NULL,
+    gate_profile TEXT NOT NULL, destination TEXT NOT NULL, provider TEXT NOT NULL, model TEXT NOT NULL,
+    hold_id TEXT NOT NULL, crop_count INTEGER NOT NULL, crops TEXT NOT NULL, filter_epoch INTEGER,
+    outcome TEXT NOT NULL, refusal_reason TEXT NOT NULL, bytes_sent INTEGER NOT NULL, settled_at REAL)"""
+
+#: The columns a picture send is written with (``image_egress`` builds the row).
+IMAGE_COLUMNS = ("id", "at", "day", "caller", "provenance", "gate_profile", "destination", "provider", "model",
+                 "hold_id", "crop_count", "crops", "filter_epoch", "outcome", "refusal_reason", "bytes_sent",
+                 "settled_at")
+
+
 def _migrate(db: sqlite3.Connection) -> None:
     """Bring an older file to SCHEMA_VERSION in one immediate transaction."""
     db.execute("BEGIN IMMEDIATE")
@@ -298,6 +310,10 @@ def _migrate(db: sqlite3.Connection) -> None:
         db.execute("CREATE TABLE IF NOT EXISTS hold_frames (hold_id TEXT NOT NULL, frame_id TEXT NOT NULL, "
                    "PRIMARY KEY (hold_id, frame_id))")
         db.execute("CREATE INDEX IF NOT EXISTS hold_frames_frame ON hold_frames(frame_id)")
+        # Every picture send (backend.core.image_egress): written before it leaves, settled after.
+        # Structure only. Its cost is its hold's (hold_id), never a second figure.
+        db.execute(_IMAGE_SENDS)
+        db.execute("CREATE INDEX IF NOT EXISTS image_sends_day ON image_sends(day, caller)")
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         db.execute("COMMIT")
     except BaseException:
@@ -583,6 +599,23 @@ class _Ledger:
         db.execute("INSERT INTO local_answers (day, kind, job, avoided_usd, at) VALUES (?, ?, ?, ?, ?)",
                    (budget_day(now), kind, job, avoided, now))
 
+    def image_write(self, row: Dict[str, Any]) -> None:
+        values = [json.dumps(row[c], sort_keys=True) if c == "crops" else row[c] for c in IMAGE_COLUMNS]
+        self.conn().execute(f"INSERT INTO image_sends ({', '.join(IMAGE_COLUMNS)}) "
+                            f"VALUES ({', '.join('?' * len(IMAGE_COLUMNS))})", values)
+
+    def image_settle(self, attempt: str, outcome: str, now: float) -> bool:
+        done = self.conn().execute("UPDATE image_sends SET outcome = ?, settled_at = ? "
+                                   "WHERE id = ? AND outcome = 'dispatched'", (outcome, now, attempt))
+        return done.rowcount == 1
+
+    def image_rows(self, limit: int) -> List[Dict[str, Any]]:
+        names = ", ".join(f"i.{c}" for c in IMAGE_COLUMNS)
+        rows = self.conn().execute(
+            f"SELECT {names}, h.actual_usd, h.state FROM image_sends i LEFT JOIN holds h ON h.id = i.hold_id "
+            "ORDER BY i.at DESC LIMIT ?", (int(limit),)).fetchall()
+        return [_image_row(row) for row in rows]
+
     def local_counts(self, day: str) -> Dict[str, Dict[str, float]]:
         rows = self.conn().execute("SELECT kind, COUNT(*), COALESCE(SUM(avoided_usd), 0) FROM local_answers "
                                    "WHERE day = ? GROUP BY kind", (day,)).fetchall()
@@ -617,6 +650,21 @@ class _Ledger:
         db, self._db = self._db, None
         if db is not None:
             db.close()
+
+
+def _image_row(row: Sequence[Any]) -> Dict[str, Any]:
+    """A stored picture send, with its cost: its hold's settled cost in micro-dollars (0 with no
+    hold, a local send), None while that hold is unsettled."""
+    found = dict(zip(IMAGE_COLUMNS, row[:len(IMAGE_COLUMNS)]))
+    found["crops"] = json.loads(found["crops"])
+    actual, state = row[len(IMAGE_COLUMNS)], row[len(IMAGE_COLUMNS) + 1]
+    if not found["hold_id"] or state == RELEASED:
+        found["cost_micros"] = 0
+    elif state in (SETTLED, LAPSED) and actual is not None:
+        found["cost_micros"] = int(round(float(actual) * 1_000_000))
+    else:
+        found["cost_micros"] = None
+    return found
 
 
 _ledger: Optional[_Ledger] = None
@@ -767,6 +815,26 @@ async def note_local(kind: str, job: str, *, avoided_usd: Optional[float] = None
         logger.debug("[SpendLedger] local answer not recorded", exc_info=True)
 
 
+async def image_write(row: Dict[str, Any]) -> None:
+    """One picture send (:data:`IMAGE_COLUMNS`), written before it leaves or as refused. Raises:
+    the caller does not send what could not be written."""
+    ledger = _get()
+    await ledger.run(ledger.image_write, dict(row))
+
+
+async def image_settle(attempt: str, outcome: str) -> bool:
+    """The send *attempt* ended (``completed``, ``cancelled``, ``failed``); False when it was not
+    open."""
+    ledger = _get()
+    return await ledger.run(ledger.image_settle, str(attempt), str(outcome), time.time())
+
+
+async def image_sends(limit: int = 100) -> List[Dict[str, Any]]:
+    """The newest *limit* picture sends, newest first, each with its ``cost_micros``."""
+    ledger = _get()
+    return await ledger.run(ledger.image_rows, limit)
+
+
 async def local_counts(day: Optional[str] = None) -> Dict[str, Dict[str, float]]:
     ledger = _get()
     return await ledger.run(ledger.local_counts, day or budget_day())
@@ -798,4 +866,5 @@ async def close_ledger() -> None:
 __all__ = ["BUDGET_TZ_ENV", "BudgetExhausted", "DEFAULT_CAP_USD", "EXHAUSTED", "Hold", "LOCAL_KINDS", "SCHEMA_VERSION",
            "Standing", "TASK_EXHAUSTED", "TaskBudgetExhausted", "TaskCaps",
            "ALL_JOBS", "PoolExhausted", "budget_day", "cache_use", "close_ledger", "pool_use", "daily_cap_usd", "hold_ttl_s", "ledger_path", "local_counts", "note_local",
-           "hold_named", "job_spend", "name_hold", "owner_spend", "release", "reserve", "settle", "settled_usage", "standing"]
+           "hold_named", "job_spend", "name_hold", "owner_spend", "release", "reserve", "settle", "settled_usage", "standing",
+           "IMAGE_COLUMNS", "image_sends", "image_settle", "image_write"]

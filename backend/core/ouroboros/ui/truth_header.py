@@ -162,6 +162,36 @@ def _power(truth: Mapping[str, Any]) -> str:
     return " | ".join(said)
 
 
+def _sends(found: Mapping[str, Any]) -> str:
+    """Who is sending pictures, where: "computer_use -> cloud_paid (screen_capture) x2"."""
+    said = []
+    for each in found.get("active_sends") or ():
+        if not isinstance(each, Mapping) or each.get("stale") is True:
+            continue
+        count = each.get("count")
+        times = f" x{count}" if isinstance(count, int) and count > 1 else ""
+        said.append(f"{each.get('caller')} -> {each.get('destination')} ({each.get('provenance')}){times}")
+    return ", ".join(said)
+
+
+def _sight(truth: Mapping[str, Any]) -> str:
+    """Whether JARVIS watches the screen and who is sending pictures; nothing while it does neither."""
+    found = truth.get("sight")
+    if not isinstance(found, Mapping):
+        return ""
+    words = ["WATCHING"] if found.get("watching") is True else []
+    if found.get("sending") is True:
+        words.append(f"SENDING {_sends(found)}".rstrip())
+    if found.get("stale") is True:
+        words.append("stale (a process stopped saying)")
+    degraded = [d for d in found.get("degraded") or () if isinstance(d, str)]
+    if "hud_unreachable" in degraded:
+        words.append("the HUD is not connected to show it")
+    if "policy_unreadable" in degraded:
+        words.append("sight_indicator policy unreadable")
+    return " · ".join(words)
+
+
 def _dial(truth: Mapping[str, Any]) -> str:
     """The trust dial as the organism reported it, said only when it is off
     its resting rung, held by a session request, or clamped by a saved dial
@@ -188,7 +218,7 @@ def fields(truth: Any) -> List[Tuple[str, str]]:
                  ("trust", _dial(truth)),
                  ("organism", _owner(truth)),
                  ("landings", _landings(truth)),
-                 ("quarantined", _quarantined(truth)), ("power", _power(truth))]
+                 ("quarantined", _quarantined(truth)), ("power", _power(truth)), ("sight", _sight(truth))]
         return [(label, value) for label, value in found if value]
     except Exception:  # noqa: BLE001
         return []

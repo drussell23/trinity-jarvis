@@ -987,26 +987,14 @@ class NativeAppControlAgent(BaseNeuralMeshAgent):
         try:
             # Through the one paid-call seam (the switches come first there):
             # the model the policy names for "native_control_act".
-            from backend.core import voice_brain_lane
+            # The paid seam sends no picture the screen gate did not clear.
+            from backend.core import frame_gate, voice_brain_lane
+            asked = frame_gate.require_payload_egress("native_control_act", [{"role": "user", "content": [
+                {"type": "image", "source": {"type": "base64", "media_type": "image/jpeg", "data": screenshot_b64}},
+                {"type": "text", "text": prompt},
+            ]}])
             raw_text = await asyncio.wait_for(
-                voice_brain_lane.claude_message(
-                    "native_control_act", max_tokens=512,
-                    messages=[
-                        {
-                            "role": "user",
-                            "content": [
-                                {
-                                    "type": "image",
-                                    "source": {
-                                        "type": "base64",
-                                        "media_type": "image/jpeg",
-                                        "data": screenshot_b64,
-                                    },
-                                },
-                                {"type": "text", "text": prompt},
-                            ],
-                        }
-                    ]),
+                voice_brain_lane.claude_message("native_control_act", max_tokens=512, messages=asked),
                 timeout=60.0,
             )
             return self._parse_vision_response(raw_text)

@@ -205,6 +205,72 @@ public struct PowerEvent: Codable, Sendable, Equatable {
     }
 }
 
+/// Whether JARVIS is watching the screen, and who is sending pictures of it out
+/// (`backend/core/sight_indicator.py`): sent on every change, renewed while
+/// JARVIS watches or sends, replayed to a face that connects. One state for
+/// every face, so the HUD and the O+V cockpit never disagree.
+public struct SightEvent: Codable, Sendable, Equatable {
+    public struct Send: Codable, Sendable, Equatable {
+        public let caller: String
+        public let destination: String
+        public let provenance: String
+        public let count: Int
+    }
+
+    public let stateSeq: Int
+    public let watching: Bool
+    public let sending: Bool
+    public let activeSends: [Send]
+    public let hudConnected: Bool?
+    public let degraded: String
+    public let pid: Int
+    public let expiresAt: Double?
+
+    public init(stateSeq: Int, watching: Bool, sending: Bool, activeSends: [Send], hudConnected: Bool?,
+                degraded: String, pid: Int, expiresAt: Double?) {
+        self.stateSeq = stateSeq
+        self.watching = watching
+        self.sending = sending
+        self.activeSends = activeSends
+        self.hudConnected = hudConnected
+        self.degraded = degraded
+        self.pid = pid
+        self.expiresAt = expiresAt
+    }
+
+    /// Whether this state may replace `older`: a later state of the same
+    /// process, or another process's (a restarted kernel numbers from 1).
+    public func supersedes(_ older: SightEvent?) -> Bool {
+        guard let older else { return true }
+        return pid != older.pid || stateSeq > older.stateSeq
+    }
+
+    /// Whether the state was not renewed in time (its process stopped saying).
+    public func expired(at now: Date) -> Bool {
+        guard let expiresAt else { return false }
+        return now.timeIntervalSince1970 > expiresAt
+    }
+
+    /// The menu's words ("Watching the screen · Sending: computer_use → cloud_paid"); "" when idle.
+    public var line: String {
+        var words: [String] = []
+        if watching { words.append("Watching the screen") }
+        if sending {
+            let who = activeSends.map { "\($0.caller) → \($0.destination)" }.joined(separator: ", ")
+            words.append(who.isEmpty ? "Sending pictures" : "Sending: \(who)")
+        }
+        return words.joined(separator: " · ")
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case watching, sending, degraded, pid
+        case stateSeq = "state_seq"
+        case activeSends = "active_sends"
+        case hudConnected = "hud_connected"
+        case expiresAt = "expires_at"
+    }
+}
+
 public struct CompleteEvent: Codable, Sendable {
     public let commandId: String
     public let sourceBrain: String
@@ -229,4 +295,5 @@ public enum JARVISEvent: Sendable {
     case action(commandId: String, actionType: String, payload: [String: String])
     case heartbeat
     case power(PowerEvent)
+    case sight(SightEvent)
 }

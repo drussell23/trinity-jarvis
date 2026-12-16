@@ -59,10 +59,13 @@ def mark(epoch: int, facts: Any) -> Mark:
     return int(epoch), int.from_bytes(hashlib.blake2b(said, digest_size=8).digest(), "big")
 
 
-def for_gate(after: Any, images: Sequence[bytes], before: Mark, after_mark: Optional[Mark]) -> Any:
-    """The facts the gate is asked with: the second reading, the crops, the two marks. No mark
-    after (the newest frame could not be taken) is unknown, which the gate refuses."""
-    return dataclasses.replace(after, images=list(images), mark_before=before, mark_after=after_mark)
+def for_gate(after: Any, images: Sequence[bytes], before: Mark, after_mark: Optional[Mark],
+             regions: Sequence[Any] = ()) -> Any:
+    """The facts the gate is asked with: the second reading, the crops (and where on screen each
+    was cut, ``[x, y, w, h]`` in points), the two marks. No mark after (the newest frame could not
+    be taken) is unknown, which the gate refuses."""
+    return dataclasses.replace(after, images=list(images), regions=list(regions), mark_before=before,
+                               mark_after=after_mark)
 
 
 __all__ = ["Mark", "for_gate", "mark", "state"]

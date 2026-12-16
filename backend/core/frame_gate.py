@@ -38,6 +38,11 @@ is missing or malformed refuses every picture for every caller
 cannot be made refuses. The verdict says WHY in a closed set of reasons
 (:class:`Reason`) -- never a window title, a field's label or its text.
 
+An allowed verdict about *images* is also what lets them leave: the gate
+issues each its approval (``image_egress.seal_screen``), bound to its exact
+bytes, and every exit to a model checks it. So a caller asks about the
+pictures exactly as they will be sent.
+
 Python 3.9+, ``from __future__ import annotations``.
 """
 from __future__ import annotations
@@ -45,7 +50,9 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Mapping, Optional, Sequence, Tuple, TypeVar
+
+P = TypeVar("P")
 
 logger = logging.getLogger(__name__)
 
@@ -76,6 +83,8 @@ class FrameFacts:
     bundle_id: Optional[str] = None                   # the window's app
     mark_before: Optional[Tuple[int, int]] = None     # the caller's mark before the checks
     mark_after: Optional[Tuple[int, int]] = None      # ... and after them (None: unknown)
+    #: Where on screen each of *images* was cut, ``[x, y, w, h]`` (sight's crops); kept with its approval.
+    regions: Optional[Sequence[Any]] = None
 
 
 @dataclass(frozen=True)
@@ -240,7 +249,43 @@ def evaluate_frame_egress(caller: str, facts: FrameFacts) -> MaskGateVerdict:
             reason, detail = outcome
             logger.info("[FrameGate] picture refused for %s (%s): %s", caller, profile, reason.value)
             return MaskGateVerdict(False, reason, caller, profile, tuple(evaluated), detail)
+    _approve(caller, profile, tuple(evaluated), facts)
     return MaskGateVerdict(True, Reason.ALLOWED, caller, profile, tuple(evaluated), "")
+
+
+def _approve(caller: str, profile: str, checks: Tuple[str, ...], facts: FrameFacts) -> None:
+    """An allowed verdict is the only way a screen picture gets the approval
+    every exit asks for (``image_egress``): one for each of *facts.images*,
+    its exact bytes, under the checks that cleared it."""
+    from backend.core import image_egress
+    image_egress.seal_screen(caller, profile, checks, facts.images, facts.regions)
+
+
+def evaluate_payload_egress(caller: str, payload: Any) -> MaskGateVerdict:
+    """:func:`evaluate_frame_egress` for every picture in *payload* exactly
+    as it will be sent (``image_egress.pictures``), with nothing else known:
+    for a caller whose profile reads the pictures alone (``tainted_fields``).
+    Asked right before each send, so a conversation that sends its earlier
+    screenshots again has each cleared again, under the epoch it leaves in."""
+    from backend.core.image_egress import pictures
+    return evaluate_frame_egress(caller, FrameFacts(images=pictures(payload)))
+
+
+class PicturesWithheld(RuntimeError):
+    """The screen gate refused the pictures a payload carries (:attr:`verdict` says why)."""
+
+    def __init__(self, verdict: MaskGateVerdict) -> None:
+        super().__init__(f"withheld: {verdict.reason.value}")
+        self.verdict = verdict
+
+
+def require_payload_egress(caller: str, payload: P) -> P:
+    """:func:`evaluate_payload_egress`: *payload* itself when allowed (so a sender
+    clears it where it hands it over), :class:`PicturesWithheld` when refused."""
+    verdict = evaluate_payload_egress(caller, payload)
+    if not verdict.allowed:
+        raise PicturesWithheld(verdict)
+    return payload
 
 
 #: The reason a check refuses under when it cannot be made at all.
@@ -254,4 +299,5 @@ _FAILED_AS: Dict[str, Reason] = {
 }
 
 
-__all__ = ["CHECKS", "FrameFacts", "MaskGateVerdict", "Reason", "evaluate_frame_egress", "profile_of"]
+__all__ = ["CHECKS", "FrameFacts", "MaskGateVerdict", "PicturesWithheld", "Reason", "evaluate_frame_egress",
+           "evaluate_payload_egress", "profile_of", "require_payload_egress"]

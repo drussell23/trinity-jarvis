@@ -1207,6 +1207,13 @@ vision_egress:
       vision_sensor: strict
       ghost_watch: strict                 # a watch reads JARVIS's display for a condition: every check
       sight_understand: strict            # crops of the operator's screen bound for a cloud model: every check
+      # Screenshots a task the operator gave sends (image_egress.callers below): today's rule, a
+      # field a turn typed a secret into must be masked out. Tighten to strict to refuse login screens.
+      computer_use: tainted_fields
+      screen_observation: tainted_fields
+      native_control_act: tainted_fields
+      sight_bench: tainted_fields         # the sight benchmark's rendered cases (never the screen)
+      visual_verify: tainted_fields       # O+V's pre/post-APPLY captures (no window facts with a stored file)
     default_unknown_caller: strict
     # Apps whose windows are never read, beside protected_apps.py's fixed denylist (bundle ids;
     # * matches any run of characters). Read by protected_apps, the one answer for every reader
@@ -1245,6 +1252,42 @@ vision_egress:
     service:
       enabled: true
       truth_timeout_s: 1.0             # the longest the window server may take to say what is on the display
+
+# image_egress -- every picture that leaves JARVIS for a model (backend/core/image_egress.py).
+# A picture leaves only under an approval for its exact bytes: the screen gate issues one on an
+# allowed verdict (screen_capture), O+V issues one where it reads a file the operator attached
+# (operator_supplied). Each exit -- the paid seam, the Mind's vision client, the J-Prime client --
+# checks every picture in the payload, records the send (the spend ledger's file) and counts it on
+# the "sending" badge. Malformed or missing: no picture leaves (text is never affected).
+image_egress:
+  # How long an approval stands: longer than one look with its hedge (sight.understand.hedge,
+  # cold_hedge_s) and its answer, short enough that a picture cannot leave minutes later. "Stop
+  # looking" ends every screen approval at once, whatever is left of this.
+  approval_ttl_ms: 10000
+  max_live_approvals: 512          # approvals held at once (the oldest leaves first: refused, never kept)
+  # Who may send pictures, of what provenance, to where. A paid call's job (or job:<anything>)
+  # names its caller; an unnamed caller sends no picture. A screen caller's checks are its
+  # vision_egress.mask_gate profile; an approval cleared by fewer checks is refused.
+  callers:
+    sight_understand: {provenance: screen_capture, destinations: [cloud_paid], jobs: [sight_understand]}
+    computer_use: {provenance: screen_capture, destinations: [cloud_paid], jobs: [hands_vision, computer_use]}
+    screen_observation: {provenance: screen_capture, destinations: [cloud_paid], jobs: [screen_observation]}
+    native_control_act: {provenance: screen_capture, destinations: [cloud_paid], jobs: [native_control_act]}
+    sight_bench: {provenance: screen_capture, destinations: [cloud_paid], jobs: [sight_bench]}
+    mind: {provenance: screen_capture, destinations: [local_jprime]}
+    ov_attachments: {provenance: operator_supplied, destinations: [cloud_paid, local_jprime], jobs: [ouroboros]}
+    # O+V's own captures of the screen (Visual VERIFY's pre/post-APPLY), cleared by the screen gate.
+    visual_verify: {provenance: screen_capture, destinations: [cloud_paid, local_jprime], jobs: ["ouroboros:visual_verify"]}
+  # Folders whose files are never approved as the operator's, besides JARVIS's own folders
+  # (every state_dirs role and its root) and this process's temp folder, which are always
+  # added at run time: the system's temp folders, where captures and caches land.
+  own_roots: ["$TMPDIR", "$TEMP", /tmp, /private/tmp, /var/folders]
+
+# sight_indicator -- the "watching" and "sending" badge (backend/core/sight_indicator.py), one state
+# for the HUD and the O+V cockpit.
+sight_indicator:
+  min_sending_visible_ms: 600      # a send stays on the badge at least this long (a 100 ms upload is still seen)
+  lease_ttl_ms: 3000               # a state not renewed for this long is stale: a crashed kernel's badge clears
 
 # settled_readers -- the background readers of settled conversations (backend/core/settled_reader.py:
 # memory_extraction, promise_audit).

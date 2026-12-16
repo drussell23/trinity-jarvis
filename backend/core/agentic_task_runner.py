@@ -105,9 +105,6 @@ class AgenticRunnerConfig:
     )
 
     # Component toggles
-    uae_enabled: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_UAE_ENABLED", "true").lower() == "true"
-    )
     neural_mesh_enabled: bool = field(
         default_factory=lambda: os.getenv("JARVIS_NEURAL_MESH_ENABLED", "true").lower() == "true"
     )
@@ -182,9 +179,6 @@ class AgenticRunnerConfig:
     )
     error_recovery_enabled: bool = field(
         default_factory=lambda: os.getenv("JARVIS_ERROR_RECOVERY_ENABLED", "true").lower() == "true"
-    )
-    uae_context_enabled: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_UAE_CONTEXT_ENABLED", "true").lower() == "true"
     )
     intervention_enabled: bool = field(
         default_factory=lambda: os.getenv("JARVIS_INTERVENTION_ENABLED", "true").lower() == "true"
@@ -370,7 +364,6 @@ class AgenticTaskResult:
     error: Optional[str] = None
     learning_insights: List[str] = field(default_factory=list)
     screenshots: List[str] = field(default_factory=list)
-    uae_used: bool = False
     neural_mesh_used: bool = False
     multi_space_used: bool = False
     watchdog_status: Optional[str] = None
@@ -410,11 +403,6 @@ class AgenticTaskResult:
 _COMPONENTS: Tuple[Tuple[str, Tuple[Tuple[str, Tuple[str, ...]], ...]], ...] = (
     ("computer_use_tool", (("autonomy.computer_use_tool", ("ComputerUseTool",)),)),
     ("autonomous_agent", (("autonomy.autonomous_agent", ("AutonomousAgent",)),)),
-    # UAE (Unified Awareness Engine). (A "legacy" fallback to
-    # unified_awareness.uae_core named a module that has never existed in
-    # this repository.)
-    ("uae", (("intelligence.uae_integration", ("get_uae", "get_enhanced_uae", "initialize_uae")),
-             ("intelligence.unified_awareness_engine", ("UnifiedAwarenessEngine",)))),
     ("neural_mesh", (("neural_mesh.neural_mesh_coordinator", ("NeuralMeshCoordinator",)),)),
     ("watchdog", (("core.agentic_watchdog", ("AgenticWatchdog",)),)),
     ("voice_auth_layer", (("core.voice_authentication_layer", ("VoiceAuthenticationLayer",)),)),
@@ -423,7 +411,6 @@ _COMPONENTS: Tuple[Tuple[str, Tuple[Tuple[str, Tuple[str, ...]], ...]], ...] = (
     ("tool_registry", (("autonomy.unified_tool_registry", ("UnifiedToolRegistry",)),)),
     ("memory_manager", (("autonomy.unified_memory_manager", ("UnifiedMemoryManager",)),)),
     ("error_recovery", (("autonomy.error_recovery_orchestrator", ("ErrorRecoveryOrchestrator",)),)),
-    ("uae_context", (("autonomy.uae_context_manager", ("UAEContextManager",)),)),
     ("intervention", (("autonomy.intervention_orchestrator", ("InterventionOrchestrator",)),)),
     # Vision cognitive loop (v10.2)
     ("vision_cognitive_loop", (("core.vision_cognitive_loop", ("VisionCognitiveLoop",)),)),
@@ -490,7 +477,6 @@ class AgenticTaskRunner:
     This class manages:
     - Computer Use tool for screen interactions
     - Autonomous Agent for reasoning (optional)
-    - UAE for context awareness (optional)
     - Neural Mesh for multi-agent coordination (optional)
     - Watchdog for safety monitoring
 
@@ -523,8 +509,6 @@ class AgenticTaskRunner:
         self.logger = logger or logging.getLogger(__name__)
 
         # Components (lazy initialized)
-        self._uae = None
-        self._enhanced_uae = None  # Enhanced UAE with chain-of-thought reasoning
         self._neural_mesh = None
         self._autonomous_agent = None
         self._computer_use_tool = None
@@ -536,7 +520,6 @@ class AgenticTaskRunner:
         self._tool_registry = None
         self._memory_manager = None
         self._error_recovery = None
-        self._uae_context = None
         self._intervention = None
         self._jarvis_prime_client = None
 
@@ -687,11 +670,10 @@ class AgenticTaskRunner:
             Computer Use Tool → Direct Connector (fallback)
 
           Phase 2 (concurrent, optional — bounded by semaphore):
-            Group A: UAE chain (init → start → enhanced)
-            Group B: Neural Mesh chain (coordinator → bridge → deep)
+            Group A: Neural Mesh chain (coordinator → bridge → deep)
             Independent: Autonomous Agent, Watchdog, Voice Auth,
                          Tool Registry, Memory Manager, Phase Manager,
-                         Error Recovery, UAE Context, Intervention,
+                         Error Recovery, Intervention,
                          JARVIS Prime, Reactor-Core, Vision Cognitive,
                          Vision-Safety, Cognitive Architecture
 
@@ -741,80 +723,7 @@ class AgenticTaskRunner:
             # handles its own exceptions internally. asyncio.gather runs
             # them concurrently, bounded by semaphore.
 
-            # ----- Group A: UAE chain (internal sequential dependency) ----
-            async def _init_uae_group():
-                if not (self._availability.get("uae") and self.config.uae_enabled):
-                    return
-                try:
-                    from intelligence.uae_integration import (
-                        get_uae,
-                        get_enhanced_uae,
-                        initialize_uae,
-                        is_uae_initialized,
-                    )
-
-                    if not is_uae_initialized():
-                        self.logger.info("[AgenticRunner] UAE not yet initialized - performing lazy initialization...")
-                        try:
-                            async def _voice_callback(text: str):
-                                try:
-                                    from core.trinity_voice_coordinator import get_voice_coordinator, VoiceContext
-                                    coordinator = await get_voice_coordinator()
-                                    if coordinator:
-                                        await coordinator.announce(text, context=VoiceContext.RUNTIME)
-                                        self.logger.debug(f"[AgenticRunner-Voice] Spoke: {text[:50]}...")
-                                except Exception as e:
-                                    self.logger.debug(f"[AgenticRunner-Voice] Error: {e}")
-
-                            async def _notification_callback(title: str, message: str, priority: str = "low"):
-                                self.logger.info(f"[AgenticRunner-Notify] [{priority.upper()}] {title}: {message}")
-
-                            await self._init_component_with_timeout(
-                                "UAE lazy init",
-                                initialize_uae(
-                                    vision_analyzer=None,
-                                    sai_monitoring_interval=5.0,
-                                    enable_auto_start=True,
-                                    enable_yabai=True,
-                                    enable_proactive_intelligence=True,
-                                    enable_chain_of_thought=True,
-                                    enable_unified_orchestrator=True,
-                                    voice_callback=_voice_callback,
-                                    notification_callback=_notification_callback,
-                                ),
-                                timeout=COMPONENT_TIMEOUT,
-                                critical=False,
-                            )
-                            self.logger.info("[AgenticRunner] ✓ UAE lazy initialization complete with voice support")
-                        except Exception as init_err:
-                            self.logger.debug(f"[AgenticRunner] UAE lazy initialization failed: {init_err}")
-
-                    self._uae = get_uae(silent=True)
-                    if self._uae and not self._uae.is_active:
-                        await self._init_component_with_timeout(
-                            "UAE start",
-                            self._uae.start(),
-                            timeout=COMPONENT_TIMEOUT,
-                            critical=False,
-                        )
-
-                    self._enhanced_uae = get_enhanced_uae(silent=True)
-
-                    if self._uae:
-                        self.logger.info("[AgenticRunner] ✓ UAE (screen awareness)")
-                        if self._enhanced_uae:
-                            self.logger.info("[AgenticRunner] ✓ Enhanced UAE (chain-of-thought)")
-                    else:
-                        self.logger.debug("[AgenticRunner] UAE initialization returned None")
-                except ImportError as e:
-                    # The awareness engine's own package is not importable here.
-                    # (A "legacy" fallback to unified_awareness.uae_core named a
-                    # module that has never existed in this repository.)
-                    self.logger.debug(f"[AgenticRunner] ✗ UAE unavailable: {e}")
-                except Exception as e:
-                    self.logger.debug(f"[AgenticRunner] ✗ UAE: {e}")
-
-            # ----- Group B: Neural Mesh chain (internal sequential) -------
+            # ----- Group A: Neural Mesh chain (internal sequential) -------
             async def _init_neural_mesh_group():
                 if not (self._availability.get("neural_mesh") and self.config.neural_mesh_enabled):
                     return
@@ -1046,22 +955,6 @@ class AgenticTaskRunner:
                 except Exception as e:
                     self.logger.debug(f"[AgenticRunner] ✗ Error Recovery: {e}")
 
-            async def _init_uae_context():
-                if not (self._availability.get("uae_context") and self.config.uae_context_enabled):
-                    return
-                try:
-                    from autonomy.uae_context_manager import start_uae_context
-                    self._uae_context = await self._init_component_with_timeout(
-                        "UAE Context Manager",
-                        start_uae_context(),
-                        timeout=COMPONENT_TIMEOUT,
-                        critical=False,
-                    )
-                    if self._uae_context:
-                        self.logger.info("[AgenticRunner] ✓ UAE Context Manager")
-                except Exception as e:
-                    self.logger.debug(f"[AgenticRunner] ✗ UAE Context Manager: {e}")
-
             async def _init_intervention():
                 if not (self._availability.get("intervention") and self.config.intervention_enabled):
                     return
@@ -1245,7 +1138,6 @@ class AgenticTaskRunner:
             # ----- Execute all groups/components concurrently -------------
             _init_t0 = time.time()
             _results = await asyncio.gather(
-                _bounded(_init_uae_group()),
                 _bounded(_init_neural_mesh_group()),
                 _bounded(_init_autonomous_agent()),
                 _bounded(_init_watchdog_internal()),
@@ -1254,7 +1146,6 @@ class AgenticTaskRunner:
                 _bounded(_init_memory_manager()),
                 _bounded(_init_phase_manager()),
                 _bounded(_init_error_recovery()),
-                _bounded(_init_uae_context()),
                 _bounded(_init_intervention()),
                 _bounded(_init_jarvis_prime()),
                 _bounded(_init_reactor_core()),
@@ -1357,16 +1248,6 @@ class AgenticTaskRunner:
                     return True
                 return False
 
-            # UAE reset handler
-            async def reset_uae():
-                if self._uae:
-                    self.logger.info("[ErrorRecovery] Resetting UAE")
-                    if hasattr(self._uae, 'reset') or hasattr(self._uae, 'restart'):
-                        reset_fn = getattr(self._uae, 'reset', None) or getattr(self._uae, 'restart', None)
-                        await reset_fn()
-                    return True
-                return False
-
             # Neural Mesh connection reset handler
             async def reset_neural_mesh_connection():
                 if self._neural_mesh:
@@ -1399,7 +1280,6 @@ class AgenticTaskRunner:
 
             # Register all handlers
             self._error_recovery.register_reset_handler("computer_use", reset_computer_use)
-            self._error_recovery.register_reset_handler("uae", reset_uae)
             self._error_recovery.register_reset_handler("neural_mesh", reset_neural_mesh_connection)
             self._error_recovery.register_reset_handler("phase_manager", reset_phase_manager)
             self._error_recovery.register_reset_handler("memory_cache", flush_memory_cache)
@@ -2358,9 +2238,7 @@ class AgenticTaskRunner:
         if self._watchdog:
             core_components.append("Watchdog")
 
-        # UAE and Neural Mesh
-        if self._uae:
-            core_components.append("UAE")
+        # Neural Mesh
         if self._neural_mesh:
             core_components.append("NeuralMesh")
             if self._nm_pattern_subscription_active:
@@ -2381,8 +2259,6 @@ class AgenticTaskRunner:
             autonomy_components.append("MemoryManager")
         if self._error_recovery:
             autonomy_components.append("ErrorRecovery")
-        if self._uae_context:
-            autonomy_components.append("UAEContext")
         if self._intervention:
             autonomy_components.append("Intervention")
 
@@ -2822,15 +2698,6 @@ class AgenticTaskRunner:
 
         context = context or {}
 
-        # Add UAE context if available
-        uae_used = False
-        if self._uae:
-            try:
-                context["uae_active"] = True
-                uae_used = True
-            except Exception as e:
-                self.logger.debug(f"UAE context error: {e}")
-
         # Use Computer Use Tool
         if self._computer_use_tool:
             result = await self._computer_use_tool.run(
@@ -2847,7 +2714,6 @@ class AgenticTaskRunner:
                 reasoning_steps=0,
                 final_message=result.final_message,
                 learning_insights=result.learning_insights if hasattr(result, 'learning_insights') else [],
-                uae_used=uae_used,
                 multi_space_used=hasattr(result, 'multi_space_context') and result.multi_space_context is not None,
             )
 
@@ -3120,31 +2986,16 @@ class AgenticTaskRunner:
             self._current_phase = "EXECUTING"
             await self._checkpoint_phase("executing_start", {"plan_steps": len(context.get("execution_plan", []))})
 
-            # Main execution with UAE context monitoring
+            # Main execution
             context["execution_mode"] = "autonomous"
             context["full_reasoning"] = True
             context["phase_managed"] = True
-
-            # Start UAE context monitoring if available
-            uae_context_task = None
-            if self._uae_context:
-                uae_context_task = asyncio.create_task(
-                    self._monitor_uae_context_during_execution(goal)
-                )
 
             execute_result = await self._execute_with_error_recovery(
                 self._phase_execute,
                 goal, context, narrate,
                 phase_name="EXECUTING"
             )
-
-            # Stop UAE monitoring
-            if uae_context_task:
-                uae_context_task.cancel()
-                try:
-                    await uae_context_task
-                except asyncio.CancelledError:
-                    pass
 
             if execute_result:
                 phase_results["execute"] = execute_result
@@ -3883,21 +3734,15 @@ class AgenticTaskRunner:
         """Enrich execution context with available information."""
         enriched = dict(context)
 
-        # UAE Context enrichment
-        if self._uae_context:
-            try:
-                snapshot = await self._uae_context.get_current_context()
-                if snapshot:
-                    # A ContextSnapshot, read through its own projection: it
-                    # was read as a dict (.get), which raised, so this
-                    # enrichment never happened.
-                    uae_snapshot = snapshot.to_dict()
-                    enriched["uae_context"] = uae_snapshot
-                    enriched["screen_state"] = {"active_app": uae_snapshot.get("active_app"),
-                                                "active_window": uae_snapshot.get("active_window")}
-                    enriched["active_application"] = uae_snapshot.get("active_app") or "unknown"
-            except Exception as e:
-                self.logger.debug(f"[Context] UAE enrichment failed: {e}")
+        # Front app and window from the desktop watch. A read: it never
+        # starts the watcher, so when the watch is not live nothing is set.
+        from backend.core.desktop_watch import get_desktop_watch
+
+        watch = get_desktop_watch()
+        state = watch.state if watch.live else None
+        if state is not None:
+            enriched["screen_state"] = {"active_app": state.app, "active_window": state.window}
+            enriched["active_application"] = state.app or "unknown"
 
         # Add pattern insights from Neural Mesh
         if self._nm_pattern_insights:
@@ -4091,29 +3936,6 @@ class AgenticTaskRunner:
                     self.logger.info(f"[Intervention] {stage}: {intervention.get('message', 'Assistance provided')}")
         except Exception as e:
             self.logger.debug(f"[Intervention] Check failed: {e}")
-
-    async def _monitor_uae_context_during_execution(self, goal: str):
-        """Monitor UAE context changes during execution."""
-        if not self._uae_context:
-            return
-
-        try:
-            while True:
-                await asyncio.sleep(2.0)  # Check every 2 seconds
-
-                # Get current context
-                current = await self._uae_context.get_current_context()
-                if current:
-                    # Check for significant changes
-                    change_detected = current.get("significant_change", False)
-                    if change_detected:
-                        self.logger.debug(f"[UAE-Monitor] Significant context change detected")
-                        # Could trigger adaptive behavior here
-
-        except asyncio.CancelledError:
-            pass
-        except Exception as e:
-            self.logger.debug(f"[UAE-Monitor] Error: {e}")
 
     async def _execute_supervised(
         self,
@@ -5138,7 +4960,6 @@ class AgenticTaskRunner:
                 "actions_count": result.actions_count,
                 "reasoning_steps": result.reasoning_steps,
                 "success": result.success,
-                "uae_used": result.uae_used,
                 "neural_mesh_used": result.neural_mesh_used,
                 "task_id": self._current_task_id,
                 "timestamp": datetime.now().isoformat(),
@@ -5161,7 +4982,7 @@ class AgenticTaskRunner:
                 if result.actions_count < 10:
                     quality_score += 0.1
                 # Bonus for using intelligence systems
-                if result.neural_mesh_used or result.uae_used:
+                if result.neural_mesh_used:
                     quality_score += 0.05
             else:
                 quality_score = 0.3  # Lower score for failures (still useful for learning)
@@ -5279,14 +5100,6 @@ class AgenticTaskRunner:
             except Exception:
                 pass
 
-        # Stop UAE
-        if self._uae:
-            try:
-                if self._uae.is_active:
-                    await self._uae.stop()
-            except Exception:
-                pass
-
         # Stop Neural Mesh
         if self._neural_mesh:
             try:
@@ -5342,14 +5155,6 @@ class AgenticTaskRunner:
                     await self._error_recovery.stop()
             except Exception as e:
                 self.logger.debug(f"Error Recovery shutdown error: {e}")
-
-        # Stop UAE Context Manager
-        if self._uae_context:
-            try:
-                if hasattr(self._uae_context, 'stop'):
-                    await self._uae_context.stop()
-            except Exception as e:
-                self.logger.debug(f"UAE Context shutdown error: {e}")
 
         # Stop Intervention Orchestrator
         if self._intervention:
@@ -5437,16 +5242,6 @@ class AgenticTaskRunner:
             except Exception:
                 error_recovery_stats = {"enabled": True, "status": "available"}
 
-        # UAE Context stats
-        uae_context_stats = None
-        if self._uae_context:
-            try:
-                uae_context_stats = {"enabled": True}
-                if hasattr(self._uae_context, 'get_metrics'):
-                    uae_context_stats.update(self._uae_context.get_metrics())
-            except Exception:
-                uae_context_stats = {"enabled": True, "status": "available"}
-
         # Intervention Orchestrator stats
         intervention_stats = None
         if self._intervention:
@@ -5497,13 +5292,11 @@ class AgenticTaskRunner:
             "tool_registry": tool_registry_stats,
             "memory_manager": memory_manager_stats,
             "error_recovery": error_recovery_stats,
-            "uae_context": uae_context_stats,
             "intervention": intervention_stats,
             "jarvis_prime": jarvis_prime_stats,
             "voice_auth": voice_auth_stats,
             # Component availability summary
             "components": {
-                "uae": self._uae is not None,
                 "neural_mesh": self._neural_mesh is not None,
                 "neural_mesh_deep": self.config.neural_mesh_deep_enabled and self._neural_mesh is not None,
                 "autonomous_agent": self._autonomous_agent is not None,
@@ -5514,7 +5307,6 @@ class AgenticTaskRunner:
                 "tool_registry": self._tool_registry is not None,
                 "memory_manager": self._memory_manager is not None,
                 "error_recovery": self._error_recovery is not None,
-                "uae_context": self._uae_context is not None,
                 "intervention": self._intervention is not None,
                 "jarvis_prime": self._jarvis_prime_client is not None and self._jarvis_prime_client.get("connected", False),
             },

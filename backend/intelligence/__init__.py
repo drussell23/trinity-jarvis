@@ -6,9 +6,7 @@ Advanced intelligence systems for JARVIS AI Agent with LangGraph
 Chain-of-Thought reasoning capabilities.
 
 Modules:
-- unified_awareness_engine: Fusion of Context and Situational Awareness
 - chain_of_thought: LangGraph-based multi-step reasoning
-- uae_langgraph: Enhanced UAE with chain-of-thought
 - intelligence_langgraph: Enhanced SAI, CAI, and Unified Orchestrator
 - learning_database: Speaker profile and learning data storage
 
@@ -43,29 +41,12 @@ __version__ = '2.0.0'
 
 _LAZY_MODULES = {
     # Module name -> (submodule path, list of exports)
-    'unified_awareness_engine': (
-        '.unified_awareness_engine',
-        [
-            'UnifiedAwarenessEngine', 'ContextIntelligenceLayer',
-            'SituationalAwarenessLayer', 'AwarenessIntegrationLayer',
-            'get_uae_engine', 'UnifiedDecision', 'ExecutionResult',
-            'ContextualData', 'SituationalData', 'ElementPriority',
-            'DecisionSource', 'ConfidenceSource'
-        ]
-    ),
     'chain_of_thought': (
         '.chain_of_thought',
         [
             'ChainOfThoughtEngine', 'ChainOfThoughtMixin', 'ChainOfThoughtState',
             'ReasoningStrategy', 'ThoughtType', 'Thought', 'ReasoningChain',
             'Hypothesis', 'create_cot_engine', 'get_cot_engine'
-        ]
-    ),
-    'uae_langgraph': (
-        '.uae_langgraph',
-        [
-            'EnhancedUAE', 'UAEGraphState', 'UAEReasoningPhase',
-            'ReasonedDecision', 'create_enhanced_uae', 'get_enhanced_uae'
         ]
     ),
     'intelligence_langgraph': (
@@ -396,22 +377,6 @@ def __getattr__(name: str):
 # These imports are only evaluated by type checkers (mypy, pyright), not at runtime
 
 if TYPE_CHECKING:
-    # Original UAE components
-    from .unified_awareness_engine import (
-        UnifiedAwarenessEngine,
-        ContextIntelligenceLayer,
-        SituationalAwarenessLayer,
-        AwarenessIntegrationLayer,
-        get_uae_engine,
-        UnifiedDecision,
-        ExecutionResult,
-        ContextualData,
-        SituationalData,
-        ElementPriority,
-        DecisionSource,
-        ConfidenceSource
-    )
-
     # Chain-of-Thought Reasoning
     from .chain_of_thought import (
         ChainOfThoughtEngine,
@@ -427,16 +392,6 @@ if TYPE_CHECKING:
         create_cot_engine,
         get_cot_engine,
         reason as cot_reason
-    )
-
-    # Enhanced UAE with LangGraph
-    from .uae_langgraph import (
-        EnhancedUAE,
-        UAEGraphState,
-        UAEReasoningPhase,
-        ReasonedDecision,
-        create_enhanced_uae,
-        get_enhanced_uae
     )
 
     # Enhanced SAI, CAI, and Unified Orchestrator
@@ -492,20 +447,6 @@ if TYPE_CHECKING:
 # =============================================================================
 
 __all__ = [
-    # Original UAE
-    'UnifiedAwarenessEngine',
-    'ContextIntelligenceLayer',
-    'SituationalAwarenessLayer',
-    'AwarenessIntegrationLayer',
-    'get_uae_engine',
-    'UnifiedDecision',
-    'ExecutionResult',
-    'ContextualData',
-    'SituationalData',
-    'ElementPriority',
-    'DecisionSource',
-    'ConfidenceSource',
-
     # Chain-of-Thought
     'ChainOfThoughtEngine',
     'ChainOfThoughtMixin',
@@ -520,14 +461,6 @@ __all__ = [
     'create_cot_engine',
     'get_cot_engine',
     'cot_reason',
-
-    # Enhanced UAE
-    'EnhancedUAE',
-    'UAEGraphState',
-    'UAEReasoningPhase',
-    'ReasonedDecision',
-    'create_enhanced_uae',
-    'get_enhanced_uae',
 
     # Enhanced SAI
     'EnhancedSAI',

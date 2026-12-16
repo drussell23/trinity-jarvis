@@ -24970,13 +24970,13 @@ class IntelligentLearningGoalsDiscovery:
 # ZONE 4.8: COLLECTIVE AI INTELLIGENCE (CAI)
 # =============================================================================
 # v108.0: Emergent intelligence from all subsystems
-# Synthesizes insights across UAE, SAI, and other components
+# Synthesizes insights across SAI and other components
 
 @dataclass
 class InsightSource:
     """Source of an insight in the Collective AI."""
 
-    system: str  # "uae", "sai", "mas", "neural_mesh", etc.
+    system: str  # "sai", "mas", "neural_mesh", etc.
     confidence: float
     timestamp: float
     data: Dict[str, Any]
@@ -25002,7 +25002,7 @@ class CollectiveAI:
     Collective AI Intelligence - Emergent intelligence from all subsystems.
 
     Provides:
-    - Synthesis of insights from UAE, SAI
+    - Synthesis of insights from SAI
     - Cross-system pattern detection
     - Proactive recommendation generation
     - Adaptive learning from system interactions
@@ -65019,6 +65019,24 @@ class JarvisSystemKernel:
         self._set_asr_startup_admission(True, "admitted", phase=phase)
         return True, "admitted"
 
+    async def _start_state_faces(self) -> None:
+        """Whether JARVIS keeps the Mac awake: the one registry, started once
+        the daemon has decided whether it owns the microphone
+        (core.power_kernel). Whether JARVIS is watching the screen and whether
+        pictures are leaving: one state for the HUD and the O+V cockpit
+        (core.sight_indicator). One failing never keeps the other."""
+        try:
+            from backend.core import power_kernel as _power_kernel
+            await _power_kernel.begin(owns_microphone=lambda: bool(
+                getattr(getattr(self, "_audio_daemon", None), "owns_microphone", False)))
+        except Exception as _pk_err:  # noqa: BLE001
+            self.logger.debug("[Kernel] power leases: %s", _pk_err)
+        try:
+            from backend.core import sight_indicator as _sight_indicator
+            _sight_indicator.start(hud=True)
+        except Exception as _si_err:  # noqa: BLE001
+            self.logger.debug("[Kernel] sight indicator: %s", _si_err)
+
     async def _startup_impl(self) -> int:
         """
         Internal startup implementation (wrapped by timeout in startup()).
@@ -66018,14 +66036,9 @@ class JarvisSystemKernel:
                 self._audio_bus_enabled = False
         except Exception as _ad_err:  # noqa: BLE001
             self.logger.debug("[Kernel] audio daemon boot hook: %s", _ad_err)
-        # Whether JARVIS keeps the Mac awake: the one registry, started once the
-        # daemon has decided whether it owns the microphone (core.power_kernel).
-        try:
-            from backend.core import power_kernel as _power_kernel
-            await _power_kernel.begin(owns_microphone=lambda: bool(
-                getattr(getattr(self, "_audio_daemon", None), "owns_microphone", False)))
-        except Exception as _pk_err:  # noqa: BLE001
-            self.logger.debug("[Kernel] power leases: %s", _pk_err)
+        # Whether JARVIS keeps the Mac awake, and whether it watches the screen
+        # or sends pictures: the kernel's two faces of state (one method).
+        await self._start_state_faces()
         # Can a paid model hear? Each priced model with no answer yet is asked
         # once, in the background (backend/core/audio_modality_probe).
         try:

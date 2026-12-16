@@ -140,6 +140,9 @@ public final class SSEClient: NSObject, URLSessionDataDelegate, @unchecked Senda
         case "power":
             guard let event = try? JSONDecoder().decode(PowerEvent.self, from: jsonData) else { return nil }
             return .power(event)
+        case "sight":
+            guard let event = try? JSONDecoder().decode(SightEvent.self, from: jsonData) else { return nil }
+            return .sight(event)
         case "action":
             // Parse action event: { command_id, action_type, payload: { goal, screenshot, ... } }
             guard let json = try? JSONSerialization.jsonObject(with: jsonData) as? [String: Any],

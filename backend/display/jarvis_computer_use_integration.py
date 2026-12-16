@@ -61,7 +61,7 @@ class JARVISTaskResult:
     message: str
     confidence: float
     duration_seconds: float
-    method_used: str  # "computer_use", "uae_fallback", "hybrid"
+    method_used: str  # "computer_use", "navigator_fallback", "none", "error"
     narration_transcript: List[str]
     learning_insights: List[str]
     error: Optional[str] = None
@@ -80,7 +80,7 @@ class JARVISComputerUse:
     - Real-time voice narration of actions
     - Multi-branch reasoning for failure recovery
     - Learning from successful interactions
-    - Intelligent hybrid selection (Computer Use vs UAE)
+    - Intelligent hybrid selection (Computer Use vs Vision Navigator)
     """
 
     def __init__(
@@ -94,7 +94,7 @@ class JARVISComputerUse:
 
         Args:
             execution_mode: Voice narration mode
-            prefer_computer_use: Whether to prefer Computer Use over UAE
+            prefer_computer_use: Whether to prefer Computer Use over the Vision Navigator
             max_retries: Maximum retry attempts
         """
         self.execution_mode = execution_mode
@@ -284,7 +284,7 @@ class JARVISComputerUse:
         This method:
         1. Uses Claude Computer Use for dynamic element detection
         2. Narrates each step for transparency
-        3. Falls back to UAE if Computer Use fails
+        3. Falls back to the Vision Navigator if Computer Use fails
         4. Learns from successful interactions
 
         Args:
@@ -375,7 +375,7 @@ class JARVISComputerUse:
                     message=result.message,
                     confidence=0.8 if result.success else 0.0,
                     duration_seconds=duration,
-                    method_used="uae_fallback",
+                    method_used="navigator_fallback",
                     narration_transcript=narration_transcript,
                     learning_insights=learning_insights,
                     raw_result={"steps": result.steps_completed}

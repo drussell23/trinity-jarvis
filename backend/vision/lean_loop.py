@@ -755,12 +755,13 @@ class LeanVisionLoop:
         """Claude Vision with multi-image content, through the one paid-call
         seam: the model the policy names for "hands_vision" (a cheaper one
         while the task conserves), the switches, the day's cap and the task's."""
-        from backend.core import voice_brain_lane
+        from backend.core import frame_gate, voice_brain_lane
 
         try:
-            raw = await asyncio.wait_for(
-                voice_brain_lane.claude_message("hands_vision", [{"role": "user", "content": content}],
-                                                max_tokens=2048, system=system_prompt),
+            raw = await asyncio.wait_for(  # the paid seam sends no picture the screen gate did not clear
+                voice_brain_lane.claude_message(
+                    "hands_vision", frame_gate.require_payload_egress("computer_use", [{"role": "user", "content": content}]),
+                    max_tokens=2048, system=system_prompt),
                 timeout=45,
             )
             logger.info("[LeanVision:AG] THINK via Claude (hands_vision)")
@@ -962,7 +963,7 @@ class LeanVisionLoop:
         # Through the one paid-call seam: the model, the tool version and its
         # beta from the policy's "computer_use" entry; the switches, the day's
         # cap and the task's. (The loop had its own client and model here.)
-        from backend.core import voice_brain_lane
+        from backend.core import frame_gate, voice_brain_lane
         from backend.vision import computer_use_protocol
         try:
             spec = voice_brain_lane.job_spec("computer_use")
@@ -993,8 +994,8 @@ class LeanVisionLoop:
                     }
 
                 response = await asyncio.wait_for(
-                    voice_brain_lane.claude_request(
-                        "computer_use", {"system": _CU_SYSTEM, "messages": messages},
+                    voice_brain_lane.claude_request("computer_use", {  # each resent screenshot cleared again
+                        "system": _CU_SYSTEM, "messages": frame_gate.require_payload_egress("computer_use", messages)},
                         max_tokens=_CU_MAX_TOKENS, **extra),
                     timeout=60,
                 )

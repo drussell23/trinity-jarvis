@@ -40,6 +40,11 @@ from backend.core.ouroboros.governance.providers import (
     _serialize_attachments,
 )
 
+from tests.support.operator_files import operator_files_in_tmp  # noqa: F401,E402 -- the fixture, by name
+
+# The attachments these tests write are the operator's files (tests/support/operator_files.py).
+pytestmark = pytest.mark.usefixtures("operator_files_in_tmp")
+
 
 # A real PNG signature: the attachment authority tells the type from the bytes.
 _PNG_SIG = b"\x89PNG\r\n\x1a\n"

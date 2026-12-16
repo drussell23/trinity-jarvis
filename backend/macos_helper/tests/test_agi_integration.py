@@ -103,7 +103,6 @@ class TestAGIBridgeConfig:
         assert config.voice_for_important_events is True
         assert config.enable_action_requests is True
         assert config.auto_approve_safe_actions is True
-        assert config.send_context_to_uae is True
         assert config.send_events_to_cai is True
 
     def test_custom_config(self):
@@ -142,7 +141,6 @@ class TestAGIBridge:
         """Create a bridge for testing."""
         config = AGIBridgeConfig(
             enable_voice_feedback=False,
-            send_context_to_uae=False,
             send_events_to_cai=False,
         )
         return AGIBridge(config)

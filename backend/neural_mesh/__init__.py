@@ -16,7 +16,7 @@ module import time from 500ms+ to <10ms.
 
 Architecture:
     TIER 0: Neural Mesh Intelligence Layer (this module)
-    TIER 1: Master Intelligence (UAE, SAI, CAI)
+    TIER 1: Master Intelligence (SAI, CAI)
     TIER 2: Core Domain Agents (28 agents)
     TIER 3: Specialized Sub-Agents (30+ agents)
 

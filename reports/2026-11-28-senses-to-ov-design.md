@@ -323,3 +323,19 @@ could not do), not only defects.
 
 Acceptance for every PR of this rollout: unit and adversarial tests, every non-equivalent mutant killed (the
 equivalent ones listed with the reason), and a same-order comparison against main.
+
+## 12. Carried over from the retired UAE (2026-12-16)
+
+The Unified Awareness Engine family (`backend/intelligence/unified_awareness_engine.py`, `uae_*`,
+`backend/autonomy/uae_context_manager.py`, the UAE Control Center clicker) was retired on the operator's word
+on 2026-12-16: nothing live depended on it (its one reached output, the front app and window, came from
+`backend/core/desktop_watch.py`; its runner hooks were broken; its reasoning graph's only caller named a
+method that did not exist; its clicker moved the real cursor). (Not O+V's own `UnifiedAwarenessEngine` in
+`backend/core/ouroboros/consciousness/`, which stays.) Two of its aims are worth keeping, built on today's parts:
+
+1. **One shared "what is happening now".** Front app and window, what is on the screen, what the operator just
+   said, fused for whoever acts. This is the sense ledger of section 2: each sense writes its own ledger, O+V and
+   the runner read them; built on `desktop_watch` and the sight pipeline, not a separate engine.
+2. **Remembering where things are in apps, for the hands.** Kept by a control's accessibility identity (its
+   role, title and window binding), never by screen pixels, which a moved window makes wrong; and acted on by
+   the cursor-free click (`CGEventPostToPid` into the window), never by moving the operator's cursor.

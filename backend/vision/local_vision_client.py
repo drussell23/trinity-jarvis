@@ -272,8 +272,6 @@ class LocalVisionClient:
             looked(False, "withheld")
             return VisionAnswer(ok=False, model=self.model,
                                 error=f"withheld: {verdict.detail or verdict.reason.value}")
-        import aiohttp
-
         headers = {"X-JPrime-Priority": priority} if priority else {}
 
         payload = {
@@ -291,19 +289,14 @@ class LocalVisionClient:
         # nothing): the model's time was "no name" inside every look --
         # 7.9 s of step.look_at_screen, 2026-11-25 13:18.
         try:
-            async with turn_trace.span("vision.chat", model=self.model, role=role or "", priority=priority or ""), \
-                    aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=self.timeout_s)) as s:
-                async with s.post(f"{self.base_url}/chat/completions", json=payload, headers=headers) as r:
-                    if r.status != 200:
-                        body = (await r.text())[:400]
-                        looked(False, "http", (time.monotonic() - started) * 1000)
-                        return VisionAnswer(ok=False, model=self.model, error=f"http_{r.status}: {body}",
-                                            latency_ms=(time.monotonic() - started) * 1000)
-                    data = await r.json()
-        except Exception as e:  # noqa: BLE001 -- unreachable / timeout
-            looked(False, "timeout" if isinstance(e, asyncio.TimeoutError) else
-                   "unreachable" if isinstance(e, (aiohttp.ClientConnectionError, OSError)) else "error",
-                   (time.monotonic() - started) * 1000)
+            async with turn_trace.span("vision.chat", model=self.model, role=role or "", priority=priority or ""):
+                data = await self._post(payload, headers)
+        except _NotAnswered as e:
+            looked(False, "http", (time.monotonic() - started) * 1000)
+            return VisionAnswer(ok=False, model=self.model, error=f"http_{e.status}: {e.body}",
+                                latency_ms=(time.monotonic() - started) * 1000)
+        except Exception as e:  # noqa: BLE001 -- refused, unreachable, timeout
+            looked(False, _failure(e), (time.monotonic() - started) * 1000)
             return VisionAnswer(ok=False, model=self.model, error=f"{type(e).__name__}: {e}",
                                 latency_ms=(time.monotonic() - started) * 1000)
         latency = (time.monotonic() - started) * 1000
@@ -320,6 +313,22 @@ class LocalVisionClient:
         return VisionAnswer(ok=True, text=text, model=served, latency_ms=latency, grid=grid,
                             role=routing.get("vision_role"), usage=data.get("usage") if isinstance(data.get("usage"), dict) else None)
 
+
+    async def _post(self, payload: dict, headers: dict) -> Any:
+        """*payload* to the Mind, and its answer. Its pictures leave only as
+        ``image_egress`` allows (approved, recorded, counted): raises
+        ``ImageRefused`` before anything is sent, :class:`_NotAnswered` on a
+        status other than 200."""
+        import aiohttp
+
+        from backend.core import image_egress
+        send = image_egress.Send(MIND_CALLER, image_egress.LOCAL, "jprime", str(payload.get("model") or ""))
+        async with image_egress.sending(payload, send), \
+                aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=self.timeout_s)) as s:
+            async with s.post(f"{self.base_url}/chat/completions", json=payload, headers=headers) as r:
+                if r.status != 200:
+                    raise _NotAnswered(r.status, (await r.text())[:400])
+                return await r.json()
 
     # -- the vision-analyzer contract -------------------------------------------------
     # PureVisionIntelligence (backend/api) talks to one "vision client" through
@@ -372,6 +381,26 @@ class VisionUnavailable(RuntimeError):
 
 
 _client: Optional[LocalVisionClient] = None
+
+
+class _NotAnswered(RuntimeError):
+    """The Mind answered with a status other than 200."""
+
+    def __init__(self, status: int, body: str) -> None:
+        super().__init__(f"http_{status}")
+        self.status, self.body = status, body
+
+
+def _failure(error: BaseException) -> str:
+    """How a look that never got an answer ended, as the turn's ledger says it."""
+    import aiohttp
+
+    from backend.core.image_egress import ImageRefused
+    if isinstance(error, ImageRefused):
+        return "withheld"
+    if isinstance(error, asyncio.TimeoutError):
+        return "timeout"
+    return "unreachable" if isinstance(error, (aiohttp.ClientConnectionError, OSError)) else "error"
 
 
 def get_local_vision_client() -> LocalVisionClient:

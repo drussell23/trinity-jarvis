@@ -442,6 +442,11 @@ class EventStreamProtocol:
         }
         return await self._send_raw(session, json.dumps(frame))
 
+    @property
+    def sse_consumers(self) -> int:
+        """How many server-sent-event streams (the native HUD) are open now."""
+        return self._sse_consumers
+
     async def broadcast_event(
         self, channel: str, payload: Dict[str, Any]
     ) -> int:

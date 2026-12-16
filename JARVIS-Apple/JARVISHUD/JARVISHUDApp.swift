@@ -28,7 +28,10 @@ class HUDAppDelegate: NSObject, NSApplicationDelegate {
     private static let titleTag = 100
     /// The menu's line for whether JARVIS keeps the Mac awake (hidden until said).
     private static let powerTag = 101
+    private static let sightTag = 102
     private var power: PowerEvent?
+    private var sight: SightEvent?
+    private var shown: (presence: Presence, active: Bool) = (.offline, false)
 
     nonisolated func applicationDidFinishLaunching(_ notification: Notification) {
         // Output goes to a file when a supervisor launched us, and a file is
@@ -75,12 +78,23 @@ class HUDAppDelegate: NSObject, NSApplicationDelegate {
                 guard let self else { return }
                 self.borderWindow?.updateState(presence)
                 self.power = power
+                self.shown = (presence, active)
                 self.updateIcon(presence, active: active)
                 self.updatePowerLine(presence == .offline ? nil : power)
                 // The supervisor's own words for what it is doing, while it
                 // is not simply online.
                 self.statusMenu?.item(withTag: Self.titleTag)?.title =
                     presence.title(detail: presence == .online ? "" : narration)
+            }
+            .store(in: &subs)
+        // Whether JARVIS watches the screen and who sends pictures: its own mark and menu line.
+        supervisor.$sight.removeDuplicates()
+            .receive(on: RunLoop.main)
+            .sink { [weak self] sight in
+                guard let self else { return }
+                self.sight = sight
+                self.updateSightLine(sight)
+                self.updateIcon(self.shown.presence, active: self.shown.active)
             }
             .store(in: &subs)
     }
@@ -101,6 +115,11 @@ class HUDAppDelegate: NSObject, NSApplicationDelegate {
         powerLine.tag = Self.powerTag
         powerLine.isHidden = true
         menu.addItem(powerLine)
+        // Whether JARVIS is watching the screen or sending pictures (core.sight_indicator).
+        let sightLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
+        sightLine.tag = Self.sightTag
+        sightLine.isHidden = true
+        menu.addItem(sightLine)
         menu.addItem(.separator())
 
         let cmd = NSMenuItem(title: "Quick Command...", action: #selector(showQuickCommand), keyEquivalent: "k")
@@ -162,12 +181,22 @@ class HUDAppDelegate: NSObject, NSApplicationDelegate {
         item.isHidden = false
     }
 
+    /// The menu's sight line ("Watching the screen · Sending: …"), hidden while JARVIS does neither.
+    private func updateSightLine(_ sight: SightEvent?) {
+        guard let item = statusMenu?.item(withTag: Self.sightTag) else { return }
+        let line = sight?.line ?? ""
+        item.title = "👁 " + line
+        item.isHidden = line.isEmpty
+    }
+
     // MARK: - Icon
 
     private func updateIcon(_ presence: Presence, active: Bool) {
         guard let button = statusItem?.button else { return }
         let mark = presence == .offline ? PowerEvent.Mark.none : (power?.mark ?? .none)
-        button.image = drawReactor(presence, active: active, power: mark)
+        let looking = presence == .offline ? nil : sight
+        button.image = drawReactor(presence, active: active, power: mark,
+                                   watching: looking?.watching ?? false, sending: looking?.sending ?? false)
         button.image?.isTemplate = false
         button.toolTip = power.map { "JARVIS · \($0.badge)" } ?? "JARVIS"
     }
@@ -175,7 +204,8 @@ class HUDAppDelegate: NSObject, NSApplicationDelegate {
     /// The reactor, and -- only while JARVIS holds the Mac awake (amber) or
     /// has let go for safety (red) -- a small dot at its lower right. While
     /// sleep is allowed there is nothing to see.
-    private func drawReactor(_ presence: Presence, active: Bool, power: PowerEvent.Mark) -> NSImage {
+    private func drawReactor(_ presence: Presence, active: Bool, power: PowerEvent.Mark,
+                             watching: Bool, sending: Bool) -> NSImage {
         let s = NSSize(width: 18, height: 18)
         let color = presence.color
         return NSImage(size: s, flipped: false) { r in
@@ -204,6 +234,15 @@ class HUDAppDelegate: NSObject, NSApplicationDelegate {
                 ctx.setFillColor(NSColor.black.withAlphaComponent(0.6).cgColor)
                 ctx.fillEllipse(in: spot.insetBy(dx: -0.75, dy: -0.75))
                 ctx.setFillColor(dot.cgColor)
+                ctx.fillEllipse(in: spot)
+            }
+            // Watching: a cyan dot at the upper left; pictures leaving: a magenta one at the upper right.
+            for (on, color, x) in [(watching, NSColor.systemTeal, r.minX), (sending, NSColor.systemPink, r.maxX - 5)]
+            where on {
+                let spot = CGRect(x: x, y: r.maxY - 5, width: 5, height: 5)
+                ctx.setFillColor(NSColor.black.withAlphaComponent(0.6).cgColor)
+                ctx.fillEllipse(in: spot.insetBy(dx: -0.75, dy: -0.75))
+                ctx.setFillColor(color.cgColor)
                 ctx.fillEllipse(in: spot)
             }
             return true

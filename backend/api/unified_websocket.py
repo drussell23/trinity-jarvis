@@ -3,16 +3,15 @@ Unified WebSocket Handler - Advanced Self-Healing WebSocket System
 
 Features:
 - Intelligent self-healing with automatic recovery
-- UAE (Unified Awareness Engine) integration for system intelligence
 - SAI (Situational Awareness Intelligence) integration for context
 - Learning Database integration for pattern recognition
 - Dynamic recovery strategies with no hardcoding
 - Circuit breaker pattern for resilience
-- Predictive disconnection prevention
 - Advanced async operations with robust error handling
 """
 
 import asyncio
+import importlib
 import math
 import json
 import logging
@@ -215,7 +214,6 @@ class ConnectionHealth:
     consecutive_send_failures: int = 0  # Count of consecutive send failures
 
     # Intelligence integration
-    uae_context: Optional[Dict] = None
     sai_context: Optional[Dict] = None
     learned_patterns: List[str] = field(default_factory=list)
 
@@ -225,7 +223,6 @@ class UnifiedWebSocketManager:
     Advanced WebSocket Manager with Self-Healing Intelligence
 
     Integrates with:
-    - UAE (Unified Awareness Engine) for system-wide intelligence
     - SAI (Situational Awareness Intelligence) for context awareness
     - Learning Database for pattern recognition and prediction
     """
@@ -247,7 +244,6 @@ class UnifiedWebSocketManager:
         self._register_pipeline_stages()
 
         # Intelligence integration (injected via dependency injection - no hardcoding)
-        self.uae_engine = None  # Will be set by main.py
         self.sai_engine = None  # Will be set by main.py
         self.learning_db = None  # Will be set by main.py
 
@@ -259,8 +255,6 @@ class UnifiedWebSocketManager:
             "max_recovery_attempts": int(os.getenv("WS_MAX_RECOVERY_ATTEMPTS", "5")),
             "circuit_breaker_threshold": int(os.getenv("WS_CIRCUIT_BREAKER_THRESHOLD", "3")),
             "circuit_breaker_timeout": float(os.getenv("WS_CIRCUIT_BREAKER_TIMEOUT", "60.0")),
-            "predictive_healing_enabled": os.getenv("WS_PREDICTIVE_HEALING", "true").lower()
-            == "true",
             "auto_learning_enabled": os.getenv("WS_AUTO_LEARNING", "true").lower() == "true",
             "max_pattern_history": int(os.getenv("WS_MAX_PATTERN_HISTORY", "1000")),
         }
@@ -354,7 +348,7 @@ class UnifiedWebSocketManager:
 
         logger.info("[UNIFIED-WS] Advanced WebSocket Manager initialized")
         logger.info(
-            "[UNIFIED-WS] Self-healing: ✅ | Circuit breaker: ✅ | Predictive healing: ✅ | "
+            "[UNIFIED-WS] Self-healing: ✅ | Circuit breaker: ✅ | "
             f"Streaming safeguard: {'✅' if self.safeguard_enabled else '❌'}"
         )
 
@@ -596,14 +590,13 @@ class UnifiedWebSocketManager:
 
         return False
 
-    def set_intelligence_engines(self, uae=None, sai=None, learning_db=None):
+    def set_intelligence_engines(self, sai=None, learning_db=None):
         """Inject intelligence engines (dependency injection - no hardcoding)"""
-        self.uae_engine = uae
         self.sai_engine = sai
         self.learning_db = learning_db
 
         logger.info(
-            f"[UNIFIED-WS] Intelligence engines set: UAE={'✅' if uae else '❌'}, SAI={'✅' if sai else '❌'}, Learning DB={'✅' if learning_db else '❌'}"
+            f"[UNIFIED-WS] Intelligence engines set: SAI={'✅' if sai else '❌'}, Learning DB={'✅' if learning_db else '❌'}"
         )
 
     # =========================================================================
@@ -1029,7 +1022,7 @@ class UnifiedWebSocketManager:
 
     async def _health_monitoring_loop(self):
         """
-        v126.0: Continuous health monitoring with predictive healing and dead connection cleanup.
+        v126.0: Continuous health monitoring with dead connection cleanup.
 
         Enhanced with:
         - Pre-check for connection state before processing
@@ -1116,17 +1109,6 @@ class UnifiedWebSocketManager:
                     time_since_ping = current_time - health.last_ping_time
                     if time_since_ping > self.config["ping_interval"]:
                         await self._send_ping(health)
-
-                    # Predictive healing (UAE-powered)
-                    if self.config["predictive_healing_enabled"]:
-                        if self.uae_engine:
-                            await self._predictive_healing(health)
-                        else:
-                            # Log once per health check cycle if UAE not available
-                            if int(current_time) % 300 == 0:  # Every 5 minutes
-                                logger.debug(
-                                    "[UNIFIED-WS] Predictive healing enabled but UAE engine not available"
-                                )
 
                 # Check circuit breaker
                 await self._check_circuit_breaker()
@@ -1251,82 +1233,6 @@ class UnifiedWebSocketManager:
             health.errors += 1
             health.health_score = max(0, health.health_score - 20)
 
-    async def _predictive_healing(self, health: ConnectionHealth):
-        """
-        v126.0: UAE-powered predictive healing to prevent disconnections.
-
-        Uses safe sending to prevent errors on closed connections.
-        """
-        if not self.uae_engine:
-            return
-
-        # v126.0: Skip if connection is already dead
-        if not self._is_connection_open(health.client_id):
-            return
-
-        try:
-            # Gather connection metrics
-            metrics = {
-                "client_id": health.client_id,
-                "health_score": health.health_score,
-                "latency_ms": health.latency_ms,
-                "messages_sent": health.messages_sent,
-                "messages_received": health.messages_received,
-                "errors": health.errors,
-                "reconnections": health.reconnections,
-                "connection_duration": time.time() - health.connection_time,
-                "time_since_message": time.time() - health.last_message_time,
-                "consecutive_send_failures": health.consecutive_send_failures,  # v126.0
-            }
-
-            # Ask UAE to predict disconnection risk
-            prediction = await self._ask_uae_prediction(metrics)
-
-            if prediction and prediction.get("risk_level", "low") in ["high", "critical"]:
-                logger.warning(
-                    f"[UNIFIED-WS] 🔮 UAE predicts disconnection risk: {prediction.get('risk_level')} for {health.client_id}"
-                )
-
-                # Apply UAE-suggested recovery strategy
-                strategy = prediction.get("suggested_strategy", "ping")
-
-                if strategy == "immediate_reconnect":
-                    await self._notify_uae("immediate_reconnect_needed", health)
-                    # v126.0: Use safe sending for reconnection advisory
-                    await self._safe_send_to_health(
-                        health,
-                        {
-                            "type": "reconnection_advisory",
-                            "reason": "predictive_healing",
-                            "message": "Connection instability detected, please standby",
-                        },
-                        mark_failed_on_error=True
-                    )
-                elif strategy == "increase_pings":
-                    # Temporarily increase ping frequency
-                    self.config["ping_interval"] = max(5.0, self.config["ping_interval"] / 2)
-                    logger.info(
-                        f"[UNIFIED-WS] Increased ping frequency to {self.config['ping_interval']}s"
-                    )
-                elif strategy == "reduce_load":
-                    # v126.0: Use safe sending for optimization message
-                    await self._safe_send_to_health(
-                        health,
-                        {
-                            "type": "connection_optimization",
-                            "action": "reduce_load",
-                            "message": "Optimizing connection performance",
-                        },
-                        mark_failed_on_error=False
-                    )
-
-                # Log prediction to learning database
-                if self.learning_db:
-                    await self._log_uae_prediction(health, prediction)
-
-        except Exception as e:
-            logger.error(f"[UNIFIED-WS] Predictive healing error for {health.client_id}: {e}")
-
     async def _check_circuit_breaker(self):
         """Manage circuit breaker state for system-wide resilience"""
         current_time = time.time()
@@ -1389,32 +1295,6 @@ class UnifiedWebSocketManager:
 
         except Exception as e:
             logger.error(f"[UNIFIED-WS] Failed to notify SAI: {e}")
-
-    async def _notify_uae(self, event: str, health: ConnectionHealth):
-        """Notify UAE of critical connection events"""
-        if not self.uae_engine:
-            return
-
-        try:
-            event_data = {
-                "event": event,
-                "timestamp": time.time(),
-                "client_id": health.client_id,
-                "health_metrics": {
-                    "score": health.health_score,
-                    "latency": health.latency_ms,
-                    "errors": health.errors,
-                    "state": health.state.value,
-                },
-            }
-
-            # Call UAE's notification method
-            if hasattr(self.uae_engine, "notify_websocket_event"):
-                await self.uae_engine.notify_websocket_event(event_data)
-                logger.debug(f"[UNIFIED-WS] Notified UAE of event: {event}")
-
-        except Exception as e:
-            logger.error(f"[UNIFIED-WS] Failed to notify UAE: {e}")
 
     async def _handle_pong(self, client_id: str, message: Dict[str, Any]) -> Dict[str, Any]:
         """Handle pong responses to update latency metrics"""
@@ -1487,18 +1367,6 @@ class UnifiedWebSocketManager:
             "timestamp": datetime.now().isoformat(),
         }
 
-    async def _ask_uae_prediction(self, metrics: Dict) -> Optional[Dict]:
-        """Ask UAE to predict disconnection risk"""
-        if not self.uae_engine or not hasattr(self.uae_engine, "predict_connection_risk"):
-            return None
-
-        try:
-            prediction = await self.uae_engine.predict_connection_risk(metrics)
-            return prediction
-        except Exception as e:
-            logger.error(f"[UNIFIED-WS] UAE prediction failed: {e}")
-            return None
-
     async def _log_connection_pattern(self, health: ConnectionHealth, event_type: str):
         """Log connection patterns to learning database"""
         if not self.learning_db:
@@ -1523,26 +1391,6 @@ class UnifiedWebSocketManager:
 
         except Exception as e:
             logger.error(f"[UNIFIED-WS] Failed to log pattern: {e}")
-
-    async def _log_uae_prediction(self, health: ConnectionHealth, prediction: Dict):
-        """Log UAE predictions for learning"""
-        if not self.learning_db:
-            return
-
-        try:
-            log_entry = {
-                "timestamp": time.time(),
-                "client_id": health.client_id,
-                "prediction": prediction,
-                "actual_state": health.state.value,
-                "health_score": health.health_score,
-            }
-
-            if hasattr(self.learning_db, "log_uae_prediction"):
-                await self.learning_db.log_uae_prediction(log_entry)
-
-        except Exception as e:
-            logger.error(f"[UNIFIED-WS] Failed to log UAE prediction: {e}")
 
     def _register_pipeline_stages(self):
         """Register async pipeline stages for WebSocket operations"""
@@ -1814,7 +1662,6 @@ class UnifiedWebSocketManager:
                 "available_handlers": list(self.handlers.keys()),
                 "features": {
                     "self_healing": True,
-                    "predictive_healing": self.config["predictive_healing_enabled"],
                     "health_monitoring": True,
                     "circuit_breaker": True,
                 },
@@ -2585,10 +2432,8 @@ class UnifiedWebSocketManager:
                 "max_pattern_history": self.config["max_pattern_history"],
             },
             "intelligence": {
-                "uae_available": self.uae_engine is not None,
                 "sai_available": self.sai_engine is not None,
                 "learning_db_available": self.learning_db is not None,
-                "predictive_healing_enabled": self.config["predictive_healing_enabled"],
             },
             "config": {
                 "health_check_interval": self.config["health_check_interval"],
@@ -3978,17 +3823,14 @@ async def event_stream_device(device_id: str, request: Request):
                 frames.append(render_jarviskit_frame(None, "daemon", payload))
         except Exception:  # noqa: BLE001 — never block the stream on it
             pass
-        try:
-            from backend.api.readiness_face import cold_frames
-            frames.extend(cold_frames())
-        except Exception:  # noqa: BLE001
-            pass
-        # ...and whether JARVIS is keeping the Mac awake now (core.power_kernel).
-        try:
-            from backend.core.power_kernel import cold_frames as power_frames
-            frames.extend(power_frames())
-        except Exception:  # noqa: BLE001
-            pass
+        # ...then each face's state now: readiness, whether JARVIS keeps the Mac
+        # awake (core.power_kernel), whether it watches the screen or sends
+        # pictures (core.sight_indicator). One failing never keeps the others.
+        for face in ("backend.api.readiness_face", "backend.core.power_kernel", "backend.core.sight_indicator"):
+            try:
+                frames.extend(importlib.import_module(face).cold_frames())
+            except Exception:  # noqa: BLE001
+                pass
         return frames
 
     return StreamingResponse(

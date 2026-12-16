@@ -7,7 +7,6 @@ Integrates all JARVIS systems into a cohesive autonomous platform:
 - MAS (Multi-Agent System): Neural Mesh agent coordination
 - SAI (Self-Aware Intelligence): Self-monitoring and optimization
 - CAI (Context Awareness Intelligence): Intent prediction
-- UAE (Unified Awareness Engine): Real-time context aggregation
 - Voice Communication: Real-time Daniel TTS
 - Approval System: Voice-based user approvals
 - Event Stream: Event-driven architecture
@@ -21,11 +20,11 @@ Architecture:
     ├─────────────────────────────────────────────────────────────────┤
     │                                                                 │
     │  ┌─────────────────────────────────────────────────────────┐   │
-    │  │              Intelligence Layer (MAS+SAI+CAI+UAE)        │   │
-    │  │  ┌───────┐ ┌───────┐ ┌───────┐ ┌───────┐ ┌───────────┐  │   │
-    │  │  │  UAE  │ │  SAI  │ │  CAI  │ │Neural │ │  Hybrid   │  │   │
-    │  │  │Engine │ │System │ │System │ │ Mesh  │ │Orchestrator│  │   │
-    │  │  └───────┘ └───────┘ └───────┘ └───────┘ └───────────┘  │   │
+    │  │              Intelligence Layer (MAS+SAI+CAI)            │   │
+    │  │  ┌───────┐ ┌───────┐ ┌───────┐ ┌───────────┐            │   │
+    │  │  │  SAI  │ │  CAI  │ │Neural │ │  Hybrid   │            │   │
+    │  │  │System │ │System │ │ Mesh  │ │Orchestrator│           │   │
+    │  │  └───────┘ └───────┘ └───────┘ └───────────┘            │   │
     │  └─────────────────────────────────────────────────────────┘   │
     │                              │                                  │
     │  ┌─────────────────────────────────────────────────────────┐   │
@@ -165,7 +164,7 @@ class AGIOSCoordinator:
 
     Integrates all systems:
     - AGI OS components (voice, approval, events, orchestration)
-    - Intelligence systems (UAE, SAI, CAI)
+    - Intelligence systems (SAI, CAI)
     - Neural Mesh (multi-agent coordination)
     - Hybrid Orchestrator (routing and execution)
     - Autonomy systems (decision, permission, execution)
@@ -184,7 +183,6 @@ class AGIOSCoordinator:
         self._action_orchestrator: Optional[IntelligentActionOrchestrator] = None
 
         # Intelligence Systems (lazy loaded)
-        self._uae_engine: Optional[Any] = None
         self._sai_system: Optional[Any] = None
         self._cai_system: Optional[Any] = None
         self._learning_db: Optional[Any] = None
@@ -1315,12 +1313,12 @@ class AGIOSCoordinator:
         )
 
     async def _init_intelligence_systems(self) -> None:
-        """Initialize intelligence systems (UAE, SAI, CAI, voice biometrics).
+        """Initialize intelligence systems (SAI, CAI, voice biometrics).
 
         v251.1: Time-budget pattern for the 3 timed steps (learning_db,
         speaker_verification, owner_identity).  Previously each had independent
         timeouts (60+90+45=195s) which could exceed the supervisor's outer
-        budget on their own.  UAE/SAI/CAI are synchronous imports (<1s).
+        budget on their own.  SAI/CAI are synchronous imports (<1s).
 
         Budget allocation for timed steps:
           learning_db:           20%  (DB connection, usually fast)
@@ -1328,7 +1326,7 @@ class AGIOSCoordinator:
           owner_identity:        30%  (depends on speaker_verification)
         """
         # Total budget for intelligence timed steps.
-        # Default 45s — typical is 15-30s. The 3 sync imports (UAE/SAI/CAI)
+        # Default 45s — typical is 15-30s. The 2 sync imports (SAI/CAI)
         # run first and don't count against this budget.
         # v253.3: Cap intel_budget to the scaled phase timeout. When budget
         # scaling reduces intelligence_systems from 60s to ~20s, the internal
@@ -1343,25 +1341,6 @@ class AGIOSCoordinator:
 
         def _intel_remaining() -> float:
             return max(1.0, intel_budget - (time.monotonic() - intel_start))
-
-        # UAE (Unified Awareness Engine) — sync import, no timeout needed
-        try:
-            from core.hybrid_orchestrator import _get_uae
-            self._uae_engine = _get_uae()
-            if self._uae_engine:
-                self._component_status['uae'] = ComponentStatus(
-                    name='uae',
-                    available=True
-                )
-                logger.info("UAE loaded")
-        except Exception as e:
-            logger.warning("UAE not available: %s", e)
-            self._component_status['uae'] = ComponentStatus(
-                name='uae',
-                available=False,
-                error=str(e)
-            )
-        await self._report_init_progress("uae", "UAE initialization complete")
 
         # SAI (Self-Aware Intelligence) — sync import, no timeout needed
         try:
@@ -3028,7 +3007,6 @@ class AGIOSCoordinator:
         - approval: VoiceApprovalManager
         - events: ProactiveEventStream
         - orchestrator: IntelligentActionOrchestrator
-        - uae: UnifiedAwarenessEngine
         - sai: SelfAwareIntelligence
         - cai: ContextAwarenessIntelligence
         - neural_mesh: NeuralMeshCoordinator
@@ -3039,7 +3017,6 @@ class AGIOSCoordinator:
             'approval': self._approval_manager,
             'events': self._event_stream,
             'orchestrator': self._action_orchestrator,
-            'uae': self._uae_engine,
             'sai': self._sai_system,
             'cai': self._cai_system,
             'neural_mesh': self._neural_mesh,

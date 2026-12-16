@@ -1176,5 +1176,61 @@
   "year": 2024,
   "title": "Safety cases for frontier AI",
   "venue": ""
+ },
+ {
+  "key": "openai-skydive-2026",
+  "url": "https://openai.com/index/meet-skydive/",
+  "authors": "OpenAI",
+  "year": 2026,
+  "title": "Meet Skydive",
+  "venue": "14 December 2026. Vendor announcement; its figures are vendor claims"
+ },
+ {
+  "key": "techcrunch-skydive-2026",
+  "url": "https://techcrunch.com/2026/12/14/openais-skydive-offers-high-speed-voice-controlled-computer-use/",
+  "authors": "TechCrunch",
+  "year": 2026,
+  "title": "OpenAI's Skydive offers high-speed voice-controlled computer use",
+  "venue": "14 December 2026. Launch-day report from a vendor demonstration"
+ },
+ {
+  "key": "ninetofivemac-skydive-2026",
+  "url": "https://9to5mac.com/2026/12/14/openai-launches-skydive-a-new-way-to-control-your-mac-by-voice-with-chatgpt/",
+  "authors": "9to5Mac",
+  "year": 2026,
+  "title": "OpenAI launches Skydive, a new way to control your Mac by voice with ChatGPT",
+  "venue": "14 December 2026. Launch-day report"
+ },
+ {
+  "key": "macrumors-skydive-2026",
+  "url": "https://www.macrumors.com/2026/12/14/openai-skydive-real-time-mac-control/",
+  "authors": "MacRumors",
+  "year": 2026,
+  "title": "OpenAI Launches Skydive for Real-Time Mac Control in ChatGPT",
+  "venue": "14 December 2026. Launch-day report"
+ },
+ {
+  "key": "pcworld-skydive-2026",
+  "url": "https://www.pcworld.com/article/3313128/chatgpts-new-skydive-voice-controls-chew-through-a-weeks-usage-in-hours.html",
+  "authors": "PCWorld",
+  "year": 2026,
+  "title": "ChatGPT's new Skydive voice controls chew through a week's usage in hours",
+  "venue": "15 December 2026. Launch-week report"
+ },
+ {
+  "key": "venturebeat-skydive-2026",
+  "url": "https://venturebeat.com/orchestration/openai-unveils-skydive-a-persistent-audio-visual-agent-that-controls-your-entire-computer-by-voice-in-near-realtime",
+  "authors": "VentureBeat",
+  "year": 2026,
+  "title": "OpenAI unveils Skydive, a persistent audio-visual agent that controls your entire computer by voice in near realtime",
+  "venue": "14 December 2026. Launch report from a vendor briefing"
+ },
+ {
+  "key": "macstories-skydive-2026",
+  "url": "https://www.macstories.net/stories/openais-skydive-redefines-computer-use-again/",
+  "authors": "MacStories",
+  "year": 2026,
+  "title": "OpenAI's Skydive Redefines Computer Use, Again",
+  "venue": "14 December 2026. Launch report from a vendor demonstration"
  }
 ]

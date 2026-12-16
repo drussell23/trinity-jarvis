@@ -1,0 +1,21 @@
+{
+ "as_of": "2026-12-15",
+ "kept": [],
+ "repos": {
+  "jarvis": {
+   "commits": 12144,
+   "first_commit": "c7b9046935",
+   "first_date": "2025-08-13"
+  },
+  "prime": {
+   "commits": 349,
+   "first_commit": "31902dd",
+   "first_date": "2025-11-08"
+  },
+  "reactor": {
+   "commits": 205,
+   "first_commit": "7b3c878",
+   "first_date": "2025-11-08"
+  }
+ }
+}

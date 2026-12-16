@@ -1,0 +1,97 @@
+<!-- ENDBLOCK s116 -->
+#### Check your understanding: §116 — Related Work: OpenAI's Skydive and JARVIS's Desktop Senses
+
+<div class="engage" id="engage-s116">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why does §116 refuse to claim priority over OpenAI, even with a dated commit history?</summary>
+<p>A commit history proves when JARVIS's work was done, not when anyone else's began. ChatGPT had screenshot-based computer use before Skydive, and the start of Skydive's own work is not public. The section therefore claims independent development from August 2025 and nothing more. See §116.3.</p>
+</details>
+<details class="cq"><summary>2. Skydive is built to be watched and JARVIS to stay out of the way. Why is neither simply better?</summary>
+<p>Working on the user's own screen gives a continuous view of every action, so a mistake can be caught as it happens. Working on a separate display takes nothing from the user, but hides the work, which is why the Ghost Workspace rules demand telling the user before touching their screen and verifying everything JARVIS reports. Each design buys one property at the cost of the other. See §116.5 and §116.6.</p>
+</details>
+<details class="cq"><summary>3. Why does §116.4 call the four shared choices weak evidence?</summary>
+<p>Two independent designers reaching the same choices suggests the choices are natural for the problem. It says nothing about whether either implementation of them is good, which only measurement could show, and nothing about Skydive was measured here. See §116.4.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s116">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. According to OpenAI's announcement, what does Skydive send to the model in order to see?</p>
+<ol class="mcq-options" type="A">
+<li>A screenshot after each action</li>
+<li>A live video feed of the entire desktop</li>
+<li>Only the frontmost window</li>
+<li>Accessibility text, with no pixels</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> OpenAI says Skydive sends a live video feed of the entire desktop; 9to5Mac notes that ChatGPT previously relied on a series of screenshots. See §116.1.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. Which JARVIS file decides, for each goal, whether the window is on JARVIS's own display?</p>
+<ol class="mcq-options" type="A">
+<li><code>capture_gate.py</code></li>
+<li><code>pid_click.py</code></li>
+<li><code>ghost_mode.py</code></li>
+<li><code>frame_gate.py</code></li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> <code>workspace_for</code> in <code>backend/core/ghost_mode.py</code> measures which display the window is on. The others gate captures, post clicks and gate frames. See §116.5.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. What is the status of the senses-to-O+V loop at the commit §116 was checked against?</p>
+<ol class="mcq-options" type="A">
+<li>Design only</li>
+<li>Built, not merged</li>
+<li>Merged and landing changes on its own</li>
+<li>Merged, in observe mode, with no autonomous landing yet</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The policy sets <code>senses.mode: observe</code>, and §113 records no autonomous landing. See §116.5 and §116.7.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. Which statement about Skydive is used in §116?</p>
+<ol class="mcq-options" type="A">
+<li>It draws on ChatGPT and Codex usage limits while it is listening</li>
+<li>It keeps flagged records for a fixed number of days</li>
+<li>It takes the pointer back after the user stops moving the mouse</li>
+<li>A reviewer saw it publish edits without asking</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> OpenAI's page says so. The other three were in circulation but not found in any page read, so §116.2 lists them and does not cite them.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s116">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (analysis).</strong> Using OpenAI's own allowance figures, how many hours a day could a Pro 100 user run Skydive across a five-day working week, and what does that imply for an assistant meant to stay on all day?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Divide the weekly hours by five, and remember that listening counts.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>5 hours a week over five days is 1 hour a day, and that assumes the whole ChatGPT and Codex allowance goes to Skydive. Because listening counts, an always-listening assistant would spend it in the first hour. The figures suit short bursts, not an all-day companion. This is arithmetic on vendor figures, not a measurement.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Propose a measurement that would let §116.6's speed comparison be made fairly.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Fix the tasks, the machine and what counts as done, and decide how to report failures.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Choose a public task set such as OSWorld, run both systems on the same Mac with the same apps, and count a task done only when its own checker passes. Report time per task and the success rate together, with failures included, and run each task several times to show spread. For JARVIS, also report the time the user's own screen was disturbed, which is the property the Ghost Workspace trades for. Until such a run exists, §116 makes no speed claim.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (trace).</strong> JARVIS is asked to read a page in a browser and then in Terminal. Using the allowlist at the commit §116 was checked against, say which window can be captured, and why.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look at which apps the allowlist names, and what §116.5 says about browsers.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Only Terminal. A stream captures only windows of apps named in the allowlist, and no browser is named, because a browser window can show a protected page and per-window exclusion of protected pages is design only. A protected app is never captured even if named. This is the price of fixing what may be seen before a frame is kept: the browser task cannot use sight until that exclusion is built.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

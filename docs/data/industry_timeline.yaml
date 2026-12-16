@@ -1,0 +1,277 @@
+# The facts behind docs/JARVIS_vs_INDUSTRY_TIMELINE.md. Edit here, then run
+#   python3 tools/docs/render_timeline.py            (write the page)
+#   python3 tools/docs/render_timeline.py --check    (what tests/docs/test_timeline_integrity.py asks)
+#   python3 tools/docs/render_timeline.py --refresh-git   (commit counts and the start date, from git)
+#
+# Rules (enforced by the renderer's validator; the test fails closed on any break):
+# - industry_events: an ISO date, an https source, the source's own words in
+#   source_quote, and the day the quote was read (verified_on).
+# - trinity_milestones: one maturity label from policy.maturity, the repository
+#   it is in, real evidence_paths, and how JARVIS differs. No claim to be first.
+# - Counts and the first-commit date are never typed here: they come from git
+#   (timeline_git_facts.json, written by --refresh-git).
+schema: industry_timeline.v1
+title: "JARVIS and the Industry: A Timeline"
+intro: >-
+  This page sets what one developer built in the Trinity repositories beside
+  what the large AI companies shipped in the same months. JARVIS was built
+  independently, not first: computer-use agents from Anthropic and OpenAI
+  existed before its first commit. Each company's entry links to the page it
+  was read from and quotes it. Each Trinity entry names its commit and the
+  files that hold it today, and says how mature it is.
+
+policy:
+  repos:
+    - {name: jarvis, title: JARVIS}
+    - {name: prime, title: J-Prime}
+    - {name: reactor, title: Reactor Core}
+  maturity:
+    shipped_on_main: "Merged on main; the evidence files exist there"
+    benchmarked: "Measured on the Mac; the results are in the evidence"
+    in_progress: "Being built; not on main yet"
+    design_only: "Decided in a design document; no code yet"
+  # Phrases no entry may use: a claim nobody can prove, or a guess presented as data.
+  banned_patterns:
+    - "nobody (else )?has (this|it)"
+    - "no one else"
+    - "world'?s first"
+    - "first ever"
+    - "the first to"
+    - "before anyone"
+    - "\\bbillions?\\b"
+    - "\\d[\\d,]*\\+? (developers|engineers|employees)"
+
+industry_events:
+  - date: 2024-10-22
+    company: Anthropic
+    event: Computer use in public beta, through the API
+    source_url: https://www.anthropic.com/news/3-5-models-and-computer-use
+    source_quote: "We’re also introducing a groundbreaking new capability in public beta: computer use."
+    verified_on: 2026-12-15
+  - date: 2024-12-11
+    company: Google
+    event: Project Mariner, a research prototype agent built with Gemini 2.0
+    source_url: https://blog.google/technology/google-deepmind/google-gemini-ai-update-december-2024/
+    source_quote: "Project Mariner is an early research prototype built with Gemini 2.0 that explores the future of human-agent interaction"
+    verified_on: 2026-12-15
+  - date: 2025-01-23
+    company: OpenAI
+    event: Operator, an agent with its own browser (research preview)
+    source_url: https://openai.com/index/introducing-operator/
+    source_quote: "A research preview of an agent that can use its own browser to perform tasks for you."
+    verified_on: 2026-12-15
+  - date: 2025-05-20
+    company: Google
+    event: Project Mariner announced for US AI Ultra subscribers
+    source_url: https://techcrunch.com/2025/05/20/google-rolls-out-project-mariner-its-web-browsing-ai-agent/
+    source_quote: "U.S. subscribers to Google’s new $249.99-per-month AI Ultra plan will get access to Project Mariner"
+    verified_on: 2026-12-15
+  - date: 2025-07-17
+    company: OpenAI
+    event: Operator folded into ChatGPT as ChatGPT agent
+    source_url: https://openai.com/index/introducing-operator/
+    source_quote: "Operator is now fully integrated into ChatGPT as ChatGPT agent."
+    verified_on: 2026-12-15
+  - date: 2025-08-25
+    company: Anthropic
+    event: Claude in Chrome, a browser agent (research preview)
+    source_url: https://claude.com/blog/claude-for-chrome
+    source_quote: "This research preview allows us to partner with trusted users in authentic conditions,"
+    verified_on: 2026-12-15
+  - date: 2025-10-07
+    company: Google
+    event: Gemini 2.5 Computer Use model in public preview
+    source_url: https://blog.google/technology/google-deepmind/gemini-computer-use-model/
+    source_quote: "Versions of this model have also been powering Project Mariner"
+    verified_on: 2026-12-15
+  - date: 2025-10-21
+    company: OpenAI
+    event: ChatGPT Atlas, a browser with ChatGPT built in (since deprecated, per the same page)
+    source_url: https://openai.com/index/introducing-chatgpt-atlas/
+    source_quote: "Today we’re introducing ChatGPT Atlas, a new web browser built with ChatGPT at its core."
+    verified_on: 2026-12-15
+  - date: 2026-02-15
+    company: OpenAI
+    event: OpenClaw's creator joins OpenAI; OpenClaw stays open source in a foundation (announced on Sunday 15 February; reported 16 February)
+    source_url: https://www.theregister.com/2026/02/16/open_ai_grabs_openclaw
+    source_quote: "will live in a foundation as an open source project that OpenAI will continue to support."
+    verified_on: 2026-12-15
+  - date: 2026-03-23
+    company: Anthropic
+    event: Computer use in Claude Cowork and Claude Code (research preview, macOS first)
+    source_url: https://claude.com/resources/articles/dispatch-and-computer-use
+    source_quote: "Now, Claude can use your computer on your behalf while you’re away."
+    verified_on: 2026-12-15
+  - date: 2026-05-04
+    company: Google
+    event: Project Mariner shut down
+    source_url: https://www.androidheadlines.com/2026/05/google-shuts-down-project-mariner-ai-agent.html
+    source_quote: "Google officially shut down Project Mariner on May 4, 2026, ending a 17-month experiment in autonomous web browsing."
+    verified_on: 2026-12-15
+  - date: 2026-10-06
+    company: Anthropic
+    event: New Cowork tasks on Pro, Max and Ultra run in the cloud; the "Only on your computer" setting removed
+    source_url: https://support.claude.com/en/articles/15520349-use-claude-cowork-on-web-desktop-and-mobile
+    source_quote: "On October 6, 2026, new Cowork tasks on Pro, Max, and Ultra plans run in the cloud."
+    verified_on: 2026-12-15
+  - date: 2026-12-14
+    company: OpenAI
+    event: Skydive, voice control of the whole Mac in the ChatGPT desktop app
+    source_url: https://openai.com/index/meet-skydive/
+    source_quote: "When using Skydive with your voice, you can perform any task on your computer just by talking to it."
+    verified_on: 2026-12-15
+
+trinity_milestones:
+  - date: 2025-08-18
+    title: Screen vision (v3.2.0, Vision Edition)
+    repo: jarvis
+    commit_sha: a11751f3a9
+    maturity: shipped_on_main
+    evidence_paths: [backend/vision]
+    how_it_differs: >-
+      Built independently, after Anthropic's computer use and OpenAI's Operator
+      had shipped. JARVIS captures the Mac's screen natively; Claude's computer
+      use was later added as one of its tools (8e77a9e6a7, 2025-11-22).
+  - date: 2025-09-19
+    title: Awareness of every macOS Space
+    repo: jarvis
+    commit_sha: b6c25440f1
+    maturity: shipped_on_main
+    evidence_paths: [backend/core/yabai_service.py]
+    how_it_differs: >-
+      Reads the layout of every Space through the yabai window manager. macOS
+      does not let an app act inside a hidden Space, so JARVIS does its own work
+      in the Ghost Workspace instead (2026-11-15).
+  - date: 2025-09-21
+    title: Unlocking the Mac by the owner's voice
+    repo: jarvis
+    commit_sha: 5cf3ae03e5
+    maturity: shipped_on_main
+    evidence_paths: [backend/voice_unlock, backend/core/ecapa_facade.py]
+    how_it_differs: >-
+      Speaker verification of the owner's voice, run on the Mac, used to
+      unlock it.
+  - date: 2025-11-08
+    title: "J-Prime, the Mind: model serving on the operator's own GPU"
+    repo: prime
+    commit_sha: 31902dd
+    maturity: shipped_on_main
+    evidence_paths: [jarvis_prime]
+    how_it_differs: >-
+      Serves the models that JARVIS and O+V use from local hardware. Cloud
+      models are optional, paid lanes that are switched off by default.
+  - date: 2025-11-08
+    title: Reactor Core, training from the system's own attempts
+    repo: reactor
+    commit_sha: 7b3c878
+    maturity: shipped_on_main
+    evidence_paths: [reactor_core]
+    how_it_differs: >-
+      Trains LoRA adapters (GRPO) from O+V's own attempts. One adapter is
+      served; no held-out gain has been shown yet.
+  - date: 2025-12-31
+    title: Ghost Hands, automation aimed at other windows
+    repo: jarvis
+    commit_sha: 9c294a43ef
+    maturity: shipped_on_main
+    evidence_paths: [backend/ghost_hands]
+    how_it_differs: >-
+      Acts on an app's window without bringing it in front of the one you
+      are using.
+  - date: 2026-01-14
+    title: Ouroboros, the engine that develops the system's own code
+    repo: jarvis
+    commit_sha: 0957d0abfe
+    maturity: shipped_on_main
+    evidence_paths: [backend/core/ouroboros, backend/core/ouroboros/governance/remote_push_guard.py]
+    how_it_differs: >-
+      A change the system proposes to its own code must pass tests and gates
+      before it lands, and the system never pushes anything itself (the
+      zero-push air-gap).
+  - date: 2026-09-06
+    title: O+V's first autonomous landing
+    repo: jarvis
+    commit_sha: 704f98b1d5
+    maturity: shipped_on_main
+    evidence_paths: [tests/governance/test_gate1_orchestrator_wiring.py]
+    how_it_differs: >-
+      O+V committed a change of its own to local main. By 2026-10-10 it had
+      91 landings: 84 new test files, 5 production changes (one reverted) and
+      2 documentation changes.
+  - date: 2026-10-30
+    title: Simulated flight, read-only
+    repo: jarvis
+    commit_sha: 97083670be
+    maturity: shipped_on_main
+    evidence_paths: [backend/mavsim]
+    how_it_differs: >-
+      Trinity reads a simulated drone's telemetry and proposes waypoints. The
+      bridge cannot send a command, and it runs against a simulator only.
+  - date: 2026-11-15
+    title: Ghost Workspace, a display of JARVIS's own
+    repo: jarvis
+    commit_sha: fcd281a08c
+    maturity: shipped_on_main
+    evidence_paths: [backend/core/ghost_mode.py, docs/architecture/GHOST_WORKSPACE.md]
+    how_it_differs: >-
+      JARVIS works on a virtual display of its own, so its clicks never land on
+      the screen you are using. Skydive works on your own desktop.
+  - date: 2026-11-21
+    title: Clicks that leave your cursor alone
+    repo: jarvis
+    commit_sha: ce15fbf694
+    maturity: shipped_on_main
+    evidence_paths: [backend/ghost_hands/pid_click.py]
+    how_it_differs: >-
+      A click is posted to the target app's window, so the cursor never moves.
+      Measured in background AppKit windows; Chromium apps are not measured yet.
+  - date: 2026-11-28
+    title: Five senses that report to O+V
+    repo: jarvis
+    commit_sha: f196988876
+    maturity: shipped_on_main
+    evidence_paths:
+      - backend/core/ouroboros/governance/intake/sensors/sense_sensor.py
+      - backend/core/ouroboros/governance/intake/sensors/body_sense.py
+      - backend/core/ouroboros/governance/intake/sensors/promise_sense.py
+    how_it_differs: >-
+      Sight, hearing, hands, body and promise keep ledgers, and one engine
+      reports to O+V what keeps recurring. Today they only observe
+      (senses.mode is observe): O+V does not yet act on what they find.
+  - date: 2026-12-03
+    title: O+V earns the right to act on what the senses find
+    repo: jarvis
+    maturity: design_only
+    evidence_paths: [reports/2026-12-03-north-star-autonomy-and-cockpit-design.md]
+    how_it_differs: >-
+      Designed: each sense earns propose, then act, from its own record, and
+      a fix is kept only if that sense's ledger shows the problem shrank. Not
+      built yet.
+  - date: 2026-12-12
+    title: Capture only the apps you allow
+    repo: jarvis
+    commit_sha: 23c2ca4556
+    maturity: shipped_on_main
+    evidence_paths: [backend/vision/capture_scope.py]
+    how_it_differs: >-
+      Only allowed apps are captured, and protected web pages are kept out
+      (139c7ef14a). Leaving out single browser windows is design only.
+      Skydive streams the whole desktop (research paper, section 116).
+  - date: 2026-12-13
+    title: Sight measured on the Mac (Phase 1 baseline)
+    repo: jarvis
+    commit_sha: 2098ded0fb
+    maturity: benchmarked
+    evidence_paths: [reports/2026-12-11-sight-benchmark-spec.md]
+    how_it_differs: >-
+      The baseline was measured on a 16 GB Mac, and the results are kept in
+      the sight benchmark spec.
+  - date: 2026-12-14
+    title: Stop looking
+    repo: jarvis
+    commit_sha: a7e54c2c55
+    maturity: shipped_on_main
+    evidence_paths: [backend/core/capture_gate.py, backend/macos_helper/sight_hotkeyd.py]
+    how_it_differs: >-
+      One gate covers every capture site, and a global hotkey stops all
+      looking. Skydive also has a stop control.

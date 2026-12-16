@@ -1,0 +1,90 @@
+<!-- QUICKCHECK after: ### §116.1 What Skydive Is, From Its Sources -->
+<div class="quick-check" id="qc-116-1">
+<p class="qc-label">Quick check · §116.1</p>
+<details class="qc"><summary>1. Which of Skydive's figures are vendor claims, and why does the section say so?</summary>
+<p>The speed figures (17×, 26×, the OSWorld times) and the click rate come from OpenAI or an OpenAI researcher. None of the seven sources reports an independent test, so a citation means the source says it, not that it is true.</p>
+</details>
+<details class="qc"><summary>2. Why is background work recorded as "not described" for Skydive rather than absent?</summary>
+<p>None of the seven pages says whether Skydive can act in a window the user cannot see, and 9to5Mac notes that Codex for Mac already had background computer use. Silence in seven pages is not evidence of absence.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.2 What Was Not Read -->
+<div class="quick-check" id="qc-116-2">
+<p class="qc-label">Quick check · §116.2</p>
+<details class="qc"><summary>1. Name the three kinds of material §116.2 leaves out.</summary>
+<p>Video (the launch livestream and hands-on videos), secondary write-ups whose numbers disagree with the seven pages, and claims in circulation that could not be found in any page read.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.3 The Independent Timeline -->
+<div class="quick-check" id="qc-116-3">
+<p class="qc-label">Quick check · §116.3</p>
+<details class="qc"><summary>1. What does the timeline show, and what does it not show?</summary>
+<p>It shows that JARVIS's voice, vision and desktop-control work was developed independently from August 2025, sixteen months before Skydive's release. It does not show priority: ChatGPT had computer use before Skydive, and when Skydive's own work began is not public.</p>
+</details>
+<details class="qc"><summary>2. How can a reader check the timeline?</summary>
+<p>Each row gives a commit hash on main's history, which can be inspected with git show.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.4 Where the Designs Agree -->
+<div class="quick-check" id="qc-116-4">
+<p class="qc-label">Quick check · §116.4</p>
+<details class="qc"><summary>1. Name the four choices both designs share.</summary>
+<p>A stream rather than screenshots, confirmation before what cannot be undone, a stop the user can always reach, and checks that run in real time.</p>
+</details>
+<details class="qc"><summary>2. How do the two real-time checks differ in kind?</summary>
+<p>Skydive's probe reads the model's internal activations and escalates to a second reasoner. JARVIS's frame_gate reads no model: it refuses a frame on fixed conditions such as a password field or a protected app. §96.3 gives the limits of a deterministic gate.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.5 Where the Designs Differ -->
+<div class="quick-check" id="qc-116-5">
+<p class="qc-label">Quick check · §116.5</p>
+<details class="qc"><summary>1. Which three rows does §116.5 call substantive?</summary>
+<p>Where it acts (JARVIS's own display against the user's desktop), the user's cursor (never used against shared), and what it sees (an allowlist fixed before a frame is kept, against the entire desktop with no on-device blackout zones).</p>
+</details>
+<details class="qc"><summary>2. What does working on a display the user cannot see cost, and how do the Ghost Workspace rules answer it?</summary>
+<p>The user cannot catch a mistake as it happens. The rules require that the user's screen is not touched without telling them first, and that everything JARVIS says about a ghost task it has verified.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.6 Where Skydive Is Ahead -->
+<div class="quick-check" id="qc-116-6">
+<p class="qc-label">Quick check · §116.6</p>
+<details class="qc"><summary>1. Why can this paper not compare JARVIS's speed with Skydive's?</summary>
+<p>It has no OSWorld-style end-to-end measurement of JARVIS, and Skydive's figures are vendor claims. §115.14 lists what has been measured.</p>
+</details>
+<details class="qc"><summary>2. What can an activation probe see that JARVIS's gates cannot?</summary>
+<p>What the model is internally disposed to do, rather than only what goes in and comes out. JARVIS has no monitor that reads a model.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.7 What This Changes -->
+<div class="quick-check" id="qc-116-7">
+<p class="qc-label">Quick check · §116.7</p>
+<details class="qc"><summary>1. State the narrowed claim of §116.7.</summary>
+<p>Among shipped desktop agents, JARVIS differs in acting on its own display without the user's cursor, in fixing what it may see by an allowlist before a frame is kept, and in feeding its senses into a governed self-improvement loop. The first two are merged; the third runs in observe mode and has not yet landed a change.</p>
+</details>
+<details class="qc"><summary>2. Which three pieces of work does §116.7 suggest finishing first?</summary>
+<p>Per-window exclusion of protected pages, an overlay that shows the user what JARVIS is doing on its own display, and the first landing from the senses-to-O+V loop. It presents them as decisions for the operator, not findings.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.8 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-116-8">
+<p class="qc-label">Quick check · §116.8</p>
+<details class="qc"><summary>1. Does §116 correct or change anything earlier?</summary>
+<p>No. It corrects no section and changes no front-matter line; an edition that moves the Last updated line quotes the replaced line in its own addendum.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §116.9 Summary -->
+<div class="quick-check" id="qc-116-9">
+<p class="qc-label">Quick check · §116.9</p>
+<details class="qc"><summary>1. In one sentence, where is Skydive ahead and where does JARVIS differ?</summary>
+<p>Skydive is ahead on speed, model, monitoring, reach and visibility; JARVIS differs in where the work happens, what may be seen and sent, and what the senses feed.</p>
+</details>
+</div>
+<!-- END -->

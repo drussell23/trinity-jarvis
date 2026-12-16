@@ -194,8 +194,12 @@ class Trees:
 def in_own_trees(path: str, policy: Dict[str, Any], ready: "queue.Queue[Trees]",
                  recorded: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     trees = ready.get()
+    began = time.monotonic()
     try:
-        return judged(path, policy, trees, recorded)
+        result = judged(path, policy, trees, recorded)
+        # The file's whole cost on its worker (readying its trees, starting it, its runs):
+        # less its runs' own seconds, the pool's fixed cost per file (report.py).
+        return {**result, "file_wall_s": round(time.monotonic() - began, 2)}
     finally:
         ready.put(trees)
 
@@ -232,7 +236,7 @@ def main() -> None:
     # Setup: from the job's start (JOB_STARTED, set by its first step) to its first test.
     began = float(os.environ.get("JOB_STARTED") or 0)
     setup_s = round(started - began, 1) if began else None
-    # The tests' own wall time and workers: with the files' times, the pool's fixed cost per file.
+    # The tests' own wall time: with each file's whole time, how many files truly ran at once.
     tests_s = round(time.time() - started, 1)
     Path(args.out).write_text(json.dumps({"shard": args.shard, "pool": pool, "base": bool(base), "setup_s": setup_s,
                                           "tests_s": tests_s, "workers": workers,

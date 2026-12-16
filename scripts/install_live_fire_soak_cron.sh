@@ -34,7 +34,10 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HARNESS_SCRIPT="$REPO_ROOT/scripts/live_fire_graduation_soak.py"
-LOG_DIR="$REPO_ROOT/.jarvis/live_fire_soak_logs"
+# shellcheck source=lib/state_dirs.sh
+. "$REPO_ROOT/scripts/lib/state_dirs.sh"
+# The same folder cadence_preflight.py checks: the checkout's workspace, as state_dirs names it.
+LOG_DIR="$(jarvis_workspace_dir "$REPO_ROOT")/live_fire_soak_logs"
 LOG_FILE_TEMPLATE='$(date +\%Y\%m\%d-\%H\%M\%S).log'
 
 CRON_SCHEDULE_DEFAULT="0 */8 * * *"
@@ -161,6 +164,10 @@ preflight() {
     if [[ ! -x "$HARNESS_SCRIPT" ]]; then
         chmod +x "$HARNESS_SCRIPT" 2>/dev/null || true
     fi
+}
+
+# Only what installs or runs makes the log folder; a preview writes nothing.
+ensure_log_dir() {
     mkdir -p "$LOG_DIR"
 }
 
@@ -178,6 +185,7 @@ remove_block() {
 
 install_cron() {
     preflight
+    ensure_log_dir
     local new_block
     new_block="$(build_cron_block)"
     local without_block
@@ -254,6 +262,7 @@ remove_cron() {
 
 run_once() {
     preflight
+    ensure_log_dir
     echo -e "${BOLD}${CYAN}Running ONE live-fire soak now${RESET}  ${DIM}(--once)${RESET}"
     echo
     cd "$REPO_ROOT"
@@ -408,6 +417,7 @@ EOF
 
 install_launchd() {
     preflight
+    ensure_log_dir
     local interval_s
     interval_s="$(derive_launchd_interval_s)"
     mkdir -p "$(dirname "$LAUNCHD_PLIST_PATH")"

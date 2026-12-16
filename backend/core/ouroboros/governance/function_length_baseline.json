@@ -6149,7 +6149,7 @@
 "backend/core/state_authority.py::_validate_gcp_vm_readiness": 51,
 "backend/core/state_authority.py::_validate_prime_routing_mode": 38,
 "backend/core/state_dirs.py::_write_record": 35,
-"backend/core/state_dirs.py::main": 41,
+"backend/core/state_dirs.py::main": 33,
 "backend/core/state_dirs.py::resolve": 78,
 "backend/core/structured_logging/realtime_log_monitor.py::PatternDetector.analyze_log_entry": 62,
 "backend/core/structured_logging/structured_logger.py::StructuredJSONFormatter.format": 48,

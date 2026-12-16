@@ -824,14 +824,8 @@ def workspace_dir(root: Optional[os.PathLike] = None, env: Optional[Mapping[str,
     return _kept_for(root if root is not None else os.getcwd(), env) / declared
 
 
-def main(argv: Optional[List[str]] = None) -> int:
-    """``python3 backend/core/state_dirs.py --shell | --env | --json | --role ROLE``:
-    this machine's folders for a program that cannot import the resolver
-    (``scripts/lib/state_dirs.sh``; a CI step appends ``--env`` to
-    ``$GITHUB_ENV``, so every later step names the same folders). Read as :func:`get` decides them --
-    the same rule, the same pin; ``--ensure`` also creates each folder (0700)
-    as :meth:`StateDirs.ensure` does. Exit 2 on bad arguments, 1 when a
-    folder cannot be made or written as asked."""
+def _parser() -> "argparse.ArgumentParser":
+    """The command line of :func:`main`."""
     import argparse
     ap = argparse.ArgumentParser(description="This machine's JARVIS folders, for programs that cannot import them.")
     out = ap.add_mutually_exclusive_group(required=True)
@@ -840,10 +834,26 @@ def main(argv: Optional[List[str]] = None) -> int:
     out.add_argument("--json", action="store_true", help="one JSON object: role -> path, and the layout")
     out.add_argument("--role", choices=ROLES, help="one folder's path")
     out.add_argument("--venv", action="store_true", help="JARVIS's Python environment (JARVIS_VENV_DIR, else <data>/venv)")
+    out.add_argument("--workspace", nargs="?", const="", metavar="CHECKOUT",
+                     help="the workspace folder of CHECKOUT (default: the working folder), as workspace_dir() names it")
     out.add_argument("--publish", action="store_true",
                      help="write the folders where native clients look (folders.json); print its path")
     ap.add_argument("--ensure", action="store_true", help="create the folder(s) first (0700)")
-    args = ap.parse_args(argv)
+    return ap
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    """``python3 backend/core/state_dirs.py --shell | --env | --json | --role ROLE``:
+    this machine's folders for a program that cannot import the resolver
+    (``scripts/lib/state_dirs.sh``; a CI step appends ``--env`` to
+    ``$GITHUB_ENV``, so every later step names the same folders). Read as :func:`get` decides them --
+    the same rule, the same pin; ``--ensure`` also creates each folder (0700)
+    as :meth:`StateDirs.ensure` does. Exit 2 on bad arguments, 1 when a
+    folder cannot be made or written as asked."""
+    args = _parser().parse_args(argv)
+    if args.workspace is not None:
+        print(workspace_dir(args.workspace or None))
+        return 0
     dirs = get()
     if args.ensure:
         try:

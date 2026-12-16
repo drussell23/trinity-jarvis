@@ -130,6 +130,22 @@ EOF
     fi
 }
 
+# jarvis_workspace_dir [CHECKOUT] -- the workspace folder of CHECKOUT (default:
+# the checkout this helper is in), as backend/core/state_dirs.py's
+# workspace_dir() names it: there, unless JARVIS_OV_WORKSPACE_REDIRECT keeps that
+# checkout's state elsewhere or JARVIS_OV_STATE_DIR is absolute. One answer for
+# the shell and for Python; nothing is made. Returns 1 with no Python to ask.
+jarvis_workspace_dir() {
+    local py root found=0
+    py=$(_jarvis_sd_python) || found=$?
+    if [ "$found" -ne 0 ]; then
+        [ "$found" -eq 1 ] && echo "jarvis_workspace_dir: no Python 3 here to ask backend/core/state_dirs.py where the workspace is" >&2
+        return 1
+    fi
+    root=$(_jarvis_sd_root) || { echo "jarvis_workspace_dir: cannot find the checkout" >&2; return 1; }
+    "$py" -I "$root/backend/core/state_dirs.py" --workspace "${1:-$root}"
+}
+
 # jarvis_checkout -- the checkout this helper (and so its caller) is in,
 # resolved through symlinks. Independent of the working folder and of HOME,
 # so a script started by wsl.exe, systemd or cron finds the same tree an

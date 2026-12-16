@@ -25,6 +25,7 @@ import numpy as np
 import pytest
 
 from backend.core import ghost_geometry, ghost_sight, policy_file
+from backend.vision import capture_rate
 from backend.vision import vision_activator as va
 from backend.vision.realtime import frame_pipeline as fp
 
@@ -48,10 +49,10 @@ def test_the_policy_declares_the_main_display_linger_and_every_streams_cadence()
     linger = declared["main_display"]["linger_s"]
     assert isinstance(linger, (int, float)) and not isinstance(linger, bool) and linger >= 0
     capture = declared["capture"]
-    for stream_class in ("display:main", "display:other", "window"):
-        assert fp.capture_setting("fps", stream_class) > 0
-        assert fp.capture_setting("fps", stream_class) <= 30                # never the old 60
-    for name in ("sck_direct_fps", "coregraphics_fps", "windows_desktop_fps", "buffer_frames"):
+    # One envelope rules every ScreenCaptureKit stream (capture_rate): no fixed rate per kind is left.
+    assert "fps" not in capture and "sck_direct_fps" not in capture
+    assert capture_rate.envelope().target_fps > 0
+    for name in ("coregraphics_fps", "windows_desktop_fps", "buffer_frames"):
         assert fp.capture_setting(name) == float(capture[name]) > 0
 
 
@@ -405,10 +406,10 @@ def test_an_undecodable_picture_is_still_an_answer_not_a_raise(monkeypatch):
 @pytest.mark.parametrize("bad", [None, 0, -3, "fast", True, {"x": 1}])
 def test_a_cadence_not_declared_as_a_positive_number_does_not_start_the_stream(vision_loop, bad):
     capture = dict(vision_loop["capture"])
-    capture["fps"] = {"display:main": bad} if bad is not None else {}
+    capture["coregraphics_fps"] = bad
     vision_loop["capture"] = capture
-    with pytest.raises(RuntimeError, match=r"vision_loop\.capture\.fps\.display:main"):
-        fp.capture_setting("fps", "display:main")
+    with pytest.raises(RuntimeError, match=r"vision_loop\.capture\.coregraphics_fps"):
+        fp.capture_setting("coregraphics_fps")
 
 
 def test_no_capture_section_is_said_by_name(vision_loop):
@@ -423,13 +424,13 @@ def test_the_retired_env_knobs_are_said_once_and_change_nothing(vision_loop, mon
     monkeypatch.setenv("VISION_FRAME_QUEUE_SIZE", "10")
     monkeypatch.delenv("VISION_WINDOWS_CAPTURE_FPS", raising=False)
     with caplog.at_level(logging.WARNING, logger="backend.vision.realtime.frame_pipeline"):
-        first = fp.capture_setting("fps", "display:main")
-        fp.capture_setting("fps", "window")
+        first = fp.capture_setting("buffer_frames")
+        fp.capture_setting("coregraphics_fps")
     said = [r.getMessage() for r in caplog.records if "no longer set anything" in r.getMessage()]
     assert len(said) == 1
     assert "VISION_CAPTURE_FPS" in said[0] and "VISION_FRAME_QUEUE_SIZE" in said[0]
     assert "VISION_WINDOWS_CAPTURE_FPS" not in said[0]
-    assert first == float(vision_loop["capture"]["fps"]["display:main"])  # the env's 60 is not it
+    assert first == float(vision_loop["capture"]["buffer_frames"])     # the env's 60 is not it
 
 
 def test_nothing_is_said_when_no_retired_knob_is_set(vision_loop, monkeypatch, caplog):
@@ -441,12 +442,12 @@ def test_nothing_is_said_when_no_retired_knob_is_set(vision_loop, monkeypatch, c
     assert "no longer set anything" not in caplog.text
 
 
-@pytest.mark.parametrize("display_id,window_id,stream_class", [(0, 0, "display:main"), (0, 7, "window")])
-def test_the_shared_memory_stream_starts_at_its_kinds_cadence(vision_loop, monkeypatch, display_id, window_id,
-                                                              stream_class):
+@pytest.mark.parametrize("display_id,window_id,refresh,expected", [
+    (0, 0, 120.0, 60), (0, 7, 50.0, 50), (0, 7, 0.0, 60), (5, 0, 59.94, 59)])
+def test_the_shared_memory_stream_starts_at_the_envelopes_ceiling_for_its_display(
+        vision_loop, monkeypatch, display_id, window_id, refresh, expected):
     from backend.vision import capture_extension
     capture = dict(vision_loop["capture"])
-    capture["fps"] = {"display:main": 12, "display:other": 9, "window": 7}
     capture["buffer_frames"] = 4
     vision_loop["capture"] = capture
     asked: List[Any] = []
@@ -456,6 +457,11 @@ def test_the_shared_memory_stream_starts_at_its_kinds_cadence(vision_loop, monke
     monkeypatch.setattr(capture_extension, "ensure_loaded", loaded)
     pipe = fp.FramePipeline(use_sck=False, display_id=display_id, window_id=window_id)
 
+    async def refresh_hz():
+        return refresh
+    monkeypatch.setattr(pipe, "_refresh_hz", refresh_hz)
+    monkeypatch.setattr(capture_rate, "read_conditions", capture_rate.Conditions)
+
     def start_thread(target_fps, buffer_frames):
         asked.append((target_fps, buffer_frames))
         pipe._start_error = "not started in a test"
@@ -463,7 +469,8 @@ def test_the_shared_memory_stream_starts_at_its_kinds_cadence(vision_loop, monke
     monkeypatch.setattr(pipe, "_start_sck_background_thread", start_thread)
     with pytest.raises(RuntimeError, match="not started in a test"):
         asyncio.run(pipe._shm_capture_loop())
-    assert asked == [({"display:main": 12, "window": 7}[stream_class], 4)]
+    assert asked == [(expected, 4)]
+    assert pipe.rate_keeper.applied == expected and pipe._skip_idle_frames is True
 
 
 def test_no_capture_cadence_is_read_from_the_environment_any_more():
@@ -473,7 +480,9 @@ def test_no_capture_cadence_is_read_from_the_environment_any_more():
         assert f'os.environ.get("{name}"' not in source
     assert 'capture_setting("windows_desktop_fps")' in source
     assert 'capture_setting("coregraphics_fps")' in source
-    assert 'capture_setting("sck_direct_fps")' in source
+    # No fixed ScreenCaptureKit rate is left: both paths ask the envelope (capture_rate).
+    assert 'capture_setting("fps"' not in source and "sck_direct_fps" not in source
+    assert source.count("capture_rate.envelope()") == 2
 
 
 def test_one_kernel_stop_that_fails_never_blocks_the_others(monkeypatch):

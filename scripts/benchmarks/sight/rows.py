@@ -17,7 +17,8 @@ One run is one file, ``<data>/bench/sight/<run id>.jsonl``, created new at
     ``metrics`` are the numbers a summary takes quantiles of; ``outcome`` is
     what happened; ``cost_usd`` is what it cost where it cost anything.
 ``end``
-    How the run ended (``outcome``: ok, capped, refused, failed, stopped).
+    How the run ended (``outcome``: ok, capped, refused, failed, stopped, or one of
+    ``validity.INVALID``: it ran, and did not measure what it says).
 
 Every row also carries the run's id, the git commit, the level and the
 condition, so rows of several runs can be put in one table.
@@ -39,7 +40,7 @@ from typing import Any, Dict, Iterable, List, Mapping, Optional
 
 SCHEMA = "sight_bench.v1"
 KINDS = ("run", "sample", "end")
-OUTCOMES = ("ok", "capped", "refused", "failed", "stopped")
+OUTCOMES = ("ok", "capped", "refused", "failed", "stopped", "invalid_env", "invalid_blackout", "invalid_incomplete")
 
 
 def folder() -> Path:

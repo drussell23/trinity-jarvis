@@ -116,6 +116,7 @@ class Played:
     failed: Optional[BaseException] = None       # what ended the looking, when something did
     cold: bool = False                           # its first look was the run's first
     shown: Dict[int, int] = field(default_factory=dict)   # when each frame is on the glass, by its capture time
+    screen: List[int] = field(default_factory=list)       # every frame the window server delivered (level1.delivered)
     stage: Dict[str, int] = field(default_factory=dict)   # what the understand stage counted (phase2b)
 
     def named(self, case: Case, look: Optional[Look]) -> Dict[str, Any]:
@@ -298,7 +299,7 @@ async def _watched(case: Case, window: Any, pipeline: Any, dead: Set[str]) -> Pl
             await asyncio.gather(looker, return_exceptions=True)
         await pipeline.stop()
     return Played(drawn, level1.handed_frames(probe.takes, newest.handed_ns), looks, time.monotonic_ns(), failed,
-                  shown=level1.displayed(probe.takes))
+                  shown=level1.displayed(probe.takes), screen=level1.delivered(probe.takes))
 
 
 async def played(run: rows.Run, case: Case, seed: int) -> Played:
@@ -516,7 +517,7 @@ def _freshness_rows(run: rows.Run, case: Case, found: Played) -> List[Dict[str, 
 def record(run: rows.Run, case: Case, found: Played) -> None:
     """Every row of one case: noticed and understood per step, each look, freshness, the totals."""
     placed(found)
-    level1._noticed_rows(run, case, found.drawn, found.handed, found.shown)
+    level1._noticed_rows(run, case, found.drawn, found.handed, found.shown, found.screen)
     _step_rows(run, case, found)
     for look in found.looks:
         _look_row(run, case, found, look)

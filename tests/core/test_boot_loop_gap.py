@@ -979,7 +979,8 @@ WATCHED = ({"id": 2, "name": "LG", "main": False, "frame": (1440, 0, 2560, 1440)
 def test_the_display_module_offers_its_off_loop_readers() -> None:
     from backend.core import native_display
 
-    assert {"displays", "displays_from_watch", "displays_off_loop", "main_display_size"} == set(native_display.__all__)
+    assert {"display_of_window", "displays", "displays_from_watch", "displays_off_loop", "main_display_size",
+            "refresh_hz"} == set(native_display.__all__)
     assert all(callable(getattr(native_display, name)) for name in native_display.__all__)
 
 

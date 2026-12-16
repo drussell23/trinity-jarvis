@@ -224,6 +224,15 @@ public:
      * became off limits) and has yet to work out the new one. Never blocks.
      */
     uint64_t quarantine();
+    /**
+     * Change how often the running stream may deliver a frame (the capture
+     * source's minimum frame interval, 1/fps), in place: no restart, and the
+     * ring, the scope and the gate stay as they are. Waits for the source's
+     * confirmation at most *timeout_ms*. False with last_error() when the
+     * stream is not running, *fps* is under 1, or the source refuses or does
+     * not answer: the stream then keeps the rate it had.
+     */
+    bool set_frame_rate(int fps, uint32_t timeout_ms);
     // The newest change of the scope the capture source confirmed (0: none).
     uint64_t filter_epoch() const;
     // Frames quarantined so far.

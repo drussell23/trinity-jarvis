@@ -90,8 +90,18 @@ class GateProbe:
         self._readers: List[Any] = []
         self._take = pipeline._take_frame
         pipeline._take_frame = self._taking
+        self._pipeline = pipeline
         self._time(pipeline, "_ring_changed", "ring_word_ms")
         self._time(pipeline, "_should_process", "gate_ms")
+
+    def capture(self) -> Dict[str, Any]:
+        """What the stream was asked for and what its ring bore: the rate keeper's
+        status (``asked_fps`` its last rate) and the ring's health (``ring_*``)."""
+        keeper = getattr(self._pipeline, "rate_keeper", None)
+        status = keeper.status() if keeper is not None else {}
+        health = self._pipeline.ring_health.status()
+        return {"asked_fps": status.get("fps"), "rate_mode": status.get("mode"),
+                "rate_changes": status.get("changes"), **{f"ring_{k}": v for k, v in health.items()}}
 
     def _time(self, obj: Any, method: str, key: str) -> None:
         inner = getattr(obj, method)
@@ -176,6 +186,12 @@ def pipeline_on(window_id: int, **options: Any) -> Any:
                          granted_apps=testwindow.granted(), **options)
 
 
+def delivered(takes: Sequence[Mapping[str, Any]]) -> List[int]:
+    """When each new frame the window server delivered was captured, in order -- kept by the
+    motion gate or not: what the screen gave, before anything chose among it."""
+    return sorted(int(take["capture_ns"]) for take in takes if take["copied"] and take.get("capture_ns"))
+
+
 def displayed(takes: Sequence[Mapping[str, Any]]) -> Dict[int, int]:
     """When each kept frame is on the glass, by when it was captured (a frame whose source did
     not say is left out)."""
@@ -195,15 +211,19 @@ def _noticed(step: Mapping[str, Any], got: Tuple[int, int], shown: Mapping[int, 
 
 
 def _noticed_rows(run: rows.Run, case: Any, drawn: Sequence[Mapping[str, Any]],
-                  handed: Sequence[Tuple[int, int]], shown: Optional[Mapping[int, int]] = None) -> None:
-    """Per step: the first frame handed over that was captured after it was drawn. (*case*:
-    any level's -- its scene and what it is called; *shown*: :func:`displayed`.)"""
+                  handed: Sequence[Tuple[int, int]], shown: Optional[Mapping[int, int]] = None,
+                  screen: Sequence[int] = ()) -> None:
+    """Per step: the first frame handed over that was captured after it was drawn, and the first
+    the window server delivered after it (``delivered_ns``; 0: none -- the run's validity reads it).
+    (*case*: any level's -- its scene and what it is called; *shown*: :func:`displayed`; *screen*:
+    :func:`delivered`.)"""
     for step in drawn:
         got = next(((captured, at) for captured, at in handed if captured >= step["t_ns"]), None)
         took = _noticed(step, got, shown or {}) if got else {}
         run.sample("noticed", scenario=case.scene, case=case.named(), metrics=took,
                    stages={"drawn_ns": int(step["t_ns"]), "capture_ns": got[0] if got else 0,
-                           "handed_ns": got[1] if got else 0},
+                           "handed_ns": got[1] if got else 0,
+                           "delivered_ns": next((at for at in screen if at >= step["t_ns"]), 0)},
                    outcome="ok" if got else "not_noticed", step=int(step["drawn"]), label=step["label"])
 
 
@@ -234,11 +254,9 @@ async def _first_frame(pipeline: Any, first: asyncio.Event) -> None:
 
 def _notice_row(run: rows.Run, case: Case, seconds: float, probe: GateProbe, handed: int, lag: LoopLag,
                 cpu_ns: Optional[int]) -> None:
-    from backend.vision.realtime.frame_pipeline import capture_setting
-
     copied = [take for take in probe.takes if take["copied"]]
     run.sample("notice", scenario=case.scene, case=case.named(), seconds=round(seconds, 3), metrics={
-        "asked_fps": capture_setting("fps", "window"), "handed_per_s": round(handed / seconds, 2),
+        **probe.capture(), "handed_per_s": round(handed / seconds, 2),
         "takes": len(probe.takes), "copied": len(copied), "kept": sum(1 for take in copied if take["kept"]),
         "copied_bytes_per_s": round(sum(take["bytes"] for take in copied) / seconds),
         "gate_thread_cpu_ms_per_s": round(cpu_ns / 1e6 / seconds, 2) if cpu_ns is not None else "not_found",
@@ -266,7 +284,8 @@ async def notice_case(run: rows.Run, case: Case, *, seed: int, target: str, os_r
         finally:
             await pipeline.stop()
     cpu = cpu_after - (cpu_before or 0) if cpu_after is not None else None
-    _noticed_rows(run, case, drawn, handed_frames(probe.takes, handed_ns), displayed(probe.takes))
+    _noticed_rows(run, case, drawn, handed_frames(probe.takes, handed_ns), displayed(probe.takes),
+                  delivered(probe.takes))
     _take_rows(run, case, probe.takes)
     _notice_row(run, case, elapsed, probe, len(handed_ns), lag, cpu)
 

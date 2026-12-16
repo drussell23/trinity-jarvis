@@ -58,7 +58,7 @@
   "concurrency": {
     "max_total_jobs": 20,
     "max_jobs": {
-      "macos": 2
+      "macos": 5
     },
     "min_shard_work_s": 60,
     "plan_within": 0.8

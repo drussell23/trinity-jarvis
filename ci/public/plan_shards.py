@@ -29,13 +29,24 @@ judged in either pool. Its record is kept for main's next record (``carried`` co
 it has gone unrun), and once that reaches the pool's ``recheck_after_runs`` it runs again, so a
 file that comes to pass on this pool is noticed.
 
+A pool's machines must finish inside its job's time limit (``job_minutes``; the workflow reads
+it from the plan), planned to ``plan_within`` of it. When even its most machines could not, the
+files that must run there (a branch's own tests, files declaring a part the other pool cannot
+make) still run, and of the rest those checked longest ago on this pool run first (never
+checked before any checked; ``checked_run`` is the run that last recorded a file). The rest are
+*deferred*: listed in the plan and the report as not judged this run, their records kept for
+main's next record, so later runs of main take them in turn.
+
 How many machines each pool gets is chosen per run, within GitHub's ceilings
 (``concurrency``: all jobs at once, and per pool): the split whose predicted finish is
 earliest, where a pool's finish is its setup time (measured by main's last run,
 ``<records>/setup.json``, else the pool's ``setup_s``) plus its slowest machine (longest
 first onto the lightest shard, by main's recorded file times, else ``timings-<pool>.json``,
 else another pool's time for the file, else the median; a machine runs ``cores`` files at
-once). No machine is given less than
+once). Each file also costs the pool's fixed time per file (starting it, readying its tree), and
+a machine runs as many files at once as it has workers: both measured by main's last run
+(``<records>/throughput.json``), else the pool's ``file_overhead_s`` and ``cores`` (seeded from
+the job times of the first full-list run of main, 2026-12-15: 7 s a file on Linux, 21 on macOS). No machine is given less than
 ``min_shard_work_s`` of work, and of two splits that finish together the one with fewer
 machines is taken, so a pool with little to do never holds slots another could use.
 """
@@ -93,6 +104,8 @@ def record(folder: str, pool: str) -> Optional[Dict[str, Dict[str, Any]]]:
 
 
 CARRIED = "failed on main in both pools"
+DEFERRED = "over the job's time limit: deferred"
+MUST_RUN = ("declares a part it cannot make", "the branch's own test")
 
 
 def carried(path: str, result: Optional[Dict[str, Any]], mine: Optional[Dict[str, Any]],
@@ -201,14 +214,49 @@ def pool_files(name: str, spec: Dict[str, Any], files: List[str], every: List[st
 
 
 def kept(chosen: Dict[str, Dict[str, str]], folder: str) -> Dict[str, List[Dict[str, Any]]]:
-    """Each pool's carried files, as main's record of them with one more run gone unrun: main's
-    next record keeps them (report.py)."""
+    """Each pool's carried and deferred files that have a record there, as main's record of them
+    (a carried one with one more run gone unrun): main's next record keeps them (report.py)."""
     found: Dict[str, List[Dict[str, Any]]] = {}
     for name, picked in chosen.items():
         mine = record(folder, name) or {}
-        found[name] = [{**mine[path], "carried": mine[path].get("carried", 0) + 1}
-                       for path, why in sorted(picked.items()) if why == CARRIED]
+        found[name] = [{**mine[path], "carried": mine[path].get("carried", 0) + (why == CARRIED)}
+                       for path, why in sorted(picked.items()) if why in (CARRIED, DEFERRED) and path in mine]
     return found
+
+
+def throughput(policy: Dict[str, Any], folder: str) -> Dict[str, Dict[str, float]]:
+    """Per pool: files a machine runs at once, and the fixed seconds each file costs besides its
+    own run (measured by main's last run, else the pool's ``cores`` and ``file_overhead_s``)."""
+    path = Path(folder or ".") / "throughput.json"
+    found = json.loads(path.read_text()) if path.is_file() else {}
+    return {name: {"workers": float(found.get(name, {}).get("workers", spec["cores"])),
+                   "file_overhead_s": float(found.get(name, {}).get("file_overhead_s", spec["file_overhead_s"]))}
+            for name, spec in policy["pools"].items()}
+
+
+def priority(path: str, why: str, mine: Dict[str, Dict[str, Any]]) -> tuple:
+    """Which of a pool's files run first when not all fit: those that must, then the ones never
+    checked there, then the ones checked longest ago."""
+    checked = mine.get(path)
+    return (why not in MUST_RUN, checked is not None, (checked or {}).get("checked_run", 0), path)
+
+
+def fitted(name: str, picked: Dict[str, str], weight: Dict[str, float], policy: Dict[str, Any],
+           setup: float, folder: str) -> Dict[str, str]:
+    """*picked* with the files its most machines cannot finish in the job's time limit deferred."""
+    spec, limits = policy["pools"][name], policy["concurrency"]
+    budget = spec["job_minutes"] * 60 * limits["plan_within"] - setup
+    mine = record(folder, name) or {}
+    order = sorted(picked, key=lambda path: priority(path, picked[path], mine))
+    most = ceiling(name, weight, policy)
+    fits = lambda count: finish({p: weight[p] for p in order[:count]}, most, spec["cores"]) <= budget
+    low, high = sum(1 for path in order if picked[path] in MUST_RUN), len(order)
+    if fits(high):
+        return picked
+    while low < high:                      # the longest prefix of *order* that fits
+        middle = (low + high + 1) // 2
+        low, high = (middle, high) if fits(middle) else (low, middle - 1)
+    return {path: (picked[path] if index < low else DEFERRED) for index, path in enumerate(order)}
 
 
 def marked(path: str, policy: Dict[str, Any]) -> bool:
@@ -216,14 +264,41 @@ def marked(path: str, policy: Dict[str, Any]) -> bool:
     return any(marker in text for marker in policy["unjudged_markers"])
 
 
-def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace) -> Dict[str, Any]:
-    every_reason = {name: pool_files(name, spec, files, every, args, policy) for name, spec in policy["pools"].items()}
+def weighed(policy: Dict[str, Any], every_reason: Dict[str, Dict[str, str]], folder: str,
+            setup: Dict[str, float]) -> Dict[str, Dict[str, str]]:
+    """Each pool's files to run, by reason, CARRIED dropped and what will not fit DEFERRED."""
     chosen = {name: {path: why for path, why in picked.items() if why != CARRIED} for name, picked in every_reason.items()}
-    # A file a pool has never timed is weighed by another pool's time for it, before the median.
-    known = {name: file_times(name, args.records) for name in chosen}
+    weight = file_weights(policy, chosen, folder)
+    return {name: {**every_reason[name], **fitted(name, chosen[name], weight[name], policy, setup[name], folder)}
+            for name in chosen}
+
+
+def file_weights(policy: Dict[str, Any], chosen: Dict[str, Dict[str, str]], folder: str) -> Dict[str, Dict[str, float]]:
+    """Seconds per file per pool, its fixed cost per file included. A file a pool has never timed
+    is weighed by another pool's time for it, before the median."""
+    known = {name: file_times(name, folder) for name in chosen}
     prior = {path: seconds for name in known for path, seconds in known[name].items()}
-    weight = {name: weights(sorted(picked), {**prior, **known[name]}) for name, picked in chosen.items()}
+    cost = throughput(policy, folder)
+    return {name: {path: seconds + cost[name]["file_overhead_s"]
+                   for path, seconds in weights(sorted(picked), {**prior, **known[name]}).items()}
+            for name, picked in chosen.items()}
+
+
+def measured(policy: Dict[str, Any], folder: str) -> Dict[str, Any]:
+    """*policy* with each pool's ``cores`` the workers main's last run measured."""
+    cost = throughput(policy, folder)
+    return {**policy, "pools": {name: {**spec, "cores": cost[name]["workers"]} for name, spec in policy["pools"].items()}}
+
+
+def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace) -> Dict[str, Any]:
+    policy = measured(policy, args.records)
+    every_reason = {name: pool_files(name, spec, files, every, args, policy) for name, spec in policy["pools"].items()}
     setup = setup_times(policy, args.records)
+    every_reason = weighed(policy, every_reason, args.records, setup)
+    chosen = {name: [path for path, why in picked.items() if why not in (CARRIED, DEFERRED)]
+              for name, picked in every_reason.items()}
+    weight = {name: {path: seconds for path, seconds in pool_weight.items() if path in chosen[name]}
+              for name, pool_weight in file_weights(policy, every_reason, args.records).items()}
     machines = split(policy, weight, setup)
     jobs: List[Dict[str, str]] = []
     shards: Dict[str, List[str]] = {}
@@ -233,7 +308,10 @@ def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argpa
             shards[f"{name}-{index}"] = shard
     routing = {name: {why: list(picked.values()).count(why) for why in sorted(set(picked.values()))}
                for name, picked in every_reason.items()}
-    return {"jobs": jobs, "files": shards, "routing": routing, "machines": machines, "carried": kept(every_reason, args.records),
+    return {"jobs": jobs, "files": shards, "routing": routing, "machines": machines, "kept": kept(every_reason, args.records),
+            "deferred": {name: sorted(path for path, why in picked.items() if why == DEFERRED)
+                         for name, picked in every_reason.items()},
+            "job_minutes": {name: spec["job_minutes"] for name, spec in policy["pools"].items()},
             "predicted_s": {name: round(setup[name] + finish(weight[name], count, policy["pools"][name]["cores"]))
                             for name, count in machines.items() if count}}
 

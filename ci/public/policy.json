@@ -25,7 +25,9 @@
       "env": {},
       "runs": "all",
       "cores": 4,
-      "setup_s": 150
+      "setup_s": 150,
+      "job_minutes": 60,
+      "file_overhead_s": 7.0
     },
     "macos": {
       "runner": "xcode-27",
@@ -45,7 +47,9 @@
       "requirements": [
         "requirements-native-build.txt"
       ],
-      "recheck_after_runs": 5
+      "recheck_after_runs": 5,
+      "job_minutes": 60,
+      "file_overhead_s": 21.0
     }
   },
   "unjudged_markers": [
@@ -56,7 +60,8 @@
     "max_jobs": {
       "macos": 2
     },
-    "min_shard_work_s": 60
+    "min_shard_work_s": 60,
+    "plan_within": 0.8
   },
   "hang_dump_lead_s": 30,
   "stop_grace_s": 15,

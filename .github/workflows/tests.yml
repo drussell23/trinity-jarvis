@@ -35,6 +35,7 @@ jobs:
       native: ${{ steps.plan.outputs.native }}
       native_runner: ${{ steps.plan.outputs.native_runner }}
       python: ${{ steps.plan.outputs.python }}
+      job_minutes: ${{ steps.plan.outputs.job_minutes }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -72,6 +73,7 @@ jobs:
           echo "native=$(python3 ci/public/native.py names plan.json macos)" >> "$GITHUB_OUTPUT"
           echo "native_runner=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["pools"]["macos"]["runner"])')" >> "$GITHUB_OUTPUT"
           echo "python=$(python3 -c 'import json; print(json.load(open("ci/public/policy.json"))["python"])')" >> "$GITHUB_OUTPUT"
+          echo "job_minutes=$(python3 -c 'import json; print(json.dumps(json.load(open("plan.json"))["job_minutes"]))')" >> "$GITHUB_OUTPUT"
           # A run of main judges nothing against a record: the planning record is not its base.
           if [ "$GITHUB_REF" = "refs/heads/main" ] && [ "$GITHUB_EVENT_NAME" = "push" ]; then rm -f records/base-results-*.json; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -152,7 +154,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.linux != '[]'
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.job_minutes).linux }}
     strategy:
       fail-fast: false
       matrix:
@@ -176,7 +178,7 @@ jobs:
     needs: [plan, native]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.macos != '[]' }}
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 60
+    timeout-minutes: ${{ fromJSON(needs.plan.outputs.job_minutes).macos }}
     strategy:
       fail-fast: false
       matrix:

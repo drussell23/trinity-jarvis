@@ -24,3 +24,11 @@ A file that failed on main on Linux and on macOS too is not run on macOS again (
 only spend a Mac. Its macOS record is kept from run to run, and after the pool's
 `recheck_after_runs` runs without it, it runs once more, so a file that comes to pass on
 macOS is noticed.
+
+A machine must finish inside its job's time limit (`job_minutes`, which the workflow reads
+from the plan). The planner weighs each file by its own recorded time plus the pool's fixed
+cost per file (starting it and readying its tree), measured by each run of main
+(`records/throughput.json`; on macOS about 21 s a file, three times Linux). When even the
+pool's most machines could not finish in time, the files that must run there still run, then
+those never checked there, then those checked longest ago; the rest are *deferred*, listed in
+the report as not judged this run, and later runs of main take them in turn.

@@ -10,7 +10,9 @@ the summary. Exits 1 when a file failed in some pool and not on the base there
 
 coverage.json says, for the run as a whole, which files no pool could judge: a file is
 judged where it passed (or flaked) on the base's side, since only there can a branch's
-failure show; a file every pool saw failing on main is masked everywhere.
+failure show; a file every pool saw failing on main is masked everywhere. A pool's carried
+files (plan.json ``carried``: failing on main in every pool, not run again) are masked too, and
+their main records are kept in the pool's record so the next run still knows them.
 """
 from __future__ import annotations
 
@@ -60,9 +62,11 @@ def section(pool: str, results: List[Dict[str, Any]], expected: int, show: int =
     return lines + ["", "Slowest: " + ", ".join(f"`{r['file']}` {r['seconds']:.0f} s" for r in slow)]
 
 
-def coverage(pools: Dict[str, List[Dict[str, Any]]], planned: List[str]) -> Dict[str, Any]:
+def coverage(pools: Dict[str, List[Dict[str, Any]]], planned: List[str],
+             carried: Dict[str, List[Dict[str, Any]]]) -> Dict[str, Any]:
     judged = {result["file"] for results in pools.values() for result in results if result["verdict"] in JUDGEABLE}
     seen = {result["file"] for results in pools.values() for result in results}
+    seen |= {result["file"] for results in carried.values() for result in results}
     return {"planned_files": len(planned), "files_with_results": len(seen),
             "missing_results": sorted(set(planned) - seen),
             "masked_everywhere": sorted(seen - judged),
@@ -78,12 +82,18 @@ def main() -> int:
     lines = ["## Test files by machine pool"]
     records = folder / "records"
     records.mkdir(exist_ok=True)
+    carried = plan.get("carried", {})
     for pool, results in pools.items():
-        (records / f"base-results-{pool}.json").write_text(json.dumps(results, indent=1))
+        # A file this run ran is recorded by this run; a carried one keeps main's earlier record.
+        by_file = {**{result["file"]: result for result in carried.get(pool, [])},
+                   **{result["file"]: result for result in results}}
+        kept = [by_file[path] for path in sorted(by_file)]
+        (records / f"base-results-{pool}.json").write_text(json.dumps(kept, indent=1))
         lines += section(pool, results, expected.get(pool, len(results)))
+        lines += [f"- carried, not run (failing on main in every pool): {len(carried[pool])}"] if carried.get(pool) else []
     setup = setups(folder)
     (records / "setup.json").write_text(json.dumps(setup, indent=1))
-    cover = coverage(pools, planned)
+    cover = coverage(pools, planned, carried)
     (folder / "coverage.json").write_text(json.dumps(cover, indent=1))
     lines += ["", "### Coverage", "", f"- planned files: {cover['planned_files']}, with results: {cover['files_with_results']}",
               f"- masked in every pool (failing on main wherever they ran): {len(cover['masked_everywhere'])}",

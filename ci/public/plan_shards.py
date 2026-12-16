@@ -16,14 +16,18 @@ declared with its reason; a branch's own added or changed tests are always among
 Each pool in policy.json says which files it runs (``runs``):
 
     all               every eligible file
-    unjudged_by:POOL  the files POOL cannot judge: listed files that did not pass there on
+    unjudged_by:POOL  the files POOL cannot judge: eligible files that did not pass there on
                       main (failed, timed out, or skipped a test); any tracked test file whose
                       source declares a part POOL cannot make (``unjudged_markers``), listed
                       or not, since the list was drawn for POOL; and a branch's own added or
                       changed tests
 
 POOL's main record (``<records>/base-results-<POOL>.json``) says what did not pass; with
-no record only the markers and the branch's own tests decide.
+no record only the markers and the branch's own tests decide. A file that failed on main in
+POOL and in this pool too is carried, not run again: a branch's failure there could not be
+judged in either pool. Its record is kept for main's next record (``carried`` counts the runs
+it has gone unrun), and once that reaches the pool's ``recheck_after_runs`` it runs again, so a
+file that comes to pass on this pool is noticed.
 
 How many machines each pool gets is chosen per run, within GitHub's ceilings
 (``concurrency``: all jobs at once, and per pool): the split whose predicted finish is
@@ -88,13 +92,27 @@ def record(folder: str, pool: str) -> Optional[Dict[str, Dict[str, Any]]]:
     return {result["file"]: result for result in json.loads(path.read_text())}
 
 
+CARRIED = "failed on main in both pools"
+
+
+def carried(path: str, result: Optional[Dict[str, Any]], mine: Optional[Dict[str, Any]],
+            own: Set[str], recheck: int) -> bool:
+    """Both pools saw *path* failing on main, and this pool has not yet gone *recheck* runs
+    without running it; a branch's own test always runs."""
+    return (path not in own and result is not None and result["exit"] != 0
+            and mine is not None and mine["exit"] != 0 and mine.get("carried", 0) < recheck)
+
+
 def unjudged(files: List[str], other: Optional[Dict[str, Dict[str, Any]]], markers: List[str],
-             own: Set[str]) -> Dict[str, str]:
-    """The files the other pool cannot judge, each with the reason."""
+             own: Set[str], mine: Optional[Dict[str, Dict[str, Any]]] = None, recheck: int = 0) -> Dict[str, str]:
+    """The files the other pool cannot judge, each with the reason; *mine* is this pool's own
+    main record, which carries a file both pools saw failing (``CARRIED``)."""
     reasons: Dict[str, str] = {}
     for path in files:
         result = (other or {}).get(path)
-        if result is not None and result["exit"] != 0:
+        if carried(path, result, (mine or {}).get(path), own, recheck):
+            reasons[path] = CARRIED
+        elif result is not None and result["exit"] != 0:
             reasons[path] = "did not pass on main"
         elif result is not None and result.get("skipped", 0):
             reasons[path] = "skipped tests on main"
@@ -170,7 +188,7 @@ def pack(files: List[str], weight: Dict[str, float], shards: int) -> List[List[s
     return [shard for shard in packed if shard]
 
 
-def pool_files(spec: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace,
+def pool_files(name: str, spec: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace,
                policy: Dict[str, Any]) -> Dict[str, str]:
     """The files a pool runs, each with why: *files* is the eligible set, *every* every tracked test file."""
     if spec["runs"] == "all":
@@ -178,7 +196,19 @@ def pool_files(spec: Dict[str, Any], files: List[str], every: List[str], args: a
     other = spec["runs"].split(":", 1)[1]
     candidates = sorted(set(files) | {path for path in every if path not in files and marked(path, policy)})
     return unjudged(candidates, record(args.records, other), policy["unjudged_markers"],
-                    set(changed_tests(args.changed_against)))
+                    set(changed_tests(args.changed_against)), record(args.records, name),
+                    spec.get("recheck_after_runs", 0))
+
+
+def kept(chosen: Dict[str, Dict[str, str]], folder: str) -> Dict[str, List[Dict[str, Any]]]:
+    """Each pool's carried files, as main's record of them with one more run gone unrun: main's
+    next record keeps them (report.py)."""
+    found: Dict[str, List[Dict[str, Any]]] = {}
+    for name, picked in chosen.items():
+        mine = record(folder, name) or {}
+        found[name] = [{**mine[path], "carried": mine[path].get("carried", 0) + 1}
+                       for path, why in sorted(picked.items()) if why == CARRIED]
+    return found
 
 
 def marked(path: str, policy: Dict[str, Any]) -> bool:
@@ -187,7 +217,8 @@ def marked(path: str, policy: Dict[str, Any]) -> bool:
 
 
 def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace) -> Dict[str, Any]:
-    chosen = {name: pool_files(spec, files, every, args, policy) for name, spec in policy["pools"].items()}
+    every_reason = {name: pool_files(name, spec, files, every, args, policy) for name, spec in policy["pools"].items()}
+    chosen = {name: {path: why for path, why in picked.items() if why != CARRIED} for name, picked in every_reason.items()}
     # A file a pool has never timed is weighed by another pool's time for it, before the median.
     known = {name: file_times(name, args.records) for name in chosen}
     prior = {path: seconds for name in known for path, seconds in known[name].items()}
@@ -201,8 +232,8 @@ def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argpa
             jobs.append({"shard": f"{name}-{index}", "pool": name, "runner": policy["pools"][name]["runner"]})
             shards[f"{name}-{index}"] = shard
     routing = {name: {why: list(picked.values()).count(why) for why in sorted(set(picked.values()))}
-               for name, picked in chosen.items()}
-    return {"jobs": jobs, "files": shards, "routing": routing, "machines": machines,
+               for name, picked in every_reason.items()}
+    return {"jobs": jobs, "files": shards, "routing": routing, "machines": machines, "carried": kept(every_reason, args.records),
             "predicted_s": {name: round(setup[name] + finish(weight[name], count, policy["pools"][name]["cores"]))
                             for name, count in machines.items() if count}}
 

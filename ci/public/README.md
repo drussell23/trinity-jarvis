@@ -18,3 +18,9 @@ summary. It holds no secrets and asks for read access only.
 The eligible test files are every tracked test file except those whose source matches one of
 `policy.json`'s `excluded_sources` (each with its reason): no hand-kept list, so a new test file
 runs from the commit that adds it.
+
+A file that failed on main on Linux and on macOS too is not run on macOS again (it is
+*carried*): a branch's failure there could not be judged on either pool, so the run would
+only spend a Mac. Its macOS record is kept from run to run, and after the pool's
+`recheck_after_runs` runs without it, it runs once more, so a file that comes to pass on
+macOS is noticed.

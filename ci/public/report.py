@@ -39,22 +39,17 @@ def setups(folder: Path) -> Dict[str, float]:
 
 
 def throughput(folder: Path) -> Dict[str, Dict[str, float]]:
-    """Per pool: how many files a machine truly ran at once (the median shard's files' whole
-    times over its tests' wall time: never more than its workers, less where they contended or
-    sat idle), and the median fixed seconds per file (a file's whole time on its worker,
-    ``file_wall_s``, less its runs' own seconds)."""
-    workers: Dict[str, List[float]] = collections.defaultdict(list)
-    fixed: Dict[str, List[float]] = collections.defaultdict(list)
+    """Per pool: how many files a machine truly ran at once, the median over its shards of the
+    files' whole times on their workers (``file_wall_s``) over the tests' wall time: never more
+    than its workers, fewer where they contended or sat idle. (Measured 2026-12-16: a file's
+    whole time is its runs' own seconds; what slows a Mac is fewer files at once.)"""
+    found: Dict[str, List[float]] = collections.defaultdict(list)
     for path in folder.glob("result-*.json"):
         shard = json.loads(path.read_text())
-        pool = shard.get("pool", "linux")
-        busy = sum(r.get("file_wall_s", 0.0) for r in shard["results"])
-        workers[pool] += [round(min(shard["workers"], busy / shard["tests_s"]), 2)] if busy and shard.get("tests_s") else []
-        fixed[pool] += [max(0.0, r["file_wall_s"] - r["seconds"] - r.get("base_seconds", 0.0))
-                        for r in shard["results"] if "file_wall_s" in r]
-    median = lambda values: sorted(values)[len(values) // 2]
-    return {pool: {"workers": median(workers[pool]), "file_overhead_s": round(median(fixed[pool]), 1)}
-            for pool in fixed if fixed[pool] and workers[pool]}
+        busy = sum(result.get("file_wall_s", 0.0) for result in shard["results"])
+        if busy and shard.get("tests_s") and shard.get("workers"):
+            found[shard.get("pool", "linux")].append(round(min(shard["workers"], busy / shard["tests_s"]), 2))
+    return {pool: {"workers": sorted(values)[len(values) // 2]} for pool, values in found.items()}
 
 
 def merged(folder: Path) -> Dict[str, List[Dict[str, Any]]]:

@@ -27,7 +27,7 @@
       "cores": 4,
       "setup_s": 150,
       "job_minutes": 60,
-      "file_overhead_s": 7.0
+      "files_at_once": 2.6
     },
     "macos": {
       "runner": "xcode-27",
@@ -49,7 +49,7 @@
       ],
       "recheck_after_runs": 5,
       "job_minutes": 60,
-      "file_overhead_s": 21.0
+      "files_at_once": 1.2
     }
   },
   "unjudged_markers": [

@@ -197,8 +197,8 @@ def in_own_trees(path: str, policy: Dict[str, Any], ready: "queue.Queue[Trees]",
     began = time.monotonic()
     try:
         result = judged(path, policy, trees, recorded)
-        # The file's whole cost on its worker (readying its trees, starting it, its runs):
-        # less its runs' own seconds, the pool's fixed cost per file (report.py).
+        # The file's whole time on its worker (readying its trees, starting it, its runs): over
+        # the tests' wall time, how many files truly ran at once (report.py).
         return {**result, "file_wall_s": round(time.monotonic() - began, 2)}
     finally:
         ready.put(trees)

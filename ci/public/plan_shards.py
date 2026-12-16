@@ -42,11 +42,11 @@ How many machines each pool gets is chosen per run, within GitHub's ceilings
 earliest, where a pool's finish is its setup time (measured by main's last run,
 ``<records>/setup.json``, else the pool's ``setup_s``) plus its slowest machine (longest
 first onto the lightest shard, by main's recorded file times, else ``timings-<pool>.json``,
-else another pool's time for the file, else the median; a machine runs ``cores`` files at
-once). Each file also costs the pool's fixed time per file (starting it, readying its tree), and
-a machine runs as many files at once as it has workers: both measured by main's last run
-(``<records>/throughput.json``), else the pool's ``file_overhead_s`` and ``cores`` (seeded from
-the job times of the first full-list run of main, 2026-12-15: 7 s a file on Linux, 21 on macOS). No machine is given less than
+else another pool's time for the file, else the median). A machine runs as many files at once
+as main's last run measured it truly running (``<records>/throughput.json``: fewer than its
+workers where they contend or sit idle), else the pool's ``files_at_once`` (seeded cautiously
+from the job times of the first full-list run of main, 2026-12-15: 2.6 on Linux, 1.2 on macOS;
+too high a seed would let a Mac job overrun its limit before it could ever be measured). No machine is given less than
 ``min_shard_work_s`` of work, and of two splits that finish together the one with fewer
 machines is taken, so a pool with little to do never holds slots another could use.
 """
@@ -224,13 +224,12 @@ def kept(chosen: Dict[str, Dict[str, str]], folder: str) -> Dict[str, List[Dict[
     return found
 
 
-def throughput(policy: Dict[str, Any], folder: str) -> Dict[str, Dict[str, float]]:
-    """Per pool: files a machine runs at once, and the fixed seconds each file costs besides its
-    own run (measured by main's last run, else the pool's ``cores`` and ``file_overhead_s``)."""
+def throughput(policy: Dict[str, Any], folder: str) -> Dict[str, float]:
+    """Per pool: files a machine truly runs at once (measured by main's last run, else the
+    pool's ``files_at_once``)."""
     path = Path(folder or ".") / "throughput.json"
     found = json.loads(path.read_text()) if path.is_file() else {}
-    return {name: {"workers": float(found.get(name, {}).get("workers", spec["cores"])),
-                   "file_overhead_s": float(found.get(name, {}).get("file_overhead_s", spec["file_overhead_s"]))}
+    return {name: float(found.get(name, {}).get("workers", spec["files_at_once"]))
             for name, spec in policy["pools"].items()}
 
 
@@ -274,20 +273,17 @@ def weighed(policy: Dict[str, Any], every_reason: Dict[str, Dict[str, str]], fol
 
 
 def file_weights(policy: Dict[str, Any], chosen: Dict[str, Dict[str, str]], folder: str) -> Dict[str, Dict[str, float]]:
-    """Seconds per file per pool, its fixed cost per file included. A file a pool has never timed
-    is weighed by another pool's time for it, before the median."""
+    """Seconds per file per pool. A file a pool has never timed is weighed by another pool's
+    time for it, before the median."""
     known = {name: file_times(name, folder) for name in chosen}
     prior = {path: seconds for name in known for path, seconds in known[name].items()}
-    cost = throughput(policy, folder)
-    return {name: {path: seconds + cost[name]["file_overhead_s"]
-                   for path, seconds in weights(sorted(picked), {**prior, **known[name]}).items()}
-            for name, picked in chosen.items()}
+    return {name: weights(sorted(picked), {**prior, **known[name]}) for name, picked in chosen.items()}
 
 
 def measured(policy: Dict[str, Any], folder: str) -> Dict[str, Any]:
-    """*policy* with each pool's ``cores`` the workers main's last run measured."""
-    cost = throughput(policy, folder)
-    return {**policy, "pools": {name: {**spec, "cores": cost[name]["workers"]} for name, spec in policy["pools"].items()}}
+    """*policy* with each pool's ``cores`` the files a machine truly runs at once (:func:`throughput`)."""
+    at_once = throughput(policy, folder)
+    return {**policy, "pools": {name: {**spec, "cores": at_once[name]} for name, spec in policy["pools"].items()}}
 
 
 def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace) -> Dict[str, Any]:

@@ -221,6 +221,11 @@ PYBIND11_MODULE(fast_capture_stream, m) {
             py::arg("bundle_ids"), py::arg("except_windows"), py::arg("timeout_ms"),
             "Change the running stream's capture scope; every frame is quarantined until the capture source "
             "confirms it. The change's epoch, or 0 (last_error() says why): the stream then delivers nothing")
+        .def("set_frame_rate", &CaptureStream::set_frame_rate,
+             py::arg("fps"), py::arg("timeout_ms"),
+             py::call_guard<py::gil_scoped_release>(),
+             "Change how often the running stream may deliver a frame, in place (no restart). "
+             "False (last_error says why) when it is not running or the source refuses")
         .def("quarantine", &CaptureStream::quarantine,
              "Keep no frame from now on, until a later set_scope is confirmed. Never blocks")
         .def("filter_epoch", &CaptureStream::filter_epoch,

@@ -25,7 +25,7 @@ import pytest
 from backend.core import file_watch
 from backend.voice_unlock import voiceprint_ledger as vl
 
-pytestmark = pytest.mark.skipif(not file_watch.available(), reason="kqueue is macOS/BSD")
+pytestmark = pytest.mark.skipif(not file_watch.available(), reason="needs kqueue (macOS/BSD) or inotify (Linux)")
 
 
 MOST_LOOKS = 8                                                     # more than any test here makes its filesystem change
@@ -242,10 +242,11 @@ def test_closing_lets_every_descriptor_go(tmp_path):
     assert open_fds() == before and not watch.drain()
 
 
-def test_without_kqueue_a_watch_is_refused_plainly(monkeypatch):
-    monkeypatch.delattr(select, "kqueue")
+def test_without_a_notifier_a_watch_is_refused_plainly(monkeypatch):
+    monkeypatch.delattr(select, "kqueue", raising=False)
+    monkeypatch.setitem(file_watch._libc, "lib", None)
     assert not file_watch.available()
-    with pytest.raises(RuntimeError, match="no kqueue"):
+    with pytest.raises(RuntimeError, match="no kqueue or inotify"):
         file_watch.FileWatch([Path("/tmp/x")])
 
 

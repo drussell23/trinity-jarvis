@@ -29,11 +29,17 @@ and for how long the screen has been showing something it has not.
 
 ``--design phase2b`` plays the same scenes with sight's understand stage
 (``backend.vision.understand``) attached to the pipeline instead: changed-region crops, settled,
-one look in flight with the newest winning, Haiku first and DoubleWord hedged, spend held by its
-controller, every crop through the screen gate. Its looks are rows of the same kinds; nothing is
-read locally in this design (Phase 2c), so a look is placed on the last step drawn before its
-frame was captured, and a ``stage`` row says what the stage counted (frames, looks, superseded,
-refused by the gate, unanswered).
+looks never cancelled for a newer change (the newest waits in one slot), Haiku first and
+DoubleWord hedged, spend held by its controller, every crop through the screen gate. Its looks are
+rows of the same kinds; nothing is read locally in this design (Phase 2c), so a look is placed on
+the last step drawn before its frame was captured, and a ``stage`` row says what the stage counted
+(frames, looks, changes coalesced, refused by the gate under each reason, tries again after the
+window's security state changed, cancelled, unanswered, stale).
+
+The ``end_to_end`` row's two measures of keeping up: ``behind_ms_max``, the longest the screen
+showed something not understood (the peak age of what is known), beside ``look_ms_median``, what
+one look takes; and ``final_change_lag_ms``, from the scene's last step being drawn until it was
+understood (absent, with ``final_change_understood`` 0, when it never was).
 
 Beside the times counted from the step being drawn, rows count from the glass (``clock``):
 ``glass_to_read_ns`` and ``glass_to_understand_ns`` from when the frame was displayed, never
@@ -347,8 +353,8 @@ class OwnWindowTarget:
         self._window = engine.WindowTarget(int(ready["pid"]), int(ready["window_id"]), str(ready.get("bundle_id") or ""),
                                            settings.number("end_to_end", "phase2b_ax_timeout_s"))
 
-    async def facts(self, images: Any, mark_before: Any, mark_after: Any) -> Any:
-        return await self._window.facts(images, mark_before, mark_after)
+    async def read(self) -> Any:
+        return await self._window.read()
 
 
 async def _staged(window: Any, pipeline: Any) -> Played:
@@ -528,7 +534,23 @@ def record(run: rows.Run, case: Case, found: Played) -> None:
     run.sample("end_to_end", scenario=case.scene, case=case.named(), outcome="ok" if found.failed is None else "cut",
                metrics={"steps": len(found.drawn), "steps_understood": understood, "handed": len(found.handed),
                         "looks": len(found.looks), "looks_understood": looks_understood,
-                        "behind_ms_max": max((sample["behind_ms"] for sample in samples), default=0.0)})
+                        "behind_ms_max": max((sample["behind_ms"] for sample in samples), default=0.0),
+                        **keeping_up(found.drawn, found.looks)})
+
+
+def keeping_up(drawn: Drawn, looks: Sequence[Look]) -> Dict[str, Any]:
+    """What one look takes (the median, of the looks understood), and how long after the scene's
+    last step was drawn it was understood."""
+    took = sorted(_ms(look.answered_ns, look.began_ns) for look in looks if look.understood and look.began_ns)
+    out: Dict[str, Any] = {"final_change_understood": 0}
+    if took:
+        middle = len(took) // 2
+        out["look_ms_median"] = took[middle] if len(took) % 2 else round((took[middle - 1] + took[middle]) / 2, 3)
+    last = len(drawn) - 1
+    heard = [look.answered_ns for look in looks if look.understood and look.step >= last >= 0]
+    if heard:
+        out.update(final_change_understood=1, final_change_lag_ms=_ms(min(heard), int(drawn[last]["t_ns"])))
+    return out
 
 
 # ------------------------------------------------------------------ a run

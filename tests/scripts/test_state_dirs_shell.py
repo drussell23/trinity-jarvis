@@ -283,3 +283,34 @@ def test_no_launcher_names_a_home_folder() -> None:
                              "scripts/windows"], capture_output=True, text=True, check=True).stdout.split()
     leaks = [f for f in listed if re.search(r"/(?:home|Users)/[A-Za-z0-9._-]+/", (ROOT / f).read_text(errors="ignore"))]
     assert leaks == []
+
+
+# -- the workspace: one answer for the shell and for Python ----------------------
+
+def test_the_shell_names_the_workspace_python_names(tmp_path: Path) -> None:
+    """jarvis_workspace_dir asks backend/core/state_dirs.py: a checkout whose state
+    is kept elsewhere is kept there for a script too (the cron installer's logs)."""
+    from backend.core.state_dirs import workspace_dir
+
+    checkout, kept = odd(tmp_path) / "checkout", odd(tmp_path) / "kept"
+    checkout.mkdir(parents=True)
+    redirect = f"{checkout}{os.pathsep}{kept}"
+    env = env_with(JARVIS_OV_WORKSPACE_REDIRECT=redirect, JARVIS_OV_STATE_DIR=None)
+    done = run_helper(f"jarvis_workspace_dir {shlex.quote(str(checkout))}", env)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == str(kept / ".jarvis")
+    assert done.stdout.strip() == str(workspace_dir(checkout, env))
+
+
+def test_with_no_checkout_named_the_helper_names_its_own(tmp_path: Path) -> None:
+    env = env_with(JARVIS_OV_WORKSPACE_REDIRECT=None, JARVIS_OV_STATE_DIR=None)
+    done = run_helper("jarvis_workspace_dir", env, cwd=tmp_path)
+    assert done.returncode == 0, done.stderr
+    assert done.stdout.strip() == str(ROOT.resolve() / ".jarvis")
+
+
+def test_with_no_python_to_ask_the_helper_fails_and_says_why(tmp_path: Path) -> None:
+    env = env_with(JARVIS_PYTHON=None, PATH=str(tmp_path))
+    done = run_helper("jarvis_workspace_dir || echo refused", env)
+    assert done.stdout.strip() == "refused"
+    assert "no Python 3" in done.stderr

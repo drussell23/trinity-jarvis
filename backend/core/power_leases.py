@@ -501,6 +501,11 @@ class Registry:
         if self._state is not None:
             self._tell_one(callback, self._state)
 
+    def unwatch(self, callback: Callable[[PowerState], Any]) -> None:
+        """*callback* is told nothing more (one not watching: nothing happens)."""
+        if callback in self._watchers:
+            self._watchers.remove(callback)
+
     # -- leases --------------------------------------------------------------------------------------------
 
     def acquire(self, holder: str, scope: str = "", *, ttl_s: Optional[float] = None,

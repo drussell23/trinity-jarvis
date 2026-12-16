@@ -87,8 +87,10 @@ class AdaptiveModelLifecycleManager:
 
         # RAM thresholds (from config)
         ram_config = self.config.get("hybrid", {}).get("ram_awareness", {})
-        self.local_ram_warning = ram_config.get("local_thresholds", {}).get("warning", 70)
-        self.local_ram_critical = ram_config.get("local_thresholds", {}).get("critical", 85)
+        # This Mac's memory is judged by the one memory verdict (sovereign_state),
+        # never by psutil's percent used (which counts cache and compressed pages
+        # and read "critical" with nothing loaded); the GCP host by its own figures.
+        self.local_verdict: Optional[object] = None      # the latest sovereign_state.Reading
         self.gcp_ram_warning = ram_config.get("gcp_thresholds", {}).get("warning", 75)
         self.gcp_ram_critical = ram_config.get("gcp_thresholds", {}).get("critical", 90)
 
@@ -132,7 +134,7 @@ class AdaptiveModelLifecycleManager:
 
         logger.info("✅ Adaptive Model Lifecycle Manager initialized")
         logger.info(
-            f"   RAM Thresholds: Local {self.local_ram_critical}%, GCP {self.gcp_ram_critical}%"
+            f"   RAM: local from the memory verdict; GCP thresholds {self.gcp_ram_critical}%"
         )
         logger.info(f"   Unload after: {self.unload_after_idle_seconds}s idle")
         logger.info(f"   Archive after: {self.archive_after_idle_seconds}s idle")
@@ -157,6 +159,7 @@ class AdaptiveModelLifecycleManager:
         self.background_tasks = [
             asyncio.create_task(self._background_optimizer(), name="model_lifecycle_optimizer"),
             asyncio.create_task(self._ram_monitor(), name="model_lifecycle_ram_monitor"),
+            asyncio.create_task(self._local_memory_follower(), name="model_lifecycle_memory_verdict"),
             asyncio.create_task(self._load_queue_processor(), name="model_lifecycle_load_queue"),
         ]
 
@@ -542,18 +545,10 @@ class AdaptiveModelLifecycleManager:
                     # Unload if idle >30 min and RAM pressure
                     if model_def.current_state in [ModelState.LOADED, ModelState.ACTIVE]:
                         if idle_time > self.unload_after_idle_seconds:
-                            ram_status = await self._get_ram_status(model_def.backend_preference)
-
-                            # Check RAM pressure
-                            threshold = (
-                                self.gcp_ram_warning
-                                if model_def.backend_preference == "gcp"
-                                else self.local_ram_warning
-                            )
-
-                            if ram_status.percent_used > threshold:
+                            pressed, said = await self._pressed_for_idle(model_def.backend_preference)
+                            if pressed:
                                 logger.info(
-                                    f"Unloading idle {model_name} (idle {idle_time/60:.1f}min, RAM {ram_status.percent_used:.1f}%)"
+                                    f"Unloading idle {model_name} (idle {idle_time/60:.1f}min, {said})"
                                 )
                                 await self.unload_model(model_name)
 
@@ -573,20 +568,18 @@ class AdaptiveModelLifecycleManager:
 
     async def _ram_monitor(self):
         """
-        Background task: monitor RAM usage and take action if critical
-
-        Runs every 30 seconds
+        Background task: the GCP host's RAM (estimated from the models it has
+        loaded), every 30 seconds. This Mac is judged by the memory verdict
+        (:meth:`_local_memory_follower`).
         """
         while self.is_running:
             try:
                 await asyncio.sleep(30)
 
-                for backend in ["local", "gcp"]:
+                for backend in ["gcp"]:                  # local: _local_memory_follower
                     ram_status = await self._get_ram_status(backend)
 
-                    threshold = (
-                        self.gcp_ram_critical if backend == "gcp" else self.local_ram_critical
-                    )
+                    threshold = self.gcp_ram_critical
 
                     if ram_status.percent_used > threshold:
                         logger.warning(
@@ -603,6 +596,56 @@ class AdaptiveModelLifecycleManager:
             except Exception as e:
                 logger.error(f"Error in RAM monitor: {e}")
                 await asyncio.sleep(60)
+
+    async def _pressed_for_idle(self, backend: str) -> "tuple[bool, str]":
+        """(may an idle model on *backend* be unloaded, the evidence in words)."""
+        if backend == "gcp":
+            ram_status = await self._get_ram_status(backend)
+            return ram_status.percent_used > self.gcp_ram_warning, f"RAM {ram_status.percent_used:.1f}%"
+        from backend.core import sovereign_state
+        reading = self.local_verdict
+        state = getattr(reading, "state", None)
+        if state is None:
+            return False, "no memory verdict"
+        s = sovereign_state.settings()
+        at = sovereign_state.act_at(s, "model_lifecycle", "unload_idle_at_tier")
+        return sovereign_state.rung(s, state.pressure_tier) >= at, f"memory {state.pressure_tier}"
+
+    async def _local_memory_follower(self) -> None:
+        """Follow the memory verdict for this Mac and free loaded models when
+        its tier rises to the policy's ``free_at_tier``: once per rise (not on
+        every sample while it holds), by the tier's deficit. A missing or stale
+        verdict frees nothing, and is said once."""
+        from backend.core import sovereign_state
+        from backend.core.async_offload import call_off_loop
+        try:
+            s = sovereign_state.settings()
+            free_at = sovereign_state.act_at(s, "model_lifecycle", "free_at_tier")
+            boot = await call_off_loop(sovereign_state.boot_session)
+        except (ValueError, OSError) as exc:
+            logger.error(f"[ModelLifecycle] memory verdict not followed: {exc}; local models are not freed")
+            return
+        last = 0
+        async for reading in sovereign_state.watch(sovereign_state.path(s), boot=boot, s=s):
+            last = await self._on_memory_verdict(reading, s, free_at, last)
+
+    async def _on_memory_verdict(self, reading, s, free_at: int, last: int) -> int:
+        """Act on one verdict; the rung it stood at (-1 while stale)."""
+        from backend.core import sovereign_state
+        self.local_verdict = reading
+        if reading.state is None:
+            if last != -1:
+                logger.info(f"[ModelLifecycle] no trustworthy memory verdict ({reading.why}); freeing nothing")
+            return -1
+        level = sovereign_state.rung(s, reading.state.pressure_tier)
+        if level >= free_at > last:
+            deficit = sovereign_state.deficit_mb(s, reading.state)
+            logger.warning(
+                f"⚠️ Memory {reading.state.pressure_tier}: {reading.state.available_headroom_mb:.0f} MB "
+                f"headroom; freeing {deficit:.0f} MB of local models"
+            )
+            await self._free_ram("local", deficit / 1024)
+        return level
 
     async def _archive_model(self, model_name: str):
         """
@@ -668,7 +711,7 @@ class AdaptiveModelLifecycleManager:
             "policies": {
                 "unload_after_idle_seconds": self.unload_after_idle_seconds,
                 "archive_after_idle_seconds": self.archive_after_idle_seconds,
-                "local_ram_critical": self.local_ram_critical,
+                "local_memory": getattr(self.local_verdict, "posture", "not followed yet"),
                 "gcp_ram_critical": self.gcp_ram_critical,
             },
         }

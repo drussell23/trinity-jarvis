@@ -19,7 +19,13 @@ def test_this_mac_can_watch_files():
     assert file_watch.available() is True
 
 
-def test_available_is_whether_the_system_has_kqueue(monkeypatch):
-    assert file_watch.available() is hasattr(select, "kqueue")
+def test_available_is_whether_the_system_has_kqueue_or_inotify(monkeypatch):
+    assert file_watch.available() is (hasattr(select, "kqueue") or file_watch._inotify() is not None)
     monkeypatch.delattr(select, "kqueue", raising=False)
+    monkeypatch.setitem(file_watch._libc, "lib", None)
     assert file_watch.available() is False
+
+
+@pytest.mark.skipif(not sys.platform.startswith("linux"), reason="Linux's notifier")
+def test_linux_can_watch_files():
+    assert file_watch._kind() == "inotify" and file_watch.available() is True

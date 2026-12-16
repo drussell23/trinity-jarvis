@@ -90,8 +90,18 @@ class GateProbe:
         self._readers: List[Any] = []
         self._take = pipeline._take_frame
         pipeline._take_frame = self._taking
+        self._pipeline = pipeline
         self._time(pipeline, "_ring_changed", "ring_word_ms")
         self._time(pipeline, "_should_process", "gate_ms")
+
+    def capture(self) -> Dict[str, Any]:
+        """What the stream was asked for and what its ring bore: the rate keeper's
+        status (``asked_fps`` its last rate) and the ring's health (``ring_*``)."""
+        keeper = getattr(self._pipeline, "rate_keeper", None)
+        status = keeper.status() if keeper is not None else {}
+        health = self._pipeline.ring_health.status()
+        return {"asked_fps": status.get("fps"), "rate_mode": status.get("mode"),
+                "rate_changes": status.get("changes"), **{f"ring_{k}": v for k, v in health.items()}}
 
     def _time(self, obj: Any, method: str, key: str) -> None:
         inner = getattr(obj, method)
@@ -234,11 +244,9 @@ async def _first_frame(pipeline: Any, first: asyncio.Event) -> None:
 
 def _notice_row(run: rows.Run, case: Case, seconds: float, probe: GateProbe, handed: int, lag: LoopLag,
                 cpu_ns: Optional[int]) -> None:
-    from backend.vision.realtime.frame_pipeline import capture_setting
-
     copied = [take for take in probe.takes if take["copied"]]
     run.sample("notice", scenario=case.scene, case=case.named(), seconds=round(seconds, 3), metrics={
-        "asked_fps": capture_setting("fps", "window"), "handed_per_s": round(handed / seconds, 2),
+        **probe.capture(), "handed_per_s": round(handed / seconds, 2),
         "takes": len(probe.takes), "copied": len(copied), "kept": sum(1 for take in copied if take["kept"]),
         "copied_bytes_per_s": round(sum(take["bytes"] for take in copied) / seconds),
         "gate_thread_cpu_ms_per_s": round(cpu_ns / 1e6 / seconds, 2) if cpu_ns is not None else "not_found",

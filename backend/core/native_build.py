@@ -1119,12 +1119,16 @@ def audio_daemon() -> Artifact:
 
     return Artifact(
         name="jarvis-audiod", title="the audio daemon", product=product,
-        # Package.swift, not Package.resolved: the resolution is WRITTEN by
-        # the build (and git-ignored), so declaring it a source made the
-        # first build's record stale the moment that build finished.
+        # Package.resolved is tracked and the build may only READ it
+        # (--only-use-versions-from-resolved-file): every machine builds the
+        # dependency versions it pins, and a manifest change that needs a new
+        # resolution fails the build instead of resolving afresh. Once the
+        # build wrote it (git-ignored), which made the first build's record
+        # stale the moment that build finished; it no longer can.
         # Vendor/: the ONNX Runtime bindings compiled into it (VENDORED.md).
-        sources=(package / "Sources", package / "Vendor", package / "Package.swift"),
-        command=("swift", "build", "-c", configuration, "--product", "jarvis-audiod"), jobs_option=("-j",),
+        sources=(package / "Sources", package / "Vendor", package / "Package.swift", package / "Package.resolved"),
+        command=("swift", "build", "--only-use-versions-from-resolved-file", "-c", configuration,
+                 "--product", "jarvis-audiod"), jobs_option=("-j",),
         cwd=package, tools=("swift",), suffixes=(".swift", ".h", ".c", ".m", ".mm", ".cpp"), expected=expected,
         # The identifier the linker gives it: the Keychain's voiceprint ledger
         # anchor (LedgerAnchor.swift) trusts this program by it and its team.

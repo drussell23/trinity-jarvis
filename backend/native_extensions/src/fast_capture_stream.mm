@@ -512,6 +512,9 @@ public:
 
 #ifdef __APPLE__
     SCStream *stream = nil;
+    // The running stream's configuration, kept so its frame rate can be
+    // changed in place (change_frame_rate); held while the stream runs.
+    SCStreamConfiguration *stream_config = nil;
     JARVISStreamingDelegate *delegate = nil;
     SCShareableContent *shareable_content = nil;
     dispatch_queue_t capture_queue = nil;
@@ -870,10 +873,62 @@ public:
         }
         return true;
     }
+
+    /** Ask the capture source to take stream_config on the running stream and
+     *  wait for its answer, at most *timeout_ms* (as apply_filter waits). */
+    bool apply_configuration(uint32_t timeout_ms) {
+        dispatch_semaphore_t answered = dispatch_semaphore_create(0);
+        __block NSError* failure = nil;
+        [stream updateConfiguration:stream_config completionHandler:^(NSError* _Nullable error) {
+            if (error) failure = [error retain];
+            dispatch_semaphore_signal(answered);
+        }];
+        long late = dispatch_semaphore_wait(
+            answered, dispatch_time(DISPATCH_TIME_NOW, (int64_t)timeout_ms * (int64_t)NSEC_PER_MSEC));
+        dispatch_release(answered);                 // the block keeps its own hold
+        if (late != 0) {
+            refuse("the capture source did not confirm the new frame rate within " + std::to_string(timeout_ms) + " ms");
+            return false;
+        }
+        if (failure) {
+            refuse(std::string("the capture source refused the new frame rate: ") + failure.localizedDescription.UTF8String);
+            [failure release];
+            return false;
+        }
+        return true;
+    }
 #endif
 
     void publish_filter() {
         if (shm_writer.is_open()) shm_writer.set_filter(filter_gate->applied(), filter_gate->quarantined());
+    }
+
+    /** CaptureStream::set_frame_rate. The running stream delivers at most
+     *  *fps* frames a second from the source's confirmation on: no restart;
+     *  the ring, the scope and the gate untouched. Refused, the stream keeps
+     *  the rate it had. One change at a time, never beside a change of scope. */
+    bool change_frame_rate(int fps, uint32_t timeout_ms) {
+        std::lock_guard<std::mutex> one_change(scope_mutex);
+        last_error.clear();
+#ifdef __APPLE__
+        if (fps < 1) { refuse("a frame rate is at least 1 a second"); return false; }
+        if (!active.load() || !stream || !stream_config) {
+            refuse("the stream is not running: its frame rate cannot be changed");
+            return false;
+        }
+        if (fps == config.target_fps) return true;
+        CMTime before = stream_config.minimumFrameInterval;
+        stream_config.minimumFrameInterval = CMTimeMake(1, fps);
+        if (!apply_configuration(timeout_ms)) {
+            stream_config.minimumFrameInterval = before;
+            return false;
+        }
+        config.target_fps = fps;
+        return true;
+#else
+        refuse("ScreenCaptureKit not available on this platform");
+        return false;
+#endif
     }
 
     /** CaptureStream::set_scope. What the new scope takes OUT is in no frame
@@ -1022,6 +1077,8 @@ public:
             stream = [[SCStream alloc] initWithFilter:filter
                                         configuration:streamConfig
                                              delegate:delegate];
+            [stream_config release];
+            stream_config = stream ? [streamConfig retain] : nil;   // its rate changes in place
 
             if (!stream) {
                 if (error_callback) {
@@ -1173,6 +1230,8 @@ public:
             // v29.0: Now safe to release - no callbacks can be in flight
             stream = nil;
             delegate = nil;
+            [stream_config release];
+            stream_config = nil;
         }
 #endif
 
@@ -1357,6 +1416,10 @@ std::vector<std::pair<std::string, int32_t>> CaptureStream::capturable_applicati
 #else
     throw std::runtime_error("ScreenCaptureKit not available on this platform");
 #endif
+}
+
+bool CaptureStream::set_frame_rate(int fps, uint32_t timeout_ms) {
+    return pImpl->change_frame_rate(fps, timeout_ms);
 }
 
 uint64_t CaptureStream::quarantine() {

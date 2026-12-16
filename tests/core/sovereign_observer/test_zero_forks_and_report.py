@@ -30,7 +30,7 @@ sys.addaudithook(lambda event, args: event in FORKS and started.append(event))
 here = sys.argv[1]
 spec = importlib.util.spec_from_file_location("sovereign_observer", here + "/__init__.py", submodule_search_locations=[here])
 package = importlib.util.module_from_spec(spec); sys.modules["sovereign_observer"] = package; spec.loader.exec_module(package)
-from sovereign_observer import darwin, settings
+from sovereign_observer import platform_backend, settings
 from sovereign_observer.capture import Capture
 from sovereign_observer.observer import Observer
 from sovereign_observer.protocol import STOP
@@ -39,14 +39,24 @@ control_r, control_w = os.pipe()
 threading.Timer(float(sys.argv[3]), lambda: os.write(control_w, STOP)).start()
 capture = Capture(s.out_dir, s.max_active_mb, s.max_capture_files, s.max_capture_total_mb)
 capture.open()
-ended = Observer(s, darwin, capture, kernel_pid=os.getppid(), control_fd=control_r).run()
+backend, _why = platform_backend.load()
+ended = Observer(s, backend, capture, kernel_pid=os.getppid(), control_fd=control_r).run()
 capture.close()
 third_party = sorted(name for name in sys.modules if name.split(".")[0] in ("backend", "yaml", "psutil", "numpy"))
 print(json.dumps({"forks": started, "ended": ended, "third_party": third_party}))
 '''
 
 
-@pytest.mark.skipif(sys.platform != "darwin", reason="needs an observer backend")
+
+def _has_backend() -> bool:
+    from backend.core.sovereign_observer import platform_backend
+    return platform_backend.load()[0] is not None
+
+
+needs_backend = pytest.mark.skipif(not _has_backend(), reason="needs an observer backend for this OS")
+
+
+@needs_backend
 def test_a_whole_recording_starts_no_process_and_imports_only_the_standard_library(tmp_path):
     from backend.core.sovereign_observer.settings import handover
     s = quick(tmp_path)
@@ -59,6 +69,25 @@ def test_a_whole_recording_starts_no_process_and_imports_only_the_standard_libra
     taken = [row for row in rows if row["kind"] == "sample"]
     assert len(taken) >= 5 and not [row for row in rows if row["kind"] == "fault"]
     assert {"procs", "system", "power", "libs", "context"} <= set(taken[0])
+
+
+@needs_backend
+def test_publishing_the_verdict_starts_no_process_and_imports_only_the_standard_library(tmp_path):
+    from backend.core import policy_file
+    from backend.core.sovereign_observer import verdict
+    from backend.core.sovereign_observer.settings import handover
+    where = tmp_path / "runtime" / "state.json"
+    s = quick(tmp_path, state=dict(policy_file.section("memory_sovereign")["state"]), state_path=str(where))
+    done = subprocess.run([sys.executable, "-I", "-S", "-c", _PROBE, str(PACKAGE), json.dumps(handover(s)), "1.0"],
+                          capture_output=True, text=True, timeout=60)
+    assert done.returncode == 0, done.stderr
+    assert json.loads(done.stdout) == {"forks": [], "ended": "stopped", "third_party": []}
+    rows = [json.loads(line) for path in tmp_path.glob("sovereign-*.jsonl") for line in open(path)]
+    assert not [row for row in rows if row["kind"] == "fault"]
+    state = verdict.decode(where.read_text())
+    assert state.generation_seq == len([row for row in rows if row["kind"] == "sample"])
+    assert len(state.writer_boot_session_uuid) == 36 and state.available_headroom_mb > 0
+    assert stat.S_IMODE(where.stat().st_mode) == 0o600
 
 
 def test_the_kernel_starts_the_observer_before_its_heavy_imports_and_stops_it_before_the_reap():
@@ -79,7 +108,9 @@ def test_the_launcher_keeps_captures_and_the_lock_in_private_state_folders(tmp_p
     s = launch.configured()
     assert s.out_dir == str(tmp_path / "d" / "memory" / "observer")
     assert s.lock_path == str(tmp_path / "r" / "locks" / "sovereign_observer.lock")
-    for folder in (tmp_path / "d", tmp_path / "d" / "memory", Path(s.out_dir), Path(s.lock_path).parent):
+    assert s.state_path == str(tmp_path / "r" / "memory" / "sovereign_state.json") and s.state
+    for folder in (tmp_path / "d", tmp_path / "d" / "memory", Path(s.out_dir), Path(s.lock_path).parent,
+                   Path(s.state_path).parent):
         assert stat.S_IMODE(folder.stat().st_mode) == 0o700
 
 

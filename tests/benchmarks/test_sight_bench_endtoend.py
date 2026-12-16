@@ -279,7 +279,23 @@ def test_a_case_is_recorded_per_step_per_look_and_per_second(stood_in):
     assert [row["outcome"] for row in samples(stood_in.run, "freshness")] == ["blind", "behind", "behind"]
     (whole,) = samples(stood_in.run, "end_to_end")
     assert whole["outcome"] == "ok" and whole["metrics"] == {
-        "steps": 3, "steps_understood": 2, "handed": 3, "looks": 2, "looks_understood": 2, "behind_ms_max": 1000.0}
+        "steps": 3, "steps_understood": 2, "handed": 3, "looks": 2, "looks_understood": 2, "behind_ms_max": 1000.0,
+        "look_ms_median": 1113.0, "final_change_understood": 1, "final_change_lag_ms": 1400.0}
+
+
+def test_keeping_up_says_one_looks_time_and_the_last_changes_lag_or_that_it_was_never_understood():
+    drawn = [step(0, 0), step(1, 1000 * MS), step(2, 1100 * MS)]
+    one = looked(0, 0, 20 * MS, answered=900 * MS)
+    one.step = 0
+    assert endtoend.keeping_up(drawn, [one]) == {"final_change_understood": 0, "look_ms_median": 878.0}
+    late, later = looked(1, 2, 1150 * MS, answered=2500 * MS), looked(2, 2, 1200 * MS, answered=2300 * MS)
+    late.step, later.step = 2, 2
+    said = endtoend.keeping_up(drawn, [one, late, later])
+    assert said["look_ms_median"] == 1098.0 and said["final_change_lag_ms"] == 1200.0     # the first to hear it
+    unanswered = looked(1, 2, 1150 * MS, outcome="timeout")
+    unanswered.step = 2
+    assert endtoend.keeping_up(drawn, [unanswered]) == {"final_change_understood": 0}
+    assert endtoend.keeping_up([], []) == {"final_change_understood": 0}
 
 
 def test_rows_say_how_long_after_the_glass_a_frame_was_read_and_understood(stood_in):
@@ -560,16 +576,15 @@ def staged(state, monkeypatch, said="a build step", facts_ok=True):
     from backend.core.frame_gate import FrameFacts
     from backend.vision.understand import engine, lanes
 
-    async def facts(self, images, before, after):
+    async def read(self):
         view = {"ok": facts_ok, "elements": []}
-        return FrameFacts(images=list(images), ax_view=view, secure_input=SimpleNamespace(enabled=False),
-                          bundle_id="org.python.python", mark_before=before, mark_after=after())
+        return FrameFacts(ax_view=view, secure_input=SimpleNamespace(enabled=False), bundle_id="org.python.python")
 
     async def asked(path, question, look, job):
         state.asked.append((path["via"], job, question))
         return lanes.Answer(outcome="ok", text=said, model=path["job"], usd=0.0001,
                             stages={"ttft_ms": 300.0, "total_ms": 500.0})
-    monkeypatch.setattr(endtoend.OwnWindowTarget, "facts", facts)
+    monkeypatch.setattr(endtoend.OwnWindowTarget, "read", read)
     monkeypatch.setattr(engine, "ask_path", asked)
 
     async def go():
@@ -595,6 +610,7 @@ def test_the_stage_understands_each_step_from_its_crop_under_the_runs_own_ledger
 def test_the_stages_crops_refused_by_the_screen_gate_are_counted_and_never_sent(stood_in, monkeypatch):
     found, _ = staged(stood_in, monkeypatch, facts_ok=False)
     assert found.looks == [] and stood_in.asked == [] and found.stage["refused"] == 3
+    assert found.stage["refused_ax_unavailable"] == 3 and found.stage["toctou_retries"] == 0   # final at once
 
 
 def test_a_frame_that_is_not_the_test_window_halts_the_stage_and_nothing_more_is_sent(stood_in, monkeypatch):

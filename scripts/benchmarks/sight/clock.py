@@ -33,13 +33,24 @@ from .settings import Refused
 OK, EARLY, LATE = "ok", "early_beyond_bound", "late_beyond_bound"
 
 
+def _envelope() -> Any:
+    """The production envelope (``backend.vision.capture_rate``): the benchmark
+    judges by the rules the streams run by. :class:`Refused` when it is not declared."""
+    from backend.vision import capture_rate
+
+    try:
+        return capture_rate.envelope()
+    except RuntimeError as exc:
+        raise Refused(str(exc)) from None
+
+
 def refresh_hz(said: Any) -> float:
     """The refresh to judge by, frames a second: what the display *said* (the
-    test window asks its own screen), else the policy's
-    ``clock.fallback_refresh_hz`` -- for a run where no display can say."""
+    test window asks its own screen), else the envelope's
+    ``fallback_refresh_hz`` -- the one the capture streams use where no display can say."""
     if isinstance(said, (int, float)) and not isinstance(said, bool) and said > 0:
         return float(said)
-    return settings.number("clock", "fallback_refresh_hz")
+    return _envelope().fallback_refresh_hz
 
 
 def period_ns(hz: float) -> int:
@@ -48,17 +59,14 @@ def period_ns(hz: float) -> int:
 
 
 def envelope(hz: float) -> Dict[str, float]:
-    """The sight engine's rate envelope as the policy locks it
-    (``vision_loop.capture.envelope``), for a display refreshing at *hz*: the
-    target is never above what the display shows. :class:`Refused` when the
-    policy does not declare it."""
-    from backend.vision.realtime.frame_pipeline import capture_setting
+    """The rate envelope for a display refreshing at *hz*, as the capture streams
+    resolve it (``capture_rate.ceiling_fps`` / ``floor_fps``): the target never
+    above what the display shows. :class:`Refused` when the policy does not declare it."""
+    from backend.vision import capture_rate
 
-    try:
-        target, floor = (capture_setting("envelope", name) for name in ("active_target_fps", "active_floor_fps"))
-    except RuntimeError as exc:
-        raise Refused(str(exc)) from None
-    return {"active_target_fps": min(target, hz), "active_floor_fps": floor}
+    env = _envelope()
+    ceiling = capture_rate.ceiling_fps(env, hz)
+    return {"active_target_fps": ceiling, "active_floor_fps": capture_rate.floor_fps(env, ceiling)}
 
 
 def lead_ns(capture_ns: int, display_ns: int) -> Optional[int]:

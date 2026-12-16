@@ -284,6 +284,10 @@ def test_the_compiler_runs_at_background_priority(monkeypatch: pytest.MonkeyPatc
 def test_the_kernels_artifacts_are_the_native_parts() -> None:
     daemon, hud = nb.audio_daemon(), nb.hud()
     assert daemon.command[:2] == ("swift", "build") and daemon.cwd.name == "JARVISKit"
+    assert "--only-use-versions-from-resolved-file" in daemon.command      # builds what is pinned, never resolves
+    resolved = daemon.cwd / "Package.resolved"
+    assert resolved in nb.source_files(daemon)                           # a changed pin is a changed source
+    assert resolved.is_file() and '"pins"' in resolved.read_text()        # tracked, so every machine has it
     assert any(p.name == "TurnTiming.swift" for p in nb.source_files(daemon))
     assert any(p.name == "ort_session.mm" for p in nb.source_files(daemon))       # the vendored ONNX Runtime API
     assert not any(".build" in p.parts for p in nb.source_files(daemon))

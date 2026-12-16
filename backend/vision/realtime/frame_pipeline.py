@@ -13,6 +13,7 @@ Wraps an SCK capture stream with:
 from __future__ import annotations
 
 from backend.core import capture_gate
+from backend.vision import capture_rate
 import asyncio
 import logging
 import os
@@ -60,6 +61,31 @@ def capture_setting(name: str, stream_class: Optional[str] = None) -> float:
         raise RuntimeError(f"vision_loop.capture.{where} is not a positive number in the policy ({value!r}): "
                            f"the capture stream does not start")
     return float(value)
+
+
+def _window_of(event: Any) -> int:
+    """The window a desktop event is about: its detail's id, else the front window's."""
+    detail = getattr(event, "detail", None) or {}
+    found = detail.get("window_id") if isinstance(detail, dict) else None
+    if found is None:
+        found = getattr(getattr(event, "state", None), "window_id", None)
+    return int(found) if isinstance(found, int) and not isinstance(found, bool) else 0
+
+
+def _watch_power(keeper: Any) -> Callable[[], None]:
+    """Hand *keeper* every power change the kernel's power registry sees (its
+    reading: source, Low Power Mode, thermal). The call that stops it."""
+    try:
+        from backend.core import power_leases
+        registry = power_leases.get()
+    except Exception:  # noqa: BLE001 -- no registry: the keeper reads the power itself
+        return lambda: None
+
+    def told(state: Any) -> None:
+        keeper.nudge(conditions=capture_rate.conditions_from(state.reading, keeper.conditions.memory_level))
+
+    registry.watch(told)
+    return lambda: registry.unwatch(told)
 
 
 # ---------------------------------------------------------------------------
@@ -123,7 +149,7 @@ class FramePipeline:
         motion_detect: bool = True,
         window_id: int = 0,
         display_id: int = 0,
-        skip_idle_frames: bool = False,
+        skip_idle_frames: Optional[bool] = None,
         granted_apps: Iterable[str] = (),
     ) -> None:
         from backend.vision.shm_frame_reader import ring_name
@@ -136,9 +162,8 @@ class FramePipeline:
         self._window_id = window_id
         self._display_id = int(display_id)
         #: The native stream writes only frames whose picture changed (its
-        #: heartbeat still moves): for a reader to whom an unchanged frame is
-        #: nothing new. Off by default -- a reader that needs every delivery keeps it.
-        self._skip_idle_frames = bool(skip_idle_frames)
+        #: heartbeat still moves). None: the envelope's skip_idle_frames, read at start.
+        self._skip_idle_frames = skip_idle_frames
         self._ring = ring_name(self._display_id, window_id)
         #: Why the stream ended, when it could not run (a targeted stream never
         #: falls back to capturing the main display).
@@ -156,6 +181,9 @@ class FramePipeline:
         self._scope: Any = frozenset()
         self.scope_keeper: Any = None
         self._native_stream: Any = None
+        #: The stream's rate (capture_rate.RateKeeper) while it runs; what the ring is asked to bear.
+        self.rate_keeper: Any = None
+        self.ring_health = capture_rate.RingHealth()
         self._start_error = ""
         self._start_state = ""
 
@@ -292,6 +320,7 @@ class FramePipeline:
         if got is None:
             return True, None
         self._ring_seen = int(got.counter)
+        self.ring_health.laps += bool(got.lapped)
         if self._latest_frame is None:
             return True, None
         return bool(got.lapped) or any(c.changed for c in got.changes), got
@@ -307,6 +336,7 @@ class FramePipeline:
         frame_arr, _counter = reader.read_latest(rgb=True)
         if frame_arr is None:
             return None, False
+        self.ring_health.read(getattr(reader, "last_info", {}).get("attempts"))
         self._frame_counter += 1
         frame = FrameData(data=frame_arr, width=reader.width, height=reader.height, timestamp=time.time(),
                           frame_number=self._frame_counter, scale_factor=1.0)
@@ -534,7 +564,7 @@ class FramePipeline:
             return
 
         config = StreamingConfig(
-            target_fps=max(1, round(capture_setting("sck_direct_fps"))),
+            target_fps=capture_rate.asked(capture_rate.ceiling_fps(capture_rate.envelope(), await self._refresh_hz())),
             max_buffer_size=max(1, round(capture_setting("buffer_frames"))),
             drop_frames_on_overflow=True,
         )
@@ -631,6 +661,77 @@ class FramePipeline:
         def told(event: Any) -> None:
             if getattr(event, "kind", None) in kinds:
                 liveness.suspend()
+
+        return desktop_watch.get_desktop_watch().subscribe(told)
+
+    async def _refresh_hz(self) -> float:
+        """The live refresh of the display this stream shows (a window: the one
+        under it); 0.0 where it cannot be said. Asked off the loop."""
+        from backend.core import native_display
+        from backend.core.async_offload import call_off_loop
+
+        def asked() -> float:
+            display = self._display_id or (native_display.display_of_window(self._window_id) if self._window_id else 0)
+            return native_display.refresh_hz(display)
+        return await call_off_loop(asked)
+
+    async def _first_rate(self) -> int:
+        """The rate this stream starts at (capture_rate), and the keeper that
+        moves it while it runs. RuntimeError (the stream does not start) when
+        the envelope is not declared."""
+        env = capture_rate.envelope()
+        if self._skip_idle_frames is None:
+            self._skip_idle_frames = env.skip_idle_frames
+        self.rate_keeper = capture_rate.RateKeeper(
+            env, apply=self._set_rate, refresh=self._refresh_hz,
+            conditions=lambda: asyncio.to_thread(capture_rate.read_conditions))
+        return await self.rate_keeper.first()
+
+    async def _set_rate(self, fps: int) -> bool:
+        """Move the running native stream to *fps* in place; False when there is none or it refused."""
+        stream, keeper = self._native_stream, self.rate_keeper
+        if stream is None or keeper is None:
+            return False
+        return bool(await asyncio.to_thread(stream.set_frame_rate, int(fps), keeper.env.apply_timeout_ms))
+
+    def _woke(self, reader: Any) -> None:
+        """The ring woke this loop: tell the other waiters (ring_commits), count
+        it, and give the rate keeper the picture counter."""
+        from backend.vision import ring_commits
+        ring_commits.woke(self._ring)
+        self.ring_health.wakes += 1
+        if self.rate_keeper is not None:
+            self.rate_keeper.observe(int(reader.content_seq()))
+
+    def _while_running(self, liveness: Any) -> Callable[[], None]:
+        """Everything the running stream is told: its liveness of sleeps and
+        Space changes, and its rate keeper of display and power changes. The
+        one call that ends them all."""
+        ends = [self._subscribe_suspensions(liveness)]
+        keeper = self.rate_keeper
+        if keeper is not None:
+            task = asyncio.get_running_loop().create_task(keeper.run(), name="capture-rate-keeper")
+            ends += [self._subscribe_displays(keeper), _watch_power(keeper), task.cancel]
+
+        def end_all() -> None:
+            for end in ends:
+                end()
+        return end_all
+
+    def _subscribe_displays(self, keeper: Any) -> Callable[[], None]:
+        """Re-read the display's refresh when the displays change, the screens
+        wake, the Space changes, or this stream's own window moves."""
+        try:
+            from backend.core import desktop_watch
+        except Exception:  # noqa: BLE001 -- no watcher here: the rate holds the display it started on
+            return lambda: None
+        always = {desktop_watch.DISPLAYS_CHANGED, desktop_watch.SCREENS_WOKE, desktop_watch.SPACE_CHANGED}
+        moved = {desktop_watch.WINDOW_MOVED, desktop_watch.WINDOW_CHANGED}
+
+        def told(event: Any) -> None:
+            kind = getattr(event, "kind", None)
+            if kind in always or (kind in moved and self._window_id and _window_of(event) == self._window_id):
+                keeper.nudge(display=True)
 
         return desktop_watch.get_desktop_watch().subscribe(told)
 
@@ -772,7 +873,7 @@ class FramePipeline:
         # (which would starve SSE consumer, voice intake, and other async tasks).
         # Its cadence: the policy's, per kind of stream (read here, before
         # anything is started; not declared, the stream does not start).
-        target_fps = max(1, round(capture_setting("fps", self._stream_class())))
+        target_fps = await self._first_rate()
         buffer_frames = max(1, round(capture_setting("buffer_frames")))
         started = await asyncio.to_thread(self._start_sck_background_thread, target_fps, buffer_frames)
         if not started:
@@ -817,7 +918,7 @@ class FramePipeline:
         from backend.vision import ring_commits
         ring_commits.opened(self._ring)
         ended_why = "the capture stream stopped"
-        unsubscribe = self._subscribe_suspensions(self.liveness)
+        unsubscribe = self._while_running(self.liveness)
         self._keep_scope()
 
         logger.info(
@@ -833,7 +934,7 @@ class FramePipeline:
                 first_wait = None
                 woken.clear()
                 alive = reader.ack()                 # taken BEFORE the ring is read
-                ring_commits.woke(self._ring)
+                self._woke(reader)
                 self.liveness.observe()
                 if reader.beat_count() > delivered_beats:   # a delivery, not a reader's request to judge
                     delivered_beats = reader.beat_count()

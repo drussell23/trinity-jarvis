@@ -1,4 +1,4 @@
-"""Sight's understand stage (Phase 2b): settle, spend, latest-wins, hedge, crops, the prompt's
+"""Sight's understand stage (Phase 2b): settle, spend, flow, the bracket, hedge, crops, the prompt's
 prefix order, and the stage end to end against the real screen gate. Every clock is virtual or
 the test's own; nothing is sent to a provider."""
 from __future__ import annotations
@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 from backend.core.ouroboros.governance.sense_baseline import P2Quantile
-from backend.vision.understand import crops, engine, hedge, lanes, latest, settle, spend
+from backend.vision.understand import bracket, crops, engine, flow, hedge, lanes, settle, spend
 
 
 class Clock:
@@ -223,54 +223,94 @@ def test_spend_bounds_are_refused_when_unsafe():
             spend.settings({**whole, **bad})
 
 
-# -- latest wins ----------------------------------------------------------------------------------
+# -- flow: one overwrite slot -------------------------------------------------------------------
 
-def test_a_newer_look_preempts_the_one_in_flight():
-    async def go():
-        slot, started = latest.LatestWins(), asyncio.Event()
-
-        async def slow():
-            started.set()
-            await asyncio.sleep(10)
-            return "old"
-
-        async def fast():
-            return "new"
-        old = asyncio.ensure_future(slot.ask(slow))
-        await started.wait()
-        assert slot.busy
-        new = await slot.ask(fast)
-        with pytest.raises(latest.Superseded):
-            await old
-        return new, slot.preempted, slot.busy
-    assert run(go()) == ("new", 1, False)
+def test_the_flow_bounds_come_from_the_policy_and_are_refused_out_of_range():
+    assert flow.settings() == flow.Settings(max_in_flight=1, max_toctou_retries=2)
+    assert flow.settings({"max_in_flight": 2, "max_toctou_retries": 0}).max_in_flight == 2
+    for bad in ({"max_in_flight": 0, "max_toctou_retries": 1}, {"max_in_flight": 1, "max_toctou_retries": -1},
+                {"max_in_flight": 1.5, "max_toctou_retries": 1}, {"max_in_flight": 1}):
+        with pytest.raises(ValueError):
+            flow.settings(bad)
 
 
-def test_an_asker_cancelled_cancels_its_look_and_close_cancels_the_flight():
-    async def go():
-        slot, gone = latest.LatestWins(), []
+def test_the_slot_keeps_the_newest_change_and_every_region_since_it_was_last_taken():
+    slot = flow.Pending(limit=4)
+    assert slot.empty and slot.take() is None
+    slot.put(NS(frame_number=1, regions=((0, 0, 10, 10),)))
+    slot.put(NS(frame_number=2, regions=((20, 20, 30, 30),)))
+    taken = slot.take()
+    assert taken.frame.frame_number == 2 and taken.regions == ((0, 0, 10, 10), (20, 20, 30, 30))
+    assert slot.coalesced == 1 and slot.empty and slot.take() is None
+    slot.put(NS(frame_number=3, regions=((1, 1, 2, 2),)))
+    assert slot.take().regions == ((1, 1, 2, 2),)                                 # nothing of the last look's
 
-        async def look():
-            try:
-                await asyncio.sleep(10)
-            except asyncio.CancelledError:
-                gone.append(1)
-                raise
-        asker = asyncio.ensure_future(slot.ask(look))
-        await asyncio.sleep(0)
-        asker.cancel()
-        with pytest.raises(asyncio.CancelledError):
-            await asker
-        await asyncio.sleep(0)
-        assert gone == [1] and not slot.busy                 # the asker's own look, cancelled with it
-        later = asyncio.ensure_future(slot.ask(look))
-        for _ in range(3):
-            await asyncio.sleep(0)                           # the look is running before it is closed
-        await slot.close()
-        with pytest.raises((latest.Superseded, asyncio.CancelledError)):
-            await later
-        return len(gone), slot.busy
-    assert run(go()) == (2, False)
+
+def test_the_slot_holds_bounded_memory_however_long_the_motion():
+    slot = flow.Pending(limit=2)
+    for n in range(1, 61):                                   # a second of video at 60 a second
+        slot.put(NS(frame_number=n, regions=((n, n, n + 5, n + 5),)))
+    taken = slot.take()
+    assert len(taken.regions) <= 2 and taken.frame.frame_number == 60 and slot.coalesced == 59
+    x0, y0, x1, y1 = crops.hull(taken.regions)
+    assert (x0, y0, x1, y1) == (1, 1, 65, 65)                # every change's region still covered
+
+
+def test_a_looks_picture_is_the_newest_frame_with_every_region_changed_since():
+    first = flow.Taken(NS(frame_number=1, regions=((0, 0, 5, 5),)), ((0, 0, 5, 5),))
+    waiting = flow.Taken(NS(frame_number=2), ((10, 10, 15, 15),))
+    newest = NS(frame_number=3, regions=((20, 20, 25, 25),))                # kept, not yet heard
+    joined = flow.joined(first, newest, waiting)
+    assert joined.frame is newest and joined.regions == ((0, 0, 5, 5), (10, 10, 15, 15), (20, 20, 25, 25))
+    same = flow.joined(first, NS(frame_number=2, regions=((10, 10, 15, 15),)), waiting)
+    assert same.regions == ((0, 0, 5, 5), (10, 10, 15, 15))                   # held already: not twice
+    assert flow.joined(first, first.frame, None).regions == ((0, 0, 5, 5),)
+    again = flow.joined(first, NS(frame_number=9), flow.Taken(NS(frame_number=8), ((0, 0, 5, 5),)))
+    assert again.regions == ((0, 0, 5, 5),)                                    # the same line changed twice: one crop
+
+
+# -- bracket: the window's security state ---------------------------------------------------------
+
+def reading(elements=(), enabled=False, bundle="com.apple.TextEdit", **view_keys):
+    from backend.core.frame_gate import FrameFacts
+    view = {"ok": True, "elements": [dict(e) for e in elements], "window_id": 7, **view_keys}
+    return FrameFacts(ax_view=view, secure_input=NS(enabled=enabled), bundle_id=bundle)
+
+
+def test_text_changing_and_focus_between_ordinary_fields_are_not_security_changes():
+    typed = {"role": "AXTextArea", "focused": True, "label": "Body", "value": "hello", "caret": 5}
+    more = {**typed, "value": "hello world", "caret": 11, "frame": [0, 0, 300, 400], "subrole": "AXSearchField"}
+    plain = {"role": "AXStaticText", "label": "Build step 1 of 10"}
+    assert bracket.mark(3, reading([typed, plain])) == bracket.mark(3, reading([more, {**plain, "label": "step 2"}]))
+    elsewhere = [{**typed, "focused": False}, {"role": "AXButton", "label": "OK", "focused": True}]
+    assert bracket.mark(3, reading([typed])) == bracket.mark(3, reading(elsewhere))
+
+
+def test_each_security_fact_changes_the_mark():
+    field = {"role": "AXTextField", "subrole": "AXSecureTextField", "secure": True, "frame": [10, 10, 200, 30]}
+    base = bracket.mark(3, reading([field]))
+    changed = [bracket.mark(3, reading([{**field, "frame": [10, 60, 200, 30]}])),       # the password field moved
+               bracket.mark(3, reading([])),                                           # ... or went
+               bracket.mark(3, reading([field, {**field, "frame": [10, 60, 200, 30]}])),   # a second one
+               bracket.mark(3, reading([field], enabled=True)),                        # secure entry
+               bracket.mark(3, reading([field], bundle="com.1password.1password")),
+               bracket.mark(3, reading([field], window_id=8)),
+               bracket.mark(3, reading([field], dialog=True)),
+               bracket.mark(3, reading([field], url="https://bank.example")),
+               bracket.mark(3, reading([field], menu={"items": 3})),
+               bracket.mark(3, reading([field], truncated=True)),
+               bracket.mark(3, reading([field], ok=False)),
+               bracket.mark(3, reading([{**field, "focused": True}])),                  # the password field took focus
+               bracket.mark(4, reading([field]))]                                      # a new stream epoch
+    assert all(mark != base for mark in changed) and len(set(changed)) == len(changed)
+
+
+def test_an_unreadable_window_is_a_state_its_own_check_refuses_never_a_frame_change():
+    from backend.core.frame_gate import FrameFacts
+    blind = FrameFacts(ax_view=None, secure_input=None, bundle_id="")
+    assert bracket.mark(1, blind) == bracket.mark(1, blind) != bracket.mark(1, reading())
+    gated = bracket.for_gate(blind, [b"j"], bracket.mark(1, blind), None)
+    assert gated.images == [b"j"] and gated.mark_after is None and gated.ax_view is None
 
 
 # -- hedge ----------------------------------------------------------------------------------------
@@ -429,24 +469,32 @@ FREE = spend.Settings(budget_usd_per_hour=100.0, rate_tau_s=100.0, kp=1.0, ki=0.
 
 
 def bounds(**changed: Any) -> engine.Bounds:
-    base = dict(settle=QUICK, spend=FREE, hedge=hedge.Settings(0.9, 5, 5.0), crops=CROPS, look=LOOK)
+    base = dict(settle=QUICK, spend=FREE, hedge=hedge.Settings(0.9, 5, 5.0), crops=CROPS, look=LOOK,
+                flow=flow.Settings(max_in_flight=1, max_toctou_retries=2))
     return engine.Bounds(**{**base, **changed})
 
 
 class Target:
-    """A window whose facts the strict profile clears (or, with *secure*, refuses)."""
+    """A window whose facts the strict profile clears (or, with *secure*, refuses).
+    *before_read*: what happens on the screen just before the n-th reading; *sheet*: whether a
+    sheet is open at the n-th reading (a security change no other check refuses)."""
 
-    def __init__(self, own: bool = True, secure: bool = False) -> None:
+    def __init__(self, own: bool = True, secure: bool = False, before_read: Any = None,
+                 sheet: Any = None) -> None:
         self.own_pictures = own
         self.secure = secure
-        self.asked_for: List[Any] = []
+        self.sheet = sheet or (lambda n: False)
+        self.before_read = before_read
+        self.reads = 0
 
-    async def facts(self, images, mark_before, mark_after):
+    async def read(self):
         from backend.core.frame_gate import FrameFacts
-        self.asked_for.append(list(images))
-        view = {"ok": True, "elements": [{"label": "Password", "secure": True}] if self.secure else []}
-        return FrameFacts(images=list(images), ax_view=view, secure_input=NS(enabled=False),
-                          bundle_id="com.apple.TextEdit", mark_before=mark_before, mark_after=mark_after())
+        self.reads += 1
+        if self.before_read is not None:
+            self.before_read(self.reads)
+        view = {"ok": True, "elements": [{"label": "Password", "secure": True}] if self.secure else [],
+                "dialog": self.sheet(self.reads)}
+        return FrameFacts(ax_view=view, secure_input=NS(enabled=False), bundle_id="com.apple.TextEdit")
 
 
 class Pipeline:
@@ -540,51 +588,104 @@ def test_crops_the_gate_refuses_never_leave():
         await pipe.keep(frame(1))
         await settle_down(stage)
         await stage.close()
-        return calls, stage.counts["refused"], stage.last
-    assert run(go()) == ([], 1, None)
+        return calls, stage.counts, stage.last, stage._target.reads
+    calls, counts, last, reads = run(go())
+    assert (calls, counts["refused"], last) == ([], 1, None)
+    assert counts["refused_secure_text_field"] == 1 and counts["toctou_retries"] == 0 and reads == 2   # final at once
 
 
-def test_the_picture_changing_while_it_is_checked_is_refused():
+def test_new_pixels_while_the_crops_are_checked_are_not_a_refusal():
+    """At the display's refresh a moving window always has new pixels in the tens of ms its
+    controls take to read: that refused the first change of the 2026-12-15 burst. The window's
+    security state held, so the crops leave, and the picture is the newest kept frame."""
     async def go():
-        calls = []
-        target = Target()
-        pipe = Pipeline()
-        real = target.facts
+        calls, heard, pipe = [], [], Pipeline()
 
-        async def moved(images, before, after):
-            pipe.latest_frame = frame(2)                     # a newer frame landed mid-check
-            return await real(images, before, after)
-        target.facts = moved
-        stage = engine.Understand(target, bounds(), spent=Ledger(), ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        def screen_moves(n):
+            pipe.latest_frame = frame(n + 1)                 # kept, not yet announced, while it is read
+        stage = engine.Understand(Target(before_read=screen_moves), bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        stage.on(heard.append)
         stage.attach(pipe)
         await pipe.keep(frame(1))
         await settle_down(stage)
         await stage.close()
-        return calls, stage.counts["refused"]
-    assert run(go()) == ([], 1)
+        return len(calls), [h.frame_number for h in heard], stage.counts
+    asks, numbers, counts = run(go())
+    assert asks == 1 and numbers == [2] and counts["refused"] == 0 and counts["toctou_retries"] == 0
 
 
-def test_a_frame_the_pipeline_has_moved_past_before_its_crops_are_checked_is_refused():
-    """The gate's before-mark is the asked frame's own, not the pipeline's when it is checked: a
-    newer frame kept in between (even unannounced) means the crops may not be what is there."""
+def test_the_look_asks_about_the_newest_kept_frame_not_the_one_that_woke_it():
+    async def go():
+        calls, heard, pipe = [], [], Pipeline()
+        stage = engine.Understand(Target(), bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        stage.on(heard.append)
+        stage.attach(pipe)
+        await pipe.keep(frame(1))
+        pipe.latest_frame = frame(2, regions=((0, 0, 50, 50),))   # kept before the look ran
+        await settle_down(stage)
+        await stage.close()
+        return calls, [h.frame_number for h in heard]
+    calls, numbers = run(go())
+    assert numbers == [2] and len(calls[0][1].pictures) == 2      # frame 1's region and frame 2's, on frame 2
+
+
+def test_a_security_state_that_changed_while_checked_is_tried_again_on_the_newest_frame():
+    async def go():
+        calls, heard, pipe = [], [], Pipeline()
+        target = Target(sheet=lambda n: n == 2)                         # a sheet opened during the first try
+        stage = engine.Understand(target, bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        stage.on(heard.append)
+        stage.attach(pipe)
+        await pipe.keep(frame(1))
+        await settle_down(stage)
+        await stage.close()
+        return len(calls), len(heard), stage.counts, target.reads
+    asks, heard, counts, reads = run(go())
+    assert (asks, heard, counts["toctou_retries"], counts["refused"], reads) == (1, 1, 1, 0, 4)
+
+
+def test_a_security_state_that_keeps_changing_is_refused_once_the_tries_are_spent():
     async def go():
         calls, pipe = [], Pipeline()
-        stage = engine.Understand(Target(), bounds(), spent=Ledger(),
+        flicker = Target(sheet=lambda n: n % 2 == 0)
+        stage = engine.Understand(flicker, bounds(), spent=Ledger(),
                                   ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
         stage.attach(pipe)
         await pipe.keep(frame(1))
-        pipe.latest_frame = frame(2)                         # kept before the look ran
         await settle_down(stage)
         await stage.close()
-        return calls, stage.counts["refused"]
-    assert run(go()) == ([], 1)
+        return calls, stage.counts, flicker.reads
+    calls, counts, reads = run(go())
+    assert calls == [] and counts["refused"] == 1 and counts["refused_toctou_frame_changed"] == 1
+    assert counts["toctou_retries"] == 2 and reads == 6                 # 1 try + max_toctou_retries, then shut
 
 
-def test_a_newer_change_preempts_the_look_in_flight():
+def test_a_stream_restart_between_the_readings_is_tried_again_and_the_answer_carries_the_new_epoch():
+    async def go():
+        calls, heard, pipe = [], [], Pipeline()
+
+        def restart(n):
+            if n == 2:
+                pipe.stream_epoch = 4
+        stage = engine.Understand(Target(before_read=restart), bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        stage.on(heard.append)
+        stage.attach(pipe)
+        await pipe.keep(frame(1))
+        await settle_down(stage)
+        await stage.close()
+        return [h.epoch for h in heard], stage.counts["toctou_retries"]
+    assert run(go()) == ([4], 1)
+
+
+def test_a_newer_change_waits_for_the_look_in_flight_and_never_cancels_it():
     async def go():
         calls, heard = [], []
-        stage = engine.Understand(Target(), bounds(), spent=Ledger(), ask=asker({"claude": (0.2, "said"), "doubleword": (5, "")},
-                                                                calls))
+        stage = engine.Understand(Target(), bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0.2, "said"), "doubleword": (5, "")}, calls))
         stage.on(heard.append)
         pipe = Pipeline()
         stage.attach(pipe)
@@ -592,10 +693,136 @@ def test_a_newer_change_preempts_the_look_in_flight():
         await asyncio.sleep(0.05)
         stage._settle.reset()                                 # the next change is a step too
         await pipe.keep(frame(2))
+        waited = not stage._pending.empty and len(stage._flying) == 1
         await settle_down(stage)
         await stage.close()
-        return [h.frame_number for h in heard], stage.counts["superseded"]
-    assert run(go()) == ([2], 1)
+        return waited, [h.frame_number for h in heard], stage.counts["cancelled"], len(calls)
+    assert run(go()) == (True, [1, 2], 0, 2)
+
+
+def test_an_answer_about_an_older_picture_than_one_heard_is_dropped():
+    async def go():
+        heard, delays = [], [0.3, 0.01]
+
+        async def ask(path, asked, look, job):
+            await asyncio.sleep(delays.pop(0))
+            return lanes.Answer(outcome="ok", text="said", model=path["job"], usd=0.0001)
+        two = bounds(flow=flow.Settings(max_in_flight=2, max_toctou_retries=0))
+        stage = engine.Understand(Target(), two, spent=Ledger(), ask=ask)
+        stage.on(heard.append)
+        pipe = Pipeline()
+        stage.attach(pipe)
+        await pipe.keep(frame(1))
+        await asyncio.sleep(0.05)                             # the first look's picture is taken
+        stage._settle.reset()
+        await pipe.keep(frame(2))                             # a second look starts beside it
+        await settle_down(stage)
+        await stage.close()
+        return [h.frame_number for h in heard], stage.counts["stale"], stage.last.frame_number
+    assert run(go()) == ([2], 1, 2)
+
+
+def test_a_stream_restart_cancels_the_look_in_flight_of_the_old_stream():
+    async def go():
+        heard, delays = [], [5.0, 0.0]
+
+        async def ask(path, asked, look, job):
+            await asyncio.sleep(delays.pop(0))
+            return lanes.Answer(outcome="ok", text="said", model=path["job"], usd=0.0001)
+        stage = engine.Understand(Target(), bounds(), spent=Ledger(), ask=ask)
+        stage.on(heard.append)
+        pipe = Pipeline()
+        stage.attach(pipe)
+        await pipe.keep(frame(5))
+        await asyncio.sleep(0.05)
+        pipe.stream_epoch = 4                                 # the stream restarted: its frames count from 1
+        stage._settle.reset()
+        await pipe.keep(frame(1))
+        await settle_down(stage)
+        await stage.close()
+        return [(h.epoch, h.frame_number) for h in heard], stage.counts["cancelled"]
+    assert run(go()) == ([(4, 1)], 1)
+
+
+def test_while_spend_holds_looks_back_the_newest_change_waits_and_is_asked_once_allowed():
+    """The burst's final screen is always reached: the slot keeps the newest change (and every
+    region changed) while the spend controller's gap runs, and the timer asks about it then."""
+    async def go():
+        calls, heard = [], []
+        spaced = spend.Settings(budget_usd_per_hour=100.0, rate_tau_s=100.0, kp=1.0, ki=0.5, damping=0.5,
+                                min_gap_s=0.15, max_gap_s=0.3)
+        stage = engine.Understand(Target(), bounds(spend=spaced), spent=Ledger(),
+                                  ask=asker({"claude": (0, "said"), "doubleword": (0, "")}, calls))
+        stage.on(heard.append)
+        pipe = Pipeline()
+        stage.attach(pipe)
+        await pipe.keep(frame(1, regions=((0, 0, 40, 40),)))
+        await asyncio.sleep(0.02)
+        for n, box in ((2, (100, 0, 140, 40)), (3, (200, 0, 240, 40))):
+            stage._settle.reset()
+            await pipe.keep(frame(n, regions=(box,)))
+        held = not stage._pending.empty and stage._timer is not None
+        await settle_down(stage)
+        await stage.close()
+        return held, [h.frame_number for h in heard], stage.counts["coalesced"], calls[-1][1].context
+    held, numbers, coalesced, context = run(go())
+    assert held and numbers == [1, 3] and coalesced == 1
+    assert "picture 1: x 50-70" in context and "picture 2: x 100-120" in context        # frame 2's region too
+
+
+def test_a_frame_already_in_a_looks_picture_is_not_asked_about_again():
+    async def go():
+        calls, pipe = [], Pipeline()
+
+        def kept_meanwhile(n):
+            if n == 1:
+                pipe.latest_frame = frame(2)                 # kept while read; announced after the look
+        stage = engine.Understand(Target(before_read=kept_meanwhile), bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        stage.attach(pipe)
+        await pipe.keep(frame(1))
+        await settle_down(stage)
+        await pipe.keep(frame(2))                            # its announcement comes late
+        await settle_down(stage)
+        await stage.close()
+        return len(calls), stage.counts["frames"]
+    assert run(go()) == (1, 1)
+
+
+def test_a_retry_keeps_every_region_the_first_try_gathered():
+    async def go():
+        calls, pipe, stage = [], Pipeline(), None
+
+        def changes_during_the_first_read(n):
+            if n == 1:
+                for number, box in ((2, (0, 0, 40, 40)), (3, (200, 0, 240, 40))):
+                    pipe.latest_frame = frame(number, regions=(box,))
+                    stage.seen(pipe.latest_frame)
+        target = Target(before_read=changes_during_the_first_read, sheet=lambda n: n == 2)
+        wide = crops.Settings(small_crop_retina_pt=24.0, ocr_confidence_retina_threshold=0.6, max_crops=4,
+                              jpeg_quality=80)
+        stage = engine.Understand(target, bounds(crops=wide), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        stage.attach(pipe)
+        await pipe.keep(frame(1))
+        await settle_down(stage)
+        held = stage._settle.due_at()                       # the changes it took are no longer held
+        await stage.close()
+        return len(calls), len(calls[0][1].pictures), stage.counts["toctou_retries"], held
+    assert run(go()) == (1, 3, 1, None)                      # frame 1's, 2's and 3's regions, in one look
+
+
+def test_a_change_with_nothing_to_cut_sends_nothing_and_is_no_refusal():
+    async def go():
+        calls, pipe = [], Pipeline()
+        stage = engine.Understand(Target(), bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        stage.attach(pipe)
+        await pipe.keep(frame(1, regions=((5, 5, 5, 5),)))  # an empty box
+        await settle_down(stage)
+        await stage.close()
+        return calls, stage.counts["refused"], stage.counts["looks"]
+    assert run(go()) == ([], 0, 0)
 
 
 def test_a_moving_window_is_asked_about_once_it_settles():
@@ -630,7 +857,7 @@ def test_the_spend_controllers_gap_holds_the_next_look_back():
         stage._settle.reset()
         await pipe.keep(frame(2))
         await asyncio.sleep(0.05)
-        held = stage._wanted is not None and stage._timer is not None
+        held = not stage._pending.empty and stage._timer is not None
         await stage.close()
         return len(calls), held
     assert run(go()) == (1, True)
@@ -692,8 +919,8 @@ def test_a_stage_without_its_pipeline_cannot_prove_the_picture_held_still_and_se
         stage.seen(frame(1))
         await settle_down(stage)
         await stage.close()
-        return calls, stage.counts["refused"]
-    assert run(go()) == ([], 1)
+        return calls, stage.counts["refused"], stage.counts["refused_toctou_frame_changed"]
+    assert run(go()) == ([], 1, 1)
 
 
 def test_drained_is_the_stages_own_word_and_halt_stops_everything():
@@ -706,12 +933,14 @@ def test_drained_is_the_stages_own_word_and_halt_stops_everything():
         stage.attach(pipe)
         await pipe.keep(frame(1))
         busy = await stage.drained(0.05)                     # a look in flight: not quiet
+        stage._settle.reset()
+        await pipe.keep(frame(3))                            # a change waiting behind it
         stage.halt()
         await stage.close()
         quiet = await stage.drained(0.05)
         stage.seen(frame(2))                                 # after halt nothing more is asked
         await asyncio.sleep(0.05)
-        return busy, quiet, len(calls), stage._wanted
+        return busy, quiet, len(calls), stage._pending.frame
     assert run(go()) == (False, True, 1, None)
 
 
@@ -725,12 +954,12 @@ def test_every_look_however_it_ends_is_followed_by_a_reading_of_the_ledger():
         await pipe.keep(frame(1))
         await asyncio.sleep(0.05)
         stage._settle.reset()
-        await pipe.keep(frame(2))                            # preempts the first look mid-flight
+        await pipe.keep(frame(2))                            # waits for the first look, then is asked
         await settle_down(stage)
         await stage.close()
-        return ledger.reads, stage.counts["superseded"], stage._spend._total
-    reads, superseded, total = run(go())
-    assert superseded == 1 and reads == 2 and total == pytest.approx(0.0002)   # the cancelled look is counted
+        return ledger.reads, stage.counts["cancelled"], stage._spend._total
+    reads, cancelled, total = run(go())
+    assert cancelled == 0 and reads == 2 and total == pytest.approx(0.0002)
 
 
 def test_a_ledger_that_cannot_be_read_spaces_the_looks_at_most():

@@ -178,3 +178,45 @@ def test_an_unwritable_path_degrades_instead_of_crashing(
     monkeypatch.setenv("JARVIS_INPUT_HISTORY_PATH", "/proc/nope/hist")
     reset_for_tests()
     assert shared_history() is None
+
+
+# --------------------------------------------------------------------------
+# where the file lives: the checkout's workspace, as state_dirs names it
+# --------------------------------------------------------------------------
+
+def _no_override(monkeypatch: pytest.MonkeyPatch) -> None:
+    for name in ("JARVIS_INPUT_HISTORY_PATH", "JARVIS_REPO_PATH", "JARVIS_OV_STATE_DIR"):
+        monkeypatch.delenv(name, raising=False)
+
+
+def test_the_history_follows_a_checkout_kept_elsewhere(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A checkout whose state is kept elsewhere keeps its typing there too: the
+    redirect a test session sets reaches this file, so drawing a cockpit in a
+    test never writes into the checkout (13 files failed on GitHub for it)."""
+    _no_override(monkeypatch)
+    checkout, kept = tmp_path / "checkout", tmp_path / "kept"
+    checkout.mkdir()
+    monkeypatch.chdir(checkout)
+    monkeypatch.setenv("JARVIS_OV_WORKSPACE_REDIRECT", f"{checkout}{os.pathsep}{kept}")
+    assert history_path() == kept / ".jarvis" / "input_history"
+
+
+def test_the_named_checkout_decides_where_the_history_lives(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_override(monkeypatch)
+    monkeypatch.delenv("JARVIS_OV_WORKSPACE_REDIRECT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("JARVIS_REPO_PATH", str(tmp_path / "named"))
+    assert history_path() == tmp_path / "named" / ".jarvis" / "input_history"
+
+
+def test_with_nothing_named_the_history_is_in_the_working_checkouts_workspace(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_override(monkeypatch)
+    monkeypatch.delenv("JARVIS_OV_WORKSPACE_REDIRECT", raising=False)
+    monkeypatch.chdir(tmp_path)
+    assert history_path() == tmp_path / ".jarvis" / "input_history"
+
+
+def test_an_absolute_workspace_holds_the_history(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    _no_override(monkeypatch)
+    monkeypatch.setenv("JARVIS_OV_STATE_DIR", str(tmp_path / "ws"))
+    assert history_path() == tmp_path / "ws" / "input_history"

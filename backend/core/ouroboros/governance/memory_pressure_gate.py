@@ -450,6 +450,8 @@ class PressureDetail:
     disk_free_pct: Optional[float]
     resv_level: PressureLevel = PressureLevel.OK
     host_level: PressureLevel = PressureLevel.OK
+    # What decided free_level: the machine's memory verdict, or this gate's own probe and why.
+    memory_source: str = "own probe"
 
 
 # ---------------------------------------------------------------------------
@@ -568,8 +570,38 @@ _PROBE_CASCADE = (_probe_psutil, _probe_proc_meminfo)
 # ---------------------------------------------------------------------------
 
 
+#: The gate's level for each verdict tier: the tier each level starts at
+#: (``memory_sovereign.judges.memory_pressure_gate``), strictest first.
+_LEVEL_AT_TIER = ((PressureLevel.CRITICAL, "critical_at_tier"), (PressureLevel.HIGH, "high_at_tier"),
+                  (PressureLevel.WARN, "warn_at_tier"))
+
+
+def read_memory_verdict() -> Tuple[Optional[PressureLevel], str]:
+    """(the level the machine's memory verdict sets, or None; what decided).
+    None when there is no fresh verdict -- no observer on this machine, a
+    stale lease, another boot's file -- and the reason says which."""
+    try:
+        from backend.core import sovereign_state
+        tier, why = sovereign_state.fresh_tier()
+        if tier is None:
+            return None, why
+        return sovereign_state.judged_as("memory_pressure_gate", tier, _LEVEL_AT_TIER, PressureLevel.OK), why
+    except (ImportError, ValueError) as exc:
+        return None, f"no memory verdict: {exc}"
+
+
+def _free_thresholds() -> Dict[str, float]:
+    return {"warn_pct": warn_threshold_pct(), "high_pct": high_threshold_pct(),
+            "critical_pct": critical_threshold_pct()}
+
+
 class MemoryPressureGate:
     """Advisory memory-pressure decision provider.
+
+    The memory dimension is the machine's one memory verdict
+    (``sovereign_state``) whenever a fresh one exists; this gate's own probe
+    decides only while none does (no observer for this process's machine,
+    or its lease ran out), and every reading says which decided.
 
     Consumers call ``pressure()`` for a level enum or ``can_fanout(n)``
     for a decision object. The gate caches nothing — each call triggers
@@ -581,9 +613,11 @@ class MemoryPressureGate:
         self,
         *,
         probe_fn: Optional[Callable[[], MemoryProbe]] = None,
+        verdict_fn: Optional[Callable[[], Tuple[Optional[PressureLevel], str]]] = None,
     ) -> None:
-        # Tests inject a custom probe_fn; production uses the cascade
+        # Tests inject a custom probe_fn / verdict_fn; production uses the cascade and the verdict file
         self._probe_fn = probe_fn or self._cascaded_probe
+        self._verdict_fn = verdict_fn or read_memory_verdict
         self._lock = threading.Lock()
         self._cpu_ctx_sampler: Callable[[], "CpuCtxSample"] = _sample_cpu_ctx
         self._last_ctx: Optional[Tuple[int, float]] = None   # (ctx_switches, ts)
@@ -607,6 +641,15 @@ class MemoryPressureGate:
         return self._probe_fn()
 
     # -- level --------------------------------------------------------------
+
+    def memory_level(self, probe: Optional[MemoryProbe]) -> Tuple[PressureLevel, str]:
+        """(the memory dimension's level, what decided it): a fresh verdict,
+        else this gate's own probe (OK when that failed too)."""
+        level, why = self._verdict_fn()
+        if level is not None:
+            return level, why
+        own = self.level_for_free_pct(probe.free_pct) if probe is not None and probe.ok else PressureLevel.OK
+        return own, f"own probe ({why})"
 
     def level_for_free_pct(self, free_pct: float) -> PressureLevel:
         if free_pct < critical_threshold_pct():
@@ -732,13 +775,12 @@ class MemoryPressureGate:
         except Exception:  # noqa: BLE001
             logger.debug("[MemoryPressureGate] probe raised", exc_info=True)
             probe = None
+        free_level, memory_source = self.memory_level(probe)
         if probe is not None and probe.ok:
-            free_level = self.level_for_free_pct(probe.free_pct)
             free_pct = probe.free_pct
             # In-flight model reservations shrink the effective free-%.
             resv_level, _resv_mb = self._reservation_dim(probe)
         else:
-            free_level = ok
             free_pct = 100.0
             resv_level = ok
         proc_level, _rss, _cap = self._process_tree_dim()
@@ -753,7 +795,7 @@ class MemoryPressureGate:
             level = _strictest(level, other)
         return PressureDetail(
             level, free_level, proc_level, cpu_level, disk_level,
-            free_pct, disk_free, resv_level, host_level,
+            free_pct, disk_free, resv_level, host_level, memory_source,
         )
 
     def pressure(self) -> PressureLevel:
@@ -983,16 +1025,13 @@ class MemoryPressureGate:
                 "schema_version": MEMORY_PRESSURE_SCHEMA_VERSION,
                 "enabled": is_enabled(),
                 "ok": False, "error": str(exc),
-                "thresholds": {
-                    "warn_pct": warn_threshold_pct(),
-                    "high_pct": high_threshold_pct(),
-                    "critical_pct": critical_threshold_pct(),
-                },
+                "thresholds": _free_thresholds(),
             }
-        level = self.level_for_free_pct(probe.free_pct) if probe.ok else PressureLevel.OK
+        level, memory_source = self.memory_level(probe)
         return {
             "schema_version": MEMORY_PRESSURE_SCHEMA_VERSION,
             "enabled": is_enabled(),
+            "memory_source": memory_source,
             "probe": {
                 "free_pct": probe.free_pct,
                 "total_bytes": probe.total_bytes,
@@ -1002,11 +1041,7 @@ class MemoryPressureGate:
                 "error": probe.error,
             },
             "level": level.value,
-            "thresholds": {
-                "warn_pct": warn_threshold_pct(),
-                "high_pct": high_threshold_pct(),
-                "critical_pct": critical_threshold_pct(),
-            },
+            "thresholds": _free_thresholds(),
             "fanout_caps": {
                 "warn": warn_fanout_cap(),
                 "high": high_fanout_cap(),

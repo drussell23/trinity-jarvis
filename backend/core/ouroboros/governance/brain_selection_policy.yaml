@@ -3269,6 +3269,57 @@ memory_authority:
 #   roles: a process whose command line a pattern matches is JARVIS's, with its descendants.
 #   library_families: patterns over mapped file paths.
 memory_sovereign:
+  # The one memory verdict (schema sovereign_state.v1; contract in sovereign_observer/verdict.py,
+  # readers in backend/core/sovereign_state.py). The observer publishes it to
+  # <state_dir>/runtime/memory/<file_name> after each sample; every judge reads it. Bands are in MB
+  # of headroom on this 16 GB Mac; initial values, to be fitted to the observer's captures.
+  state:
+    file_name: sovereign_state.json
+    # A verdict is good for this many of the observer's longest intervals (observer.calm_interval_s);
+    # after that readers take stale_posture.
+    lease_missed_samples: 3
+    stale_posture: DEGRADED_STALE
+    # Headroom = the sum of these fields of the OS backend's memory reading, per OS: what the
+    # kernel can hand out without compressing or swapping. macOS: its page lists (purgeable is
+    # left out: those pages are also counted in the active and inactive lists). Linux and
+    # Windows: the kernel's own estimate (MemAvailable; MEMORYSTATUSEX.ullAvailPhys).
+    headroom_terms:
+      darwin: [free_mb, inactive_mb, speculative_mb]
+      linux: [available_mb]
+      win32: [available_mb]
+    calm_tier: GREEN
+    # Mildest first. Entered at once when headroom falls below enter_below_mb; left (one rung down)
+    # only after headroom stayed above exit_above_mb for min_dwell_s.
+    tiers:
+      - {name: ELEVATED, enter_below_mb: 3072, exit_above_mb: 4096}
+      - {name: HIGH, enter_below_mb: 1536, exit_above_mb: 2560}
+      - {name: CRITICAL, enter_below_mb: 768, exit_above_mb: 1280}
+    min_dwell_s: 30
+    # The falling rate is smoothed (EWMA); falling faster than attack_mb_s takes the next rung at once.
+    ewma_alpha: 0.3
+    attack_mb_s: 200
+  # The judges that read the verdict, and the tier each acts at. A judge given the stale posture
+  # (no trustworthy verdict) frees nothing: an unload needs evidence.
+  judges:
+    model_lifecycle:
+      # Unload loaded local models, least recently used first, until the tier's exit band is met.
+      free_at_tier: HIGH
+      # Let the idle-model sweep unload a local model that has been idle past its limit.
+      unload_idle_at_tier: ELEVATED
+    memory_pressure_gate:
+      # O+V's fan-out gate (governance/memory_pressure_gate.py): the level each tier sets. While no
+      # fresh verdict exists (no observer for that process's machine) the gate's own probe decides.
+      warn_at_tier: ELEVATED
+      high_at_tier: HIGH
+      critical_at_tier: CRITICAL
+    memory_quantizer:
+      # backend/core/memory_quantizer.py (and the budget broker, which admits loads from its
+      # snapshot): the tier each of its steps starts at. Calm reads OPTIMAL (ABUNDANT where its own
+      # percentage says so); the kernel's CRITICAL and measured thrashing still raise it. While no
+      # fresh verdict exists its host percentage decides.
+      elevated_at_tier: ELEVATED
+      constrained_at_tier: HIGH
+      critical_at_tier: CRITICAL
   loads:
     priority: BOOT_OPTIONAL
     margin: 0.25

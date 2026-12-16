@@ -146,8 +146,16 @@ class Roles:
         return role
 
 
+def _rate(now: Optional[float], before: Optional[float], span: float) -> Optional[float]:
+    if now is None or before is None:
+        return None
+    return round(max(0.0, now - before) / span, 3)
+
+
 class Rates:
-    """Cumulative counters turned into per-second rates, per key."""
+    """Cumulative counters turned into per-second rates, per key. A counter
+    the OS does not keep is None, and so is its rate: never a zero that
+    would read as "nothing happened"."""
 
     def __init__(self) -> None:
         self._last: Dict[Any, Tuple[float, Mapping[str, float]]] = {}
@@ -158,8 +166,7 @@ class Rates:
         if before is None or now <= before[0]:
             return {f"{name}_per_s": None for name in current}
         span = now - before[0]
-        return {f"{name}_per_s": round(max(0.0, current[name] - before[1][name]) / span, 3)
-                for name in current}
+        return {f"{name}_per_s": _rate(current[name], before[1].get(name), span) for name in current}
 
     def keep(self, alive: Iterable[Any]) -> None:
         """Forget keys that are gone, so this never grows past what runs."""

@@ -20,7 +20,7 @@ from backend.core.sovereign_observer.settings import handover
 
 from .conftest import MARK, gone, quick, sleeper, wait_gone
 
-pytestmark = [pytest.mark.skipif(sys.platform != "darwin", reason="needs an observer backend"),
+pytestmark = [pytest.mark.skipif(platform_backend.load()[0] is None, reason="needs an observer backend for this OS"),
               pytest.mark.usefixtures("no_launch_state")]
 
 NO_LEDGER = lambda pid: "test: not in the ledger"  # noqa: E731

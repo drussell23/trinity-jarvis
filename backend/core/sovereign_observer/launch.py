@@ -56,12 +56,13 @@ Command = Callable[[Settings, int, int], List[str]]
 
 def configured() -> Settings:
     """The policy's settings, with where this machine keeps captures and the lock."""
-    from backend.core import policy_file
+    from backend.core import policy_file, sovereign_state
 
-    dirs = state_dirs.get()
-    return parse(policy_file.section(SECTION).get(KEY),
+    dirs, section = state_dirs.get(), policy_file.section(SECTION)
+    return parse({**section.get(KEY), "state": section.get("state")},
                  out_dir=str(dirs.ensure("data", "memory", "observer")),
-                 lock_path=str(dirs.ensure("runtime", "locks") / "sovereign_observer.lock"))
+                 lock_path=str(dirs.ensure("runtime", "locks") / "sovereign_observer.lock"),
+                 state_path=str(sovereign_state.path(sovereign_state.settings())))
 
 
 def command(s: Settings, ready_fd: int, control_fd: int) -> List[str]:
@@ -125,13 +126,30 @@ def _held(s: Settings, backend: Any) -> str:
     return f"observer {pid} of kernel {who.get('kernel_pid')} still holds the lock; this boot is not recorded"
 
 
+def _handed(fds: Tuple[int, ...]) -> Tuple[Tuple[int, ...], Dict[str, Any]]:
+    """How *fds* reach the observer: (the numbers its command names, Popen's
+    arguments). POSIX passes the descriptors themselves, in a new session.
+    Windows passes only these HANDLES (made inheritable, listed so no other
+    handle is inherited), in a new process group; the child turns each back
+    into a descriptor (``entry.descriptor``)."""
+    if sys.platform != "win32":
+        return fds, {"pass_fds": fds, "start_new_session": True}
+    import msvcrt
+    handles = tuple(msvcrt.get_osfhandle(fd) for fd in fds)  # pyright: ignore[reportAttributeAccessIssue]
+    for handle in handles:
+        os.set_handle_inheritable(handle, True)  # pyright: ignore[reportAttributeAccessIssue]
+    info = subprocess.STARTUPINFO(lpAttributeList={"handle_list": list(handles)})  # pyright: ignore[reportAttributeAccessIssue]
+    return handles, {"startupinfo": info, "close_fds": True,
+                     "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}  # pyright: ignore[reportAttributeAccessIssue]
+
+
 def _spawn(s: Settings, make: Command, adopt: Callable[[int], str]) -> Tuple[str, bool]:
     ready_r, ready_w = os.pipe()
     control_r, control_w = os.pipe()
     try:
-        proc = subprocess.Popen(make(s, ready_w, control_r), pass_fds=(ready_w, control_r),
-                                start_new_session=True, stdin=subprocess.DEVNULL,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        (ready_end, control_end), how = _handed((ready_w, control_r))
+        proc = subprocess.Popen(make(s, ready_end, control_end), stdin=subprocess.DEVNULL,
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **how)
     except BaseException:
         os.close(ready_r)
         os.close(control_w)
@@ -156,13 +174,37 @@ def _spawn(s: Settings, make: Command, adopt: Callable[[int], str]) -> Tuple[str
     return f"observer {proc.pid} recording to {s.out_dir} ({adopt(proc.pid)})", True
 
 
-def _awaited(fd: int, proc: "subprocess.Popen[bytes]", budget_s: float) -> str:
-    """"" once the observer said READY on *fd*; else what went wrong."""
+def _first_word(fd: int, budget_s: float) -> Optional[bytes]:
+    """What arrives on *fd* within *budget_s*; None when nothing does. Owns
+    *fd* and closes it. POSIX waits with ``select``; on Windows a pipe cannot
+    be selected, so one thread reads it (and closes it once the read ends:
+    at the latest when the observer, ended after a timeout, closes its end)."""
+    if sys.platform != "win32":
+        try:
+            readable = select.select([fd], [], [], budget_s)[0]
+            return os.read(fd, len(READY)) if readable else None
+        finally:
+            os.close(fd)
+    import threading
+    said: List[bytes] = []
+    reader = threading.Thread(target=_read_then_close, args=(fd, said), name="observer-ready", daemon=True)
+    reader.start()
+    reader.join(budget_s)
+    return said[0] if said else None
+
+
+def _read_then_close(fd: int, said: List[bytes]) -> None:
     try:
-        readable = select.select([fd], [], [], budget_s)[0]
-        word = os.read(fd, len(READY)) if readable else None
+        said.append(os.read(fd, len(READY)))
+    except OSError:
+        said.append(b"")
     finally:
         os.close(fd)
+
+
+def _awaited(fd: int, proc: "subprocess.Popen[bytes]", budget_s: float) -> str:
+    """"" once the observer said READY on *fd*; else what went wrong."""
+    word = _first_word(fd, budget_s)
     if word == READY:
         return ""
     if word is None:

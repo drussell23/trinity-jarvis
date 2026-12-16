@@ -28,6 +28,8 @@ from .cadence import Cadence, Signals
 from .protocol import READY, STOP, parse_mark, split_lines
 from .readings import Readings, Row
 from .settings import SCHEMA, Settings
+from .verdict import Publisher, now_ns
+from .verdict import parse as parse_state
 
 
 class Stopped(Exception):
@@ -49,12 +51,14 @@ class Observer:
         self._signals = Signals()
         self._said = b""
         self.samples = 0
+        self._publisher: Optional[Publisher] = None
 
     def run(self) -> str:
         """Record until the kernel stops or exits; how it ended."""
         self._write({"kind": "session_start", "observer_pid": os.getpid(), "kernel_pid": self._kernel_pid,
                      "backend": self._backend.NAME, "python": sys.version.split()[0],
                      "settings": self._s.as_dict()})
+        self._publisher = self._writer()
         self._sample("first")
         self._announce()
         try:
@@ -74,12 +78,36 @@ class Observer:
         """One sample row; the JARVIS processes it found (the sampler aside)."""
         now = self._clock()
         row, faults, self._signals = self._readings.sample(now)
+        faults += self._publish(row)
         for fault in faults:
             self._write(fault)
         self.samples += 1
         self._write({"kind": "sample", "seq": self.samples, "since_s": round(now - self._started, 3),
                      "why": why, **row})
         return [proc for proc in row.get("procs") or () if proc["pid"] != os.getpid()]
+
+    def _writer(self) -> Optional[Publisher]:
+        """The verdict's publisher, when the settings name a place for it and
+        this backend can say which boot it is in (else a fault row: readers
+        then find no verdict, and take the stale posture)."""
+        if not (self._s.state and self._s.state_path):
+            return None
+        try:
+            return Publisher(parse_state(self._s.state, self._s.calm_interval_s), self._s.state_path,
+                             self._backend.boot_session())
+        except Exception as exc:  # noqa: BLE001 -- recorded; the recording goes on without a verdict
+            self._write(self._readings.faults.failed("verdict", exc) or {"kind": "fault", "reading": "verdict"})
+            return None
+
+    def _publish(self, row: Row) -> List[Row]:
+        """Publish this sample's verdict; a fault row if that failed."""
+        if self._publisher is None or "system" not in row:
+            return []
+        try:
+            self._publisher.offer(row["system"], now_ns())
+            return []
+        except Exception as exc:  # noqa: BLE001 -- one failed publish leaves the old verdict to expire
+            return [found for found in (self._readings.faults.failed("verdict", exc),) if found]
 
     def _announce(self) -> None:
         fd, self._ready_fd = self._ready_fd, None
@@ -103,7 +131,7 @@ class Observer:
             due, why = self._schedule()
             while True:
                 events = watch.wait(max(0.0, due - self._clock()))
-                if "readable" in events and self._told_to_stop():
+                if "readable" in events and self._told_to_stop(watch):
                     self._sample("final")
                     return "stopped"
                 if "exit" in events:
@@ -114,11 +142,13 @@ class Observer:
         finally:
             watch.close()
 
-    def _told_to_stop(self) -> bool:
+    def _told_to_stop(self, watch: Any) -> bool:
         """Read the control pipe: each boot-stage MARK becomes a ``marker`` row;
         True once STOP has arrived. At its end (the kernel is gone or going)
-        it is closed, and the exit decides."""
-        data = os.read(self._control_fd, 4096) if self._control_fd is not None else b""
+        it is closed, and the exit decides. A backend whose watch reads the
+        pipe itself (Windows: nothing there waits on a pipe) offers ``read``."""
+        read = getattr(watch, "read", None) or (lambda size: os.read(self._control_fd, size))
+        data = read(4096) if self._control_fd is not None else b""
         if not data and self._control_fd is not None:
             os.close(self._control_fd)
             self._control_fd = None

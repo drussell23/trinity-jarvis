@@ -490,11 +490,33 @@ class MemoryPatternLearner:
 # Advanced Memory Quantizer
 # ============================================================================
 
+#: This quantizer's tier for each verdict tier: the tier each starts at
+#: (``memory_sovereign.judges.memory_quantizer``), strictest first.
+_TIER_AT_VERDICT = ((MemoryTier.CRITICAL, "critical_at_tier"), (MemoryTier.CONSTRAINED, "constrained_at_tier"),
+                    (MemoryTier.ELEVATED, "elevated_at_tier"))
+
+
+def _fresh_verdict_tier() -> Tuple[Optional[MemoryTier], str]:
+    """(this quantizer's tier from the machine's fresh memory verdict, or
+    None; what decided). Never raises."""
+    try:
+        from backend.core import sovereign_state
+        tier, why = sovereign_state.fresh_tier()
+        if tier is None:
+            return None, why
+        return sovereign_state.judged_as("memory_quantizer", tier, _TIER_AT_VERDICT, MemoryTier.OPTIMAL), why
+    except (ImportError, ValueError) as exc:
+        return None, f"no memory verdict: {exc}"
+
+
 class MemoryQuantizer:
     """
     Advanced memory quantization system with UAE/SAI integration
     Zero hardcoding, fully dynamic, self-learning, and adaptive
     """
+
+    #: What decided current_tier (``_base_tier``): the memory verdict, or the host percentage and why.
+    tier_source: str = "not measured yet"
 
     def __init__(
         self,
@@ -678,21 +700,25 @@ class MemoryQuantizer:
             pressure=pressure,
             swap_used_gb=swap.used / (1024 ** 3),
             page_faults=getattr(process_mem, 'pfaults', 0),
-            metadata={
-                'process_pid': os.getpid(),
-                'python_version': sys.version.split()[0],
-                'psutil_percent': mem.percent,  # Keep original for comparison
-                'macos_pressure_percent': macos_pressure_percent,
-                'wired_gb': getattr(mem, 'wired', 0) / (1024 ** 3),
-                'active_gb': getattr(mem, 'active', 0) / (1024 ** 3),
-                'inactive_gb': getattr(mem, 'inactive', 0) / (1024 ** 3),
-                'compressed_gb': getattr(mem, 'compressed', 0) / (1024 ** 3) if hasattr(mem, 'compressed') else 0,
-                'reserved_gb': reserved_gb
-            }
+            metadata=self._metrics_metadata(mem, macos_pressure_percent, reserved_gb)
         )
 
         self.current_metrics = metrics
         return metrics
+
+    def _metrics_metadata(self, mem: Any, macos_pressure_percent: float, reserved_gb: float) -> Dict[str, Any]:
+        """What a metrics reading carries besides its fields: the raw page
+        lists, both percentages, reservations, and what decided the tier."""
+        gb = 1024 ** 3
+        return {
+            'process_pid': os.getpid(),
+            'python_version': sys.version.split()[0],
+            'psutil_percent': mem.percent,  # Keep original for comparison
+            'macos_pressure_percent': macos_pressure_percent,
+            **{f'{name}_gb': getattr(mem, name, 0) / gb for name in ('wired', 'active', 'inactive', 'compressed')},
+            'reserved_gb': reserved_gb,
+            'tier_source': self.tier_source,
+        }
 
     async def get_current_metrics_async(self) -> MemoryMetrics:
         """
@@ -741,17 +767,7 @@ class MemoryQuantizer:
             pressure=pressure,
             swap_used_gb=swap.used / (1024 ** 3),
             page_faults=getattr(process_mem, 'pfaults', 0),
-            metadata={
-                'process_pid': os.getpid(),
-                'python_version': sys.version.split()[0],
-                'psutil_percent': mem.percent,  # Keep original for comparison
-                'macos_pressure_percent': macos_pressure_percent,
-                'wired_gb': getattr(mem, 'wired', 0) / (1024 ** 3),
-                'active_gb': getattr(mem, 'active', 0) / (1024 ** 3),
-                'inactive_gb': getattr(mem, 'inactive', 0) / (1024 ** 3),
-                'compressed_gb': getattr(mem, 'compressed', 0) / (1024 ** 3) if hasattr(mem, 'compressed') else 0,
-                'reserved_gb': reserved_gb
-            }
+            metadata=self._metrics_metadata(mem, macos_pressure_percent, reserved_gb)
         )
 
         self.current_metrics = metrics
@@ -908,18 +924,38 @@ class MemoryQuantizer:
         if policy is None:
             policy = host_pressure_policy(psutil.virtual_memory().total / (1024 ** 3))
 
-        previous = PressureTier[self.current_tier.name] if self._tier_measured else None
-        tier = MemoryTier[policy.classify(pressure_percent, previous).name]
-
+        tier = self._base_tier(kernel_pressure, pressure_percent, policy)
         if kernel_pressure == MemoryPressure.CRITICAL:
             return MemoryTier.EMERGENCY
-        if kernel_pressure == MemoryPressure.NORMAL and tier == MemoryTier.CONSTRAINED:
-            tier = MemoryTier.ELEVATED
         paging = getattr(self, "_thrash_state", "healthy")
         floor = {"thrashing": MemoryTier.CONSTRAINED, "emergency": MemoryTier.CRITICAL}.get(paging)
         if floor is not None and tier.severity < floor.severity:
             tier = floor
         return tier
+
+    def _base_tier(
+        self,
+        kernel_pressure: MemoryPressure,
+        pressure_percent: float,
+        policy: "PressurePolicy",
+    ) -> MemoryTier:
+        """The machine's memory verdict (``sovereign_state``) when a fresh one
+        exists: its tier on this quantizer's scale (policy
+        ``memory_sovereign.judges.memory_quantizer``), calm reading OPTIMAL --
+        or ABUNDANT where the percentage says so, a distinction the verdict
+        does not draw. While none does, the host policy's percentage, which a
+        kernel at NORMAL keeps below CONSTRAINED. ``tier_source`` says which."""
+        previous = PressureTier[self.current_tier.name] if self._tier_measured else None
+        by_percent = MemoryTier[policy.classify(pressure_percent, previous).name]
+        verdict, why = _fresh_verdict_tier()
+        self.tier_source = why
+        if verdict is not None:
+            calm_or_abundant = MemoryTier.ABUNDANT if by_percent is MemoryTier.ABUNDANT else MemoryTier.OPTIMAL
+            return calm_or_abundant if verdict is MemoryTier.OPTIMAL else verdict
+        self.tier_source = f"host percentage ({why})"
+        if kernel_pressure == MemoryPressure.NORMAL and by_percent == MemoryTier.CONSTRAINED:
+            return MemoryTier.ELEVATED
+        return by_percent
 
     def _calculate_tier(self, usage_percent: float) -> MemoryTier:
         """

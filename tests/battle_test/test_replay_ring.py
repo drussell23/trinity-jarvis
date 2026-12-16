@@ -410,7 +410,16 @@ async def until(check, tries: int = 400) -> bool:
     return False
 
 
-def test_a_cockpit_that_left_while_another_stayed_gets_exactly_what_it_missed_in_order():
+@pytest.fixture
+def one_terminal(monkeypatch):
+    """Every cockpit the test makes is the SAME terminal, named (JARVIS_COCKPIT_ID).
+    A cockpit's identity is its terminal's; a run without one (a comparison, a CI
+    machine) would otherwise give a cockpit that leaves and the one that comes
+    back different random ids."""
+    monkeypatch.setenv("JARVIS_COCKPIT_ID", "the-terminal-that-returns")
+
+
+def test_a_cockpit_that_left_while_another_stayed_gets_exactly_what_it_missed_in_order(one_terminal):
     """The audit's case: before, what was said to the cockpit that stayed was
     kept for no one, and the one that came back saw a gap it was not told of."""
     folder = tempfile.mkdtemp(prefix="ovr", dir="/tmp")

@@ -71,3 +71,24 @@ def _never_hard_exit_the_test_runner(monkeypatch: pytest.MonkeyPatch):
                     getattr(wdg, method)()
                 except Exception:  # noqa: BLE001
                     pass
+
+
+@pytest.fixture(autouse=True)
+def _input_history_in_the_test_folder(monkeypatch: pytest.MonkeyPatch, tmp_path: Any):
+    """Each test's typing history lives in its own folder, never in a tree's ``.jarvis``.
+
+    Building a layout reaches ``input_history.shared_history()``, which writes beside the other
+    durable state: ``$JARVIS_REPO_PATH/.jarvis`` or ``./.jarvis``. A test that builds one wrote
+    there; on the Mac a shell profile's JARVIS_REPO_PATH sent it into an old checkout, out of the
+    live-state guard's sight, and on GitHub's machines into the test's own tree, where the guard
+    failed 13 files (2026-12-12). The module's singleton is reset before and after, so no test
+    inherits another's open history.
+    """
+    from backend.core.ouroboros.battle_test import input_history
+
+    monkeypatch.setenv("JARVIS_INPUT_HISTORY_PATH", str(tmp_path / "input_history"))
+    input_history.reset_for_tests()
+    try:
+        yield
+    finally:
+        input_history.reset_for_tests()

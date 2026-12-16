@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Split the test files into shards, per machine pool, for the public test workflow.
 
-    python ci/public/plan_shards.py --only FILE [--changed-against COMMIT] [--records FOLDER]
+    python ci/public/plan_shards.py [--changed-against COMMIT] [--records FOLDER]
 
 Prints one JSON object::
 
@@ -9,9 +9,13 @@ Prints one JSON object::
      "files": {"linux-0": [...], ...},
      "routing": {"macos": {"<reason>": <count>, ...}}}
 
+The files are every tracked test file (``git ls-files``, as pytest's own discovery names
+them) except those whose source matches one of policy.json's ``excluded_sources``, each
+declared with its reason; a branch's own added or changed tests are always among them.
+
 Each pool in policy.json says which files it runs (``runs``):
 
-    all               every listed file
+    all               every eligible file
     unjudged_by:POOL  the files POOL cannot judge: listed files that did not pass there on
                       main (failed, timed out, or skipped a test); any tracked test file whose
                       source declares a part POOL cannot make (``unjudged_markers``), listed
@@ -36,6 +40,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import json
+import re
 import statistics
 import subprocess
 from pathlib import Path
@@ -52,9 +57,22 @@ def test_files() -> List[str]:
                   if Path(path).name.startswith("test_") and path.endswith(".py"))
 
 
+def source(path: str) -> str:
+    """A test file's text; empty when the tree does not hold it."""
+    return Path(path).read_text(errors="replace") if Path(path).is_file() else ""
+
+
+def eligible(every: List[str], own: Set[str], policy: Dict[str, Any]) -> List[str]:
+    """Every tracked test file but those whose source a declared exclusion matches;
+    a branch's own tests always run."""
+    excluded = [re.compile(rule["pattern"]) for rule in policy["excluded_sources"]]
+    return [path for path in every
+            if path in own or not any(rule.search(source(path)) for rule in excluded)]
+
+
 def changed_tests(ref: str) -> List[str]:
     """Test files this tree adds or changes against the tree at *ref*: a branch's own
-    tests are always run, whether or not the listed set names them."""
+    tests are always run, whether or not an exclusion matches them."""
     if not ref:
         return []
     listed = subprocess.run(["git", "diff", "--name-only", "--diff-filter=AMR", ref, "HEAD", "--", "tests", "test_*.py"],
@@ -154,9 +172,9 @@ def pack(files: List[str], weight: Dict[str, float], shards: int) -> List[List[s
 
 def pool_files(spec: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace,
                policy: Dict[str, Any]) -> Dict[str, str]:
-    """The files a pool runs, each with why: *files* is the listed set, *every* every tracked test file."""
+    """The files a pool runs, each with why: *files* is the eligible set, *every* every tracked test file."""
     if spec["runs"] == "all":
-        return {path: "listed" for path in files}
+        return {path: "eligible" for path in files}
     other = spec["runs"].split(":", 1)[1]
     candidates = sorted(set(files) | {path for path in every if path not in files and marked(path, policy)})
     return unjudged(candidates, record(args.records, other), policy["unjudged_markers"],
@@ -164,8 +182,8 @@ def pool_files(spec: Dict[str, Any], files: List[str], every: List[str], args: a
 
 
 def marked(path: str, policy: Dict[str, Any]) -> bool:
-    source = Path(path).read_text(errors="replace") if Path(path).is_file() else ""
-    return any(marker in source for marker in policy["unjudged_markers"])
+    text = source(path)
+    return any(marker in text for marker in policy["unjudged_markers"])
 
 
 def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argparse.Namespace) -> Dict[str, Any]:
@@ -191,16 +209,13 @@ def plan(policy: Dict[str, Any], files: List[str], every: List[str], args: argpa
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--only", default="", help="a file listing the test files to run, one per line")
     parser.add_argument("--changed-against", default="", help="a commit: test files changed against it are added")
     parser.add_argument("--records", default="", help="a folder holding base-results-<pool>.json from main")
     args = parser.parse_args()
+    policy = json.loads(POLICY.read_text())
     every = test_files()
-    files = every
-    if args.only:
-        wanted = set(Path(args.only).read_text().split()) | set(changed_tests(args.changed_against))
-        files = [path for path in every if path in wanted]
-    print(json.dumps(plan(json.loads(POLICY.read_text()), files, every, args)))
+    files = eligible(every, set(changed_tests(args.changed_against)), policy)
+    print(json.dumps(plan(policy, files, every, args)))
 
 
 if __name__ == "__main__":

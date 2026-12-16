@@ -58,5 +58,11 @@
     "min_shard_work_s": 60
   },
   "hang_dump_lead_s": 30,
-  "stop_grace_s": 15
+  "stop_grace_s": 15,
+  "excluded_sources": [
+    {
+      "pattern": "close_application|to quit|osascript|NSWorkspace|launch_app|open_app|pyautogui|cliclick",
+      "reason": "the file opens, quits or drives desktop apps, or reads the frontmost app: no CI machine has the operator's desktop, and such a test can hang a runner until its timeout"
+    }
+  ]
 }

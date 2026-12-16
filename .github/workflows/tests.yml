@@ -55,7 +55,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: records
-          key: base-records-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'requirements-native-build.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          key: base-records-${{ steps.base.outputs.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'requirements-native-build.txt', 'ci/public/policy.json') }}
           restore-keys: ${{ steps.base.outputs.sha == 'planning-only' && 'base-records-' || '' }}
       - id: plan
         env:
@@ -65,7 +65,7 @@ jobs:
           if [ "$GITHUB_REF" != "refs/heads/main" ] || [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
             git fetch --quiet --depth=1 origin "${BASE}" && against="FETCH_HEAD"
           fi
-          python3 ci/public/plan_shards.py --only ci/public/test_files.txt --changed-against "$against" --records records > plan.json
+          python3 ci/public/plan_shards.py --changed-against "$against" --records records > plan.json
           for pool in linux macos; do
             echo "$pool=$(python3 -c 'import json, sys; print(json.dumps([j for j in json.load(open("plan.json"))["jobs"] if j["pool"] == sys.argv[1]]))' "$pool")" >> "$GITHUB_OUTPUT"
           done
@@ -238,4 +238,4 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: records
-          key: base-records-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'requirements-native-build.txt', 'ci/public/policy.json', 'ci/public/test_files.txt') }}
+          key: base-records-${{ github.sha }}-${{ hashFiles('requirements.txt', 'ci/requirements-ov-surface.txt', 'requirements-native-build.txt', 'ci/public/policy.json') }}

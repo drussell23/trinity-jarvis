@@ -2,7 +2,7 @@
 LangGraph Chain-of-Thought Reasoning for JARVIS Intelligence Systems
 
 This module provides advanced chain-of-thought (CoT) reasoning capabilities
-that integrate with UAE, SAI, and CAI to enable:
+that integrate with SAI and CAI to enable:
 - Multi-step reasoning with explicit thought chains
 - Self-reflection and correction
 - Confidence calibration
@@ -982,10 +982,10 @@ class ChainOfThoughtMixin:
     """
     Mixin class to add chain-of-thought reasoning to intelligence systems.
 
-    Add this mixin to UAE, SAI, or CAI to enable advanced reasoning capabilities.
+    Add this mixin to SAI or CAI to enable advanced reasoning capabilities.
 
     Usage:
-        class EnhancedUAE(UnifiedAwarenessEngine, ChainOfThoughtMixin):
+        class ReasoningSAI(BaseSAI, ChainOfThoughtMixin):
             def __init__(self, ...):
                 super().__init__(...)
                 self.init_cot_reasoning()

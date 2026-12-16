@@ -37,16 +37,9 @@ class TestMemoryQuantizerLazyLoading:
             pressure=MemoryPressure.NORMAL
         )
 
-        # Create app_state mock
-        app_state = Mock()
-        app_state.uae_engine = None
-        app_state.uae_initializing = False
-        app_state.uae_lazy_config = {"vision_analyzer": None}
-
         with patch('core.memory_quantizer.MemoryQuantizer.get_current_metrics',
                   return_value=mock_metrics):
-            # In real code, this would call ensure_uae_loaded
-            # Here we just verify the logic
+            # Verify the admission logic
             required_memory = 10.0
             predicted_usage = mock_metrics.system_memory_percent + \
                             (required_memory / mock_metrics.system_memory_gb * 100)

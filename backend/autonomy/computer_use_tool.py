@@ -2,17 +2,15 @@
 Computer Use Tool for JARVIS Autonomous Agent
 
 This module exposes the Claude Computer Use capabilities as a tool
-that can be used by the Neural Mesh, Autonomous Agent, and UAE.
+that can be used by the Neural Mesh and the Autonomous Agent.
 
 This is the BRIDGE between:
 - The Autonomy System (brain - decides WHEN to use computer)
 - The Computer Use Connector (hands - executes actions)
-- The UAE (awareness - knows WHERE things are)
 - The Neural Mesh (coordination - manages agents)
 
 Features:
 - Async-first design
-- UAE integration for intelligent position resolution
 - Neural Mesh agent registration
 - Multi-space vision awareness
 - Dynamic configuration
@@ -58,27 +56,6 @@ except ImportError:
 COMPUTER_USE_AVAILABLE = False
 RETIRED = ("the Claude computer-use connector this tool ran on is retired; screen goals run on the "
            "lean vision loop")
-
-# Import UAE for intelligent position resolution
-try:
-    from backend.intelligence.unified_awareness_engine import (
-        UnifiedAwarenessEngine,
-        get_uae_engine,
-        UnifiedDecision,
-        DecisionSource,
-    )
-    UAE_AVAILABLE = True
-except ImportError:
-    try:
-        from intelligence.unified_awareness_engine import (
-            UnifiedAwarenessEngine,
-            get_uae_engine,
-            UnifiedDecision,
-            DecisionSource,
-        )
-        UAE_AVAILABLE = True
-    except ImportError:
-        UAE_AVAILABLE = False
 
 # Import Multi-Space Vision
 try:
@@ -130,7 +107,6 @@ class ComputerUseResult:
     total_duration_ms: float
     learning_insights: List[str]
     confidence: float
-    uae_decision: Optional[Dict[str, Any]] = None
     multi_space_context: Optional[Dict[str, Any]] = None
     error: Optional[str] = None
     metadata: Dict[str, Any] = field(default_factory=dict)
@@ -163,7 +139,6 @@ class ComputerUseTool(JARVISTool):
     - The computer hands (vision, clicking, typing)
 
     Features:
-    - UAE integration for element position awareness
     - Multi-space vision for cross-desktop operations
     - Dynamic goal analysis
     - Learning from interactions
@@ -217,7 +192,6 @@ class ComputerUseTool(JARVISTool):
         self.tts_callback = tts_callback
 
         # Lazy-initialized components
-        self._uae: Optional[UnifiedAwarenessEngine] = None
         self._multi_space_detector: Optional[MultiSpaceQueryDetector] = None
 
         # Metrics
@@ -226,23 +200,6 @@ class ComputerUseTool(JARVISTool):
         self._failed_goals: int = 0
 
         logger.info("[ComputerUseTool] Initialized with dynamic configuration")
-
-    async def _ensure_uae(self) -> Optional[UnifiedAwarenessEngine]:
-        """Lazy initialization of UAE."""
-        if not UAE_AVAILABLE:
-            return None
-
-        if self._uae is None:
-            try:
-                self._uae = get_uae_engine()
-                if not self._uae.is_active:
-                    await self._uae.start()
-                logger.info("[ComputerUseTool] Connected to UAE")
-            except Exception as e:
-                logger.warning(f"[ComputerUseTool] Could not initialize UAE: {e}")
-                return None
-
-        return self._uae
 
     def _ensure_multi_space_detector(self) -> Optional[MultiSpaceQueryDetector]:
         """Lazy initialization of multi-space detector."""
@@ -325,58 +282,11 @@ class ComputerUseTool(JARVISTool):
             space_query_intent=space_intent,
         )
 
-    async def _get_uae_context(
-        self,
-        goal: str,
-        target_elements: List[str]
-    ) -> Optional[Dict[str, Any]]:
-        """
-        Get context from UAE for intelligent positioning.
-
-        Args:
-            goal: The goal being executed
-            target_elements: Elements that might be targeted
-
-        Returns:
-            UAE context dictionary or None
-        """
-        uae = await self._ensure_uae()
-        if not uae:
-            return None
-
-        try:
-            uae_context = {
-                "decisions": {},
-                "metrics": uae.get_comprehensive_metrics(),
-            }
-
-            # Get positions for known elements
-            for element in target_elements:
-                element_id = element.replace(" ", "_").lower()
-                try:
-                    decision = await uae.get_element_position(element_id)
-                    if decision and decision.confidence > 0.5:
-                        uae_context["decisions"][element_id] = {
-                            "position": decision.chosen_position,
-                            "confidence": decision.confidence,
-                            "source": decision.decision_source.value,
-                            "reasoning": decision.reasoning,
-                        }
-                except Exception as e:
-                    logger.debug(f"Could not get UAE position for {element}: {e}")
-
-            return uae_context if uae_context["decisions"] else None
-
-        except Exception as e:
-            logger.warning(f"[ComputerUseTool] UAE context error: {e}")
-            return None
-
     async def _execute(
         self,
         goal: str,
         context: Optional[Dict[str, Any]] = None,
         narrate: bool = True,
-        use_uae: bool = True,
         force_multi_space: bool = False,
         **kwargs
     ) -> ComputerUseResult:
@@ -387,7 +297,6 @@ class ComputerUseTool(JARVISTool):
             goal: Natural language description of what to accomplish
             context: Additional context for the task
             narrate: Whether to speak actions out loud
-            use_uae: Whether to use UAE for intelligent positioning
             force_multi_space: Force multi-space awareness
             **kwargs: Additional arguments
 
@@ -428,7 +337,6 @@ class ComputerUseTool(JARVISTool):
                 if self._total_goals > 0 else 0.0
             ),
             "computer_use_available": COMPUTER_USE_AVAILABLE,
-            "uae_available": UAE_AVAILABLE,
             "multi_space_available": MULTI_SPACE_AVAILABLE,
         }
 

@@ -24970,13 +24970,13 @@ class IntelligentLearningGoalsDiscovery:
 # ZONE 4.8: COLLECTIVE AI INTELLIGENCE (CAI)
 # =============================================================================
 # v108.0: Emergent intelligence from all subsystems
-# Synthesizes insights across UAE, SAI, and other components
+# Synthesizes insights across SAI and other components
 
 @dataclass
 class InsightSource:
     """Source of an insight in the Collective AI."""
 
-    system: str  # "uae", "sai", "mas", "neural_mesh", etc.
+    system: str  # "sai", "mas", "neural_mesh", etc.
     confidence: float
     timestamp: float
     data: Dict[str, Any]
@@ -25002,7 +25002,7 @@ class CollectiveAI:
     Collective AI Intelligence - Emergent intelligence from all subsystems.
 
     Provides:
-    - Synthesis of insights from UAE, SAI
+    - Synthesis of insights from SAI
     - Cross-system pattern detection
     - Proactive recommendation generation
     - Adaptive learning from system interactions

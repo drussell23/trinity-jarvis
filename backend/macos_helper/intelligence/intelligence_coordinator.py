@@ -8,7 +8,6 @@ Features:
 - Unified startup/shutdown of all intelligence components
 - Cross-component event routing
 - Data fusion from multiple sources
-- UAE (Unified Awareness Engine) integration
 - AGI OS coordination
 - Health monitoring and error recovery
 - Configuration management
@@ -19,7 +18,6 @@ Architecture:
     ├── ProactiveSuggestionEngine (ML-based suggestions)
     ├── NotificationTriageSystem (smart notification routing)
     ├── FocusTracker (productivity insights)
-    ├── UAEBridge (context fusion)
     └── AGIBridge (AGI OS integration)
 
 Data Flow:
@@ -31,7 +29,7 @@ Data Flow:
             ↓
     Activity Data → FocusTracker → Productivity Insights
             ↓
-    All Data → UAE Bridge → Unified Context → AGI OS
+    All Data → AGI Bridge → AGI OS
 """
 
 from __future__ import annotations
@@ -60,7 +58,6 @@ class IntelligenceConfig:
     enable_focus_tracking: bool = os.getenv("INTEL_ENABLE_FOCUS", "true").lower() == "true"
 
     # Integration toggles
-    enable_uae_integration: bool = os.getenv("INTEL_ENABLE_UAE", "true").lower() == "true"
     enable_agi_integration: bool = os.getenv("INTEL_ENABLE_AGI", "true").lower() == "true"
 
     # Health monitoring
@@ -118,7 +115,6 @@ class IntelligenceCoordinator:
     - Proactive Suggestion Engine
     - Notification Triage System
     - Focus Tracker
-    - UAE Integration
     - AGI OS Bridge
     """
 

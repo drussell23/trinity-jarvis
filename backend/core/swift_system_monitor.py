@@ -3,12 +3,11 @@
 Advanced Swift System Monitor - Intelligent System Monitoring for JARVIS
 =========================================================================
 
-Production-grade system monitoring with UAE/SAI/Learning Database integration.
+Production-grade system monitoring with SAI/Learning Database integration.
 Zero hardcoding, fully async, adaptive, self-healing, and predictive.
 
 Features:
 - High-performance Swift acceleration (with Python fallback)
-- Integration with UAE for predictive system planning
 - Integration with SAI for environment-aware monitoring
 - Learning Database integration for pattern-based insights
 - Predictive system health forecasting
@@ -29,7 +28,7 @@ Architecture:
 
 Author: JARVIS Contributors
 Date: October 2025
-Version: 2.0.0 - UAE/SAI/Learning Database Integration
+Version: 2.0.0 - SAI/Learning Database Integration
 """
 
 import asyncio
@@ -467,14 +466,13 @@ class AdaptiveIntervalManager:
 
 class SwiftSystemMonitor:
     """
-    Advanced system monitoring with UAE/SAI integration
+    Advanced system monitoring with SAI integration
     Zero hardcoding, fully dynamic, self-learning, and predictive
     """
 
     def __init__(
         self,
         config: Optional[Dict[str, Any]] = None,
-        uae_engine=None,
         sai_engine=None,
     ):
         """
@@ -482,14 +480,12 @@ class SwiftSystemMonitor:
 
         Args:
             config: Configuration dictionary (optional)
-            uae_engine: Unified Awareness Engine instance (optional)
             sai_engine: Situational Awareness Engine instance (optional)
         """
         # Configuration with intelligent defaults
         self.config = config or {}
 
         # Integration points
-        self.uae_engine = uae_engine
         self.sai_engine = sai_engine
 
         # Core components
@@ -544,7 +540,6 @@ class SwiftSystemMonitor:
         logger.info("Advanced Swift System Monitor initialized")
         logger.info(f"  Config: {self.config}")
         logger.info(f"  Swift Acceleration: {'✅' if self.swift_enabled else '❌'}")
-        logger.info(f"  UAE: {'✅' if uae_engine else '❌'}")
         logger.info(f"  SAI: {'✅' if sai_engine else '❌'}")
 
     async def initialize(self):
@@ -778,10 +773,7 @@ class SwiftSystemMonitor:
                 self.anomaly_detector.add_baseline(metrics)
 
                 # Learn patterns
-                await self.pattern_learner.learn_pattern(
-                    metrics,
-                    context={'uae_active': self.uae_engine is not None}
-                )
+                await self.pattern_learner.learn_pattern(metrics)
 
                 # Check for health changes
                 if metrics.health != self.current_health:
@@ -934,7 +926,6 @@ class SwiftSystemMonitor:
             },
             'integration': {
                 'swift_enabled': self.swift_enabled,
-                'uae_connected': self.uae_engine is not None,
                 'sai_connected': self.sai_engine is not None,
             },
             'monitoring': {
@@ -964,7 +955,6 @@ _swift_system_monitor_instance: Optional[SwiftSystemMonitor] = None
 
 async def get_swift_system_monitor(
     config: Optional[Dict[str, Any]] = None,
-    uae_engine=None,
     sai_engine=None,
     force_new: bool = False
 ) -> SwiftSystemMonitor:
@@ -973,7 +963,6 @@ async def get_swift_system_monitor(
 
     Args:
         config: Configuration dictionary
-        uae_engine: UAE instance
         sai_engine: SAI instance
         force_new: Force creation of new instance
     """
@@ -982,7 +971,6 @@ async def get_swift_system_monitor(
     if _swift_system_monitor_instance is None or force_new:
         _swift_system_monitor_instance = SwiftSystemMonitor(
             config=config,
-            uae_engine=uae_engine,
             sai_engine=sai_engine,
         )
         await _swift_system_monitor_instance.initialize()

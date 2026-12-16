@@ -79,7 +79,6 @@ class TestAGIIntegration:
         assert config.voice_for_important_events is True
         assert config.enable_action_requests is True
         assert config.auto_approve_safe_actions is True
-        assert config.send_context_to_uae is True
         assert config.send_events_to_cai is True
         assert config.event_debounce_seconds == 0.5
 

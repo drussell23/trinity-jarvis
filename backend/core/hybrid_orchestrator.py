@@ -1,19 +1,17 @@
 """
-JARVIS Hybrid Orchestrator - UAE/SAI/CAI Integrated with LangGraph Chain-of-Thought
+JARVIS Hybrid Orchestrator - SAI/CAI Integrated with LangGraph Chain-of-Thought
 Main entry point for hybrid local/cloud architecture
 Coordinates between local Mac and GCP backends with intelligent routing
 
 Integrated Intelligence Systems:
-- UAE (Unified Awareness Engine): Real-time context aggregation
 - SAI (Self-Aware Intelligence): Self-healing and optimization
 - CAI (Context Awareness Intelligence): Intent prediction
 - learning_database: Persistent memory and pattern learning
 - LangGraph Chain-of-Thought: Multi-step reasoning with explicit thought chains
-- UnifiedIntelligenceOrchestrator: Coordinated intelligence fusion
 
 This module provides the main orchestration layer for JARVIS, handling:
 - Intelligent request routing between local and cloud backends
-- Integration with multiple AI systems (UAE, SAI, CAI)
+- Integration with multiple AI systems (SAI, CAI)
 - Chain-of-thought reasoning for transparent decision-making
 - Model lifecycle management and selection
 - Cost optimization and resource management
@@ -34,15 +32,13 @@ logger = logging.getLogger(__name__)
 
 class IntelligenceMode(Enum):
     """Intelligence system operation modes."""
-    STANDARD = "standard"  # Original UAE/SAI/CAI without chain-of-thought
+    STANDARD = "standard"  # Original SAI/CAI without chain-of-thought
     ENHANCED = "enhanced"  # Enhanced with LangGraph chain-of-thought reasoning
-    UNIFIED = "unified"    # Full UnifiedIntelligenceOrchestrator coordination
     REASONING_GRAPH = "reasoning_graph"  # Multi-branch reasoning with failure recovery
     VOICE_AUTH = "voice_auth"  # Voice biometric authentication with intelligent reasoning
 
 
-# UAE/SAI/CAI Integration (lazy loaded)
-_uae_engine = None
+# SAI/CAI Integration (lazy loaded)
 _sai_system = None
 _cai_system = None
 _learning_db = None
@@ -50,10 +46,8 @@ _sai_load_error: Optional[str] = None
 _cai_load_error: Optional[str] = None
 
 # Enhanced Intelligence with LangGraph (lazy loaded)
-_enhanced_uae = None
 _enhanced_sai = None
 _enhanced_cai = None
-_unified_orchestrator = None
 _reasoning_graph_engine = None
 _tts_handler = None
 _intelligence_mode = IntelligenceMode.REASONING_GRAPH  # Multi-branch reasoning by default
@@ -69,24 +63,6 @@ _model_selector = None
 # Voice Auth Intelligence (lazy loaded)
 _voice_auth_orchestrator = None
 _voice_auth_reasoning_graph = None
-
-
-def _get_uae():
-    """Lazy load UAE (Unified Awareness Engine).
-    
-    Returns:
-        UnifiedAwarenessEngine or None: UAE instance if available, None otherwise
-    """
-    global _uae_engine
-    if _uae_engine is None:
-        try:
-            from intelligence.unified_awareness_engine import UnifiedAwarenessEngine
-
-            _uae_engine = UnifiedAwarenessEngine()
-            logger.info("✅ UAE loaded")
-        except Exception as e:
-            logger.warning(f"UAE not available: {e}")
-    return _uae_engine
 
 
 _sai_attempted = False
@@ -249,24 +225,6 @@ def _get_model_selector():
 
 # ============== LANGGRAPH CHAIN-OF-THOUGHT INTELLIGENCE ==============
 
-def _get_enhanced_uae():
-    """Lazy load Enhanced UAE with LangGraph chain-of-thought reasoning.
-
-    Returns:
-        EnhancedUAE or None: Enhanced UAE instance if available, None otherwise
-    """
-    global _enhanced_uae
-    if _enhanced_uae is None:
-        try:
-            from intelligence.uae_langgraph import create_enhanced_uae
-
-            _enhanced_uae = create_enhanced_uae()
-            logger.info("✅ EnhancedUAE with chain-of-thought loaded")
-        except Exception as e:
-            logger.warning(f"EnhancedUAE not available: {e}")
-    return _enhanced_uae
-
-
 def _get_enhanced_sai():
     """Lazy load Enhanced SAI with LangGraph chain-of-thought reasoning.
 
@@ -301,28 +259,6 @@ def _get_enhanced_cai():
         except Exception as e:
             logger.warning(f"EnhancedCAI not available: {e}")
     return _enhanced_cai
-
-
-async def _get_unified_orchestrator():
-    """Lazy load UnifiedIntelligenceOrchestrator for coordinated intelligence.
-
-    The UnifiedIntelligenceOrchestrator coordinates all enhanced intelligence
-    systems (UAE, SAI, CAI) with chain-of-thought reasoning for sophisticated
-    multi-system decision making.
-
-    Returns:
-        UnifiedIntelligenceOrchestrator or None: Orchestrator if available
-    """
-    global _unified_orchestrator
-    if _unified_orchestrator is None:
-        try:
-            from intelligence.intelligence_langgraph import create_unified_orchestrator
-
-            _unified_orchestrator = await create_unified_orchestrator()
-            logger.info("✅ UnifiedIntelligenceOrchestrator loaded")
-        except Exception as e:
-            logger.warning(f"UnifiedIntelligenceOrchestrator not available: {e}")
-    return _unified_orchestrator
 
 
 async def _get_reasoning_graph_engine():
@@ -437,9 +373,8 @@ def set_intelligence_mode(mode: IntelligenceMode) -> None:
 
     Args:
         mode: Intelligence mode to use
-            - STANDARD: Original UAE/SAI/CAI without chain-of-thought
+            - STANDARD: Original SAI/CAI without chain-of-thought
             - ENHANCED: Enhanced systems with LangGraph chain-of-thought
-            - UNIFIED: Full UnifiedIntelligenceOrchestrator coordination
             - REASONING_GRAPH: Multi-branch reasoning with failure recovery
             - VOICE_AUTH: Voice biometric authentication with intelligent reasoning
     """
@@ -464,7 +399,7 @@ class HybridOrchestrator:
     
     This class coordinates between local Mac and GCP backends, providing:
     - Intelligent request routing based on context and capabilities
-    - Integration with UAE/SAI/CAI intelligence systems
+    - Integration with SAI/CAI intelligence systems
     - Automatic failover and load balancing
     - Health monitoring and performance analytics
     - Cost optimization through idle time tracking
@@ -596,7 +531,7 @@ class HybridOrchestrator:
         command_type: Optional[str] = None,
         metadata: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Execute command with intelligent routing and UAE/SAI/CAI integration.
+        """Execute command with intelligent routing and SAI/CAI integration.
 
         Args:
             command: The command to execute
@@ -608,7 +543,7 @@ class HybridOrchestrator:
                 - success: Whether execution succeeded
                 - result: Command execution result
                 - routing: Routing decision metadata
-                - intelligence: Context from UAE/SAI/CAI systems
+                - intelligence: Context from SAI/CAI systems
                 - error: Error message if execution failed
 
         Raises:
@@ -737,12 +672,11 @@ class HybridOrchestrator:
     async def _gather_intelligence_context(
         self, command: str, rule: Optional[Dict]
     ) -> Dict[str, Any]:
-        """Gather context from UAE/SAI/CAI/learning_database systems.
+        """Gather context from SAI/CAI/learning_database systems.
 
-        Supports three modes:
-        - STANDARD: Original UAE/SAI/CAI without chain-of-thought
+        Supports these modes:
+        - STANDARD: Original SAI/CAI without chain-of-thought
         - ENHANCED: Enhanced systems with LangGraph chain-of-thought reasoning
-        - UNIFIED: Full UnifiedIntelligenceOrchestrator coordination
 
         Args:
             command: The command being executed
@@ -750,12 +684,11 @@ class HybridOrchestrator:
 
         Returns:
             Dict containing enriched context from intelligence systems:
-                - uae: Unified Awareness Engine context
                 - cai: Context Awareness Intelligence predictions
                 - learning_db: Historical patterns and preferences
                 - llm: Local LLM availability status
-                - reasoning_chain: (ENHANCED/UNIFIED) Chain-of-thought trace
-                - confidence_calibration: (ENHANCED/UNIFIED) Self-assessed confidence
+                - reasoning_chain: (ENHANCED) Chain-of-thought trace
+                - confidence_calibration: (ENHANCED) Self-assessed confidence
         """
         context = {}
 
@@ -796,8 +729,8 @@ class HybridOrchestrator:
                     )
                     return context  # Reasoning graph mode handles everything
                 except Exception as e:
-                    logger.warning(f"ReasoningGraphEngine failed, falling back to unified: {e}")
-                    mode = IntelligenceMode.UNIFIED  # Fallback
+                    logger.warning(f"ReasoningGraphEngine failed, falling back to standard: {e}")
+                    mode = IntelligenceMode.STANDARD  # Fallback
 
         # ============== VOICE_AUTH MODE: Voice Biometric Authentication ==============
         if mode == IntelligenceMode.VOICE_AUTH:
@@ -865,57 +798,11 @@ class HybridOrchestrator:
                         )
                         return context  # Voice auth orchestrator handles everything
                 except Exception as e:
-                    logger.warning(f"VoiceAuthOrchestrator failed, falling back to unified: {e}")
-                    mode = IntelligenceMode.UNIFIED  # Fallback
-
-        # ============== UNIFIED MODE: Full Orchestrated Intelligence ==============
-        if mode == IntelligenceMode.UNIFIED and rule.get("use_uae"):
-            orchestrator = await _get_unified_orchestrator()
-            if orchestrator:
-                try:
-                    # Use unified orchestrator for coordinated intelligence
-                    unified_result = await orchestrator.process_with_reasoning(
-                        query=command,
-                        context={"rule": rule, "command": command}
-                    )
-                    context["unified_intelligence"] = {
-                        "decision": unified_result.get("decision"),
-                        "confidence": unified_result.get("confidence", 0.0),
-                        "reasoning_chain": unified_result.get("reasoning_chain", []),
-                        "uae_contribution": unified_result.get("uae_analysis"),
-                        "sai_contribution": unified_result.get("sai_analysis"),
-                        "cai_contribution": unified_result.get("cai_analysis"),
-                        "fusion_reasoning": unified_result.get("fusion_reasoning"),
-                        "self_reflection": unified_result.get("reflection"),
-                    }
-                    logger.debug(f"🧠 Unified Intelligence gathered with {len(unified_result.get('reasoning_chain', []))} reasoning steps")
-                    return context  # Unified mode handles everything
-                except Exception as e:
-                    logger.warning(f"Unified Intelligence failed, falling back to enhanced: {e}")
-                    mode = IntelligenceMode.ENHANCED  # Fallback
+                    logger.warning(f"VoiceAuthOrchestrator failed, falling back to standard: {e}")
+                    mode = IntelligenceMode.STANDARD  # Fallback
 
         # ============== ENHANCED MODE: Chain-of-Thought Reasoning ==============
         if mode == IntelligenceMode.ENHANCED:
-            # Enhanced UAE with chain-of-thought
-            if rule.get("use_uae"):
-                enhanced_uae = _get_enhanced_uae()
-                if enhanced_uae:
-                    try:
-                        uae_result = await enhanced_uae.make_reasoned_decision(
-                            element_id=command,
-                            context={"command": command}
-                        )
-                        context["uae"] = {
-                            "decision": uae_result.chosen_position if hasattr(uae_result, 'chosen_position') else None,
-                            "confidence": uae_result.confidence if hasattr(uae_result, 'confidence') else 0.0,
-                            "reasoning_chain": uae_result.reasoning_chain if hasattr(uae_result, 'reasoning_chain') else [],
-                            "thought_process": uae_result.thought_process if hasattr(uae_result, 'thought_process') else [],
-                            "self_reflection": uae_result.self_reflection if hasattr(uae_result, 'self_reflection') else None,
-                        }
-                        logger.debug(f"🧠 Enhanced UAE context with chain-of-thought gathered")
-                    except Exception as e:
-                        logger.warning(f"Enhanced UAE failed: {e}")
-
             # Enhanced CAI with chain-of-thought
             if rule.get("use_cai"):
                 enhanced_cai = _get_enhanced_cai()
@@ -965,22 +852,6 @@ class HybridOrchestrator:
 
         # ============== STANDARD MODE: Original Systems ==============
         else:
-            # UAE: Unified Awareness Engine
-            if rule.get("use_uae"):
-                uae = _get_uae()
-                if uae:
-                    try:
-                        uae_context = await asyncio.to_thread(uae.get_current_context)
-                        context["uae"] = {
-                            "screen_state": uae_context.get("screen_locked", False),
-                            "active_apps": uae_context.get("active_apps", []),
-                            "current_space": uae_context.get("current_space"),
-                            "network_status": uae_context.get("network_connected", True),
-                        }
-                        logger.debug(f"🧠 UAE context gathered")
-                    except Exception as e:
-                        logger.warning(f"UAE context failed: {e}")
-
             # CAI: Context Awareness Intelligence
             if rule.get("use_cai"):
                 cai = _get_cai()
@@ -1279,7 +1150,7 @@ class HybridOrchestrator:
 
         The model selector will:
         1. Analyze the query (CAI integration)
-        2. Consider context and focus level (UAE integration)
+        2. Consider context and focus level (from the given context)
         3. Check RAM availability (SAI integration)
         4. Score all capable models
         5. Select the best option
@@ -1290,7 +1161,7 @@ class HybridOrchestrator:
             query: User's query text
             intent: Pre-classified intent (optional)
             required_capabilities: Required capabilities (optional)
-            context: Additional context from UAE/SAI/CAI
+            context: Additional context from SAI/CAI
             **kwargs: Additional parameters for model
 
         Returns:
@@ -1961,8 +1832,6 @@ Classification:"""
         prompt = f"User command: {command}\n\n"
 
         if context:
-            if "uae" in context:
-                prompt += f"Context: {context['uae']}\n"
             if "cai" in context:
                 prompt += f"Intent: {context['cai'].get('predicted_intent')}\n"
 

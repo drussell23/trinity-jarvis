@@ -412,13 +412,11 @@ def test_the_component_table_is_the_one_the_runner_always_checked() -> None:
     from backend.core import agentic_task_runner as atr
 
     assert [key for key, _ in atr._COMPONENTS] == [
-        "computer_use_tool", "autonomous_agent", "uae", "neural_mesh", "watchdog", "voice_auth_layer",
-        "phase_manager", "tool_registry", "memory_manager", "error_recovery", "uae_context",
+        "computer_use_tool", "autonomous_agent", "neural_mesh", "watchdog", "voice_auth_layer",
+        "phase_manager", "tool_registry", "memory_manager", "error_recovery",
         "intervention", "vision_cognitive_loop", "vision_bridge", "yabai_detector", "safety_gate",
         "cognitive_architecture"]
     needs = dict(atr._COMPONENTS)
-    assert needs["uae"] == (("intelligence.uae_integration", ("get_uae", "get_enhanced_uae", "initialize_uae")),
-                            ("intelligence.unified_awareness_engine", ("UnifiedAwarenessEngine",)))
     assert needs["cognitive_architecture"] == (("core.cognitive_architecture", (
         "CognitiveSystem", "get_cognitive_system", "shutdown_cognitive_system")),)
 

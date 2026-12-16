@@ -34,11 +34,9 @@ from backend.autonomy.neural_mesh_integration import (
 async def mock_neural_mesh_components():
     with patch('backend.autonomy.neural_mesh_integration.NEURAL_MESH_AVAILABLE', True), \
          patch('backend.autonomy.neural_mesh_integration.COMPUTER_USE_AVAILABLE', True), \
-         patch('backend.autonomy.neural_mesh_integration.UAE_AVAILABLE', True), \
          patch('backend.neural_mesh.neural_mesh_coordinator.get_neural_mesh') as mock_get_neural_mesh, \
          patch('backend.neural_mesh.neural_mesh_coordinator.start_neural_mesh') as mock_start_neural_mesh, \
-         patch('backend.autonomy.computer_use_tool.get_computer_use_tool') as mock_get_computer_use_tool, \
-         patch('backend.intelligence.unified_awareness_engine.get_uae_engine') as mock_get_uae_engine:
+         patch('backend.autonomy.computer_use_tool.get_computer_use_tool') as mock_get_computer_use_tool:
         
         # Setup mocks
         mock_neural_mesh = MagicMock()
@@ -56,10 +54,7 @@ async def mock_neural_mesh_components():
             learning_insights=["Insight 1", "Insight 2"]
         )
         mock_get_computer_use_tool.return_value = mock_computer_use_tool
-        
-        mock_uae_engine = AsyncMock()
-        mock_get_uae_engine.return_value = mock_uae_engine
-        
+
         yield
 
 

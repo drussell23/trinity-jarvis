@@ -184,43 +184,6 @@ class ComputerUseConfig:
 
 
 @dataclass
-class UAEConfig:
-    """Configuration for Unified Awareness Engine."""
-
-    # Monitoring settings
-    monitoring_interval: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_UAE_MONITORING_INTERVAL", "5.0"
-    )))
-
-    # Context settings
-    context_cache_ttl: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_CONTEXT_CACHE_TTL", "30.0"
-    )))
-
-    # Integration weights
-    context_base_weight: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_CONTEXT_WEIGHT", "0.4"
-    )))
-    situation_base_weight: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_SITUATION_WEIGHT", "0.6"
-    )))
-
-    # Thresholds
-    recency_threshold: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_RECENCY_THRESHOLD", "60.0"
-    )))
-    consistency_threshold: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_CONSISTENCY_THRESHOLD", "0.8"
-    )))
-    min_confidence: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_MIN_CONFIDENCE", "0.5"
-    )))
-
-    # Knowledge base
-    knowledge_base_path: Path = field(default_factory=lambda: _state_dirs().data_dir / "uae_context.json")
-
-
-@dataclass
 class MultiSpaceVisionConfig:
     """Configuration for Multi-Space Vision Intelligence."""
 
@@ -559,49 +522,6 @@ class ErrorRecoveryConfig:
 
 
 @dataclass
-class UAEContextConfig:
-    """Configuration for UAE Context Manager."""
-
-    # Enable/disable
-    enabled: bool = field(default_factory=lambda: os.getenv(
-        "JARVIS_UAE_CONTEXT_ENABLED", "true"
-    ).lower() == "true")
-
-    # Update settings
-    continuous_update: bool = field(default_factory=lambda: os.getenv(
-        "JARVIS_UAE_CONTINUOUS", "true"
-    ).lower() == "true")
-    update_interval: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_UAE_UPDATE_INTERVAL", "2.0"
-    )))
-    history_depth: int = field(default_factory=lambda: int(os.getenv(
-        "JARVIS_UAE_HISTORY_DEPTH", "10"
-    )))
-
-    # Refreshed on each desktop change (backend.core.desktop_watch); at most
-    # this long apart without one. The screen is not photographed.
-    backstop_interval: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_UAE_BACKSTOP_S", "60.0"
-    )))
-
-    # Change detection
-    change_detection_enabled: bool = field(default_factory=lambda: os.getenv(
-        "JARVIS_UAE_CHANGE_DETECT", "true"
-    ).lower() == "true")
-    change_threshold: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_UAE_CHANGE_THRESHOLD", "0.05"
-    )))
-
-    # Element tracking
-    element_tracking_enabled: bool = field(default_factory=lambda: os.getenv(
-        "JARVIS_UAE_ELEMENT_TRACK", "true"
-    ).lower() == "true")
-    max_tracked_elements: int = field(default_factory=lambda: int(os.getenv(
-        "JARVIS_UAE_MAX_ELEMENTS", "50"
-    )))
-
-
-@dataclass
 class InterventionConfig:
     """Configuration for Intervention Orchestrator."""
 
@@ -703,7 +623,6 @@ class AgenticConfig:
 
     # Core subsystem configurations
     computer_use: ComputerUseConfig = field(default_factory=ComputerUseConfig)
-    uae: UAEConfig = field(default_factory=UAEConfig)
     multi_space_vision: MultiSpaceVisionConfig = field(default_factory=MultiSpaceVisionConfig)
     neural_mesh: NeuralMeshConfig = field(default_factory=NeuralMeshConfig)
     autonomy: AutonomyConfig = field(default_factory=AutonomyConfig)
@@ -718,8 +637,7 @@ class AgenticConfig:
     memory_manager: MemoryManagerConfig = field(default_factory=MemoryManagerConfig)
     error_recovery: ErrorRecoveryConfig = field(default_factory=ErrorRecoveryConfig)
 
-    # UAE and Intervention subsystems
-    uae_context: UAEContextConfig = field(default_factory=UAEContextConfig)
+    # Intervention subsystem
     intervention: InterventionConfig = field(default_factory=InterventionConfig)
 
     # Global settings
@@ -757,7 +675,6 @@ class AgenticConfig:
         """Ensure directories exist."""
         self.data_dir.mkdir(parents=True, exist_ok=True)
         self.computer_use.learned_positions_path.parent.mkdir(parents=True, exist_ok=True)
-        self.uae.knowledge_base_path.parent.mkdir(parents=True, exist_ok=True)
         # Ensure memory persistence path exists
         if self.memory_manager.persistence_enabled:
             self.memory_manager.persistence_path.mkdir(parents=True, exist_ok=True)
@@ -796,7 +713,6 @@ class AgenticConfig:
 
         # Map core subsystem configs
         _map_nested('computer_use', config.computer_use)
-        _map_nested('uae', config.uae)
         _map_nested('multi_space_vision', config.multi_space_vision)
         _map_nested('neural_mesh', config.neural_mesh)
         _map_nested('autonomy', config.autonomy)
@@ -811,8 +727,7 @@ class AgenticConfig:
         _map_nested('memory_manager', config.memory_manager)
         _map_nested('error_recovery', config.error_recovery)
 
-        # Map UAE and Intervention subsystems
-        _map_nested('uae_context', config.uae_context)
+        # Map Intervention subsystem
         _map_nested('intervention', config.intervention)
 
         # Global settings
@@ -843,15 +758,6 @@ class AgenticConfig:
                 'circuit_breaker_recovery': self.computer_use.circuit_breaker_recovery,
                 'enable_narration': self.computer_use.enable_narration,
                 'enable_learning': self.computer_use.enable_learning,
-            },
-            'uae': {
-                'monitoring_interval': self.uae.monitoring_interval,
-                'context_cache_ttl': self.uae.context_cache_ttl,
-                'context_base_weight': self.uae.context_base_weight,
-                'situation_base_weight': self.uae.situation_base_weight,
-                'recency_threshold': self.uae.recency_threshold,
-                'consistency_threshold': self.uae.consistency_threshold,
-                'min_confidence': self.uae.min_confidence,
             },
             'multi_space_vision': {
                 'capture_all_spaces': self.multi_space_vision.capture_all_spaces,
@@ -961,18 +867,6 @@ class AgenticConfig:
                 'circuit_reset_time': self.error_recovery.circuit_reset_time,
             },
 
-            # UAE and Intervention subsystems
-            'uae_context': {
-                'enabled': self.uae_context.enabled,
-                'continuous_update': self.uae_context.continuous_update,
-                'update_interval': self.uae_context.update_interval,
-                'history_depth': self.uae_context.history_depth,
-                'backstop_interval': self.uae_context.backstop_interval,
-                'change_detection_enabled': self.uae_context.change_detection_enabled,
-                'change_threshold': self.uae_context.change_threshold,
-                'element_tracking_enabled': self.uae_context.element_tracking_enabled,
-                'max_tracked_elements': self.uae_context.max_tracked_elements,
-            },
             'intervention': {
                 'enabled': self.intervention.enabled,
                 'min_interval': self.intervention.min_interval,
@@ -1099,16 +993,6 @@ class AgenticConfig:
                 issues.append("Error recovery max backoff must be >= initial backoff")
             if self.error_recovery.backoff_multiplier < 1.0:
                 issues.append("Error recovery backoff multiplier must be >= 1.0")
-
-        # === UAE Context Validation ===
-
-        if self.uae_context.enabled:
-            if self.uae_context.update_interval <= 0:
-                issues.append("UAE context update interval must be > 0")
-            if self.uae_context.history_depth < 1:
-                issues.append("UAE context history depth must be >= 1")
-            if not (0.0 <= self.uae_context.change_threshold <= 1.0):
-                issues.append("UAE context change threshold must be between 0.0 and 1.0")
 
         # === Intervention Validation ===
 

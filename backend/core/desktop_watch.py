@@ -6,7 +6,7 @@ WHY
 Five things asked the desktop the same questions on timers, each its own way:
 ``system_event_monitor`` ran an ``osascript`` through System Events every
 100 ms (the focused window) and every 500 ms (the running apps) and queried
-Spaces every 250 ms; the UAE context manager ran two ``osascript`` (one of
+Spaces every 250 ms; the retired UAE context manager ran two ``osascript`` (one of
 them starting a Python interpreter for the cursor) and a full-screen
 ``screencapture`` every 2 s. More than a dozen processes a second, answering
 "nothing changed" -- System Events backed up behind them (2026-11-13: its

@@ -44,7 +44,6 @@ COMPONENT_CRITICALITY = {
     "trinity-indexer": "optional",
     "trinity-bridge": "optional",
     "ouroboros": "optional",
-    "uae": "optional",
     "sai": "optional",
     "neural-mesh": "optional",
     "mas": "optional",

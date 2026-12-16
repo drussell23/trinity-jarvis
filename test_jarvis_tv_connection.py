@@ -58,7 +58,6 @@ async def test_clicker_factory():
     # Get clicker info
     info = get_clicker_info()
     print("\n📋 Available Clickers:")
-    print(f"   UAE Enhanced: {info['uae_available']}")
     print(f"   SAI Enhanced: {info['sai_available']}")
     print(f"   Adaptive: {info['adaptive_available']}")
     print(f"   Basic: {info['basic_available']}")

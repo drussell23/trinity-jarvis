@@ -12,7 +12,7 @@ Adapters allow legacy agents to participate in:
 
 Available Adapters:
 - LegacyAgentAdapter: Generic adapter for any existing agent
-- IntelligenceEngineAdapter: For UAE, SAI, CAI, CoT, RGE engines
+- IntelligenceEngineAdapter: For SAI, CAI, CoT, RGE, PIE, Wisdom engines
 - AutonomyEngineAdapter: For AutonomousAgent, LangGraph, tools
 - VoiceSystemAdapter: For voice agents and services
 """
@@ -23,7 +23,6 @@ from .intelligence_adapter import (
     IntelligenceEngineAdapter,
     IntelligenceEngineType,
     IntelligenceCapabilities,
-    create_uae_adapter,
     create_sai_adapter,
     create_cot_adapter,
     create_rge_adapter,
@@ -63,7 +62,6 @@ __all__ = [
     "IntelligenceAdapter",  # Alias
     "IntelligenceEngineType",
     "IntelligenceCapabilities",
-    "create_uae_adapter",
     "create_sai_adapter",
     "create_cot_adapter",
     "create_rge_adapter",

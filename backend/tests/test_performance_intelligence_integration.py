@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Integration Test: Memory Quantizer + System Monitor + UAE + SAI + Learning Database
+Integration Test: Memory Quantizer + System Monitor + SAI + Learning Database
 ====================================================================================
 
 Demonstrates how all performance components work together to make JARVIS smarter
@@ -11,9 +11,8 @@ Test Flow:
 2. Memory Quantizer learns memory patterns
 3. System Monitor learns temporal patterns
 4. Both store to Learning Database
-5. UAE uses patterns for predictive memory planning
-6. SAI provides environmental context
-7. Verify cross-session learning (patterns persist)
+5. SAI provides environmental context
+6. Verify cross-session learning (patterns persist)
 
 Author: JARVIS Contributors
 Date: October 2025
@@ -275,7 +274,6 @@ async def test_full_integration():
     print(f"   ✓ Memory Quantizer: macOS-aware tier calculation")
     print(f"   ✓ System Monitor: macOS-aware health assessment")
     print(f"   ✓ Predictive Intelligence: {confidence:.0%} confident memory forecast")
-    print(f"   ✓ UAE Integration: Ready for predictive memory planning")
     print(f"   ✓ SAI Integration: Ready for environment-aware monitoring")
     print(f"   ✓ Learning DB: Ready to integrate (components are Learning DB-aware)")
     print(f"\n🎯 JARVIS performance intelligence is fully operational!")

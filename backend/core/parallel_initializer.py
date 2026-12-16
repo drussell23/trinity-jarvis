@@ -895,7 +895,6 @@ class ParallelInitializer:
         # These are NOT interactive - can complete in background after startup
         self._add_component("neural_mesh", priority=40, stale_threshold=60.0)
         self._add_component("goal_inference", priority=40, stale_threshold=30.0)
-        self._add_component("uae_engine", priority=40, stale_threshold=30.0)
         self._add_component("hybrid_orchestrator", priority=40, stale_threshold=30.0)
         self._add_component("vision_analyzer", priority=40, stale_threshold=30.0)
         self._add_component("display_monitor", priority=40, stale_threshold=20.0)
@@ -2669,7 +2668,6 @@ class ParallelInitializer:
         - Neural Mesh (multi-agent coordination)
         - Hybrid Orchestrator (local/cloud decision engine)
         - Goal Inference Engine (user intent prediction)
-        - UAE Engine (Unified Awareness Engine)
 
         All registered as Ghost Proxies for instant startup.
         """
@@ -2823,35 +2821,6 @@ class ParallelInitializer:
             logger.info(f"   ✅ Goal Inference registered (proxy: {goal_proxy.status.name}, lazy=True)")
 
             # =========================================================
-            # 4. UAE Engine (Unified Awareness Engine)
-            # =========================================================
-            def load_uae_engine():
-                """Heavy loader for UAE Engine."""
-                try:
-                    from intelligence.unified_awareness_engine import get_uae_engine
-                    vision_analyzer = getattr(self.app.state, 'vision_analyzer', None)
-                    engine = get_uae_engine(vision_analyzer=vision_analyzer)
-                    logger.info("   [BACKGROUND] UAE Engine loaded")
-                    return engine
-                except ImportError:
-                    logger.debug("   [BACKGROUND] UAE Engine not available")
-                    return None
-                except Exception as e:
-                    logger.warning(f"   [BACKGROUND] UAE Engine load failed: {e}")
-                    return None
-
-            uae_proxy = ai_manager.register_model(
-                name="uae_engine",
-                loader_func=load_uae_engine,
-                priority=ModelPriority.NORMAL,
-                hints={"category": "neural_net"},
-                quantize=False,
-            )
-
-            self.app.state.uae_engine = uae_proxy
-            logger.info(f"   ✅ UAE Engine registered (proxy: {uae_proxy.status.name})")
-
-            # =========================================================
             # Registration complete
             # =========================================================
             elapsed_ms = (time.time() - start_time) * 1000
@@ -2867,7 +2836,6 @@ class ParallelInitializer:
                 "neural_mesh": getattr(self.app.state, 'neural_mesh', None),
                 "hybrid_orchestrator": orchestrator_proxy,
                 "goal_inference": goal_proxy,
-                "uae_engine": uae_proxy,
             }
 
         except Exception as e:
@@ -4074,24 +4042,6 @@ class ParallelInitializer:
         except Exception as e:
             logger.warning(f"Goal inference failed: {e}")
 
-    async def _init_uae_engine(self):
-        """Initialize UAE (lazy loading enabled by default)"""
-        try:
-            # UAE uses lazy loading - just prepare config
-            vision_analyzer = getattr(self.app.state, 'vision_analyzer', None)
-            self.app.state.uae_lazy_config = {
-                "vision_analyzer": vision_analyzer,
-                "sai_monitoring_interval": 5.0,
-                "enable_auto_start": True,
-                "enable_yabai": True,
-                "enable_proactive_intelligence": True,
-            }
-            self.app.state.uae_engine = None  # Lazy load on first use
-            logger.info("   UAE ready (lazy loading)")
-
-        except Exception as e:
-            logger.warning(f"UAE prep failed: {e}")
-
     async def _init_display_monitor(self):
         """Initialize display monitor"""
         try:
@@ -4135,7 +4085,6 @@ class ParallelInitializer:
 
         This enables autonomous Computer Use capabilities by integrating:
         - Computer Use Tool (vision-based UI automation)
-        - UAE action routing (intelligent element positioning)
         - Neural Mesh agent registration (multi-agent coordination)
         - Agentic configuration (dynamic, zero-hardcoding)
 
@@ -4163,28 +4112,6 @@ class ParallelInitializer:
             self.app.state.computer_use_lazy_config = {"config": agentic_config}
             logger.info("   Computer Use Tool ready (lazy load on first use)")
 
-            # Step 3: Connect UAE to Computer Use (if both available)
-            uae_engine = getattr(self.app.state, 'uae_engine', None)
-            if uae_engine is None:
-                # Try lazy initialization of UAE
-                uae_lazy_config = getattr(self.app.state, 'uae_lazy_config', None)
-                if uae_lazy_config:
-                    try:
-                        from intelligence.unified_awareness_engine import get_uae_engine
-                        uae_engine = get_uae_engine(
-                            vision_analyzer=uae_lazy_config.get('vision_analyzer')
-                        )
-                        self.app.state.uae_engine = uae_engine
-                        logger.info("   UAE initialized for agentic routing")
-                    except Exception as e:
-                        logger.warning(f"   Could not initialize UAE: {e}")
-
-            if uae_engine and self.app.state.computer_use_tool:
-                logger.info("   UAE ↔ Computer Use routing enabled")
-                self.app.state.agentic_routing_enabled = True
-            else:
-                self.app.state.agentic_routing_enabled = False
-
             # Step 4 & 5: Neural Mesh integration and workflow executor
             # These are heavy operations - defer to background or lazy load
             self.app.state.computer_use_agent = None
@@ -4197,7 +4124,6 @@ class ParallelInitializer:
                 "initialized": True,
                 "config_available": agentic_config is not None,
                 "computer_use_available": self.app.state.computer_use_tool is not None,
-                "uae_routing_enabled": self.app.state.agentic_routing_enabled,
                 "neural_mesh_agent": hasattr(self.app.state, 'computer_use_agent'),
                 "workflow_executor": hasattr(self.app.state, 'agentic_workflow_executor'),
                 "timestamp": time.time(),
@@ -4287,7 +4213,7 @@ class ParallelInitializer:
             "neural_mesh": "models",
             # WebSocket
             "unified_websocket": "websocket",
-            # Agentic System (Computer Use + UAE routing)
+            # Agentic System (Computer Use)
             "agentic_system": "agentic",
         }
 

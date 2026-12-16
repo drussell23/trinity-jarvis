@@ -383,7 +383,6 @@ DEFAULT_COMPONENT_BUDGETS: list[ComponentMemoryBudget] = [
     ComponentMemoryBudget("ml_engine_registry",  required_mib=256,  optional=True),
     ComponentMemoryBudget("neural_mesh",         required_mib=2048, optional=True),  # loads 7B model
     ComponentMemoryBudget("goal_inference",      required_mib=1536, optional=True),
-    ComponentMemoryBudget("uae_engine",          required_mib=512,  optional=True),
     ComponentMemoryBudget("hybrid_orchestrator", required_mib=256,  optional=True),
     ComponentMemoryBudget("vision_analyzer",     required_mib=1024, optional=True),
     ComponentMemoryBudget("display_monitor",     required_mib=256,  optional=True),

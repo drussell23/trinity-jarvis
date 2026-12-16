@@ -1,16 +1,12 @@
 # JARVIS Hybrid Architecture Configuration
 # Zero-hardcoding, fully dynamic system
-# Integrated with UAE, SAI, CAI, and learning_database
+# Integrated with SAI, CAI, and learning_database
 
 hybrid:
   mode: auto  # auto, local-only, cloud-only, hybrid
 
   # Intelligent Systems Integration
   intelligence:
-    uae:
-      enabled: true
-      local_context: true  # Capture context locally
-      cloud_processing: true  # Process in cloud
     sai:
       enabled: true
       self_healing: true
@@ -67,7 +63,6 @@ hybrid:
         - chatbot_inference
         - sentiment_analysis
         - goal_inference
-        - uae_processing
         - sai_learning
         - cai_prediction
         - deep_learning
@@ -121,7 +116,7 @@ hybrid:
     strategy: capability_based  # capability_based, round_robin, least_loaded, fastest
 
     # Task routing rules (matched in order)
-    # Enhanced with UAE/SAI/CAI intelligence
+    # Enhanced with SAI/CAI intelligence
     rules:
       # Real-time local-only tasks
       - name: vision_capture
@@ -129,7 +124,6 @@ hybrid:
           capabilities: [vision_capture]
         route_to: local
         fallback: none  # Cannot fallback, requires local
-        use_uae: true  # Capture context
 
       - name: screen_unlock
         match:
@@ -152,15 +146,6 @@ hybrid:
         fallback: none
 
       # Cloud-heavy intelligence tasks
-      - name: uae_processing
-        match:
-          keywords: [context, awareness, what am i doing, understand situation]
-          capabilities: [uae_processing]
-        route_to: gcp
-        fallback: local
-        use_uae: true
-        use_cai: true
-
       - name: sai_learning
         match:
           keywords: [learn, pattern, remember, adapt, optimize]
@@ -185,7 +170,6 @@ hybrid:
           capabilities: [ml_processing]
         route_to: gcp
         fallback: local
-        use_uae: true
 
       - name: nlp_analysis
         match:
@@ -193,7 +177,6 @@ hybrid:
           capabilities: [nlp_analysis]
         route_to: gcp
         fallback: local
-        use_uae: true
         use_cai: true
 
       - name: chatbot
@@ -202,7 +185,6 @@ hybrid:
           capabilities: [chatbot_inference]
         route_to: gcp
         fallback: local
-        use_uae: true  # Provide context to chatbot
         use_cai: true  # Understand intent
         use_learning_db: true  # Remember conversations
 
@@ -234,7 +216,6 @@ hybrid:
           memory_pressure: ">70"  # If local RAM >70%
         route_to: gcp
         fallback: local
-        use_uae: true
         use_cai: true
         use_learning_db: true
         estimated_ram_gb: 3.5
@@ -247,7 +228,6 @@ hybrid:
           keywords: [analyze, summarize, explain, understand, write, compose]
         route_to: gcp
         fallback: local
-        use_uae: true
         use_cai: true
         use_sai: true
         estimated_ram_gb: 4.5
@@ -271,7 +251,6 @@ hybrid:
           command_type: vision_analyze
         route_to: gcp  # Always use GCP for heavy vision
         fallback: none
-        use_uae: true
         use_sai: true
         estimated_ram_gb: 5.0
         max_latency_ms: 10000
@@ -328,7 +307,6 @@ hybrid:
         route_to: gcp
         fallback: local
         use_llm: true
-        use_uae: true  # Add context
         use_cai: true  # Intent awareness
         estimated_ram_gb: 24.0
         max_latency_ms: 3000
@@ -341,7 +319,6 @@ hybrid:
         route_to: gcp
         fallback: local
         use_llm: true
-        use_uae: true
         use_cai: true
         use_learning_db: true  # Remember conversations
         estimated_ram_gb: 24.0
@@ -373,7 +350,6 @@ hybrid:
         match:
           all: true
         route_to: auto  # Let system decide
-        use_uae: true  # Always capture context
         estimated_ram_gb: 1.0
 
   # RAM-Aware Routing Configuration (NEW - Phase 2)
@@ -398,8 +374,6 @@ hybrid:
     vision_full: 3.5  # GB (Claude Vision API)
     voice_command_basic: 0.2  # GB
     voice_nlp_full: 4.0  # GB (Transformers)
-    uae_light: 0.15  # GB
-    uae_full: 0.8  # GB
     sai_light: 0.1  # GB
     sai_full: 0.6  # GB
     cai_light: 0.1  # GB

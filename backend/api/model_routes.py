@@ -35,7 +35,7 @@ class ModelSelectionRequest(BaseModel):
     required_capabilities: Optional[List[str]] = Field(
         None, description="Required capabilities (optional)"
     )
-    context: Optional[Dict] = Field(None, description="Additional context from UAE/SAI/CAI")
+    context: Optional[Dict] = Field(None, description="Additional context from SAI/CAI")
     max_fallbacks: int = Field(3, description="Maximum number of fallback models")
 
 
@@ -378,7 +378,7 @@ async def select_model(request: ModelSelectionRequest):
 
     The selector will:
     1. Analyze query intent (CAI integration)
-    2. Consider user context and focus level (UAE integration)
+    2. Consider user context and focus level (from the request context)
     3. Check RAM availability (SAI integration)
     4. Score all capable models
     5. Return best model + fallback chain

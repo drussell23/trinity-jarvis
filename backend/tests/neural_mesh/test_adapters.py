@@ -50,31 +50,19 @@ from neural_mesh.jarvis_bridge import (
 # =============================================================================
 
 class MockIntelligenceEngine:
-    """Mock UAE/SAI engine for testing."""
+    """Mock CAI (context awareness) engine for testing."""
 
     def __init__(self) -> None:
         self.initialized = False
-        self.context = {}
-        self.state = {"awareness": "active"}
 
     async def initialize(self) -> None:
         self.initialized = True
 
-    async def analyze_workspace(self, space_id: int = None, include_windows: bool = True) -> Dict:
-        return {
-            "space_id": space_id,
-            "windows": 5 if include_windows else 0,
-            "summary": "Test workspace analysis",
-        }
+    async def predict_intent(self, text: str) -> Dict:
+        return {"intent": "open_app", "confidence": 0.9, "text": text}
 
-    async def process_query(self, query: str, context: Dict = None) -> str:
-        return f"Response to: {query}"
-
-    async def get_awareness_state(self) -> Dict:
-        return self.state
-
-    async def update_context(self, context: Dict) -> None:
-        self.context.update(context)
+    async def analyze_context(self, context: Dict) -> Dict:
+        return {"space_id": context.get("space_id"), "summary": "Test context analysis"}
 
 
 class MockAutonomousAgent:
@@ -173,14 +161,14 @@ async def test_intelligence_adapter_initialization():
     engine = MockIntelligenceEngine()
     adapter = IntelligenceEngineAdapter(
         engine=engine,
-        engine_type=IntelligenceEngineType.UAE,
-        agent_name="test_uae",
+        engine_type=IntelligenceEngineType.CAI,
+        agent_name="test_cai",
     )
 
-    assert adapter.agent_name == "test_uae"
+    assert adapter.agent_name == "test_cai"
     assert adapter.agent_type == "intelligence"
-    assert adapter.engine_type == IntelligenceEngineType.UAE
-    assert "spatial_awareness" in adapter.capabilities
+    assert adapter.engine_type == IntelligenceEngineType.CAI
+    assert "natural_communication" in adapter.capabilities
     assert "contextual_understanding" in adapter.capabilities
 
 
@@ -190,49 +178,48 @@ async def test_intelligence_adapter_execute_task():
     engine = MockIntelligenceEngine()
     adapter = IntelligenceEngineAdapter(
         engine=engine,
-        engine_type=IntelligenceEngineType.UAE,
+        engine_type=IntelligenceEngineType.CAI,
     )
 
-    # Execute workspace analysis
+    # Execute context analysis
     result = await adapter.execute_task({
-        "action": "analyze_workspace",
-        "input": {"space_id": 3, "include_windows": True},
+        "action": "analyze_context",
+        "input": {"space_id": 3},
     })
 
     assert result["space_id"] == 3
-    assert result["windows"] == 5
     assert "summary" in result
 
 
 @pytest.mark.asyncio
-async def test_intelligence_adapter_process_query():
-    """Test query processing through intelligence adapter."""
+async def test_intelligence_adapter_predict_intent():
+    """Test intent prediction through intelligence adapter."""
     engine = MockIntelligenceEngine()
     adapter = IntelligenceEngineAdapter(
         engine=engine,
-        engine_type=IntelligenceEngineType.UAE,
+        engine_type=IntelligenceEngineType.CAI,
     )
 
     result = await adapter.execute_task({
-        "action": "process_query",
-        "input": {"query": "What windows are open?"},
+        "action": "predict_intent",
+        "input": {"text": "open Safari"},
     })
 
-    assert "response" in result
-    assert "What windows are open?" in result["response"]
+    assert result["intent"] == "open_app"
+    assert result["text"] == "open Safari"
 
 
 @pytest.mark.asyncio
 async def test_intelligence_capabilities_matrix():
     """Test capability matrix for different engine types."""
-    # UAE should have most capabilities
-    uae_caps = IntelligenceCapabilities(
-        spatial_awareness=True,
+    # CAI understands context and talks naturally
+    cai_caps = IntelligenceCapabilities(
         contextual_understanding=True,
         proactive_suggestions=True,
+        natural_communication=True,
     )
-    assert "spatial_awareness" in uae_caps.to_set()
-    assert "proactive_suggestions" in uae_caps.to_set()
+    assert "natural_communication" in cai_caps.to_set()
+    assert "proactive_suggestions" in cai_caps.to_set()
 
     # COT should have reasoning capabilities
     cot_caps = IntelligenceCapabilities(
@@ -240,7 +227,7 @@ async def test_intelligence_capabilities_matrix():
         reasoning_graphs=True,
     )
     assert "chain_of_thought" in cot_caps.to_set()
-    assert "spatial_awareness" not in cot_caps.to_set()
+    assert "natural_communication" not in cot_caps.to_set()
 
 
 # =============================================================================
@@ -482,7 +469,6 @@ async def test_bridge_initialization():
     """Test JARVISNeuralMeshBridge initialization."""
     config = AgentDiscoveryConfig(
         enabled_categories={SystemCategory.INTELLIGENCE},
-        skip_agents={"intelligence_uae"},  # Skip for faster test
     )
 
     bridge = JARVISNeuralMeshBridge(config=config)
@@ -519,16 +505,16 @@ async def test_bridge_get_agents_by_capability():
     engine = MockIntelligenceEngine()
     adapter = IntelligenceEngineAdapter(
         engine=engine,
-        engine_type=IntelligenceEngineType.UAE,
-        agent_name="test_uae",
+        engine_type=IntelligenceEngineType.CAI,
+        agent_name="test_cai",
     )
 
-    bridge._adapters["test_uae"] = adapter
+    bridge._adapters["test_cai"] = adapter
 
     # Get by capability
-    agents = bridge.get_agents_by_capability("spatial_awareness")
+    agents = bridge.get_agents_by_capability("natural_communication")
     assert len(agents) == 1
-    assert agents[0].agent_name == "test_uae"
+    assert agents[0].agent_name == "test_cai"
 
 
 @pytest.mark.asyncio
@@ -569,7 +555,7 @@ async def test_full_coordinator_integration():
         intel_engine = MockIntelligenceEngine()
         intel_adapter = IntelligenceEngineAdapter(
             engine=intel_engine,
-            engine_type=IntelligenceEngineType.UAE,
+            engine_type=IntelligenceEngineType.CAI,
             agent_name="intel_test",
         )
 
@@ -606,7 +592,7 @@ async def test_full_coordinator_integration():
         # Intel agent broadcasts
         await intel_adapter.broadcast(
             message_type=MessageType.CUSTOM,
-            payload={"event": "workspace_analyzed", "space_id": 3},
+            payload={"event": "context_analyzed", "space_id": 3},
         )
 
         await asyncio.sleep(0.1)  # Allow message propagation
@@ -635,7 +621,7 @@ async def test_multi_adapter_workflow():
         intel_engine = MockIntelligenceEngine()
         intel = IntelligenceEngineAdapter(
             engine=intel_engine,
-            engine_type=IntelligenceEngineType.UAE,
+            engine_type=IntelligenceEngineType.CAI,
             agent_name="workflow_intel",
         )
         adapters.append(intel)
@@ -658,9 +644,9 @@ async def test_multi_adapter_workflow():
         tasks = [
             WorkflowTask(
                 task_id="analyze",
-                required_capability="spatial_awareness",
+                required_capability="natural_communication",
                 payload={
-                    "action": "analyze_workspace",
+                    "action": "analyze_context",
                     "input": {"space_id": 1},
                 },
             ),

@@ -636,7 +636,7 @@ class AdvancedDisplayMonitor:
         """
         self.config = self._load_config(config_path)
         self.voice_handler = voice_handler
-        self.vision_analyzer = vision_analyzer  # Store vision analyzer for UAE integration
+        self.vision_analyzer = vision_analyzer
         self.websocket_manager = None  # Will be set by main.py
 
         # Initialize components
@@ -1208,8 +1208,8 @@ class AdvancedDisplayMonitor:
         connection_start = asyncio.get_event_loop().time()
         strategies_attempted = []
 
-        # Strategy 1: INTELLIGENT HYBRID - Coordinates + Vision + UAE Adaptation
-        # Uses best available clicker: UAE > SAI > Adaptive > Basic
+        # Strategy 1: INTELLIGENT HYBRID - Coordinates + Vision + SAI Adaptation
+        # Uses best available clicker: SAI > Adaptive > Basic
         # Total: ~2 seconds, 100% reliable, adapts when UI changes
         try:
             with open("/tmp/jarvis_display_command.log", "a") as f:
@@ -1222,7 +1222,7 @@ class AdvancedDisplayMonitor:
             clicker_info = get_clicker_info()
             logger.info(f"[DISPLAY MONITOR] 🥇 STRATEGY 1: INTELLIGENT HYBRID")
             logger.info(
-                f"[DISPLAY MONITOR] Available clickers: UAE={clicker_info['uae_available']}, SAI={clicker_info['sai_available']}, Adaptive={clicker_info['adaptive_available']}, Basic={clicker_info['basic_available']}"
+                f"[DISPLAY MONITOR] Available clickers: SAI={clicker_info['sai_available']}, Adaptive={clicker_info['adaptive_available']}, Basic={clicker_info['basic_available']}"
             )
             logger.info(f"[DISPLAY MONITOR] Recommended: {clicker_info['recommended'].upper()}")
 
@@ -1662,7 +1662,7 @@ class AdvancedDisplayMonitor:
 
             # Get Control Center clicker
             cc_clicker = get_best_clicker(
-                vision_analyzer=self.vision_analyzer, enable_verification=True, prefer_uae=True
+                vision_analyzer=self.vision_analyzer, enable_verification=True
             )
 
             # Execute mode change flow
@@ -1767,7 +1767,7 @@ class AdvancedDisplayMonitor:
 
             # Get Control Center clicker
             cc_clicker = get_best_clicker(
-                vision_analyzer=self.vision_analyzer, enable_verification=True, prefer_uae=True
+                vision_analyzer=self.vision_analyzer, enable_verification=True
             )
 
             # Execute disconnect flow: Control Center → Screen Mirroring → Stop

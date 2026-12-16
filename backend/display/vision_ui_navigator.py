@@ -944,7 +944,7 @@ class VisionUINavigator:
 
         This method intelligently selects between:
         1. Computer Use API (dynamic, robust, vision-based)
-        2. Standard UAE-based detection (fast, cached)
+        2. Standard detection with learned positions (fast, cached)
 
         The selection is based on:
         - Availability of Computer Use API

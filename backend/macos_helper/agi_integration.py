@@ -19,7 +19,7 @@ Architecture:
     │  • Event Bus                  →          • ProactiveEventStream     │
     │  • Permission Manager         →          • Voice Communicator       │
     │  • System Monitor             →          • Action Orchestrator      │
-    │  • Notification Monitor       →          • UAE/SAI/CAI Systems      │
+    │  • Notification Monitor       →          • SAI/CAI Systems          │
     │  • Menu Bar                   ←          • Neural Mesh              │
     │                                                                      │
     │  Event Translation:                                                  │
@@ -176,7 +176,6 @@ class AGIBridgeConfig:
     auto_approve_safe_actions: bool = True
 
     # Intelligence integration
-    send_context_to_uae: bool = True  # Send context to Unified Awareness Engine
     send_events_to_cai: bool = True   # Send events to Context Awareness Intelligence
 
     # Debouncing
@@ -452,10 +451,6 @@ class AGIBridge:
             ):
                 await self._announce_event(event)
 
-            # Send context to intelligence systems
-            if self.config.send_context_to_uae:
-                await self._update_uae_context(event)
-
         except Exception as e:
             logger.warning(f"Failed to forward event to AGI: {e}")
 
@@ -490,48 +485,6 @@ class AGIBridge:
 
         except Exception as e:
             logger.warning(f"Failed to announce event: {e}")
-
-    async def _update_uae_context(self, event) -> None:
-        """Update UAE (Unified Awareness Engine) with new context."""
-        if not self._agi_coordinator:
-            return
-
-        uae = self._agi_coordinator.get_component('uae')
-        if not uae:
-            return
-
-        try:
-            # Build context update based on event type
-            event_type = event.event_type.value
-            data = event.data or {}
-
-            context_updates = {}
-
-            if event_type in ["app_launched", "app_activated"]:
-                context_updates['active_app'] = data.get('app_name')
-                context_updates['active_bundle_id'] = data.get('bundle_id')
-
-            elif event_type == "space_changed":
-                context_updates['current_space'] = data.get('space_id')
-
-            elif event_type in ["idle_start", "idle_end"]:
-                context_updates['user_idle'] = (event_type == "idle_start")
-
-            elif event_type == "notification_received":
-                # Add to notification context
-                if 'recent_notifications' not in context_updates:
-                    context_updates['recent_notifications'] = []
-                context_updates['recent_notifications'].append({
-                    'app': data.get('app_name'),
-                    'title': data.get('title'),
-                    'timestamp': datetime.now().isoformat(),
-                })
-
-            if context_updates and hasattr(uae, 'update_context'):
-                await uae.update_context(context_updates)
-
-        except Exception as e:
-            logger.debug(f"Failed to update UAE context: {e}")
 
     # =========================================================================
     # Action Request Handling

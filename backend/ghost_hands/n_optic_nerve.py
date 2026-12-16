@@ -662,6 +662,13 @@ class NOpticNerve:
                 self._on_window_destroyed
             )
 
+            # The window events above come only while yabai is monitored. (The retired UAE started
+            # that monitoring at boot; the listener now asks for it, where yabai is this host's space
+            # backend. It follows yabai_service: it begins when yabai answers, now or later.)
+            from vision.windows_desktop import space_backend
+            if space_backend() == "yabai":
+                await self._yabai_intelligence.start_monitoring()
+
             logger.info("[N-OPTIC] Yabai integration initialized")
         except Exception as e:
             logger.warning(f"[N-OPTIC] Yabai integration not available: {e}")

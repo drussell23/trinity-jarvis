@@ -881,22 +881,6 @@ class JARVISLoadingManager {
                 detailFields: ['agents', 'messages', 'knowledge_entries', 'workflows']
             },
 
-            // === UAE (Unified Awareness Engine) ===
-            'uae_init': {
-                name: 'UAE Initializing',
-                icon: '👁️',
-                phase: 'initialization',
-                expectedProgress: [70, 71],
-                substeps: ['Starting awareness engine', 'Loading vision models']
-            },
-            'uae_ready': {
-                name: 'UAE Active',
-                icon: '👁️',
-                phase: 'initialization',
-                expectedProgress: [71, 72],
-                substeps: ['Screen awareness active', 'Chain-of-thought enabled'],
-                detailFields: ['mode', 'vision_model', 'capture_interval']
-            },
 
             // === SAI (Spatial Awareness Intelligence) ===
             'sai_init': {
@@ -1131,15 +1115,6 @@ class JARVISLoadingManager {
                 knowledgeEntries: 0,
                 workflows: 0,
                 bridgeStatus: 'disconnected',
-                status: 'inactive'
-            },
-
-            // UAE (Unified Awareness Engine)
-            uae: {
-                active: false,
-                mode: 'standard',
-                visionModel: 'default',
-                captureInterval: 1000,
                 status: 'inactive'
             },
 
@@ -3063,21 +3038,6 @@ class JARVISLoadingManager {
                     this.addLogEntry('Mesh', `Neural Mesh: ${nm.agents || 0} agents, ${nm.knowledge_entries || 0} knowledge entries`, 'success');
                 }
                 this.updateAdvancedStatusPanel('neural_mesh');
-            }
-
-            // UAE (Unified Awareness Engine)
-            if (metadata.uae) {
-                const uae = metadata.uae;
-                this.state.uae = {
-                    active: uae.active || false,
-                    mode: uae.mode || 'standard',
-                    visionModel: uae.vision_model || uae.visionModel || 'default',
-                    captureInterval: uae.capture_interval || uae.captureInterval || 1000,
-                    status: uae.status || 'inactive'
-                };
-                if (uae.active) {
-                    this.addLogEntry('UAE', 'Screen awareness active', 'success');
-                }
             }
 
             // SAI (Spatial Awareness Intelligence)
@@ -5727,7 +5687,7 @@ class JARVISLoadingManager {
             'vbi': '🔐', 'ml_engine': '🤖', 'speaker': '🔊',
             'voice': '🎙️', 'jarvis': '🤖', 'websocket': '🔌',
             'unified': '🔗', 'neural': '🧠', 'goal': '🎯',
-            'uae': '🌐', 'hybrid': '⚡', 'orchestrator': '🎼',
+            'hybrid': '⚡', 'orchestrator': '🎼',
             'vision': '👁️', 'display': '🖥️', 'dynamic': '⚡',
             'api': '🌐', 'database': '🗄️', 'ecapa': '🎤',
             'proxy': '🔐', 'kill': '⚔️', 'cleanup': '🧹',

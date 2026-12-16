@@ -776,7 +776,6 @@ class UnifiedCommandProcessor:
         self.query_complexity_manager = None  # Query complexity classification and routing
         self.medium_complexity_handler = None  # Medium complexity (Level 2) query execution
         self.display_reference_handler = None  # Display voice command resolution
-        self.goal_autonomous_integration = None  # Goal inference + autonomous decision engine
         self.response_strategy_manager = None  # Response strategy optimization
         self.context_aware_manager = None  # Context-aware response management
         self.proactive_suggestion_manager = None  # Proactive suggestions
@@ -1383,23 +1382,12 @@ class UnifiedCommandProcessor:
                 logger.warning(f"[UNIFIED] QueryComplexityManager not available: {e}")
                 return ("query_complexity_manager", False, str(e))
 
-        async def init_goal_autonomous_integration():
-            """Initialize Goal Inference + Autonomous Decision Integration"""
-            try:
-                from backend.intelligence.goal_autonomous_uae_integration import get_integration
-                self.goal_autonomous_integration = get_integration()
-                return ("goal_autonomous_integration", True, "GoalAutonomousIntegration")
-            except Exception as e:
-                logger.warning(f"[UNIFIED] GoalAutonomousIntegration not available: {e}")
-                return ("goal_autonomous_integration", False, str(e))
-
         # Execute Tier 2 in parallel
         logger.info("[UNIFIED] 📦 Tier 2: Initializing dependent components...")
         tier2_start = time.time()
         tier2_tasks = [
             asyncio.wait_for(init_implicit_resolver(), timeout=3.0),
             asyncio.wait_for(init_query_complexity_manager(), timeout=3.0),
-            asyncio.wait_for(init_goal_autonomous_integration(), timeout=3.0),
         ]
 
         tier2_results = await asyncio.gather(*tier2_tasks, return_exceptions=True)
@@ -7730,48 +7718,11 @@ class UnifiedCommandProcessor:
                         "command_type": "meta",
                     }
             elif command_type == CommandType.DISPLAY:
-                # Handle display/screen mirroring commands with Goal Inference optimization
-
-                # Check if Goal Inference has pre-loaded resources
-                prediction_boost = False
-                if self.goal_autonomous_integration:
-                    try:
-                        # Check if we predicted this command
-                        integration_context = {
-                            "command": command_text,
-                            "active_applications": system_context.get("active_apps", []),
-                        }
-
-                        # If we have high confidence from Goal Inference, use optimized path
-                        display_decision = (
-                            await self.goal_autonomous_integration.predict_display_connection(
-                                integration_context
-                            )
-                        )
-                        if display_decision and display_decision.integrated_confidence > 0.85:
-                            logger.info(
-                                f"[GOAL-INFERENCE] Using optimized display connection path (confidence: {display_decision.integrated_confidence:.0%})"
-                            )
-                            prediction_boost = True
-                    except Exception as e:
-                        logger.debug(f"[GOAL-INFERENCE] No prediction boost: {e}")
-
-                # Execute display command (possibly with optimized resources)
+                # Handle display/screen mirroring commands
                 start_time = datetime.now()
                 result = await self._execute_display_command(command_text)
                 execution_time = (datetime.now() - start_time).total_seconds()
-
-                # Add Goal Inference metadata to response
-                if prediction_boost:
-                    result["goal_inference_active"] = True
-                    result["execution_time"] = f"{execution_time:.2f}s (optimized)"
-                    if execution_time < 0.5:
-                        result["response"] = (
-                            result.get("response", "")
-                            + " I anticipated your request and pre-loaded resources for faster connection."
-                        )
-                else:
-                    result["execution_time"] = f"{execution_time:.2f}s"
+                result["execution_time"] = f"{execution_time:.2f}s"
 
                 return {
                     "success": result.get("success", False),

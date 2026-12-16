@@ -3,12 +3,11 @@
 Advanced Memory Quantizer - Intelligent Memory Management for JARVIS
 =====================================================================
 
-Production-grade memory management system with UAE/SAI/Learning Database integration.
+Production-grade memory management system with SAI/Learning Database integration.
 Zero hardcoding, fully async, adaptive, self-healing, and intelligent.
 
 Features:
 - Dynamic memory tier management with ML-driven optimization
-- Integration with UAE for predictive memory planning
 - Integration with SAI for environment-aware memory allocation
 - Learning Database integration for pattern-based optimization
 - Predictive memory pressure detection
@@ -28,7 +27,7 @@ Architecture:
 
 Author: JARVIS Contributors
 Date: October 2025
-Version: 2.0.0 - UAE/SAI/Learning Database Integration
+Version: 2.0.0 - SAI/Learning Database Integration
 """
 
 import asyncio
@@ -492,14 +491,13 @@ class MemoryPatternLearner:
 
 class MemoryQuantizer:
     """
-    Advanced memory quantization system with UAE/SAI integration
+    Advanced memory quantization system with SAI integration
     Zero hardcoding, fully dynamic, self-learning, and adaptive
     """
 
     def __init__(
         self,
         config: Optional[Dict[str, Any]] = None,
-        uae_engine=None,
         sai_engine=None,
     ):
         """
@@ -507,7 +505,6 @@ class MemoryQuantizer:
 
         Args:
             config: Configuration dictionary (optional)
-            uae_engine: Unified Awareness Engine instance (optional)
             sai_engine: Situational Awareness Engine instance (optional)
         """
         # Configuration with intelligent defaults
@@ -523,7 +520,6 @@ class MemoryQuantizer:
         })
 
         # Integration points
-        self.uae_engine = uae_engine
         self.sai_engine = sai_engine
 
         # Core components
@@ -589,7 +585,6 @@ class MemoryQuantizer:
 
     #: attribute -> (module path under backend/, the module's singleton global)
     _COLLABORATORS = {
-        "uae_engine": ("intelligence.unified_awareness_engine", "_uae_instance"),
         "sai_engine": ("vision.situational_awareness.core_engine", "_sai_engine"),
     }
 
@@ -598,7 +593,7 @@ class MemoryQuantizer:
 
         Every caller asks for the quantizer without them (the process-wide
         singleton is created before any of them), so it ran unconnected for
-        the whole session: UAE's predictions were never consulted. Each is found as its own module's
+        the whole session. Each is found as its own module's
         singleton -- never imported or created here (that is the boot's job)
         -- under either import name the tree loads it by.
         """
@@ -1112,12 +1107,7 @@ class MemoryQuantizer:
 
     async def _apply_strategy(self, strategy: OptimizationStrategy):
         """Apply specific optimization strategy"""
-        if strategy == OptimizationStrategy.CACHE_PRUNING:
-            # Clear internal caches
-            if self.uae_engine and hasattr(self.uae_engine, '_cache'):
-                self.uae_engine._cache.clear()
-
-        elif strategy == OptimizationStrategy.LAZY_LOADING:
+        if strategy == OptimizationStrategy.LAZY_LOADING:
             # Signal components to enable lazy loading
             logger.debug("Lazy loading enabled")
 
@@ -1774,40 +1764,6 @@ class MemoryQuantizer:
         )
 
     # ========================================================================
-    # UAE/SAI Integration
-    # ========================================================================
-
-    async def integrate_with_uae(self):
-        """Integrate memory management with UAE predictions"""
-        if not self.uae_engine:
-            return
-
-        # Use UAE to predict future memory needs
-        try:
-            # Get UAE predictions
-            predictions = await self.uae_engine.get_predictions()
-
-            # Estimate memory requirements
-            for prediction in predictions:
-                estimated_memory = self._estimate_action_memory(prediction)
-                if estimated_memory > 0:
-                    logger.debug(f"UAE prediction requires ~{estimated_memory}MB memory")
-        except Exception as e:
-            logger.debug(f"UAE integration: {e}")
-
-    def _estimate_action_memory(self, action: Dict) -> float:
-        """Estimate memory requirement for an action"""
-        # Use learned patterns to estimate
-        action_type = action.get('action_type', 'unknown')
-        pattern = self.pattern_learner.get_pattern(action_type)
-
-        if pattern:
-            return pattern.average_memory_mb
-
-        # Default estimates (will be learned over time)
-        return 50.0  # MB
-
-    # ========================================================================
     # Metrics & Status
     # ========================================================================
 
@@ -1843,7 +1799,6 @@ class MemoryQuantizer:
                 'horizon_minutes': 10
             },
             'integration': {
-                'uae_connected': self.uae_engine is not None,
                 'sai_connected': self.sai_engine is not None,
             },
             'monitoring': {
@@ -1872,7 +1827,6 @@ def get_memory_quantizer_instance() -> Optional[MemoryQuantizer]:
 
 async def get_memory_quantizer(
     config: Optional[Dict[str, Any]] = None,
-    uae_engine=None,
     sai_engine=None,
     force_new: bool = False
 ) -> MemoryQuantizer:
@@ -1881,7 +1835,6 @@ async def get_memory_quantizer(
 
     Args:
         config: Configuration dictionary
-        uae_engine: UAE instance
         sai_engine: SAI instance
         force_new: Force creation of new instance
     """
@@ -1890,7 +1843,6 @@ async def get_memory_quantizer(
     if _memory_quantizer_instance is None or force_new:
         _memory_quantizer_instance = MemoryQuantizer(
             config=config,
-            uae_engine=uae_engine,
             sai_engine=sai_engine,
         )
         await _memory_quantizer_instance.initialize()

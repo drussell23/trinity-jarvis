@@ -441,7 +441,6 @@ class MacOSHelperCoordinator:
             # Configure the bridge based on helper config
             bridge_config = AGIBridgeConfig(
                 enable_voice_feedback=self.config.enable_voice_feedback,
-                send_context_to_uae=True,
                 send_events_to_cai=True,
             )
 

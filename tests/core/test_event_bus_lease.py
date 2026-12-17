@@ -285,16 +285,12 @@ PINNING_CALL_SITES: Dict[str, int] = {
     "backend/core/ouroboros/governance/transport/organism_bus_host.py": 1,
     "backend/core/ouroboros/native_integration.py": 2,
     "backend/core/ouroboros/trinity_integration.py": 1,
-    "backend/core/trinity_knowledge_graph.py": 1,
-    "backend/core/trinity_monitoring.py": 1,
     "backend/core/trinity_training_pipeline.py": 1,
-    "backend/intelligence/agi_orchestrator.py": 1,
     "backend/intelligence/cross_repo_experience_forwarder.py": 1,
     "backend/supervisor/cross_repo_startup_orchestrator.py": 1,
     "backend/system/trinity_bridge_adapter.py": 6,
     "backend/vision/yabai_space_detector.py": 1,
     "scripts/run_body_mode.py": 1,
-    "scripts/verify_trinity_life.py": 1,
     "unified_supervisor.py": 1,
 }
 NAME = "get_trinity_event_bus"
@@ -333,7 +329,7 @@ def test_no_new_caller_pins_the_bus_and_the_table_only_goes_down():
         "shared_resources.Holding and releases it in its stop.")
     stale = {p: (found.get(p, 0), n) for p, n in PINNING_CALL_SITES.items() if found.get(p, 0) < n}
     assert not stale, f"call sites went down (found, listed): {stale}. Lower the table to match."
-    assert len(found) == 18 and sum(found.values()) == 24
+    assert found == PINNING_CALL_SITES  # the table is the one place the counts live
 
 
 def test_the_intake_layer_holds_the_bus_and_never_pins_it():

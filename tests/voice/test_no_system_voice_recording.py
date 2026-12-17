@@ -55,7 +55,6 @@ LEGACY: Set[Tuple[str, str]] = {
     ('benchmarks/voiceai_persistent_ws_benchmark.py', 'bench_daniel'),
     ('benchmarks/voiceai_tts_benchmark.py', 'bench_macos_daniel'),
     ('brainstem/tts.py', 'speak'),
-    ('demo_trinity_governed_loop.py', 'jarvis_say'),
     ('scripts/stt_golden_master.py', 'synthesize'),
     ('unified_supervisor.py', '_speak_internal'),
 }

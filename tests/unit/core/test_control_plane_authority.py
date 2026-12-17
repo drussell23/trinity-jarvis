@@ -40,17 +40,10 @@ class TestDeprecatedOrchestrators:
         docstring = mod.__doc__ or ""
         assert "DEPRECATED" in docstring
 
-    def test_trinity_startup_orchestrator_deprecated(self):
-        mod = _import_module("backend.core.trinity_startup_orchestrator")
-        assert mod is not None, "Module should be importable (even if deprecated)"
-        docstring = mod.__doc__ or ""
-        assert "DEPRECATED" in docstring
-
     def test_deprecated_modules_mention_canonical_authority(self):
         """Deprecation notices should point to the canonical authority chain."""
         for modname in (
             "backend.core.intelligent_startup_orchestrator",
-            "backend.core.trinity_startup_orchestrator",
         ):
             mod = _import_module(modname)
             if mod is None:

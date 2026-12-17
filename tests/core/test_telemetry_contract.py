@@ -369,7 +369,7 @@ class TestLifecycleTelemetryEnvelope:
                 verdict=HealthVerdict.READY, ready_for_inference=True,
             )
             ctrl._prime_router_notify = AsyncMock()
-            ctrl._mind_client_update = AsyncMock()
+            ctrl._prime_client_update = AsyncMock()
 
             await ctrl._do_probe()
             await asyncio.sleep(0.1)

@@ -128,7 +128,7 @@ async def test_ingest_webhook_returns_true_when_findings_emitted() -> None:
 
     sensor.scan_once = _fake_scan  # type: ignore[assignment]
 
-    payload = _push(modified=["backend/core/mind_client.py"])  # protocol file
+    payload = _push(modified=["backend/core/prime_client.py"])  # protocol file
     emitted = await sensor.ingest_webhook(payload)
 
     assert emitted is True
@@ -193,7 +193,7 @@ async def test_ingest_webhook_never_raises_on_scan_exception() -> None:
 
     sensor.scan_once = _exploding  # type: ignore[assignment]
 
-    payload = _push(modified=["backend/core/mind_client.py"])
+    payload = _push(modified=["backend/core/prime_client.py"])
     emitted = await sensor.ingest_webhook(payload)
 
     # Must not raise

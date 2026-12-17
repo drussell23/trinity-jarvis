@@ -113,11 +113,9 @@ class TestChainResult:
             trace_id="trace-123",
             original_command="start my day",
             expanded_intents=["check email", "check calendar"],
-            mind_results=[{"success": True}, {"success": True}],
             audit_trail={},
         )
         assert result.handled is True
-        assert result.success_rate == 1.0
         assert len(result.expanded_intents) == 2
 
     def test_not_handled_result(self):
@@ -125,17 +123,10 @@ class TestChainResult:
         assert result.handled is False
         assert result.expanded_intents == []
 
-    def test_partial_success_rate(self):
-        result = ChainResult(
-            handled=True, phase=ChainPhase.FULL_ENABLE, trace_id="t1",
-            original_command="test",
-            mind_results=[{"success": True}, {"success": False}],
-        )
-        assert result.success_rate == 0.5
-
-    def test_empty_mind_results_success_rate(self):
+    def test_no_mind_fields_remain(self):
         result = ChainResult.not_handled(trace_id="t1")
-        assert result.success_rate == 0.0
+        for gone in ("mind_results", "coordinator_delegations", "success_rate"):
+            assert not hasattr(result, gone)
 
 
 class TestShadowMetrics:
@@ -156,27 +147,10 @@ class TestShadowMetrics:
         m = ShadowMetrics()
         assert m.divergence_rate == 0.0
 
-    def test_mind_quality_no_regression(self):
+    def test_go_no_go_has_no_mind_gate(self):
         m = ShadowMetrics()
-        for _ in range(20):
-            m.record_mind_quality(expanded_score=0.9, single_score=0.8)
-        assert m.mind_quality_regressed is False
-
-    def test_mind_quality_regression_detected(self):
-        m = ShadowMetrics()
-        for _ in range(20):
-            m.record_mind_quality(expanded_score=0.5, single_score=0.8)
-        assert m.mind_quality_regressed is True
-
-    def test_mind_quality_insufficient_data(self):
-        m = ShadowMetrics()
-        m.record_mind_quality(expanded_score=0.1, single_score=0.9)
-        assert m.mind_quality_regressed is False
-
-    def test_go_no_go_includes_mind_quality(self):
-        m = ShadowMetrics()
-        status = m.go_no_go_status()
-        assert "mind_plan_quality" in status
+        assert "mind_plan_quality" not in m.go_no_go_status()
+        assert not hasattr(m, "record_mind_quality")
 
     def test_latency_p95(self):
         m = ShadowMetrics()
@@ -190,7 +164,6 @@ class TestShadowMetrics:
         assert "expansion_accuracy" in status
         assert "false_positive_rate" in status
         assert "latency_p95_ms" in status
-        assert "mind_plan_quality" in status
         assert "user_override_rate" in status
         assert "all_gates_pass" in status
 
@@ -233,12 +206,11 @@ class TestChainTelemetry:
     async def test_emit_chain_complete(self):
         telemetry = ChainTelemetry()
         event = await telemetry.emit_chain_complete(
-            trace_id="t1", total_intents=3, total_steps=5,
-            total_ms=2500.0, success_rate=1.0,
+            trace_id="t1", total_intents=3, total_ms=2500.0,
         )
         assert event["event"] == "chain_complete"
-        assert event["total_intents"] == 3
-        assert event["success_rate"] == 1.0
+        assert event["total_intents"] == 3 and event["total_ms"] == 2500.0
+        assert "success_rate" not in event and "total_steps" not in event
 
     @pytest.mark.asyncio
     async def test_reactor_forwarding_best_effort(self):
@@ -378,7 +350,7 @@ class TestOrchestratorSoftEnable:
 
 class TestOrchestratorFullEnable:
     @pytest.mark.asyncio
-    async def test_full_enable_expands_and_executes(self):
+    async def test_full_enable_hands_back_the_parts(self):
         config = ChainConfig(phase=ChainPhase.FULL_ENABLE, proactive_threshold=0.6, auto_expand_threshold=0.85, active=True)
         orch = ReasoningChainOrchestrator(config=config)
         mock_detector = AsyncMock()
@@ -387,19 +359,11 @@ class TestOrchestratorFullEnable:
         mock_planner = AsyncMock()
         mock_planner.expand_intent.return_value = _mock_prediction_result()
         orch._planner = mock_planner
-        mock_mind = AsyncMock()
-        mock_mind.send_command.return_value = {
-            "status": "plan_ready",
-            "plan": {"sub_goals": [{"goal": "done"}], "plan_id": "p1"},
-            "classification": {},
-        }
-        orch._mind_client = mock_mind
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result is not None
         assert result.handled is True
         assert result.needs_confirmation is False
-        assert mock_mind.send_command.call_count == 3
-        assert len(result.mind_results) == 3
+        assert result.expanded_intents == ["check email", "check calendar", "open Slack"]
 
     @pytest.mark.asyncio
     async def test_full_enable_below_auto_threshold_asks_confirmation(self):
@@ -440,32 +404,6 @@ class TestOrchestratorErrorHandling:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_mind_failure_for_one_intent_continues_others(self):
-        config = ChainConfig(phase=ChainPhase.FULL_ENABLE, proactive_threshold=0.6, active=True)
-        orch = ReasoningChainOrchestrator(config=config)
-        mock_detector = AsyncMock()
-        mock_detector.detect.return_value = _mock_detection_result(True, 0.92)
-        orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result(["a", "b"])
-        orch._planner = mock_planner
-        call_count = 0
-
-        async def mind_side_effect(*args, **kwargs):
-            nonlocal call_count
-            call_count += 1
-            if call_count == 1:
-                return None
-            return {"status": "plan_ready", "plan": {"sub_goals": [], "plan_id": "p1"}, "classification": {}}
-
-        mock_mind = AsyncMock()
-        mock_mind.send_command.side_effect = mind_side_effect
-        orch._mind_client = mock_mind
-        result = await orch.process("start my day", context={}, trace_id="t1")
-        assert result is not None
-        assert result.handled is True
-
-    @pytest.mark.asyncio
     async def test_timeout_returns_none(self):
         config = ChainConfig(phase=ChainPhase.FULL_ENABLE, proactive_threshold=0.6, expansion_timeout=0.01, active=True)
         orch = ReasoningChainOrchestrator(config=config)
@@ -498,7 +436,7 @@ class TestOrchestratorSingleton:
 
 
 class TestEndToEndChain:
-    """Full pipeline: detect -> expand -> mind -> coordinate -> result."""
+    """Full pipeline: detect -> expand -> the parts handed back."""
 
     @pytest.mark.asyncio
     async def test_full_pipeline_start_my_day(self):
@@ -521,38 +459,16 @@ class TestEndToEndChain:
         )
         orch._planner = mock_planner
 
-        mock_mind = AsyncMock()
-        mock_mind.send_command.return_value = {
-            "status": "plan_ready",
-            "success": True,
-            "plan": {
-                "sub_goals": [{"goal": "done", "tool_required": "handle_workspace_query"}],
-                "plan_id": "p-test",
-            },
-            "classification": {"brain_used": "qwen-2.5-7b"},
-        }
-        orch._mind_client = mock_mind
-
         result = await orch.process("start my day", context={}, trace_id="e2e-test")
 
         assert result is not None
         assert result.handled is True
         assert result.needs_confirmation is False
-        assert len(result.expanded_intents) == 3
-        assert len(result.mind_results) == 3
-        assert result.success_rate > 0
+        assert result.expanded_intents == ["check email", "check calendar", "open Slack"]
+        assert result.trace_id == "e2e-test"
         assert result.total_ms > 0
         assert mock_detector.detect.call_count == 1
         assert mock_planner.expand_intent.call_count == 1
-        assert mock_mind.send_command.call_count == 3
-        assert [d["capability"] for d in result.coordinator_delegations] == [
-            "handle_workspace_query"] * 3
-
-        # Verify trace_id propagated to Mind
-        for call in mock_mind.send_command.call_args_list:
-            ctx = call.kwargs.get("context", {})
-            assert ctx.get("trace_id") == "e2e-test"
-            assert ctx.get("expanded_from_chain") is True
 
         # Verify audit trail
         assert "detection" in result.audit_trail
@@ -596,4 +512,3 @@ class TestEndToEndChain:
         assert "expansion_accuracy" in status
         assert "false_positive_rate" in status
         assert "latency_p95_ms" in status
-        assert "mind_plan_quality" in status

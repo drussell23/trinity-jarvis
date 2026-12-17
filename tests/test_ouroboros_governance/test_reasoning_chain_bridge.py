@@ -25,14 +25,12 @@ def _make_chain_result(
     expanded_intents=None,
     needs_confirmation: bool = False,
     phase_value: str = "soft_enable",
-    success_rate: float = 0.9,
 ):
     """Build a mock ChainResult-like object."""
     result = MagicMock()
     result.handled = handled
     result.expanded_intents = expanded_intents or ["intent_a", "intent_b"]
     result.needs_confirmation = needs_confirmation
-    result.success_rate = success_rate
     result.phase = MagicMock()
     result.phase.value = phase_value
     return result
@@ -113,7 +111,6 @@ class TestBridgeActive:
             expanded_intents=["refactor module", "update tests"],
             needs_confirmation=True,
             phase_value="soft_enable",
-            success_rate=0.85,
         )
         mock_orch = _make_active_orchestrator(process_return=chain_result)
 
@@ -133,7 +130,7 @@ class TestBridgeActive:
         assert result is not None
         assert result["expanded_intents"] == ["refactor module", "update tests"]
         assert result["phase"] == "soft_enable"
-        assert result["success_rate"] == 0.85
+        assert "success_rate" not in result
         assert result["needs_confirmation"] is True
         assert result["intent_count"] == 2
 

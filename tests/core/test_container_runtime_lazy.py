@@ -159,7 +159,6 @@ def test_every_lane_that_runs_containers_asks_first():
     lanes = {
         "backend/core/ouroboros/governance/container_sandbox.py": ['require("runtime sandbox")',
                                                                    'require("runtime sandbox pytest")'],
-        "backend/core/supervisor/jarvis_prime_orchestrator.py": ['require("J-Prime container")'],
     }
     for path, calls in lanes.items():
         src = Path(path).read_text(encoding="utf-8")

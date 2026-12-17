@@ -341,7 +341,7 @@ class TestControllerStateMachine:
         )
         ctrl._probe = AsyncMock()
         ctrl._prime_router_notify = AsyncMock()
-        ctrl._mind_client_update = AsyncMock()
+        ctrl._prime_client_update = AsyncMock()
         for k, v in overrides.items():
             setattr(ctrl, k, v)
         return ctrl
@@ -465,7 +465,7 @@ class TestControllerIdempotentBoot:
             verdict=HealthVerdict.READY, ready_for_inference=True,
         )
         ctrl._prime_router_notify = AsyncMock()
-        ctrl._mind_client_update = AsyncMock()
+        ctrl._prime_client_update = AsyncMock()
 
         results = await asyncio.gather(
             ctrl.ensure_ready(timeout=5),
@@ -498,7 +498,7 @@ class TestControllerIdempotentBoot:
             verdict=HealthVerdict.READY, ready_for_inference=True,
         )
         ctrl._prime_router_notify = AsyncMock()
-        ctrl._mind_client_update = AsyncMock()
+        ctrl._prime_client_update = AsyncMock()
         level = await ctrl.ensure_ready(timeout=10)
         assert level == "LEVEL_0"
         assert ctrl.state == LifecycleState.READY
@@ -514,7 +514,7 @@ class TestControllerIdempotentBoot:
             verdict=HealthVerdict.UNREACHABLE, error="timeout",
         )
         ctrl._prime_router_notify = AsyncMock()
-        ctrl._mind_client_update = AsyncMock()
+        ctrl._prime_client_update = AsyncMock()
         level = await ctrl.ensure_ready(timeout=1.0)
         assert level == "LEVEL_2"
 
@@ -527,30 +527,6 @@ class TestControllerSingleton:
         c2 = get_jprime_lifecycle_controller()
         assert c1 is c2
         mod._controller_instance = None
-
-
-# ---------------------------------------------------------------------------
-# Task 4: MindClient.update_endpoint() tests
-# ---------------------------------------------------------------------------
-
-
-class TestMindClientEndpointSync:
-    def test_update_endpoint(self):
-        from backend.core.mind_client import MindClient
-        mc = MindClient(mind_host="old-host", mind_port=9999)
-        assert "old-host" in mc._base_url
-        assert mc._port == 9999
-        mc.update_endpoint("new-host", 8000)
-        assert mc._base_url == "http://new-host:8000"
-        assert mc._host == "new-host"
-        assert mc._port == 8000
-
-    def test_update_endpoint_preserves_session(self):
-        from backend.core.mind_client import MindClient
-        mc = MindClient(mind_host="host1", mind_port=8000)
-        session_id = mc._session_id
-        mc.update_endpoint("host2", 8001)
-        assert mc._session_id == session_id  # Session preserved
 
 
 # ---------------------------------------------------------------------------
@@ -570,7 +546,7 @@ class TestBootGateIntegration:
             verdict=HealthVerdict.READY, ready_for_inference=True,
         )
         ctrl._prime_router_notify = AsyncMock()
-        ctrl._mind_client_update = AsyncMock()
+        ctrl._prime_client_update = AsyncMock()
         level = await ctrl.ensure_ready(timeout=10)
         assert level == "LEVEL_0"
         assert ctrl.state == LifecycleState.READY
@@ -586,7 +562,7 @@ class TestBootGateIntegration:
             verdict=HealthVerdict.UNREACHABLE, error="timeout",
         )
         ctrl._prime_router_notify = AsyncMock()
-        ctrl._mind_client_update = AsyncMock()
+        ctrl._prime_client_update = AsyncMock()
         level = await ctrl.ensure_ready(timeout=1.0)
         assert level == "LEVEL_2"
 
@@ -652,3 +628,64 @@ class TestObservedReadiness:
         await asyncio.sleep(0.1)
         task.cancel()
         assert ctrl.state == LifecycleState.TERMINAL
+
+
+class TestPrimeClientNotification:
+    """The default path tells the PrimeClient that exists, and only that one.
+
+    It used to ask for PrimeClient.get_instance(), which never existed, and
+    caught the AttributeError at debug level: the client was never told.
+    """
+
+    def _ctrl(self):
+        ctrl = JprimeLifecycleController(host="10.0.0.5", port=8123)
+        ctrl._prime_router_notify = AsyncMock()
+        return ctrl
+
+    @pytest.mark.asyncio
+    async def test_routable_points_the_existing_client_at_jprime(self, monkeypatch):
+        import backend.core.prime_client as pc
+        client = AsyncMock()
+        monkeypatch.setattr(pc, "_prime_client", client)
+        await self._ctrl()._notify_downstream(LifecycleState.READY)
+        client.update_endpoint.assert_awaited_once_with("10.0.0.5", 8123)
+        client.demote_to_fallback.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_not_routable_demotes_the_existing_client(self, monkeypatch):
+        import backend.core.prime_client as pc
+        client = AsyncMock()
+        monkeypatch.setattr(pc, "_prime_client", client)
+        await self._ctrl()._notify_downstream(LifecycleState.UNHEALTHY)
+        client.demote_to_fallback.assert_awaited_once_with()
+        client.update_endpoint.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_no_client_is_created_just_to_be_told(self, monkeypatch):
+        import backend.core.prime_client as pc
+        monkeypatch.setattr(pc, "_prime_client", None)
+        made = []
+        monkeypatch.setattr(pc, "PrimeClient", lambda *a, **k: made.append(1))
+        await self._ctrl()._notify_downstream(LifecycleState.READY)
+        assert made == [] and pc._prime_client is None
+
+    @pytest.mark.asyncio
+    async def test_an_injected_callable_takes_the_place_of_the_client(self, monkeypatch):
+        import backend.core.prime_client as pc
+        client = AsyncMock()
+        monkeypatch.setattr(pc, "_prime_client", client)
+        ctrl = self._ctrl()
+        ctrl._prime_client_update = AsyncMock()
+        await ctrl._notify_downstream(LifecycleState.READY)
+        await ctrl._notify_downstream(LifecycleState.UNHEALTHY)
+        assert ctrl._prime_client_update.await_args_list == [
+            (("10.0.0.5", 8123),), ((None, None),)]
+        client.update_endpoint.assert_not_awaited()
+
+    def test_existing_prime_client_never_creates_one(self, monkeypatch):
+        import backend.core.prime_client as pc
+        monkeypatch.setattr(pc, "_prime_client", None)
+        assert pc.existing_prime_client() is None
+        sentinel = object()
+        monkeypatch.setattr(pc, "_prime_client", sentinel)
+        assert pc.existing_prime_client() is sentinel

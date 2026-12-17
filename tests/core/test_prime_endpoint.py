@@ -100,25 +100,23 @@ def test_it_is_read_at_call_time(monkeypatch):
 
 # -- every client asks it -------------------------------------------------------------------
 
-def test_the_three_clients_agree():
+def test_the_clients_agree():
     probe = textwrap.dedent('''
         import os, sys
         sys.path[:0] = [os.getcwd(), os.path.join(os.getcwd(), "backend")]
-        from backend.core.mind_client import MindClient
         from backend.core.prime_client import PrimeClientConfig
         from backend.intelligence import unified_model_serving as serving
         c = PrimeClientConfig()
-        print("AGREE", MindClient()._base_url, f"http://{c.prime_host}:{c.prime_port}", serving.PRIME_API_URL)
+        print("AGREE", f"http://{c.prime_host}:{c.prime_port}", serving.PRIME_API_URL)
     ''')
     env = {k: v for k, v in os.environ.items() if k not in NAMES}
     env["JARVIS_PRIME_URL"] = "http://localhost:11434"
     out = subprocess.run([sys.executable, "-c", probe], cwd=REPO, env=env, capture_output=True, text=True, timeout=300)
     line = next((l for l in out.stdout.splitlines() if l.startswith("AGREE")), "")
-    assert line.split()[1:] == ["http://localhost:11434"] * 3, out.stdout[-400:] + out.stderr[-800:]
+    assert line.split()[1:] == ["http://localhost:11434"] * 2, out.stdout[-400:] + out.stderr[-800:]
 
 
-@pytest.mark.parametrize("path", ["backend/core/mind_client.py", "backend/intelligence/unified_model_serving.py",
-                                  "backend/core/prime_client.py"])
+@pytest.mark.parametrize("path", ["backend/intelligence/unified_model_serving.py", "backend/core/prime_client.py"])
 def test_no_client_resolves_the_address_itself(path):
     """No JARVIS_PRIME_HOST / _PORT / _API_URL read, and no localhost:8000
     literal, outside the authority."""

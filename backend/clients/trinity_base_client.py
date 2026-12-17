@@ -10,7 +10,7 @@ Provides a robust foundation for all Trinity cross-repo clients with:
 - Dead Letter Queue for failed operations
 - Metrics collection and observability
 
-This is the foundation for ReactorCoreClient and JARVISPrimeClient.
+This is the foundation for ReactorCoreClient.
 
 Author: JARVIS Trinity v81.0
 """

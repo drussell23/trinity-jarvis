@@ -2675,65 +2675,15 @@ class UnifiedCommandProcessor:
         except Exception:
             pass  # Capability index failure never blocks command processing
 
-        # v295.0: Remote brain selection via MindClient (Step 1 migration)
-        # Feature flag: JARVIS_USE_REMOTE_BRAIN_SELECTOR=true enables remote selection
-        # Shadow mode: JARVIS_BRAIN_SELECTOR_SHADOW=true logs divergence without switching
-        _use_remote_brain = os.getenv("JARVIS_USE_REMOTE_BRAIN_SELECTOR", "false").lower() == "true"
-        _shadow_mode = os.getenv("JARVIS_BRAIN_SELECTOR_SHADOW", "false").lower() == "true"
-
-        if _use_remote_brain or _shadow_mode:
-            try:
-                from backend.core.mind_client import get_mind_client
-                _mind = get_mind_client()
-                _remote_result = await _mind.select_brain(
-                    command=command_text,
-                    task_type="classification",
-                    context=_jprime_ctx,
-                )
-                if _remote_result and _shadow_mode:
-                    try:
-                        from backend.core.interactive_brain_router import get_interactive_brain_router
-                        _local_router = get_interactive_brain_router()
-                        _classification = _remote_result.get("classification", {})
-                        await _local_router.compare_with_remote(
-                            "classification", command_text, _classification,
-                        )
-                    except Exception:
-                        pass
-            except Exception as exc:
-                logger.debug("[v295] Remote brain selection unavailable: %s", exc)
-
-        # v300.0: Reasoning chain pre-routing — ProactiveDetector -> PredictivePlanner -> Coordinator
-        # If command is multi-task (proactive), expand into sub-intents and execute each through Mind.
-        # Feature flags: JARVIS_REASONING_CHAIN_SHADOW or JARVIS_REASONING_CHAIN_ENABLED
-        _chain_result = await self._try_reasoning_chain(
-            command_text, _jprime_ctx or {}, deadline=deadline, websocket=websocket,
-        )
-        if _chain_result is not None:
-            return _chain_result
-
-        # v295.0 Step 2: Full remote reasoning via MindClient
-        # Feature flag: JARVIS_USE_REMOTE_REASONING=true routes commands through
-        # J-Prime POST /v1/reason for full reasoning pipeline.
-        _use_remote_reasoning = os.getenv("JARVIS_USE_REMOTE_REASONING", "false").lower() == "true"
-
-        if _use_remote_reasoning:
-            try:
-                from backend.core.mind_client import get_mind_client
-                _mind = get_mind_client()
-                _reason_result = await _mind.send_command(
-                    command=command_text,
-                    context=_jprime_ctx,
-                    deadline_ms=int((deadline - time.monotonic()) * 1000) if deadline else None,
-                )
-                if _reason_result is not None:
-                    return await self._execute_mind_plan(
-                        _reason_result, command_text, websocket, deadline=deadline,
-                    )
-                # Mind unavailable — fall through to existing local path
-                logger.info("[v295] Mind unavailable, using local fallback path")
-            except Exception as exc:
-                logger.warning("[v295] Remote reasoning failed: %s — using local fallback", exc)
+        # A multi-task command is split by the reasoning chain and each part runs
+        # through this same pipeline, in order. A part never re-enters the chain.
+        if not source_context.get("expanded_from_chain"):
+            _chain_result = await self._try_reasoning_chain(
+                command_text, _jprime_ctx or {}, deadline=deadline, websocket=websocket,
+                speaker_name=speaker_name, source_context=source_context,
+            )
+            if _chain_result is not None:
+                return _chain_result
 
         # (A second, keyword-classified pre-route used to run here. The one
         # Mind classification above already dispatched every action; this
@@ -9754,14 +9704,15 @@ class UnifiedCommandProcessor:
     async def _try_reasoning_chain(
         self, command_text: str, context: Dict[str, Any],
         deadline: Optional[float] = None, websocket=None,
+        speaker_name: Optional[str] = None,
+        source_context: Optional[Dict[str, Any]] = None,
     ) -> Optional[Dict[str, Any]]:
-        """
-        v300.0: Try reasoning chain (ProactiveDetector -> PredictivePlanner -> Coordinator).
+        """Split a multi-task command and run its parts; None = run it whole.
 
-        Returns a response dict if the chain handled the command (expanded into
-        sub-intents and executed them). Returns None if the chain is disabled,
-        the command is not proactive, or any component fails — caller falls
-        through to the existing single-intent Mind path.
+        None when the chain is off, the command is not multi-task, the chain
+        fails, or the split would need the user's yes (no later turn listens
+        for that yes). Parts run outside the chain's error guard, so a failure
+        there is never retried as the whole command.
         """
         try:
             from backend.core.reasoning_chain_orchestrator import (
@@ -9769,194 +9720,60 @@ class UnifiedCommandProcessor:
                 get_reasoning_chain_orchestrator,
             )
 
-            config = ChainConfig.from_env()
-            if not config.is_active():
+            if not ChainConfig.from_env().is_active():
                 return None
-
-            orch = get_reasoning_chain_orchestrator()
-            trace_id = str(uuid.uuid4())[:12]
-
-            chain_result = await orch.process(
-                command=command_text,
-                context=context,
-                trace_id=trace_id,
-                deadline=deadline,
+            chain_result = await get_reasoning_chain_orchestrator().process(
+                command=command_text, context=context,
+                trace_id=str(uuid.uuid4())[:12], deadline=deadline,
             )
-
-            if chain_result is None:
-                return None
-
-            # Needs confirmation — return as confirmation dialog
-            if chain_result.needs_confirmation:
-                return {
-                    "success": True,
-                    "response": chain_result.confirmation_prompt,
-                    "command_type": "reasoning_chain_confirm",
-                    "needs_confirmation": True,
-                    "expanded_intents": chain_result.expanded_intents,
-                    "trace_id": trace_id,
-                    "chain_phase": chain_result.phase.value,
-                }
-
-            # Chain handled and executed — aggregate mind results
-            if chain_result.handled and chain_result.mind_results:
-                all_step_results = []
-                for mr in chain_result.mind_results:
-                    if mr.get("status") == "plan_ready":
-                        step_result = await self._execute_mind_plan(
-                            mr, command_text, websocket=websocket, deadline=deadline,
-                        )
-                        all_step_results.append(step_result)
-
-                success = all(r.get("success", False) for r in all_step_results)
-                response_parts = [r.get("response", "") for r in all_step_results if r.get("response")]
-                response_text = " | ".join(response_parts) if response_parts else "All tasks completed."
-
-                return {
-                    "success": success,
-                    "response": response_text,
-                    "command_type": "reasoning_chain",
-                    "chain_phase": chain_result.phase.value,
-                    "trace_id": trace_id,
-                    "expanded_intents": chain_result.expanded_intents,
-                    "intents_executed": len(chain_result.mind_results),
-                    "intents_succeeded": sum(
-                        1 for r in chain_result.mind_results
-                        if r.get("status") == "plan_ready"
-                    ),
-                    "total_ms": chain_result.total_ms,
-                    "audit_trail": chain_result.audit_trail,
-                }
-
         except Exception as exc:
             logger.debug("[v300] Reasoning chain failed (non-fatal): %s", exc)
+            return None
+        if chain_result is None or chain_result.needs_confirmation or not chain_result.handled:
+            return None
+        return await self._run_chain_parts(
+            chain_result, command_text, websocket=websocket, deadline=deadline,
+            speaker_name=speaker_name, source_context=source_context or {},
+        )
 
-        return None
-
-    # ------------------------------------------------------------------
-    # v295.0 Step 2: Mind plan execution
-    # ------------------------------------------------------------------
-
-    async def _execute_mind_plan(
-        self, reason_result: dict, command_text: str,
-        websocket=None, deadline=None,
+    async def _run_chain_parts(
+        self, chain_result: Any, command_text: str, websocket=None,
+        deadline: Optional[float] = None, speaker_name: Optional[str] = None,
+        source_context: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Execute a plan received from J-Prime Mind (POST /v1/reason).
+        """Run each part of a split command through this pipeline, in order.
 
-        Routes each sub-goal to the appropriate existing execution method
-        based on tool_required. Collects results and returns unified response.
+        Each part passes the voice gate on its own classification, against the
+        same spoken turn. A part that did not run is reported as failed: the
+        whole command succeeds only when every part did.
         """
-        status = reason_result.get("status", "")
-        plan = reason_result.get("plan", {})
-        classification = reason_result.get("classification", {})
+        from backend.core.command_cancel import CommandInterrupted
 
-        # Needs approval — return to caller for voice approval flow
-        if status == "needs_approval":
-            approval_reasons = plan.get("approval_reason_codes", [])
-            return {
-                "success": False,
-                "response": f"This action requires your approval. Reasons: {', '.join(approval_reasons)}",
-                "command_type": "mind_plan",
-                "plan": plan,
-                "needs_approval": True,
-                "approval_reason_codes": approval_reasons,
-            }
-
-        # Error from Mind
-        if status == "error":
-            error = reason_result.get("error", {})
-            return {
-                "success": False,
-                "response": error.get("message", "The Mind returned an error."),
-                "command_type": "mind_error",
-                "error": error,
-            }
-
-        # status == "plan_ready" — execute sub-goals
-        sub_goals = plan.get("sub_goals", [])
-        if not sub_goals:
-            return {
-                "success": True,
-                "response": "No actions needed.",
-                "command_type": "mind_plan",
-                "served_mode": reason_result.get("served_mode"),
-            }
-
-        results = []
-        for sg in sub_goals:
-            step_result = await self._execute_single_step(sg, deadline=deadline)
-            results.append(step_result)
-
-        success = all(r.get("success", False) for r in results)
-        # Use the last step's response as the main response
-        response_text = results[-1].get("response", "Done.") if results else "Done."
-
-        # Narrate result
-        try:
-            from backend.core.supervisor.unified_voice_orchestrator import safe_say
-            _narration = response_text if len(response_text) < 200 else response_text[:200]
-            asyncio.create_task(
-                safe_say(_narration, source="mind_plan"),
-                name="mind_plan_narration",
-            )
-        except Exception:
-            pass
-
+        ctx = {**(source_context or {}), "expanded_from_chain": True,
+               "parent_command": command_text}
+        parts = []
+        for intent in chain_result.expanded_intents:
+            try:
+                result = await self._execute_command_pipeline(
+                    intent, websocket=websocket, speaker_name=speaker_name,
+                    deadline=deadline, source_context=ctx)
+            except CommandInterrupted:
+                raise
+            except Exception as exc:
+                logger.warning("[ReasoningChain] part failed: %s: %s", intent[:60], exc)
+                result = {"success": False, "error": str(exc)}
+            parts.append({"intent": intent, "success": bool(result.get("success")),
+                          "response": result.get("response", "")})
         return {
-            "success": success,
-            "response": response_text,
-            "command_type": "mind_plan",
-            "served_mode": reason_result.get("served_mode"),
-            "complexity": classification.get("complexity"),
-            "brain_used": classification.get("brain_used"),
-            "steps_executed": len(results),
-            "steps_succeeded": sum(1 for r in results if r.get("success")),
-            "plan_id": plan.get("plan_id"),
-            "plan_hash": plan.get("plan_hash"),
+            "success": bool(parts) and all(p["success"] for p in parts),
+            "response": " ".join(p["response"] for p in parts if p["response"]),
+            "command_type": "reasoning_chain",
+            "chain_phase": chain_result.phase.value,
+            "trace_id": chain_result.trace_id,
+            "parts": parts,
+            "total_ms": chain_result.total_ms,
+            "audit_trail": chain_result.audit_trail,
         }
-
-    async def _execute_single_step(self, sub_goal: dict, deadline=None) -> dict:
-        """Execute one sub-goal from a Mind plan.
-
-        Routes to existing execution methods based on tool_required field.
-        (computer_use / visual_browser asked a realtime VisionActionLoop
-        first, "if running"; nothing ever started it, so every such step
-        already ran the system command below -- and the loop is gone.)
-        """
-        goal = sub_goal.get("goal", "")
-        tool = sub_goal.get("tool_required", "app_control")
-        task_type = sub_goal.get("task_type", "")
-        target_text = sub_goal.get("text_content", "")
-
-        try:
-            if tool == "app_control":
-                return await self._execute_system_command(goal)
-
-            elif tool in ("visual_browser", "computer_use"):
-                try:
-                    return await asyncio.wait_for(
-                        self._execute_system_command(goal), timeout=30.0,
-                    )
-                except asyncio.TimeoutError:
-                    return {"success": False, "response": f"Step timed out: {goal[:60]}"}
-
-            elif tool == "workspace_query":
-                ws_result = await self._try_workspace_fast_path(
-                    goal, deadline=deadline
-                )
-                if ws_result is not None:
-                    return ws_result
-                return {"success": False, "response": f"Workspace action failed: {goal[:60]}"}
-
-            elif tool in ("screen_capture", "vision_observe"):
-                return await self._handle_screen_observation(goal, deadline=deadline)
-
-            else:
-                return await self._execute_system_command(goal)
-
-        except Exception as exc:
-            logger.warning("[MindPlan] Step execution failed: %s — %s", goal[:60], exc)
-            return {"success": False, "response": str(exc), "error": str(exc)}
 
 
 # Singleton instance

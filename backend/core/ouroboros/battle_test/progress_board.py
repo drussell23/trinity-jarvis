@@ -1427,10 +1427,10 @@ def _lazy_edge(value: Any, self_mod: str, is_package: bool) -> str:
 
     The fourth blind spot of this instrument, and the same shape as the other
     three: an edge that exists at runtime with no `import` statement to find.
-    `backend/core/__init__.py` maps public names to `(".jarvis_core",
-    "JARVISCore")` and resolves them in a PEP 562 `__getattr__` — so
-    `jarvis_core` is imported on essentially every boot and was reported DARK,
-    because a string constant is not an import node.
+    `backend/core/__init__.py` maps public names to `(".task_router",
+    "TaskRouter")` and resolves them in a PEP 562 `__getattr__` — so a module
+    reached only through that table was reported DARK, because a string
+    constant is not an import node.
 
     Relative forms go through `_resolve_relative`, the same function the
     `ImportFrom` branch uses, so the two syntaxes cannot disagree about what

@@ -41,8 +41,6 @@ class TestTrinityTrainingPipeline:
         with patch.object(
             TrinityTrainingPipeline, "_init_reactor_client"
         ), patch.object(
-            TrinityTrainingPipeline, "_init_prime_client"
-        ), patch.object(
             TrinityTrainingPipeline, "_connect_event_bus"
         ):
             pipeline = await TrinityTrainingPipeline.create()
@@ -54,8 +52,6 @@ class TestTrinityTrainingPipeline:
         """Test experience capture functionality."""
         with patch.object(
             TrinityTrainingPipeline, "_init_reactor_client"
-        ), patch.object(
-            TrinityTrainingPipeline, "_init_prime_client"
         ), patch.object(
             TrinityTrainingPipeline, "_connect_event_bus"
         ):
@@ -87,8 +83,6 @@ class TestTrinityTrainingPipeline:
         with patch.object(
             TrinityTrainingPipeline, "_init_reactor_client"
         ), patch.object(
-            TrinityTrainingPipeline, "_init_prime_client"
-        ), patch.object(
             TrinityTrainingPipeline, "_connect_event_bus"
         ):
             pipeline = await TrinityTrainingPipeline.create()
@@ -114,8 +108,6 @@ class TestTrinityTrainingPipeline:
         with patch.object(
             TrinityTrainingPipeline, "_init_reactor_client"
         ), patch.object(
-            TrinityTrainingPipeline, "_init_prime_client"
-        ), patch.object(
             TrinityTrainingPipeline, "_connect_event_bus"
         ):
             pipeline = await TrinityTrainingPipeline.create()
@@ -140,8 +132,6 @@ class TestTrinityTrainingPipeline:
         """Test model rollback functionality."""
         with patch.object(
             TrinityTrainingPipeline, "_init_reactor_client"
-        ), patch.object(
-            TrinityTrainingPipeline, "_init_prime_client"
         ), patch.object(
             TrinityTrainingPipeline, "_connect_event_bus"
         ):
@@ -177,8 +167,6 @@ class TestTrinityTrainingPipeline:
         with patch.object(
             TrinityTrainingPipeline, "_init_reactor_client"
         ), patch.object(
-            TrinityTrainingPipeline, "_init_prime_client"
-        ), patch.object(
             TrinityTrainingPipeline, "_connect_event_bus"
         ):
             pipeline = await TrinityTrainingPipeline.create()
@@ -193,8 +181,6 @@ class TestTrinityTrainingPipeline:
         """Test that experience IDs are generated correctly."""
         with patch.object(
             TrinityTrainingPipeline, "_init_reactor_client"
-        ), patch.object(
-            TrinityTrainingPipeline, "_init_prime_client"
         ), patch.object(
             TrinityTrainingPipeline, "_connect_event_bus"
         ):

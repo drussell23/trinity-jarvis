@@ -374,7 +374,6 @@ class TrinityTrainingPipeline:
         """Initialize pipeline components."""
         # Initialize clients
         await self._init_reactor_client()
-        await self._init_prime_client()
         await self._connect_event_bus()
 
         self._running = True
@@ -442,17 +441,6 @@ class TrinityTrainingPipeline:
             logger.warning(f"[TrainingPipeline] Reactor Core client import failed: {e}")
         except Exception as e:
             logger.warning(f"[TrainingPipeline] Reactor Core connection failed after retries: {e}")
-
-    async def _init_prime_client(self) -> None:
-        """Initialize JARVIS Prime client."""
-        try:
-            from backend.clients.jarvis_prime_client import get_jarvis_prime_client
-            self._prime_client = await get_jarvis_prime_client()
-            logger.info("[TrainingPipeline] JARVIS Prime client connected")
-        except ImportError:
-            logger.warning("[TrainingPipeline] JARVIS Prime client not available")
-        except Exception as e:
-            logger.warning(f"[TrainingPipeline] Prime connection failed: {e}")
 
     async def _connect_event_bus(self) -> None:
         """Connect to Trinity event bus."""

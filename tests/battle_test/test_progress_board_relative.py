@@ -216,22 +216,35 @@ class TestBarePrefixImports:
 class TestLazyImportTables:
     """The fourth blindness: a module named as a STRING.
 
-    `backend/core/__init__.py` maps public names to `(".jarvis_core",
-    "JARVISCore")` and resolves them in a PEP 562 `__getattr__` through
+    `backend/core/__init__.py` maps public names to `(".task_router",
+    "TaskRouter")` and resolves them in a PEP 562 `__getattr__` through
     `importlib.import_module`. There is no import NODE anywhere, so the
     module was reported dark while being imported on essentially every boot
     — the same shape as the three blindnesses before it, and found the same
     way: by asking why a load-bearing name was on the dark list.
     """
 
-    def test_a_lazily_named_module_counts_as_imported(self, board_rows):
-        rows = board_rows
-        dark_on = {r.flag for r in rows if r.state == "dark" and r.enabled}
-        assert "JARVIS_PREFER_LOCAL" not in dark_on, (
-            "jarvis_core is reached through backend/core/__init__.py's lazy "
-            "table; reporting it dark is the instrument's blindness, not the "
-            "module's"
+    def test_a_lazily_named_module_counts_as_imported(self):
+        """The real table: every module it names is an import edge.
+
+        (The flag this once checked lived in jarvis_core, deleted 2026-12-17
+        because nothing ever asked the table for it.)
+        """
+        import ast
+        from pathlib import Path
+
+        from backend.core.ouroboros.battle_test.progress_board import (
+            _imported_modules,
         )
+
+        tree = ast.parse(Path("backend/core/__init__.py").read_text())
+        found = _imported_modules(tree, "backend.core", True)
+        for mod in ("task_router", "model_manager", "optional_dependencies"):
+            assert f"backend.core.{mod}" in found, (
+                f"{mod} is reached through backend/core/__init__.py's lazy "
+                "table; missing it is the instrument's blindness, not the "
+                "module's"
+            )
 
     def test_a_dotted_string_alone_is_not_an_edge(self):
         """The guard that keeps this from laundering everything to LIVE.

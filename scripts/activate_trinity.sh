@@ -164,7 +164,6 @@ fi
 log_info "Checking local JARVIS vision modules..."
 check "VisionActionLoop exists" test -f "$JARVIS_DIR/backend/vision/realtime/vision_action_loop.py"
 check "Knowledge Fabric exists" test -f "$JARVIS_DIR/backend/knowledge/fabric.py"
-check "MindClient exists" test -f "$JARVIS_DIR/backend/core/mind_client.py"
 check "PRECHECK gate exists" test -f "$JARVIS_DIR/backend/vision/realtime/precheck_gate.py"
 
 # Check 8: .env has v295 flags

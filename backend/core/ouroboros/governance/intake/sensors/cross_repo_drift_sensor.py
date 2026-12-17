@@ -39,7 +39,6 @@ _CONTRACT_FILES: Tuple[Tuple[str, str, str], ...] = (
 
 # Protocol version endpoints to check
 _PROTOCOL_CHECKS: Tuple[Tuple[str, str, str], ...] = (
-    ("jarvis", "backend/core/mind_client.py", "MindClient protocol"),
     ("jarvis", "backend/core/prime_client.py", "PrimeClient protocol"),
 )
 
@@ -209,7 +208,7 @@ class CrossRepoDriftSensor:
 
         Gap #4 migration (Slice 5). Reacts to merges that touch monitored
         contract or protocol files — ``op_context.py``, ``intent_envelope.py``,
-        ``mind_client.py``, ``prime_client.py``, ``docs/cross-repo-contract.md``
+        ``prime_client.py``, ``docs/cross-repo-contract.md``
         (see ``_WATCHED_PATHS``). Immediate ``scan_once`` on any match
         rather than waiting for the 4h poll fallback.
 

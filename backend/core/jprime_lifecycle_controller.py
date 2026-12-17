@@ -7,7 +7,7 @@ auto-recovery, restart storm control, and downstream notifications.
 
 10-state state machine with fencing (asyncio.Lock + Future collapse),
 exponential backoff, sliding-window restart cap, and deterministic
-READY/DEGRADED/UNHEALTHY notifications to PrimeRouter and MindClient.
+READY/DEGRADED/UNHEALTHY notifications to PrimeRouter and PrimeClient.
 """
 
 from __future__ import annotations
@@ -310,7 +310,7 @@ class JprimeLifecycleController:
     - Boot gate via ``ensure_ready()`` with Future collapse
     - Continuous health monitoring via ``start_health_monitor()``
     - Automatic recovery with exponential backoff
-    - Downstream notifications to PrimeRouter and MindClient
+    - Downstream notifications to PrimeRouter and PrimeClient
     - Telemetry emission for every state transition
     """
 
@@ -362,7 +362,7 @@ class JprimeLifecycleController:
         # Downstream notification callables (injectable for tests).
         # When None, _notify_downstream uses real lazy imports.
         self._prime_router_notify: Optional[Any] = None
-        self._mind_client_update: Optional[Any] = None
+        self._prime_client_update: Optional[Any] = None
         # Evidence that J-Prime is being started right now (injectable for
         # tests): why, or ''. When None, trinity_siblings.launching is asked.
         self._launching: Optional[Any] = None
@@ -468,8 +468,35 @@ class JprimeLifecycleController:
         except Exception:
             logger.debug("[JprimeLifecycle] telemetry emission failed", exc_info=True)
 
+    async def _notify_prime_client(self, routable: bool) -> None:
+        """Point the PrimeClient at J-Prime, or demote it to its fallback.
+
+        Only a client that already exists is told; none is created for it.
+        """
+        if self._prime_client_update is not None:
+            if routable:
+                await self._prime_client_update(self._host, self._port)
+            else:
+                await self._prime_client_update(None, None)
+            return
+        try:
+            from backend.core.prime_client import existing_prime_client
+        except ImportError:
+            logger.debug("[JprimeLifecycle] prime_client not available")
+            return
+        client = existing_prime_client()
+        if client is None:
+            return
+        try:
+            if routable:
+                await client.update_endpoint(self._host, self._port)
+            else:
+                await client.demote_to_fallback()
+        except Exception:
+            logger.warning("[JprimeLifecycle] prime_client notification failed", exc_info=True)
+
     async def _notify_downstream(self, state: LifecycleState) -> None:
-        """Notify PrimeRouter and MindClient of state changes.
+        """Notify PrimeRouter and PrimeClient of state changes.
 
         Uses injectable callables when set (tests), otherwise lazy-imports
         from the real modules. Never crashes -- all errors are swallowed.
@@ -491,21 +518,7 @@ class JprimeLifecycleController:
                             exc_info=True,
                         )
 
-                if self._mind_client_update is not None:
-                    await self._mind_client_update(self._host, self._port)
-                else:
-                    try:
-                        from backend.core.prime_client import PrimeClient
-                        client = PrimeClient.get_instance()
-                        if client is not None:
-                            await client.update_endpoint(self._host, self._port)
-                    except (ImportError, AttributeError):
-                        logger.debug("[JprimeLifecycle] prime_client not available")
-                    except Exception:
-                        logger.warning(
-                            "[JprimeLifecycle] mind_client notification failed",
-                            exc_info=True,
-                        )
+                await self._notify_prime_client(routable=True)
             else:
                 # Notify: J-Prime is NOT routable
                 if self._prime_router_notify is not None:
@@ -522,21 +535,7 @@ class JprimeLifecycleController:
                             exc_info=True,
                         )
 
-                if self._mind_client_update is not None:
-                    await self._mind_client_update(None, None)
-                else:
-                    try:
-                        from backend.core.prime_client import PrimeClient
-                        client = PrimeClient.get_instance()
-                        if client is not None:
-                            await client.demote_to_fallback()
-                    except (ImportError, AttributeError):
-                        logger.debug("[JprimeLifecycle] prime_client not available")
-                    except Exception:
-                        logger.warning(
-                            "[JprimeLifecycle] mind_client demotion failed",
-                            exc_info=True,
-                        )
+                await self._notify_prime_client(routable=False)
         except Exception:
             logger.warning(
                 "[JprimeLifecycle] downstream notification failed unexpectedly",

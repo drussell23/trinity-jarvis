@@ -2,17 +2,18 @@
 Reasoning Chain Orchestrator
 ============================
 
-Wires ProactiveCommandDetector -> PredictivePlanningAgent -> MindClient
-into the voice pipeline as a pre-routing layer before MindClient.
+Wires ProactiveCommandDetector -> PredictivePlanningAgent into the command
+pipeline as a pre-routing layer: it detects a multi-task command and splits
+it into parts.
 
 Three phases:
   SHADOW      -- run chain, log divergence, don't act
-  SOFT_ENABLE -- expand + ask user for confirmation
-  FULL_ENABLE -- expand automatically above confidence threshold
+  SOFT_ENABLE -- split, and mark the result as needing confirmation
+  FULL_ENABLE -- split automatically above the confidence threshold
 
-J-Prime remains the SOLE planning authority. This orchestrator classifies
-(detector), expands intents (planner), and sends them to the Mind.
-It never generates Plan objects.
+It never runs a part itself: the caller runs each one through its own
+single-command path, in order (the J-Prime planner that once received the
+parts was removed 2026-12-17).
 """
 
 from __future__ import annotations
@@ -106,20 +107,10 @@ class ChainResult:
     trace_id: str
     original_command: str
     expanded_intents: List[str] = field(default_factory=list)
-    mind_results: List[Dict[str, Any]] = field(default_factory=list)
-    coordinator_delegations: List[Dict[str, Any]] = field(default_factory=list)
     audit_trail: Dict[str, Any] = field(default_factory=dict)
     needs_confirmation: bool = False
     confirmation_prompt: str = ""
     total_ms: float = 0.0
-
-    @property
-    def success_rate(self) -> float:
-        """Fraction of mind_results that report success."""
-        if not self.mind_results:
-            return 0.0
-        successes = sum(1 for r in self.mind_results if r.get("success", False))
-        return successes / len(self.mind_results)
 
     @classmethod
     def not_handled(cls, trace_id: str = "") -> ChainResult:
@@ -136,8 +127,7 @@ class ChainResult:
 class ShadowMetrics:
     """Tracks shadow mode divergence for go/no-go gate evaluation.
 
-    Records detection outcomes, latency, mind-plan quality, and
-    user overrides so the system can objectively decide when to
+    Records detection outcomes, latency, and user overrides so the system can objectively decide when to
     promote from SHADOW -> SOFT_ENABLE -> FULL_ENABLE.
     """
 
@@ -153,8 +143,6 @@ class ShadowMetrics:
     latency_samples_ms: List[float] = field(default_factory=list)
     user_override_count: int = 0
     user_override_total: int = 0
-    mind_quality_expanded_scores: List[float] = field(default_factory=list)
-    mind_quality_single_scores: List[float] = field(default_factory=list)
 
     # ---- recording helpers ----
 
@@ -181,27 +169,7 @@ class ShadowMetrics:
         if len(self.latency_samples_ms) > 1000:
             self.latency_samples_ms = self.latency_samples_ms[-1000:]
 
-    def record_mind_quality(self, expanded_score: float, single_score: float) -> None:
-        """Record quality scores for expanded vs single-intent plans."""
-        self.mind_quality_expanded_scores.append(expanded_score)
-        self.mind_quality_single_scores.append(single_score)
-        if len(self.mind_quality_expanded_scores) > 1000:
-            self.mind_quality_expanded_scores = self.mind_quality_expanded_scores[-1000:]
-            self.mind_quality_single_scores = self.mind_quality_single_scores[-1000:]
-
     # ---- computed properties ----
-
-    @property
-    def mind_quality_regressed(self) -> bool:
-        """True when expanded plans score worse on average than single plans.
-
-        Requires at least 10 samples to avoid premature conclusions.
-        """
-        if len(self.mind_quality_expanded_scores) < 10:
-            return False
-        avg_expanded = sum(self.mind_quality_expanded_scores) / len(self.mind_quality_expanded_scores)
-        avg_single = sum(self.mind_quality_single_scores) / len(self.mind_quality_single_scores)
-        return avg_expanded < avg_single
 
     @property
     def latency_p95_ms(self) -> float:
@@ -221,7 +189,6 @@ class ShadowMetrics:
           expansion_accuracy  >= 0.8
           false_positive_rate <= 0.1
           latency_p95_ms      <= 500
-          mind_plan_quality    no regression
           user_override_rate  <= 0.2
         """
         ea_rate = (
@@ -236,7 +203,6 @@ class ShadowMetrics:
             self.user_override_count / self.user_override_total
             if self.user_override_total > 0 else 0.0
         )
-        quality_pass = not self.mind_quality_regressed
 
         return {
             "expansion_accuracy": {
@@ -257,12 +223,6 @@ class ShadowMetrics:
                 "pass": self.latency_p95_ms <= 500,
                 "n": len(self.latency_samples_ms),
             },
-            "mind_plan_quality": {
-                "value": "no_regression" if quality_pass else "regressed",
-                "threshold": "no_regression",
-                "pass": quality_pass,
-                "n": len(self.mind_quality_expanded_scores),
-            },
             "user_override_rate": {
                 "value": override_rate,
                 "threshold": 0.2,
@@ -273,7 +233,6 @@ class ShadowMetrics:
                 ea_rate >= 0.8
                 and fp_rate <= 0.1
                 and self.latency_p95_ms <= 500
-                and quality_pass
                 and override_rate <= 0.2
             ),
         }
@@ -376,16 +335,13 @@ class ChainTelemetry:
         })
 
     async def emit_chain_complete(
-        self, trace_id: str, total_intents: int, total_steps: int,
-        total_ms: float, success_rate: float,
+        self, trace_id: str, total_intents: int, total_ms: float,
     ) -> Dict[str, Any]:
         return await self._emit({
             "event": "chain_complete",
             "trace_id": trace_id,
             "total_intents": total_intents,
-            "total_steps": total_steps,
             "total_ms": total_ms,
-            "success_rate": success_rate,
             "timestamp": time.time(),
         })
 
@@ -393,7 +349,7 @@ class ChainTelemetry:
 class ReasoningChainOrchestrator:
     """
     Pre-routing layer that wires ProactiveCommandDetector ->
-    PredictivePlanningAgent before MindClient.
+    PredictivePlanningAgent: splits a multi-task command into parts.
 
     process() returns:
       None        — chain didn't handle it; caller uses single-intent path
@@ -406,7 +362,6 @@ class ReasoningChainOrchestrator:
         self._shadow_metrics = ShadowMetrics()
         self._detector = None
         self._planner = None
-        self._mind_client = None
 
     def _get_detector(self):
         if self._detector is None:
@@ -427,15 +382,6 @@ class ReasoningChainOrchestrator:
             except Exception as exc:
                 logger.warning("[ReasoningChain] PredictivePlanningAgent unavailable: %s", exc)
         return self._planner
-
-    def _get_mind_client(self):
-        if self._mind_client is None:
-            try:
-                from backend.core.mind_client import get_mind_client
-                self._mind_client = get_mind_client()
-            except Exception as exc:
-                logger.warning("[ReasoningChain] MindClient unavailable: %s", exc)
-        return self._mind_client
 
     async def process(
         self,
@@ -575,88 +521,20 @@ class ReasoningChainOrchestrator:
                 },
             )
 
-        # Full enable + auto-expand: send each sub-intent to Mind
-        mind_results = []
-        mind = self._get_mind_client()
-        if mind is None:
-            logger.warning("[ReasoningChain] MindClient unavailable — falling through")
-            return None
-
-        # Fetch live capability index once before the loop so J-Prime
-        # ExecutionPlanner receives dynamic agent manifests for tool assignment.
-        _capability_ctx: Dict[str, Any] = {}
-        try:
-            from backend.neural_mesh.registry.agent_registry import (
-                get_agent_registry,
-                get_capability_index,
-            )
-            _cap_index = get_capability_index()
-            await asyncio.wait_for(
-                _cap_index.ensure_fresh(get_agent_registry()),
-                timeout=0.5,
-            )
-            _capability_ctx["capability_index"] = _cap_index.to_planning_context()
-        except Exception:
-            pass  # Never block reasoning chain for capability index
-
-        for intent in expanded_intents:
-            try:
-                mind_result = await mind.send_command(
-                    command=intent,
-                    context={
-                        **context,
-                        **_capability_ctx,
-                        "trace_id": trace_id,
-                        "parent_command": command,
-                        "expanded_from_chain": True,
-                    },
-                    deadline_ms=(
-                        int((deadline - time.monotonic()) * 1000) if deadline else None
-                    ),
-                )
-                mind_results.append(mind_result or {"success": False, "error": "Mind returned None"})
-            except Exception as exc:
-                logger.warning("[ReasoningChain] Mind failed for '%s': %s", intent, exc)
-                mind_results.append({"success": False, "error": str(exc)})
-
-        # Record each plan step. No agent delegates them here: the
-        # CoordinatorAgent that once did went with the mesh runtime
-        # (2026-12-16); a plan's steps are carried out by whoever runs it.
-        coordinator_delegations = []
-
-        for i, (intent, mr) in enumerate(zip(expanded_intents, mind_results)):
-            if mr.get("status") != "plan_ready":
-                continue
-            plan = mr.get("plan", {})
-            plan_id = plan.get("plan_id", f"p-{i}")
-            sub_goals = plan.get("sub_goals", [])
-
-            for j, sg in enumerate(sub_goals):
-                step_id = f"{plan_id}-s{j}"
-                capability = sg.get("tool_required", "computer_use")
-                delegation = {"plan_id": plan_id, "step_id": step_id, "capability": capability}
-                coordinator_delegations.append(delegation)
-
+        # Full enable: the parts go back to the caller, which runs each one
+        # through its own single-command path, in order (2026-12-17; the
+        # J-Prime planner that once took them is gone).
         total_ms = time.monotonic() * 1000 - start_ms
-
         await self._telemetry.emit_chain_complete(
-            trace_id=trace_id,
-            total_intents=len(expanded_intents),
-            total_steps=len(coordinator_delegations),
-            total_ms=total_ms,
-            success_rate=sum(1 for r in mind_results if r.get("status") == "plan_ready") / max(len(mind_results), 1),
+            trace_id=trace_id, total_intents=len(expanded_intents), total_ms=total_ms,
         )
-
         self._shadow_metrics.record_detection(would_expand=True, actually_expanded=True)
-
         return ChainResult(
             handled=True,
             phase=self._config.phase,
             trace_id=trace_id,
             original_command=command,
             expanded_intents=expanded_intents,
-            mind_results=mind_results,
-            coordinator_delegations=coordinator_delegations,
             total_ms=total_ms,
             audit_trail={
                 "detection": {
@@ -669,8 +547,6 @@ class ReasoningChainOrchestrator:
                     "intent_count": len(expanded_intents),
                     "reasoning": prediction.reasoning,
                 },
-                "mind_requests": len(mind_results),
-                "delegations": len(coordinator_delegations),
             },
         )
 

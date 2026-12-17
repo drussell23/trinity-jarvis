@@ -183,7 +183,7 @@ def _controller(verdicts, launching) -> jlc.JprimeLifecycleController:
     async def quiet(*_a, **_k):
         return None
     ctrl._prime_router_notify = quiet
-    ctrl._mind_client_update = quiet
+    ctrl._prime_client_update = quiet
     return ctrl
 
 

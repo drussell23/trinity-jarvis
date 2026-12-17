@@ -40,7 +40,6 @@ BUILDERS: Dict[str, str] = {
     "backend/context_intelligence/managers/ocr_strategy_manager.py": "seam_refused",
     "backend/core/claude_lane_transport.py": "paid_call",
     "backend/core/image_egress.py": "the_check",
-    "backend/core/mind_client.py": "seam_refused",
     "backend/core/ouroboros/governance/providers.py": "paid_call",
     "backend/core/prime_client.py": "jprime",
     "backend/intelligence/computer_use_refinements.py": "not_a_send",

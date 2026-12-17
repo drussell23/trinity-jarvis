@@ -1,7 +1,7 @@
 """
 JARVIS Core - Advanced Architecture for Scale & Memory Efficiency
 
-LAZY LOADING: Heavy modules (task_router with nltk, jarvis_core) are imported
+LAZY LOADING: Heavy modules (task_router with nltk) are imported
 on-demand to prevent 3+ second startup delays from nltk/scipy imports.
 """
 
@@ -15,8 +15,6 @@ __all__ = [
     "TaskRouter",
     "TaskType",
     "TaskAnalysis",
-    "JARVISCore",
-    "JARVISAssistant",
     # v16.0: Optional Dependency Manager
     "OptionalDependencyManager",
     "get_dependency_manager",
@@ -48,8 +46,6 @@ _lazy_modules = {
     "TaskRouter": (".task_router", "TaskRouter"),
     "TaskType": (".task_router", "TaskType"),
     "TaskAnalysis": (".task_router", "TaskAnalysis"),
-    "JARVISCore": (".jarvis_core", "JARVISCore"),
-    "JARVISAssistant": (".jarvis_core", "JARVISAssistant"),
     # v16.0: Optional Dependency Manager
     "OptionalDependencyManager": (".optional_dependencies", "OptionalDependencyManager"),
     "get_dependency_manager": (".optional_dependencies", "get_dependency_manager"),

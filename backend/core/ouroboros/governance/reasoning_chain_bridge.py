@@ -104,7 +104,6 @@ class ReasoningChainBridge:
         return {
             "expanded_intents": result.expanded_intents,
             "phase": result.phase.value if hasattr(result.phase, "value") else str(result.phase),
-            "success_rate": result.success_rate,
             "needs_confirmation": result.needs_confirmation,
             "intent_count": len(result.expanded_intents),
         }

@@ -10381,9 +10381,9 @@ class TrinityUnifiedOrchestrator:
         - Uses component timeout instead of global timeout
         """
         try:
-            from backend.clients.jarvis_prime_client import get_jarvis_prime_client
+            from backend.core.prime_client import get_prime_client
 
-            self._jprime_client = await get_jarvis_prime_client()
+            self._jprime_client = await get_prime_client()
 
             # v86.0: Use component-specific timeout
             # v150.0: UNIFIED TIMEOUT - 600s for J-Prime model loading
@@ -10401,7 +10401,7 @@ class TrinityUnifiedOrchestrator:
             while time.time() - start < component_timeout:
                 check_count += 1
 
-                if self._jprime_client.is_online:
+                if self._jprime_client.is_available:
                     elapsed = time.time() - start
                     logger.info(
                         f"   ✅ [v86.0] J-Prime ready after {elapsed:.1f}s ({check_count} checks)"
@@ -12511,7 +12511,7 @@ class TrinityUnifiedOrchestrator:
             late_discovery_timeout = float(os.getenv("TRINITY_LATE_DISCOVERY_TIMEOUT", "10.0"))
 
             # Check J-Prime if enabled but not connected
-            if self.enable_jprime and (not self._jprime_client or not self._jprime_client.is_online):
+            if self.enable_jprime and (not self._jprime_client or not self._jprime_client.is_available):
                 # v95.0: Use registration-aware verification
                 success, details = await self._wait_for_component_registration(
                     "jarvis_prime",
@@ -12524,9 +12524,9 @@ class TrinityUnifiedOrchestrator:
                         f"(took {details.get('total_time_seconds', 0):.1f}s), initializing client..."
                     )
                     try:
-                        from backend.clients.jarvis_prime_client import get_jarvis_prime_client
-                        self._jprime_client = await get_jarvis_prime_client()
-                        if self._jprime_client and self._jprime_client.is_online:
+                        from backend.core.prime_client import get_prime_client
+                        self._jprime_client = await get_prime_client()
+                        if self._jprime_client and self._jprime_client.is_available:
                             logger.info("[v95.0] Late discovery: J-Prime client connected successfully")
 
                             # Register for watchdog monitoring
@@ -12780,8 +12780,8 @@ class TrinityUnifiedOrchestrator:
         # Tier 1: Check IPC client state
         if self._jprime_client:
             try:
-                is_online = self._jprime_client.is_online
-                metrics = self._jprime_client.get_metrics()
+                is_online = self._jprime_client.is_available
+                metrics = self._jprime_client.get_status()
 
                 if is_online:
                     return ComponentStatus(
@@ -12798,23 +12798,8 @@ class TrinityUnifiedOrchestrator:
         # Client might report offline but service could still be running
         try:
             if await self._discover_running_component("jarvis_prime"):
-                logger.debug("[v93.14] J-Prime responding to HTTP but client reports offline - reconnecting")
-
-                # Attempt to reconnect client
-                if self._jprime_client:
-                    try:
-                        await self._jprime_client.connect()
-                        if self._jprime_client.is_online:
-                            return ComponentStatus(
-                                name="jarvis_prime",
-                                health=ComponentHealth.HEALTHY,
-                                online=True,
-                                last_heartbeat=time.time(),
-                            )
-                    except Exception:
-                        pass
-
-                # Even if reconnect failed, service is responding
+                # The client's own health loop reconnects it; the service is up.
+                logger.debug("[v93.14] J-Prime responding to HTTP but client reports offline")
                 return ComponentStatus(
                     name="jarvis_prime",
                     health=ComponentHealth.HEALTHY,  # Service is up, just client issue
@@ -12945,7 +12930,7 @@ class TrinityUnifiedOrchestrator:
 
                 # Close clients
                 if self._jprime_client:
-                    await self._jprime_client.disconnect()
+                    await self._jprime_client.close()
 
                 if self._reactor_client:
                     from backend.clients.reactor_core_client import shutdown_reactor_client
@@ -13292,7 +13277,7 @@ class TrinityUnifiedOrchestrator:
             "uptime": self.uptime,
             "jprime_enabled": self.enable_jprime,
             "reactor_enabled": self.enable_reactor,
-            "jprime_online": self._jprime_client.is_online if self._jprime_client else False,
+            "jprime_online": self._jprime_client.is_available if self._jprime_client else False,
             "reactor_online": self._reactor_client.is_online if self._reactor_client else False,
         }
 

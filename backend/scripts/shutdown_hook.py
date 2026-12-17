@@ -335,25 +335,6 @@ async def _close_client_sessions() -> None:
     except Exception as e:
         logger.debug(f"   Reactor core client close error (non-critical): {e}")
 
-    # Close jarvis prime client
-    try:
-        for module_path in ["clients.jarvis_prime_client", "backend.clients.jarvis_prime_client"]:
-            try:
-                import importlib
-                module = importlib.import_module(module_path)
-                close_func = getattr(module, "close_jarvis_prime_client", None)
-                if not close_func:
-                    close_func = getattr(module, "shutdown_jarvis_prime_client", None)
-                if close_func:
-                    await close_func()
-                    sessions_closed += 1
-                    logger.debug("   Closed jarvis prime client")
-                    break
-            except ImportError:
-                continue
-    except Exception as e:
-        logger.debug(f"   Jarvis prime client close error (non-critical): {e}")
-
     if sessions_closed > 0:
         logger.debug(f"   Closed {sessions_closed} client session(s)")
 

@@ -46,16 +46,15 @@ class TestChainConfigActivation:
         assert "check email" in result.confirmation_prompt
 
     @pytest.mark.asyncio
-    async def test_chain_result_with_mind_results(self):
+    async def test_full_enable_result_carries_only_the_parts(self):
         result = ChainResult(
             handled=True,
             phase=ChainPhase.FULL_ENABLE,
             trace_id="t1",
             original_command="start my day",
             expanded_intents=["check email", "check calendar"],
-            mind_results=[
-                {"status": "plan_ready", "plan": {"sub_goals": [{"goal": "opened gmail"}]}},
-                {"status": "plan_ready", "plan": {"sub_goals": [{"goal": "opened calendar"}]}},
-            ],
         )
-        assert result.handled is True
+        assert result.handled is True and result.expanded_intents == ["check email", "check calendar"]
+        with pytest.raises(TypeError):
+            ChainResult(handled=True, phase=ChainPhase.FULL_ENABLE, trace_id="t1",
+                        original_command="x", mind_results=[])

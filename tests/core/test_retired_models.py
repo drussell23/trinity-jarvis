@@ -242,7 +242,7 @@ def test_the_files_fixed_here_name_no_unpriced_model():
     base = json.loads(paid_egress.UNPRICED_BASELINE.read_text(encoding="utf-8"))
     fixed = ("backend/core/ouroboros/claude_fallback.py", "backend/core/prime_router.py", "backend/core/prime_client.py",
              "backend/core/jarvis_prime_client.py", "backend/core/interactive_brain_router.py",
-             "backend/intelligence/unified_model_serving.py", "backend/core/mind_client.py",
+             "backend/intelligence/unified_model_serving.py",
              "backend/core/agentic_config.py")
     assert [rel for rel in fixed if rel in base] == []
     assert [rel for rel in base if rel.startswith("backend/core/ouroboros/governance/")] == []

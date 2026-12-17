@@ -64810,13 +64810,6 @@ class JarvisSystemKernel:
             self.logger.info("[Trinity] J-Prime lifecycle gate resolved: %s (state=%s)",
                              _jprime_level, _lifecycle_ctrl.state.value)
             await _lifecycle_ctrl.start_health_monitor()
-            # The controller is the single authority: MindClient's own loop stops.
-            try:
-                from backend.core.mind_client import get_mind_client
-                await get_mind_client().stop_health_monitor()
-                self.logger.debug("[Trinity] MindClient health monitor stopped (lifecycle controller is authority)")
-            except Exception:  # noqa: BLE001
-                pass
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # noqa: BLE001
@@ -75504,30 +75497,6 @@ class JarvisSystemKernel:
                     self._vision_cortex = None
             else:
                 self._vision_cortex = None
-
-            # v295.0 Step 6.6: Initialize MindClient + start health monitor
-            if _get_env_bool("JARVIS_USE_REMOTE_REASONING", False) or _get_env_bool("JARVIS_BRAIN_SELECTOR_SHADOW", False):
-                try:
-                    from backend.core.mind_client import get_mind_client
-                    _mind = get_mind_client()
-                    await _mind.start_health_monitor()
-                    try:
-                        _health = await asyncio.wait_for(_mind.check_health(), timeout=5.0)
-                        _status = _health.get("status", "unknown") if _health else "unreachable"
-                        self.logger.info(
-                            "[VisualPipeline] MindClient connected (status=%s, level=%s)",
-                            _status, _mind.current_level.value,
-                        )
-                    except Exception:
-                        self.logger.info(
-                            "[VisualPipeline] MindClient started — J-Prime not yet reachable "
-                            "(level=%s). Health monitor will auto-recover.",
-                            _mind.current_level.value,
-                        )
-                except ImportError:
-                    self.logger.info("[VisualPipeline] MindClient not available")
-                except Exception as e:
-                    self.logger.warning("[VisualPipeline] MindClient init failed: %s", e)
 
             self.logger.info("[VisualPipeline] All steps complete — marking ready")
             self._visual_pipeline_initialized = True

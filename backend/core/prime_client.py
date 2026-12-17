@@ -1927,6 +1927,11 @@ async def get_prime_client(config: Optional[PrimeClientConfig] = None) -> PrimeC
         return _prime_client
 
 
+def existing_prime_client() -> Optional[PrimeClient]:
+    """The client if one was made, else None: telling it something never creates one."""
+    return _prime_client
+
+
 async def close_prime_client() -> None:
     """Close the singleton client."""
     global _prime_client

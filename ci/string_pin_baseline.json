@@ -551,7 +551,6 @@
     "tests/governance/test_sentry_bootstrap.py": 8,
     "tests/governance/test_served_model_capability.py": 3,
     "tests/governance/test_session_budget_authority.py": 4,
-    "tests/governance/test_session_risk_floor.py": 2,
     "tests/governance/test_shipped_code_invariants.py": 3,
     "tests/governance/test_singleton_lock.py": 2,
     "tests/governance/test_skill_observer_atomicity.py": 1,
@@ -640,7 +639,6 @@
     "tests/governance/test_slice25_throughput.py": 14,
     "tests/governance/test_slice25b_preflight_boot_wiring.py": 3,
     "tests/governance/test_slice26_oracle_sweep_offload.py": 13,
-    "tests/governance/test_slice26_power_assertion.py": 4,
     "tests/governance/test_slice27_miner_offload.py": 11,
     "tests/governance/test_slice27_unified_auth_adaptive_timeout.py": 2,
     "tests/governance/test_slice28_adaptive_ttft_horizon.py": 4,
@@ -837,5 +835,5 @@
     "tests/voice/test_weather_route_precision.py": 3,
     "tests/voice_unlock/test_keychain_opening.py": 1
   },
-  "total": 2771
+  "total": 2765
 }

@@ -1,0 +1,18 @@
+# Policy for tools/dead_code: sync_baselines.py (orphan paths in configs)
+# and reach.py (what is used, from every entry point).
+schema: dead_code_policy.1
+
+sync:
+  # A config is checked when some consumer file names it (code reads it).
+  config_suffixes: [".json", ".yaml", ".yml", ".toml"]
+  consumer_suffixes: [".py", ".yml", ".yaml", ".toml", ".sh", ".cfg", ".ini"]
+  # Strings ending in one of these are treated as repo paths.
+  path_suffixes: [".py", ".sh"]
+  # Protection rules. A dead path named outside a comment here stops the
+  # sync before anything is written: the operator decides, not the tool.
+  lock_files:
+    - backend/core/ouroboros/governance/protected_zones.yaml
+    - backend/core/ouroboros/governance/brain_selection_policy.yaml
+  # Data that names hypothetical files on purpose.
+  exempt_globs:
+    - backend/core/ouroboros/governance/meta/order2_replay_corpus/*

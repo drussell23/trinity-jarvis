@@ -34,8 +34,8 @@
       "endpoint": "/health",
       "method": "GET",
       "accept_status": [200],
-      "message": "Database connection pool established - Cloud SQL Proxy connecting to PostgreSQL",
-      "detail": "SQLAlchemy engine initializing connection pool, authenticating with GCP Secret Manager credentials",
+      "message": "Learning database opened - local SQLite store ready",
+      "detail": "SQLite learning database opening its connection",
       "icon": "🗄️",
       "label": "Database Init",
       "required": false,
@@ -142,10 +142,10 @@
     },
     {
       "progress": 65,
-      "message": "Database connection pool initializing - establishing Cloud SQL Proxy tunnel",
+      "message": "Learning database initializing - opening local SQLite store",
       "icon": "🗄️",
       "label": "DB Connect",
-      "sublabel": "SQL proxy handshake",
+      "sublabel": "Opening SQLite",
       "time_trigger_s": 30
     },
     {

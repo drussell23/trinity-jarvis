@@ -24,7 +24,7 @@ async def test_redundant_inference_path_keeps_system_healthy():
     assert health["overall_health"] == "healthy"
 
 
-async def test_redundant_persistence_path_keeps_system_healthy():
+async def test_a_healthy_sqlite_keeps_the_persistence_path_healthy():
     from backend.core.vbi_health_monitor import (
         ComponentType,
         HealthLevel,
@@ -32,10 +32,6 @@ async def test_redundant_persistence_path_keeps_system_healthy():
     )
 
     monitor = VBIHealthMonitor()
-
-    cloudsql = monitor._component_health[ComponentType.CLOUDSQL]
-    cloudsql.total_operations = 1
-    cloudsql.health_level = HealthLevel.DEGRADED
 
     sqlite = monitor._component_health[ComponentType.SQLITE]
     sqlite.total_operations = 1

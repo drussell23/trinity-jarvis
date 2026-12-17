@@ -47,7 +47,7 @@ class TestErrorTaxonomy:
     def test_budget_exhausted_has_all_metadata(self):
         from backend.core.execution_context import BudgetExhaustedError
         err = BudgetExhaustedError(
-            owner="svc_cloudsql", phase="enterprise",
+            owner="svc_voicebio", phase="enterprise",
             deadline_mono=500.0, remaining_at_entry=2.0,
             local_cap=30.0, effective_timeout=2.0,
             elapsed=2.0, timeout_origin="budget",
@@ -222,13 +222,13 @@ class TestErrorMessages:
     def test_local_cap_exceeded_str(self):
         from backend.core.execution_context import LocalCapExceededError
         err = LocalCapExceededError(
-            owner="svc_cloudsql", phase="enterprise",
+            owner="svc_voicebio", phase="enterprise",
             deadline_mono=2000.0, remaining_at_entry=50.0,
             local_cap=5.0, effective_timeout=5.0,
             elapsed=5.0, timeout_origin="local_cap",
         )
         msg = str(err)
-        assert "svc_cloudsql" in msg
+        assert "svc_voicebio" in msg
 
     def test_external_cancellation_str(self):
         from backend.core.execution_context import (
@@ -276,7 +276,7 @@ class TestExecutionContext:
         )
         child = ExecutionContext(
             deadline_mono=time.monotonic() + 30.0, trace_id="parent",
-            owner_id="svc_cloudsql", cancel_scope=CancelScopeHandle(owner_id="s"),
+            owner_id="svc_voicebio", cancel_scope=CancelScopeHandle(owner_id="s"),
             mode_snapshot="normal", parent_ctx=parent,
         )
         assert child.parent_ctx is parent

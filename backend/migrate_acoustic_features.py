@@ -12,7 +12,7 @@ Migrates speaker_profiles table to include comprehensive biometric features:
 - Voice quality (jitter, shimmer, HNR)
 - Statistical modeling (covariance matrix, feature statistics)
 
-Fully async, handles both CloudSQL (PostgreSQL) and local (SQLite).
+Fully async, on the local SQLite learning database.
 Zero downtime, backward compatible.
 
 Author: JARVIS Contributors
@@ -42,50 +42,18 @@ class AcousticFeaturesMigration:
 
     def __init__(self, db):
         self.db = db
-        self.is_postgres = hasattr(self.db.db, 'server_version')
-
-    async def detect_database_type(self) -> str:
-        """Detect if we're using SQLite or PostgreSQL"""
-        try:
-            async with self.db.db.cursor() as cursor:
-                await cursor.execute("SELECT version()")
-                result = await cursor.fetchone()
-                version = result[0] if isinstance(result, tuple) else result['version']
-
-                if 'PostgreSQL' in version:
-                    return 'postgresql'
-                elif 'SQLite' in version:
-                    return 'sqlite'
-                else:
-                    return 'unknown'
-        except Exception:
-            # Assume SQLite if version() doesn't work
-            return 'sqlite'
 
     async def check_column_exists(self, table: str, column: str) -> bool:
         """Check if a column exists in a table"""
         try:
             async with self.db.db.cursor() as cursor:
-                if self.is_postgres:
-                    await cursor.execute(
-                        """
-                        SELECT column_name
-                        FROM information_schema.columns
-                        WHERE table_name = %s AND column_name = %s
-                        """,
-                        (table, column)
-                    )
-                else:
-                    await cursor.execute(f"PRAGMA table_info({table})")
-                    columns = await cursor.fetchall()
-                    for col in columns:
-                        col_name = col[1] if isinstance(col, tuple) else col['name']
-                        if col_name == column:
-                            return True
-                    return False
-
-                result = await cursor.fetchone()
-                return result is not None
+                await cursor.execute(f"PRAGMA table_info({table})")
+                columns = await cursor.fetchall()
+                for col in columns:
+                    col_name = col[1] if isinstance(col, tuple) else col['name']
+                    if col_name == column:
+                        return True
+                return False
 
         except Exception as e:
             logger.warning(f"Error checking column {column}: {e}")
@@ -103,10 +71,7 @@ class AcousticFeaturesMigration:
             async with self.db.db.cursor() as cursor:
                 default_clause = f" DEFAULT {default}" if default else ""
 
-                if self.is_postgres:
-                    sql = f"ALTER TABLE {table} ADD COLUMN IF NOT EXISTS {column} {column_type}{default_clause}"
-                else:
-                    sql = f"ALTER TABLE {table} ADD COLUMN {column} {column_type}{default_clause}"
+                sql = f"ALTER TABLE {table} ADD COLUMN {column} {column_type}{default_clause}"
 
                 await cursor.execute(sql)
                 await self.db.db.commit()
@@ -129,11 +94,7 @@ class AcousticFeaturesMigration:
             logger.info("🔬 ACOUSTIC FEATURES DATABASE MIGRATION")
             logger.info("=" * 80)
 
-            # Detect database type
-            db_type = await self.detect_database_type()
-            logger.info(f"\n📊 Database Type: {db_type.upper()}")
-
-            blob_type = "BYTEA" if db_type == 'postgresql' else "BLOB"
+            blob_type = "BLOB"
 
             logger.info("\n🎵 Adding Pitch Features...")
             await self.add_column_safe('speaker_profiles', 'pitch_mean_hz', 'REAL')
@@ -187,7 +148,7 @@ class AcousticFeaturesMigration:
 
             logger.info("\n📈 Adding Statistical Features...")
             await self.add_column_safe('speaker_profiles', 'feature_covariance_matrix', blob_type)
-            await self.add_column_safe('speaker_profiles', 'feature_statistics', 'JSON' if db_type == 'postgresql' else 'TEXT')
+            await self.add_column_safe('speaker_profiles', 'feature_statistics', 'TEXT')
 
             logger.info("\n🎯 Adding Quality & Security Metrics...")
             await self.add_column_safe('speaker_profiles', 'enrollment_quality_score', 'REAL')
@@ -204,21 +165,9 @@ class AcousticFeaturesMigration:
             # Verify migration
             logger.info("\n🔍 Verifying migration...")
             async with self.db.db.cursor() as cursor:
-                if db_type == 'postgresql':
-                    await cursor.execute(
-                        """
-                        SELECT column_name
-                        FROM information_schema.columns
-                        WHERE table_name = 'speaker_profiles'
-                        ORDER BY ordinal_position
-                        """
-                    )
-                    columns = await cursor.fetchall()
-                    column_names = [col[0] if isinstance(col, tuple) else col['column_name'] for col in columns]
-                else:
-                    await cursor.execute("PRAGMA table_info(speaker_profiles)")
-                    columns = await cursor.fetchall()
-                    column_names = [col[1] if isinstance(col, tuple) else col['name'] for col in columns]
+                await cursor.execute("PRAGMA table_info(speaker_profiles)")
+                columns = await cursor.fetchall()
+                column_names = [col[1] if isinstance(col, tuple) else col['name'] for col in columns]
 
                 logger.info(f"\n📋 Total columns in speaker_profiles: {len(column_names)}")
 

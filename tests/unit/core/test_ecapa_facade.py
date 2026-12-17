@@ -559,20 +559,6 @@ async def test_local_unavailable_cloud_fallback():
 
 
 @pytest.mark.asyncio
-async def test_cloud_sql_down_ecapa_ready():
-    """ECAPA readiness must NOT depend on Cloud SQL."""
-    from backend.core.ecapa_facade import EcapaFacade
-    registry, wrapper = _mock_registry()
-    wrapper.is_loaded = True
-    facade = EcapaFacade(registry=registry, config=_make_config())
-    await facade.start()
-    ready = await facade.ensure_ready(timeout=5.0)
-    assert ready is True
-    assert facade.state == EcapaState.READY
-    await facade.stop()
-
-
-@pytest.mark.asyncio
 async def test_warning_noise_bounded():
     """Each state transition should emit <= 3 warnings per root_cause_id."""
     from backend.core.ecapa_facade import EcapaFacade

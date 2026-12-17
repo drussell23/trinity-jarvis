@@ -20,48 +20,6 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s:%(name)s:%(message
 logger = logging.getLogger(__name__)
 
 
-async def test_cloud_sql_connection():
-    """Test Cloud SQL connection and speaker profiles"""
-    logger.info("🔍 Testing Cloud SQL connection...")
-
-    from intelligence.cloud_database_adapter import get_database_adapter
-
-    try:
-        adapter = await get_database_adapter()
-
-        async with adapter.connection() as conn:
-            # Check speaker profiles
-            profiles = await conn.fetch(
-                """
-                SELECT speaker_id, speaker_name, is_primary_user,
-                       LENGTH(voiceprint_embedding) as embedding_size
-                FROM speaker_profiles
-            """
-            )
-
-            if profiles:
-                logger.info(f"✅ Found {len(profiles)} speaker profiles:")
-                for p in profiles:
-                    logger.info(
-                        f"  - {p['speaker_name']}: ID={p['speaker_id']}, "
-                        f"Primary={p['is_primary_user']}, "
-                        f"Embedding={p['embedding_size']} bytes"
-                    )
-
-                    if p["speaker_name"] and "speaker_primary" in p["speaker_name"]:
-                        global owner_profile
-                        owner_profile = p
-                        logger.info(f"  ✅ Found the operator's profile!")
-            else:
-                logger.error("❌ No speaker profiles found in database")
-                return False
-
-        return True
-    except Exception as e:
-        logger.error(f"❌ Database connection failed: {e}")
-        return False
-
-
 async def test_speaker_verification_service():
     """Test speaker verification service initialization"""
     logger.info("\n🔐 Testing Speaker Verification Service...")
@@ -212,40 +170,32 @@ async def main():
     logger.info("🚀 VOICE UNLOCK & BIOMETRIC AUTH TEST SUITE")
     logger.info("=" * 60)
 
-    # Test 1: Cloud SQL Connection
-    db_ok = await test_cloud_sql_connection()
-
-    # Test 2: Create speaker model if needed
+    # Test 1: Create speaker model if needed
     await create_mock_speaker_model()
 
-    # Test 3: Speaker Verification Service
+    # Test 2: Speaker Verification Service
     speaker_service = await test_speaker_verification_service()
 
-    # Test 4: Screen Unlock Mechanism
+    # Test 3: Screen Unlock Mechanism
     unlock_ok = await test_screen_unlock_applescript()
 
-    # Test 5: Complete Flow
+    # Test 4: Complete Flow
     await test_complete_unlock_flow()
 
     # Summary
     logger.info("\n" + "=" * 60)
     logger.info("📊 TEST SUMMARY")
     logger.info("=" * 60)
-    logger.info(f"✅ Cloud SQL Connection: {'OK' if db_ok else 'FAILED'}")
     logger.info(f"✅ Speaker Verification: {'OK' if speaker_service else 'FAILED'}")
     logger.info(f"✅ Screen Unlock: {'OK' if unlock_ok else 'NEEDS FIX'}")
 
-    if not db_ok or not speaker_service:
+    if not speaker_service:
         logger.error("\n⚠️ CRITICAL ISSUES DETECTED:")
-        if not db_ok:
-            logger.error("  - Database connection failed")
         if not speaker_service:
             logger.error("  - Speaker verification not working")
         logger.info("\n💡 RECOMMENDATIONS:")
-        logger.info("  1. Ensure Cloud SQL proxy is running")
-        logger.info("  2. Check .env.gcp has correct password")
-        logger.info("  3. Train proper speaker model with recorded samples")
-        logger.info("  4. Implement secure keychain integration for unlock")
+        logger.info("  1. Train proper speaker model with recorded samples")
+        logger.info("  2. Implement secure keychain integration for unlock")
 
 
 if __name__ == "__main__":

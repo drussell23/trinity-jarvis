@@ -69,7 +69,7 @@ class AgentRegistry:
     Service discovery and health monitoring for agents.
 
     v116.0: Now a proper singleton to ensure all components share the same
-    instance and CloudSQL dependency state is consistent across the system.
+    instance and dependency state is consistent across the system.
 
     Features:
     - Dynamic agent registration
@@ -114,7 +114,7 @@ class AgentRegistry:
         Singleton pattern - always returns the same instance.
 
         v116.0: This ensures all components share the same AgentRegistry
-        and CloudSQL dependency state is consistent.
+        and dependency state is consistent.
         """
         with cls._instance_lock:
             if cls._instance is None:
@@ -192,7 +192,6 @@ class AgentRegistry:
 
         # v112.0: Track dependency readiness states for intelligent health checking
         self._dependency_states: Dict[str, bool] = {
-            "cloudsql": False,  # Will be updated by integration with ProxyReadinessGate
             "service_registry": False,
             "neural_mesh": True,  # We're the neural mesh, so we're ready by definition
         }
@@ -203,16 +202,8 @@ class AgentRegistry:
         # - Will continue operating with reduced functionality
         # - This prevents cascade failures when infrastructure is optional
         self._optional_dependencies: Dict[str, bool] = {
-            # CloudSQL is optional by default - agents can work without it using SQLite fallback
-            "cloudsql": os.environ.get("CLOUDSQL_OPTIONAL", "true").lower() == "true",
             # Service registry is NOT optional - it's fundamental to agent coordination
             "service_registry": False,
-        }
-
-        # v112.0: Agents that depend on CloudSQL (don't mark offline if CloudSQL is down)
-        self._cloudsql_dependent_agents: Set[str] = {
-            "learning_agent", "memory_agent", "voice_verification",
-            "speaker_verification", "voiceprint_manager"
         }
 
         # v112.0: Track why agents are being given grace (for debugging)
@@ -759,31 +750,21 @@ class AgentRegistry:
         """
         Update the readiness state of a dependency.
 
-        v112.0: This is called by external systems (e.g., ProxyReadinessGate) to signal
+        v112.0: This is called by external systems to signal
         when dependencies become ready or unavailable. Agents that depend on these
         systems won't be marked offline if their dependency is down.
 
         v117.0: Added optional metadata parameter for enhanced observability.
 
         Args:
-            dependency_name: Name of the dependency (e.g., "cloudsql", "service_registry")
+            dependency_name: Name of the dependency (e.g., "service_registry")
             is_ready: Whether the dependency is ready/healthy
             metadata: Optional metadata about the state change (source, timestamp, reason, etc.)
 
         Example:
-            # Called by ProxyReadinessGate when CloudSQL becomes ready
-            agent_registry.set_dependency_ready("cloudsql", True)
-
-            # Called with metadata for enhanced tracking
-            agent_registry.set_dependency_ready("cloudsql", True, {
-                "source": "distributed_proxy_orchestrator",
+            agent_registry.set_dependency_ready("service_registry", True, {
+                "source": "neural_mesh_coordinator",
                 "ready_at": time.time(),
-            })
-
-            # Called by CloudSQL health check when connection fails
-            agent_registry.set_dependency_ready("cloudsql", False, {
-                "reason": "connection_timeout",
-                "last_error": "Connection refused",
             })
         """
         old_state = self._dependency_states.get(dependency_name)
@@ -816,16 +797,6 @@ class AgentRegistry:
                 "[AgentRegistry v117.0] Dependency '%s' is now %s%s",
                 dependency_name, status_str, source_info
             )
-
-            # When a dependency becomes unavailable, log which agents are affected
-            if not is_ready:
-                affected_agents = self._get_agents_depending_on(dependency_name)
-                if affected_agents:
-                    logger.info(
-                        "[AgentRegistry v117.0] Agents affected by %s outage (won't be marked offline): %s",
-                        dependency_name,
-                        ", ".join(list(affected_agents)[:10]) + ("..." if len(affected_agents) > 10 else "")
-                    )
 
     def get_dependency_state(self, dependency_name: str) -> bool:
         """
@@ -861,7 +832,7 @@ class AgentRegistry:
         """
         v125.1: Dynamically configure whether a dependency is optional.
 
-        This allows runtime configuration changes (e.g., CloudSQL becomes
+        This allows runtime configuration changes (e.g., a dependency becomes
         required after initial startup, or becomes optional during recovery).
 
         Args:
@@ -880,18 +851,6 @@ class AgentRegistry:
                 is_optional
             )
 
-            # If dependency became required and is currently unavailable,
-            # agents may need to transition to DEGRADED
-            if not is_optional and not self._dependency_states.get(dependency_name, False):
-                affected_agents = self._get_agents_depending_on(dependency_name)
-                if affected_agents:
-                    logger.warning(
-                        "[AgentRegistry v125.1] Dependency '%s' is now REQUIRED but unavailable - "
-                        "affected agents may degrade: %s",
-                        dependency_name,
-                        ", ".join(list(affected_agents)[:5])
-                    )
-
     def get_dependency_status_summary(self) -> Dict[str, Dict[str, Any]]:
         """
         v125.1: Get a complete summary of all dependency states and configurations.
@@ -900,34 +859,14 @@ class AgentRegistry:
             Dictionary with dependency name as key and status dict as value containing:
             - available: bool - Whether the dependency is currently available
             - optional: bool - Whether the dependency is optional
-            - affected_agents: int - Count of agents depending on this
         """
         summary = {}
         for dep_name in set(list(self._dependency_states.keys()) + list(self._optional_dependencies.keys())):
-            affected = self._get_agents_depending_on(dep_name)
             summary[dep_name] = {
                 "available": self._dependency_states.get(dep_name, False),
                 "optional": self._optional_dependencies.get(dep_name, False),
-                "affected_agents_count": len(affected),
-                "affected_agents": list(affected)[:10],  # Limit for readability
             }
         return summary
-
-    def _get_agents_depending_on(self, dependency_name: str) -> Set[str]:
-        """
-        Get all agents that depend on a specific dependency.
-
-        Args:
-            dependency_name: Name of the dependency
-
-        Returns:
-            Set of agent names that depend on this dependency
-        """
-        if dependency_name == "cloudsql":
-            # Return intersection of CloudSQL-dependent agents and registered agents
-            return self._cloudsql_dependent_agents & set(self._agents.keys())
-        # Add more dependency mappings as needed
-        return set()
 
     def _agent_has_unavailable_dependency(self, agent_name: str) -> Tuple[bool, Optional[str]]:
         """
@@ -939,7 +878,7 @@ class AgentRegistry:
         v125.1: Enhanced to respect optional dependencies.
         - When a dependency is marked as OPTIONAL (via _optional_dependencies),
           it will NOT cause agents to be marked as having unavailable dependencies.
-        - This prevents cascade degradation when optional infrastructure (like CloudSQL)
+        - This prevents cascade degradation when optional infrastructure
           is unavailable but the system can operate without it.
         - Agents depending on optional unavailable services will continue operating
           with potentially reduced functionality but won't be marked DEGRADED.
@@ -950,32 +889,6 @@ class AgentRegistry:
         Returns:
             Tuple of (has_unavailable_dependency, dependency_name or None)
         """
-        # v125.1: Check CloudSQL dependency (respecting optional configuration)
-        if agent_name in self._cloudsql_dependent_agents:
-            cloudsql_available = self._dependency_states.get("cloudsql", False)
-            cloudsql_optional = self._optional_dependencies.get("cloudsql", False)
-
-            # v125.1: Only report as unavailable if CloudSQL is:
-            # 1. Actually unavailable (not ready), AND
-            # 2. NOT configured as optional
-            if not cloudsql_available and not cloudsql_optional:
-                return True, "cloudsql"
-            # v125.1: If CloudSQL is optional and unavailable, log once but don't cascade
-            elif not cloudsql_available and cloudsql_optional:
-                # Only log once per session to avoid spam
-                if not hasattr(self, '_optional_dep_logged'):
-                    self._optional_dep_logged: Set[str] = set()
-                log_key = f"{agent_name}:cloudsql_optional"
-                if log_key not in self._optional_dep_logged:
-                    self._optional_dep_logged.add(log_key)
-                    logger.debug(
-                        "[AgentRegistry v125.1] Agent %s depends on CloudSQL but it's optional - "
-                        "agent will NOT be marked degraded (graceful degradation)",
-                        agent_name
-                    )
-                # Return False - dependency is unavailable but optional, so don't cascade
-                return False, None
-
         # v125.1: Check service_registry dependency (all agents depend on this, never optional)
         if not self._dependency_states.get("service_registry", False):
             # But only if we're not the one providing service_registry
@@ -1743,7 +1656,7 @@ def get_agent_registry(config: Optional[AgentRegistryConfig] = None) -> AgentReg
 
     v116.0: This is the preferred way to access the AgentRegistry.
     All callers get the same instance, ensuring consistent dependency
-    state (e.g., CloudSQL readiness) across the system.
+    state across the system.
 
     Args:
         config: Optional configuration (only used on first call)

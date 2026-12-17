@@ -15,7 +15,7 @@ Architecture:
           │                   │                   │                   │                   │
           ▼                   ▼                   ▼                   ▼                   ▼
 ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐
-│ SQLite/CloudSQL │ │    ChromaDB     │ │ VoiceBiometric  │ │ ParallelModel   │ │  Continuous     │
+│     SQLite      │ │    ChromaDB     │ │ VoiceBiometric  │ │ ParallelModel   │ │  Continuous     │
 │  (Voiceprints)  │ │   (Semantic)    │ │     Cache       │ │    Loader       │ │   Learning      │
 │                 │ │                 │ │                 │ │                 │ │                 │
 │ - The owner's embed │ │ - Pattern match │ │ - Session cache │ │ - Whisper       │ │ - Record auth   │
@@ -1191,10 +1191,10 @@ class UnifiedVoiceCacheManager:
 
     async def _preload_voice_profiles(self) -> int:
         """
-        Preload voice profiles with robust CloudSQL → SQLite synchronization.
+        Preload voice profiles from local SQLite.
 
         ENHANCED v2.1: Uses VoiceProfileStartupService for production-grade
-        voice profile loading with automatic CloudSQL sync to SQLite.
+        voice profile loading.
         
         CRITICAL: This method is idempotent - it will NOT reload profiles
         if they are already loaded. Multiple calls return cached count.
@@ -1203,9 +1203,8 @@ class UnifiedVoiceCacheManager:
         so voice matching is instant (no database query needed).
 
         Loading Priority (handled by VoiceProfileStartupService):
-        1. CloudSQL (if available) - authoritative source, auto-syncs to SQLite
-        2. SQLite learning database - local cache with CloudSQL sync data
-        3. SQLite metrics database - fallback
+        1. SQLite learning database
+        2. SQLite metrics database - fallback
 
         Returns:
             Number of profiles preloaded
@@ -1224,7 +1223,6 @@ class UnifiedVoiceCacheManager:
             
             # ================================================================
             # PRIMARY: Use VoiceProfileStartupService (production-grade)
-            # This handles CloudSQL → SQLite sync automatically
             # ================================================================
             try:
                 from voice_unlock.voice_profile_startup_service import (
@@ -1261,7 +1259,7 @@ class UnifiedVoiceCacheManager:
                 
                 logger.info("🔄 Using VoiceProfileStartupService for profile loading...")
                 
-                # Initialize the service (handles CloudSQL → SQLite sync)
+                # Initialize the service
                 init_timeout = float(os.getenv("VOICE_PROFILE_INIT_TIMEOUT", "30.0"))
                 
                 success = await asyncio.wait_for(
@@ -1305,9 +1303,7 @@ class UnifiedVoiceCacheManager:
                         metrics = service.metrics
                         logger.info(
                             f"🎉 VoiceProfileStartupService loaded {loaded} profile(s) "
-                            f"(CloudSQL={metrics.profiles_from_cloudsql}, "
-                            f"SQLite={metrics.profiles_from_sqlite}, "
-                            f"synced_to_sqlite={metrics.profiles_synced_to_sqlite})"
+                            f"(SQLite={metrics.profiles_from_sqlite})"
                         )
                         self._stats.profiles_preloaded = loaded
                         return loaded
@@ -1327,17 +1323,10 @@ class UnifiedVoiceCacheManager:
             logger.info("📂 Falling back to direct SQLite profile loading...")
             loaded = await self._load_profiles_direct_sqlite()
             
-            # ================================================================
-            # CLOUDSQL FALLBACK: Bootstrap from CloudSQL if local is empty
-            # ================================================================
-            if loaded == 0:
-                logger.info("📡 No local profiles found, trying CloudSQL bootstrap...")
-                loaded = await self._bootstrap_from_cloudsql()
-            
             if loaded == 0:
                 logger.warning(
                     "⚠️ No voice profiles loaded! Voice recognition will fail. "
-                    "Ensure your voiceprint is enrolled in the learning database or CloudSQL."
+                    "Ensure your voiceprint is enrolled in the learning database."
                 )
             else:
                 logger.info(f"🎉 Total voice profiles loaded: {loaded}")
@@ -1518,184 +1507,6 @@ class UnifiedVoiceCacheManager:
                 except sqlite3.Error as e:
                     logger.warning(f"Fallback metrics database error: {e}")
 
-        return loaded
-
-    async def _bootstrap_from_cloudsql(self) -> int:
-        """
-        Bootstrap voice profiles from CloudSQL when local databases are empty.
-        
-        This provides a fallback path for users whose voice profiles are stored
-        in CloudSQL (GCP PostgreSQL database).
-        
-        Returns:
-            Number of profiles loaded from CloudSQL
-        """
-        loaded = 0
-        
-        try:
-            # Try to import CloudSQL components
-            try:
-                from intelligence.cloud_sql_connection_manager import get_cloud_sql_manager
-                from intelligence.hybrid_database_sync import HybridDatabaseSync
-            except ImportError:
-                logger.debug("CloudSQL modules not available for bootstrap")
-                return 0
-            
-            # Check if CloudSQL is configured
-            cloud_sql_instance = os.environ.get("CLOUD_SQL_INSTANCE")
-            if not cloud_sql_instance:
-                logger.debug("CLOUD_SQL_INSTANCE not configured, skipping CloudSQL bootstrap")
-                return 0
-            
-            logger.info("🔄 Bootstrapping voice profiles from CloudSQL...")
-            
-            # Try HybridDatabaseSync first (most reliable)
-            try:
-                # v253.4: Use singleton to avoid spawning duplicate background tasks
-                hybrid_sync = HybridDatabaseSync.get_instance()
-                await asyncio.wait_for(hybrid_sync.initialize(), timeout=10.0)
-                
-                if hybrid_sync.is_initialized:
-                    success = await asyncio.wait_for(
-                        hybrid_sync.bootstrap_voice_profiles_from_cloudsql(),
-                        timeout=30.0
-                    )
-                    
-                    if success:
-                        # Reload profiles from local SQLite (now populated)
-                        logger.info("✅ CloudSQL bootstrap successful, reloading local cache...")
-                        loaded = await self._reload_from_local_sqlite()
-                        
-                        if loaded > 0:
-                            logger.info(f"🎉 Loaded {loaded} profile(s) from CloudSQL")
-                            return loaded
-                            
-            except asyncio.TimeoutError:
-                logger.warning("⏱️ CloudSQL bootstrap timed out")
-            except Exception as e:
-                logger.warning(f"HybridDatabaseSync bootstrap failed: {e}")
-            
-            # Direct CloudSQL query as last resort
-            try:
-                cloud_manager = get_cloud_sql_manager()
-                if cloud_manager and await cloud_manager.is_available():
-                    async with cloud_manager.connection() as conn:
-                        rows = await conn.fetch("""
-                            SELECT 
-                                speaker_name,
-                                voiceprint_embedding,
-                                embedding_dimension,
-                                total_samples,
-                                recognition_confidence,
-                                is_primary_user
-                            FROM speaker_profiles
-                            WHERE voiceprint_embedding IS NOT NULL
-                            ORDER BY is_primary_user DESC, last_updated DESC
-                        """)
-                        
-                        for row in rows:
-                            try:
-                                speaker_name = row['speaker_name']
-                                embedding_bytes = row['voiceprint_embedding']
-                                
-                                if not embedding_bytes:
-                                    continue
-                                    
-                                embedding = np.frombuffer(embedding_bytes, dtype=np.float32)
-                                
-                                if len(embedding) < 50:
-                                    continue
-                                
-                                is_owner = bool(row.get('is_primary_user', 0))
-                                profile = VoiceProfile(
-                                    speaker_name=speaker_name,
-                                    embedding=embedding,
-                                    embedding_dimensions=len(embedding),
-                                    total_samples=row.get('total_samples', 0),
-                                    avg_confidence=row.get('recognition_confidence', 0.0),
-                                    source="cloudsql",
-                                    is_primary_user=is_owner,  # v7.0: Store owner status
-                                )
-                                
-                                self._preloaded_profiles[speaker_name] = profile
-                                loaded += 1
-                                
-                                owner_tag = " [OWNER]" if is_owner else ""
-                                logger.info(
-                                    f"✅ Loaded from CloudSQL: {speaker_name}{owner_tag} "
-                                    f"(dim={len(embedding)})"
-                                )
-                                
-                            except Exception as e:
-                                logger.debug(f"Failed to load profile from CloudSQL row: {e}")
-                                
-                        if loaded > 0:
-                            logger.info(f"✅ Direct CloudSQL load: {loaded} profile(s)")
-                            
-            except Exception as e:
-                logger.debug(f"Direct CloudSQL query failed: {e}")
-            
-            return loaded
-            
-        except Exception as e:
-            logger.warning(f"CloudSQL bootstrap failed: {e}")
-            return 0
-
-    async def _reload_from_local_sqlite(self) -> int:
-        """Reload profiles from local SQLite after CloudSQL bootstrap."""
-        import sqlite3
-        
-        loaded = 0
-        db_path = os.path.join(
-            str(_state_dirs().data_dir / 'learning'),
-            "jarvis_learning.db"
-        )
-        
-        if not os.path.exists(db_path):
-            return 0
-            
-        try:
-            conn = sqlite3.connect(db_path)
-            conn.row_factory = sqlite3.Row
-            cursor = conn.cursor()
-            
-            cursor.execute("""
-                SELECT speaker_name, voiceprint_embedding, embedding_dimension,
-                       total_samples, recognition_confidence, is_primary_user
-                FROM speaker_profiles
-                WHERE voiceprint_embedding IS NOT NULL
-            """)
-            
-            for row in cursor.fetchall():
-                try:
-                    speaker_name = row["speaker_name"]
-                    embedding = np.frombuffer(row["voiceprint_embedding"], dtype=np.float32)
-                    
-                    if len(embedding) < 50:
-                        continue
-                    
-                    is_owner = bool(row["is_primary_user"]) if row["is_primary_user"] else False
-                    profile = VoiceProfile(
-                        speaker_name=speaker_name,
-                        embedding=embedding,
-                        embedding_dimensions=len(embedding),
-                        total_samples=row["total_samples"] or 0,
-                        avg_confidence=row["recognition_confidence"] or 0.0,
-                        source="learning_database_post_bootstrap",
-                        is_primary_user=is_owner,  # v7.0: Store owner status
-                    )
-                    
-                    self._preloaded_profiles[speaker_name] = profile
-                    loaded += 1
-                    
-                except Exception as e:
-                    logger.debug(f"Failed to reload profile: {e}")
-                    
-            conn.close()
-            
-        except Exception as e:
-            logger.warning(f"SQLite reload failed: {e}")
-            
         return loaded
 
     async def _ensure_models_loaded(self) -> bool:
@@ -2573,11 +2384,6 @@ class UnifiedVoiceCacheManager:
         try:
             # Try SQLite first (fastest)
             loaded = await self._preload_voice_profiles()
-            if loaded > 0:
-                return
-
-            # Try CloudSQL bootstrap
-            loaded = await self._bootstrap_from_cloudsql()
             if loaded > 0:
                 return
 

@@ -20,7 +20,7 @@ Usage:
     )
     
     # Get the type of a component
-    component_type = get_component_type("cloudsql")  # OPTIONAL in dev
+    component_type = get_component_type("redis")  # OPTIONAL in dev
     
     # Get the appropriate log level for a failure
     level = get_failure_level(component_type)  # logging.INFO for optional
@@ -95,7 +95,6 @@ DEFAULT_COMPONENT_TYPES: Dict[str, ComponentType] = {
     "websocket": ComponentType.DEGRADABLE,
     
     # === OPTIONAL (Nice-to-have features) ===
-    "cloudsql": ComponentType.OPTIONAL,
     "redis": ComponentType.OPTIONAL,
     "cost_tracker": ComponentType.OPTIONAL,
     "hardware_optimizer": ComponentType.OPTIONAL,
@@ -109,7 +108,6 @@ DEFAULT_COMPONENT_TYPES: Dict[str, ComponentType] = {
 
 # Components that become REQUIRED in production
 PRODUCTION_REQUIRED: Set[str] = {
-    "cloudsql",
     "jarvis_prime",
     "reactor_core",
 }
@@ -146,7 +144,7 @@ def get_failure_level(component_type: ComponentType) -> int:
         
     Example:
         level = get_failure_level(ComponentType.OPTIONAL)
-        logger.log(level, "CloudSQL not available, using SQLite")
+        logger.log(level, "Redis not available, continuing without cache")
     """
     return FAILURE_LOG_LEVELS.get(component_type, logging.ERROR)
 
@@ -175,7 +173,7 @@ def get_component_type(component_name: str) -> ComponentType:
     4. Falls back to OPTIONAL if unknown
     
     Args:
-        component_name: The name of the component (e.g., "cloudsql", "redis")
+        component_name: The name of the component (e.g., "redis", "jarvis_prime")
         
     Returns:
         The ComponentType for this component

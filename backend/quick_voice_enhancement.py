@@ -31,7 +31,7 @@ FEATURES:
 
 💾 Robust Storage
    • Raw audio + embeddings + features
-   • CloudSQL + Local SQLite sync
+   • Local SQLite storage
    • Automatic backup and rollback
 
 🎨 Enhanced UX

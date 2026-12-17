@@ -1,19 +1,19 @@
 """
 JARVIS Persistent Intelligence Manager (v2.7)
 
-Unified state persistence and synchronization layer for the JARVIS AI system.
-Provides automatic local/cloud sync, checkpointing, recovery, and conflict resolution.
+Unified state persistence layer for the JARVIS AI system (local SQLite).
+Provides checkpointing, recovery and cross-repo state sharing.
 
 Architecture:
     ┌──────────────────────────────────────────────────────────────┐
     │                  PERSISTENT INTELLIGENCE                      │
     ├──────────────────────────────────────────────────────────────┤
-    │  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────┐  │
-    │  │ Local State │◄─►│ Sync Engine │◄─►│ Cloud State (GCP)  │  │
-    │  │  (SQLite)   │   │             │   │   (Cloud SQL)      │  │
-    │  └─────────────┘   └─────────────┘   └─────────────────────┘  │
-    │         │                │                     │              │
-    │         ▼                ▼                     ▼              │
+    │  ┌─────────────┐                                              │
+    │  │ Local State │                                              │
+    │  │  (SQLite)   │                                              │
+    │  └─────────────┘                                              │
+    │         │                                                     │
+    │         ▼                                                     │
     │  ┌───────────────────────────────────────────────────────┐   │
     │  │                  State Registry                        │   │
     │  │   • Agent states     • Session states                  │   │
@@ -23,9 +23,6 @@ Architecture:
     └──────────────────────────────────────────────────────────────┘
 
 Features:
-- Automatic conflict resolution with last-write-wins or merge strategies
-- Incremental sync (delta updates)
-- Offline-first with automatic sync on reconnect
 - Checkpointing and recovery
 - Cross-repo state sharing (JARVIS, Prime, Reactor)
 - Event-driven state changes
@@ -56,7 +53,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Set, Tuple, TypeVar, Union
+from typing import Any, Callable, Dict, List, Optional, Tuple, TypeVar, Union
 
 import aiofiles
 import aiosqlite
@@ -69,15 +66,6 @@ except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.
 logger = logging.getLogger(__name__)
 
 T = TypeVar("T")
-
-
-class SyncStrategy(Enum):
-    """Conflict resolution strategies."""
-    LAST_WRITE_WINS = "last_write_wins"  # Most recent timestamp wins
-    LOCAL_WINS = "local_wins"  # Local always takes precedence
-    CLOUD_WINS = "cloud_wins"  # Cloud always takes precedence
-    MERGE = "merge"  # Attempt to merge state (dict merge)
-    MANUAL = "manual"  # Queue for manual resolution
 
 
 class SyncStatus(Enum):
@@ -202,11 +190,9 @@ class PersistentIntelligenceManager:
     Unified state persistence manager for JARVIS.
 
     Provides:
-    - Automatic local/cloud sync
     - Checkpointing and recovery
     - Cross-repo state sharing
     - Event-driven state changes
-    - Conflict resolution
 
     Usage:
         manager = await PersistentIntelligenceManager.create()
@@ -216,9 +202,6 @@ class PersistentIntelligenceManager:
 
         # Retrieve state
         patterns = await manager.get("agent:goal_inference:patterns")
-
-        # Force sync
-        await manager.sync()
 
         # Get state with fallback
         config = await manager.get_or_default("user:preferences", default={})
@@ -238,22 +221,13 @@ class PersistentIntelligenceManager:
         str(_state_dirs().data_dir / "cross_repo")
     )
 
-    # Sync settings
-    SYNC_INTERVAL_SECONDS = float(os.getenv("STATE_SYNC_INTERVAL", "30"))
-    BATCH_SIZE = int(os.getenv("STATE_SYNC_BATCH_SIZE", "100"))
     COMPRESSION_THRESHOLD = int(os.getenv("STATE_COMPRESSION_THRESHOLD", "4096"))
     CHECKPOINT_INTERVAL_SECONDS = float(os.getenv("STATE_CHECKPOINT_INTERVAL", "300"))
-
-    # Cloud settings
-    CLOUD_ENABLED = os.getenv("STATE_CLOUD_SYNC", "true").lower() == "true"
-    CLOUD_PROJECT = os.getenv("GCP_PROJECT_ID", "")
-    CLOUD_INSTANCE = os.getenv("CLOUD_SQL_INSTANCE", "")
 
     def __init__(self) -> None:
         """Initialize the manager. Use create() for async initialization."""
         self._db: Optional[aiosqlite.Connection] = None
         self._running = False
-        self._sync_task: Optional[asyncio.Task] = None
         self._checkpoint_task: Optional[asyncio.Task] = None
 
         # In-memory cache for fast access
@@ -263,15 +237,8 @@ class PersistentIntelligenceManager:
         # Change listeners: {pattern: [callbacks]}
         self._listeners: Dict[str, List[Callable]] = defaultdict(list)
 
-        # Pending changes queue
-        self._pending_sync: Set[str] = set()
-        self._pending_lock = asyncio.Lock()
-
         # Sync statistics
         self._stats = SyncStats()
-
-        # Cloud database adapter (lazy loaded)
-        self._cloud_adapter: Optional[Any] = None
 
         # Cross-repo sync
         self._cross_repo_enabled = os.getenv("CROSS_REPO_SYNC", "true").lower() == "true"
@@ -291,8 +258,7 @@ class PersistentIntelligenceManager:
 
         logger.info(
             f"[PERSISTENT-INTELLIGENCE] Initialized with "
-            f"local_db={self.LOCAL_DB_PATH}, "
-            f"cloud_enabled={self.CLOUD_ENABLED}"
+            f"local_db={self.LOCAL_DB_PATH}"
         )
 
     @property
@@ -335,17 +301,7 @@ class PersistentIntelligenceManager:
         # Load initial state into cache
         await self._load_cache()
 
-        # Initialize cloud adapter if enabled
-        if self.CLOUD_ENABLED:
-            await self._init_cloud_adapter()
-
         self._running = True
-
-        # Start background sync
-        self._sync_task = asyncio.create_task(
-            self._sync_loop(),
-            name="persistent_intelligence_sync"
-        )
 
         # Start checkpoint task
         self._checkpoint_task = asyncio.create_task(
@@ -499,29 +455,6 @@ class PersistentIntelligenceManager:
         await self._db.commit()
         logger.debug("[PERSISTENT-INTELLIGENCE] Local database initialized")
 
-    async def _init_cloud_adapter(self) -> None:
-        """Initialize cloud database adapter.
-
-        Routes through the canonical ``get_database_adapter()`` factory rather
-        than the non-existent ``CloudDatabaseAdapter.create()`` (which raised
-        ``AttributeError: type object 'CloudDatabaseAdapter' has no attribute
-        'create'`` and aborted persistent-intelligence cloud init every boot).
-        The factory is the single source of truth: it returns the global
-        singleton, honours the Cloud SQL ReadinessGate (instant SQLite fallback
-        when the proxy is known-down), and wraps initialization in a timeout so
-        this call can never block the boot chain.
-        """
-        try:
-            from backend.intelligence.cloud_database_adapter import (
-                get_database_adapter,
-            )
-            self._cloud_adapter = await get_database_adapter()
-            logger.info("[PERSISTENT-INTELLIGENCE] Cloud adapter initialized")
-        except ImportError:
-            logger.warning("[PERSISTENT-INTELLIGENCE] Cloud adapter not available")
-        except Exception as e:
-            logger.warning(f"[PERSISTENT-INTELLIGENCE] Cloud init failed: {e}")
-
     async def _load_cache(self) -> None:
         """Load frequently accessed state into memory cache."""
         if not self._db:
@@ -574,7 +507,6 @@ class PersistentIntelligenceManager:
         value: Any,
         category: StateCategory = StateCategory.SYSTEM,
         metadata: Optional[Dict[str, Any]] = None,
-        sync_strategy: SyncStrategy = SyncStrategy.LAST_WRITE_WINS,
     ) -> StateEntry:
         """
         Store a state value.
@@ -584,7 +516,6 @@ class PersistentIntelligenceManager:
             value: Value to store (must be JSON-serializable)
             category: State category
             metadata: Optional metadata
-            sync_strategy: How to handle conflicts
 
         Returns:
             The created/updated StateEntry
@@ -623,10 +554,6 @@ class PersistentIntelligenceManager:
 
         # Persist to database
         await self._persist_entry(entry)
-
-        # Mark for sync
-        async with self._pending_lock:
-            self._pending_sync.add(key)
 
         # Notify listeners
         await self._notify_listeners(key, entry)
@@ -714,10 +641,6 @@ class PersistentIntelligenceManager:
                 (key,)
             )
             await self._db.commit()
-
-        # Mark for cloud deletion
-        async with self._pending_lock:
-            self._pending_sync.add(f"DELETE:{key}")
 
         return True
 
@@ -876,194 +799,6 @@ class PersistentIntelligenceManager:
             return key.startswith(prefix) and key.endswith(suffix)
 
         return False
-
-    async def sync(self, force: bool = False) -> SyncStats:
-        """
-        Synchronize local state with cloud.
-
-        Args:
-            force: If True, sync all entries regardless of status
-
-        Returns:
-            Sync statistics
-        """
-        if not self.CLOUD_ENABLED or not self._cloud_adapter:
-            logger.debug("[PERSISTENT-INTELLIGENCE] Cloud sync disabled")
-            return self._stats
-
-        start_time = time.perf_counter()
-        stats = SyncStats()
-
-        try:
-            # Get pending entries
-            async with self._pending_lock:
-                pending_keys = list(self._pending_sync)
-                self._pending_sync.clear()
-
-            if force:
-                # Sync all modified entries
-                if self._db:
-                    cursor = await self._db.execute(
-                        "SELECT key FROM state_entries WHERE sync_status != 'synced'"
-                    )
-                    async for row in cursor:
-                        pending_keys.append(row[0])
-
-            pending_keys = list(set(pending_keys))
-            stats.pending_uploads = len(pending_keys)
-
-            # Upload in batches
-            for i in range(0, len(pending_keys), self.BATCH_SIZE):
-                batch = pending_keys[i:i + self.BATCH_SIZE]
-                await self._upload_batch(batch, stats)
-
-            # Download cloud changes
-            await self._download_changes(stats)
-
-            stats.last_sync = datetime.now()
-            stats.sync_duration_ms = (time.perf_counter() - start_time) * 1000
-
-            self._stats = stats
-            logger.info(
-                f"[PERSISTENT-INTELLIGENCE] Sync complete: "
-                f"uploaded={stats.synced_entries}, "
-                f"downloaded={stats.pending_downloads}, "
-                f"conflicts={stats.conflicts}, "
-                f"duration={stats.sync_duration_ms:.1f}ms"
-            )
-
-        except Exception as e:
-            logger.exception(f"[PERSISTENT-INTELLIGENCE] Sync error: {e}")
-            stats.errors.append(str(e))
-
-        return stats
-
-    async def _upload_batch(
-        self,
-        keys: List[str],
-        stats: SyncStats,
-    ) -> None:
-        """Upload a batch of entries to cloud."""
-        for key in keys:
-            try:
-                # Handle deletions
-                if key.startswith("DELETE:"):
-                    actual_key = key[7:]
-                    # TODO: Implement cloud deletion
-                    continue
-
-                entry = await self.get_entry(key)
-                if not entry:
-                    continue
-
-                # Upload to cloud
-                if self._cloud_adapter:
-                    await self._cloud_adapter.upsert_state(
-                        key=entry.key,
-                        category=entry.category.value,
-                        value=entry.value,
-                        version=entry.version,
-                        checksum=entry.checksum,
-                    )
-
-                # Mark as synced
-                entry.sync_status = SyncStatus.SYNCED
-                entry.synced_at = datetime.now()
-                await self._persist_entry(entry)
-
-                stats.synced_entries += 1
-
-            except Exception as e:
-                logger.warning(f"[PERSISTENT-INTELLIGENCE] Upload failed for {key}: {e}")
-                stats.errors.append(f"Upload {key}: {e}")
-
-    async def _download_changes(self, stats: SyncStats) -> None:
-        """Download changes from cloud."""
-        if not self._cloud_adapter:
-            return
-
-        try:
-            # Get last sync timestamp
-            last_sync = self._stats.last_sync or datetime.min
-
-            # Fetch cloud changes
-            changes = await self._cloud_adapter.get_changes_since(
-                since=last_sync,
-                limit=self.BATCH_SIZE,
-            )
-
-            for change in changes:
-                await self._apply_cloud_change(change, stats)
-
-            stats.pending_downloads = len(changes)
-
-        except Exception as e:
-            logger.warning(f"[PERSISTENT-INTELLIGENCE] Download failed: {e}")
-            stats.errors.append(f"Download: {e}")
-
-    async def _apply_cloud_change(
-        self,
-        cloud_entry: Dict[str, Any],
-        stats: SyncStats,
-    ) -> None:
-        """Apply a cloud change to local state."""
-        key = cloud_entry.get("key")
-        if not key:
-            return
-
-        local = await self.get_entry(key)
-
-        if not local:
-            # New entry from cloud
-            entry = StateEntry(
-                key=key,
-                category=StateCategory(cloud_entry["category"]),
-                value=cloud_entry["value"],
-                version=cloud_entry.get("version", 1),
-                created_at=datetime.fromisoformat(cloud_entry["created_at"]),
-                modified_at=datetime.fromisoformat(cloud_entry["modified_at"]),
-                synced_at=datetime.now(),
-                sync_status=SyncStatus.SYNCED,
-                checksum=cloud_entry.get("checksum", ""),
-            )
-            async with self._cache_lock:
-                self._cache[key] = entry
-            await self._persist_entry(entry)
-
-        elif local.checksum != cloud_entry.get("checksum"):
-            # Conflict - use last-write-wins
-            cloud_modified = datetime.fromisoformat(cloud_entry["modified_at"])
-
-            if cloud_modified > local.modified_at:
-                # Cloud wins
-                local.value = cloud_entry["value"]
-                local.version = max(local.version, cloud_entry.get("version", 1)) + 1
-                local.modified_at = cloud_modified
-                local.synced_at = datetime.now()
-                local.sync_status = SyncStatus.SYNCED
-                local.checksum = cloud_entry.get("checksum", local._compute_checksum())
-
-                async with self._cache_lock:
-                    self._cache[key] = local
-                await self._persist_entry(local)
-
-            else:
-                # Local wins - will be uploaded on next sync
-                stats.conflicts += 1
-
-    async def _sync_loop(self) -> None:
-        """Background sync loop."""
-        while self._running:
-            try:
-                await asyncio.sleep(self.SYNC_INTERVAL_SECONDS)
-
-                if self._pending_sync:
-                    await self.sync()
-
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                logger.exception(f"[PERSISTENT-INTELLIGENCE] Sync loop error: {e}")
 
     async def _checkpoint_loop(self) -> None:
         """Background checkpoint loop. Defect #3 Slice B fix
@@ -1253,14 +988,8 @@ class PersistentIntelligenceManager:
         self._running = False
 
         # Cancel background tasks
-        if self._sync_task:
-            self._sync_task.cancel()
         if self._checkpoint_task:
             self._checkpoint_task.cancel()
-
-        # Final sync
-        if self._pending_sync:
-            await self.sync()
 
         # Create final checkpoint
         await self.create_checkpoint("shutdown")

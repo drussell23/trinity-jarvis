@@ -1768,27 +1768,6 @@ def shutdown_third_party_threads(timeout: float = 5.0) -> Dict[str, Any]:
         except Exception as e:
             logger.debug(f"SQLAlchemy cleanup: {e}")
 
-        # Connection managers - use sync accessor to avoid unawaited coroutine
-        # v149.0: FIX - Use sync accessor instead of async get_database_adapter
-        try:
-            from intelligence.cloud_database_adapter import (
-                get_database_adapter_sync,
-                close_database_adapter_sync,
-            )
-            adapter = get_database_adapter_sync()
-            if adapter is not None:
-                # Use the centralized sync close which handles all event loop cases
-                closed = close_database_adapter_sync()
-                if closed:
-                    logger.debug("Database adapter closed via sync accessor")
-                else:
-                    logger.debug("Database adapter close failed, may complete async")
-
-        except ImportError:
-            pass
-        except Exception as e:
-            logger.debug(f"Database adapter cleanup: {e}")
-
         stats["db_pools_cleaned"] = True
 
     except Exception as e:

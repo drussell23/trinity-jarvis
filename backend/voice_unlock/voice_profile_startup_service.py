@@ -7,22 +7,21 @@ Production-grade, fully async, parallel voice profile loading and synchronizatio
 system for JARVIS voice biometric authentication.
 
 This service ensures your voice profile is:
-1. Loaded from CloudSQL on startup (if available)
-2. Synced to SQLite for fast offline access
-3. Cached in memory for instant voice unlock
-4. Ready before any voice commands are processed
+1. Loaded from local SQLite on startup
+2. Cached in memory for instant voice unlock
+3. Ready before any voice commands are processed
 
 Architecture:
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │                    VoiceProfileStartupService v1.0                          │
 ├─────────────────────────────────────────────────────────────────────────────┤
-│  ┌────────────────┐  ┌────────────────┐  ┌────────────────┐                 │
-│  │   CloudSQL     │  │   SQLite       │  │   Memory       │                 │
-│  │   (Primary)    │──▶│   (Local)      │──▶│   (Cache)      │                 │
-│  └────────────────┘  └────────────────┘  └────────────────┘                 │
-│          │                   │                   │                          │
-│          └───────────────────┼───────────────────┘                          │
-│                              ▼                                               │
+│              ┌────────────────┐  ┌────────────────┐                         │
+│              │   SQLite       │  │   Memory       │                         │
+│              │   (Local)      │──▶│   (Cache)      │                         │
+│              └────────────────┘  └────────────────┘                         │
+│                      │                   │                                  │
+│                      └─────────┬─────────┘                                  │
+│                                ▼                                             │
 │                 ┌─────────────────────────────┐                             │
 │                 │    Voice Profile Ready      │                             │
 │                 │  • Instant unlock access    │                             │
@@ -33,12 +32,10 @@ Architecture:
 
 Features:
 - Async parallel initialization for fast startup
-- Automatic CloudSQL → SQLite sync with delta detection
 - Memory caching for sub-millisecond profile lookups
 - Circuit breaker pattern for database failures
 - Comprehensive health monitoring and metrics
 - Zero hardcoding - fully dynamic configuration
-- Graceful degradation when CloudSQL unavailable
 
 Author: JARVIS System
 Version: 1.0.0
@@ -60,7 +57,7 @@ import threading
 import time
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import datetime
 from enum import Enum, auto
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple, Union
@@ -158,12 +155,6 @@ def _get_env_float(key: str, default: float) -> float:
         return default
 
 
-def _get_env_bool(key: str, default: bool) -> bool:
-    """Get boolean from environment variable."""
-    val = os.environ.get(key, str(default)).lower()
-    return val in ('true', '1', 'yes', 'on')
-
-
 def _get_env_str(key: str, default: str) -> str:
     """Get string from environment variable."""
     return os.environ.get(key, default)
@@ -193,9 +184,6 @@ class VoiceProfileConfig:
         self.retry_delay_seconds = _get_env_float('VOICE_PROFILE_RETRY_DELAY', 1.0)
         self.cache_ttl_seconds = _get_env_int('VOICE_PROFILE_CACHE_TTL', 3600)
         self.embedding_dim = _get_env_int('VOICE_PROFILE_EMBEDDING_DIM', 192)
-        self.enable_background_sync = _get_env_bool('VOICE_PROFILE_BG_SYNC', True)
-        self.sync_interval_seconds = _get_env_float('VOICE_PROFILE_SYNC_INTERVAL', 300.0)
-        self.health_check_interval = _get_env_float('VOICE_PROFILE_HEALTH_INTERVAL', 60.0)
         
         # Paths (dynamic, no hardcoding)
         jarvis_dir = os.path.expanduser(_get_env_str('JARVIS_DATA_DIR', str(_state_dirs().data_dir)))
@@ -204,7 +192,6 @@ class VoiceProfileConfig:
         
         # Thresholds
         self.min_embedding_dim = _get_env_int('VOICE_MIN_EMBEDDING_DIM', 50)
-        self.stale_profile_hours = _get_env_int('VOICE_STALE_PROFILE_HOURS', 24)
     
     # Default values (overridden by environment)
     sync_timeout_seconds: float = 30.0
@@ -212,13 +199,9 @@ class VoiceProfileConfig:
     retry_delay_seconds: float = 1.0
     cache_ttl_seconds: int = 3600
     embedding_dim: int = 192
-    enable_background_sync: bool = True
-    sync_interval_seconds: float = 300.0
-    health_check_interval: float = 60.0
     learning_db_path: str = ""
     metrics_db_path: str = ""
     min_embedding_dim: int = 50
-    stale_profile_hours: int = 24
     
     def reload(self):
         """Reload configuration from environment."""
@@ -236,7 +219,6 @@ _config = VoiceProfileConfig()
 
 class ProfileSource(Enum):
     """Source of voice profile data."""
-    CLOUDSQL = "cloudsql"
     SQLITE_LEARNING = "sqlite_learning"
     SQLITE_METRICS = "sqlite_metrics"
     MEMORY_CACHE = "memory_cache"
@@ -322,13 +304,10 @@ class VoiceProfileData:
 class SyncMetrics:
     """Metrics for voice profile sync operations."""
     profiles_loaded: int = 0
-    profiles_synced_to_sqlite: int = 0
-    profiles_from_cloudsql: int = 0
     profiles_from_sqlite: int = 0
     sync_duration_ms: float = 0.0
     last_sync_time: Optional[datetime] = None
     last_error: Optional[str] = None
-    cloudsql_available: bool = False
     sqlite_available: bool = True
     sync_status: SyncStatus = SyncStatus.NOT_STARTED
     
@@ -336,13 +315,10 @@ class SyncMetrics:
         """Convert to dictionary."""
         return {
             'profiles_loaded': self.profiles_loaded,
-            'profiles_synced_to_sqlite': self.profiles_synced_to_sqlite,
-            'profiles_from_cloudsql': self.profiles_from_cloudsql,
             'profiles_from_sqlite': self.profiles_from_sqlite,
             'sync_duration_ms': round(self.sync_duration_ms, 2),
             'last_sync_time': self.last_sync_time.isoformat() if self.last_sync_time else None,
             'last_error': self.last_error,
-            'cloudsql_available': self.cloudsql_available,
             'sqlite_available': self.sqlite_available,
             'sync_status': self.sync_status.name,
         }
@@ -357,11 +333,9 @@ class VoiceProfileStartupService:
     Production-grade voice profile loading and synchronization service.
     
     Responsibilities:
-    1. Load voice profiles from CloudSQL on startup
-    2. Sync profiles to SQLite for offline access
-    3. Cache profiles in memory for instant access
-    4. Monitor profile health and trigger re-sync when needed
-    5. Provide fast profile lookup for voice unlock
+    1. Load voice profiles from local SQLite on startup
+    2. Cache profiles in memory for instant access
+    3. Provide fast profile lookup for voice unlock
     
     Thread-safe and async-compatible.
     
@@ -393,13 +367,9 @@ class VoiceProfileStartupService:
         self._profiles: Dict[str, VoiceProfileData] = {}
         self._metrics = SyncMetrics()
         self._async_lock = asyncio.Lock()
-        self._background_task: Optional[asyncio.Task] = None
-        self._health_task: Optional[asyncio.Task] = None
         self._shutdown_event = asyncio.Event()
         self._ready_event = asyncio.Event()
         
-        # Connection managers (lazy loaded)
-        self._cloudsql_manager = None
         self._sqlite_conn: Optional[sqlite3.Connection] = None
         
         # Track loading state to prevent duplicates
@@ -433,9 +403,8 @@ class VoiceProfileStartupService:
         will NOT reload profiles. Once loaded, profiles remain in memory.
         
         Loading priority:
-        1. CloudSQL (if available) - authoritative source
-        2. SQLite learning database - local cache
-        3. SQLite metrics database - fallback
+        1. SQLite learning database
+        2. SQLite metrics database - fallback
         
         Args:
             timeout: Maximum time to wait for initialization
@@ -487,14 +456,8 @@ class VoiceProfileStartupService:
             try:
                 logger.info("🔄 Initializing voice profile service...")
                 
-                # Run parallel initialization tasks
-                tasks = [
-                    self._check_cloudsql_availability(),
-                    self._ensure_sqlite_ready(),
-                ]
-                
                 await asyncio.wait_for(
-                    asyncio.gather(*tasks, return_exceptions=True),
+                    asyncio.gather(self._ensure_sqlite_ready(), return_exceptions=True),
                     timeout=timeout / 3  # 1/3 of timeout for setup
                 )
 
@@ -528,10 +491,6 @@ class VoiceProfileStartupService:
                     self._metrics.sync_status = SyncStatus.COMPLETED
                     self._load_completed = True
                     self._ready_event.set()
-                    
-                    # Start background tasks
-                    if self._config.enable_background_sync:
-                        self._start_background_tasks()
                     
                     logger.info(
                         f"✅ Voice profile service ready: {loaded} profile(s) loaded "
@@ -575,41 +534,6 @@ class VoiceProfileStartupService:
                 return
         await sanitize_at_boot(self._config.learning_db_path)
 
-    async def _check_cloudsql_availability(self) -> bool:
-        """Check if CloudSQL is available and configured."""
-        try:
-            # Check for CloudSQL configuration
-            cloud_sql_instance = os.environ.get("CLOUD_SQL_INSTANCE")
-            if not cloud_sql_instance:
-                logger.debug("CLOUD_SQL_INSTANCE not configured")
-                self._metrics.cloudsql_available = False
-                return False
-            
-            # Try to import and check connection manager
-            try:
-                from intelligence.cloud_sql_connection_manager import get_connection_manager
-                self._cloudsql_manager = get_connection_manager()
-                
-                if self._cloudsql_manager and self._cloudsql_manager.is_initialized:
-                    # Verify we can actually connect
-                    async with self._cloudsql_manager.connection() as conn:
-                        await conn.fetchval("SELECT 1")
-                    
-                    self._metrics.cloudsql_available = True
-                    logger.info("✅ CloudSQL connection verified")
-                    return True
-                    
-            except Exception as e:
-                logger.debug(f"CloudSQL connection check failed: {e}")
-            
-            self._metrics.cloudsql_available = False
-            return False
-            
-        except Exception as e:
-            logger.debug(f"CloudSQL availability check failed: {e}")
-            self._metrics.cloudsql_available = False
-            return False
-    
     async def _ensure_sqlite_ready(self) -> bool:
         """Ensure SQLite databases are ready."""
         try:
@@ -690,32 +614,15 @@ class VoiceProfileStartupService:
         Load profiles with priority cascade.
         
         Priority:
-        1. CloudSQL (if available) - sync to SQLite
-        2. SQLite learning database
-        3. SQLite metrics database (fallback)
+        1. SQLite learning database
+        2. SQLite metrics database (fallback)
         
         Returns:
             Number of profiles loaded
         """
         loaded = 0
         
-        # Priority 1: CloudSQL
-        if self._metrics.cloudsql_available:
-            try:
-                cloudsql_count = await asyncio.wait_for(
-                    self._load_from_cloudsql_and_sync(),
-                    timeout=timeout * 0.6
-                )
-                if cloudsql_count > 0:
-                    loaded += cloudsql_count
-                    self._metrics.profiles_from_cloudsql = cloudsql_count
-                    logger.info(f"✅ Loaded {cloudsql_count} profile(s) from CloudSQL")
-            except asyncio.TimeoutError:
-                logger.warning("⏱️ CloudSQL load timed out")
-            except Exception as e:
-                logger.warning(f"CloudSQL load failed: {e}")
-        
-        # Priority 2: SQLite learning database (if CloudSQL didn't provide profiles)
+        # Priority 1: SQLite learning database
         if loaded == 0:
             try:
                 sqlite_count = await asyncio.wait_for(
@@ -729,7 +636,7 @@ class VoiceProfileStartupService:
             except Exception as e:
                 logger.warning(f"SQLite learning DB load failed: {e}")
         
-        # Priority 3: SQLite metrics database (fallback)
+        # Priority 2: SQLite metrics database (fallback)
         if loaded == 0:
             try:
                 metrics_count = await asyncio.wait_for(
@@ -744,177 +651,6 @@ class VoiceProfileStartupService:
                 logger.debug(f"Metrics DB load failed: {e}")
         
         return loaded
-    
-    async def _load_from_cloudsql_and_sync(self) -> int:
-        """
-        Load profiles from CloudSQL and sync to SQLite.
-        
-        Returns:
-            Number of profiles loaded
-        """
-        if not self._cloudsql_manager:
-            return 0
-        
-        loaded = 0
-        synced = 0
-        
-        try:
-            async with self._cloudsql_manager.connection() as conn:
-                # Query all voice profiles
-                rows = await conn.fetch("""
-                    SELECT 
-                        speaker_name,
-                        voiceprint_embedding,
-                        COALESCE(embedding_dimension, 192) as embedding_dimension,
-                        COALESCE(total_samples, 0) as total_samples,
-                        COALESCE(recognition_confidence, 0.0) as recognition_confidence,
-                        COALESCE(is_primary_user, false) as is_primary_user,
-                        pitch_mean_hz,
-                        pitch_std_hz,
-                        formant_f1_hz,
-                        formant_f2_hz,
-                        spectral_centroid_hz,
-                        speaking_rate_wpm,
-                        energy_mean,
-                        last_updated,
-                        created_at
-                    FROM speaker_profiles
-                    WHERE voiceprint_embedding IS NOT NULL
-                    ORDER BY is_primary_user DESC, last_updated DESC
-                """)
-                
-                for row in rows:
-                    try:
-                        speaker_name = row['speaker_name']
-                        embedding_bytes = row['voiceprint_embedding']
-                        
-                        if not embedding_bytes:
-                            continue
-                        
-                        # Decode embedding (handles numpy and non-numpy environments)
-                        embedding = _decode_embedding(embedding_bytes)
-                        
-                        if len(embedding) < self._config.min_embedding_dim:
-                            logger.debug(f"Skipping {speaker_name}: embedding too small ({len(embedding)})")
-                            continue
-                        
-                        # Create profile data
-                        profile = VoiceProfileData(
-                            speaker_name=speaker_name,
-                            embedding=embedding,
-                            embedding_dim=len(embedding),
-                            total_samples=row['total_samples'],
-                            recognition_confidence=row['recognition_confidence'],
-                            is_primary_user=row['is_primary_user'],
-                            source=ProfileSource.CLOUDSQL,
-                            last_updated=row['last_updated'],
-                            created_at=row['created_at'],
-                            pitch_mean_hz=row['pitch_mean_hz'],
-                            pitch_std_hz=row['pitch_std_hz'],
-                            formant_f1_hz=row['formant_f1_hz'],
-                            formant_f2_hz=row['formant_f2_hz'],
-                            spectral_centroid_hz=row['spectral_centroid_hz'],
-                            speaking_rate_wpm=row['speaking_rate_wpm'],
-                            energy_mean=row['energy_mean'],
-                        )
-                        
-                        # Add to memory cache
-                        self._profiles[speaker_name] = profile
-                        loaded += 1
-                        
-                        # Sync to SQLite for offline access
-                        if await self._sync_profile_to_sqlite(profile):
-                            synced += 1
-                        
-                        owner_tag = " [OWNER]" if profile.is_primary_user else ""
-                        logger.info(
-                            f"✅ Loaded from CloudSQL: {speaker_name}{owner_tag} "
-                            f"(dim={len(embedding)}, conf={profile.recognition_confidence:.2%})"
-                        )
-                        
-                    except Exception as e:
-                        logger.debug(f"Failed to load profile from row: {e}")
-            
-            self._metrics.profiles_synced_to_sqlite = synced
-            logger.info(f"📝 Synced {synced}/{loaded} profile(s) to SQLite")
-            
-        except Exception as e:
-            logger.error(f"CloudSQL profile load failed: {e}")
-        
-        return loaded
-    
-    async def _sync_profile_to_sqlite(self, profile: VoiceProfileData) -> bool:
-        """
-        Sync a single profile to SQLite for offline access.
-        
-        Args:
-            profile: Profile data to sync
-            
-        Returns:
-            True if sync succeeded
-        """
-        if not profile.is_valid():
-            return False
-        
-        try:
-            def sync_to_db():
-                conn = sqlite3.connect(self._config.learning_db_path)
-                cursor = conn.cursor()
-                
-                # Upsert profile
-                cursor.execute("""
-                    INSERT INTO speaker_profiles (
-                        speaker_name, voiceprint_embedding, embedding_dimension,
-                        total_samples, recognition_confidence, is_primary_user,
-                        pitch_mean_hz, pitch_std_hz, formant_f1_hz, formant_f2_hz,
-                        spectral_centroid_hz, speaking_rate_wpm, energy_mean,
-                        last_updated, sync_source, sync_hash
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    ON CONFLICT(speaker_name) DO UPDATE SET
-                        voiceprint_embedding = excluded.voiceprint_embedding,
-                        embedding_dimension = excluded.embedding_dimension,
-                        total_samples = excluded.total_samples,
-                        recognition_confidence = excluded.recognition_confidence,
-                        is_primary_user = excluded.is_primary_user,
-                        pitch_mean_hz = excluded.pitch_mean_hz,
-                        pitch_std_hz = excluded.pitch_std_hz,
-                        formant_f1_hz = excluded.formant_f1_hz,
-                        formant_f2_hz = excluded.formant_f2_hz,
-                        spectral_centroid_hz = excluded.spectral_centroid_hz,
-                        speaking_rate_wpm = excluded.speaking_rate_wpm,
-                        energy_mean = excluded.energy_mean,
-                        last_updated = excluded.last_updated,
-                        sync_source = excluded.sync_source,
-                        sync_hash = excluded.sync_hash
-                """, (
-                    profile.speaker_name,
-                    profile.embedding.tobytes(),
-                    profile.embedding_dim,
-                    profile.total_samples,
-                    profile.recognition_confidence,
-                    1 if profile.is_primary_user else 0,
-                    profile.pitch_mean_hz,
-                    profile.pitch_std_hz,
-                    profile.formant_f1_hz,
-                    profile.formant_f2_hz,
-                    profile.spectral_centroid_hz,
-                    profile.speaking_rate_wpm,
-                    profile.energy_mean,
-                    datetime.now().isoformat(),
-                    'cloudsql',
-                    profile.embedding_hash(),
-                ))
-                
-                conn.commit()
-                conn.close()
-                return True
-            
-            loop = asyncio.get_event_loop()
-            return await loop.run_in_executor(None, sync_to_db)
-            
-        except Exception as e:
-            logger.debug(f"SQLite sync failed for {profile.speaker_name}: {e}")
-            return False
     
     async def _load_from_sqlite(self, db_path: str) -> int:
         """
@@ -1082,108 +818,11 @@ class VoiceProfileStartupService:
             if profile.is_valid()
         }
     
-    async def refresh_profiles(self) -> bool:
-        """
-        Force refresh of all profiles from CloudSQL.
-        
-        Returns:
-            True if refresh succeeded
-        """
-        async with self._async_lock:
-            logger.info("🔄 Refreshing voice profiles...")
-            
-            # Re-check CloudSQL availability
-            await self._check_cloudsql_availability()
-            
-            if self._metrics.cloudsql_available:
-                count = await self._load_from_cloudsql_and_sync()
-                self._metrics.last_sync_time = datetime.now()
-                
-                if count > 0:
-                    logger.info(f"✅ Refreshed {count} profile(s)")
-                    return True
-            
-            return False
-    
-    def _start_background_tasks(self):
-        """Start background sync and health check tasks."""
-        if self._background_task is None or self._background_task.done():
-            self._background_task = asyncio.create_task(self._background_sync_loop())
-        
-        if self._health_task is None or self._health_task.done():
-            self._health_task = asyncio.create_task(self._health_check_loop())
-    
-    async def _background_sync_loop(self):
-        """Background task to periodically sync profiles."""
-        while not self._shutdown_event.is_set():
-            try:
-                await asyncio.sleep(self._config.sync_interval_seconds)
-                
-                if self._shutdown_event.is_set():
-                    break
-                
-                # Check if profiles need refresh
-                if await self._should_refresh():
-                    await self.refresh_profiles()
-                    
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                logger.debug(f"Background sync error: {e}")
-    
-    async def _health_check_loop(self):
-        """Background task to monitor profile health."""
-        while not self._shutdown_event.is_set():
-            try:
-                await asyncio.sleep(self._config.health_check_interval)
-                
-                if self._shutdown_event.is_set():
-                    break
-                
-                # Update CloudSQL availability
-                await self._check_cloudsql_availability()
-                
-                # Log health status
-                logger.debug(
-                    f"📊 Voice profile health: "
-                    f"{len(self._profiles)} profiles, "
-                    f"CloudSQL={self._metrics.cloudsql_available}"
-                )
-                
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                logger.debug(f"Health check error: {e}")
-    
-    async def _should_refresh(self) -> bool:
-        """Check if profiles should be refreshed."""
-        if not self._metrics.cloudsql_available:
-            return False
-        
-        if not self._metrics.last_sync_time:
-            return True
-        
-        # Check if sync is stale
-        stale_threshold = timedelta(hours=self._config.stale_profile_hours)
-        if datetime.now() - self._metrics.last_sync_time > stale_threshold:
-            return True
-        
-        return False
-    
     async def shutdown(self):
         """Gracefully shutdown the service."""
         logger.info("🔒 Shutting down VoiceProfileStartupService...")
         
         self._shutdown_event.set()
-        
-        # Cancel background tasks
-        for task in [self._background_task, self._health_task]:
-            if task and not task.done():
-                task.cancel()
-                try:
-                    await asyncio.wait_for(task, timeout=2.0)
-                except (asyncio.CancelledError, asyncio.TimeoutError):
-                    pass
         
         # Clear memory cache
         self._profiles.clear()
@@ -1199,8 +838,6 @@ class VoiceProfileStartupService:
             'metrics': self._metrics.to_dict(),
             'config': {
                 'sync_timeout_seconds': self._config.sync_timeout_seconds,
-                'enable_background_sync': self._config.enable_background_sync,
-                'sync_interval_seconds': self._config.sync_interval_seconds,
             },
         }
 

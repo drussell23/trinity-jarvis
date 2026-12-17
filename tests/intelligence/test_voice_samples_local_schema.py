@@ -32,7 +32,7 @@ def test_samples_are_read_from_the_local_schema(tmp_path):
                                  (sid, b"wav", when, verified))
             await db.commit()
             ldb = JARVISLearningDatabase.__new__(JARVISLearningDatabase)
-            ldb.db, ldb.cloud_adapter = db, None          # a plain SQLite connection: the local schema
+            ldb.db = db                                   # a plain SQLite connection: the local schema
             return await ldb.get_voice_samples_for_training("speaker_primary", limit=10)
         finally:
             await db.close()

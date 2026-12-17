@@ -5,7 +5,7 @@
 # Uses Cloud Run's scale-to-zero and connects to:
 # - Anthropic Claude API for intelligence
 # - JARVIS-Prime Cloud Run for local LLM inference
-# - Cloud SQL/Redis for caching
+# - Redis for caching
 #
 # Usage:
 #   docker build -f docker/Dockerfile.backend-slim -t jarvis-backend:slim .

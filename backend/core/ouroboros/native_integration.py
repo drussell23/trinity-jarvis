@@ -21470,7 +21470,7 @@ class CircuitBreakerConfig:
 
     v125.1: Tuned for startup resilience:
     - Higher failure_threshold (10) prevents premature opening during startup
-    - Longer timeout (60s) allows CloudSQL proxy time to initialize
+    - Longer timeout (60s) gives slow dependencies time to initialize
     - Startup grace period prevents circuit from opening during initial warmup
     - Environment variable overrides for runtime tuning
     """

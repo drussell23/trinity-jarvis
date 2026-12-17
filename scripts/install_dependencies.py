@@ -119,7 +119,6 @@ class JARVISDependencyInstaller:
     # Requirements files to process (in order of priority)
     REQUIREMENTS_FILES = [
         "backend/requirements.txt",
-        "backend/requirements-gcp-databases.txt",
         "backend/requirements-cloud.txt",
         "backend/requirements-optional.txt",
         "backend/voice/requirements_voice_improvements.txt",
@@ -405,12 +404,6 @@ class JARVISDependencyInstaller:
         main_req = self.project_root / "backend" / "requirements.txt"
         if main_req.exists():
             results = await self.install_from_requirements(main_req)
-            self.report.python_deps.extend(results)
-
-        # Install GCP database dependencies
-        gcp_req = self.project_root / "backend" / "requirements-gcp-databases.txt"
-        if gcp_req.exists():
-            results = await self.install_from_requirements(gcp_req)
             self.report.python_deps.extend(results)
 
         # Install optional dependencies

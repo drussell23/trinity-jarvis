@@ -38,7 +38,7 @@ _DOMAIN_SEARCH_SEEDS: Dict[str, List[str]] = {
     "voice": ["speech recognition python", "TTS synthesis", "voice activity detection"],
     "vision": ["screen capture python", "OCR extraction", "image analysis API"],
     "governance": ["code generation validation", "shadow testing", "AST comparison"],
-    "infrastructure": ["GCP compute engine API", "cloud SQL proxy", "container orchestration"],
+    "infrastructure": ["GCP compute engine API", "container orchestration"],
     "neural_mesh": ["multi-agent coordination", "agent scheduling", "task delegation"],
     "data_io": ["file parsing python", "data serialization", "streaming data"],
     "exploration": ["sandboxed code execution", "capability discovery", "automated testing"],

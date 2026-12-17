@@ -372,12 +372,11 @@ cloud_sql_proxy
 *.key
 *.pem
 
-# Cloud SQL and GCP secrets
+# GCP secrets
 **/gcp_config.json
 **/database_config.json
 **/*-key.json
 **/service-account*.json
-~/.jarvis/cloud-sql-proxy.log
 nohup.out
 
 # GitHub Actions service account (sensitive)

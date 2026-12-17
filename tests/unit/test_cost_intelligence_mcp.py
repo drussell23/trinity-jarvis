@@ -50,9 +50,8 @@ class MockCostTracker:
 
     async def get_cloud_service_costs(self, period: str = "day") -> Dict[str, Any]:
         return {
-            "total_cost": 0.15,
+            "total_cost": 0.07,
             "breakdown": {
-                "cloud_sql": 0.08,
                 "static_ip": 0.05,
                 "cloud_run": 0.02,
             },
@@ -128,7 +127,6 @@ async def test_query_costs_returns_breakdown(mcp_server):
     # Cloud service breakdown should include all categories
     cloud = result["cloud_service_costs"]
     assert "breakdown" in cloud
-    assert "cloud_sql" in cloud["breakdown"]
     assert "static_ip" in cloud["breakdown"]
 
 

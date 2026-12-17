@@ -5,7 +5,6 @@ JARVIS Connection Management Package
 Enterprise-grade connection management with:
 - Generic finite state machine (FSM) base class
 - Atomic circuit breaker (CAS pattern)
-- Proactive proxy detection (sub-100ms)
 - Event-loop-aware async primitives
 - Cross-repo coordination support
 - Factory functions for common FSM patterns
@@ -39,11 +38,6 @@ from .circuit_breaker import (
     CircuitBreakerConfig,
 )
 
-from .proactive_proxy_detector import (
-    ProactiveProxyDetector,
-    ProxyDetectorConfig,
-    ProxyStatus,
-)
 
 from .async_primitives import (
     EventLoopAwareLock,
@@ -74,10 +68,6 @@ __all__ = [
     'AtomicCircuitBreaker',
     'CircuitBreakerConfig',
 
-    # Proxy Detection
-    'ProactiveProxyDetector',
-    'ProxyDetectorConfig',
-    'ProxyStatus',
 
     # Primitives
     'EventLoopAwareLock',

@@ -995,8 +995,7 @@ async def get_voice_profile_health():
     Get comprehensive voice profile health status.
     
     This endpoint provides detailed information about:
-    - Voice profile loading status (CloudSQL, SQLite, Memory)
-    - Sync status between CloudSQL and SQLite
+    - Voice profile loading status (SQLite, Memory)
     - Individual profile details
     - Ready state for voice unlock
     
@@ -1012,7 +1011,6 @@ async def get_voice_profile_health():
             "profiles": [],
             "sync_status": {},
             "sources": {
-                "cloudsql": {"available": False, "profiles": 0},
                 "sqlite": {"available": False, "profiles": 0},
                 "memory_cache": {"loaded": False, "profiles": 0},
             },
@@ -1067,13 +1065,10 @@ async def get_voice_profile_health():
                     "sync_duration_ms": round(metrics.sync_duration_ms, 2),
                 }
                 
-                health["sources"]["cloudsql"]["available"] = metrics.cloudsql_available
-                health["sources"]["cloudsql"]["profiles"] = metrics.profiles_from_cloudsql
                 health["sources"]["sqlite"]["available"] = metrics.sqlite_available
                 health["sources"]["sqlite"]["profiles"] = metrics.profiles_from_sqlite
                 health["sources"]["memory_cache"]["loaded"] = True
                 health["sources"]["memory_cache"]["profiles"] = service.profile_count
-                health["sources"]["memory_cache"]["synced_to_sqlite"] = metrics.profiles_synced_to_sqlite
                 
         except ImportError:
             health["service_error"] = "VoiceProfileStartupService not available"
@@ -1099,29 +1094,6 @@ async def get_voice_profile_health():
         except Exception as e:
             health["cache_error"] = str(e)
         
-        # Check HybridDatabaseSync
-        try:
-            from intelligence.hybrid_database_sync import HybridDatabaseSync
-            
-            # v253.4: Use singleton — HybridDatabaseSync() creates a new instance
-            # with its own _metrics_loop() background task. Three such calls caused
-            # triple metrics logging.
-            sync = HybridDatabaseSync.get_instance()
-            if sync.is_initialized:
-                sync_status = await sync.get_voice_profile_sync_status()
-                health["hybrid_sync"] = sync_status
-                
-                # Update sources from hybrid sync
-                if sync_status.get("sqlite_profiles", 0) > 0:
-                    health["sources"]["sqlite"]["profiles"] = sync_status["sqlite_profiles"]
-                    health["sources"]["sqlite"]["available"] = True
-                if sync_status.get("cloudsql_available"):
-                    health["sources"]["cloudsql"]["available"] = True
-                    health["sources"]["cloudsql"]["profiles"] = sync_status.get("cloudsql_profiles", 0)
-                    
-        except Exception as e:
-            health["hybrid_sync_error"] = str(e)
-        
         # Determine overall health status
         if health["ready_for_unlock"] and health["profile_count"] > 0:
             health["status"] = "healthy"
@@ -1137,80 +1109,6 @@ async def get_voice_profile_health():
         
     except Exception as e:
         logger.error(f"Voice profile health check error: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.post("/profiles/sync")
-async def trigger_voice_profile_sync(force: bool = False):
-    """
-    Manually trigger voice profile sync from CloudSQL to SQLite.
-    
-    This is useful after:
-    - Adding new voice enrollments in CloudSQL
-    - Experiencing sync issues
-    - After network reconnection
-    
-    Args:
-        force: Force sync even if cache appears fresh
-        
-    Returns:
-        Sync operation result with counts
-    """
-    try:
-        result = {
-            "success": False,
-            "timestamp": datetime.now().isoformat(),
-            "profiles_synced": 0,
-            "method": None,
-        }
-        
-        # Try VoiceProfileStartupService first
-        try:
-            from voice_unlock.voice_profile_startup_service import get_voice_profile_service
-            
-            service = get_voice_profile_service()
-            success = await service.refresh_profiles()
-            
-            if success:
-                result["success"] = True
-                result["profiles_synced"] = service.profile_count
-                result["method"] = "VoiceProfileStartupService"
-                result["metrics"] = service.metrics.to_dict()
-                return result
-                
-        except Exception as e:
-            logger.warning(f"VoiceProfileStartupService sync failed: {e}")
-        
-        # Fall back to HybridDatabaseSync
-        try:
-            from intelligence.hybrid_database_sync import HybridDatabaseSync
-            
-            # v253.4: Use singleton (see line 1044 comment)
-            sync = HybridDatabaseSync.get_instance()
-
-            if not sync.is_initialized:
-                await sync.initialize()
-            
-            success = await sync.ensure_voice_profiles_synced(force_refresh=force)
-            
-            if success:
-                result["success"] = True
-                result["method"] = "HybridDatabaseSync"
-                
-                # Get updated counts
-                status = await sync.get_voice_profile_sync_status()
-                result["profiles_synced"] = status.get("sqlite_profiles", 0)
-                result["sync_status"] = status
-                return result
-                
-        except Exception as e:
-            logger.warning(f"HybridDatabaseSync sync failed: {e}")
-            result["error"] = str(e)
-        
-        return result
-        
-    except Exception as e:
-        logger.error(f"Voice profile sync error: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 

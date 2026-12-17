@@ -2,13 +2,11 @@
 Integration Tests: Connection Manager Race Condition Fixes
 ============================================================
 
-Verifies that the enterprise connection components properly fix
-the 8 critical race conditions identified in cloud_sql_connection_manager.py:
+Verifies that the enterprise connection components fix the race
+conditions they were written for:
 
 1. Non-atomic HALF_OPEN transition (thundering herd)
 2. AsyncLock event-loop mismatch (deadlocks)
-3. Reactive proxy detection (2s timeout)
-4. TLS race condition in asyncpg.connect
 
 These tests verify the fixes work under realistic concurrent load.
 
@@ -28,9 +26,6 @@ from backend.core.connection import (
     CircuitBreakerConfig,
     CircuitState,
     EventLoopAwareLock,
-    ProactiveProxyDetector,
-    ProxyDetectorConfig,
-    ProxyStatus,
 )
 
 
@@ -239,97 +234,8 @@ class TestEventLoopAwareLock:
                 f"Task {i} was interrupted: start={start_idx}, end={end_idx}"
 
 
-class TestProactiveProxyDetection:
-    """Tests that verify proactive (sub-100ms) proxy detection."""
-
-    @pytest.mark.asyncio
-    async def test_detection_completes_under_100ms(self):
-        """Proxy detection should complete in under 100ms regardless of result."""
-        detector = ProactiveProxyDetector()
-
-        start = time.perf_counter()
-        status, msg = await detector.detect()
-        elapsed_ms = (time.perf_counter() - start) * 1000
-
-        # Should complete quickly even if proxy is down
-        assert elapsed_ms < 100, f"Detection took {elapsed_ms:.1f}ms, expected <100ms"
-        assert status in (ProxyStatus.AVAILABLE, ProxyStatus.UNAVAILABLE, ProxyStatus.UNKNOWN)
-
-    @pytest.mark.asyncio
-    async def test_cache_works_correctly(self):
-        """Cache should return cached result within TTL."""
-        config = ProxyDetectorConfig()
-        config.cache_ttl_seconds = 1.0  # 1 second cache
-        detector = ProactiveProxyDetector(config)
-
-        # First detection - actual check
-        status1, msg1 = await detector.detect()
-
-        # Second detection - should be cached
-        start = time.perf_counter()
-        status2, msg2 = await detector.detect()
-        elapsed_ms = (time.perf_counter() - start) * 1000
-
-        # Cached result should be nearly instant (< 5ms)
-        assert elapsed_ms < 5, f"Cached detection took {elapsed_ms:.1f}ms"
-        assert msg2 == "Cached status"
-        assert status1 == status2
-
-    @pytest.mark.asyncio
-    async def test_force_bypass_cache(self):
-        """Force flag should bypass cache."""
-        detector = ProactiveProxyDetector()
-
-        # First detection
-        await detector.detect()
-
-        # Second detection with force
-        _, msg = await detector.detect(force=True)
-
-        # Should not be cached
-        assert msg != "Cached status"
-
-
 class TestIntegratedComponents:
     """Tests that verify components work together correctly."""
-
-    @pytest.mark.asyncio
-    async def test_circuit_breaker_with_proxy_detection(self):
-        """Circuit breaker should integrate with proxy detection."""
-        detector = ProactiveProxyDetector()
-        breaker = AtomicCircuitBreaker(CircuitBreakerConfig(
-            failure_threshold=3,
-            recovery_timeout_seconds=0.1,
-        ))
-
-        # Simulate connection workflow with proxy detection
-        proxy_status, _ = await detector.detect()
-
-        # Test the integration - circuit breaker respects proxy status
-        if proxy_status == ProxyStatus.AVAILABLE:
-            # Proxy is available - record success
-            if await breaker.can_execute():
-                await breaker.record_success()
-                assert breaker.state == CircuitState.CLOSED
-        else:
-            # Proxy unavailable - record failures until circuit opens
-            for _ in range(3):
-                await breaker.record_failure("Proxy unavailable")
-            assert breaker.state == CircuitState.OPEN
-
-            # Wait for recovery timeout
-            await asyncio.sleep(0.15)
-
-            # Should be able to attempt again (transition to HALF_OPEN)
-            can_retry = await breaker.can_execute()
-            assert can_retry or breaker.state == CircuitState.HALF_OPEN
-
-        # Verify circuit breaker state is valid (not corrupted)
-        assert breaker.state in (
-            CircuitState.CLOSED,
-            CircuitState.OPEN,
-            CircuitState.HALF_OPEN
-        )
 
     @pytest.mark.asyncio
     async def test_lock_protects_shared_state(self):
@@ -377,9 +283,6 @@ class TestDIRegistration:
             CircuitBreakerConfig,
             CircuitState,
             EventLoopAwareLock,
-            ProactiveProxyDetector,
-            ProxyDetectorConfig,
-            ProxyStatus,
             StateTransition,
             StateTransitionError,
         )
@@ -389,4 +292,3 @@ class TestDIRegistration:
         assert AtomicCircuitBreaker is not None
         assert CircuitBreakerConfig is not None
         assert EventLoopAwareLock is not None
-        assert ProactiveProxyDetector is not None

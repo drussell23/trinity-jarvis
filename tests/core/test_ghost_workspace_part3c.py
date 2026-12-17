@@ -23,6 +23,8 @@ from typing import Any, Dict, List, Optional
 import numpy as np
 import pytest
 
+from tests.support.vision_brain_policy import vision_on_the_mind  # noqa: F401 -- the fixture
+
 from backend.core import ghost_geometry, ghost_mode, ghost_placement, ghost_sight, ghost_watch as gw
 from backend.core import ghost_watch_ladder as ladder
 from backend.vision import local_vision_client as lvc
@@ -572,6 +574,7 @@ def test_a_position_is_read_in_whatever_shape_the_model_gives(answer, where):
     assert lvc.position_of(answer) == where
 
 
+@pytest.mark.usefixtures("vision_on_the_mind")   # J-Prime's path
 def test_a_role_travels_to_the_mind_and_the_answer_says_who_served(monkeypatch):
     sent: Dict[str, Any] = {}
 

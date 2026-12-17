@@ -169,6 +169,12 @@ def _mind_declared() -> bool:
     return prime_configured()
 
 
+def _apis_answer() -> bool:
+    """The policy puts looks to the APIs (``vision_brain.serves_from: apis``): no Mind is needed."""
+    from backend.vision import vision_brain
+    return vision_brain.serves_from() == vision_brain.APIS
+
+
 def _images_in(messages: Any) -> list:
     """The pictures in an OpenAI-format conversation, as they would leave."""
     from backend.core.voice_brain_lane import _images
@@ -199,7 +205,7 @@ class LocalVisionClient:
         """There is someone to ask: a model named here, or a declared Mind
         (which says, when asked, whether it can see)."""
         flag = os.environ.get("JARVIS_LOCAL_VISION_ENABLED", "true").strip().lower()
-        return flag != "false" and (bool(self.named_model) or _mind_declared())
+        return flag != "false" and (bool(self.named_model) or _mind_declared() or _apis_answer())
 
     def why_disabled(self) -> str:
         """Why there is no one to ask ("" when there is)."""
@@ -245,7 +251,8 @@ class LocalVisionClient:
                    temperature: float = 0.1, priority: Optional[str] = None,
                    role: Optional[str] = None) -> VisionAnswer:
         """OpenAI-format conversation (system prompt, multi-image turns) to the
-        vision model. Never raises; failures come back as ``ok=False``.
+        vision brain the policy names (``backend.vision.vision_brain``: the APIs
+        directly, or J-Prime). Never raises; failures come back as ``ok=False``.
 
         ``priority``: "foreground" when a person is waiting on this answer
         (their own question, a task they gave). J-Prime may then swap out an
@@ -254,40 +261,34 @@ class LocalVisionClient:
         """
         if not self.enabled:
             return VisionAnswer(ok=False, error="disabled")
-        # The Mind forwards what it is shown to its upstream model (DoubleWord):
-        # a screenshot taken after this request typed a secret into a field
-        # does not leave in pixels (backend.core.secret_vault).
-        # Asked of the one gate (backend.core.frame_gate) as the Mind: its
-        # profile is the policy's (vision_egress.mask_gate.callers.mind).
+        # Whoever answers, the pictures leave only as the one gate clears them
+        # (backend.core.frame_gate), asked as the Mind: its profile is the
+        # policy's (vision_egress.mask_gate.callers.mind); a screenshot taken after
+        # this request typed a secret into a field does not leave in pixels.
         from backend.core.frame_gate import FrameFacts, evaluate_frame_egress
         verdict = evaluate_frame_egress(MIND_CALLER, FrameFacts(images=_images_in(messages)))
-        from backend.core import turn_trace
-
-        def looked(ok: bool, failure: str = "", ms: float = 0.0) -> None:
-            # The look as the turn's ledger keeps it: the gate's answer and
-            # how the look ended -- never the picture, the answer or an error's text.
-            turn_trace.looked(caller=verdict.caller, profile=verdict.profile, reason=verdict.reason.value,
-                              role=role or "", ms=ms, ok=ok, failure=failure)
+        looked = _turn_ledger(verdict, role)
         if not verdict.allowed:
             looked(False, "withheld")
             return VisionAnswer(ok=False, model=self.model,
                                 error=f"withheld: {verdict.detail or verdict.reason.value}")
-        headers = {"X-JPrime-Priority": priority} if priority else {}
+        from backend.vision import vision_brain
+        if vision_brain.serves_from() == vision_brain.APIS:
+            return await _via_apis(messages, max_tokens, role, looked)
+        return await self._via_mind(messages, max_tokens=max_tokens, temperature=temperature,
+                                    priority=priority, role=role, looked=looked)
 
-        payload = {
-            "model": self.model,
-            "temperature": temperature,
-            "max_tokens": max_tokens,
-            "messages": messages,
-        }
+    async def _via_mind(self, messages: list, *, max_tokens: int, temperature: float,
+                        priority: Optional[str], role: Optional[str], looked: Any) -> VisionAnswer:
+        """The look asked of J-Prime, which picks the model for *role* (LOOK / LOCATE)."""
+        from backend.core import turn_trace
+
+        headers = {"X-JPrime-Priority": priority} if priority else {}
+        payload = {"model": self.model, "temperature": temperature, "max_tokens": max_tokens, "messages": messages}
         if role:
-            # What the look is for: the Mind answers with the model it
-            # declares for that role (LOOK / LOCATE), with that model's grid.
             payload["metadata"] = {ROLE_KEY: role}
         started = time.monotonic()
-        # A stage of the turn it serves (core.turn_trace; outside a turn,
-        # nothing): the model's time was "no name" inside every look --
-        # 7.9 s of step.look_at_screen, 2026-11-25 13:18.
+        # A stage of the turn it serves (core.turn_trace; outside a turn, nothing).
         try:
             async with turn_trace.span("vision.chat", model=self.model, role=role or "", priority=priority or ""):
                 data = await self._post(payload, headers)
@@ -299,20 +300,7 @@ class LocalVisionClient:
             looked(False, _failure(e), (time.monotonic() - started) * 1000)
             return VisionAnswer(ok=False, model=self.model, error=f"{type(e).__name__}: {e}",
                                 latency_ms=(time.monotonic() - started) * 1000)
-        latency = (time.monotonic() - started) * 1000
-        msg = (data.get("choices") or [{}])[0].get("message", {})
-        text = (msg.get("content") or "").strip()
-        served = str(data.get("model") or self.model)          # the model that answered, not the one asked for
-        if not text:
-            err = "reasoning_only" if msg.get("reasoning") or msg.get("reasoning_content") else "empty_answer"
-            looked(False, err, latency)
-            return VisionAnswer(ok=False, model=served, error=err, latency_ms=latency)
-        routing = data.get("x_jarvis_routing") if isinstance(data.get("x_jarvis_routing"), dict) else {}
-        grid = _grid(routing.get("coordinate_grid")) if "coordinate_grid" in routing else _grid(os.environ.get(GRID_ENV))
-        looked(True, ms=latency)
-        return VisionAnswer(ok=True, text=text, model=served, latency_ms=latency, grid=grid,
-                            role=routing.get("vision_role"), usage=data.get("usage") if isinstance(data.get("usage"), dict) else None)
-
+        return _mind_answer(data, self.model, (time.monotonic() - started) * 1000, looked)
 
     async def _post(self, payload: dict, headers: dict) -> Any:
         """*payload* to the Mind, and its answer. Its pictures leave only as
@@ -368,6 +356,56 @@ class LocalVisionClient:
             raise VisionUnavailable(answer.error or "unknown", model=answer.model)
         return {"content": answer.text, "success": True, "model": answer.model,
                 "latency_ms": round(answer.latency_ms)}
+
+
+def _turn_ledger(verdict: Any, role: Optional[str]) -> Any:
+    """How the turn's ledger keeps one look (``core.turn_trace.looked``): the gate's answer and how
+    the look ended -- never the picture, the answer or an error's text."""
+    from backend.core import turn_trace
+
+    def looked(ok: bool, failure: str = "", ms: float = 0.0) -> None:
+        turn_trace.looked(caller=verdict.caller, profile=verdict.profile, reason=verdict.reason.value,
+                          role=role or "", ms=ms, ok=ok, failure=failure)
+    return looked
+
+
+def _mind_answer(data: Any, asked: str, latency: float, looked: Any) -> VisionAnswer:
+    """J-Prime's reply as a :class:`VisionAnswer`: the model that answered, not the one asked for."""
+    msg = (data.get("choices") or [{}])[0].get("message", {})
+    text = (msg.get("content") or "").strip()
+    served = str(data.get("model") or asked)
+    if not text:
+        err = "reasoning_only" if msg.get("reasoning") or msg.get("reasoning_content") else "empty_answer"
+        looked(False, err, latency)
+        return VisionAnswer(ok=False, model=served, error=err, latency_ms=latency)
+    routing = data.get("x_jarvis_routing") if isinstance(data.get("x_jarvis_routing"), dict) else {}
+    grid = _grid(routing.get("coordinate_grid")) if "coordinate_grid" in routing else _grid(os.environ.get(GRID_ENV))
+    looked(True, ms=latency)
+    return VisionAnswer(ok=True, text=text, model=served, latency_ms=latency, grid=grid,
+                        role=routing.get("vision_role"),
+                        usage=data.get("usage") if isinstance(data.get("usage"), dict) else None)
+
+
+async def _via_apis(messages: list, max_tokens: int, role: Optional[str], looked: Any) -> VisionAnswer:
+    """The look asked of the APIs the policy names for *role* (``vision_brain``), hedged."""
+    from backend.core import turn_trace
+    from backend.vision import vision_brain
+
+    started = time.monotonic()
+    try:
+        async with turn_trace.span("vision.chat", model=vision_brain.APIS, role=role or "", priority=""):
+            seen = await vision_brain.ask(messages, max_tokens=max_tokens, role=role)
+    except vision_brain.BrainUnreadable as exc:
+        looked(False, "policy")
+        return VisionAnswer(ok=False, error=f"policy: {exc}")
+    latency, answer = (time.monotonic() - started) * 1000, seen.answer
+    if not answer.ok:
+        looked(False, answer.outcome, latency)
+        return VisionAnswer(ok=False, model=answer.model, latency_ms=latency, role=seen.role,
+                            error=f"{answer.outcome}: {answer.detail}"[:300])
+    looked(True, ms=latency)
+    return VisionAnswer(ok=True, text=answer.text.strip(), model=answer.model, latency_ms=latency,
+                        grid=seen.grid, role=seen.role, usage=answer.usage or None)
 
 
 class VisionUnavailable(RuntimeError):

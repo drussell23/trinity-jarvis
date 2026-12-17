@@ -11,6 +11,11 @@ from types import SimpleNamespace
 
 import pytest
 
+from tests.support.vision_brain_policy import vision_on_the_mind  # noqa: F401 -- the fixture
+
+#: These test J-Prime's path: the brain the policy names for looks is pinned to it.
+pytestmark = pytest.mark.usefixtures("vision_on_the_mind")
+
 BACKEND = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "backend"))
 if BACKEND not in [os.path.abspath(p) for p in sys.path]:
     sys.path.insert(0, BACKEND)

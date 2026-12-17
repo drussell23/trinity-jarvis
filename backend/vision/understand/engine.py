@@ -29,7 +29,7 @@ import asyncio
 import logging
 import time
 from dataclasses import dataclass
-from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional, Protocol, Sequence, Tuple, Union
 
 from . import bracket, crops, flow, hedge, lanes, policy, settle, spend
 
@@ -96,13 +96,23 @@ class Understanding:
 
 
 # ------------------------------------------------------------------ the providers
-async def _claude(path: Mapping[str, Any], asked: lanes.Asked, answer: lanes.Answer, started_ns: int,
-                  bounds: Look, job: str) -> None:
+#: A question in either shape a path is asked: sight's own, or a whole conversation (vision_brain).
+Question = Union[lanes.Asked, lanes.Conversation]
+
+
+class Bounded(Protocol):
+    """What a path is bounded by: its whole answer and its first token (``Look``, ``vision_brain.Brain``)."""
+    answer_timeout_s: float
+    first_token_timeout_s: float
+
+
+async def _claude(path: Mapping[str, Any], asked: Question, answer: lanes.Answer, started_ns: int,
+                  bounds: Bounded, job: str) -> None:
     await lanes.claude(job, str(path["job"]), asked, answer, started_ns)
 
 
-async def _doubleword(path: Mapping[str, Any], asked: lanes.Asked, answer: lanes.Answer, started_ns: int,
-                      bounds: Look, job: str) -> None:
+async def _doubleword(path: Mapping[str, Any], asked: Question, answer: lanes.Answer, started_ns: int,
+                      bounds: Bounded, job: str) -> None:
     from backend.core import voice_brain_lane as lane
 
     model = lane.job_spec(str(path["job"]))["model"]
@@ -113,7 +123,7 @@ async def _doubleword(path: Mapping[str, Any], asked: lanes.Asked, answer: lanes
 VIA = {"claude": _claude, "doubleword": _doubleword}
 
 
-async def ask_path(path: Mapping[str, Any], asked: lanes.Asked, bounds: Look, job: str = JOB) -> lanes.Answer:
+async def ask_path(path: Mapping[str, Any], asked: Question, bounds: Bounded, job: str = JOB) -> lanes.Answer:
     """*asked* put to one path, spent under ledger job *job*; every way it can end is the
     answer's outcome (never raised)."""
     from backend.core import voice_brain_lane as lane

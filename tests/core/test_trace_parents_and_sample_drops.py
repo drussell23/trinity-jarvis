@@ -19,6 +19,8 @@ from typing import Any, Dict, List
 
 import pytest
 
+from tests.support.vision_brain_policy import vision_on_the_mind  # noqa: F401 -- the fixture
+
 from backend.core import turn_trace as tt
 
 
@@ -116,6 +118,7 @@ async def test_two_requests_raced_in_one_turn_are_recorded_as_siblings_with_no_u
 
 # -- the vision call and the capture are stages ------------------------------------------------------
 
+@pytest.mark.usefixtures("vision_on_the_mind")   # J-Prime's path
 async def test_the_vision_models_call_is_a_stage_of_the_turn(_clean, monkeypatch):
     from backend.vision import local_vision_client as lvc
 

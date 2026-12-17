@@ -1,6 +1,7 @@
 """lanes -- one question about one or more pictures, put to Claude or DoubleWord, streamed, through
 the one paid seam (``voice_brain_lane.paid_call``: the switches, the price table, the redactor,
-the spend ledger and its caps). Sight's understand stage and the sight benchmark both ask here.
+the spend ledger and its caps). Sight's understand stage, the sight benchmark and the assistant's
+looks at the screen (``backend.vision.vision_brain``, as a :class:`Conversation`) all ask here.
 
 The prompt is in a stable prefix order so a provider's prompt cache can warm (operator lock,
 fourth round): the fixed instruction (marked for Claude's cache), then the running context (the
@@ -12,7 +13,7 @@ from __future__ import annotations
 import base64
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Mapping, Optional, Sequence
 
 #: How a provider says an answer stopped at its token limit (Anthropic's word, the OpenAI-compatible one).
 CUT_SHORT = ("max_tokens", "length")
@@ -27,6 +28,31 @@ class Asked:
     pictures: Sequence[bytes]           # JPEGs, in the order they are shown
     max_tokens: int
     context: str = ""                   # the running scene, as text ("" none)
+
+    def openai(self) -> List[Dict[str, Any]]:
+        return openai_messages(self)
+
+    def claude(self) -> Dict[str, Any]:
+        return claude_payload(self)
+
+
+@dataclass(frozen=True)
+class Conversation:
+    """A whole conversation as it is asked, in the OpenAI-compatible shape (system turns, then the
+    turns, pictures as ``image_url`` data URIs), sent to each provider in its own shape."""
+    messages: Sequence[Mapping[str, Any]]
+    max_tokens: int
+
+    def openai(self) -> List[Dict[str, Any]]:
+        return [dict(message) for message in self.messages]
+
+    def claude(self) -> Dict[str, Any]:
+        """Anthropic's ``system`` and ``messages`` (``claude_lane_transport.turns``: a part it cannot
+        send raises ``ValueError``, so a question never leaves with part of it gone)."""
+        from backend.core.claude_lane_transport import turns
+
+        system, messages = turns(self.messages)
+        return {"messages": messages, **({"system": system} if system else {})}
 
 
 @dataclass
@@ -106,8 +132,8 @@ def claude_payload(asked: Asked) -> Dict[str, Any]:
 
 
 # ------------------------------------------------------------------ the two direct ways
-async def doubleword(job: str, model: str, effort: str, asked: Asked, answer: Answer, started_ns: int,
-                     first_chunk_timeout_s: float) -> None:
+async def doubleword(job: str, model: str, effort: str, asked: "Asked | Conversation", answer: Answer,
+                     started_ns: int, first_chunk_timeout_s: float) -> None:
     """*asked* put to DoubleWord's *model*, streamed; ledger job *job*."""
     from backend.core import voice_brain_lane as lane
     from backend.core.prime_client import closing_stream
@@ -115,7 +141,7 @@ async def doubleword(job: str, model: str, effort: str, asked: Asked, answer: An
     answer.model = model
     body, mode = lane.doubleword_body(model, effort, asked.max_tokens)
     decision = lane.lane_decision()
-    async with lane.paid_call(lane.LANE, model, job=job, decision=decision, payload=openai_messages(asked),
+    async with lane.paid_call(lane.LANE, model, job=job, decision=decision, payload=asked.openai(),
                               max_output_tokens=asked.max_tokens, mode=mode) as paid, \
             closing_stream(lane.provider_for(decision).stream_completion(
                 {**body, "messages": paid.payload}, caller_id=job, first_chunk_timeout_s=first_chunk_timeout_s,
@@ -154,7 +180,7 @@ def _claude_event(event: Any, paid: Any, answer: Answer, started_ns: int) -> Non
             heard(answer, started_ns, said, text)
 
 
-async def claude(job: str, model_job: str, asked: Asked, answer: Answer, started_ns: int) -> None:
+async def claude(job: str, model_job: str, asked: "Asked | Conversation", answer: Answer, started_ns: int) -> None:
     """*asked* put to the model the policy names for *model_job* (``assistant_models.jobs``),
     streamed, asked as ``claude_lane.jobs`` says *job* is asked; ledger job *job*."""
     from backend.core import claude_lane_transport, voice_brain_lane as lane
@@ -162,7 +188,7 @@ async def claude(job: str, model_job: str, asked: Asked, answer: Answer, started
 
     spec = lane.job_spec(model_job)                      # the policy's model for that job, never one named here
     answer.model = model = spec["model"]
-    async with lane.paid_call(spec["provider"], model, job=job, payload=claude_payload(asked),
+    async with lane.paid_call(spec["provider"], model, job=job, payload=asked.claude(),
                               max_output_tokens=asked.max_tokens, cache_write_ttl="5m") as paid:
         answer.stages["held_ms"] = ms_since(started_ns)
         paid.sent()
@@ -178,5 +204,5 @@ async def claude(job: str, model_job: str, asked: Asked, answer: Answer, started
         counted(answer, paid.usage, paid.price.cost(paid.usage, paid.mode) if paid.usage is not None else None)
 
 
-__all__ = ["Answer", "Asked", "CUT_SHORT", "claude", "claude_payload", "counted", "doubleword", "heard",
+__all__ = ["Answer", "Asked", "CUT_SHORT", "Conversation", "claude", "claude_payload", "counted", "doubleword", "heard",
            "ms_since", "openai_messages"]

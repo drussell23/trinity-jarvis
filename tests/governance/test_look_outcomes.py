@@ -23,6 +23,11 @@ from typing import Any, Dict, List
 
 import pytest
 
+from tests.support.vision_brain_policy import vision_on_the_mind  # noqa: F401 -- the fixture
+
+#: These test J-Prime's path: the brain the policy names for looks is pinned to it.
+pytestmark = pytest.mark.usefixtures("vision_on_the_mind")
+
 from backend.core import policy_file
 from backend.core import turn_trace as tt
 from backend.core.ouroboros.governance.intake.sensors import vision_sense as vs

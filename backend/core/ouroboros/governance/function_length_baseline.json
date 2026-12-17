@@ -8375,7 +8375,6 @@
 "backend/vision/lean_loop.py::LeanVisionLoop._loop_computer_use": 178,
 "backend/vision/lean_loop.py::LeanVisionLoop._run": 33,
 "backend/vision/lean_loop.py::LeanVisionLoop._try_shm_direct": 46,
-"backend/vision/local_vision_client.py::LocalVisionClient.chat": 46,
 "backend/vision/loop_step.py::StepRunner._dispatch": 40,
 "backend/vision/macos_indicator_controller.py::MacOSIndicatorController.activate_indicator": 43,
 "backend/vision/macos_memory_manager.py::MacOSMemoryManager._get_memory_stats": 39,

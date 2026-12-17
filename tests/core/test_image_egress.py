@@ -180,7 +180,8 @@ def test_a_crop_cleared_by_fewer_checks_than_its_callers_profile_now_runs_is_ref
 def test_who_may_send_where_is_the_policys():
     payload = asked(claude_block(png(8)))
     assert refused(ie.pictures(payload), caller="nobody_named") is ie.Refusal.UNREGISTERED
-    assert refused(ie.pictures(payload), caller="mind") is ie.Refusal.DESTINATION       # the Mind is local only
+    assert refused(ie.pictures(payload), caller="sight_understand",                    # crops for a cloud model:
+                   destination=ie.LOCAL) is ie.Refusal.DESTINATION                     # never sent elsewhere
     assert refused([None], caller="computer_use") is ie.Refusal.UNVERIFIABLE
 
 

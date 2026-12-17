@@ -857,6 +857,9 @@ assistant_models:
     # Sight's second opinion on a changed region (the understand stage's hedge, and the sight
     # benchmark's dw_look path): DoubleWord's vision model.
     screen_understand_second: {provider: doubleword, model: Qwen/Qwen3.6-35B-A3B-FP8}
+    # Where a control is on the screen (vision_brain.roles.locate): DoubleWord's most precise
+    # vision model, positions on a 0-1000 grid (the sight benchmark's dw_locate path).
+    screen_locate: {provider: doubleword, model: Qwen/Qwen3.8-27B-FP8}
     # The hands' vision fallbacks (when the Mind cannot see). conserve: the
     # cheaper qualified model a task past its soft cap uses instead.
     hands_vision: {provider: claude, model: claude-sonnet-5-5, conserve: claude-haiku-5-5}
@@ -998,6 +1001,36 @@ sight:
       first_token_timeout_s: 3
       primary: {via: claude, job: screen_observation}            # Claude Haiku (assistant_models.jobs)
       second: {via: doubleword, job: screen_understand_second, effort: none}
+
+# ---------------------------------------------------------------------------
+# vision_brain -- who answers the assistant's looks at the screen: every caller of
+# backend/vision/local_vision_client.py (a screen question, a watch, a click's "where is it",
+# the vision loop's step), through backend/vision/vision_brain.py.
+#   serves_from: apis -- Claude and DoubleWord asked directly, through the one paid seam
+#                (voice_brain_lane.paid_call: switches, prices, caps, the picture check) and
+#                sight's lanes (backend/vision/understand/lanes.py), the second hedged.
+#                mind -- J-Prime (backend.core.prime_endpoint), which picks its own model.
+#   Section absent: mind (how it was). Present but malformed: no look leaves, and says why.
+# Operator 2026-12-16: apis until J-Prime runs on the RTX 5090 box; on the 16 GB Mac it could
+# not be held, and when it ran it only relayed each picture on to DoubleWord.
+# ---------------------------------------------------------------------------
+vision_brain:
+  serves_from: apis
+  role_default: look               # what a look that names no role is asked as
+  answer_timeout_s: 45             # the longest one path may take, whole (a 2048-token step fits)
+  first_token_timeout_s: 10        # the longest a streamed answer may take to begin
+  # The second path is asked too when the first fails, or passes this quantile of its own answer
+  # time (learned per role, sight.understand.hedge's rule); a role may name its own.
+  hedge: {quantile: 0.95, min_samples: 20, cold_hedge_s: 6.0}
+  # Each role's two paths (via: claude | doubleword; job: assistant_models.jobs names the model).
+  # grid: the grid the path's positions are on (absent: the pixels of the picture it was sent).
+  roles:
+    look:                          # read and judge a screen: the least per image first
+      primary: {via: claude, job: screen_observation}
+      second: {via: doubleword, job: screen_understand_second, effort: none, grid: 1000}
+    locate:                        # where a control is (a click lands on it): the most precise first
+      primary: {via: doubleword, job: screen_locate, effort: none, grid: 1000}
+      second: {via: claude, job: hands_vision}
 
 vision_loop:
   # JARVIS's own display seen through one shared stream (backend/core/ghost_sight.py). Missing or
@@ -1274,7 +1307,8 @@ image_egress:
     screen_observation: {provenance: screen_capture, destinations: [cloud_paid], jobs: [screen_observation]}
     native_control_act: {provenance: screen_capture, destinations: [cloud_paid], jobs: [native_control_act]}
     sight_bench: {provenance: screen_capture, destinations: [cloud_paid], jobs: [sight_bench]}
-    mind: {provenance: screen_capture, destinations: [local_jprime]}
+    # The assistant's looks (vision_brain): to J-Prime, or to the APIs as ledger job mind:<role>.
+    mind: {provenance: screen_capture, destinations: [local_jprime, cloud_paid], jobs: [mind]}
     ov_attachments: {provenance: operator_supplied, destinations: [cloud_paid, local_jprime], jobs: [ouroboros]}
     # O+V's own captures of the screen (Visual VERIFY's pre/post-APPLY), cleared by the screen gate.
     visual_verify: {provenance: screen_capture, destinations: [cloud_paid, local_jprime], jobs: ["ouroboros:visual_verify"]}
@@ -1686,6 +1720,9 @@ claude_lane:
     sight_bench: {effort: low, thinking: disabled}
     # Sight's understand stage (backend/vision/understand): no thinking, least effort, a short answer.
     sight_understand: {effort: low, thinking: disabled, max_tokens: 160}
+    # The assistant's looks at the screen through the APIs (vision_brain, job "mind:<role>"):
+    # a person is waiting on most of them -- no thinking, least effort.
+    mind: {effort: low, thinking: disabled}
     # The self-development engine's phases (core.ouroboros.governance.metered_claude:
     # job "ouroboros:<phase>"; a phase not named here is asked as "ouroboros").
     # These replace the JARVIS_GOVERNED_CLAUDE_MODEL pin. model: what the phase is

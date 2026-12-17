@@ -365,9 +365,10 @@ def _input_schema(parameters: Any, description: str) -> "tuple[Dict[str, Any], s
     return schema, said
 
 
-def _turns(said: Any) -> "tuple[List[Dict[str, Any]], List[Dict[str, Any]]]":
-    """The lane's messages (OpenAI-compatible) as Anthropic ``(system, messages)``:
-    consecutive turns of one role joined, tool results as the user's turn."""
+def turns(said: Any) -> "tuple[List[Dict[str, Any]], List[Dict[str, Any]]]":
+    """Messages in the OpenAI-compatible shape as Anthropic ``(system, messages)``:
+    consecutive turns of one role joined, tool results as the user's turn. For
+    every Claude request built from that shape (this lane's, sight's lanes)."""
     system: List[Dict[str, Any]] = []
     messages: List[Dict[str, Any]] = []
 
@@ -421,7 +422,7 @@ def request_from(body: Mapping[str, Any], job: str = "") -> Dict[str, Any]:
     model = str(body.get("model") or "")
     if not model:
         raise ValueError("the request names no model")
-    system, messages = _turns(body.get("messages") or ())
+    system, messages = turns(body.get("messages") or ())
     if not messages or messages[0]["role"] != "user":
         raise ValueError("the request has no user message to answer")
     asked = how_asked(job)
@@ -610,4 +611,4 @@ def transport(_decision: Any = None) -> ClaudeLaneTransport:
 
 
 __all__ = ["ClaudeLaneTransport", "PROVIDER", "cache_lifetime_s", "cache_marked", "fault_of", "how_asked",
-           "note_cache_outcome", "request_from", "transport", "usage_as_reported"]
+           "note_cache_outcome", "request_from", "transport", "turns", "usage_as_reported"]

@@ -471,7 +471,7 @@ class AudioTranscriptionResponse(BaseModel):
 
     text: str  # Transcribed text
     confidence: float  # 0.0 - 1.0
-    engine: str  # wav2vec2, vosk, whisper_local, whisper_gcp
+    engine: str  # wav2vec2, vosk, whisper_local
     model_name: str  # e.g., "wav2vec2-base"
     latency_ms: float  # Transcription time
     audio_duration_ms: float  # Audio length

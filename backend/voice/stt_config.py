@@ -21,7 +21,6 @@ class STTEngine(Enum):
     WAV2VEC = "wav2vec2"
     VOSK = "vosk"
     WHISPER_LOCAL = "whisper_local"
-    WHISPER_GCP = "whisper_gcp"
     SPEECHBRAIN = "speechbrain"
     BROWSER_API = "browser_api"
 
@@ -255,18 +254,6 @@ class STTConfig:
                 cost_per_minute=0.0,
                 requires_gpu=True,
                 model_path="medium",
-            ),
-            "whisper-large-v3-gcp": ModelConfig(
-                name="whisper-large-v3-gcp",
-                engine=STTEngine.WHISPER_GCP,
-                disk_size_mb=3000,
-                ram_required_gb=11.0,
-                vram_required_gb=11.0,
-                expected_accuracy=0.99,
-                avg_latency_ms=500,
-                cost_per_minute=0.006,  # $0.006/min on GCP
-                requires_gpu=True,
-                requires_internet=True,
             ),
             # SpeechBrain models (local, adaptive, noise-robust)
             "speechbrain-asr-crdnn": ModelConfig(

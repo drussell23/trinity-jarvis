@@ -88498,11 +88498,6 @@ class JarvisSystemKernel:
                     "enabled": _flag("JARVIS_OUROBOROS_SIMULATOR_ENABLED", "true"),
                     "activation_policy": "runtime_introspection",
                 },
-                "ecapa_cloud_service": {
-                    "available": (repo_root / "backend" / "cloud_services" / "ecapa_cloud_service.py").exists(),
-                    "enabled": _flag("JARVIS_ECAPA_SIDECAR_ENABLED", "false"),
-                    "activation_policy": "voice_backend_sidecar",
-                },
             },
         }
 

@@ -1,7 +1,7 @@
 """Cost Intelligence MCP Server — unified cost visibility and control.
 
 Follows the `register_with_broker` pattern. Wraps CostTracker,
-IntelligentGCPOptimizer, CloudCapacityController, and UsagePatternAnalyzer
+IntelligentGCPOptimizer and UsagePatternAnalyzer
 into MCP-accessible tools and resources for AI-driven cost management.
 
 Tools:
@@ -69,7 +69,6 @@ class CostIntelligenceMCP:
     Integrates with:
     - CostTracker: budget enforcement, spend recording
     - UsagePatternAnalyzer: learned usage patterns
-    - CloudCapacityController: scaling decisions
     - GCPVMManager: VM lifecycle stats
     """
 
@@ -80,7 +79,6 @@ class CostIntelligenceMCP:
         self._mcp_active = False
         self._cost_tracker = None
         self._usage_analyzer = None
-        self._capacity_controller = None
 
     async def initialize(self) -> bool:
         """Initialize by connecting to existing singletons."""
@@ -99,18 +97,10 @@ class CostIntelligenceMCP:
             except (ImportError, Exception) as e:
                 logger.debug("[CostMCP] UsagePatternAnalyzer not available: %s", e)
 
-            # Connect to CloudCapacityController
-            try:
-                from backend.core.cloud_capacity_controller import get_cloud_capacity_controller
-                self._capacity_controller = get_cloud_capacity_controller()
-            except (ImportError, Exception) as e:
-                logger.debug("[CostMCP] CloudCapacityController not available: %s", e)
-
             self._initialized = True
-            logger.info("[CostMCP] Initialized (tracker=%s, analyzer=%s, capacity=%s)",
+            logger.info("[CostMCP] Initialized (tracker=%s, analyzer=%s)",
                         self._cost_tracker is not None,
-                        self._usage_analyzer is not None,
-                        self._capacity_controller is not None)
+                        self._usage_analyzer is not None)
             return True
 
         except Exception as e:
@@ -403,13 +393,6 @@ class CostIntelligenceMCP:
                 report["usage_patterns"] = usage
             except Exception as e:
                 report["usage_patterns_error"] = str(e)
-
-        # Capacity controller stats
-        if self._capacity_controller:
-            try:
-                report["capacity_stats"] = self._capacity_controller.get_stats()
-            except Exception as e:
-                report["capacity_stats_error"] = str(e)
 
         # Budget status
         if self._cost_tracker:

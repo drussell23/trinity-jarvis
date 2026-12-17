@@ -222,11 +222,9 @@ repos:
 # New test credentials come from tests/support/fake_credentials.py, so this list does not grow.
 allowed_findings:
   "sha256:6eaed8c5e0a454d335c852048e568eb255800e368594ce2b8483e100c71e5818": "a deployment's service account, not a person (pii/home_folder CLAUDE.md:265, CLAUDE.md:265)"
-  "sha256:52cc16fbd4f10221adf58df152aca0257da6e7b8d9860b9969f5a5f42d602c43": "a deployment's service account, not a person (pii/home_folder backend/cloud_services/Dockerfile:143)"
   "sha256:fab28236d6469c9345840a410219f2d55e607843c382af31f5914e82b70fd64a": "a deployment's service account, not a person (pii/home_folder backend/core/ouroboros/governance/process_session.py:509)"
   "sha256:293fa0812de08786b56821cd78f18592060613c8bd53fb042bedbc11531180de": "a deployment's service account, not a person (pii/home_folder backend/core/ouroboros/governance/workspace_guard.py:6)"
   "sha256:9d4905ad9fabfe30f7eab382fdf448cf3930ae7e77b9fee2a6dca41b9ac0c0bb": "a deployment's service account, not a person (pii/windows_home_folder backend/core/process_identity.py:17)"
-  "sha256:fd849925f5d36f78f60f8b29e9b5a635bf57e5a451485e9fcf9ac5838c3c1811": "a deployment's service account, not a person (pii/home_folder docker/Dockerfile.gcp-inference:198)"
   "sha256:d706dd61db4a66bc546bc659f4541e073aefb84b67757c9819ee742415667548": "a deployment's service account, not a person (pii/home_folder docker/Dockerfile.training:151)"
   "sha256:f52a6ba7ef3b69babfa089acaa909671b62cee6e5343a9be9ab7bd500c5f1b3a": "a deployment's service account, not a person (pii/windows_home_folder docs/architecture/paper_assets/engage/FORMAT.md:4)"
   "sha256:a640fdfb7b4955a3deba9141836f08dac8928e21f218dad5f253c3d10d9af259": "a deployment's service account, not a person (pii/windows_home_folder docs/architecture/paper_assets/engage/FORMAT.md:94)"

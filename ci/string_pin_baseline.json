@@ -813,7 +813,6 @@
     "tests/unit/core/test_synthetic_progress_reset.py": 1,
     "tests/unit/test_cleanup_manager_mcp.py": 7,
     "tests/unit/test_dynamic_component_mcp.py": 10,
-    "tests/unit/test_ecapa_mcp.py": 7,
     "tests/unit/test_fault_guard_mcp.py": 11,
     "tests/unit/test_gcp_vm_mcp.py": 9,
     "tests/unit/test_memory_optimizer_mcp.py": 13,
@@ -835,5 +834,5 @@
     "tests/voice/test_weather_route_precision.py": 3,
     "tests/voice_unlock/test_keychain_opening.py": 1
   },
-  "total": 2765
+  "total": 2758
 }

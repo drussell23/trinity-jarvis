@@ -256,38 +256,33 @@ def test_j_prime_closing_without_done_still_says_how_it_ended():
 
 
 def test_the_cloud_fallback_says_its_reply_was_cut(monkeypatch):
-    from backend.core import prime_router as pr
+    """The Claude lane's stream (voice_brain_lane.claude_stream, the held
+    seam) ends with why it stopped; the router relays it untouched."""
+    from backend.core import prime_router as pr, voice_brain_lane
 
-    class Stream:
-        async def __aenter__(self):
-            return self
+    seen = {}
 
-        async def __aexit__(self, *exc):
-            return False
+    async def held_stream(job, messages, *, max_tokens, system=None, **params):
+        seen.update(job=job, messages=messages, system=system, params=params)
+        for piece in ("Restart the router first. ", "And you can"):
+            yield piece
+        yield Ended("max_tokens")
 
-        @property
-        def text_stream(self):
-            return _stream("Restart the router first. ", "And you can")
-
-        async def get_final_message(self):
-            return types.SimpleNamespace(stop_reason="max_tokens")
-
-    cloud = types.SimpleNamespace(messages=types.SimpleNamespace(stream=lambda **kw: Stream()))
+    monkeypatch.setattr(voice_brain_lane, "claude_stream", held_stream)
     router = pr.PrimeRouter.__new__(pr.PrimeRouter)
     router._initialized, router._prime_client = True, None
-    router._config = types.SimpleNamespace(enable_cloud_fallback=True)
+    router._config = pr.PrimeRouterConfig()
     monkeypatch.setattr(pr, "_cloud_lane_allowed", lambda: True)
 
     async def no_probe(deadline):
         return None
-
-    async def client():
-        return cloud
     router._resolve_unknown_prime_status = no_probe
-    router._get_cloud_client = client
-    pieces = asyncio.run(_collect(router.generate_stream(prompt="hi")))
+    pieces = asyncio.run(_collect(router.generate_stream(prompt="hi", context=[{"role": "user", "content": "a"}],
+                                                         stop=["\n\n"])))
     assert pieces[:-1] == ["Restart the router first. ", "And you can"]
     assert isinstance(pieces[-1], Ended) and pieces[-1].reason == "max_tokens" and pieces[-1].cut
+    assert seen["job"] == pr._cloud_job() and seen["params"] == {"stop_sequences": ["\n\n"]}
+    assert seen["messages"][-1] == {"role": "user", "content": "hi"} and len(seen["messages"]) == 2
 
 
 def _router_writing(stream_of, monkeypatch, seen=None):

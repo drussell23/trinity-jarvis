@@ -50,7 +50,7 @@ import os
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, AsyncGenerator
+from typing import Any, AsyncGenerator, Dict, List, Optional, Tuple
 
 from backend.core.async_safety import LazyAsyncLock
 
@@ -108,11 +108,33 @@ def compute_remaining(deadline: Optional[float], own_timeout: float) -> float:
 
 
 
-def _cloud_model() -> str:
-    """The Claude model the cloud fallback asks: the policy's, through the one
-    resolver (interactive_brain_router.claude_model_for), never one written here."""
-    from backend.core.interactive_brain_router import claude_model_for
-    return claude_model_for("heavy")
+#: The complexity the router's Claude lane answers at: its job is the policy's
+#: for that complexity (interactive_brain_router.claude_job_for), never a
+#: model written here.
+_CLOUD_COMPLEXITY = "heavy"
+#: Who JARVIS is, when the caller sends no system prompt of its own.
+_DEFAULT_SYSTEM = "You are JARVIS, an intelligent AI assistant."
+
+
+def _cloud_job() -> str:
+    """The policy job the router's Claude lane is held, priced and ledgered
+    as (``voice_brain_lane.claude_request``). Raises when the policy names
+    none: the call fails as unconfigured, never on a guessed model."""
+    from backend.core.interactive_brain_router import claude_job_for
+    job = claude_job_for(_CLOUD_COMPLEXITY)
+    if not job:
+        raise RuntimeError(f"the policy names no Claude job for {_CLOUD_COMPLEXITY!r}")
+    return job
+
+
+def _cloud_request(prompt: str, system_prompt: Optional[str],
+                   context: Optional[List[Dict[str, str]]], stop: Any) -> Tuple[List[Dict[str, str]], str, Dict[str, Any]]:
+    """One request's parts for the Claude lane: the conversation (a copy --
+    the caller's list is never changed), the system prompt, and the request
+    parameters beyond them (stop sequences when asked)."""
+    messages = [*(context or ()), {"role": "user", "content": prompt}]
+    params: Dict[str, Any] = {"stop_sequences": list(stop)} if stop else {}
+    return messages, system_prompt or _DEFAULT_SYSTEM, params
 
 class _EndpointAwareCircuitBreaker:
     """v242.0: Endpoint-aware circuit breaker. Resets on endpoint change."""
@@ -256,6 +278,9 @@ class PrimeRouterConfig:
     # Performance thresholds
     local_timeout: float = field(default_factory=lambda: _get_env_float("PRIME_LOCAL_TIMEOUT", 30.0))
     cloud_timeout: float = field(default_factory=lambda: _get_env_float("PRIME_CLOUD_TIMEOUT", 60.0))
+    # The output cap a stream asks for when its caller names none (generate()
+    # takes its own max_tokens argument).
+    cloud_max_tokens: int = field(default_factory=lambda: int(_get_env_float("PRIME_CLOUD_MAX_TOKENS", 4096)))
     # v235.4: GCP VM uses CPU inference (~25-35s). 30s local_timeout always times out.
     # Separate timeout for GCP-routed requests to accommodate slower CPU inference.
     gcp_timeout: float = field(default_factory=lambda: _get_env_float("PRIME_GCP_TIMEOUT", 120.0))
@@ -355,8 +380,12 @@ def _fold_refusal(lane: str, exc: BaseException) -> None:
     ``paid_lanes.allowed_verdict``, stops sending to a lane that is out of
     funds. 2026-11-18 12:45: Anthropic's "credit balance is too low" reached
     the user, and nothing recorded it, so every fallback would ask again.
-    Never raises."""
+    The seam (``voice_brain_lane.classify``) raises its verdict *from* the
+    provider's answer, so that answer is read where it is: the exception,
+    else its cause. Never raises."""
     try:
+        if getattr(exc, "status_code", None) is None and exc.__cause__ is not None:
+            exc = exc.__cause__
         status = getattr(exc, "status_code", None)
         if status is None:
             return                      # not an answer from the provider (a timeout, a connection error)
@@ -400,7 +429,6 @@ class PrimeRouter:
         self._config = config or PrimeRouterConfig()
         self._metrics = RoutingMetrics()
         self._prime_client = None
-        self._cloud_client = None
         self._graceful_degradation = None
         self._lock = asyncio.Lock()
         self._initialized = False
@@ -576,37 +604,13 @@ class PrimeRouter:
                 except Exception as e:
                     logger.debug(f"[PrimeRouter] Graceful degradation not available: {e}")
 
-            # v307.0: Eagerly initialize cloud client so _decide_route()
-            # can fall back to Claude when J-Prime is unavailable -- when the
-            # paid-lane authority allows that lane at all.
-            self._cloud_client = None
-            await self._get_cloud_client()
-
             self._initialized = True
             logger.info("[PrimeRouter] Initialization complete")
 
-    async def _get_cloud_client(self):
-        """The cloud Claude client, built only when the paid-lane authority
-        allows that lane (``paid_lanes``: switched on, credentialed, funded).
-
-        It used to be built from ``ANTHROPIC_API_KEY`` alone, the one paid
-        client in the process that did not ask -- and a router with no lane
-        still "fell back to cloud" on every J-Prime error.
-        """
-        if not _cloud_lane_allowed():
-            return None
-        if self._cloud_client is None:
-            try:
-                from anthropic import AsyncAnthropic
-                from backend.core import anthropic_seam
-                self._cloud_client = anthropic_seam.async_client(key=os.getenv("ANTHROPIC_API_KEY"))
-                logger.info("[PrimeRouter] Cloud Claude client initialized")
-            except ImportError:
-                logger.warning("[PrimeRouter] anthropic package not available")
-        return self._cloud_client
-
     def _cloud_fallback_possible(self) -> bool:
-        """Whether a failed local generation has a cloud lane to fall back to."""
+        """Whether a failed local generation has a cloud lane to fall back to.
+        The lane is the paid-call seam (``voice_brain_lane``), which holds,
+        prices and ledgers every Claude request; this router owns no client."""
         return self._config.enable_cloud_fallback and _cloud_lane_allowed()
 
     async def _resolve_unknown_prime_status(self, deadline: Optional[float]) -> None:
@@ -671,8 +675,8 @@ class PrimeRouter:
         ):
             return RoutingDecision.GCP_PRIME
 
-        # -- Priority 2: Cloud Claude (paid fallback, only if client exists) --
-        if self._cloud_fallback_possible() and self._cloud_client is not None:
+        # -- Priority 2: Cloud Claude (the paid lane, when its authority allows it) --
+        if self._cloud_fallback_possible():
             return RoutingDecision.CLOUD_CLAUDE
 
         # -- Priority 3: Nothing available --
@@ -1246,53 +1250,35 @@ class PrimeRouter:
         temperature: float,
         **kwargs
     ) -> RouterResponse:
-        """Generate using cloud Claude API."""
-        client = await self._get_cloud_client()
-        if client is None:
-            raise RuntimeError("Cloud client not available")
+        """One Claude answer through the paid-call seam
+        (``voice_brain_lane.claude_request``): held against the spend
+        ledger, sanitized, priced and settled as the router's policy job. A
+        request sent around the seam is refused by the transport guard
+        (``UnheldPaidRequest``) -- which is how every answer failed with
+        J-Prime away (the boot checklist, 2026-12-16)."""
+        from backend.core import voice_brain_lane
 
-        # Build messages
-        messages = []
-        if context:
-            messages.extend(context)
-        messages.append({"role": "user", "content": prompt})
-
-        start_time = time.time()
-
-        # v237.0: Pass stop sequences to Anthropic API
-        create_kwargs = {
-            "model": _cloud_model(),
-            "max_tokens": max_tokens,
-            "system": system_prompt or "You are JARVIS, an intelligent AI assistant.",
-            "messages": messages,
-        }
-        stop_seqs = kwargs.get("stop")
-        if stop_seqs:
-            create_kwargs["stop_sequences"] = stop_seqs
-
+        messages, system, params = _cloud_request(prompt, system_prompt, context, kwargs.get("stop"))
         # v241.0: deadline-aware cloud timeout
-        _cloud_timeout = compute_remaining(
+        timeout = compute_remaining(
             kwargs.get("deadline"), self._config.cloud_timeout
         ) if "deadline" in kwargs else self._config.cloud_timeout
+        start_time = time.time()
         try:
-            response = await asyncio.wait_for(
-                client.messages.create(**create_kwargs),
-                timeout=_cloud_timeout,
-            )
+            response = await asyncio.wait_for(voice_brain_lane.claude_request(
+                _cloud_job(), {"messages": messages, "system": system}, max_tokens=max_tokens, **params,
+            ), timeout=timeout)
         except Exception as exc:
             _fold_refusal("claude", exc)
             raise
-
-        latency_ms = (time.time() - start_time) * 1000
-        content = response.content[0].text if response.content else ""
-
+        usage = getattr(response, "usage", None)
         return RouterResponse(
-            content=content,
+            content=voice_brain_lane.text_of(response),
             source="cloud_claude",
-            latency_ms=latency_ms,
-            model=response.model,
-            tokens_used=response.usage.output_tokens if response.usage else 0,
-            metadata={"usage": response.usage.model_dump() if response.usage else {}},
+            latency_ms=(time.time() - start_time) * 1000,
+            model=getattr(response, "model", "") or "",
+            tokens_used=getattr(usage, "output_tokens", 0) if usage else 0,
+            metadata={"usage": usage.model_dump() if usage is not None and hasattr(usage, "model_dump") else {}},
         )
 
     def _generate_degraded(self, prompt: str) -> RouterResponse:
@@ -1346,36 +1332,18 @@ class PrimeRouter:
                 logger.warning(f"[PrimeRouter] Local streaming failed: {e}")
                 local_error = str(e)
 
-        # Fall back to cloud streaming
+        # Fall back to the Claude lane, through the paid-call seam: it relays
+        # the text and ends with why it stopped (speech_segments.Ended), as
+        # the local lane does -- "max_tokens" is a cut.
         if self._cloud_fallback_possible():
-            client = await self._get_cloud_client()
-            if client:
-                # v237.0: Copy context to avoid mutating caller's list
-                messages = list(context or [])
-                messages.append({"role": "user", "content": prompt})
+            from backend.core import voice_brain_lane
 
-                # v237.0: Pass stop sequences to Anthropic streaming API
-                stream_kwargs = {
-                    "model": _cloud_model(),
-                    "max_tokens": kwargs.get("max_tokens", 4096),
-                    "temperature": kwargs.get("temperature", 0.7),
-                    "system": system_prompt or "You are JARVIS.",
-                    "messages": messages,
-                }
-                stop_seqs = kwargs.get("stop")
-                if stop_seqs:
-                    stream_kwargs["stop_sequences"] = stop_seqs
-
-                from backend.core.speech_segments import Ended
-
-                async with client.messages.stream(**stream_kwargs) as stream:
-                    async for text in stream.text_stream:
-                        yield text
-                    # Why it stopped, as the local lane says it (prime_client
-                    # ``_stream_pieces``): "max_tokens" is a cut.
-                    final = await stream.get_final_message()
-                yield Ended(getattr(final, "stop_reason", "") or "")
-                return
+            messages, system, params = _cloud_request(prompt, system_prompt, context, kwargs.get("stop"))
+            async for piece in voice_brain_lane.claude_stream(
+                    _cloud_job(), messages, max_tokens=kwargs.get("max_tokens", self._config.cloud_max_tokens),
+                    system=system, **params):
+                yield piece
+            return
 
         # No model answered. Raised, never yielded: a yielded sentence is
         # read by the consumer as what the model said.
@@ -1396,7 +1364,7 @@ class PrimeRouter:
                 "status": self._prime_client.get_status() if self._prime_client else None,
             },
             "cloud_client": {
-                "available": self._cloud_client is not None,
+                "available": self._cloud_fallback_possible(),
             },
             "metrics": {
                 "total_requests": self._metrics.total_requests,
@@ -1413,8 +1381,6 @@ class PrimeRouter:
         """Close the router and cleanup resources."""
         if self._prime_client:
             await self._prime_client.close()
-        if self._cloud_client:
-            await self._cloud_client.close()
         self._initialized = False
         logger.info("[PrimeRouter] Closed")
 

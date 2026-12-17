@@ -68288,8 +68288,7 @@ class JarvisSystemKernel:
             self._emit_event(SupervisorEventType.PHASE_START, "Phase: Trinity", phase="trinity", correlation_id=_cid_tr)
             if _TRACE_HOOKS_AVAILABLE:
                 _safe_trace(_trace_phase_enter, "trinity", progress=65, metadata={"correlation_id": _cid_tr})
-            issue_collector.set_current_phase("Phase 5: Trinity")
-            issue_collector.set_current_zone("Zone 5.7")
+            self._enter_trinity_phase()
             # v198.2: UNIFIED TRINITY TIMEOUT CALCULATION
             # =====================================================================
             # ROOT CAUSE FIX: Previously, DMS timeout and component startup timeout
@@ -78806,6 +78805,22 @@ class JarvisSystemKernel:
                 self._proactive_drive = None
                 self.logger.warning("[Kernel] Governance fallback: ProactiveDrive failed: %s", exc)
 
+    def _enter_trinity_phase(self) -> None:
+        """The kernel enters phase 5, whether or not it has work: the
+        lifecycle reaches READY only through STARTING_TRINITY, and the
+        phase's body (:meth:`_phase_trinity`) runs only with Trinity on.
+        Entered inside that body, a boot with JARVIS_TRINITY_ENABLED=false
+        failed at its last step: "Invalid transition: starting_intelligence
+        + ready" (2026-12-16 17:23)."""
+        issues = get_startup_issue_collector()
+        issues.set_current_phase("Phase 5: Trinity")
+        issues.set_current_zone("Zone 5.7")
+        self._state = self._lifecycle_engine.transition(
+            self._LifecycleEvent.TRINITY_START,
+            actor="supervisor",
+            reason="trinity" if self.config.trinity_enabled else "trinity (disabled: nothing to start)",
+        )
+
     async def _phase_trinity(self) -> bool:
         """
         Phase 5: Initialize Trinity cross-repo integration.
@@ -78824,13 +78839,10 @@ class JarvisSystemKernel:
         Starts:
         - J-Prime (local LLM inference or Hollow Client routing to GCP)
         - Reactor-Core (training pipeline)
-        """
-        self._state = self._lifecycle_engine.transition(
-            self._LifecycleEvent.TRINITY_START,
-            actor="supervisor",
-            reason="trinity",
-        )
 
+        The kernel has already entered the phase (``TRINITY_START``, at the
+        phase boundary in the startup sequence): this is its optional body.
+        """
         # v266.0: Single authoritative Trinity phase deadline.
         # All sub-waits in this phase are capped by remaining budget so we do not
         # hit an unrelated outer timeout while inner operations still expect time.

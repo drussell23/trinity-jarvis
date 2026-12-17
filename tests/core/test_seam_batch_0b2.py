@@ -210,7 +210,7 @@ class StreamStandIn:
             yield SimpleNamespace(type="content_block_delta", delta=SimpleNamespace(text=text))
 
     async def get_final_message(self):
-        return SimpleNamespace(usage={"input_tokens": 800, "output_tokens": 12})
+        return SimpleNamespace(usage={"input_tokens": 800, "output_tokens": 12}, stop_reason="max_tokens")
 
 
 def _stream_client(monkeypatch, stand_in):
@@ -224,7 +224,13 @@ def test_a_streamed_answer_arrives_as_it_is_written_and_settles_to_its_final_usa
     async def go():
         return [part async for part in lane.claude_stream("screen_observation", [{"role": "user", "content": "x"}],
                                                           max_tokens=200)]
-    assert asyncio.run(go()) == ["The ", "weather ", "is clear."]
+    from backend.core.speech_segments import Ended
+
+    pieces = asyncio.run(go())
+    assert pieces[:-1] == ["The ", "weather ", "is clear."]
+    # It ends as the local lane ends its streams: text-free, saying why it stopped.
+    assert isinstance(pieces[-1], Ended) and pieces[-1] == "" and pieces[-1].reason == "max_tokens"
+    assert pieces[-1].cut
     db = sqlite3.connect(str(ledger))
     [(state, actual)] = db.execute("SELECT state, actual_usd FROM holds").fetchall()
     db.close()
@@ -310,3 +316,14 @@ def test_every_job_the_hands_name_is_priced():
     for job, entry in policy["assistant_models"]["jobs"].items():
         for model in filter(None, (entry["model"], entry.get("conserve"))):
             assert pp.price_of(entry["provider"], model) is not None, (job, model)
+
+
+def test_only_a_content_delta_is_relayed_as_words():
+    """A server-sent event of any other kind is never read as what the model
+    wrote, whatever its delta carries (``message_delta`` closes the message)."""
+    counted = []
+    paid = SimpleNamespace(emitted=counted.append, report_input=lambda usage: None)
+    closing = SimpleNamespace(type="message_delta", delta=SimpleNamespace(text="not an answer", stop_reason="end_turn"))
+    assert lane._relay_stream_event(paid, closing) == "" and counted == []
+    words = SimpleNamespace(type="content_block_delta", delta=SimpleNamespace(text="an answer"))
+    assert lane._relay_stream_event(paid, words) == "an answer" and counted == ["an answer"]

@@ -23,12 +23,7 @@ discovery:
     - "*_demo.py"
     - "__pycache__"
     # Excluded vision models (using Claude API instead)
-    - "ml_intent_classifier.py"
     - "lazy_vision_engine.py"
-    - "semantic_understanding_engine.py"
-    - "neural_command_router.py"
-    - "meta_learning_framework.py"
-    - "continuous_learning_pipeline.py"
 
 # Model blocklist - These specific models will NOT be loaded
 model_blocklist:

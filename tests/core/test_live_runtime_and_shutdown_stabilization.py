@@ -337,7 +337,7 @@ async def test_macos_tts_refuses_and_preempts_immediately_on_shutdown(monkeypatc
 
 @pytest.mark.asyncio
 async def test_parallel_initializer_binds_background_tasks_to_main_loop_and_stops_cleanly(monkeypatch):
-    """Worker-thread loaders for neural_mesh & hybrid_orchestrator must schedule
+    """The worker-thread loader for hybrid_orchestrator must schedule
     async startups onto the live main loop (never stranding tasks on a closed
     worker loop) and ParallelInitializer.shutdown() must stop them cleanly."""
     from backend.core.ai_loader import AILoaderConfig, AsyncModelManager
@@ -345,30 +345,8 @@ async def test_parallel_initializer_binds_background_tasks_to_main_loop_and_stop
 
     main_loop = asyncio.get_running_loop()
     created_loops = []
-    stopped_flags = {"mesh": False, "orch": False}
+    stopped_flags = {"orch": False}
     health_tasks = []
-
-    fake_nm_mod = types.ModuleType("neural_mesh.integration")
-
-    class _FakeNMConfig:
-        def __init__(self, **kwargs):
-            self.kwargs = kwargs
-
-    async def _fake_init_nm(cfg):
-        created_loops.append(("mesh", asyncio.get_running_loop()))
-        t = asyncio.create_task(asyncio.sleep(300))
-        health_tasks.append(t)
-        return {"mesh": True}
-
-    async def _fake_shutdown_nm():
-        stopped_flags["mesh"] = True
-        for t in list(health_tasks):
-            t.cancel()
-            await asyncio.gather(t, return_exceptions=True)
-
-    fake_nm_mod.NeuralMeshConfig = _FakeNMConfig
-    fake_nm_mod.initialize_neural_mesh = _fake_init_nm
-    fake_nm_mod.shutdown_neural_mesh = _fake_shutdown_nm
 
     fake_ho_mod = types.ModuleType("core.hybrid_orchestrator")
 
@@ -387,8 +365,6 @@ async def test_parallel_initializer_binds_background_tasks_to_main_loop_and_stop
     orch_instance = _FakeOrch()
     fake_ho_mod.get_orchestrator = lambda: orch_instance
 
-    monkeypatch.setitem(sys.modules, "neural_mesh", types.ModuleType("neural_mesh"))
-    monkeypatch.setitem(sys.modules, "neural_mesh.integration", fake_nm_mod)
     monkeypatch.setitem(sys.modules, "core.hybrid_orchestrator", fake_ho_mod)
 
     mgr = AsyncModelManager(AILoaderConfig(max_workers=2, quantize_default=False))
@@ -399,16 +375,15 @@ async def test_parallel_initializer_binds_background_tasks_to_main_loop_and_stop
     init = ParallelInitializer(app)
 
     await init._init_optimized_intelligence()
-    assert await app.state.neural_mesh.wait_ready(timeout=5.0)
     assert await app.state.hybrid_orchestrator.wait_ready(timeout=5.0)
 
-    assert len(created_loops) == 2
+    assert len(created_loops) == 1
     for name, loop in created_loops:
         assert loop is main_loop, f"{name} ran on {loop} instead of main_loop"
         assert not loop.is_closed()
 
     await init.shutdown()
-    assert stopped_flags == {"mesh": True, "orch": True}
+    assert stopped_flags == {"orch": True}
     assert all(t.done() for t in health_tasks)
 
 

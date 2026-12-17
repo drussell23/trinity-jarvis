@@ -4,7 +4,6 @@ JARVIS AGI OS - Main Coordinator
 The central coordinator for the Autonomous General Intelligence Operating System.
 Integrates all JARVIS systems into a cohesive autonomous platform:
 
-- MAS (Multi-Agent System): Neural Mesh agent coordination
 - SAI (Self-Aware Intelligence): Self-monitoring and optimization
 - CAI (Context Awareness Intelligence): Intent prediction
 - Voice Communication: Real-time Daniel TTS
@@ -165,7 +164,6 @@ class AGIOSCoordinator:
     Integrates all systems:
     - AGI OS components (voice, approval, events, orchestration)
     - Intelligence systems (SAI, CAI)
-    - Neural Mesh (multi-agent coordination)
     - Hybrid Orchestrator (routing and execution)
     - Autonomy systems (decision, permission, execution)
     """
@@ -187,9 +185,6 @@ class AGIOSCoordinator:
         self._cai_system: Optional[Any] = None
         self._learning_db: Optional[Any] = None
 
-        # Neural Mesh
-        self._neural_mesh: Optional[Any] = None
-        self._jarvis_bridge: Optional[Any] = None  # v237.0: JARVISNeuralMeshBridge
         self._event_bridge: Optional[Any] = None  # v237.2: NeuralMesh ↔ EventStream bridge
         self._notification_monitor: Optional[Any] = None  # v237.2: macOS notification listener
         self._system_event_monitor: Optional[Any] = None  # v237.3: macOS system event listener
@@ -246,8 +241,6 @@ class AGIOSCoordinator:
         )
 
         # v253.4: Track registered callbacks for cleanup on stop()
-        self._agent_status_callback: Optional[Any] = None
-        self._agent_status_registry: Optional[Any] = None
         self._approval_callback: Optional[Any] = None
 
         # Statistics
@@ -292,7 +285,7 @@ class AGIOSCoordinator:
             memory_mode: Optional startup memory mode from resource orchestrator.
                 v255.0: Propagated from supervisor's pre-flight checks. Values:
                 local_full, local_optimized, sequential, cloud_first, cloud_only, minimal.
-                Used by _init_agi_os_components() and _init_neural_mesh() to adapt
+                Used by _init_agi_os_components() to adapt
                 loading strategy under memory pressure.
         """
         if self._state == AGIOSState.ONLINE:
@@ -343,31 +336,23 @@ class AGIOSCoordinator:
         # v253.1: Top-level AGI startup phases now use explicit per-phase
         # bounded timeouts + heartbeat reporting. This prevents a single
         # hanging sub-phase from holding supervisor startup indefinitely.
-        # v254.0: Rebalanced phase defaults to reduce total from 225s→180s.
-        # Previous 225s total always triggered budget scaling on the default
-        # 110s budget (supervisor outer timeout was only 120s), compressing
-        # neural_mesh from 90s to ~36s and causing agent/bridge timeouts.
-        # v254.0: Supervisor outer timeout raised to 300s (budget ~290s after
-        # reserve), so these defaults fit without scaling.
+        # v254.0: Supervisor outer timeout 300s (budget ~290s after reserve),
+        # so these defaults fit without scaling.
         # v254.1: Observed timings from startup10:
         #   components:  8 sub-components sequential, Ghost Hands alone ~5s,
         #                ghost display ~13s → needs 25-30s. Set 35s.
         #   intelligence: 45 (kept — speaker verification loads ECAPA-TDNN)
-        #   neural_mesh: bridge needs ~47s, agents ~22s → needs 80-90s. Set 100s.
         #   hybrid: 5 (just object construction, <1s typical)
         #   screen_analyzer: 25 (fixed Py3.9 threading, faster now)
         #   components_connected: 15 (lightweight wiring + callback setup; bulk
         #     tool registration moved to background task in v265.6)
-        # New total: 35+45+100+5+25+15 = 225s (fits 290s budget with 65s spare)
+        # Total: 35+45+5+25+15 = 125s (the neural mesh phase was removed 2026-12-16)
         phase_timeouts = {
             "agi_os_components": _env_float(
                 "JARVIS_AGI_OS_PHASE_COMPONENTS_TIMEOUT", 35.0
             ),
             "intelligence_systems": _env_float(
                 "JARVIS_AGI_OS_PHASE_INTELLIGENCE_TIMEOUT", 45.0
-            ),
-            "neural_mesh": _env_float(
-                "JARVIS_AGI_OS_PHASE_NEURAL_MESH_TIMEOUT", 100.0
             ),
             "hybrid_orchestrator": _env_float(
                 "JARVIS_AGI_OS_PHASE_HYBRID_TIMEOUT", 5.0
@@ -563,11 +548,6 @@ class AGIOSCoordinator:
             self._init_intelligence_systems,
         )
         await _run_phase(
-            "neural_mesh",
-            "Neural Mesh initialized",
-            self._init_neural_mesh,
-        )
-        await _run_phase(
             "hybrid_orchestrator",
             "Hybrid orchestrator initialized",
             self._init_hybrid_orchestrator,
@@ -619,14 +599,6 @@ class AGIOSCoordinator:
         stop_step_timeout = max(0.1, _env_float("AGI_OS_STOP_STEP_TIMEOUT", 8.0))
         health_task_timeout = max(0.1, _env_float("AGI_OS_HEALTH_TASK_STOP_TIMEOUT", 3.0))
         farewell_timeout = max(0.1, _env_float("AGI_OS_SHUTDOWN_ANNOUNCE_TIMEOUT", 2.5))
-        mesh_stop_timeout = max(
-            stop_step_timeout,
-            _env_float("AGI_OS_NEURAL_MESH_STOP_TIMEOUT", 20.0),
-        )
-        bridge_stop_timeout = max(
-            stop_step_timeout,
-            _env_float("AGI_OS_NEURAL_BRIDGE_STOP_TIMEOUT", 15.0),
-        )
         hybrid_stop_timeout = max(
             stop_step_timeout,
             _env_float("AGI_OS_HYBRID_STOP_TIMEOUT", 12.0),
@@ -849,49 +821,13 @@ class AGIOSCoordinator:
                 return_exceptions=True,
             )
 
-            # v253.4: Unregister agent status callback BEFORE stopping bridge/mesh.
-            # The callback holds refs to bridge_ref and registry — must be removed
-            # before those objects are torn down to prevent use-after-free and
-            # callback accumulation across warm restarts.
-            if self._agent_status_callback and self._agent_status_registry:
-                try:
-                    if hasattr(self._agent_status_registry, 'remove_status_change'):
-                        self._agent_status_registry.remove_status_change(
-                            self._agent_status_callback,
-                        )
-                except Exception as e:
-                    logger.debug("Agent status callback cleanup failed: %s", e)
-                self._agent_status_callback = None
-                self._agent_status_registry = None
-
-            # v237.0: Stop JARVIS Bridge (stops adapter agents, cancels startup tasks).
-            if self._jarvis_bridge:
-                await _run_stop_step(
-                    "JARVIS Bridge",
-                    self._jarvis_bridge.stop,
-                    timeout=bridge_stop_timeout,
-                )
-
-            # Stop Neural Mesh (stops production agents, bus, registry, orchestrator).
-            # Note: bridge.stop() above already calls coordinator.stop() internally.
-            # This second call is a defensive no-op when already stopped.
-            if self._neural_mesh:
-                await _run_stop_step(
-                    "Neural Mesh",
-                    self._neural_mesh.stop,
-                    timeout=mesh_stop_timeout,
-                )
         finally:
             self._hybrid_orchestrator = None
-            self._jarvis_bridge = None
-            self._neural_mesh = None
             self._event_bridge = None
             self._screen_analyzer = None
             self._ghost_hands = None
             self._ghost_display = None
             # v253.4: Clear callback refs (defensive — should be None already)
-            self._agent_status_callback = None
-            self._agent_status_registry = None
             self._approval_callback = None
             self._state = AGIOSState.OFFLINE
             logger.info("AGI OS stopped")
@@ -1542,165 +1478,6 @@ class AGIOSCoordinator:
         elapsed = time.monotonic() - intel_start
         logger.info("Intelligence systems initialized in %.1fs (budget: %.0fs)", elapsed, intel_budget)
 
-    async def _init_neural_mesh(self) -> None:
-        """Initialize Neural Mesh coordinator and production agents.
-
-        v251.1: Time-budget pattern — a single total budget is split across
-        the 3 sequential steps (coordinator, agents, bridge) so the sum of
-        inner timeouts never exceeds the outer timeout in the supervisor's
-        asyncio.wait_for().  Previously each step had independent 90-120s
-        defaults, summing to ~300s — far exceeding the supervisor's 90s
-        outer budget, guaranteeing a TimeoutError and agi_os:EROR status.
-
-        Budget allocation (proportional):
-          coordinator: 40%   (critical — must complete for agents/bridge)
-          agents:      30%   (important but non-fatal)
-          bridge:      30%   (important but non-fatal)
-        """
-        try:
-            # v255.0: Memory guard — defer neural mesh under memory pressure
-            _mem_mode = getattr(self, '_memory_mode', 'local_full')
-            if _mem_mode in ("minimal", "cloud_only"):
-                logger.info("Neural Mesh deferred: memory_mode=%s", _mem_mode)
-                self._component_status['neural_mesh'] = ComponentStatus(
-                    name='neural_mesh', available=False,
-                    error=f"Deferred: {_mem_mode}",
-                )
-                os.environ["JARVIS_NEURAL_MESH_DEFERRED"] = "true"
-                return
-
-            _skip_bridge = False
-            try:
-                import psutil as _psutil_nm
-                _avail_mb = _psutil_nm.virtual_memory().available / (1024 * 1024)
-                _nm_min = _env_float("JARVIS_AGI_OS_NEURAL_MESH_GUARD_MIN_MB", 1800.0)
-                _nm_bridge = _env_float("JARVIS_AGI_OS_NEURAL_MESH_GUARD_BRIDGE_MB", 2500.0)
-                if _avail_mb <= _nm_min:
-                    logger.warning(
-                        "Neural Mesh deferred: low memory (%.0fMB <= %.0fMB)",
-                        _avail_mb, _nm_min,
-                    )
-                    self._component_status['neural_mesh'] = ComponentStatus(
-                        name='neural_mesh', available=False,
-                        error=f"Deferred: {_avail_mb:.0f}MB",
-                    )
-                    os.environ["JARVIS_NEURAL_MESH_DEFERRED"] = "true"
-                    return
-                elif _avail_mb < _nm_bridge:
-                    logger.warning(
-                        "Neural Mesh: skipping bridge (%.0fMB < %.0fMB)",
-                        _avail_mb, _nm_bridge,
-                    )
-                    _skip_bridge = True
-            except Exception:
-                pass
-
-            # Total budget for all neural mesh init steps.
-            # Default 75s — capped to the phase timeout (also 75s by default).
-            # v254.0: Supervisor outer timeout raised to 260s, so the phase
-            # budget no longer gets squeezed.  Internal budget is min(env, phase-3).
-            _nm_env = _env_float("JARVIS_AGI_OS_NEURAL_MESH_BUDGET", 100.0)
-            _nm_phase = getattr(self, '_phase_budgets', {}).get(
-                "neural_mesh", 100.0,
-            )
-            total_budget = min(_nm_env, max(10.0, _nm_phase - 3.0))
-            budget_start = time.monotonic()
-
-            def _remaining() -> float:
-                """Remaining time in the budget."""
-                return max(1.0, total_budget - (time.monotonic() - budget_start))
-
-            # Step 1: Start coordinator (40% of budget)
-            from neural_mesh import start_neural_mesh
-            mesh_timeout = min(
-                _env_float("JARVIS_AGI_OS_NEURAL_MESH_TIMEOUT", total_budget * 0.4),
-                _remaining(),
-            )
-            self._neural_mesh = await self._run_timed_init_step(
-                "neural_mesh",
-                start_neural_mesh,
-                timeout_seconds=mesh_timeout,
-            )
-
-            # Cross-register with integration module so
-            # get_neural_mesh_coordinator() returns the correct instance
-            # regardless of which code path queries it.
-            try:
-                from neural_mesh.integration import (
-                    set_neural_mesh_coordinator,
-                    mark_neural_mesh_initialized,
-                )
-                set_neural_mesh_coordinator(self._neural_mesh)
-                mark_neural_mesh_initialized(True)
-                logger.info("[v_autonomy] Cross-registered coordinator with integration module")
-            except ImportError:
-                logger.debug("[v_autonomy] integration module not available for cross-registration")
-
-            # Step 2: Register production agents (30% of budget, non-fatal)
-            n_production = 0
-            try:
-                from neural_mesh.agents.agent_initializer import initialize_production_agents
-                agent_timeout = min(
-                    _env_float("JARVIS_AGI_OS_NEURAL_AGENT_TIMEOUT", total_budget * 0.3),
-                    _remaining(),
-                )
-
-                async def _init_production_agents() -> Any:
-                    return await initialize_production_agents(self._neural_mesh)
-
-                registered = await self._run_timed_init_step(
-                    "neural_mesh_agents",
-                    _init_production_agents,
-                    timeout_seconds=agent_timeout,
-                )
-                n_production = len(registered)
-            except Exception as agent_exc:
-                logger.warning("Production agent initialization failed (mesh still running): %s", agent_exc)
-
-            # Step 3: Wire system adapters (ALL remaining budget, non-fatal)
-            # v253.0: Changed from fixed 30% to ALL remaining budget.
-            # The bridge is the last step — giving it a fixed percentage
-            # meant overruns in Steps 1-2 could starve it. Now it gets
-            # everything that's left (typically 40-50s after Steps 1-2).
-            # v255.0: Skipped under moderate memory pressure (_skip_bridge).
-            n_adapters = 0
-            if _skip_bridge:
-                logger.info("Neural Mesh Bridge skipped (memory pressure)")
-            else:
-                try:
-                    from neural_mesh import start_jarvis_neural_mesh
-                    bridge_timeout = min(
-                        _env_float("JARVIS_AGI_OS_NEURAL_BRIDGE_TIMEOUT", _remaining()),
-                        _remaining(),
-                    )
-                    self._jarvis_bridge = await self._run_timed_init_step(
-                        "neural_mesh_bridge",
-                        start_jarvis_neural_mesh,
-                        timeout_seconds=bridge_timeout,
-                    )
-                    n_adapters = len(self._jarvis_bridge.registered_agents) if hasattr(self._jarvis_bridge, 'registered_agents') else 0
-                except Exception as bridge_exc:
-                    logger.warning("JARVIS Neural Mesh Bridge failed (mesh still running): %s", bridge_exc)
-
-            total = len(self._neural_mesh.get_all_agents()) if hasattr(self._neural_mesh, 'get_all_agents') else n_production + n_adapters
-            elapsed = time.monotonic() - budget_start
-            logger.info(
-                "Neural Mesh started: %d agents total (%d production, %d adapters) in %.1fs (budget: %.0fs)",
-                total, n_production, n_adapters, elapsed, total_budget,
-            )
-
-            self._component_status['neural_mesh'] = ComponentStatus(
-                name='neural_mesh',
-                available=True
-            )
-        except Exception as e:
-            logger.warning("Neural Mesh not available: %s", e)
-            self._component_status['neural_mesh'] = ComponentStatus(
-                name='neural_mesh',
-                available=False,
-                error=str(e)
-            )
-
     async def _init_hybrid_orchestrator(self) -> None:
         """Initialize Hybrid Orchestrator."""
         try:
@@ -2011,15 +1788,6 @@ class AGIOSCoordinator:
             # v253.4: Store reference for cleanup on stop()
             self._approval_callback = on_approval
 
-        # v237.2: Wire Neural Mesh ↔ ProactiveEventStream bidirectional bridge
-        if self._neural_mesh and self._event_stream:
-            try:
-                from .jarvis_integration import connect_neural_mesh
-                self._event_bridge = await connect_neural_mesh(self._neural_mesh)
-                logger.info("Neural Mesh ↔ Event Stream bridge connected")
-            except Exception as e:
-                logger.warning("Event bridge not available: %s", e)
-
         # v237.4: Initialize Ghost Display with YabaiSpaceDetector
         if self._ghost_display:
             try:
@@ -2030,133 +1798,6 @@ class AGIOSCoordinator:
                                 type(yabai_detector).__name__)
             except Exception as e:
                 logger.warning("Ghost Display initialization failed: %s", e)
-
-        # v239.0 / v265.6: Register Neural Mesh agent capabilities as tools in
-        # ToolRegistry.  ROOT CAUSE FIX: The registration loop iterates 60+ agents ×
-        # 5-10 capabilities each = 300-600 tool constructions.  Under CPU pressure
-        # this takes 10-30s, which ALWAYS exceeded the 10s components_connected phase
-        # budget and triggered DEGRADED state.  Fix: move the heavyweight bulk
-        # registration to a background task so _connect_components() finishes in <2s.
-        # The health-aware lifecycle callback handles late registration naturally.
-        if self._jarvis_bridge:
-            try:
-                from autonomy.langchain_tools import (
-                    NeuralMeshAgentTool,
-                    ToolRegistry,
-                )
-
-                registry = ToolRegistry.get_instance()
-                default_timeout = float(os.getenv("MESH_TOOL_TIMEOUT", "30"))
-
-                # v239.0: Health-aware tool lifecycle — deregister on agent death,
-                # re-register on agent recovery. Uses AgentRegistry status callbacks.
-                # This is lightweight and runs inline (instant callback registration).
-                coordinator = getattr(self._jarvis_bridge, '_coordinator', None)
-                agent_registry = getattr(coordinator, '_registry', None) if coordinator else None
-                if agent_registry and hasattr(agent_registry, 'on_status_change'):
-                    bridge_ref = self._jarvis_bridge
-                    timeout_ref = default_timeout
-
-                    def _on_agent_status_change(agent_info, old_status):
-                        """Sync/deregister mesh tools based on agent health."""
-                        from neural_mesh.data_models import AgentStatus as AS
-                        name = agent_info.agent_name
-                        new_status = agent_info.status
-
-                        # Agent went offline/error → remove its tools
-                        if new_status in (AS.OFFLINE, AS.ERROR, AS.SHUTTING_DOWN):
-                            agent = bridge_ref.get_agent(name)
-                            if agent:
-                                for cap in agent.capabilities:
-                                    tool_name = f"mesh:{name}:{cap}"
-                                    registry.unregister(tool_name)
-                                logger.info(
-                                    "[MeshToolLifecycle] Agent %s → %s: %d tools deregistered",
-                                    name, new_status.value, len(agent.capabilities),
-                                )
-
-                        # Agent recovered → re-register its tools
-                        elif (
-                            new_status in (AS.ONLINE, AS.BUSY)
-                            and old_status in (AS.OFFLINE, AS.ERROR, AS.INITIALIZING)
-                        ):
-                            agent = bridge_ref.get_agent(name)
-                            if agent:
-                                re_registered = 0
-                                for cap in agent.capabilities:
-                                    try:
-                                        tool = NeuralMeshAgentTool(
-                                            agent=agent,
-                                            capability=cap,
-                                            timeout_seconds=timeout_ref,
-                                        )
-                                        registry.register(tool, replace=True)
-                                        re_registered += 1
-                                    except Exception:
-                                        pass
-                                logger.info(
-                                    "[MeshToolLifecycle] Agent %s recovered: %d tools re-registered",
-                                    name, re_registered,
-                                )
-
-                    agent_registry.on_status_change(_on_agent_status_change)
-                    # v253.4: Store references for cleanup on stop()
-                    self._agent_status_callback = _on_agent_status_change
-                    self._agent_status_registry = agent_registry
-                    logger.info("[MeshToolLifecycle] Health-aware tool lifecycle active")
-
-                # v265.6: Bulk registration runs as background task — doesn't block
-                # the components_connected phase budget. Tools become available
-                # progressively as agents are registered.
-                async def _register_mesh_tools_background():
-                    """Background bulk registration of Neural Mesh agent tools."""
-                    registered = 0
-                    total_agents = len(self._jarvis_bridge.registered_agents)
-                    for agent_name in self._jarvis_bridge.registered_agents:
-                        agent = self._jarvis_bridge.get_agent(agent_name)
-                        if agent is None:
-                            continue
-                        for capability in agent.capabilities:
-                            try:
-                                tool = NeuralMeshAgentTool(
-                                    agent=agent,
-                                    capability=capability,
-                                    timeout_seconds=default_timeout,
-                                )
-                                registry.register(tool, replace=True)
-                                registered += 1
-                            except Exception:
-                                pass
-                        # Yield control every 10 agents to avoid starving the event loop
-                        if registered % 50 == 0:
-                            await asyncio.sleep(0)
-
-                    logger.info(
-                        "Neural Mesh → ToolRegistry: %d capabilities registered "
-                        "from %d agents (background)",
-                        registered,
-                        total_agents,
-                    )
-                    if registered == 0:
-                        logger.warning(
-                            "Neural Mesh → ToolRegistry: 0 capabilities registered — "
-                            "agents may have empty capability sets"
-                        )
-
-                _task = asyncio.create_task(
-                    _register_mesh_tools_background(),
-                    name="mesh-tool-bulk-registration",
-                )
-                self._background_tasks.add(_task)
-                _task.add_done_callback(self._background_tasks.discard)
-                logger.info(
-                    "Neural Mesh tool registration deferred to background "
-                    "(%d agents queued)",
-                    len(self._jarvis_bridge.registered_agents),
-                )
-
-            except Exception as e:
-                logger.warning("Mesh tool registration failed (non-fatal): %s", e)
 
         logger.debug("Components connected")
 
@@ -2246,17 +1887,8 @@ class AGIOSCoordinator:
     def _component_recovery_timeout(self, name: str, base_timeout: float) -> float:
         """
         Resolve recovery timeout per component.
-
-        Neural Mesh rehydration performs coordinator+agent+bridge work and
-        needs a longer envelope than lightweight component retries.
         """
-        timeout = max(0.1, float(base_timeout))
-        if name == "neural_mesh":
-            timeout = max(
-                timeout,
-                _env_float("JARVIS_AGI_OS_NEURAL_MESH_RECOVERY_TIMEOUT", 90.0),
-            )
-        return timeout
+        return max(0.1, float(base_timeout))
 
     def _determine_health_state(self) -> AGIOSState:
         """Determine overall health state.
@@ -2390,7 +2022,7 @@ class AGIOSCoordinator:
         1. Memory-skipped components — re-check memory, re-init if improved.
         2. Core components (voice, events, approval, orchestrator) — retry init.
         3. Intelligence chain (learning_db → speaker → owner) — sequential, respects deps.
-        4. Optional components (ghost_hands, ghost_display, neural_mesh bridge).
+        4. Optional components (ghost_hands, ghost_display, ...).
 
         Bounded: each component gets at most _recovery_max_attempts tries.
         """
@@ -2508,7 +2140,7 @@ class AGIOSCoordinator:
 
         # ── 4. Optional components ──
         _optional_recoverable = [
-            "neural_mesh", "ghost_hands", "ghost_display",
+            "ghost_hands", "ghost_display",
             "notification_monitor", "system_event_monitor",
             "hybrid_orchestrator", "screen_analyzer",
         ]
@@ -2624,51 +2256,6 @@ class AGIOSCoordinator:
                 return service
 
             # ── Heavy components (limited recovery) ──
-            elif name == "neural_mesh":
-                memory_mode = getattr(self, "_memory_mode", "local_full")
-                if memory_mode in {"minimal", "cloud_only"}:
-                    logger.debug(
-                        "[AGI-OS Recovery] neural_mesh recovery gated by memory_mode=%s",
-                        memory_mode,
-                    )
-                    return None
-
-                if self._neural_mesh:
-                    try:
-                        health = await self._neural_mesh.health_check()
-                        if health.get("status") == "healthy":
-                            return self._neural_mesh
-                    except Exception:
-                        pass
-
-                    stop_method = getattr(self._neural_mesh, "stop", None)
-                    if callable(stop_method):
-                        with contextlib.suppress(Exception):
-                            stop_result = stop_method()
-                            if inspect.isawaitable(stop_result):
-                                await stop_result
-
-                self._neural_mesh = None
-                self._jarvis_bridge = None
-                await self._init_neural_mesh()
-
-                mesh_status = self._component_status.get("neural_mesh")
-                if not mesh_status or not mesh_status.available or not self._neural_mesh:
-                    return None
-
-                if self._event_stream and self._event_bridge is None:
-                    try:
-                        from .jarvis_integration import connect_neural_mesh
-
-                        self._event_bridge = await connect_neural_mesh(self._neural_mesh)
-                    except Exception as bridge_err:
-                        logger.debug(
-                            "[AGI-OS Recovery] neural_mesh event bridge wiring skipped: %s",
-                            bridge_err,
-                        )
-
-                return self._neural_mesh
-
             elif name == "hybrid_orchestrator":
                 from core.hybrid_orchestrator import HybridOrchestrator
                 self._hybrid_orchestrator = HybridOrchestrator()
@@ -2693,7 +2280,7 @@ class AGIOSCoordinator:
         v253.4: Use _update_component_health() helper instead of direct dict access.
         When _run_phase() times out, it kills the init function before the function
         can register its component_status entry → KeyError. The component instance
-        variable (e.g. self._neural_mesh) may already be set from an earlier init
+        variable (e.g. self._hybrid_orchestrator) may already be set from an earlier init
         step, so the `if self._xxx:` guard passes but the status key doesn't exist.
         """
         # Event stream
@@ -2710,14 +2297,6 @@ class AGIOSCoordinator:
         if self._action_orchestrator:
             stats = self._action_orchestrator.get_stats()
             self._update_component_health('orchestrator', stats.get('state') == 'running')
-
-        # Neural Mesh
-        if self._neural_mesh:
-            try:
-                health = await self._neural_mesh.health_check()
-                self._update_component_health('neural_mesh', health.get('status') == 'healthy')
-            except Exception:
-                self._update_component_health('neural_mesh', False)
 
     def _update_component_health(self, name: str, healthy: bool) -> None:
         """Update a component's health status, auto-creating the entry if missing.
@@ -2780,7 +2359,7 @@ class AGIOSCoordinator:
         if _env_bool("AGI_OS_NL_GOAL_BRIDGE_ENABLED", False):
             try:
                 goal_id = await self.submit_nl_command(
-                    text=command, source=source, skip_inference=False,
+                    text=command, source=source,
                 )
             except Exception as e:
                 logger.debug("[AGI-OS] NL goal bridge failed (non-blocking): %s", e)
@@ -2825,18 +2404,15 @@ class AGIOSCoordinator:
         text: str,
         source: str = "voice",
         context: Optional[Dict[str, Any]] = None,
-        skip_inference: bool = False,
     ) -> Optional[str]:
         """Submit a natural language command as an agent runtime goal.
 
-        v241.0: NL-to-Goal bridge. Optionally uses GoalInferenceAgent
-        from the neural mesh to classify intent and enrich the goal.
+        v241.0: NL-to-Goal bridge.
 
         Args:
             text: Natural language command text
             source: Origin ("voice", "chat", "api")
             context: Optional additional context
-            skip_inference: If True, skip GoalInferenceAgent classification
 
         Returns:
             goal_id if successfully submitted, None if unavailable.
@@ -2858,36 +2434,6 @@ class AGIOSCoordinator:
             goal_priority = GoalPriority.NORMAL
         except ImportError:
             goal_priority = None  # submit_goal will use default
-
-        # ── Optional: GoalInferenceAgent classification ──────
-        if not skip_inference and self._jarvis_bridge:
-            try:
-                inference_result = await self._safe_infer_goal(text, goal_context)
-                if inference_result and isinstance(inference_result, dict):
-                    inferred_desc = inference_result.get("description")
-                    if inferred_desc and isinstance(inferred_desc, str):
-                        goal_description = inferred_desc
-
-                    category = inference_result.get("category", "")
-                    if goal_priority is not None and category:
-                        if category in ("system", "productivity"):
-                            goal_priority = GoalPriority.HIGH
-                        elif category in ("automation",):
-                            goal_priority = GoalPriority.BACKGROUND
-
-                    goal_context["inferred_category"] = category
-                    goal_context["inferred_confidence"] = inference_result.get(
-                        "confidence", 0.0
-                    )
-                    goal_context["inferred_level"] = inference_result.get("level", "")
-
-                    if category in ("system",):
-                        needs_vision = True
-            except Exception as e:
-                logger.debug(
-                    "[AGI-OS] GoalInferenceAgent classification failed "
-                    "(proceeding with raw text): %s", e
-                )
 
         # ── Vision keyword detection in raw text ─────────────
         if not needs_vision:
@@ -2914,36 +2460,6 @@ class AGIOSCoordinator:
             return goal_id
         except Exception as e:
             logger.warning("[AGI-OS] Failed to submit NL command as goal: %s", e)
-            return None
-
-    async def _safe_infer_goal(
-        self, text: str, context: Dict[str, Any]
-    ) -> Optional[Dict[str, Any]]:
-        """Query GoalInferenceAgent with timeout and error isolation.
-
-        v241.0: Uses jarvis_bridge.get_agent() to access the agent
-        directly.  Payload uses 'command' key per GoalInferenceAgent's
-        _infer_goal() interface.
-        """
-        timeout = float(os.getenv("AGI_OS_NL_INFERENCE_TIMEOUT", "5.0"))
-        try:
-            agent = self._jarvis_bridge.get_agent("GoalInferenceAgent")
-            if agent is None:
-                return None
-            result = await asyncio.wait_for(
-                agent.execute_task({
-                    "action": "infer_goal",
-                    "command": text,
-                    "context": context,
-                }),
-                timeout=timeout,
-            )
-            return result if isinstance(result, dict) else None
-        except asyncio.TimeoutError:
-            logger.debug("[AGI-OS] GoalInferenceAgent timed out (%.1fs)", timeout)
-            return None
-        except Exception as e:
-            logger.debug("[AGI-OS] GoalInferenceAgent query failed: %s", e)
             return None
 
     async def trigger_action(
@@ -3009,7 +2525,6 @@ class AGIOSCoordinator:
         - orchestrator: IntelligentActionOrchestrator
         - sai: SelfAwareIntelligence
         - cai: ContextAwarenessIntelligence
-        - neural_mesh: NeuralMeshCoordinator
         - hybrid: HybridOrchestrator
         """
         components = {
@@ -3019,7 +2534,6 @@ class AGIOSCoordinator:
             'orchestrator': self._action_orchestrator,
             'sai': self._sai_system,
             'cai': self._cai_system,
-            'neural_mesh': self._neural_mesh,
             'hybrid': self._hybrid_orchestrator,
             'learning_db': self._learning_db,
             'ghost_hands': self._ghost_hands,
@@ -3095,7 +2609,7 @@ async def start_agi_os(
 
 
 async def stop_agi_os() -> None:
-    """Stop the global AGI OS coordinator and mesh singletons."""
+    """Stop the global AGI OS coordinator."""
     global _agi_os
 
     coordinator = _agi_os
@@ -3104,29 +2618,6 @@ async def stop_agi_os() -> None:
     if coordinator is not None:
         await coordinator.stop()
 
-    # v257.0: AGI teardown must also stop global Neural Mesh singletons.
-    # AGIOSCoordinator.stop() handles its owned coordinator instance, but
-    # standalone mesh bridge/monitoring singletons may still be active and can
-    # leak background tasks into loop shutdown.
-    try:
-        try:
-            from neural_mesh import stop_jarvis_neural_mesh, stop_neural_mesh
-        except ImportError:
-            from backend.neural_mesh import stop_jarvis_neural_mesh, stop_neural_mesh
-
-        mesh_stop_timeout = max(
-            1.0,
-            _env_float("AGI_OS_GLOBAL_MESH_STOP_TIMEOUT", 20.0),
-        )
-        await asyncio.wait_for(stop_jarvis_neural_mesh(), timeout=mesh_stop_timeout)
-        await asyncio.wait_for(stop_neural_mesh(), timeout=mesh_stop_timeout)
-    except asyncio.TimeoutError:
-        logger.warning(
-            "Timed out stopping global Neural Mesh singletons after %.1fs",
-            mesh_stop_timeout,
-        )
-    except Exception as mesh_err:
-        logger.debug("Global Neural Mesh singleton teardown skipped: %s", mesh_err)
 
 
 if __name__ == "__main__":

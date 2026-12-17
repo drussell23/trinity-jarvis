@@ -29,12 +29,12 @@ Reactor Core provides:
 - Experience ingestion
 - Continuous learning pipeline
 
-This bridge:
-1. Registers external repos as agents in Neural Mesh
-2. Monitors their health via heartbeat files (with FileWatchGuard)
-3. Routes tasks to appropriate repos (with circuit breakers)
-4. Handles failover when repos are unavailable
-5. Provides health probes and observability
+This bridge (its registration of the repos as Neural Mesh agents went with
+the mesh runtime, 2026-12-16):
+1. Monitors their health via heartbeat files (with FileWatchGuard)
+2. Routes tasks to appropriate repos (with circuit breakers)
+3. Handles failover when repos are unavailable
+4. Provides health probes and observability
 
 v2.0 Changes:
 - Added FileWatchGuard for robust heartbeat monitoring
@@ -214,10 +214,9 @@ class HealthProbeResult:
 
 class CrossRepoNeuralMeshBridge:
     """
-    Bridges external repos (JARVIS Prime, Reactor Core) with Neural Mesh.
+    Watches and routes to the external repos (JARVIS Prime, Reactor Core).
 
     Features:
-    - Registers external repos as Neural Mesh agents
     - Monitors health via heartbeat files (with FileWatchGuard)
     - Routes tasks to appropriate repos (with circuit breakers)
     - Handles failover when repos unavailable
@@ -259,14 +258,9 @@ class CrossRepoNeuralMeshBridge:
         # State
         self._running = False
         self._health_task: Optional[asyncio.Task] = None
-        self._mesh_registered = False
 
         # Metrics
         self._metrics = CrossRepoMetrics()
-
-        # Neural Mesh reference (lazy)
-        self._neural_mesh = None
-        self._unified_registry = None
 
         # Callbacks
         self._status_change_callbacks: Set[Callable] = set()
@@ -388,14 +382,6 @@ class CrossRepoNeuralMeshBridge:
         # v95.19: Internal operation timeout (shorter than phase timeout)
         op_timeout = float(os.getenv("NEURAL_MESH_OP_TIMEOUT", "5.0"))
 
-        # Connect to Neural Mesh (with timeout)
-        try:
-            await asyncio.wait_for(self._connect_neural_mesh(), timeout=op_timeout)
-        except asyncio.TimeoutError:
-            self.logger.warning(f"Neural Mesh connection timed out ({op_timeout}s) - will retry in background")
-        except Exception as e:
-            self.logger.warning(f"Neural Mesh connection failed: {e}")
-
         # Initial health check (with timeout) - fast, just reads files
         try:
             await asyncio.wait_for(self._check_all_repos(), timeout=op_timeout)
@@ -403,14 +389,6 @@ class CrossRepoNeuralMeshBridge:
             self.logger.warning(f"Health check timed out ({op_timeout}s)")
         except Exception as e:
             self.logger.warning(f"Health check failed: {e}")
-
-        # Register agents with Neural Mesh (with timeout)
-        try:
-            await asyncio.wait_for(self._register_agents_with_mesh(), timeout=op_timeout)
-        except asyncio.TimeoutError:
-            self.logger.warning(f"Agent registration timed out ({op_timeout}s)")
-        except Exception as e:
-            self.logger.warning(f"Agent registration failed: {e}")
 
         # Start heartbeat watchers (v2.0) - with timeout
         try:
@@ -454,92 +432,7 @@ class CrossRepoNeuralMeshBridge:
                 self.logger.debug(f"Error stopping watcher {name}: {e}")
         self._heartbeat_watchers.clear()
 
-        # Deregister from Neural Mesh
-        await self._deregister_from_mesh()
-
         self.logger.info("CrossRepoNeuralMeshBridge stopped")
-
-    async def _connect_neural_mesh(self) -> bool:
-        """Connect to Neural Mesh coordinator."""
-        try:
-            from backend.neural_mesh.neural_mesh_coordinator import get_neural_mesh
-            self._neural_mesh = await get_neural_mesh()
-            self.logger.debug("Connected to Neural Mesh")
-            return True
-        except ImportError:
-            self.logger.warning("Neural Mesh not available")
-            return False
-        except Exception as e:
-            self.logger.warning(f"Neural Mesh connection failed: {e}")
-            return False
-
-    async def _register_agents_with_mesh(self) -> None:
-        """Register external repos as Neural Mesh agents."""
-        if not self._neural_mesh:
-            return
-
-        try:
-            # Register JARVIS Prime if healthy
-            if self._prime_agent.is_healthy():
-                await self._register_single_agent(self._prime_agent)
-
-            # Register Reactor Core if healthy
-            if self._reactor_agent.is_healthy():
-                await self._register_single_agent(self._reactor_agent)
-
-            self._mesh_registered = True
-            self.logger.info("Registered external repos with Neural Mesh")
-
-        except Exception as e:
-            self.logger.warning(f"Failed to register with Neural Mesh: {e}")
-
-    async def _register_single_agent(self, agent: ExternalRepoAgent) -> None:
-        """Register a single external agent."""
-        if not self._neural_mesh:
-            return
-
-        try:
-            # v93.0: Fixed registration to match AgentRegistry.register() API
-            # status, load, health go in metadata, not as top-level params
-            agent_data = {
-                "agent_name": agent.agent_id,
-                "agent_type": "external",
-                "capabilities": set(agent.capabilities),
-                "backend": "cross_repo",
-                "version": agent.version,
-                "metadata": {
-                    **agent.metadata,
-                    "repo_name": agent.repo_name,
-                    "endpoint": agent.endpoint,
-                    "is_external": True,
-                    "cross_repo_bridge": True,
-                    # v93.0: Moved these to metadata (not register() params)
-                    "initial_status": "online" if agent.is_healthy() else "offline",
-                    "load": agent.load,
-                    "health_score": agent.health_score,
-                    "health_status": "healthy" if agent.health_score >= 0.8 else "degraded",
-                },
-            }
-
-            # Register with Neural Mesh
-            if hasattr(self._neural_mesh, 'registry'):
-                await self._neural_mesh.registry.register(**agent_data)
-                self.logger.debug(f"Registered {agent.agent_id} with Neural Mesh")
-
-        except Exception as e:
-            self.logger.warning(f"Failed to register {agent.agent_id}: {e}")
-
-    async def _deregister_from_mesh(self) -> None:
-        """Deregister external repos from Neural Mesh."""
-        if not self._neural_mesh or not self._mesh_registered:
-            return
-
-        try:
-            if hasattr(self._neural_mesh, 'registry'):
-                await self._neural_mesh.registry.deregister(self._prime_agent.agent_id)
-                await self._neural_mesh.registry.deregister(self._reactor_agent.agent_id)
-        except Exception as e:
-            self.logger.debug(f"Deregistration error: {e}")
 
     async def _health_loop(self) -> None:
         """Periodic health check loop."""
@@ -551,7 +444,6 @@ class CrossRepoNeuralMeshBridge:
                     break
 
                 await self._check_all_repos()
-                await self._update_mesh_status()
 
             except asyncio.CancelledError:
                 break
@@ -622,48 +514,6 @@ class CrossRepoNeuralMeshBridge:
                 f"{agent.repo_name} status changed: {old_status.value} -> {agent.status.value}"
             )
             await self._notify_status_change(agent)
-
-    async def _update_mesh_status(self) -> None:
-        """
-        Update status of external agents in Neural Mesh.
-
-        v93.16: Now sends heartbeats to allow offline agents to recover.
-        The registry requires explicit heartbeats to recover from OFFLINE status.
-        """
-        if not self._neural_mesh or not hasattr(self._neural_mesh, 'registry'):
-            return
-
-        for agent in [self._prime_agent, self._reactor_agent]:
-            try:
-                is_healthy = agent.is_healthy()
-
-                # v93.16: CRITICAL - Send heartbeat for healthy agents
-                # This allows agents to recover from OFFLINE status.
-                # The registry won't auto-recover without explicit heartbeats.
-                if is_healthy:
-                    try:
-                        await self._neural_mesh.registry.heartbeat(
-                            agent.agent_id,
-                            load=agent.load,
-                        )
-                    except Exception as hb_err:
-                        self.logger.debug(f"Heartbeat send error for {agent.agent_id}: {hb_err}")
-
-                # Update status in mesh
-                new_status = "online" if is_healthy else "offline"
-                await self._neural_mesh.registry.update_status(
-                    agent.agent_id,
-                    new_status,
-                )
-
-                # Update health/load
-                await self._neural_mesh.registry.update_health(
-                    agent.agent_id,
-                    "healthy" if agent.health_score >= 0.8 else "degraded",
-                )
-
-            except Exception as e:
-                self.logger.debug(f"Mesh status update error: {e}")
 
     async def _notify_status_change(self, agent: ExternalRepoAgent) -> None:
         """Notify callbacks of status change."""
@@ -960,7 +810,6 @@ class CrossRepoNeuralMeshBridge:
 
         return {
             "running": self._running,
-            "mesh_registered": self._mesh_registered,
             "resilience_enabled": self._use_resilience,
             "health_checks": self._metrics.health_checks,
             "tasks_routed_to_prime": self._metrics.tasks_routed_to_prime,

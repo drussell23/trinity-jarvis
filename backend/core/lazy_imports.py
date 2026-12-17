@@ -124,26 +124,6 @@ requests = LazyProxy("requests", preload_hint=False)
 # JARVIS Internal Heavy Modules
 # =============================================================================
 
-def get_lazy_neural_mesh_coordinator():
-    """Lazy loader for NeuralMeshCoordinator (heavy)."""
-    return LazyProxy(
-        "backend.neural_mesh.neural_mesh_coordinator",
-        "NeuralMeshCoordinator",
-        singleton=True,
-        preload_hint=True
-    )
-
-
-def get_lazy_jarvis_bridge():
-    """Lazy loader for JARVISBridge (heavy)."""
-    return LazyProxy(
-        "backend.neural_mesh.jarvis_bridge",
-        "JARVISBridge",
-        singleton=True,
-        preload_hint=True
-    )
-
-
 def get_lazy_vision_engine():
     """Lazy loader for VisionEngine (heavy, uses torch/cv2)."""
     return LazyProxy(

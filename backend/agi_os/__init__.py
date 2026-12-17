@@ -68,7 +68,6 @@ from .jarvis_integration import (
     DecisionEngineBridge,
     VoiceSystemBridge,
     PermissionSystemBridge,
-    NeuralMeshBridge,
     # Vision types
     VisionEventType,
     ScreenAnalysisResult,
@@ -79,7 +78,6 @@ from .jarvis_integration import (
     connect_decision_engine,
     integrate_voice_systems,
     integrate_approval_systems,
-    connect_neural_mesh,
     integrate_all,
     # New functions
     get_screen_bridge,
@@ -147,12 +145,10 @@ __all__ = [
     "DecisionEngineBridge",
     "VoiceSystemBridge",
     "PermissionSystemBridge",
-    "NeuralMeshBridge",
     "connect_screen_analyzer",
     "connect_decision_engine",
     "integrate_voice_systems",
     "integrate_approval_systems",
-    "connect_neural_mesh",
     "integrate_all",
     "get_screen_bridge",
     "get_unified_vision",

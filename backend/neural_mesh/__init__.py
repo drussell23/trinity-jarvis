@@ -1,35 +1,20 @@
 """
-JARVIS Neural Mesh - Unified Multi-Agent Intelligence Framework (v8.0 Hyper-Speed)
+JARVIS agent library: the agents the task router builds (``agent_bindings``)
+and the core they share.
 
-This module provides the core infrastructure for transforming 60+ isolated agents
-into a cohesive, collaborative AI ecosystem with:
+- Agent Communication Bus: async message passing between agents
+- Shared Knowledge Graph: searchable collective memory
+- Agent Registry: service discovery and health
+- Multi-Agent Orchestrator: workflow coordination and task decomposition
+- Base Agent: the one interface every agent implements
 
-- Agent Communication Bus: Ultra-fast async message passing between agents
-- Shared Knowledge Graph: Persistent, searchable collective memory
-- Agent Registry: Service discovery and health monitoring
-- Multi-Agent Orchestrator: Workflow coordination and task decomposition
-- Base Agent: Unified interface for all agents
-- JARVIS Bridge: Auto-discovery and integration of all JARVIS systems
+Every agent runs standalone (``BaseNeuralMeshAgent.initialize()`` with no
+bus): the router instantiates it from its binding and calls it. The mesh
+runtime that once started a coordinator, a JARVIS bridge, crews and health
+monitors at boot -- and registered no agent the senses use -- was removed
+2026-12-16 (it cost the 16 GB Mac boot time and memory for nothing).
 
-v8.0 HYPER-SPEED: All imports are JIT-loaded on first access, reducing
-module import time from 500ms+ to <10ms.
-
-Architecture:
-    TIER 0: Neural Mesh Intelligence Layer (this module)
-    TIER 1: Master Intelligence (SAI, CAI)
-    TIER 2: Core Domain Agents (28 agents)
-    TIER 3: Specialized Sub-Agents (30+ agents)
-
-Quick Start:
-    from neural_mesh import start_jarvis_neural_mesh
-
-    # Start the entire Neural Mesh ecosystem
-    bridge = await start_jarvis_neural_mesh()
-
-    # All 60+ agents are now connected and collaborating!
-    result = await bridge.execute_cross_system_task(
-        "Analyze workspace and suggest improvements"
-    )
+All exports are loaded on first access.
 """
 from __future__ import annotations
 
@@ -56,12 +41,10 @@ if TYPE_CHECKING:
     from .registry.agent_registry import AgentRegistry
     from .orchestration.multi_agent_orchestrator import MultiAgentOrchestrator
     from .base.base_neural_mesh_agent import BaseNeuralMeshAgent
-    from .neural_mesh_coordinator import NeuralMeshCoordinator
     from .config import NeuralMeshConfig
-    from .jarvis_bridge import JARVISNeuralMeshBridge, AgentDiscoveryConfig, SystemCategory
 
 
-__version__ = "2.1.0"  # Crew system added + v8.0 Hyper-Speed
+__version__ = "3.0.0"  # mesh runtime removed; agent library + core
 __author__ = "JARVIS AI System"
 
 # =============================================================================
@@ -92,33 +75,8 @@ _lazy_modules = {
     "AgentRegistry": (".registry.agent_registry", "AgentRegistry"),
     "MultiAgentOrchestrator": (".orchestration.multi_agent_orchestrator", "MultiAgentOrchestrator"),
     "BaseNeuralMeshAgent": (".base.base_neural_mesh_agent", "BaseNeuralMeshAgent"),
-    "NeuralMeshCoordinator": (".neural_mesh_coordinator", "NeuralMeshCoordinator"),
     "NeuralMeshConfig": (".config", "NeuralMeshConfig"),
 
-    # Coordinator Functions
-    "get_neural_mesh": (".neural_mesh_coordinator", "get_neural_mesh"),
-    "start_neural_mesh": (".neural_mesh_coordinator", "start_neural_mesh"),
-    "stop_neural_mesh": (".neural_mesh_coordinator", "stop_neural_mesh"),
-
-    # JARVIS Bridge (heavy - loads many systems)
-    "JARVISNeuralMeshBridge": (".jarvis_bridge", "JARVISNeuralMeshBridge"),
-    "AgentDiscoveryConfig": (".jarvis_bridge", "AgentDiscoveryConfig"),
-    "SystemCategory": (".jarvis_bridge", "SystemCategory"),
-    "get_jarvis_bridge": (".jarvis_bridge", "get_jarvis_bridge"),
-    "start_jarvis_neural_mesh": (".jarvis_bridge", "start_jarvis_neural_mesh"),
-    "stop_jarvis_neural_mesh": (".jarvis_bridge", "stop_jarvis_neural_mesh"),
-    "execute_multi_agent_task": (".jarvis_bridge", "execute_multi_agent_task"),
-    "get_agent": (".jarvis_bridge", "get_agent"),
-
-    # Integration module
-    "initialize_neural_mesh": (".integration", "initialize_neural_mesh"),
-    "shutdown_neural_mesh": (".integration", "shutdown_neural_mesh"),
-    "get_neural_mesh_coordinator": (".integration", "get_neural_mesh_coordinator"),
-    "get_crew_manager": (".integration", "get_crew_manager"),
-    "is_neural_mesh_initialized": (".integration", "is_neural_mesh_initialized"),
-    "get_neural_mesh_status": (".integration", "get_neural_mesh_status"),
-    "create_neural_mesh_task": (".integration", "create_neural_mesh_task"),
-    "IntegrationConfig": (".integration", "NeuralMeshConfig"),
 }
 
 _loaded_modules = {}
@@ -143,48 +101,4 @@ def __getattr__(name: str):
     raise AttributeError(f"module 'neural_mesh' has no attribute '{name}'")
 
 
-__all__ = [
-    # Data Models
-    "MessageType",
-    "MessagePriority",
-    "AgentMessage",
-    "KnowledgeEntry",
-    "KnowledgeRelationship",
-    "KnowledgeType",
-    "AgentInfo",
-    "AgentStatus",
-    "WorkflowTask",
-    "WorkflowResult",
-    "ExecutionStrategy",
-    "HealthStatus",
-    # Core Components
-    "AgentCommunicationBus",
-    "SharedKnowledgeGraph",
-    "AgentRegistry",
-    "MultiAgentOrchestrator",
-    "BaseNeuralMeshAgent",
-    "NeuralMeshCoordinator",
-    "NeuralMeshConfig",
-    # Coordinator Functions
-    "get_neural_mesh",
-    "start_neural_mesh",
-    "stop_neural_mesh",
-    # JARVIS Bridge
-    "JARVISNeuralMeshBridge",
-    "AgentDiscoveryConfig",
-    "SystemCategory",
-    "get_jarvis_bridge",
-    "start_jarvis_neural_mesh",
-    "stop_jarvis_neural_mesh",
-    "execute_multi_agent_task",
-    "get_agent",
-    # Integration
-    "initialize_neural_mesh",
-    "shutdown_neural_mesh",
-    "get_neural_mesh_coordinator",
-    "get_crew_manager",
-    "is_neural_mesh_initialized",
-    "get_neural_mesh_status",
-    "create_neural_mesh_task",
-    "IntegrationConfig",
-]
+__all__ = list(_lazy_modules)

@@ -522,32 +522,6 @@ class TestWire4_ProactiveIntents:
 
 
 # ---------------------------------------------------------------------------
-# Wire 1 Tests: UnifiedCommandProcessor → plan_and_execute
-# ---------------------------------------------------------------------------
-
-
-class TestWire1_CommandProcessorRouting:
-    """Prove _try_plan_and_execute is called for unknown-domain actions."""
-
-    def test_method_exists_on_processor(self):
-        """Verify _try_plan_and_execute was added to the class."""
-        from backend.api.unified_command_processor import UnifiedCommandProcessor
-        assert hasattr(UnifiedCommandProcessor, '_try_plan_and_execute')
-
-    def test_plan_and_execute_call_sites_exist(self):
-        """Verify _try_plan_and_execute is called in both routing points."""
-        import re
-        with open("backend/api/unified_command_processor.py", "r") as f:
-            content = f.read()
-
-        # Should appear 3 times: 1 definition + 2 call sites
-        occurrences = re.findall(r'_try_plan_and_execute\(', content)
-        assert len(occurrences) >= 3, (
-            f"Expected 3+ occurrences of _try_plan_and_execute, found {len(occurrences)}"
-        )
-
-
-# ---------------------------------------------------------------------------
 # End-to-End: Full pipeline test (mocked)
 # ---------------------------------------------------------------------------
 

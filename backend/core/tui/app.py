@@ -268,7 +268,7 @@ class JarvisDashboard(App):
         log.clear()
         log.write(f"[bold]AGENTS ({self.agents_data.initialized}/{self.agents_data.total_agents} initialized)[/]")
         log.write("")
-        critical_names = {"coordinator_agent", "predictive_planner"}
+        critical_names = {"predictive_planner"}
         for name, agent in sorted(self.agents_data.agents.items()):
             is_critical = name in critical_names
             color = "green" if agent.state == "idle" else "yellow" if agent.state == "busy" else "red"

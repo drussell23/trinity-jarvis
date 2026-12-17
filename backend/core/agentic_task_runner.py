@@ -63,29 +63,6 @@ logger = logging.getLogger(__name__)
 
 
 # =============================================================================
-# Neural Mesh Deep Integration Types
-# =============================================================================
-
-@dataclass
-class NeuralMeshTaskEvent:
-    """Event data for Neural Mesh task notifications."""
-    task_id: str
-    event_type: str  # task_started, task_progress, task_completed, task_failed
-    goal: str
-    mode: str
-    timestamp: float
-    metadata: Dict[str, Any] = field(default_factory=dict)
-
-@dataclass
-class NeuralMeshContext:
-    """Context enrichment from Neural Mesh knowledge graph."""
-    similar_goals: List[Dict[str, Any]] = field(default_factory=list)
-    pattern_insights: List[str] = field(default_factory=list)
-    recommended_actions: List[str] = field(default_factory=list)
-    context_score: float = 0.0
-
-
-# =============================================================================
 # Configuration
 # =============================================================================
 
@@ -105,9 +82,6 @@ class AgenticRunnerConfig:
     )
 
     # Component toggles
-    neural_mesh_enabled: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NEURAL_MESH_ENABLED", "true").lower() == "true"
-    )
     learning_enabled: bool = field(
         default_factory=lambda: os.getenv("JARVIS_LEARNING_ENABLED", "true").lower() == "true"
     )
@@ -131,40 +105,6 @@ class AgenticRunnerConfig:
     )
     voice_auth_pre_execution: bool = field(
         default_factory=lambda: os.getenv("JARVIS_VOICE_AUTH_PRE_EXECUTION", "true").lower() == "true"
-    )
-
-    # Neural Mesh Deep Integration (v5.0)
-    neural_mesh_deep_enabled: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NEURAL_MESH_DEEP", "true").lower() == "true"
-    )
-    neural_mesh_task_events: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_TASK_EVENTS", "true").lower() == "true"
-    )
-    neural_mesh_context_query: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_CONTEXT_QUERY", "true").lower() == "true"
-    )
-    neural_mesh_pattern_subscribe: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_PATTERN_SUBSCRIBE", "true").lower() == "true"
-    )
-    neural_mesh_agi_events: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_AGI_EVENTS", "true").lower() == "true"
-    )
-
-    # v9.4: Neural Mesh Production Integration
-    neural_mesh_production: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_PRODUCTION", "true").lower() == "true"
-    )
-    neural_mesh_workflow_execution: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_WORKFLOW_EXECUTION", "true").lower() == "true"
-    )
-    neural_mesh_knowledge_contribute: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_KNOWLEDGE_CONTRIBUTE", "true").lower() == "true"
-    )
-    neural_mesh_agent_delegation: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_AGENT_DELEGATION", "true").lower() == "true"
-    )
-    neural_mesh_use_bridge: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_NM_USE_BRIDGE", "true").lower() == "true"
     )
 
     # Autonomy Components Integration (v6.0)
@@ -364,14 +304,8 @@ class AgenticTaskResult:
     error: Optional[str] = None
     learning_insights: List[str] = field(default_factory=list)
     screenshots: List[str] = field(default_factory=list)
-    neural_mesh_used: bool = False
     multi_space_used: bool = False
     watchdog_status: Optional[str] = None
-    # Neural Mesh Deep Integration (v5.0)
-    neural_mesh_context: Optional[NeuralMeshContext] = None
-    neural_mesh_events_sent: int = 0
-    pattern_insights_applied: List[str] = field(default_factory=list)
-    knowledge_contributions: int = 0
     # Vision Cognitive Loop Integration (v10.2)
     vision_loop_used: bool = False
     visual_context_provided: bool = False
@@ -403,7 +337,6 @@ class AgenticTaskResult:
 _COMPONENTS: Tuple[Tuple[str, Tuple[Tuple[str, Tuple[str, ...]], ...]], ...] = (
     ("computer_use_tool", (("autonomy.computer_use_tool", ("ComputerUseTool",)),)),
     ("autonomous_agent", (("autonomy.autonomous_agent", ("AutonomousAgent",)),)),
-    ("neural_mesh", (("neural_mesh.neural_mesh_coordinator", ("NeuralMeshCoordinator",)),)),
     ("watchdog", (("core.agentic_watchdog", ("AgenticWatchdog",)),)),
     ("voice_auth_layer", (("core.voice_authentication_layer", ("VoiceAuthenticationLayer",)),)),
     # Autonomy components (v6.0)
@@ -477,7 +410,6 @@ class AgenticTaskRunner:
     This class manages:
     - Computer Use tool for screen interactions
     - Autonomous Agent for reasoning (optional)
-    - Neural Mesh for multi-agent coordination (optional)
     - Watchdog for safety monitoring
 
     Designed to be instantiated by JARVISSupervisor and used by TieredCommandRouter.
@@ -509,7 +441,6 @@ class AgenticTaskRunner:
         self.logger = logger or logging.getLogger(__name__)
 
         # Components (lazy initialized)
-        self._neural_mesh = None
         self._autonomous_agent = None
         self._computer_use_tool = None
         self._watchdog = watchdog  # Use external watchdog if provided
@@ -553,21 +484,6 @@ class AgenticTaskRunner:
         self._tasks_succeeded = 0
         self._current_task_id: Optional[str] = None
         self._heartbeat_task: Optional[asyncio.Task] = None
-
-        # Neural Mesh Deep Integration state (v5.0)
-        self._nm_pattern_insights: List[str] = []
-        self._nm_events_sent: int = 0
-        self._nm_knowledge_contributions: int = 0
-        self._nm_pattern_subscription_active: bool = False
-        self._nm_agi_subscription_active: bool = False
-
-        # v9.4: Neural Mesh Production Integration state
-        self._neural_mesh_coordinator = None  # Production coordinator
-        self._neural_mesh_bridge = None  # JARVIS bridge for cross-system tasks
-        self._nm_production_active: bool = False
-        self._nm_workflows_executed: int = 0
-        self._nm_agents_delegated: int = 0
-        self._nm_knowledge_entries_added: int = 0
 
         # Autonomy Components Integration state (v6.0)
         self._phase_execution_active: bool = False
@@ -670,7 +586,6 @@ class AgenticTaskRunner:
             Computer Use Tool → Direct Connector (fallback)
 
           Phase 2 (concurrent, optional — bounded by semaphore):
-            Group A: Neural Mesh chain (coordinator → bridge → deep)
             Independent: Autonomous Agent, Watchdog, Voice Auth,
                          Tool Registry, Memory Manager, Phase Manager,
                          Error Recovery, Intervention,
@@ -722,113 +637,6 @@ class AgenticTaskRunner:
             # Each component/group is wrapped in an async function that
             # handles its own exceptions internally. asyncio.gather runs
             # them concurrently, bounded by semaphore.
-
-            # ----- Group A: Neural Mesh chain (internal sequential) -------
-            async def _init_neural_mesh_group():
-                if not (self._availability.get("neural_mesh") and self.config.neural_mesh_enabled):
-                    return
-                try:
-                    if self.config.neural_mesh_production:
-                        try:
-                            from neural_mesh.neural_mesh_coordinator import (
-                                get_neural_mesh,
-                                start_neural_mesh,
-                                NeuralMeshCoordinator,
-                            )
-                            from neural_mesh.jarvis_bridge import (
-                                get_jarvis_bridge,
-                                start_jarvis_neural_mesh,
-                                JARVISNeuralMeshBridge,
-                            )
-
-                            self._neural_mesh_coordinator = await self._init_component_with_timeout(
-                                "Neural Mesh get",
-                                get_neural_mesh(),
-                                timeout=COMPONENT_TIMEOUT,
-                                critical=False,
-                            )
-                            if self._neural_mesh_coordinator and not self._neural_mesh_coordinator._running:
-                                await self._init_component_with_timeout(
-                                    "Neural Mesh start",
-                                    self._neural_mesh_coordinator.start(),
-                                    timeout=COMPONENT_TIMEOUT,
-                                    critical=False,
-                                )
-
-                            self._neural_mesh = self._neural_mesh_coordinator
-
-                            if self._neural_mesh_coordinator:
-                                self.logger.info("[AgenticRunner] ✓ Neural Mesh Coordinator (production)")
-
-                            if self.config.neural_mesh_use_bridge:
-                                try:
-                                    self._neural_mesh_bridge = await self._init_component_with_timeout(
-                                        "JARVIS Bridge get",
-                                        get_jarvis_bridge(),
-                                        timeout=COMPONENT_TIMEOUT,
-                                        critical=False,
-                                    )
-                                    if self._neural_mesh_bridge and not self._neural_mesh_bridge.is_running:
-                                        await self._init_component_with_timeout(
-                                            "JARVIS Bridge init",
-                                            self._neural_mesh_bridge.initialize(),
-                                            timeout=COMPONENT_TIMEOUT,
-                                            critical=False,
-                                        )
-                                        await self._init_component_with_timeout(
-                                            "JARVIS Bridge start",
-                                            self._neural_mesh_bridge.start(),
-                                            timeout=COMPONENT_TIMEOUT,
-                                            critical=False,
-                                        )
-
-                                    if self._neural_mesh_bridge:
-                                        self._nm_production_active = True
-                                        bridge_agents = len(self._neural_mesh_bridge.registered_agents)
-                                        self.logger.info(f"[AgenticRunner] ✓ JARVIS Neural Mesh Bridge ({bridge_agents} agents)")
-                                except Exception as bridge_error:
-                                    self.logger.debug(f"[AgenticRunner] Bridge init skipped: {bridge_error}")
-
-                        except ImportError as ie:
-                            self.logger.debug(f"[AgenticRunner] Production Neural Mesh not available: {ie}")
-                            from neural_mesh.neural_mesh_coordinator import start_neural_mesh
-                            self._neural_mesh = await self._init_component_with_timeout(
-                                "Neural Mesh basic",
-                                start_neural_mesh(),
-                                timeout=COMPONENT_TIMEOUT,
-                                critical=False,
-                            )
-                            if self._neural_mesh:
-                                self.logger.info("[AgenticRunner] ✓ Neural Mesh (basic)")
-                    else:
-                        from neural_mesh.neural_mesh_coordinator import start_neural_mesh
-                        self._neural_mesh = await self._init_component_with_timeout(
-                            "Neural Mesh basic",
-                            start_neural_mesh(),
-                            timeout=COMPONENT_TIMEOUT,
-                            critical=False,
-                        )
-                        if self._neural_mesh:
-                            self.logger.info("[AgenticRunner] ✓ Neural Mesh")
-
-                    if self.config.neural_mesh_deep_enabled and self._neural_mesh:
-                        await self._init_component_with_timeout(
-                            "Neural Mesh deep integration",
-                            self._setup_neural_mesh_deep_integration(),
-                            timeout=COMPONENT_TIMEOUT,
-                            critical=False,
-                        )
-
-                    if self._nm_production_active:
-                        await self._init_component_with_timeout(
-                            "Neural Mesh production integration",
-                            self._setup_neural_mesh_production_integration(),
-                            timeout=COMPONENT_TIMEOUT,
-                            critical=False,
-                        )
-
-                except Exception as e:
-                    self.logger.debug(f"[AgenticRunner] ✗ Neural Mesh: {e}")
 
             # ----- Independent components (each in own async function) ----
 
@@ -1138,7 +946,6 @@ class AgenticTaskRunner:
             # ----- Execute all groups/components concurrently -------------
             _init_t0 = time.time()
             _results = await asyncio.gather(
-                _bounded(_init_neural_mesh_group()),
                 _bounded(_init_autonomous_agent()),
                 _bounded(_init_watchdog_internal()),
                 _bounded(_init_voice_auth()),
@@ -1248,15 +1055,6 @@ class AgenticTaskRunner:
                     return True
                 return False
 
-            # Neural Mesh connection reset handler
-            async def reset_neural_mesh_connection():
-                if self._neural_mesh:
-                    self.logger.info("[ErrorRecovery] Resetting Neural Mesh connection")
-                    if hasattr(self._neural_mesh, 'bus') and hasattr(self._neural_mesh.bus, 'reconnect'):
-                        await self._neural_mesh.bus.reconnect()
-                    return True
-                return False
-
             # Phase Manager state reset handler
             async def reset_phase_manager():
                 if self._phase_manager:
@@ -1280,7 +1078,6 @@ class AgenticTaskRunner:
 
             # Register all handlers
             self._error_recovery.register_reset_handler("computer_use", reset_computer_use)
-            self._error_recovery.register_reset_handler("neural_mesh", reset_neural_mesh_connection)
             self._error_recovery.register_reset_handler("phase_manager", reset_phase_manager)
             self._error_recovery.register_reset_handler("memory_cache", flush_memory_cache)
 
@@ -2238,14 +2035,6 @@ class AgenticTaskRunner:
         if self._watchdog:
             core_components.append("Watchdog")
 
-        # Neural Mesh
-        if self._neural_mesh:
-            core_components.append("NeuralMesh")
-            if self._nm_pattern_subscription_active:
-                core_components.append("NM-Patterns")
-            if self._nm_agi_subscription_active:
-                core_components.append("NM-AGI")
-
         # Voice Auth
         if self._voice_auth_layer:
             core_components.append("VoiceAuth")
@@ -2514,23 +2303,6 @@ class AgenticTaskRunner:
         self.logger.info(f"[AgenticRunner] Goal: {goal[:50]}...")
         self.logger.info(f"[AgenticRunner] Mode: {mode.value}")
 
-        # Neural Mesh Deep Integration: Query context before execution
-        neural_context = None
-        if self.config.neural_mesh_deep_enabled and self._neural_mesh:
-            try:
-                neural_context = await self._query_neural_context(goal)
-                # Enrich execution context with neural insights
-                if context is None:
-                    context = {}
-                if neural_context.pattern_insights:
-                    context["pattern_insights"] = neural_context.pattern_insights
-                if neural_context.recommended_actions:
-                    context["recommended_actions"] = neural_context.recommended_actions
-                if neural_context.similar_goals:
-                    context["similar_executions"] = len(neural_context.similar_goals)
-            except Exception as e:
-                self.logger.debug(f"Neural context query failed: {e}")
-
         # =================================================================
         # Cognitive Architecture Pre-Task Analysis (v12.0 - "AGI Reasoning Core")
         # =================================================================
@@ -2561,15 +2333,6 @@ class AgenticTaskRunner:
         # Start watchdog monitoring
         await self._start_watchdog_task(goal, mode.value)
 
-        # Neural Mesh Deep Integration: Publish task_started event
-        if self.config.neural_mesh_deep_enabled:
-            await self._publish_task_event(
-                "task_started",
-                goal,
-                mode.value,
-                {"context_score": neural_context.context_score if neural_context else 0}
-            )
-
         try:
             # Execute based on mode
             if mode == RunnerMode.DIRECT:
@@ -2582,12 +2345,6 @@ class AgenticTaskRunner:
             execution_time = (time.time() - start_time) * 1000
             result.execution_time_ms = execution_time
             result.mode = mode.value
-
-            # Neural Mesh Deep Integration: Attach context and stats to result
-            if neural_context:
-                result.neural_mesh_context = neural_context
-                result.pattern_insights_applied = neural_context.pattern_insights
-            result.neural_mesh_events_sent = self._nm_events_sent
 
             # Cognitive Architecture: Attach analysis to result (v12.0)
             if cognitive_analysis:
@@ -2606,22 +2363,8 @@ class AgenticTaskRunner:
             # Stop watchdog monitoring
             await self._stop_watchdog_task(result.success)
 
-            # Neural Mesh Deep Integration: Publish completion and record learning
-            if self.config.neural_mesh_deep_enabled:
-                event_type = "task_completed" if result.success else "task_failed"
-                await self._publish_task_event(
-                    event_type,
-                    goal,
-                    mode.value,
-                    {
-                        "execution_time_ms": execution_time,
-                        "actions_count": result.actions_count,
-                        "success": result.success,
-                    }
-                )
-                # Record comprehensive learning
-                contributions = await self._record_comprehensive_learning(goal, result, neural_context)
-                result.knowledge_contributions = contributions
+            # Record the run for model fine-tuning (v9.0)
+            await self._record_to_training_database(goal, result)
 
             # Announce completion
             if narrate and self.tts_callback:
@@ -2649,9 +2392,6 @@ class AgenticTaskRunner:
 
         except asyncio.TimeoutError:
             await self._stop_watchdog_task(False)
-            # Publish timeout event
-            if self.config.neural_mesh_deep_enabled:
-                await self._publish_task_event("task_failed", goal, mode.value, {"error": "timeout"})
             return AgenticTaskResult(
                 success=False,
                 goal=goal,
@@ -2661,16 +2401,11 @@ class AgenticTaskRunner:
                 reasoning_steps=0,
                 final_message="Task timed out",
                 error=f"Timeout after {self.config.task_timeout_seconds}s",
-                neural_mesh_context=neural_context,
             )
 
         except Exception as e:
             self.logger.error(f"[AgenticRunner] Failed: {e}", exc_info=True)
             await self._stop_watchdog_task(False)
-            # Publish error event
-            if self.config.neural_mesh_deep_enabled:
-                await self._publish_task_event("task_failed", goal, mode.value, {"error": str(e)})
-
             return AgenticTaskResult(
                 success=False,
                 goal=goal,
@@ -2680,7 +2415,6 @@ class AgenticTaskRunner:
                 reasoning_steps=0,
                 final_message=f"Task failed: {str(e)}",
                 error=str(e),
-                neural_mesh_context=neural_context,
             )
 
     # =========================================================================
@@ -3097,7 +2831,6 @@ class AgenticTaskRunner:
             if execute_result:
                 execute_result.mode = "autonomous"
                 execute_result.reasoning_steps = reasoning_steps
-                execute_result.neural_mesh_used = self._neural_mesh is not None
 
                 # Vision Cognitive Loop metadata (v10.2)
                 execute_result.vision_loop_used = vision_loop_used
@@ -3623,12 +3356,10 @@ class AgenticTaskRunner:
 
         - Record to episodic memory
         - Update semantic patterns
-        - Contribute to Neural Mesh knowledge graph
         """
         self.logger.debug("[Phase-LEARN] Starting learning consolidation")
         result = {
             "memory_recorded": False,
-            "neural_mesh_contributed": False,
             "patterns_updated": 0,
         }
 
@@ -3655,14 +3386,6 @@ class AgenticTaskRunner:
                 result["memory_recorded"] = True
             except Exception as e:
                 self.logger.debug(f"[Phase-LEARN] Memory recording failed: {e}")
-
-        # Contribute to Neural Mesh knowledge graph
-        if self._neural_mesh:
-            try:
-                await self._record_learning(goal, execute_result)
-                result["neural_mesh_contributed"] = True
-            except Exception as e:
-                self.logger.debug(f"[Phase-LEARN] Neural Mesh contribution failed: {e}")
 
         # Update tool usage patterns
         if self._tool_registry and execute_result.success:
@@ -3717,7 +3440,6 @@ class AgenticTaskRunner:
 
         self.logger.debug(
             f"[Phase-LEARN] Complete: memory={result['memory_recorded']}, "
-            f"nm={result['neural_mesh_contributed']}, "
             f"visual={result.get('visual_learning_captured', False)}"
         )
         return result
@@ -3743,10 +3465,6 @@ class AgenticTaskRunner:
         if state is not None:
             enriched["screen_state"] = {"active_app": state.app, "active_window": state.window}
             enriched["active_application"] = state.app or "unknown"
-
-        # Add pattern insights from Neural Mesh
-        if self._nm_pattern_insights:
-            enriched["pattern_insights"] = self._nm_pattern_insights[-5:]
 
         # Add experience replay context
         if self._experience_replay_cache:
@@ -3949,229 +3667,6 @@ class AgenticTaskRunner:
         # For now, supervised behaves like direct with logging
         # In full implementation, this would pause for user confirmation
         return await self._execute_direct(goal, context, narrate)
-
-    async def _record_learning(self, goal: str, result: AgenticTaskResult):
-        """Record successful execution for future learning."""
-        if not self._neural_mesh:
-            return
-
-        try:
-            knowledge = {
-                "goal": goal,
-                "mode": result.mode,
-                "actions_count": result.actions_count,
-                "execution_time_ms": result.execution_time_ms,
-                "success": result.success,
-                "timestamp": datetime.now().isoformat(),
-            }
-
-            if hasattr(self._neural_mesh, 'knowledge_graph'):
-                kg = self._neural_mesh.knowledge_graph
-                if hasattr(kg, 'add_fact'):
-                    await kg.add_fact(
-                        subject=goal,
-                        predicate="executed_successfully",
-                        object_=f"{result.actions_count} actions",
-                        metadata=knowledge
-                    )
-        except Exception as e:
-            self.logger.debug(f"Learning recording error: {e}")
-
-    # =========================================================================
-    # Neural Mesh Deep Integration (v5.0)
-    # =========================================================================
-
-    async def _setup_neural_mesh_deep_integration(self):
-        """Setup deep Neural Mesh integration with pattern subscriptions and AGI OS events."""
-        if not self._neural_mesh:
-            return
-
-        try:
-            # Subscribe to pattern insights from PatternRecognitionAgent
-            if self.config.neural_mesh_pattern_subscribe:
-                await self._subscribe_to_pattern_insights()
-                self._nm_pattern_subscription_active = True
-                self.logger.debug("[AgenticRunner] ✓ Neural Mesh pattern subscription active")
-
-            # Subscribe to AGI OS events
-            if self.config.neural_mesh_agi_events:
-                await self._subscribe_to_agi_os_events()
-                self._nm_agi_subscription_active = True
-                self.logger.debug("[AgenticRunner] ✓ Neural Mesh AGI OS subscription active")
-
-            self.logger.info("[AgenticRunner] ✓ Neural Mesh Deep Integration enabled")
-
-        except Exception as e:
-            self.logger.debug(f"[AgenticRunner] Neural Mesh deep integration setup failed: {e}")
-
-    async def _subscribe_to_pattern_insights(self):
-        """Subscribe to pattern recognition insights from Neural Mesh."""
-        if not self._neural_mesh or not hasattr(self._neural_mesh, 'bus'):
-            return
-
-        try:
-            from neural_mesh.data_models import MessageType
-
-            async def handle_pattern_insight(message):
-                """Handle pattern insight messages from PatternRecognitionAgent."""
-                try:
-                    payload = message.payload if hasattr(message, 'payload') else {}
-                    insight = payload.get('insight', payload.get('pattern', str(payload)))
-                    if insight and insight not in self._nm_pattern_insights:
-                        self._nm_pattern_insights.append(insight)
-                        # Keep only last 20 insights
-                        if len(self._nm_pattern_insights) > 20:
-                            self._nm_pattern_insights = self._nm_pattern_insights[-20:]
-                        self.logger.debug(f"[AgenticRunner] Received pattern insight: {insight[:50]}...")
-                except Exception as e:
-                    self.logger.debug(f"Pattern insight handling error: {e}")
-
-            # Subscribe to pattern-related messages
-            await self._neural_mesh.bus.subscribe(
-                "agentic_task_runner",
-                MessageType.KNOWLEDGE_SHARED,
-                handle_pattern_insight
-            )
-
-        except Exception as e:
-            self.logger.debug(f"Pattern subscription error: {e}")
-
-    async def _subscribe_to_agi_os_events(self):
-        """Subscribe to AGI OS proactive event stream via Neural Mesh."""
-        if not self._neural_mesh or not hasattr(self._neural_mesh, 'bus'):
-            return
-
-        try:
-            from neural_mesh.data_models import MessageType
-
-            async def handle_agi_event(message):
-                """Handle AGI OS events for context enrichment."""
-                try:
-                    payload = message.payload if hasattr(message, 'payload') else {}
-                    event_type = payload.get('event_type', 'unknown')
-                    self.logger.debug(f"[AgenticRunner] AGI OS event: {event_type}")
-                    # Store event for context enrichment during task execution
-                except Exception as e:
-                    self.logger.debug(f"AGI event handling error: {e}")
-
-            await self._neural_mesh.bus.subscribe(
-                "agentic_task_runner",
-                MessageType.CONTEXT_UPDATE,
-                handle_agi_event
-            )
-
-        except Exception as e:
-            self.logger.debug(f"AGI OS subscription error: {e}")
-
-    async def _publish_task_event(
-        self,
-        event_type: str,
-        goal: str,
-        mode: str,
-        metadata: Optional[Dict[str, Any]] = None,
-    ):
-        """Publish task event to Neural Mesh bus."""
-        if not self._neural_mesh or not hasattr(self._neural_mesh, 'bus'):
-            return
-
-        if not self.config.neural_mesh_task_events:
-            return
-
-        try:
-            from neural_mesh.data_models import MessageType, AgentMessage, MessagePriority
-
-            # Map event type to message type
-            type_map = {
-                "task_started": MessageType.TASK_STARTED,
-                "task_progress": MessageType.TASK_PROGRESS,
-                "task_completed": MessageType.TASK_COMPLETED,
-                "task_failed": MessageType.TASK_FAILED,
-            }
-            msg_type = type_map.get(event_type, MessageType.CUSTOM)
-
-            event = NeuralMeshTaskEvent(
-                task_id=self._current_task_id or f"task_{uuid.uuid4().hex[:8]}",
-                event_type=event_type,
-                goal=goal,
-                mode=mode,
-                timestamp=time.time(),
-                metadata=metadata or {},
-            )
-
-            message = AgentMessage(
-                message_id=uuid.uuid4().hex,
-                from_agent="agentic_task_runner",
-                to_agent="broadcast",
-                message_type=msg_type,
-                payload={
-                    "task_id": event.task_id,
-                    "event_type": event.event_type,
-                    "goal": event.goal,
-                    "mode": event.mode,
-                    "timestamp": event.timestamp,
-                    "metadata": event.metadata,
-                },
-                priority=MessagePriority.NORMAL,
-            )
-
-            await self._neural_mesh.bus.publish(message)
-            self._nm_events_sent += 1
-            self.logger.debug(f"[AgenticRunner] Published {event_type} event to Neural Mesh")
-
-        except Exception as e:
-            self.logger.debug(f"Task event publish error: {e}")
-
-    async def _query_neural_context(self, goal: str) -> NeuralMeshContext:
-        """Query Neural Mesh knowledge graph for context enrichment."""
-        context = NeuralMeshContext()
-
-        if not self._neural_mesh or not self.config.neural_mesh_context_query:
-            return context
-
-        try:
-            # Query for similar past goals
-            if hasattr(self._neural_mesh, 'knowledge') or hasattr(self._neural_mesh, 'knowledge_graph'):
-                kg = getattr(self._neural_mesh, 'knowledge', None) or getattr(self._neural_mesh, 'knowledge_graph', None)
-
-                if kg and hasattr(kg, 'query') or hasattr(kg, 'search'):
-                    query_fn = getattr(kg, 'query', None) or getattr(kg, 'search', None)
-                    if query_fn:
-                        try:
-                            # Query for similar goals
-                            results = await query_fn(goal[:100])  # Limit query length
-                            if results:
-                                for result in results[:5]:  # Top 5 similar
-                                    if isinstance(result, dict):
-                                        context.similar_goals.append(result)
-                                    else:
-                                        context.similar_goals.append({"result": str(result)})
-
-                                context.context_score = min(len(context.similar_goals) * 0.2, 1.0)
-
-                        except Exception as query_error:
-                            self.logger.debug(f"Knowledge query error: {query_error}")
-
-            # Include recent pattern insights
-            if self._nm_pattern_insights:
-                context.pattern_insights = self._nm_pattern_insights[-5:]
-
-            # Generate recommended actions based on context
-            if context.similar_goals:
-                for similar in context.similar_goals[:3]:
-                    if isinstance(similar, dict):
-                        action = similar.get('action', similar.get('result', ''))
-                        if action:
-                            context.recommended_actions.append(str(action)[:100])
-
-            self.logger.debug(
-                f"[AgenticRunner] Neural context: {len(context.similar_goals)} similar, "
-                f"{len(context.pattern_insights)} insights, score={context.context_score:.2f}"
-            )
-
-        except Exception as e:
-            self.logger.debug(f"Neural context query error: {e}")
-
-        return context
 
     # =========================================================================
     # Cognitive Architecture Integration (v12.0 - "AGI Reasoning Core")
@@ -4394,253 +3889,6 @@ class AgenticTaskRunner:
                 "planning": self.config.cognitive_planning,
                 "ethics": self.config.cognitive_ethics,
             },
-        }
-
-    # =========================================================================
-    # v9.4: Neural Mesh Production Integration
-    # =========================================================================
-
-    async def _setup_neural_mesh_production_integration(self):
-        """Setup v9.4 production Neural Mesh integration with workflows and knowledge."""
-        if not self._neural_mesh_coordinator:
-            return
-
-        try:
-            self.logger.info("[AgenticRunner] Setting up v9.4 production Neural Mesh integration...")
-
-            # Register this runner as an agent in the Neural Mesh
-            if hasattr(self._neural_mesh_coordinator, 'registry'):
-                from neural_mesh.data_models import AgentInfo, AgentStatus
-                agent_info = AgentInfo(
-                    agent_id="agentic_task_runner",
-                    agent_name="AgenticTaskRunner",
-                    agent_type="executor",
-                    capabilities={"task_execution", "computer_use", "reasoning"},
-                    status=AgentStatus.ONLINE,
-                )
-                await self._neural_mesh_coordinator.registry.register(agent_info)
-                self.logger.debug("[AgenticRunner] Registered in Neural Mesh registry")
-
-            self.logger.info("[AgenticRunner] ✓ v9.4 Production Neural Mesh integration ready")
-
-        except Exception as e:
-            self.logger.debug(f"[AgenticRunner] Production integration setup error: {e}")
-
-    async def _execute_multi_agent_workflow(
-        self,
-        goal: str,
-        capabilities_needed: Optional[List[str]] = None,
-    ) -> Optional[Dict[str, Any]]:
-        """
-        v9.4: Execute a multi-agent workflow via Neural Mesh orchestrator.
-
-        Uses the production orchestrator to coordinate multiple agents
-        for complex tasks that benefit from multi-agent collaboration.
-
-        Args:
-            goal: The task goal
-            capabilities_needed: Specific capabilities required
-
-        Returns:
-            Workflow result or None if not available
-        """
-        if not self._neural_mesh_coordinator or not self.config.neural_mesh_workflow_execution:
-            return None
-
-        if not hasattr(self._neural_mesh_coordinator, 'orchestrator'):
-            return None
-
-        try:
-            from neural_mesh.data_models import WorkflowTask, ExecutionStrategy
-
-            capabilities_needed = capabilities_needed or ["analysis", "reasoning"]
-
-            # Create workflow tasks based on goal
-            workflow_tasks = []
-            for cap in capabilities_needed:
-                workflow_tasks.append(WorkflowTask(
-                    task_id=f"task_{cap}_{uuid.uuid4().hex[:6]}",
-                    required_capability=cap,
-                    payload={
-                        "action": "analyze",
-                        "input": {"goal": goal},
-                    },
-                    timeout_seconds=30.0,
-                ))
-
-            # Execute workflow
-            workflow_result = await self._neural_mesh_coordinator.orchestrator.execute_workflow(
-                name=f"agentic_workflow_{uuid.uuid4().hex[:8]}",
-                tasks=workflow_tasks,
-                strategy=ExecutionStrategy.PARALLEL,
-            )
-
-            self._nm_workflows_executed += 1
-            self.logger.debug(
-                f"[AgenticRunner] Workflow executed: {len(workflow_tasks)} tasks, "
-                f"success={workflow_result.success}"
-            )
-
-            return {
-                "workflow_id": workflow_result.workflow_id,
-                "success": workflow_result.success,
-                "task_count": len(workflow_tasks),
-                "duration_ms": workflow_result.duration_ms,
-            }
-
-        except Exception as e:
-            self.logger.debug(f"Workflow execution error: {e}")
-            return None
-
-    async def _contribute_to_knowledge_graph(
-        self,
-        goal: str,
-        result: "AgenticTaskResult",
-    ) -> bool:
-        """
-        v9.4: Contribute task execution experience to Neural Mesh knowledge graph.
-
-        Stores successful execution patterns for future context enrichment.
-
-        Args:
-            goal: The executed goal
-            result: Execution result
-
-        Returns:
-            True if contribution successful
-        """
-        if not self._neural_mesh_coordinator or not self.config.neural_mesh_knowledge_contribute:
-            return False
-
-        if not result.success:
-            return False
-
-        try:
-            kg = getattr(self._neural_mesh_coordinator, 'knowledge', None)
-            if not kg:
-                return False
-
-            from neural_mesh.data_models import KnowledgeType
-
-            # Store execution pattern
-            await kg.store(
-                key=f"execution_{uuid.uuid4().hex[:8]}",
-                content={
-                    "goal": goal[:500],
-                    "mode": result.mode,
-                    "actions_count": result.actions_count,
-                    "execution_time_ms": result.execution_time_ms,
-                    "success": True,
-                },
-                knowledge_type=KnowledgeType.EXECUTION_PATTERN,
-                source="agentic_task_runner",
-                tags=["execution", "task", result.mode],
-            )
-
-            self._nm_knowledge_entries_added += 1
-            self.logger.debug(f"[AgenticRunner] Contributed execution pattern to knowledge graph")
-            return True
-
-        except Exception as e:
-            self.logger.debug(f"Knowledge contribution error: {e}")
-            return False
-
-    async def _delegate_to_specialized_agent(
-        self,
-        goal: str,
-        capability: str,
-    ) -> Optional[Dict[str, Any]]:
-        """
-        v9.4: Delegate task to specialized agent via Neural Mesh registry.
-
-        Finds an agent with the required capability and delegates execution.
-
-        Args:
-            goal: The task goal
-            capability: Required capability
-
-        Returns:
-            Agent result or None if no suitable agent found
-        """
-        if not self._neural_mesh_bridge or not self.config.neural_mesh_agent_delegation:
-            return None
-
-        try:
-            # Find agents with capability
-            agents = self._neural_mesh_bridge.get_agents_by_capability(capability)
-            if not agents:
-                self.logger.debug(f"[AgenticRunner] No agents with capability: {capability}")
-                return None
-
-            # Use first available agent
-            agent = agents[0]
-
-            # Execute task via agent
-            task_result = await agent.execute_task({
-                "action": "execute",
-                "input": {"goal": goal},
-            })
-
-            self._nm_agents_delegated += 1
-            self.logger.debug(f"[AgenticRunner] Delegated to agent: {agent.agent_name}")
-
-            return {
-                "agent": agent.agent_name,
-                "result": task_result,
-            }
-
-        except Exception as e:
-            self.logger.debug(f"Agent delegation error: {e}")
-            return None
-
-    async def execute_cross_system_task(
-        self,
-        goal: str,
-        systems: Optional[List[str]] = None,
-    ) -> Optional[Dict[str, Any]]:
-        """
-        v9.4: Execute a task across multiple JARVIS systems via Neural Mesh Bridge.
-
-        This enables collaboration between intelligence, autonomy, and voice systems.
-
-        Args:
-            goal: Task to execute
-            systems: Systems to involve (intelligence, autonomy, voice)
-
-        Returns:
-            Cross-system result or None if bridge not available
-        """
-        if not self._neural_mesh_bridge:
-            return None
-
-        try:
-            result = await self._neural_mesh_bridge.execute_cross_system_task(
-                task_description=goal,
-                systems=systems or ["intelligence", "autonomy"],
-            )
-
-            self.logger.debug(f"[AgenticRunner] Cross-system task executed: {result.get('workflow_id')}")
-            return result
-
-        except Exception as e:
-            self.logger.debug(f"Cross-system task error: {e}")
-            return None
-
-    def get_neural_mesh_production_stats(self) -> Dict[str, Any]:
-        """Get v9.4 Neural Mesh production integration statistics."""
-        return {
-            "production_active": self._nm_production_active,
-            "coordinator_available": self._neural_mesh_coordinator is not None,
-            "bridge_available": self._neural_mesh_bridge is not None,
-            "bridge_agents": (
-                len(self._neural_mesh_bridge.registered_agents)
-                if self._neural_mesh_bridge else 0
-            ),
-            "workflows_executed": self._nm_workflows_executed,
-            "agents_delegated": self._nm_agents_delegated,
-            "knowledge_entries_added": self._nm_knowledge_entries_added,
-            "events_sent": self._nm_events_sent,
-            "pattern_insights": len(self._nm_pattern_insights),
         }
 
     # =========================================================================
@@ -4960,15 +4208,9 @@ class AgenticTaskRunner:
                 "actions_count": result.actions_count,
                 "reasoning_steps": result.reasoning_steps,
                 "success": result.success,
-                "neural_mesh_used": result.neural_mesh_used,
                 "task_id": self._current_task_id,
                 "timestamp": datetime.now().isoformat(),
             }
-
-            # Add neural mesh insights if available
-            if result.neural_mesh_context:
-                experience_context["pattern_insights"] = result.pattern_insights_applied
-                experience_context["context_score"] = result.neural_mesh_context.context_score
 
             # Merge with provided context
             if context:
@@ -4981,9 +4223,6 @@ class AgenticTaskRunner:
                 # Bonus for efficient execution
                 if result.actions_count < 10:
                     quality_score += 0.1
-                # Bonus for using intelligence systems
-                if result.neural_mesh_used:
-                    quality_score += 0.05
             else:
                 quality_score = 0.3  # Lower score for failures (still useful for learning)
 
@@ -5008,73 +4247,6 @@ class AgenticTaskRunner:
             self.logger.debug(f"[AgenticRunner] Training DB recording error: {e}")
             return None
 
-    async def _record_comprehensive_learning(
-        self,
-        goal: str,
-        result: AgenticTaskResult,
-        context: Optional[NeuralMeshContext] = None,
-    ):
-        """Record comprehensive execution data to Neural Mesh knowledge graph."""
-        # v9.0: Also record to training database for model fine-tuning
-        await self._record_to_training_database(goal, result)
-
-        if not self._neural_mesh:
-            return 0
-
-        contributions = 0
-
-        try:
-            kg = getattr(self._neural_mesh, 'knowledge', None) or getattr(self._neural_mesh, 'knowledge_graph', None)
-
-            if kg and hasattr(kg, 'add_fact'):
-                # Record execution result
-                await kg.add_fact(
-                    subject=goal,
-                    predicate="executed_with_result",
-                    object_=f"{'success' if result.success else 'failure'}: {result.final_message[:100]}",
-                    metadata={
-                        "task_id": self._current_task_id,
-                        "mode": result.mode,
-                        "actions_count": result.actions_count,
-                        "execution_time_ms": result.execution_time_ms,
-                        "success": result.success,
-                        "reasoning_steps": result.reasoning_steps,
-                        "error": result.error,
-                        "timestamp": datetime.now().isoformat(),
-                        "context_score": context.context_score if context else 0,
-                        "pattern_insights_used": len(context.pattern_insights) if context else 0,
-                    }
-                )
-                contributions += 1
-
-                # Record learning insights if any
-                for insight in result.learning_insights:
-                    await kg.add_fact(
-                        subject=goal,
-                        predicate="learning_insight",
-                        object_=insight[:200],
-                        metadata={"task_id": self._current_task_id}
-                    )
-                    contributions += 1
-
-                # Record applied pattern insights
-                for pattern in result.pattern_insights_applied:
-                    await kg.add_fact(
-                        subject=goal,
-                        predicate="applied_pattern",
-                        object_=pattern[:200],
-                        metadata={"task_id": self._current_task_id, "success": result.success}
-                    )
-                    contributions += 1
-
-                self._nm_knowledge_contributions += contributions
-                self.logger.debug(f"[AgenticRunner] Recorded {contributions} knowledge contributions")
-
-        except Exception as e:
-            self.logger.debug(f"Comprehensive learning recording error: {e}")
-
-        return contributions
-
     # =========================================================================
     # Lifecycle
     # =========================================================================
@@ -5097,14 +4269,6 @@ class AgenticTaskRunner:
             try:
                 from core.agentic_watchdog import stop_watchdog
                 await stop_watchdog()
-            except Exception:
-                pass
-
-        # Stop Neural Mesh
-        if self._neural_mesh:
-            try:
-                from neural_mesh.neural_mesh_coordinator import stop_neural_mesh
-                await stop_neural_mesh()
             except Exception:
                 pass
 
@@ -5179,18 +4343,6 @@ class AgenticTaskRunner:
                 }
             except Exception:
                 watchdog_status = {"status": "available"}
-
-        # Neural Mesh Deep Integration stats
-        neural_mesh_stats = None
-        if self._neural_mesh and self.config.neural_mesh_deep_enabled:
-            neural_mesh_stats = {
-                "deep_integration_enabled": True,
-                "pattern_subscription_active": self._nm_pattern_subscription_active,
-                "agi_subscription_active": self._nm_agi_subscription_active,
-                "events_sent": self._nm_events_sent,
-                "knowledge_contributions": self._nm_knowledge_contributions,
-                "pattern_insights_cached": len(self._nm_pattern_insights),
-            }
 
         # Phase Manager stats
         phase_manager_stats = None
@@ -5286,7 +4438,6 @@ class AgenticTaskRunner:
             ),
             "current_task": self._current_task_id,
             "watchdog": watchdog_status,
-            "neural_mesh_deep": neural_mesh_stats,
             # Autonomy Components (v6.0)
             "phase_manager": phase_manager_stats,
             "tool_registry": tool_registry_stats,
@@ -5297,8 +4448,6 @@ class AgenticTaskRunner:
             "voice_auth": voice_auth_stats,
             # Component availability summary
             "components": {
-                "neural_mesh": self._neural_mesh is not None,
-                "neural_mesh_deep": self.config.neural_mesh_deep_enabled and self._neural_mesh is not None,
                 "autonomous_agent": self._autonomous_agent is not None,
                 "computer_use_tool": self._computer_use_tool is not None,
                 "voice_auth_layer": self._voice_auth_layer is not None,

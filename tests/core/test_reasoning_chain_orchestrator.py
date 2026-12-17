@@ -230,17 +230,6 @@ class TestChainTelemetry:
         assert event["match"] is False
 
     @pytest.mark.asyncio
-    async def test_emit_coordinator_delegation(self):
-        telemetry = ChainTelemetry()
-        event = await telemetry.emit_coordinator_delegation(
-            trace_id="t1", plan_id="p1", step_id="s1",
-            agent_name="GoogleWorkspaceAgent", capability="email_management",
-            latency_ms=50.0,
-        )
-        assert event["event"] == "coordinator_delegation"
-        assert event["agent_name"] == "GoogleWorkspaceAgent"
-
-    @pytest.mark.asyncio
     async def test_emit_chain_complete(self):
         telemetry = ChainTelemetry()
         event = await telemetry.emit_chain_complete(
@@ -405,9 +394,6 @@ class TestOrchestratorFullEnable:
             "classification": {},
         }
         orch._mind_client = mock_mind
-        mock_coordinator = AsyncMock()
-        mock_coordinator.execute_task.return_value = {"status": "delegated", "task_id": "t1", "delegated_to": "agent1"}
-        orch._coordinator = mock_coordinator
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result is not None
         assert result.handled is True
@@ -547,14 +533,6 @@ class TestEndToEndChain:
         }
         orch._mind_client = mock_mind
 
-        mock_coord = AsyncMock()
-        mock_coord.execute_task.return_value = {
-            "status": "delegated",
-            "task_id": "t-test",
-            "delegated_to": "GoogleWorkspaceAgent",
-        }
-        orch._coordinator = mock_coord
-
         result = await orch.process("start my day", context={}, trace_id="e2e-test")
 
         assert result is not None
@@ -567,7 +545,8 @@ class TestEndToEndChain:
         assert mock_detector.detect.call_count == 1
         assert mock_planner.expand_intent.call_count == 1
         assert mock_mind.send_command.call_count == 3
-        assert mock_coord.execute_task.call_count == 3
+        assert [d["capability"] for d in result.coordinator_delegations] == [
+            "handle_workspace_query"] * 3
 
         # Verify trace_id propagated to Mind
         for call in mock_mind.send_command.call_args_list:

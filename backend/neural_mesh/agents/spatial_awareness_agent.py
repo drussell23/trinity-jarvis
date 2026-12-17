@@ -935,7 +935,7 @@ async def create_spatial_awareness_agent(
     """
     Create a Spatial Awareness Agent.
 
-    This is the factory function used by AgentInitializer.
+    Factory function for a configured agent.
 
     Args:
         config: Optional configuration

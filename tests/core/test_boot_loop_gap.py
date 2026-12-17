@@ -412,7 +412,7 @@ def test_the_component_table_is_the_one_the_runner_always_checked() -> None:
     from backend.core import agentic_task_runner as atr
 
     assert [key for key, _ in atr._COMPONENTS] == [
-        "computer_use_tool", "autonomous_agent", "neural_mesh", "watchdog", "voice_auth_layer",
+        "computer_use_tool", "autonomous_agent", "watchdog", "voice_auth_layer",
         "phase_manager", "tool_registry", "memory_manager", "error_recovery",
         "intervention", "vision_cognitive_loop", "vision_bridge", "yabai_detector", "safety_gate",
         "cognitive_architecture"]
@@ -436,76 +436,6 @@ def test_the_kernel_makes_its_runner_the_one_way_every_caller_does() -> None:
     block = source[at:at + 6000]
     assert "await _runner_mod.get_or_create_agentic_runner(" in block and "timeout=_runner_base_timeout" in block
     assert "set_agentic_runner(" not in block and " create_agentic_runner(" not in block
-
-
-# ── 2. neural-mesh agents ──────────────────────────────────────────────────
-def _agent_class(name: str, kind: str, seconds: float, built: List[Tuple[str, bool]],
-                 fail: Optional[BaseException] = None) -> type:
-    def __init__(self: Any) -> None:
-        built.append((name, threading.current_thread() is threading.main_thread()))
-        if seconds:
-            hold(f"{name}'s construction")
-        if fail is not None:
-            raise fail
-        self.agent_name, self.agent_type = name, kind
-    return type(name, (), {"__init__": __init__})
-
-
-class _Coordinator:
-    def __init__(self) -> None:
-        self.registered: List[Any] = []
-
-    async def register_agent(self, agent: Any) -> None:
-        self.registered.append(agent)
-
-
-def test_agents_are_constructed_off_the_loop_once_each_and_registered_in_order(
-        gap: Gap, monkeypatch: pytest.MonkeyPatch) -> None:
-    from backend.neural_mesh.agents import agent_initializer as ai
-
-    built: List[Tuple[str, bool]] = []
-    other = _agent_class("OtherAgent", "autonomy", gap.slow_s, built)
-    intel = _agent_class("IntelAgent", "intelligence", gap.slow_s, built)
-    core = _agent_class("CoreAgent", "core", gap.slow_s, built)
-    monkeypatch.setattr(ai, "PRODUCTION_AGENTS", [other, intel, core])
-    coordinator = _Coordinator()
-
-    registered, health = asyncio.run(gap.watch(ai.AgentInitializer(coordinator).initialize_all_agents()))
-    assert health["stalls"] == 0, gap.held(health)
-    assert built == [("OtherAgent", False), ("IntelAgent", False), ("CoreAgent", False)]  # once each
-    assert [a.agent_name for a in coordinator.registered] == ["CoreAgent", "IntelAgent", "OtherAgent"]
-    assert list(registered.values()) == coordinator.registered
-
-
-def test_an_agent_that_cannot_be_constructed_is_skipped_or_tried_once_more(
-        gap: Gap, monkeypatch: pytest.MonkeyPatch) -> None:
-    from backend.neural_mesh.agents import agent_initializer as ai
-
-    built: List[Tuple[str, bool]] = []
-    abstract = _agent_class("AbstractAgent", "core", 0.0, built, fail=TypeError("abstract"))
-    flaky = _agent_class("FlakyAgent", "core", 0.0, built, fail=ValueError("no config"))
-    fine = _agent_class("FineAgent", "core", 0.0, built)
-    monkeypatch.setattr(ai, "PRODUCTION_AGENTS", [abstract, flaky, fine])
-    coordinator = _Coordinator()
-    initializer = ai.AgentInitializer(coordinator)
-
-    registered = asyncio.run(initializer.initialize_all_agents())
-    # TypeError: not retried. Any other fault: built again at registration (and failed again).
-    assert [n for n, _ in built] == ["AbstractAgent", "FlakyAgent", "FineAgent", "FlakyAgent"]
-    assert list(registered) == ["FineAgent"] and [a.agent_name for a in coordinator.registered] == ["FineAgent"]
-    assert all(on_loop is False for _, on_loop in built)
-    assert initializer._initialized_classes >= {"AbstractAgent", "FlakyAgent", "FineAgent"}
-
-
-def test_one_agent_initialized_by_class_is_built_off_the_loop(gap: Gap) -> None:
-    from backend.neural_mesh.agents import agent_initializer as ai
-
-    built: List[Tuple[str, bool]] = []
-    coordinator = _Coordinator()
-    agent, health = asyncio.run(gap.watch(ai.AgentInitializer(coordinator).initialize_agent(
-        _agent_class("OneAgent", "core", gap.slow_s, built))))
-    assert health["stalls"] == 0, gap.held(health)
-    assert built == [("OneAgent", False)] and coordinator.registered == [agent]
 
 
 # ── 3. web research: no boot import, built on first search ─────────────────

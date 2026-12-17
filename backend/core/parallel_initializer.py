@@ -6,7 +6,7 @@ Runs ALL heavy initialization as background tasks AFTER uvicorn starts serving.
 
 Key Features:
 - Server starts serving health endpoint IMMEDIATELY
-- ML models, databases, neural mesh load in background
+- ML models and databases load in background
 - Progress is tracked and reported via /health endpoint
 - Graceful degradation if components fail
 - v2.0: Circuit breakers for stale component detection
@@ -820,7 +820,7 @@ class ParallelInitializer:
             self._add_component("optimized_voice_models", priority=6, is_interactive=True, stale_threshold=5.0)
             # Optimized vision system uses Ghost Proxies - instant registration
             self._add_component("optimized_vision_system", priority=7, stale_threshold=5.0)
-            # Optimized intelligence/neural mesh uses Ghost Proxies
+            # Optimized intelligence uses Ghost Proxies
             self._add_component("optimized_intelligence", priority=8, stale_threshold=5.0)
 
         # Cloud SQL proxy - give it more time but not critical for interactive use
@@ -893,7 +893,6 @@ class ParallelInitializer:
 
         # Phase 4: Intelligence Systems (parallel, can be slow but non-blocking)
         # These are NOT interactive - can complete in background after startup
-        self._add_component("neural_mesh", priority=40, stale_threshold=60.0)
         self._add_component("goal_inference", priority=40, stale_threshold=30.0)
         self._add_component("hybrid_orchestrator", priority=40, stale_threshold=30.0)
         self._add_component("vision_analyzer", priority=40, stale_threshold=30.0)
@@ -1041,7 +1040,7 @@ class ParallelInitializer:
         if OOM_PREVENTION_AVAILABLE:
             try:
                 # Estimate total heavy component memory
-                heavy_components = ["neural_mesh", "speaker_verification", "jarvis_voice_api"]
+                heavy_components = ["speaker_verification", "jarvis_voice_api"]
                 total_estimated_mb = sum(
                     HEAVY_COMPONENT_MEMORY_ESTIMATES.get(c, 500)
                     for c in heavy_components
@@ -1621,7 +1620,7 @@ class ParallelInitializer:
         v2.0: Check if interactive components are ready.
 
         Interactive readiness means the user can start interacting with JARVIS,
-        even if background components (ML models, neural mesh) are still loading.
+        even if background components (ML models) are still loading.
 
         Interactive components: unified_websocket, jarvis_voice_api, voice_unlock_api
         """
@@ -2662,10 +2661,9 @@ class ParallelInitializer:
 
     async def _init_optimized_intelligence(self):
         """
-        Register Intelligence/Neural Mesh via Hyper-Speed AI Loader.
+        Register Intelligence via Hyper-Speed AI Loader.
 
         Intelligence components include:
-        - Neural Mesh (multi-agent coordination)
         - Hybrid Orchestrator (local/cloud decision engine)
         - Goal Inference Engine (user intent prediction)
 
@@ -2690,7 +2688,7 @@ class ParallelInitializer:
             def _run_on_main_loop(coro_factory: Callable[[], Coroutine[Any, Any, Any]], timeout_s: float = 45.0) -> Any:
                 """Schedule async component startup onto the live main event loop.
 
-                Why: ``initialize_neural_mesh`` and ``orchestrator.start`` spawn
+                Why: ``orchestrator.start`` spawns
                 long-lived background ``_health_check_loop`` tasks via
                 ``asyncio.create_task``. Running them on a throwaway worker-thread
                 ``asyncio.new_event_loop()`` and immediately calling ``loop.close()``
@@ -2715,57 +2713,8 @@ class ParallelInitializer:
                         )
                     temp_loop.close()
 
-            # Check startup decision for cloud-first mode
-            startup_decision = getattr(self.app.state, 'startup_decision', None)
-            skip_neural_mesh = startup_decision and getattr(startup_decision, 'skip_neural_mesh', False)
-
             # =========================================================
-            # 1. Neural Mesh (Multi-agent coordination)
-            # =========================================================
-            if not skip_neural_mesh:
-                def load_neural_mesh():
-                    """Heavy loader for Neural Mesh."""
-                    try:
-                        from neural_mesh.integration import (
-                            initialize_neural_mesh,
-                            NeuralMeshConfig,
-                        )
-
-                        config = NeuralMeshConfig(
-                            enable_crew=True,
-                            enable_monitoring=True,
-                            enable_knowledge_graph=True,
-                            lazy_load=True,
-                        )
-
-                        result = _run_on_main_loop(lambda: initialize_neural_mesh(config))
-                        logger.info("   [BACKGROUND] Neural Mesh loaded")
-                        return result
-                    except ImportError:
-                        logger.debug("   [BACKGROUND] Neural Mesh not available")
-                        return None
-                    except Exception as e:
-                        logger.warning(f"   [BACKGROUND] Neural Mesh load failed: {e}")
-                        return None
-
-                mesh_proxy = ai_manager.register_model(
-                    name="neural_mesh",
-                    loader_func=load_neural_mesh,
-                    priority=ModelPriority.NORMAL,
-                    hints={
-                        "category": "neural_net",
-                        "prefer_speed": False,  # Prefer thoroughness
-                    },
-                    quantize=False,
-                )
-
-                self.app.state.neural_mesh = mesh_proxy
-                logger.info(f"   ✅ Neural Mesh registered (proxy: {mesh_proxy.status.name})")
-            else:
-                logger.info("   ⏭️ Neural Mesh skipped (cloud-first mode)")
-
-            # =========================================================
-            # 2. Hybrid Orchestrator (Local/Cloud decision engine)
+            # 1. Hybrid Orchestrator (Local/Cloud decision engine)
             # =========================================================
             def load_hybrid_orchestrator():
                 """Heavy loader for Hybrid Orchestrator."""
@@ -2792,7 +2741,7 @@ class ParallelInitializer:
             logger.info(f"   ✅ Hybrid Orchestrator registered (proxy: {orchestrator_proxy.status.name})")
 
             # =========================================================
-            # 3. Goal Inference Engine
+            # 2. Goal Inference Engine
             # =========================================================
             def load_goal_inference():
                 """Heavy loader for Goal Inference Engine."""
@@ -2833,7 +2782,6 @@ class ParallelInitializer:
             # Store registration status
             self.app.state.intelligence_registered = True
             self.app.state.intelligence_proxies = {
-                "neural_mesh": getattr(self.app.state, 'neural_mesh', None),
                 "hybrid_orchestrator": orchestrator_proxy,
                 "goal_inference": goal_proxy,
             }
@@ -3937,47 +3885,6 @@ class ParallelInitializer:
         except Exception as e:
             logger.warning(f"Unified WebSocket failed: {e}")
 
-    async def _init_neural_mesh(self):
-        """Initialize neural mesh multi-agent system"""
-        # Check if we already have Ghost Proxy from AI Loader
-        intel_proxies = getattr(self.app.state, 'intelligence_proxies', {})
-
-        if intel_proxies.get('neural_mesh'):
-            # Already registered via AI Loader - just log status
-            proxy = intel_proxies['neural_mesh']
-            if proxy:
-                logger.info(f"   Neural mesh: using Ghost Proxy ({proxy.status.name})")
-            return
-
-        # Fallback: Load directly if AI Loader not available
-        try:
-            startup_decision = getattr(self.app.state, 'startup_decision', None)
-            if startup_decision and startup_decision.skip_neural_mesh:
-                logger.info("   Neural mesh skipped (cloud-first mode)")
-                return
-
-            from neural_mesh.integration import (
-                initialize_neural_mesh,
-                NeuralMeshConfig,
-            )
-
-            config = NeuralMeshConfig(
-                enable_crew=True,
-                enable_monitoring=True,
-                enable_knowledge_graph=True,
-                lazy_load=True,
-            )
-            result = await initialize_neural_mesh(config)
-
-            if result.get("status") == "initialized":
-                self.app.state.neural_mesh = result
-                logger.info(f"   Neural mesh ready ({result.get('elapsed_seconds', 0):.1f}s)")
-
-        except ImportError:
-            logger.debug("Neural mesh not available")
-        except Exception as e:
-            logger.warning(f"Neural mesh failed: {e}")
-
     async def _init_hybrid_orchestrator(self):
         """Initialize hybrid orchestrator with Trinity integration"""
         # Check if we already have Ghost Proxy from AI Loader
@@ -4085,7 +3992,6 @@ class ParallelInitializer:
 
         This enables autonomous Computer Use capabilities by integrating:
         - Computer Use Tool (vision-based UI automation)
-        - Neural Mesh agent registration (multi-agent coordination)
         - Agentic configuration (dynamic, zero-hardcoding)
 
         The agentic system allows JARVIS to autonomously execute
@@ -4112,19 +4018,16 @@ class ParallelInitializer:
             self.app.state.computer_use_lazy_config = {"config": agentic_config}
             logger.info("   Computer Use Tool ready (lazy load on first use)")
 
-            # Step 4 & 5: Neural Mesh integration and workflow executor
-            # These are heavy operations - defer to background or lazy load
+            # Step 3: the workflow executor loads lazily on first use
             self.app.state.computer_use_agent = None
             self.app.state.agentic_workflow_executor = None
-            self.app.state.neural_mesh_lazy_init_pending = True
-            logger.info("   Neural Mesh agent & workflow executor ready (lazy)")
+            logger.info("   Workflow executor ready (lazy)")
 
             # Step 6: Store status
             self.app.state.agentic_system = {
                 "initialized": True,
                 "config_available": agentic_config is not None,
                 "computer_use_available": self.app.state.computer_use_tool is not None,
-                "neural_mesh_agent": hasattr(self.app.state, 'computer_use_agent'),
                 "workflow_executor": hasattr(self.app.state, 'agentic_workflow_executor'),
                 "timestamp": time.time(),
             }
@@ -4210,7 +4113,6 @@ class ParallelInitializer:
             "cloud_ml_router": "models",
             "cloud_ecapa_client": "models",
             "vbi_prewarm": "models",
-            "neural_mesh": "models",
             # WebSocket
             "unified_websocket": "websocket",
             # Agentic System (Computer Use)
@@ -4418,16 +4320,6 @@ class ParallelInitializer:
                 logger.info("Hybrid Orchestrator stopped cleanly")
         except Exception as e:
             logger.warning(f"Hybrid Orchestrator shutdown error: {e}")
-
-        for _nm_mod_name in ("backend.neural_mesh.integration", "neural_mesh.integration"):
-            _nm_mod = sys.modules.get(_nm_mod_name)
-            _shutdown_nm = getattr(_nm_mod, "shutdown_neural_mesh", None) if _nm_mod is not None else None
-            if _shutdown_nm is not None:
-                try:
-                    await asyncio.wait_for(_shutdown_nm(), timeout=5.0)
-                except Exception as e:
-                    logger.warning(f"Neural Mesh shutdown error: {e}")
-                break
 
         # Shutdown AI Loader (unloads all models)
         if AI_LOADER_AVAILABLE:

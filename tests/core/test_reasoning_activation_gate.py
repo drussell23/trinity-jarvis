@@ -78,17 +78,16 @@ class TestDepHealth:
         assert d.error is None
 
     def test_with_error(self):
-        d = DepHealth(name="coordinator_agent", status=DepStatus.UNAVAILABLE, error="timeout")
+        d = DepHealth(name="predictive_planner", status=DepStatus.UNAVAILABLE, error="timeout")
         assert d.error == "timeout"
 
 
 class TestCriticalDeps:
     def test_critical_set(self):
         assert "jprime_lifecycle" in CRITICAL_FOR_REASONING
-        assert "coordinator_agent" in CRITICAL_FOR_REASONING
         assert "predictive_planner" in CRITICAL_FOR_REASONING
         assert "proactive_detector" in CRITICAL_FOR_REASONING
-        assert len(CRITICAL_FOR_REASONING) == 4
+        assert len(CRITICAL_FOR_REASONING) == 3
 
 
 class TestDegradedOverrides:
@@ -116,13 +115,11 @@ from backend.core.reasoning_activation_gate import (
 
 def _mock_dep_statuses(
     jprime="HEALTHY",
-    coordinator="HEALTHY",
     planner="HEALTHY",
     detector="HEALTHY",
 ):
     return {
         "jprime_lifecycle": DepHealth("jprime_lifecycle", DepStatus(jprime)),
-        "coordinator_agent": DepHealth("coordinator_agent", DepStatus(coordinator)),
         "predictive_planner": DepHealth("predictive_planner", DepStatus(planner)),
         "proactive_detector": DepHealth("proactive_detector", DepStatus(detector)),
     }

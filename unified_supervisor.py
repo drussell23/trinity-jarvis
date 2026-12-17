@@ -5173,7 +5173,6 @@ class SystemKernelConfig:
     gcp_region: str = field(default_factory=lambda: os.environ.get("JARVIS_GCP_REGION", "us-central1"))
     spot_vm_enabled: bool = field(default_factory=lambda: _get_env_bool("JARVIS_SPOT_VM_ENABLED", False))
     prefer_cloud_run: bool = field(default_factory=lambda: _get_env_bool("JARVIS_PREFER_CLOUD_RUN", False))
-    cloud_sql_enabled: bool = field(default_factory=lambda: _get_env_bool("JARVIS_CLOUD_SQL_ENABLED", True))
 
     # ═══════════════════════════════════════════════════════════════════════════
     # INVINCIBLE NODE (Static IP Spot VM with STOP termination)
@@ -9587,11 +9586,11 @@ class StartupIssueCollector:
         """Auto-detect category from message content."""
         msg_lower = message.lower()
 
-        if any(kw in msg_lower for kw in ['gcp', 'google cloud', 'cloud run', 'spot vm', 'cloud sql']):
+        if any(kw in msg_lower for kw in ['gcp', 'google cloud', 'cloud run', 'spot vm']):
             return IssueCategory.GCP
         if any(kw in msg_lower for kw in ['trinity', 'prime', 'reactor', 'cross-repo']):
             return IssueCategory.TRINITY
-        if any(kw in msg_lower for kw in ['database', 'sql', 'postgres', 'sqlite', 'cloudsql']):
+        if any(kw in msg_lower for kw in ['database', 'sql', 'postgres', 'sqlite']):
             return IssueCategory.DATABASE
         if any(kw in msg_lower for kw in ['docker', 'container', 'daemon']):
             return IssueCategory.DOCKER
@@ -10054,7 +10053,7 @@ class AnimatedProgressBar:
 # ║                                                                               ║
 # ║   Managers:                                                                   ║
 # ║   - DockerDaemonManager: Docker lifecycle, auto-start                         ║
-# ║   - GCPInstanceManager: Spot VMs, Cloud Run, Cloud SQL                        ║
+# ║   - GCPInstanceManager: Spot VMs, Cloud Run                                   ║
 # ║   - ScaleToZeroCostOptimizer: Idle detection, budget enforcement              ║
 # ║   - DynamicPortManager: Zero-hardcoding port allocation                       ║
 # ║   - SemanticVoiceCacheManager: ECAPA embedding cache                          ║
@@ -11022,7 +11021,6 @@ class GCPInstanceManager(ResourceManagerBase):
     Features:
     - Spot VM provisioning with preemption handling
     - Cloud Run service management
-    - Cloud SQL connection pooling
     - Recovery cascade for failures
     - Cost tracking and optimization
 
@@ -11833,13 +11831,12 @@ class CostTracker(ResourceManagerBase, SystemService):
     - Budget enforcement with alerts
     - Daily/weekly/monthly cost summaries
     - Spot vs regular VM savings calculation
-    - Cloud SQL and Cloud Run cost tracking
+    - Cloud Run cost tracking
 
     Environment Configuration:
     - COST_TRACKING_ENABLED: Enable cost tracking (default: true)
     - COST_SPOT_VM_HOURLY: Spot VM hourly rate (default: 0.029)
     - COST_REGULAR_VM_HOURLY: Regular VM hourly rate (default: 0.097)
-    - COST_CLOUD_SQL_HOURLY: Cloud SQL hourly rate (default: 0.017)
     - COST_BUDGET_DAILY_USD: Daily budget limit (default: 5.0)
     - COST_BUDGET_MONTHLY_USD: Monthly budget limit (default: 100.0)
     - COST_ALERT_THRESHOLD: Alert at % of budget (default: 0.8)
@@ -11856,7 +11853,6 @@ class CostTracker(ResourceManagerBase, SystemService):
         self.enabled = os.getenv("COST_TRACKING_ENABLED", "true").lower() == "true"
         self.spot_vm_hourly = float(os.getenv("COST_SPOT_VM_HOURLY", "0.029"))
         self.regular_vm_hourly = float(os.getenv("COST_REGULAR_VM_HOURLY", "0.097"))
-        self.cloud_sql_hourly = float(os.getenv("COST_CLOUD_SQL_HOURLY", "0.017"))
         self.daily_budget = float(os.getenv("COST_BUDGET_DAILY_USD", "5.0"))
         self.monthly_budget = float(os.getenv("COST_BUDGET_MONTHLY_USD", "100.0"))
         self.alert_threshold = float(os.getenv("COST_ALERT_THRESHOLD", "0.8"))
@@ -21176,7 +21172,6 @@ class AdvancedStartupBootstrapper:
                 'voice_unlock': True,
                 'vision': True,
                 'autonomous': True,
-                'cloud_sql': True,
             },
             'logging': {
                 'level': 'INFO',
@@ -63479,14 +63474,6 @@ class JarvisSystemKernel:
                         type(_exc).__name__, _exc,
                     )
 
-        # v223.0: Stop Cloud SQL proxy (prevents orphaned proxy processes)
-        if hasattr(self, '_cloud_sql_proxy_manager') and self._cloud_sql_proxy_manager:
-            try:
-                await asyncio.wait_for(self._cloud_sql_proxy_manager.stop(), timeout=5.0)
-                self.logger.info("[Kernel] Cloud SQL proxy stopped")
-            except Exception as proxy_err:
-                self.logger.debug(f"[Kernel] Cloud SQL proxy cleanup: {proxy_err}")
-
         # v119.0: Release browser lock if held
         # v205.0: Use asyncio.to_thread to avoid blocking the event loop
         try:
@@ -63608,12 +63595,11 @@ class JarvisSystemKernel:
             self.logger.debug(f"[Kernel] v266.2: InfraOrch cleanup error: {_io_err}")
 
         # v266.1: Reset stale singletons so next in-process startup gets fresh state.
-        # Root cause: Module-level singletons (event bus, SSM, readiness gate) survive
+        # Root cause: Module-level singletons (event bus, SSM) survive
         # across restart cycles. Stale handlers, dead asyncio primitives, and shutdown
         # flags from the previous run bleed into the new startup, causing silent failures:
         # - Event bus: Dead consumer task → events silently dropped
         # - SSM: Stale component registrations → waves skip or double-register
-        # - Readiness gate: shutting_down=True → instant SQLite fallback, never tries Cloud SQL
         try:
             await _reset_event_bus_singleton()
             self.logger.debug("[Kernel] v266.1: SupervisorEventBus singleton reset")
@@ -63656,15 +63642,6 @@ class JarvisSystemKernel:
             self.logger.debug("[Kernel] v270.2: SupervisorGCPController singleton reset")
         except Exception as _gcp_ctrl_err:
             self.logger.debug(f"[Kernel] v270.2: GCPController reset error: {_gcp_ctrl_err}")
-
-        try:
-            from backend.intelligence.cloud_sql_connection_manager import reset_readiness_gate
-            await asyncio.wait_for(reset_readiness_gate(), timeout=5.0)
-            self.logger.debug("[Kernel] v266.1: ProxyReadinessGate singleton reset")
-        except asyncio.TimeoutError:
-            self.logger.debug("[Kernel] v266.1: ReadinessGate reset timed out (5s)")
-        except Exception as _rg_err:
-            self.logger.debug(f"[Kernel] v266.1: ReadinessGate reset error: {_rg_err}")
 
         # v266.2: Reset infrastructure singletons that were never cleaned up.
         # Root cause: DLM, ModelServing, PrimeRouter, GCPVMManager, and TrinityEventBus
@@ -64984,12 +64961,6 @@ class JarvisSystemKernel:
         from backend.core.ouroboros.governance import paid_lanes as _ov_paid_lanes  # noqa: F401
 
         # =====================================================================
-        # v2.0.0: EARLY PROXY LIFECYCLE COORDINATION
-        # =====================================================================
-        # Register supervisor as proxy manager FIRST, before any component
-        # imports the database adapter. This prevents redundant warnings from
-        # components that initialize before _initialize_cloud_sql_proxy runs.
-        # =====================================================================
         # v258.3: Set unified system phase signal — enables all components
         # (health monitor, resource orchestrator, VBI) to know the system is
         # in startup phase and suppress transient metric-based degradation.
@@ -65046,13 +65017,6 @@ class JarvisSystemKernel:
             )
         except ImportError:
             pass
-
-        try:
-            from intelligence.cloud_database_adapter import register_supervisor_proxy_management
-            register_supervisor_proxy_management("UnifiedSupervisor")
-            self.logger.debug("[CloudSQL] Early proxy coordinator registration complete")
-        except ImportError:
-            pass  # Coordinator not available, proceed without it
 
         # Initialize startup issue collector for organized error/warning display
         issue_collector = get_startup_issue_collector()
@@ -67952,8 +67916,8 @@ class JarvisSystemKernel:
 
             # v256.0: Outer timeout on Two-Tier init — prevents unbounded accumulation
             # of sequential step timeouts (cross-repo 30s + AgenticRunner 60s = 90s min).
-            # v238.1: Adaptive timeout — if upstream infra is degraded (Cloud SQL down,
-            # parallel init had failures), use a reduced fast-path timeout instead of
+            # v238.1: Adaptive timeout — if upstream infra is degraded (parallel
+            # init had failures), use a reduced fast-path timeout instead of
             # burning 80s on components that will cascade-fail.
             if _ssm:
                 await _ssm.start_component(
@@ -67975,67 +67939,22 @@ class JarvisSystemKernel:
             except Exception:
                 pass
             _infra_degraded = False
+            # Check parallel initializer for widespread degradation
             try:
-                from intelligence.cloud_sql_connection_manager import (
-                    get_readiness_gate as _tt_get_gate,
-                    ReadinessState as _ttRS,
-                )
-                _tt_gate = _tt_get_gate()
-                # v265.3: Also fast-path when gate is CHECKING/UNKNOWN.
-                # When the watchdog cancels cloud_sql_proxy mid-flight,
-                # ensure_proxy_ready() is interrupted after setting state
-                # to CHECKING — it never transitions to UNAVAILABLE.
-                # Without this check, TwoTier burns the full 80s timeout
-                # waiting for a database that will never be ready.
-                if _tt_gate.state in (
-                    _ttRS.UNAVAILABLE, _ttRS.CHECKING, _ttRS.UNKNOWN
-                ):
-                    # Double-check: is the gate genuinely not ready, or is
-                    # it still actively checking? Look at cloud_sql_proxy
-                    # component status in the parallel initializer.
-                    _tt_sql_truly_dead = _tt_gate.state == _ttRS.UNAVAILABLE
-                    if not _tt_sql_truly_dead:
-                        try:
-                            _tt_pi = getattr(self, "app", None)
-                            _tt_pi = getattr(_tt_pi, "state", None) if _tt_pi else None
-                            _tt_pi = getattr(
-                                _tt_pi, "parallel_initializer", None
-                            ) if _tt_pi else None
-                            if _tt_pi:
-                                _sql_comp = _tt_pi.components.get("cloud_sql_proxy")
-                                if _sql_comp and _sql_comp.phase.value in (
-                                    "failed", "skipped"
-                                ):
-                                    _tt_sql_truly_dead = True
-                        except Exception:
-                            # If we can't check, assume degraded since gate
-                            # isn't READY either
-                            _tt_sql_truly_dead = True
-                    if _tt_sql_truly_dead:
+                _pi = getattr(self.app.state, "parallel_initializer", None)
+                if _pi:
+                    _failed_or_skipped = sum(
+                        1 for c in _pi.components.values()
+                        if c.phase.value in ("failed", "skipped")
+                    )
+                    if _failed_or_skipped >= 3:
                         _infra_degraded = True
                         self.logger.info(
-                            f"[TwoTier] Cloud SQL gate={_tt_gate.state.value} "
+                            f"[TwoTier] {_failed_or_skipped} components failed/skipped "
                             "— using fast-path timeout"
                         )
-            except (ImportError, Exception):
+            except Exception:
                 pass
-            if not _infra_degraded:
-                # Check parallel initializer for widespread degradation
-                try:
-                    _pi = getattr(self.app.state, "parallel_initializer", None)
-                    if _pi:
-                        _failed_or_skipped = sum(
-                            1 for c in _pi.components.values()
-                            if c.phase.value in ("failed", "skipped")
-                        )
-                        if _failed_or_skipped >= 3:
-                            _infra_degraded = True
-                            self.logger.info(
-                                f"[TwoTier] {_failed_or_skipped} components failed/skipped "
-                                "— using fast-path timeout"
-                            )
-                except Exception:
-                    pass
             if _infra_degraded:
                 _fast_timeout = _get_env_float("JARVIS_TWO_TIER_FAST_TIMEOUT", 30.0)
                 _two_tier_init_timeout = min(_two_tier_init_timeout, _fast_timeout)
@@ -73799,23 +73718,6 @@ class JarvisSystemKernel:
                             )
                 except Exception:
                     pass
-                if not _runner_skip:
-                    # Also check Cloud SQL gate directly
-                    try:
-                        from intelligence.cloud_sql_connection_manager import (
-                            get_readiness_gate as _runner_gate_fn,
-                            ReadinessState as _runnerRS,
-                        )
-                        _runner_gate = _runner_gate_fn()
-                        if _runner_gate.state == _runnerRS.UNAVAILABLE:
-                            _runner_skip = True
-                            self.logger.info(
-                                "[Integration] v265.4: Skipping AgenticTaskRunner — "
-                                "Cloud SQL UNAVAILABLE, runner DB-dependent components "
-                                "would timeout sequentially"
-                            )
-                    except (ImportError, Exception):
-                        pass
 
                 await self._broadcast_progress(60, "integration_runner", "Creating AgenticTaskRunner...")
 
@@ -76988,7 +76890,6 @@ class JarvisSystemKernel:
 
         # Map internal names to initializer coroutine factories
         _service_initializers = {
-            "cloud_sql": ("CloudSQL", self._initialize_cloud_sql_proxy),
             "voice_biometrics": ("VoiceBio", self._initialize_voice_biometrics),
             "semantic_cache": ("SemanticCache", self._initialize_semantic_voice_cache),
             "infra_orchestrator": ("InfraOrch", self._initialize_infrastructure_orchestrator),
@@ -81904,7 +81805,7 @@ class JarvisSystemKernel:
                 "JARVIS_ZONE6_CONTINUE_ON_TIMEOUT", "true"
             ).lower() in ("1", "true", "yes", "on")
             self.logger.info(
-                f"[Zone6] Initializing 5 enterprise services "
+                f"[Zone6] Initializing 4 enterprise services "
                 f"(parallel, base timeout={service_timeout:.1f}s)"
             )
             # v280.2: Use "enterprise" key to match _reconcile_enterprise_component_status().
@@ -81914,7 +81815,6 @@ class JarvisSystemKernel:
 
             # Service definitions with display names
             service_specs = [
-                ("CloudSQL", "cloud_sql", self._initialize_cloud_sql_proxy),
                 ("VoiceBio", "voice_biometrics", self._initialize_voice_biometrics),
                 ("SemanticCache", "semantic_cache", self._initialize_semantic_voice_cache),
                 ("InfraOrch", "infra_orchestrator", self._initialize_infrastructure_orchestrator),
@@ -81924,7 +81824,7 @@ class JarvisSystemKernel:
                 internal_name: (display_name, init_func)
                 for display_name, internal_name, init_func in service_specs
             }
-            default_required = "cloud_sql,infra_orchestrator,websocket_hub"
+            default_required = "infra_orchestrator,websocket_hub"
             required_services = {
                 token.strip()
                 for token in os.getenv(
@@ -90070,7 +89970,7 @@ class JarvisSystemKernel:
         Initialize the voice biometric authentication system.
 
         This enterprise-grade initialization:
-        - Loads Cloud SQL database with voiceprint profiles
+        - Loads the SQLite learning database with voiceprint profiles
         - Initializes ECAPA-TDNN speaker verification model
         - Validates all profile dimensions match model dimensions
         - Detects primary users dynamically (no hardcoding!)
@@ -90118,16 +90018,6 @@ class JarvisSystemKernel:
                 await learning_db.initialize(fast_mode=True)
 
                 self.logger.success("[VoiceBio] Learning database initialized (fast mode)")
-
-                # Check for Phase 2 features
-                if hasattr(learning_db, 'hybrid_sync') and learning_db.hybrid_sync:
-                    hs = learning_db.hybrid_sync
-                    result["phase2_features"] = {
-                        "faiss_cache": bool(hs.faiss_cache and getattr(hs.faiss_cache, 'index', None)),
-                        "prometheus": bool(hs.prometheus and hs.prometheus.enabled),
-                        "redis": bool(hs.redis and getattr(hs.redis, 'redis', None)),
-                        "ml_prefetcher": bool(hs.ml_prefetcher),
-                    }
 
             except ImportError as e:
                 result["warnings"].append(f"Learning database not available: {e}")
@@ -90210,286 +90100,6 @@ class JarvisSystemKernel:
         except Exception as e:
             result["errors"].append(f"Voice biometric initialization failed: {e}")
             self.logger.error(f"[VoiceBio] Initialization failed: {e}")
-
-        return result
-
-    # =========================================================================
-    # CLOUD SQL PROXY MANAGEMENT
-    # =========================================================================
-    # Enterprise-grade Cloud SQL proxy lifecycle management with automatic
-    # startup, health monitoring, and graceful shutdown.
-    # =========================================================================
-
-    async def _initialize_cloud_sql_proxy(self) -> Dict[str, Any]:
-        """
-        Initialize and manage the Cloud SQL proxy for database connections.
-
-        v2.0.0 Features:
-        - Coordinates with ProxyLifecycleCoordinator to prevent redundant warnings
-        - Auto-detects if proxy is already running
-        - Starts proxy if needed (singleton pattern)
-        - Validates connection to Cloud SQL
-        - Falls back to SQLite if unavailable
-        - Signals ready/failed status to waiting components
-
-        Returns:
-            Dict with proxy status and connection info
-        """
-        result: Dict[str, Any] = {
-            "enabled": False,
-            "running": False,
-            "reused_existing": False,
-            "port": None,
-            "connection_name": None,
-            "fallback_to_sqlite": False,
-            "db_ready": False,
-            "gate_state": None,
-        }
-
-        # v2.0.0: Register that supervisor is managing proxy lifecycle
-        # This prevents other components from issuing redundant warnings
-        try:
-            from intelligence.cloud_database_adapter import (
-                register_supervisor_proxy_management,
-                signal_proxy_ready,
-                signal_proxy_failed,
-            )
-            register_supervisor_proxy_management("UnifiedSupervisor")
-            self.logger.debug("[CloudSQL] Registered as proxy lifecycle manager")
-        except ImportError:
-            # Coordinator not available, proceed without it
-            signal_proxy_ready = None
-            signal_proxy_failed = None
-
-        if not self.config.cloud_sql_enabled:
-            self.logger.info("[CloudSQL] Proxy disabled by configuration")
-            if signal_proxy_failed:
-                signal_proxy_failed()
-            return result
-
-        # v265.2: Gate pre-check — if Cloud SQL was already determined
-        # UNAVAILABLE by an earlier startup phase (e.g., parallel_initializer,
-        # learning_database), skip immediately instead of wasting 28s in
-        # ensure_proxy_ready() retries.  This is the ROOT CAUSE of the 30s
-        # CloudSQL timeout in Zone 6: the 28s gate retry budget consumes
-        # nearly the entire 30s service timeout when Cloud SQL is unreachable.
-        try:
-            try:
-                from intelligence.cloud_sql_connection_manager import (
-                    get_readiness_gate as _gate_preflight,
-                    ReadinessState as _RS,
-                )
-            except ImportError:
-                from backend.intelligence.cloud_sql_connection_manager import (
-                    get_readiness_gate as _gate_preflight,
-                    ReadinessState as _RS,
-                )
-            _pre_gate = _gate_preflight()
-            if _pre_gate.state == _RS.UNAVAILABLE:
-                self.logger.info(
-                    "[CloudSQL] v265.2: Gate already UNAVAILABLE (prior phase "
-                    "determined Cloud SQL unreachable) — skipping proxy init "
-                    "to avoid 28s retry waste"
-                )
-                result["fallback_to_sqlite"] = True
-                result["gate_state"] = "unavailable"
-                result["gate_reason"] = "prior_phase_unavailable"
-                if signal_proxy_failed:
-                    signal_proxy_failed()
-                return result
-            elif _pre_gate.state == _RS.DEGRADED_SQLITE:
-                self.logger.info(
-                    "[CloudSQL] v265.2: Gate already DEGRADED_SQLITE — "
-                    "skipping proxy init (SQLite fallback active)"
-                )
-                result["fallback_to_sqlite"] = True
-                result["gate_state"] = "degraded_sqlite"
-                result["gate_reason"] = "prior_phase_degraded"
-                if signal_proxy_failed:
-                    signal_proxy_failed()
-                return result
-        except ImportError:
-            pass  # Gate module not available yet, proceed normally
-        except Exception as _gate_pre_err:
-            self.logger.debug(f"[CloudSQL] Gate pre-check error: {_gate_pre_err}")
-
-        try:
-            # The one answer to "does this host declare Cloud SQL?" (shared with
-            # the proxy manager, the adapter and the Learning DB). None is this
-            # deployment's design -- SQLite -- not a failure to warn about.
-            try:
-                from intelligence.cloud_sql_connection_manager import (
-                    database_config_path, get_readiness_gate,
-                )
-            except ImportError:
-                from backend.intelligence.cloud_sql_connection_manager import (
-                    database_config_path, get_readiness_gate,
-                )
-            config_path = await asyncio.to_thread(database_config_path)
-            if config_path is None:
-                get_readiness_gate().mark_degraded_sqlite()
-                self.logger.info("[CloudSQL] Not configured on this host — SQLite is the learning store")
-                result["fallback_to_sqlite"] = True
-                result["gate_state"] = "degraded_sqlite"
-                result["gate_reason"] = "not_configured"
-                if signal_proxy_failed:
-                    signal_proxy_failed()
-                return result
-
-            self.logger.info("[CloudSQL] Initializing Cloud SQL proxy...")
-
-            import json
-
-            def _load_db_config():
-                with open(config_path, "r") as f:
-                    return json.load(f)
-
-            db_config = await asyncio.to_thread(_load_db_config)
-
-            cloud_sql_config = db_config.get("cloud_sql", {})
-            result["connection_name"] = cloud_sql_config.get("connection_name")
-            result["port"] = cloud_sql_config.get("port", 5432)
-            result["configured_port"] = result["port"]  # v224.0: Track original for fallback comparison
-
-            # Set environment variables
-            os.environ["JARVIS_DB_TYPE"] = "cloudsql"
-            os.environ["JARVIS_DB_CONNECTION_NAME"] = result["connection_name"]
-            os.environ["JARVIS_DB_HOST"] = "127.0.0.1"
-            os.environ["JARVIS_DB_PORT"] = str(result["port"])
-            if "password" in cloud_sql_config:
-                os.environ["JARVIS_DB_PASSWORD"] = cloud_sql_config["password"]
-
-            # Import proxy manager
-            backend_dir = self.config.backend_dir
-            if str(backend_dir) not in sys.path:
-                sys.path.insert(0, str(backend_dir))
-
-            try:
-                from intelligence.cloud_sql_proxy_manager import get_proxy_manager
-
-                proxy_manager = get_proxy_manager()
-
-                # Check if already running
-                if proxy_manager.is_running():
-                    self.logger.info("[CloudSQL] Proxy already running - reusing")
-                    result["running"] = True
-                    result["reused_existing"] = True
-                    result["enabled"] = True
-                    # v224.0: Pick up effective port from existing proxy
-                    result["port"] = proxy_manager.effective_port
-                    self._cloud_sql_proxy_manager = proxy_manager
-                else:
-                    # Start proxy
-                    self.logger.info("[CloudSQL] Starting proxy process...")
-                    started = await proxy_manager.start(force_restart=False)
-
-                    if started:
-                        # v224.0: Use effective_port — may differ from config
-                        # if dynamic port fallback was triggered (e.g., PostgreSQL
-                        # occupying the configured port 5432)
-                        effective_port = proxy_manager.effective_port
-                        self.logger.success(
-                            f"[CloudSQL] Proxy started on port {effective_port}"
-                        )
-                        result["running"] = True
-                        result["enabled"] = True
-                        result["port"] = effective_port  # Update result with actual port
-
-                        # v224.0: Propagate effective port to environment so
-                        # downstream consumers (connection managers, etc.)
-                        # connect to the right port
-                        if effective_port != result.get("configured_port", effective_port):
-                            os.environ["JARVIS_DB_PORT"] = str(effective_port)
-                            self.logger.info(
-                                f"[CloudSQL] ⚠️ Using fallback port {effective_port} "
-                                f"(configured: {result.get('configured_port')})"
-                            )
-
-                        # v244.0: Removed redundant check_connection_health() here.
-                        # ensure_proxy_ready() (called next) is the single source of
-                        # truth for proxy readiness — it does TCP + DB verification.
-
-                        # Store reference for shutdown cleanup
-                        self._cloud_sql_proxy_manager = proxy_manager
-                    else:
-                        self.logger.warning("[CloudSQL] Proxy failed to start, using SQLite")
-                        result["fallback_to_sqlite"] = True
-                        # v2.0.0: Signal proxy failed so waiting components can fallback
-                        if signal_proxy_failed:
-                            signal_proxy_failed()
-
-                # Authoritative DB-level verification through ProxyReadinessGate.
-                # Process-level "running" is not enough for downstream safety.
-                if result["running"]:
-                    try:
-                        try:
-                            from intelligence.cloud_sql_connection_manager import (
-                                get_readiness_gate,
-                                ReadinessState,
-                            )
-                        except ImportError:
-                            from backend.intelligence.cloud_sql_connection_manager import (
-                                get_readiness_gate,
-                                ReadinessState,
-                            )
-
-                        service_timeout = max(
-                            5.0,
-                            _get_env_float(
-                                "JARVIS_SERVICE_TIMEOUT_CLOUD_SQL",
-                                _get_env_float("JARVIS_SERVICE_TIMEOUT", 30.0),
-                            ),
-                        )
-                        configured_timeout = max(
-                            8.0,
-                            _get_env_float("CLOUDSQL_ENSURE_READY_TIMEOUT", 60.0),
-                        )
-                        gate_timeout = min(configured_timeout, max(8.0, service_timeout - 2.0))
-
-                        gate = get_readiness_gate()
-                        gate_result = await gate.ensure_proxy_ready(
-                            timeout=gate_timeout,
-                            auto_start=True,
-                            max_start_attempts=3,
-                            notify_cross_repo=True,
-                        )
-                        result["gate_state"] = gate_result.state.value
-                        result["gate_reason"] = gate_result.failure_reason
-
-                        if gate_result.state == ReadinessState.READY:
-                            result["db_ready"] = True
-                            if signal_proxy_ready:
-                                signal_proxy_ready()
-                        else:
-                            result["fallback_to_sqlite"] = True
-                            self.logger.warning(
-                                "[CloudSQL] Proxy process running but DB-level readiness is %s "
-                                "(reason=%s) - enabling SQLite fallback",
-                                gate_result.state.value,
-                                gate_result.failure_reason or "unknown",
-                            )
-                            if signal_proxy_failed:
-                                signal_proxy_failed()
-                    except Exception as gate_err:
-                        self.logger.warning(
-                            f"[CloudSQL] DB-level readiness verification unavailable: {gate_err}"
-                        )
-                        # Keep legacy behavior if gate integration cannot run.
-                        result["db_ready"] = result["running"]
-                        if result["running"] and signal_proxy_ready:
-                            signal_proxy_ready()
-
-            except ImportError as e:
-                self.logger.warning(f"[CloudSQL] Proxy manager not available: {e}")
-                result["fallback_to_sqlite"] = True
-                if signal_proxy_failed:
-                    signal_proxy_failed()
-
-        except Exception as e:
-            self.logger.error(f"[CloudSQL] Initialization error: {e}")
-            result["fallback_to_sqlite"] = True
-            if signal_proxy_failed:
-                signal_proxy_failed()
 
         return result
 
@@ -90605,8 +90215,8 @@ class JarvisSystemKernel:
             # v265.2 ROOT CAUSE FIX: `import chromadb` is a SYNCHRONOUS operation
             # that loads numpy, tokenizers, and many heavy deps (5-20+s on cold import).
             # When executed at the top of this async method, it FREEZES the event loop,
-            # cascading timeout pressure to ALL parallel Zone 6 services (CloudSQL,
-            # InfraOrch, etc.) since they share the same event loop via asyncio.gather().
+            # cascading timeout pressure to ALL parallel Zone 6 services
+            # (InfraOrch, etc.) since they share the same event loop via asyncio.gather().
             # The fix moves the import INTO the thread executor function so the event
             # loop stays responsive and timeout mechanisms work correctly.
             _collection_name = result["collection_name"]
@@ -95924,8 +95534,6 @@ async def async_main(args: argparse.Namespace) -> int:
             # v253.4: CancelledError fires here when a task is GC'd without being
             # awaited, or when _run_phase() times out and cancels inner tasks.
             # It's not a real error — just normal shutdown/timeout cleanup.
-            # v266.5: InvalidStateError from asyncpg TLS state machine during
-            # CloudSQL reconnection — internal asyncpg tasks we don't control.
             # v300.1: aiohttp.ServerDisconnectedError / ClientError from Cloud
             # Run cold starts and idle connection pool resets.  These inherit
             # from aiohttp.ClientError (NOT ConnectionError), so isinstance
@@ -95946,7 +95554,6 @@ async def async_main(args: argparse.Namespace) -> int:
                 ConnectionError,       # Includes ConnectionResetError, BrokenPipeError
                 asyncio.TimeoutError,  # Background health checks, keepalive extensions
                 asyncio.CancelledError,  # Task cancellation (timeout, shutdown, GC)
-                asyncio.InvalidStateError,  # asyncpg TLS race during reconnection
             ))
 
             _emit_async_exception_log(

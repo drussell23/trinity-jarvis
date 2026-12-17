@@ -469,7 +469,7 @@ class VoiceUnlockStartup:
             # ====================================================================
             # STEP 1: Load Voice Profiles FIRST (Critical for instant unlock)
             # ====================================================================
-            logger.info("🎤 Loading voice profiles from CloudSQL/SQLite...")
+            logger.info("🎤 Loading voice profiles from SQLite...")
             profiles_ready = await self._ensure_voice_profiles_loaded()
             
             if profiles_ready:
@@ -509,7 +509,7 @@ class VoiceUnlockStartup:
 
     async def _ensure_voice_profiles_loaded(self) -> bool:
         """
-        Ensure voice profiles are loaded from CloudSQL and synced to SQLite.
+        Ensure voice profiles are loaded from SQLite.
         
         This is the CRITICAL first step - without profiles, unlock won't work.
         
@@ -554,8 +554,7 @@ class VoiceUnlockStartup:
                 if metrics.profiles_loaded > 0:
                     logger.info(
                         f"✅ Voice profiles ready: {profile_count} profile(s) "
-                        f"(CloudSQL={metrics.profiles_from_cloudsql}, "
-                        f"SQLite={metrics.profiles_from_sqlite})"
+                        f"(SQLite={metrics.profiles_from_sqlite})"
                     )
                     
                     # List loaded profiles (only once)
@@ -784,11 +783,8 @@ class VoiceUnlockStartup:
                 # Add metrics
                 metrics = self.voice_profile_service.metrics
                 status["profile_metrics"] = {
-                    "from_cloudsql": metrics.profiles_from_cloudsql,
                     "from_sqlite": metrics.profiles_from_sqlite,
-                    "synced_to_sqlite": metrics.profiles_synced_to_sqlite,
                     "last_sync": metrics.last_sync_time.isoformat() if metrics.last_sync_time else None,
-                    "cloudsql_available": metrics.cloudsql_available,
                 }
             except Exception:
                 pass

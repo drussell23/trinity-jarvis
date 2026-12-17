@@ -505,7 +505,6 @@ class MigrationResult:
 # This is the core configuration for Edge-Native mode where:
 # - Local SQLite is the PRIMARY auth authority (instant, no network)
 # - Local Neural Engine (Apple Silicon) handles ALL inference
-# - Cloud SQL is ASYNC-ONLY backup (never blocks real-time operations)
 # - Cloud ECAPA is disabled by default, only used for explicit batch operations
 # ============================================================================
 
@@ -523,8 +522,6 @@ class EdgeNativeConfig:
     Environment Variables (all optional, have smart defaults):
     - JARVIS_EDGE_NATIVE_MODE: 'true' to enable (default: true)
     - JARVIS_LOCAL_DB_PATH: Path to local SQLite (default: ~/.jarvis/learning/jarvis_learning.db)
-    - JARVIS_CLOUD_SYNC_ENABLED: 'true' to enable async backup (default: true)
-    - JARVIS_CLOUD_SYNC_INTERVAL: Seconds between cloud syncs (default: 300)
     - JARVIS_LOCAL_ECAPA_ONLY: 'true' to force local-only ECAPA (default: true)
     - JARVIS_NEURAL_ENGINE_PRIORITY: 'true' to prioritize Apple Neural Engine (default: true)
     """
@@ -537,12 +534,6 @@ class EdgeNativeConfig:
         os.environ.get('JARVIS_LOCAL_DB_PATH', str(_state_dirs().data_dir / 'learning/jarvis_learning.db'))
     ))
     local_db_timeout: float = field(default_factory=lambda: float(os.environ.get('JARVIS_LOCAL_DB_TIMEOUT', '2.0')))
-
-    # Cloud Backup Configuration (async-only, never blocks)
-    cloud_sync_enabled: bool = field(default_factory=lambda: os.environ.get('JARVIS_CLOUD_SYNC_ENABLED', 'true').lower() == 'true')
-    cloud_sync_interval_seconds: float = field(default_factory=lambda: float(os.environ.get('JARVIS_CLOUD_SYNC_INTERVAL', '300')))
-    cloud_sync_max_retries: int = field(default_factory=lambda: int(os.environ.get('JARVIS_CLOUD_SYNC_RETRIES', '3')))
-    cloud_sync_batch_size: int = field(default_factory=lambda: int(os.environ.get('JARVIS_CLOUD_SYNC_BATCH', '10')))
 
     # ECAPA Model Configuration (local-first)
     local_ecapa_only: bool = field(default_factory=lambda: os.environ.get('JARVIS_LOCAL_ECAPA_ONLY', 'true').lower() == 'true')
@@ -563,16 +554,11 @@ class EdgeNativeConfig:
     profile_reload_timeout: float = field(default_factory=lambda: float(os.environ.get('JARVIS_PROFILE_RELOAD_TIMEOUT', '30.0')))
     profile_reload_check_interval: float = field(default_factory=lambda: float(os.environ.get('JARVIS_PROFILE_RELOAD_INTERVAL', '60.0')))
 
-    # Async Cloud Sync Queue
-    pending_cloud_syncs: List[Dict[str, Any]] = field(default_factory=list)
-    max_pending_syncs: int = 1000
-
     def __post_init__(self):
         """Log configuration on initialization."""
         if self.enabled:
             logger.info(f"🌐 Edge-Native Mode ENABLED")
             logger.info(f"   📂 Local DB: {self.local_db_path}")
-            logger.info(f"   ☁️  Cloud Sync: {'ON' if self.cloud_sync_enabled else 'OFF'} (interval: {self.cloud_sync_interval_seconds}s)")
             logger.info(f"   🧠 Local ECAPA Only: {self.local_ecapa_only}")
             logger.info(f"   🍎 Neural Engine Priority: {self.neural_engine_priority}")
             logger.info(f"   🔄 Cloud Fallback: {self.fallback_to_cloud_on_local_failure}")
@@ -583,8 +569,6 @@ class EdgeNativeConfig:
             "enabled": self.enabled,
             "local_db_path": self.local_db_path,
             "local_db_timeout": self.local_db_timeout,
-            "cloud_sync_enabled": self.cloud_sync_enabled,
-            "cloud_sync_interval_seconds": self.cloud_sync_interval_seconds,
             "local_ecapa_only": self.local_ecapa_only,
             "neural_engine_priority": self.neural_engine_priority,
             "fallback_to_cloud_on_local_failure": self.fallback_to_cloud_on_local_failure,
@@ -3067,7 +3051,7 @@ class AutoAcousticFeatureEnhancer:
 
             for col in feature_columns:
                 if col in features and features[col] is not None:
-                    update_fields.append(f"{col} = %s")
+                    update_fields.append(f"{col} = ?")
                     update_values.append(features[col])
 
             if not update_fields:
@@ -3077,27 +3061,14 @@ class AutoAcousticFeatureEnhancer:
             update_values.append(speaker_id)
 
             # Execute update
-            if hasattr(self.learning_db, 'cloud_adapter') and self.learning_db.cloud_adapter:
-                async with self.learning_db.cloud_adapter.get_connection() as conn:
-                    async with conn.cursor() as cursor:
-                        query = f"""
-                            UPDATE speaker_profiles
-                            SET {', '.join(update_fields)}
-                            WHERE speaker_id = %s
-                        """
-                        await cursor.execute(query, update_values)
-                        await conn.commit()
-                        logger.info(f"[v81.0] Updated Cloud SQL with {len(update_fields)} features for '{speaker_name}'")
-            else:
-                # SQLite fallback
-                query = f"""
-                    UPDATE speaker_profiles
-                    SET {', '.join(f.replace('%s', '?') for f in update_fields)}
-                    WHERE speaker_id = ?
-                """
-                await self.learning_db.db.execute(query, update_values)
-                await self.learning_db.db.commit()
-                logger.info(f"[v81.0] Updated SQLite with {len(update_fields)} features for '{speaker_name}'")
+            query = f"""
+                UPDATE speaker_profiles
+                SET {', '.join(update_fields)}
+                WHERE speaker_id = ?
+            """
+            await self.learning_db.db.execute(query, update_values)
+            await self.learning_db.db.commit()
+            logger.info(f"[v81.0] Updated SQLite with {len(update_fields)} features for '{speaker_name}'")
 
             return True
 
@@ -3285,15 +3256,6 @@ class SpeakerVerificationService:
         # ========================================================================
         self._edge_config = get_edge_native_config()
 
-        # Circuit breaker for Cloud SQL - prevents blocking when unavailable
-        self._db_circuit_breaker = {
-            'failures': 0,
-            'max_failures': 3,  # Open circuit after 3 consecutive failures
-            'last_failure_time': None,
-            'reset_timeout_seconds': 300.0,  # Try Cloud SQL again after 5 minutes (was 60s)
-            'state': 'open' if self._edge_config.enabled else 'closed',  # START OPEN in edge mode
-        }
-
         # Dynamic timeout configuration from Edge-Native config
         self._db_operation_timeout = self._edge_config.local_db_timeout
         self._db_connection_timeout = float(os.environ.get('JARVIS_DB_CONNECT_TIMEOUT', '2.0'))
@@ -3302,13 +3264,6 @@ class SpeakerVerificationService:
         self._use_local_first = self._edge_config.enabled  # Always true in edge-native mode
         self._local_db_path = self._edge_config.local_db_path
         self._local_db_available = False  # Will be set during init
-
-        # 🆕 ASYNC CLOUD SYNC SYSTEM - Never blocks real-time operations
-        self._cloud_sync_task: Optional[asyncio.Task] = None
-        self._cloud_sync_queue: asyncio.Queue = None  # Lazy init
-        self._cloud_sync_pending_count = 0
-        self._last_cloud_sync_time: Optional[datetime] = None
-        self._cloud_sync_errors: List[Dict[str, Any]] = []  # Track sync failures
 
         # 🆕 LOCAL ECAPA STATE - Track local model health
         self._local_ecapa_healthy = False
@@ -3517,13 +3472,6 @@ class SpeakerVerificationService:
             logger.info(f"🔄 Starting profile auto-reload (check every {self.reload_check_interval}s)...")
             self._reload_task = asyncio.create_task(self._profile_reload_monitor())
             logger.info("✅ Profile hot reload enabled - updates will be detected automatically")
-
-        # 🆕 EDGE-NATIVE: Start async cloud sync worker (background, never blocks)
-        if self._edge_config.enabled and self._edge_config.cloud_sync_enabled:
-            logger.info(f"☁️ Starting async cloud sync worker (interval: {self._edge_config.cloud_sync_interval_seconds}s)...")
-            self._cloud_sync_task = asyncio.create_task(self._start_cloud_sync_worker())
-        elif self._edge_config.enabled:
-            logger.info("☁️ Edge-Native mode: Cloud sync disabled")
 
         # 🆕 EDGE-NATIVE: Check local DB availability
         if self._edge_config.enabled:
@@ -5454,22 +5402,12 @@ class SpeakerVerificationService:
                     skipped_count += 1
                     continue
 
-            # If no profiles found, try to bootstrap from Cloud SQL first
+            # An empty store on a host that has not enrolled a voice is a
+            # state, not a fault: the owner's profile comes from the
+            # signed-in account.
             if len(profiles) == 0:
-                # An empty store on a host that has not enrolled a voice is a
-                # state, not a fault: the bootstrap below says what it found.
                 logger.info("No speaker profiles in the local database")
-
-                # Try to sync from Cloud SQL (only where it is configured)
-                cloud_bootstrap_success = await self._try_bootstrap_from_cloudsql()
-
-                if cloud_bootstrap_success:
-                    # Reload profiles after bootstrap
-                    profiles = await self.learning_db.get_all_speaker_profiles()
-                    logger.info(f"📊 After Cloud SQL bootstrap: {len(profiles)} profile(s) available")
-                else:
-                    # Fallback: the owner's profile from the signed-in account
-                    await self._auto_create_owner_profile_from_macos()
+                await self._auto_create_owner_profile_from_macos()
 
             # The verifier reads voiceprints from the ledger's projection only.
             await self._project_voiceprints()
@@ -5522,7 +5460,6 @@ class SpeakerVerificationService:
             logger.info("   1. Check database connection and credentials")
             logger.info("   2. Verify speaker_profiles table exists and has correct schema")
             logger.info("   3. Run database migrations if needed")
-            logger.info("   4. Check Cloud SQL proxy is running (if using Cloud SQL)")
 
             # v226.0: Schedule background retry so voice verification can self-heal
             # without requiring a full restart. The learning database singleton
@@ -5627,7 +5564,6 @@ class SpeakerVerificationService:
 
         This provides a fallback identity for the voice unlock system when:
         - No speaker profiles exist in the database
-        - Cloud SQL is unavailable
         - First-time setup hasn't completed enrollment
 
         The auto-created profile allows voice unlock to recognize the macOS user as owner
@@ -5689,83 +5625,6 @@ class SpeakerVerificationService:
         except Exception as e:
             logger.error(f"❌ Failed to auto-create owner profile from macOS: {e}")
             logger.info("💡 Fallback: Voice unlock will require manual enrollment")
-
-    async def _try_bootstrap_from_cloudsql(self) -> bool:
-        """
-        Attempt to bootstrap voice profiles from Cloud SQL when local database is empty.
-
-        This method:
-        1. Creates a HybridDatabaseSync instance
-        2. Initializes it with Cloud SQL connection
-        3. Calls bootstrap_voice_profiles_from_cloudsql() to sync profiles
-        4. Returns success/failure status
-
-        Returns:
-            True if profiles were successfully synced from Cloud SQL
-            False if Cloud SQL unavailable or sync failed
-        """
-        hybrid_sync = None
-        # The one answer to "is Cloud SQL configured here?" -- without it the
-        # bootstrap built a HybridDatabaseSync only to warn it was unavailable.
-        try:
-            from intelligence.cloud_sql_connection_manager import database_config_path
-        except ImportError:
-            from backend.intelligence.cloud_sql_connection_manager import database_config_path
-        if database_config_path() is None:
-            return False
-        try:
-            # Import the hybrid database sync class
-            from intelligence.hybrid_database_sync import HybridDatabaseSync
-
-            logger.info("🔄 Attempting Cloud SQL bootstrap for voice profiles...")
-
-            # Create a new instance for bootstrap
-            hybrid_sync = HybridDatabaseSync.get_instance()
-
-            # Initialize with Cloud SQL connection
-            logger.info("   Initializing HybridDatabaseSync for Cloud SQL access...")
-            try:
-                await asyncio.wait_for(hybrid_sync.initialize(), timeout=20.0)
-            except asyncio.TimeoutError:
-                logger.warning("⚠️ HybridDatabaseSync initialization timed out")
-                return False
-            except Exception as init_error:
-                logger.warning(f"⚠️ HybridDatabaseSync initialization failed: {init_error}")
-                return False
-
-            # Check if Cloud SQL is available
-            if not hybrid_sync.is_initialized:
-                logger.warning("⚠️ HybridDatabaseSync not initialized - Cloud SQL unavailable")
-                return False
-
-            # Call the bootstrap method
-            success = await hybrid_sync.bootstrap_voice_profiles_from_cloudsql()
-
-            if success:
-                logger.info("✅ Voice profiles successfully bootstrapped from Cloud SQL")
-                # Also reload profiles into FAISS cache if available
-                if hasattr(hybrid_sync, 'faiss_cache') and hybrid_sync.faiss_cache:
-                    logger.info("   FAISS cache updated with synced profiles")
-            else:
-                logger.warning("⚠️ Cloud SQL bootstrap returned no profiles")
-
-            return success
-
-        except ImportError as ie:
-            logger.warning(f"⚠️ Could not import HybridDatabaseSync: {ie}")
-            return False
-        except Exception as e:
-            logger.error(f"❌ Cloud SQL bootstrap failed: {e}")
-            import traceback
-            traceback.print_exc()
-            return False
-        finally:
-            # Clean up the temporary sync instance
-            if hybrid_sync:
-                try:
-                    await hybrid_sync.shutdown()
-                except Exception:
-                    pass
 
     # ============================================================================
     # ROBUST AUDIO FORMAT CONVERSION v3.0
@@ -6699,58 +6558,6 @@ class SpeakerVerificationService:
                 f"{success_rate:.1f}% recent success rate"
             )
 
-    # =========================================================================
-    # 🆕 RESILIENT DATABASE CIRCUIT BREAKER SYSTEM
-    # Prevents Cloud SQL from blocking verification when unavailable
-    # =========================================================================
-
-    def _should_try_cloud_sql(self) -> bool:
-        """
-        Check if we should attempt Cloud SQL connection based on circuit breaker state.
-
-        Returns:
-            bool: True if Cloud SQL should be attempted, False if circuit is open
-        """
-        cb = self._db_circuit_breaker
-        now = time.time()
-
-        if cb['state'] == 'closed':
-            return True
-        elif cb['state'] == 'open':
-            # Check if reset timeout has elapsed
-            if cb['last_failure_time']:
-                elapsed = now - cb['last_failure_time']
-                if elapsed >= cb['reset_timeout_seconds']:
-                    logger.info("🔄 Circuit breaker: testing Cloud SQL (half-open)")
-                    cb['state'] = 'half_open'
-                    return True
-            return False
-        elif cb['state'] == 'half_open':
-            return True
-        return True
-
-    def _record_db_success(self):
-        """Record successful database operation - closes circuit if half-open."""
-        cb = self._db_circuit_breaker
-        if cb['state'] == 'half_open':
-            logger.info("✅ Circuit breaker: Cloud SQL recovered (closing)")
-            cb['state'] = 'closed'
-        cb['failures'] = 0
-        cb['last_failure_time'] = None
-
-    def _record_db_failure(self, error: Exception):
-        """Record database failure - may open circuit."""
-        cb = self._db_circuit_breaker
-        cb['failures'] += 1
-        cb['last_failure_time'] = time.time()
-
-        if cb['state'] == 'half_open':
-            logger.warning(f"⚠️ Circuit breaker: Cloud SQL still failing (re-opening) - {error}")
-            cb['state'] = 'open'
-        elif cb['failures'] >= cb['max_failures']:
-            logger.warning(f"🔴 Circuit breaker: OPEN after {cb['failures']} failures - using local DB only")
-            cb['state'] = 'open'
-
     async def _check_local_db_available(self) -> bool:
         """Check if local SQLite database is available and has profiles."""
         if not os.path.exists(self._local_db_path):
@@ -6897,8 +6704,7 @@ class SpeakerVerificationService:
         Check if any speaker profiles have been updated in the database.
 
         🆕 EDGE-NATIVE IMPLEMENTATION:
-        - LOCAL ONLY in edge-native mode - no Cloud SQL in critical path
-        - Cloud sync happens in background via async queue
+        - LOCAL ONLY in edge-native mode
         - Instant response (<10ms) guaranteed
         - Zero network calls during auth
 
@@ -6906,7 +6712,7 @@ class SpeakerVerificationService:
             dict: Mapping of speaker_name -> has_updates (bool)
         """
         # ====================================================================
-        # EDGE-NATIVE MODE: Local SQLite ONLY - no Cloud SQL in critical path
+        # EDGE-NATIVE MODE: Local SQLite ONLY
         # ====================================================================
         if self._edge_config.enabled:
             try:
@@ -6928,7 +6734,7 @@ class SpeakerVerificationService:
                 return {}
 
         # ====================================================================
-        # LEGACY MODE: Use existing local-first with Cloud SQL fallback
+        # LEGACY MODE: change detection through the learning database
         # (Only used when JARVIS_EDGE_NATIVE_MODE=false)
         # ====================================================================
         # Strategy 1: Local-first - always try local SQLite first (instant)
@@ -6946,20 +6752,14 @@ class SpeakerVerificationService:
             except Exception as e:
                 logger.debug(f"Local DB check failed: {e}")
 
-        # Strategy 2: Check circuit breaker before attempting Cloud SQL
-        if not self._should_try_cloud_sql():
-            logger.debug("🔴 Circuit breaker OPEN - skipping Cloud SQL (using cached data)")
-            return {}  # Return empty, verification will use cached profiles
-
-        # Strategy 3: Try Cloud SQL with strict timeout protection
+        # Strategy 2: the learning database, with strict timeout protection
         try:
             if not self.learning_db:
                 return {}
 
             updates = {}
 
-            # Wrap the entire Cloud SQL operation in a timeout
-            async def _cloud_sql_query():
+            async def _profiles_query():
                 async with self.learning_db.db.cursor() as cursor:
                     await cursor.execute(
                         """
@@ -6972,7 +6772,7 @@ class SpeakerVerificationService:
 
             # Execute with strict timeout
             profiles = await asyncio.wait_for(
-                _cloud_sql_query(),
+                _profiles_query(),
                 timeout=self._db_operation_timeout
             )
 
@@ -7009,220 +6809,24 @@ class SpeakerVerificationService:
                     else:
                         updates[speaker_name] = False
 
-            # Success! Record it for circuit breaker
-            self._record_db_success()
             return updates
 
         except asyncio.TimeoutError:
-            logger.warning(f"⏱️ Cloud SQL timeout ({self._db_operation_timeout}s) - using local fallback")
-            self._record_db_failure(asyncio.TimeoutError("Query timeout"))
+            logger.warning(f"⏱️ Learning DB timeout ({self._db_operation_timeout}s) - using local fallback")
             # Try local as fallback
             return await self._get_profiles_from_local_db()
 
         except Exception as e:
-            logger.debug(f"Cloud SQL profile check failed: {e}")
-            self._record_db_failure(e)
+            logger.debug(f"Learning DB profile check failed: {e}")
             # Try local as fallback
             return await self._get_profiles_from_local_db()
-
-    # ========================================================================
-    # 🆕 ASYNC CLOUD SYNC SYSTEM - Background sync, never blocks auth
-    # ========================================================================
-
-    async def _start_cloud_sync_worker(self):
-        """
-        Start the background cloud sync worker.
-
-        This worker:
-        - Runs completely independently of auth operations
-        - Processes sync queue in batches
-        - Never blocks any real-time operations
-        - Automatically retries on failure with exponential backoff
-        """
-        if not self._edge_config.cloud_sync_enabled:
-            logger.info("☁️ Cloud sync disabled in edge-native config")
-            return
-
-        if self._cloud_sync_queue is None:
-            self._cloud_sync_queue = asyncio.Queue(maxsize=self._edge_config.max_pending_syncs)
-
-        logger.info("☁️ Starting async cloud sync worker (background)")
-
-        retry_backoff = 1.0
-        max_backoff = 300.0  # 5 minutes max
-
-        while not self._shutdown_event.is_set():
-            try:
-                # Wait for sync interval or until queue has items
-                await asyncio.sleep(self._edge_config.cloud_sync_interval_seconds)
-
-                # Skip if circuit breaker is open
-                if self._db_circuit_breaker['state'] == 'open':
-                    logger.debug("☁️ [CLOUD-SYNC] Skipping - circuit breaker open")
-                    continue
-
-                # Process pending syncs
-                await self._process_cloud_sync_queue()
-
-                # Also do a periodic full sync
-                await self._periodic_cloud_sync()
-
-                # Success - reset backoff
-                retry_backoff = 1.0
-                self._last_cloud_sync_time = datetime.now()
-
-            except asyncio.CancelledError:
-                logger.info("☁️ Cloud sync worker cancelled")
-                break
-            except Exception as e:
-                logger.warning(f"☁️ [CLOUD-SYNC] Error: {e}")
-                self._cloud_sync_errors.append({
-                    'timestamp': datetime.now().isoformat(),
-                    'error': str(e)
-                })
-                # Keep only last 10 errors
-                self._cloud_sync_errors = self._cloud_sync_errors[-10:]
-
-                # Exponential backoff on errors
-                await asyncio.sleep(retry_backoff)
-                retry_backoff = min(retry_backoff * 2, max_backoff)
-
-    async def _process_cloud_sync_queue(self):
-        """Process pending items in the cloud sync queue."""
-        if self._cloud_sync_queue is None or self._cloud_sync_queue.empty():
-            return
-
-        batch = []
-        batch_size = self._edge_config.cloud_sync_batch_size
-
-        # Collect batch of items
-        while not self._cloud_sync_queue.empty() and len(batch) < batch_size:
-            try:
-                item = self._cloud_sync_queue.get_nowait()
-                batch.append(item)
-            except asyncio.QueueEmpty:
-                break
-
-        if not batch:
-            return
-
-        logger.info(f"☁️ [CLOUD-SYNC] Processing {len(batch)} pending items")
-
-        # Process batch
-        for item in batch:
-            try:
-                sync_type = item.get('type', 'unknown')
-                if sync_type == 'profile_update':
-                    await self._sync_profile_to_cloud(item['data'])
-                elif sync_type == 'voice_sample':
-                    await self._sync_voice_sample_to_cloud(item['data'])
-                elif sync_type == 'verification_result':
-                    await self._sync_verification_result_to_cloud(item['data'])
-
-                self._cloud_sync_pending_count = max(0, self._cloud_sync_pending_count - 1)
-
-            except Exception as e:
-                logger.debug(f"☁️ [CLOUD-SYNC] Failed to sync item: {e}")
-                # Re-queue with retry count
-                retry_count = item.get('retry_count', 0) + 1
-                if retry_count < self._edge_config.cloud_sync_max_retries:
-                    item['retry_count'] = retry_count
-                    try:
-                        self._cloud_sync_queue.put_nowait(item)
-                    except asyncio.QueueFull:
-                        logger.warning("☁️ [CLOUD-SYNC] Queue full, dropping item")
-
-    async def _periodic_cloud_sync(self):
-        """
-        Periodic full sync to ensure cloud has latest local data.
-
-        This is a background operation that:
-        1. Reads all profiles from local SQLite
-        2. Compares with cloud (if available)
-        3. Uploads any missing/updated profiles
-        """
-        if not self._edge_config.cloud_sync_enabled:
-            return
-
-        try:
-            # Only proceed if we have a learning DB connection
-            if not self.learning_db or not hasattr(self.learning_db, 'db'):
-                return
-
-            # Get local profiles
-            local_profiles = await self._get_profiles_from_local_db()
-            if not local_profiles:
-                return
-
-            logger.debug(f"☁️ [CLOUD-SYNC] Periodic sync: {len(local_profiles)} local profiles")
-
-            # Note: Actual cloud upload logic would go here
-            # For now, just log the sync attempt
-            # The actual implementation depends on your Cloud SQL write patterns
-
-        except Exception as e:
-            logger.debug(f"☁️ [CLOUD-SYNC] Periodic sync error: {e}")
-
-    async def _sync_profile_to_cloud(self, profile_data: Dict[str, Any]):
-        """Sync a single profile to Cloud SQL (async, non-blocking)."""
-        # Placeholder for Cloud SQL write
-        # This would use the learning_db to write profile data
-        pass
-
-    async def _sync_voice_sample_to_cloud(self, sample_data: Dict[str, Any]):
-        """Sync a voice sample to Cloud SQL (async, non-blocking)."""
-        # Placeholder for Cloud SQL write
-        pass
-
-    async def _sync_verification_result_to_cloud(self, result_data: Dict[str, Any]):
-        """Sync a verification result to Cloud SQL (async, non-blocking)."""
-        # Placeholder for Cloud SQL write
-        pass
-
-    def queue_cloud_sync(self, sync_type: str, data: Dict[str, Any]) -> bool:
-        """
-        Queue data for async cloud sync.
-
-        This is the PUBLIC API for queuing sync operations.
-        Never blocks - returns immediately.
-
-        Args:
-            sync_type: Type of sync ('profile_update', 'voice_sample', 'verification_result')
-            data: Data to sync
-
-        Returns:
-            bool: True if queued successfully, False if queue is full
-        """
-        if not self._edge_config.cloud_sync_enabled:
-            return False
-
-        if self._cloud_sync_queue is None:
-            # Lazy init
-            try:
-                loop = asyncio.get_event_loop()
-                self._cloud_sync_queue = asyncio.Queue(maxsize=self._edge_config.max_pending_syncs)
-            except RuntimeError:
-                return False
-
-        try:
-            self._cloud_sync_queue.put_nowait({
-                'type': sync_type,
-                'data': data,
-                'timestamp': datetime.now().isoformat(),
-                'retry_count': 0
-            })
-            self._cloud_sync_pending_count += 1
-            return True
-        except asyncio.QueueFull:
-            logger.warning("☁️ Cloud sync queue full - dropping oldest item")
-            return False
 
     def get_edge_native_status(self) -> Dict[str, Any]:
         """
         Get comprehensive Edge-Native system status.
 
         Returns:
-            dict: Complete status including local DB, cloud sync, ECAPA health
+            dict: Complete status including local DB and ECAPA health
         """
         return {
             "edge_native_enabled": self._edge_config.enabled,
@@ -7230,16 +6834,6 @@ class SpeakerVerificationService:
             "local_db": {
                 "available": self._local_db_available,
                 "path": self._local_db_path,
-            },
-            "cloud_sync": {
-                "enabled": self._edge_config.cloud_sync_enabled,
-                "pending_count": self._cloud_sync_pending_count,
-                "last_sync_time": self._last_cloud_sync_time.isoformat() if self._last_cloud_sync_time else None,
-                "recent_errors": self._cloud_sync_errors[-5:],
-            },
-            "circuit_breaker": {
-                "state": self._db_circuit_breaker['state'],
-                "failures": self._db_circuit_breaker['failures'],
             },
             "local_ecapa": {
                 "healthy": self._local_ecapa_healthy,
@@ -7256,7 +6850,7 @@ class SpeakerVerificationService:
         🆕 RESILIENT IMPLEMENTATION:
         - Non-blocking with strict timeouts
         - Graceful degradation on errors
-        - Dynamic check interval based on circuit breaker state
+        - Dynamic check interval
         - Never blocks main verification flow
         """
         logger.info("🔄 Profile reload monitor started (resilient mode)")
@@ -7306,8 +6900,8 @@ class SpeakerVerificationService:
                         # Back off significantly when experiencing repeated failures
                         wait_time = min(self.reload_check_interval * 4, 120.0)
                         logger.info(f"📉 Backing off profile checks to {wait_time}s due to failures")
-                    elif self._db_circuit_breaker['state'] == 'open':
-                        # Circuit is open, reduce check frequency
+                    elif self._edge_config.enabled:
+                        # Edge mode checks the local DB at half rate
                         wait_time = self.reload_check_interval * 2
                     else:
                         wait_time = self.reload_check_interval

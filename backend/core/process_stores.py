@@ -51,7 +51,6 @@ STORES: Tuple[Tuple[str, str, str], ...] = (
     ("promise audit", "backend.core.promise_audit", "close_auditor"),
     ("conversation memory", "backend.core.voice_memory", "close_voice_memory"),
     ("learning database", "backend.intelligence.learning_database", "close_learning_database"),
-    ("hybrid sync", "backend.intelligence.hybrid_database_sync", "close_hybrid_sync"),
     ("spend ledger", "backend.core.spend_ledger", "close_ledger"),
     ("turn trace", "backend.core.turn_trace", "close_turn_trace"),
 )

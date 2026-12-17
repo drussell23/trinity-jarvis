@@ -60,13 +60,7 @@ async def test_verification():
         from intelligence.learning_database import JARVISLearningDatabase
         db = JARVISLearningDatabase()
         await db.initialize()
-
-        if db.hybrid_sync:
-            print(f"   ✅ Hybrid sync enabled")
-            print(f"   SQLite: {db.hybrid_sync.sqlite_path}")
-            print(f"   FAISS cache size: {db.hybrid_sync.faiss_cache.size() if db.hybrid_sync.faiss_cache else 0}")
-        else:
-            print(f"   ❌ Hybrid sync NOT available")
+        print(f"   ✅ SQLite: {db.sqlite_path}")
 
     except Exception as e:
         print(f"   ❌ Database check failed: {e}")

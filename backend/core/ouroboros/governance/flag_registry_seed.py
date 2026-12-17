@@ -7143,17 +7143,6 @@ SEED_SPECS: list = [
         since="boot errors of 2026-11-10",
     ),
     FlagSpec(
-        name="JARVIS_CLOUDSQL_PROXY_LOG_TAIL_BYTES",
-        type=FlagType.INT, default=16384,
-        description=(
-            "How much of the Cloud SQL proxy's log is read after a failed connection to learn why Google refused it (billing disabled, the instance does not exist). Its client only sees the connection reset; the reason is in the proxy's log."
-        ),
-        category=Category.CAPACITY,
-        source_file="backend/intelligence/cloud_sql_proxy_manager.py",
-        example='16384',
-        since="boot errors of 2026-11-14",
-    ),
-    FlagSpec(
         name="JARVIS_CLOUD_RUN_HEALTH_TIMEOUT_S",
         type=FlagType.FLOAT, default=15.0,
         description=(

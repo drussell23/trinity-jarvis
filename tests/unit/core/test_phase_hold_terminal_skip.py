@@ -39,22 +39,3 @@ class TestPhaseHoldTerminalSkip:
         assert "VERSION_MISMATCH_TERMINAL" in status_msg
         # In production: supervisor should NOT retry ensure_static_vm_ready
         # after receiving this terminal status
-
-    def test_ecapa_skip_db_on_non_ready_cloudsql(self):
-        """ECAPA should skip DB steps for any non-READY CloudSQL state."""
-        from enum import Enum
-
-        class RS(Enum):
-            UNKNOWN = "unknown"
-            CHECKING = "checking"
-            READY = "ready"
-            UNAVAILABLE = "unavailable"
-            DEGRADED_SQLITE = "degraded_sqlite"
-
-        # Every non-READY state should trigger skip
-        for state in [RS.UNKNOWN, RS.CHECKING, RS.UNAVAILABLE, RS.DEGRADED_SQLITE]:
-            skip = state != RS.READY
-            assert skip is True, f"State {state} should skip DB steps"
-
-        # READY should NOT skip
-        assert (RS.READY != RS.READY) is False

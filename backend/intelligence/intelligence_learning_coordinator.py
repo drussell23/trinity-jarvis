@@ -9,7 +9,7 @@ Integrates learning database with multi-factor authentication intelligence for:
 - Adaptive threshold tuning - Self-optimizing security
 
 Architecture:
-    Learning Database (SQLite/CloudSQL)
+    Learning Database (SQLite)
             │
             ├─> Voice Samples + Embeddings
             ├─> Authentication History

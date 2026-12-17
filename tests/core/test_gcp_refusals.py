@@ -1,11 +1,10 @@
 """The boot of 2026-11-14 23:30: GCP refused, and the kernel kept asking.
 
 * The Cloud SQL proxy answered every connection with Google's "404: The Cloud
-  SQL instance does not exist" -- its client saw only "Connection reset by
-  peer" -- while the pool retried five times, the readiness gate waited
-  43.7 s and the kernel phase asked again. That refusal is now a state of
-  ``gcp_account_state`` scoped to Cloud SQL (a missing database never stops
-  a VM), learned from the proxy's own log and consulted before an attempt.
+  SQL instance does not exist". That refusal is a state of
+  ``gcp_account_state`` scoped to one service (a missing database never
+  stops a VM). JARVIS no longer has a Cloud SQL client; the scoped state
+  stays with the rest of the GCP account tooling.
 * Billing was known disabled at 23:30:36, yet the CPU cloud shift probed
   Cloud Run -- three times, with TLS verification off -- and asked for a VM,
   whose refusal came back as "VM creation returned None".
@@ -68,81 +67,6 @@ def test_each_state_is_said_once_with_its_service(account, caplog):
             account.note(INSTANCE_404, source="the Cloud SQL proxy")
     said = [r.getMessage() for r in caplog.records if "does not exist" in r.getMessage()]
     assert len(said) == 1 and "Cloud SQL calls are skipped" in said[0] and "the Cloud SQL proxy" in said[0]
-
-
-# -- learned from the proxy's log ----------------------------------------------------------
-
-def _proxy_manager(log_path: Path):
-    from backend.intelligence.cloud_sql_proxy_manager import CloudSQLProxyManager
-    manager = object.__new__(CloudSQLProxyManager)
-    manager.log_path = log_path
-    return manager
-
-
-def test_the_proxys_newest_refusal_is_learned(account, tmp_path):
-    log = tmp_path / "cloud-sql-proxy.log"
-    log.write_text("\n".join(["2026/11/14 23:30:00 Listening on 127.0.0.1:5432",
-                              "2026/11/14 23:32:13 Accepted connection from 127.0.0.1:59225", INSTANCE_404,
-                              "2026/11/14 23:32:16 Accepted connection from 127.0.0.1:59247"]) + "\n")
-    assert _proxy_manager(log).note_refusal() == account.CLOUD_SQL_INSTANCE_MISSING
-    assert account.blocked(account.CLOUD_SQL) == account.CLOUD_SQL_INSTANCE_MISSING
-
-
-def test_a_log_without_a_refusal_or_no_log_is_no_refusal(account, tmp_path):
-    log = tmp_path / "cloud-sql-proxy.log"
-    log.write_text("2026/11/14 23:30:00 The proxy has started successfully and is ready for new connections!\n")
-    assert _proxy_manager(log).note_refusal() is None
-    assert _proxy_manager(tmp_path / "absent.log").note_refusal() is None
-    assert account.blocked(account.CLOUD_SQL) is None
-
-
-# -- the gate and the pool ask before spending an attempt ------------------------------------
-
-def _gate(monkeypatch, declared):
-    from backend.intelligence import cloud_sql_connection_manager as csm
-    monkeypatch.setattr(csm, "database_config_path", lambda: declared)
-    gate = object.__new__(csm.ProxyReadinessGate)
-    marked = []
-    gate.mark_degraded_sqlite = lambda: marked.append(True)
-    return csm, gate, marked
-
-
-def test_a_refused_gate_serves_sqlite_without_an_attempt(account, monkeypatch, tmp_path):
-    csm, gate, marked = _gate(monkeypatch, tmp_path / "database_config.json")
-    account.note(INSTANCE_404)
-    result = gate._refused_result()
-    assert result is not None and result.state == csm.ReadinessState.DEGRADED_SQLITE
-    assert result.failure_reason == account.CLOUD_SQL_INSTANCE_MISSING and marked == [True]
-
-
-def test_a_host_that_declares_no_cloud_sql_is_local_only_by_declaration(account, monkeypatch):
-    csm, gate, marked = _gate(monkeypatch, None)
-    result = gate._refused_result()
-    assert result is not None and result.failure_reason == csm.NOT_CONFIGURED and marked == [True]
-    assert csm.cloud_sql_unavailable() == csm.NOT_CONFIGURED
-
-
-def test_a_declared_unrefused_gate_asks(account, monkeypatch, tmp_path):
-    _, gate, _ = _gate(monkeypatch, tmp_path / "database_config.json")
-    assert gate._refused_result() is None
-
-
-def test_no_config_is_built_from_the_environment_alone(monkeypatch):
-    from backend.intelligence import cloud_sql_connection_manager as csm
-    monkeypatch.setattr(csm, "database_config_path", lambda: None)
-    monkeypatch.setenv("JARVIS_DB_PORT", "5432")
-    monkeypatch.setenv("JARVIS_DB_PASSWORD", "not-a-real-secret")
-    assert csm.IntelligentCredentialResolver.get_database_config() is None
-
-
-def test_every_cloud_sql_attempt_asks_first():
-    src = (REPO / "backend/intelligence/cloud_sql_connection_manager.py").read_text()
-    gate = src[src.index("    async def _ensure_proxy_ready_internal("):]
-    assert gate.index("self._refused_result()") < gate.index("ensure_gcp_credentials()")
-    assert "await learn_proxy_refusal() is not None" in gate
-    pool = src[src.index("Creating CloudSQL connection pool") - 600:]
-    assert pool.index("cloud_sql_unavailable()") < pool.index("Creating CloudSQL connection pool")
-    assert "await learn_proxy_refusal() is None" in pool
 
 
 # -- the cloud shift, Cloud Run, the VM's reason ---------------------------------------------
@@ -292,22 +216,3 @@ def test_cloud_runs_library_is_imported_only_when_preferred():
     build = src[src.index("        def _build_clients_sync() -> Tuple[Any, Any]:"):]
     build = build[:build.index("return compute_client, run_client")]
     assert build.index("from google.cloud import run_v2") > build.index("if self.prefer_cloud_run:")
-
-
-def test_the_adapter_takes_an_undeclared_host_as_local_only_without_a_warning(monkeypatch, caplog):
-    from backend.intelligence import cloud_database_adapter as cda
-    from backend.intelligence import cloud_sql_connection_manager as csm
-    monkeypatch.setattr(csm, "database_config_path", lambda: None)
-    monkeypatch.setenv("JARVIS_DB_TYPE", "cloudsql")
-    monkeypatch.setattr(cda.DatabaseConfig, "_detection_cache", None)
-    with caplog.at_level(logging.INFO, logger=cda.logger.name):
-        config = cda.DatabaseConfig()
-    assert config.db_type == "sqlite"
-    assert not [r for r in caplog.records if r.levelno >= logging.WARNING]
-    monkeypatch.setattr(cda.DatabaseConfig, "_detection_cache", None)
-
-
-def test_the_learning_store_does_not_reach_for_an_undeclared_cloud():
-    src = (REPO / "backend/intelligence/learning_database.py").read_text()
-    upgrade = src[src.index("    async def _background_cloud_sql_upgrade(self):"):]
-    assert upgrade.index("database_config_path) is None") < upgrade.index("Attempting Cloud SQL connection upgrade")

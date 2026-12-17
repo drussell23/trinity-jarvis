@@ -4635,7 +4635,7 @@ class AgenticLoopOrchestrator:
         Process a voice command for code improvement.
 
         Voice command examples:
-        - "Improve the error handling in cloud_sql_connection_manager"
+        - "Improve the error handling in the cost sync"
         - "Optimize the performance of the orchestration engine"
         - "Fix the bug in the trinity bridge"
         - "Refactor the model selector for better readability"
@@ -4686,7 +4686,6 @@ class AgenticLoopOrchestrator:
 
         # Common file patterns (snake_case names mentioned in commands)
         file_patterns = {
-            "connection manager": "cloud_sql_connection_manager.py",
             "orchestration engine": "orchestration_engine.py",
             "trinity bridge": "trinity_bridge.py",
             "reactor bridge": "reactor_bridge.py",

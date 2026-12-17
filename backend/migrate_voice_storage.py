@@ -3,7 +3,7 @@
 Database Migration: Add audio_data column to voice_samples table
 
 This migration adds raw audio storage to support robust embedding reconstruction
-when model dimensions change. Works with both SQLite and CloudSQL (PostgreSQL).
+when model dimensions change (local SQLite).
 
 Usage:
     python3 backend/migrate_voice_storage.py
@@ -30,42 +30,23 @@ async def migrate_database():
     logger.info("🔄 Starting voice storage migration...")
 
     try:
-        # Get database instance (could be SQLite or CloudSQL)
+        # Get database instance
         db = await get_learning_database()
 
         if not db or not db._initialized:
             logger.error("❌ Failed to initialize database")
             return False
 
-        # Check if this is CloudSQL or SQLite
-        is_cloud = hasattr(db.db, 'is_cloud') and db.db.is_cloud
-        db_type = "CloudSQL (PostgreSQL)" if is_cloud else "SQLite"
-
-        logger.info(f"📊 Connected to {db_type}")
+        logger.info("📊 Connected to SQLite")
 
         async with db.db.cursor() as cursor:
             # Check if audio_data column already exists
             try:
-                if is_cloud:
-                    # PostgreSQL: Check information_schema
-                    await cursor.execute("""
-                        SELECT column_name
-                        FROM information_schema.columns
-                        WHERE table_name='voice_samples'
-                        AND column_name='audio_data'
-                    """)
-                else:
-                    # SQLite: Check pragma
-                    await cursor.execute("PRAGMA table_info(voice_samples)")
-
+                await cursor.execute("PRAGMA table_info(voice_samples)")
                 result = await cursor.fetchall()
 
-                # Check if column exists
-                if is_cloud:
-                    column_exists = len(result) > 0
-                else:
-                    # SQLite returns column info: (cid, name, type, notnull, dflt_value, pk)
-                    column_exists = any(row[1] == 'audio_data' for row in result)
+                # SQLite returns column info: (cid, name, type, notnull, dflt_value, pk)
+                column_exists = any(row[1] == 'audio_data' for row in result)
 
                 if column_exists:
                     logger.info("✅ audio_data column already exists - migration not needed")
@@ -73,17 +54,10 @@ async def migrate_database():
 
                 logger.info("➕ Adding audio_data column to voice_samples table...")
 
-                # Add the column based on database type
-                if is_cloud:
-                    await cursor.execute("""
-                        ALTER TABLE voice_samples
-                        ADD COLUMN audio_data BYTEA
-                    """)
-                else:
-                    await cursor.execute("""
-                        ALTER TABLE voice_samples
-                        ADD COLUMN audio_data BLOB
-                    """)
+                await cursor.execute("""
+                    ALTER TABLE voice_samples
+                    ADD COLUMN audio_data BLOB
+                """)
 
                 await db.db.commit()
 

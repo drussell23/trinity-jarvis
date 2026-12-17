@@ -201,10 +201,6 @@ class TestDefaultBudgets:
         gate = get_memory_gate()
         assert gate._budgets["neural_mesh"].optional is True
 
-    def test_cloud_sql_proxy_is_required(self):
-        gate = get_memory_gate()
-        assert gate._budgets["cloud_sql_proxy"].optional is False
-
 
 class TestModuleSingleton:
     def test_get_memory_gate_is_reused(self):

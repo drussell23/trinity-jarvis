@@ -16,7 +16,7 @@
 #   voice            — STT, TTS, voice auth, audio processing
 #   vision           — screen capture, OCR, vision analysis
 #   governance       — pipeline phases, sensors, autonomy tiers
-#   infrastructure   — GCP VM lifecycle, Cloud SQL, cost tracking
+#   infrastructure   — GCP VM lifecycle, cost tracking
 #   neural_mesh      — neural mesh agent capabilities
 #   data_io          — embeddings, persistence, semantic search
 #   exploration      — proactive drive, curiosity engine, sentinel
@@ -88,7 +88,6 @@ capabilities:
     domain: voice
     repo_owner: jarvis
     active: true
-    dependencies: [infrastructure_cloud_sql]
 
   - name: voice_command_sensor
     domain: voice
@@ -224,11 +223,6 @@ capabilities:
   # Infrastructure (6 capabilities, 5 active)
   # -----------------------------------------------------------------------
   - name: infrastructure_gcp_vm
-    domain: infrastructure
-    repo_owner: jarvis
-    active: true
-
-  - name: infrastructure_cloud_sql
     domain: infrastructure
     repo_owner: jarvis
     active: true

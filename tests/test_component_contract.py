@@ -78,7 +78,7 @@ class TestComponentTypeClassification:
         """Test that production escalates PRODUCTION_REQUIRED components to REQUIRED."""
         with pytest.MonkeyPatch().context() as mp:
             mp.setenv("JARVIS_ENV", "production")
-            result = get_component_type("cloudsql")
+            result = get_component_type("jarvis_prime")
             assert result is ComponentType.REQUIRED
 
     def test_get_component_type_production_not_required(self):

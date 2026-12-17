@@ -2449,7 +2449,6 @@ class GCPHybridPrimeRouter:
         cleanup_stats = {
             "gc_collected": 0,
             "caches_cleared": 0,
-            "db_pools_cleaned": False,
             "enterprise_notified": False,
         }
 
@@ -2482,18 +2481,7 @@ class GCPHybridPrimeRouter:
         except Exception as e:
             self.logger.warning(f"[v149.0] Cache clear error: {e}")
 
-        # Phase 3: Database pool cleanup
-        try:
-            from intelligence.cloud_database_adapter import close_database_adapter_sync
-            cleanup_stats["db_pools_cleaned"] = close_database_adapter_sync()
-            if cleanup_stats["db_pools_cleaned"]:
-                self.logger.debug("[v149.0] Database pools cleaned")
-        except ImportError:
-            pass  # Module not available
-        except Exception as e:
-            self.logger.warning(f"[v149.0] DB pool cleanup error: {e}")
-
-        # Phase 4: Enterprise hooks notification
+        # Phase 3: Enterprise hooks notification
         try:
             from backend.core.enterprise_hooks import handle_memory_pressure
             import psutil
@@ -2516,7 +2504,7 @@ class GCPHybridPrimeRouter:
         self.logger.info(
             f"[v149.0] Aggressive cleanup complete: "
             f"gc={cleanup_stats['gc_collected']}, caches={cleanup_stats['caches_cleared']}, "
-            f"db={cleanup_stats['db_pools_cleaned']}, enterprise={cleanup_stats['enterprise_notified']}"
+            f"enterprise={cleanup_stats['enterprise_notified']}"
         )
 
     # =========================================================================

@@ -70,9 +70,9 @@ class _DB:
         return None
 
 
-def _store_self(cloud: bool = False):
+def _store_self():
     s = ld.JARVISLearningDatabase.__new__(ld.JARVISLearningDatabase)
-    s.__dict__.update(cloud_adapter=None, db=_DB())
+    s.__dict__.update(db=_DB())
     return s
 
 
@@ -80,21 +80,16 @@ def _inserted(db: _DB) -> List[tuple]:
     return [p for sql, p in db.sent if sql.startswith("INSERT INTO voice_samples")]
 
 
-@pytest.mark.parametrize("cloud", [False, True])
 @pytest.mark.parametrize("keep", [False, True])
-def test_a_stored_sample_keeps_audio_command_and_words_only_for_an_enrollment(monkeypatch, cloud, keep):
-    # The handle's schema is a property of the handle (``_is_cloud_db``): set as the cloud's or the local's.
-    monkeypatch.setattr(ld.JARVISLearningDatabase, "_is_cloud_db", property(lambda self: cloud))
-    s = _store_self(cloud)
+def test_a_stored_sample_keeps_audio_and_words_only_for_an_enrollment(keep):
+    s = _store_self()
     asyncio.run(ld.JARVISLearningDatabase.store_voice_sample(
         s, speaker_name="Owner", audio_data=AUDIO, confidence=0.1, verified=False, command="unlock_screen",
         transcription=WORDS, metadata={"duration_ms": 900}, keep_audio=keep))
     (params,) = _inserted(s.db)
     assert (AUDIO in params) is keep and (WORDS in params) is keep
-    if cloud:
-        assert ("unlock_screen" in params) is keep
-    else:
-        assert any(isinstance(p, str) and len(p) == 64 for p in params)          # the hash is always kept
+    assert "unlock_screen" not in params                                         # the local schema keeps no command
+    assert any(isinstance(p, str) and len(p) == 64 for p in params)              # the hash is always kept
 
 
 def test_a_stored_sample_keeps_nothing_by_default():

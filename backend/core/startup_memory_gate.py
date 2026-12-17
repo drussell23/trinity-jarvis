@@ -365,7 +365,6 @@ class MemoryGate:
 #: Components not listed default to optional=True with a conservative 512 MiB.
 DEFAULT_COMPONENT_BUDGETS: list[ComponentMemoryBudget] = [
     # Infrastructure (never shed — required for basic operation)
-    ComponentMemoryBudget("cloud_sql_proxy",     required_mib=64,   optional=False),
     ComponentMemoryBudget("cloud_ml_router",     required_mib=256,  optional=False),
     ComponentMemoryBudget("gcp_vm_manager",      required_mib=128,  optional=False),
     ComponentMemoryBudget("memory_aware_startup",required_mib=64,   optional=False),

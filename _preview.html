@@ -1559,7 +1559,7 @@ high-priority envelope with <code>recurring_count</code>.</p>
 Authentication</h3>
 <p><strong><code>backend/voice_unlock/</code></strong></p>
 <p>Speaker verification using ECAPA-TDNN embeddings (192-dimensional
-vectors). Voiceprints are stored in Cloud SQL. The system captures audio
+vectors). Voiceprints are kept in the local voiceprint ledger. The system captures audio
 continuously, extracts embeddings, and compares them against enrolled
 profiles with an 85% cosine similarity threshold. Supports contextual
 awareness (time-of-day, location, microphone type), continuous learning

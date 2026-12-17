@@ -362,9 +362,8 @@ class AtomicCircuitBreaker:
     # =========================================================================
     # BACKWARD COMPATIBILITY METHODS
     # =========================================================================
-    # These methods provide API compatibility with the legacy CircuitBreaker
-    # class used in cloud_sql_connection_manager.py. They delegate to the
-    # atomic async methods while maintaining the expected method signatures.
+    # A synchronous check for callers that cannot await; the atomic
+    # OPEN->HALF_OPEN transition stays in the async methods.
 
     def can_execute_sync(self) -> bool:
         """
@@ -395,22 +394,3 @@ class AtomicCircuitBreaker:
                 return self._half_open_request_count < self._config.half_open_max_requests
 
         return False
-
-    async def record_success_async(self) -> None:
-        """
-        Backward compatibility alias for record_success().
-
-        This is the method name used by cloud_sql_connection_manager.py.
-        """
-        await self.record_success()
-
-    async def record_failure_async(self, error: str = "") -> None:
-        """
-        Backward compatibility alias for record_failure().
-
-        This is the method name used by cloud_sql_connection_manager.py.
-
-        Args:
-            error: Error message for logging and tracking
-        """
-        await self.record_failure(error)

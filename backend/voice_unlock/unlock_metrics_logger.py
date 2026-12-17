@@ -286,12 +286,12 @@ class UnlockMetricsLogger:
             # Update aggregated stats
             await self._update_stats(entry) # Update overall stats file with this new entry
 
-            # Store in database (SQLite + CloudSQL)
+            # Store in the SQLite metrics database
             try:
                 from voice_unlock.metrics_database import get_metrics_database
                 metrics_db = get_metrics_database()
                 await metrics_db.store_unlock_attempt(entry, stage_details)
-                logger.debug(f"✅ Stored in database (SQLite + CloudSQL)")
+                logger.debug("✅ Stored in metrics database")
 
                 # Update learning progress for continuous learning tracking
                 match_type = entry.get('metadata', {}).get('match_type', 'regex')

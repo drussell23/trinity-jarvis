@@ -228,7 +228,6 @@ class OptionalDependencyManager:
             category=DependencyCategory.DATABASE,
             description="PostgreSQL async driver",
             fallback_message="PostgreSQL features will not be available",
-            required_by=["cloud_sql", "learning_db"],
         ),
         "redis": DependencyInfo(
             name="Redis",

@@ -17,7 +17,7 @@ Usage:
     
     # Get initialization order as waves
     waves = dag.get_initialization_waves()
-    # [["database", "redis"], ["cloudsql"], ["jarvis_prime"], ...]
+    # [["database", "redis"], ["gcp_vm"], ["jarvis_prime"], ...]
     
     # Check if a component can start
     if dag.are_dependencies_ready("jarvis_prime"):
@@ -48,7 +48,7 @@ class StartupPhase(Enum):
     """
     INFRASTRUCTURE = "infrastructure"  # Database, Redis, ports
     NETWORKING = "networking"          # IPC, WebSocket, HTTP
-    CLOUD = "cloud"                    # GCP VM, CloudSQL
+    CLOUD = "cloud"                    # GCP VM
     EXTERNAL_REPOS = "external_repos"  # Prime, Reactor
     FEATURES = "features"              # Voice, AI features
     FINALIZATION = "finalization"      # Final checks, announcements
@@ -73,7 +73,6 @@ COMPONENT_DEPENDENCIES: Dict[str, List[str]] = {
     
     # === CLOUD (depends on infrastructure) ===
     "gcp_auth": [],
-    "cloudsql": ["database", "gcp_auth"],
     "gcp_vm": ["gcp_auth"],
     "secret_manager": ["gcp_auth"],
     
@@ -103,7 +102,6 @@ COMPONENT_PHASES: Dict[str, StartupPhase] = {
     "http_server": StartupPhase.NETWORKING,
     
     "gcp_auth": StartupPhase.CLOUD,
-    "cloudsql": StartupPhase.CLOUD,
     "gcp_vm": StartupPhase.CLOUD,
     "secret_manager": StartupPhase.CLOUD,
     
@@ -274,7 +272,7 @@ class StartupDAG:
         Example:
             [
                 ["database", "redis", "ipc_server"],  # Wave 0: no deps
-                ["websocket", "cloudsql"],             # Wave 1: depends on wave 0
+                ["websocket", "gcp_vm"],               # Wave 1: depends on wave 0
                 ["jarvis_prime"],                      # Wave 2: depends on wave 1
                 ["reactor_core"],                      # Wave 3: depends on wave 2
             ]

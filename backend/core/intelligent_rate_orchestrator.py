@@ -5,7 +5,7 @@ Intelligent Rate Limit Orchestrator v2.0 - ML-Powered Forecasting & Adaptive Thr
 
 Production-grade, fully async, intelligent rate limiting system with:
 - ML-powered forecasting to PREDICT rate limit hits BEFORE they happen
-- Adaptive response throttling for GCP, CloudSQL, and Claude APIs
+- Adaptive response throttling for GCP and Claude APIs
 - Time-series analysis with exponential smoothing and trend detection
 - Automatic request scheduling and queueing
 - Self-healing circuit breakers with ML anomaly detection
@@ -34,13 +34,13 @@ Architecture:
 │                    └───────────────────────────┘                                        │
 │                                  │                                                       │
 │           ┌──────────────────────┴──────────────────────┐                               │
-│           │                      │                      │                                │
-│  ┌────────▼────────┐  ┌──────────▼──────────┐  ┌───────▼─────────┐                      │
-│  │ GCP Services    │  │ CloudSQL           │  │ Claude API      │                      │
-│  │ • Compute       │  │ • Connection Pool  │  │ • Token Limits  │                      │
-│  │ • Cloud SQL     │  │ • Query Limits     │  │ • Request Quota │                      │
-│  │ • Cloud Run     │  │ • Admin API        │  │ • Cost Control  │                      │
-│  └─────────────────┘  └────────────────────┘  └─────────────────┘                      │
+│           │                                             │                                │
+│  ┌────────▼────────┐                           ┌───────▼─────────┐                      │
+│  │ GCP Services    │                           │ Claude API      │                      │
+│  │ • Compute       │                           │ • Token Limits  │                      │
+│  │ • Cloud Run     │                           │ • Request Quota │                      │
+│  │ • Storage       │                           │ • Cost Control  │                      │
+│  └─────────────────┘                           └─────────────────┘                      │
 └─────────────────────────────────────────────────────────────────────────────────────────┘
 
 Author: JARVIS System
@@ -109,7 +109,6 @@ class ServiceType(Enum):
     """All services that can be rate-limited."""
     # GCP Services
     GCP_COMPUTE = "gcp_compute"
-    GCP_CLOUD_SQL = "gcp_cloud_sql"
     GCP_CLOUD_RUN = "gcp_cloud_run"
     GCP_STORAGE = "gcp_storage"
     GCP_IAM = "gcp_iam"
@@ -117,10 +116,6 @@ class ServiceType(Enum):
     GCP_FUNCTIONS = "gcp_functions"
     GCP_PUBSUB = "gcp_pubsub"
     GCP_SECRET_MANAGER = "gcp_secret_manager"
-    
-    # CloudSQL Connection Pool
-    CLOUDSQL_CONNECTIONS = "cloudsql_connections"
-    CLOUDSQL_QUERIES = "cloudsql_queries"
     
     # Claude API
     CLAUDE_API = "claude_api"
@@ -992,13 +987,10 @@ class IntelligentRateOrchestrator:
         # GCP Services with their default rate limits
         service_configs = {
             ServiceType.GCP_COMPUTE: 20.0,       # 20 req/sec
-            ServiceType.GCP_CLOUD_SQL: 1.8,      # 180/100s = 1.8/s
             ServiceType.GCP_CLOUD_RUN: 1.0,      # 60/min = 1/s
             ServiceType.GCP_STORAGE: 5000.0,     # 5000/s
             ServiceType.GCP_IAM: 2.0,            # 120/min = 2/s
             ServiceType.GCP_LOGGING: 60.0,       # 60/s
-            ServiceType.CLOUDSQL_CONNECTIONS: 0.1,  # 3 conn/30s = 0.1/s  
-            ServiceType.CLOUDSQL_QUERIES: 50.0,  # 50 queries/s
             ServiceType.CLAUDE_API: 0.5,         # Conservative: 30/min = 0.5/s
             ServiceType.CLAUDE_TOKENS: 100000.0, # 100k tokens/min
         }
@@ -1225,8 +1217,8 @@ class IntelligentRateOrchestrator:
         Context manager for rate-limited operations.
         
         Usage:
-            async with orchestrator.rate_limit_context(ServiceType.GCP_CLOUD_SQL):
-                await db.execute(query)
+            async with orchestrator.rate_limit_context(ServiceType.GCP_COMPUTE):
+                await compute.list_instances()
         """
         acquired, reason = await self.acquire(service, operation, priority)
         if not acquired:
@@ -1325,8 +1317,8 @@ async def get_rate_orchestrator() -> IntelligentRateOrchestrator:
         )
 
         # Or use decorator
-        @orchestrator.rate_limited(ServiceType.GCP_CLOUD_SQL)
-        async def query_db():
+        @orchestrator.rate_limited(ServiceType.GCP_COMPUTE)
+        async def list_instances():
             ...
     """
     global _orchestrator, _orchestrator_initializing, _orchestrator_init_lock

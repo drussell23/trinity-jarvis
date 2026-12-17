@@ -31,7 +31,6 @@ COMPONENT_CRITICALITY = {
 
     # Degraded OK - preferred but can fallback
     "jarvis-prime": "degraded_ok",
-    "cloud-sql": "degraded_ok",
     "gcp-vm": "degraded_ok",
     "gcp-prewarm": "degraded_ok",
     "voice-unlock": "degraded_ok",

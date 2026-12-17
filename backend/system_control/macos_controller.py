@@ -1676,7 +1676,7 @@ class MacOSController:
                 if "Keychain password" in issue_list:
                     suggestion = "I need your password stored in keychain. Run: ./backend/voice_unlock/enable_screen_unlock.sh"
                 elif "Enrollment" in issue_list:
-                    suggestion = "Voice enrollment needs to be completed. Your biometric data is in CloudSQL but enrollment config is incomplete."
+                    suggestion = "Voice enrollment needs to be completed. Your biometric data is stored but enrollment config is incomplete."
                 else:
                     suggestion = "Configuration issue detected. Checking system status..."
 

@@ -36,12 +36,6 @@ async def test_bridge_import_unavailable_low_ram_forces_sequential(monkeypatch):
 
     monkeypatch.setattr(initializer, "_group_by_priority", lambda: {})
     monkeypatch.setattr(initializer, "_update_progress", lambda: None)
-    monkeypatch.setattr(initializer, "_should_fast_forward_startup", lambda: False)
-
-    async def _noop_fast_forward():
-        return None
-
-    monkeypatch.setattr(initializer, "_fast_forward_remaining_components", _noop_fast_forward)
 
     await initializer._background_initialization()
 
@@ -66,12 +60,6 @@ async def test_shared_effective_mode_gate_skips_heavy_components(monkeypatch):
     heavy_comp = initializer.components["agentic_system"]
     monkeypatch.setattr(initializer, "_group_by_priority", lambda: {55: [heavy_comp]})
     monkeypatch.setattr(initializer, "_update_progress", lambda: None)
-    monkeypatch.setattr(initializer, "_should_fast_forward_startup", lambda: False)
-
-    async def _noop_fast_forward():
-        return None
-
-    monkeypatch.setattr(initializer, "_fast_forward_remaining_components", _noop_fast_forward)
 
     await initializer._background_initialization()
 

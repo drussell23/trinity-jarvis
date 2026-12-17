@@ -103,13 +103,13 @@ class TestLifecycleEmitter(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             emitter = self._make_emitter(Path(tmp))
             emitter.boot_start()
-            emitter.recovery_start("cloud_sql", "connection_lost")
-            emitter.recovery_complete("cloud_sql", "reconnected")
+            emitter.recovery_start("learning_database", "connection_lost")
+            emitter.recovery_complete("learning_database", "reconnected")
             events = emitter.get_recent(10)
             assert events[1]["event_type"] == "recovery_start"
-            assert events[1]["component"] == "cloud_sql"
+            assert events[1]["component"] == "learning_database"
             assert events[2]["event_type"] == "recovery_complete"
-            assert events[2]["component"] == "cloud_sql"
+            assert events[2]["component"] == "learning_database"
 
     def test_recovery_fail(self):
         with tempfile.TemporaryDirectory() as tmp:

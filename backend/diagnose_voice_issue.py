@@ -19,13 +19,7 @@ async def main():
 
     try:
         db = await get_learning_database()
-        print("   ✅ Connected to database")
-
-        # Check if it's Cloud SQL or SQLite
-        if hasattr(db.db, '_pool'):
-            print("   ✅ Using Cloud SQL (PostgreSQL)")
-        else:
-            print("   ⚠️  Using SQLite (local only)")
+        print("   ✅ Connected to database (SQLite)")
 
     except Exception as e:
         print(f"   ❌ Database error: {e}")

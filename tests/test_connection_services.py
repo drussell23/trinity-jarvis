@@ -17,10 +17,7 @@ from backend.core.di.connection_services import (
 @pytest.fixture(autouse=True)
 async def _clean_env(monkeypatch: pytest.MonkeyPatch) -> None:
     # Clean up environment variables before each test
-    monkeypatch.delenv("JARVIS_PROACTIVE_PROXY_ENABLED", raising=False)
     monkeypatch.delenv("JARVIS_CIRCUIT_BREAKER_ENABLED", raising=False)
-    monkeypatch.delenv("CLOUD_SQL_PROXY_HOST", raising=False)
-    monkeypatch.delenv("CLOUD_SQL_PROXY_PORT", raising=False)
     monkeypatch.delenv("CIRCUIT_FAILURE_THRESHOLD", raising=False)
     monkeypatch.delenv("CIRCUIT_RECOVERY_TIMEOUT", raising=False)
     monkeypatch.delenv("CIRCUIT_HALF_OPEN_MAX_REQUESTS", raising=False)
@@ -42,9 +39,7 @@ async def test_get_connection_health_no_services() -> None:
     container.resolve = MagicMock(return_value=None)
     
     result = await get_connection_health(container)
-    assert "proxy_detector" in result
-    assert "circuit_breaker" in result
-    assert result["proxy_detector"]["available"] is False
+    assert set(result) == {"circuit_breaker"}
     assert result["circuit_breaker"]["available"] is False
 
 
@@ -54,12 +49,10 @@ async def test_get_connection_health_no_services() -> None:
 async def test_get_connection_health_with_errors() -> None:
     # Test when services fail to resolve or detect
     container = MagicMock()
-    container.resolve = MagicMock(side_effect=[Exception("Proxy error"), Exception("Circuit error")])
+    container.resolve = MagicMock(side_effect=[Exception("Circuit error")])
     
     result = await get_connection_health(container)
-    assert "proxy_detector" in result
-    assert "circuit_breaker" in result
-    assert result["proxy_detector"]["available"] is False
+    assert set(result) == {"circuit_breaker"}
     assert result["circuit_breaker"]["available"] is False
 
 
@@ -73,7 +66,7 @@ class _FakeContainer:
         return True
         
     async def resolve(self, service_type):
-        if service_type.__name__ in ["ProactiveProxyDetector", "AtomicCircuitBreaker"]:
+        if service_type.__name__ == "AtomicCircuitBreaker":
             return None  # Simulate not found
         return service_type()  # Return instance for config types
 

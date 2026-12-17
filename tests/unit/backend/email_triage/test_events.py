@@ -71,7 +71,7 @@ class TestNewEventEmission:
     def test_dependency_unavailable_emits_warning(self, caplog):
         with caplog.at_level(logging.DEBUG, logger="jarvis.email_triage"):
             emit_triage_event(EVENT_DEPENDENCY_UNAVAILABLE, {
-                "service": "cloud_sql",
+                "service": "redis",
                 "reason": "connection_refused",
             })
         found = [r for r in caplog.records if "dependency_unavailable" in r.message]
@@ -101,13 +101,13 @@ class TestNewEventEmission:
     def test_dependency_unavailable_payload_preserved(self, caplog):
         with caplog.at_level(logging.DEBUG, logger="jarvis.email_triage"):
             emit_triage_event(EVENT_DEPENDENCY_UNAVAILABLE, {
-                "service": "cloud_sql",
+                "service": "redis",
                 "reason": "timeout",
             })
         found = [r for r in caplog.records if "dependency_unavailable" in r.message]
         data = json.loads(found[0].message)
         assert data["event"] == "dependency_unavailable"
-        assert data["service"] == "cloud_sql"
+        assert data["service"] == "redis"
         assert data["reason"] == "timeout"
         assert "timestamp" in data
 

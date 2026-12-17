@@ -272,8 +272,8 @@ class AdaptiveThresholdCalculator:
         # v3.3: CPU-pressure multiplier — under heavy load, everything takes
         # longer. The EMA was measured under historical (often lighter) load.
         # Without this, 99.8% CPU → components take 2-5x longer than EMA →
-        # premature cancellation → cascade failure (cloud_sql_proxy → learning_db
-        # → TwoTier → 80s wasted timeout).
+        # premature cancellation → cascade failure (learning_db → TwoTier →
+        # 80s wasted timeout).
         cpu_factor = self._get_cpu_pressure_factor()
 
         entry = self._history.get(name)
@@ -294,9 +294,8 @@ class AdaptiveThresholdCalculator:
             # Floor guards
             adaptive = max(adaptive, self._minimum_floor)
             # v3.3: Raised floor from 0.6 → 0.8 of static_default.
-            # At 0.6, cloud_sql_proxy (45s static) floored at 27s — below its
-            # internal ensure_timeout (40s). The watchdog killed it before its
-            # own timeout could fire.
+            # At 0.6, a 45s-static component floored at 27s — below its own
+            # internal timeout. The watchdog killed it before that could fire.
             adaptive = max(adaptive, static_default * 0.8)
             if cpu_factor > 1.0:
                 logger.debug(
@@ -496,7 +495,6 @@ class ParallelInitializer:
         # Maps component name → asyncio.Task running its initializer.
         # When watchdog marks SKIPPED, it CANCELS the task — no more zombies.
         self._component_tasks: Dict[str, asyncio.Task] = {}
-        self._recovery_tasks: Dict[str, asyncio.Task] = {}
 
         # v3.0: Dependency-failure events for instant cascade propagation.
         # When a component fails/skips, its event is set. Dependents race
@@ -823,32 +821,7 @@ class ParallelInitializer:
             # Optimized intelligence uses Ghost Proxies
             self._add_component("optimized_intelligence", priority=8, stale_threshold=5.0)
 
-        # Cloud SQL proxy - give it more time but not critical for interactive use
-        # v86.0: Now uses ProxyReadinessGate for DB-level verification
-        # v3.0: Threshold is now the REAL timeout (unified). 45s is tight for proxy
-        # + background DB verification. Keep at 45s — proxy itself is fast, the
-        # verify_db_level_readiness background task has its own lifecycle.
-        self._add_component("cloud_sql_proxy", priority=10, stale_threshold=45.0)
-        # v351.0: learning_database MUST wait for cloud_sql_proxy to RESOLVE
-        # (complete OR fail) before starting its own initialization.
-        #
-        # ROOT CAUSE FIX: When learning_database was a pure soft dependency,
-        # it started asyncpg pool creation concurrently with Cloud SQL proxy
-        # init. Two threads performed TLS handshakes through the same OpenSSL
-        # context simultaneously, corrupting the heap:
-        #   libmalloc: memory corruption of free block → SIGTRAP in SSL_read_ex
-        #
-        # Using a hard dependency prevents the TLS race but would cascade-skip
-        # learning_database when cloud_sql_proxy fails — losing the SQLite
-        # fallback. Instead, we keep soft_dependencies for failure context but
-        # add a sequencing gate inside _init_learning_database() that awaits
-        # cloud_sql_proxy resolution before touching asyncpg.
-        self._add_component(
-            "learning_database",
-            priority=12,
-            stale_threshold=60.0,
-            soft_dependencies=["cloud_sql_proxy"],
-        )
+        self._add_component("learning_database", priority=12, stale_threshold=60.0)
 
         # Phase 2: ML Infrastructure (parallel, non-blocking)
         # All these can start simultaneously
@@ -871,7 +844,7 @@ class ParallelInitializer:
         # Phase 3: Voice System (parallel - INTERACTIVE components!)
         # These are needed for user interaction - mark as interactive with faster thresholds
         # v3.2: soft_dependencies=["learning_database"] — speaker verification still runs
-        # without Cloud SQL (gracefully degrades) but gets infrastructure failure context
+        # without the learning DB (gracefully degrades) but gets infrastructure failure context
         # in logs instead of silently finding learning_db=None.
         self._add_component("speaker_verification", priority=30, stale_threshold=40.0,
                             soft_dependencies=["learning_database"])
@@ -1231,16 +1204,6 @@ class ParallelInitializer:
                 # Update progress
                 self._update_progress()
 
-                # v125.0: Check for infrastructure failure fast-forward
-                # If critical infrastructure components (cloud_sql_proxy, config) fail early,
-                # cascade-skip all remaining dependent components instead of waiting
-                if self._should_fast_forward_startup():
-                    logger.warning(
-                        "⚡ v125.0: Infrastructure failure detected - fast-forwarding startup"
-                    )
-                    await self._fast_forward_remaining_components()
-                    break
-
             # Check final state
             failed_critical = [
                 c.name for c in self.components.values()
@@ -1374,8 +1337,7 @@ class ParallelInitializer:
         v3.2: Build a human-readable infrastructure failure chain for a component.
 
         Traces through both hard and soft dependencies to find the root cause.
-        Example: "speaker_verification → learning_database (SKIPPED: Dependency
-        'cloud_sql_proxy' failed) → cloud_sql_proxy (FAILED: DB check failed)"
+        Example: "speaker_verification → learning_database (FAILED: init timed out)"
 
         Returns:
             Failure chain string, or None if no infrastructure failures affect this component.
@@ -1409,117 +1371,6 @@ class ParallelInitializer:
         if failed_chains:
             return " | ".join(failed_chains)
         return None
-
-    def _should_fast_forward_startup(self) -> bool:
-        """
-        v125.0: Check if we should fast-forward startup due to infrastructure failure.
-
-        Infrastructure components are those that many other components depend on.
-        If they fail, waiting for dependent components is pointless - they will all
-        fail or skip anyway. Fast-forwarding saves time and prevents the 600s global
-        startup timeout from triggering.
-
-        Infrastructure components:
-        - cloud_sql_proxy: Database connectivity
-        - config: Configuration loading (actually handled separately)
-
-        Returns:
-            True if infrastructure failure detected and fast-forward is recommended
-        """
-        infrastructure_components = ["cloud_sql_proxy"]
-
-        for infra_name in infrastructure_components:
-            infra_comp = self.components.get(infra_name)
-            if infra_comp and infra_comp.phase in (InitPhase.FAILED, InitPhase.SKIPPED):
-                # Check if this component has dependents that are still pending
-                has_pending_dependents = False
-                for comp in self.components.values():
-                    if infra_name in comp.dependencies:
-                        if comp.phase == InitPhase.PENDING:
-                            has_pending_dependents = True
-                            break
-
-                if has_pending_dependents:
-                    logger.info(
-                        f"[v125.0] Infrastructure component '{infra_name}' failed with pending dependents"
-                    )
-                    return True
-
-        return False
-
-    def _has_hard_dep_on_failed_infra(self, comp: ComponentInit) -> bool:
-        """
-        v3.2: Check if component has a hard dependency (direct or transitive)
-        on any FAILED/SKIPPED component.
-
-        Soft dependencies don't count — those components should still run degraded.
-        """
-        visited = set()
-
-        def _check(c: ComponentInit) -> bool:
-            if c.name in visited:
-                return False
-            visited.add(c.name)
-            for dep_name in c.dependencies:  # Only hard deps
-                dep = self.components.get(dep_name)
-                if dep is None:
-                    continue
-                if dep.phase in (InitPhase.FAILED, InitPhase.SKIPPED):
-                    return True
-                if _check(dep):
-                    return True
-            return False
-
-        return _check(comp)
-
-    async def _fast_forward_remaining_components(self):
-        """
-        v3.0: Fast-forward remaining PENDING and RUNNING components to SKIPPED.
-
-        v125.0 only skipped PENDING components. v3.0 also cancels RUNNING
-        components because infrastructure failure makes their work pointless —
-        they'll just burn timeout budget retrying failed connections.
-
-        v3.2: Only skip components with hard dependency chains to failed
-        infrastructure. Components with only soft dependencies still run
-        (degraded) — fast-forward shouldn't kill them.
-
-        This prevents the 600s global startup timeout from triggering.
-        """
-        skipped_count = 0
-        cancelled_count = 0
-
-        for comp in self.components.values():
-            async with self._phase_lock:
-                if comp.phase not in (InitPhase.PENDING, InitPhase.RUNNING):
-                    continue
-
-                # v3.2: Only skip if hard dependency chain leads to failed infra
-                if not self._has_hard_dep_on_failed_infra(comp):
-                    continue
-
-                if comp.phase == InitPhase.PENDING:
-                    await self._mark_skipped(
-                        comp.name,
-                        "Fast-forward skip (infrastructure failure)"
-                    )
-                    skipped_count += 1
-                elif comp.phase == InitPhase.RUNNING:
-                    # v3.0: Also cancel running components — infrastructure is down,
-                    # they're just burning timeout budget retrying failed connections.
-                    await self._mark_skipped(
-                        comp.name,
-                        "Fast-forward cancel (infrastructure failure)"
-                    )
-                    cancelled_count += 1
-
-        total = skipped_count + cancelled_count
-        if total > 0:
-            logger.warning(
-                f"[v3.2] Fast-forward: {skipped_count} skipped, "
-                f"{cancelled_count} cancelled (hard-dep on failed infrastructure)"
-            )
-            self._update_progress()
 
     async def _stale_component_watchdog(self):
         """
@@ -1700,7 +1551,7 @@ class ParallelInitializer:
 
         # v3.2: Log soft dependency failures — component still runs but with context
         # v266.3: Use INFO (not WARNING) for soft dep failures. These are DESIGNED
-        # graceful degradation paths (e.g. Cloud SQL → SQLite). WARNING misled
+        # graceful degradation paths. WARNING misled
         # operators into thinking something was broken when it was working as intended.
         failed_soft_deps = self._get_failed_soft_deps(comp)
         if failed_soft_deps:
@@ -1724,19 +1575,6 @@ class ParallelInitializer:
         # No more hardcoded heavy_components dict with 60/120s.
         # The stale threshold is the single source of truth (adaptive or env-configured).
         timeout = comp.stale_threshold_seconds
-
-        # v266.0: Cloud SQL is non-interactive infrastructure with first-class
-        # degraded-mode fallback. Cap blocking startup wait and recover in background.
-        if name == "cloud_sql_proxy":
-            try:
-                _cloudsql_timeout_cap = float(
-                    os.environ.get("JARVIS_CLOUDSQL_STARTUP_BLOCKING_TIMEOUT", "45.0")
-                )
-            except (TypeError, ValueError):
-                _cloudsql_timeout_cap = 45.0
-            if _cloudsql_timeout_cap <= 0:
-                _cloudsql_timeout_cap = 45.0
-            timeout = min(timeout, _cloudsql_timeout_cap)
 
         try:
             initializer = getattr(self, f"_init_{name}", None)
@@ -1780,8 +1618,6 @@ class ParallelInitializer:
                             f"task cancelled, continuing degraded"
                         )
                         await self._mark_skipped(name, error_msg)
-                        if name == "cloud_sql_proxy":
-                            self._schedule_cloud_sql_timeout_recovery()
                         return
                 except asyncio.CancelledError:
                     # v3.1: Acquire phase lock for atomic check+transition
@@ -1817,8 +1653,6 @@ class ParallelInitializer:
                 logger.warning(f"⚠️ Non-critical component {name} failed: {error_context}")
             async with self._phase_lock:
                 await self._mark_failed(name, error_context)
-            if name == "cloud_sql_proxy":
-                self._schedule_cloud_sql_timeout_recovery()
 
     async def _race_init_vs_deps(
         self,
@@ -1834,8 +1668,8 @@ class ParallelInitializer:
         initializer immediately — don't wait for it to discover the failure
         via network timeout or retry loop.
 
-        This eliminates the 35-60s blind retry cascade (e.g., learning_database
-        retrying 3×20s when cloud_sql_proxy already failed at t=5s).
+        This eliminates the 35-60s blind retry cascade (a component retrying
+        3×20s against a dependency that already failed at t=5s).
         """
         # Create waiters for each dependency failure event
         async def _wait_for_dep_failure() -> str:
@@ -1979,170 +1813,6 @@ class ParallelInitializer:
             if task and not task.done():
                 task.cancel()
                 logger.debug(f"[v3.0] Cancelled zombie task for {name}")
-
-    async def _mark_recovered(self, name: str, detail: str) -> None:
-        """
-        Promote a previously skipped/failed component to COMPLETE after
-        asynchronous recovery.
-        """
-        comp = self.components.get(name)
-        if not comp:
-            return
-
-        async with self._phase_lock:
-            previous = comp.phase
-            if previous == InitPhase.COMPLETE:
-                return
-            comp.phase = InitPhase.COMPLETE
-            comp.end_time = time.time()
-            comp.error = None
-            self.app.state.components_ready.add(name)
-            if name in self.app.state.components_failed:
-                self.app.state.components_failed.discard(name)
-
-        logger.info(
-            f"[RECOVERED] {name}: {detail} (was {previous.value})"
-        )
-        _signal_dms_heartbeat(name)
-
-        try:
-            broadcaster = get_startup_broadcaster()
-            await asyncio.wait_for(
-                broadcaster.broadcast_component_complete(
-                    component=name,
-                    message=f"{name.replace('_', ' ').title()} recovered",
-                    duration_ms=None,
-                ),
-                timeout=2.0,
-            )
-        except Exception:
-            pass
-
-    def _schedule_cloud_sql_timeout_recovery(self) -> None:
-        """
-        Schedule background Cloud SQL recovery after startup timeout.
-        Runs once at a time; subsequent calls are no-ops while active.
-        """
-        existing = self._recovery_tasks.get("cloud_sql_proxy")
-        if existing and not existing.done():
-            return
-
-        task = asyncio.create_task(
-            self._cloud_sql_timeout_recovery_loop(),
-            name="cloudsql-timeout-recovery",
-        )
-        self._recovery_tasks["cloud_sql_proxy"] = task
-        self._tasks.append(task)
-        logger.info(
-            "[Recovery] Scheduled Cloud SQL background recovery after startup timeout"
-        )
-
-    async def _cloud_sql_timeout_recovery_loop(self) -> None:
-        """
-        Retry Cloud SQL initialization in the background after timeout so startup
-        can remain degraded-but-responsive while infrastructure heals.
-        """
-        initial_delay = float(
-            os.environ.get("JARVIS_CLOUDSQL_RECOVERY_INITIAL_DELAY", "5.0")
-        )
-        max_attempts = int(
-            os.environ.get("JARVIS_CLOUDSQL_RECOVERY_ATTEMPTS", "3")
-        )
-        attempt_timeout = float(
-            os.environ.get("JARVIS_CLOUDSQL_RECOVERY_ATTEMPT_TIMEOUT", "120.0")
-        )
-        base_backoff = float(
-            os.environ.get("JARVIS_CLOUDSQL_RECOVERY_BACKOFF", "20.0")
-        )
-        max_backoff = float(
-            os.environ.get("JARVIS_CLOUDSQL_RECOVERY_MAX_BACKOFF", "120.0")
-        )
-
-        try:
-            if initial_delay > 0:
-                await asyncio.sleep(initial_delay)
-
-            for attempt in range(1, max_attempts + 1):
-                if self._get_shutdown_event().is_set():
-                    return
-
-                logger.info(
-                    f"[Recovery] Cloud SQL retry {attempt}/{max_attempts} "
-                    f"(timeout={attempt_timeout:.0f}s)"
-                )
-
-                try:
-                    await asyncio.wait_for(
-                        self._init_cloud_sql_proxy(),
-                        timeout=attempt_timeout,
-                    )
-                except asyncio.TimeoutError:
-                    logger.warning(
-                        f"[Recovery] Cloud SQL retry {attempt}/{max_attempts} "
-                        f"timed out ({attempt_timeout:.0f}s)"
-                    )
-                except asyncio.CancelledError:
-                    raise
-                except Exception as e:
-                    logger.warning(
-                        f"[Recovery] Cloud SQL retry {attempt}/{max_attempts} "
-                        f"failed: {e}"
-                    )
-
-                ready = False
-                failure_reason = None
-                gate_state = "unknown"
-                try:
-                    try:
-                        from intelligence.cloud_sql_connection_manager import (
-                            get_connection_manager,
-                            get_readiness_gate,
-                            ReadinessState,
-                        )
-                    except ImportError:
-                        from backend.intelligence.cloud_sql_connection_manager import (
-                            get_connection_manager,
-                            get_readiness_gate,
-                            ReadinessState,
-                        )
-
-                    conn_mgr = get_connection_manager()
-                    gate = get_readiness_gate()
-                    gate_state = gate.state.value
-                    failure_reason = gate.get_status().get("failure_reason")
-                    ready = bool(conn_mgr.is_proxy_ready()) or (
-                        gate.state == ReadinessState.READY
-                    )
-                except Exception as e:
-                    logger.debug(f"[Recovery] Cloud SQL readiness probe error: {e}")
-
-                if ready:
-                    await self._mark_recovered(
-                        "cloud_sql_proxy",
-                        f"Cloud SQL READY after retry {attempt}/{max_attempts}",
-                    )
-                    return
-
-                if failure_reason == "credentials":
-                    logger.warning(
-                        "[Recovery] Cloud SQL recovery stopped early: credential "
-                        "failure requires operator intervention"
-                    )
-                    return
-
-                if attempt < max_attempts:
-                    backoff = min(base_backoff * (2 ** (attempt - 1)), max_backoff)
-                    logger.info(
-                        f"[Recovery] Cloud SQL still {gate_state}; "
-                        f"next retry in {backoff:.0f}s"
-                    )
-                    await asyncio.sleep(backoff)
-
-            logger.warning(
-                "[Recovery] Cloud SQL recovery exhausted retries; remaining in degraded mode"
-            )
-        finally:
-            self._recovery_tasks.pop("cloud_sql_proxy", None)
 
     def _signal_dependency_failure(self, name: str) -> None:
         """
@@ -2790,269 +2460,6 @@ class ParallelInitializer:
             logger.error(f"Intelligence registration failed: {e}", exc_info=True)
             self.app.state.intelligence_registered = False
 
-    async def _init_cloud_sql_proxy(self):
-        """
-        Initialize Cloud SQL proxy with DB-level readiness verification.
-
-        v86.0 Enhancements:
-        - Uses ProxyReadinessGate for DB-level verification (not just TCP port check)
-        - Performs actual `SELECT 1` query to verify database connectivity
-        - Graceful degradation to SQLite if proxy/DB unavailable
-        - Distinguishes between credential errors vs proxy/network issues
-        - No hardcoded delays - uses proper async readiness gate
-        """
-        try:
-            # Add backend dir to path
-            backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            if backend_dir not in sys.path:
-                sys.path.insert(0, backend_dir)
-
-            from intelligence.cloud_sql_proxy_manager import get_proxy_manager
-            from intelligence.cloud_sql_connection_manager import (
-                database_config_path,
-                get_connection_manager,
-                get_readiness_gate,
-                ReadinessState
-            )
-
-            # Get connection manager and readiness gate
-            conn_mgr = get_connection_manager()
-            readiness_gate = get_readiness_gate()
-
-            # A host that declares no Cloud SQL database uses SQLite by design.
-            # Said once, here, and recorded on the gate every later phase
-            # consults -- not discovered as a "failure" by each in turn.
-            if await asyncio.to_thread(database_config_path) is None:
-                conn_mgr.set_proxy_ready(False)
-                readiness_gate.mark_degraded_sqlite()
-                logger.info("   Cloud SQL is not configured on this host — SQLite is the learning store")
-                return
-
-            # Signal we're in startup mode (suppress connection errors during startup)
-            conn_mgr.set_proxy_ready(False)
-
-            proxy_manager = get_proxy_manager()
-            legacy_monitor_enabled = os.getenv(
-                "CLOUDSQL_LEGACY_MONITOR_ENABLED", "false"
-            ).lower() in ("1", "true", "yes")
-            legacy_monitor_started = False
-
-            async def _start_legacy_monitor_once(reason: str) -> None:
-                """Start legacy proxy monitor once (fallback path only)."""
-                nonlocal legacy_monitor_started
-                if legacy_monitor_started:
-                    return
-                if TASK_MANAGER_AVAILABLE:
-                    task_mgr = get_task_manager()
-                    await task_mgr.spawn_monitor(
-                        "cloud_sql_proxy_monitor",
-                        proxy_manager.monitor(check_interval=60)
-                    )
-                else:
-                    monitor_task = asyncio.create_task(
-                        proxy_manager.monitor(check_interval=60),
-                        name="cloud_sql_proxy_monitor"
-                    )
-                    self._tasks.append(monitor_task)
-                legacy_monitor_started = True
-                logger.info(
-                    f"   Legacy Cloud SQL monitor started (reason: {reason})"
-                )
-
-            if legacy_monitor_enabled:
-                await _start_legacy_monitor_once("configured")
-            else:
-                logger.info(
-                    "   Legacy Cloud SQL monitor disabled; ProxyWatchdog is "
-                    "authoritative runtime monitor"
-                )
-
-            # Store in app state
-            self.app.state.cloud_sql_proxy_manager = proxy_manager
-
-            # v3.1: Internal timeout should be slightly less than the component's
-            # stale_threshold (45s default) so ensure_proxy_ready resolves cleanly
-            # before the outer _init_component timeout fires. This avoids a
-            # double-timeout race where both fire at ~45s and confuse error handling.
-            ensure_timeout = float(os.getenv("CLOUDSQL_PARALLEL_INIT_ENSURE_TIMEOUT", "40.0"))
-            max_start_attempts = int(os.getenv("CLOUDSQL_PARALLEL_INIT_MAX_START_ATTEMPTS", "3"))
-
-            # v86.0: Use ProxyReadinessGate for DB-level verification
-            # This performs actual SELECT 1 query, not just TCP port check
-            async def verify_db_level_readiness():
-                """
-                Verify DB-level readiness using ProxyReadinessGate.
-
-                This replaces the old TCP-only check with actual database verification.
-                """
-                try:
-                    # Use authoritative control-plane path: proactive startup + DB-level
-                    # verification in one coordinated flow.
-                    result = await readiness_gate.ensure_proxy_ready(
-                        timeout=ensure_timeout,
-                        auto_start=True,
-                        max_start_attempts=max_start_attempts,
-                        notify_cross_repo=True,
-                    )
-
-                    if result.state == ReadinessState.READY:
-                        # DB-level verified! Signal readiness
-                        conn_mgr.set_proxy_ready(True)
-                        port = proxy_manager.effective_port
-                        logger.info(f"   ✅ Cloud SQL DB-level ready on 127.0.0.1:{port} (verified via SELECT 1)")
-                        if result.message:
-                            logger.info(f"      {result.message}")
-
-                        # v134.0: Start ProxyWatchdog for aggressive auto-recovery
-                        try:
-                            from intelligence.cloud_sql_connection_manager import start_proxy_watchdog
-                            await start_proxy_watchdog()
-                            logger.info("   🐕 ProxyWatchdog started (10s interval, aggressive auto-recovery)")
-                        except ImportError:
-                            logger.debug("   ProxyWatchdog not available (falling back to legacy 60s monitor)")
-                            await _start_legacy_monitor_once("watchdog-unavailable")
-                        except Exception as wd_err:
-                            logger.warning(f"   ProxyWatchdog start failed: {wd_err}")
-                            await _start_legacy_monitor_once("watchdog-start-failed")
-
-                    elif result.state == ReadinessState.DEGRADED_SQLITE:
-                        # Credentials issue - fall back to SQLite
-                        logger.warning(f"   ⚠️ Cloud SQL credentials invalid - using SQLite fallback")
-                        logger.warning(f"      Reason: {result.failure_reason or result.message}")
-                        conn_mgr.set_proxy_ready(False)
-
-                    elif result.state == ReadinessState.UNAVAILABLE:
-                        # v3.1: Proxy/network genuinely unavailable. Re-raise as
-                        # RuntimeError so _init_component marks this component
-                        # FAILED and dep-failure events cascade to dependents.
-                        conn_mgr.set_proxy_ready(False)
-                        raise RuntimeError(
-                            f"Cloud SQL UNAVAILABLE: "
-                            f"{result.failure_reason or result.message}"
-                        )
-
-                    else:
-                        # Unknown state — proceed in degraded mode
-                        logger.warning(f"   ⚠️ Cloud SQL readiness unknown ({result.state}) - using SQLite fallback")
-                        conn_mgr.set_proxy_ready(False)
-
-                except asyncio.TimeoutError:
-                    logger.warning("   ⚠️ Cloud SQL DB-level verification timeout - using SQLite fallback")
-                    conn_mgr.set_proxy_ready(False)
-                    # Don't re-raise — timeout is not a hard failure, dependents
-                    # can check gate state themselves
-
-                except RuntimeError:
-                    # v3.1: Re-raise RuntimeError (UNAVAILABLE) to trigger cascade
-                    raise
-
-                except Exception as e:
-                    logger.warning(f"   ⚠️ Cloud SQL readiness check failed: {e}")
-                    conn_mgr.set_proxy_ready(False)
-
-            # v3.1: Run DB-level readiness verification INLINE (not background).
-            #
-            # ROOT CAUSE FIX: v3.0 spawned verify_db_level_readiness() as a
-            # background task, then called wait_for_ready() inline. This created
-            # a race condition: the inline wait_for_ready() started _run_check()
-            # (5 DB checks via SELECT 1) BEFORE the background task had started
-            # the proxy process. All 5 checks hit "connection refused" against a
-            # proxy that hadn't launched yet → UNAVAILABLE.
-            #
-            # The fix: call verify_db_level_readiness() INLINE. This ensures the
-            # proxy is started FIRST (via ensure_proxy_ready → _attempt_proxy_start)
-            # and THEN DB checks run against a live proxy. No race, no wasted
-            # attempts, correct ordering.
-            #
-            # Timeout is bounded — if it doesn't resolve within the gate timeout,
-            # _init_component's unified timeout will handle it.
-            try:
-                await verify_db_level_readiness()
-            except asyncio.CancelledError:
-                raise
-            except Exception as gate_err:
-                # verify_db_level_readiness handles its own error logging.
-                # If we get here, Cloud SQL is genuinely unavailable.
-                # Check gate state to decide whether to raise (trigger cascade)
-                # or proceed (degraded mode).
-                _gate_state = readiness_gate.state
-                _gate_status = readiness_gate.get_status()
-                _gate_reason = _gate_status.get("failure_reason")
-                _gate_message = _gate_status.get("message")
-
-                if _gate_state == ReadinessState.READY:
-                    conn_mgr.set_proxy_ready(True)
-                    logger.info(
-                        "   Cloud SQL gate converged to READY after transient error "
-                        f"({gate_err}); reason={_gate_reason or 'none'}"
-                    )
-                elif _gate_state == ReadinessState.UNAVAILABLE:
-                    conn_mgr.set_proxy_ready(False)
-                    raise RuntimeError(
-                        f"Cloud SQL UNAVAILABLE: {gate_err} "
-                        f"(reason={_gate_reason or 'unknown'})"
-                    )
-                elif _gate_state == ReadinessState.DEGRADED_SQLITE:
-                    conn_mgr.set_proxy_ready(False)
-                    logger.info(
-                        "   Cloud SQL gate: degraded_sqlite after error "
-                        f"({gate_err}) — message={_gate_message or 'n/a'}"
-                    )
-                else:
-                    conn_mgr.set_proxy_ready(False)
-                    logger.info(
-                        f"   Cloud SQL gate: {_gate_state.value} after error "
-                        f"({gate_err}) — proceeding in degraded mode"
-                    )
-
-            configured_port = proxy_manager.config.get('cloud_sql', {}).get('port', 5432)
-            _final_gate_state = readiness_gate.state
-            if _final_gate_state == ReadinessState.READY:
-                logger.info(
-                    f"   Cloud SQL proxy bootstrap complete on 127.0.0.1:{configured_port} "
-                    f"(DB-level readiness verified)"
-                )
-            elif _final_gate_state == ReadinessState.DEGRADED_SQLITE:
-                logger.info(
-                    f"   Cloud SQL bootstrap completed in SQLite fallback mode "
-                    f"(port 127.0.0.1:{configured_port})"
-                )
-            else:
-                logger.info(
-                    f"   Cloud SQL proxy bootstrap initialized on 127.0.0.1:{configured_port} "
-                    f"(authoritative DB verification pending)"
-                )
-
-        except ImportError as e:
-            # Handle case where cloud_sql_connection_manager doesn't have new APIs yet
-            logger.warning(f"⚠️ ProxyReadinessGate not available ({e}) - using legacy TCP check")
-            # Fall back to legacy behavior
-            try:
-                from intelligence.cloud_sql_proxy_manager import get_proxy_manager
-                from intelligence.cloud_sql_connection_manager import get_connection_manager
-
-                conn_mgr = get_connection_manager()
-                proxy_manager = get_proxy_manager()
-
-                if proxy_manager.is_running():
-                    conn_mgr.set_proxy_ready(True)
-                    logger.info("   ✅ Cloud SQL proxy running (TCP-level only, legacy mode)")
-                else:
-                    conn_mgr.set_proxy_ready(False)
-                    logger.warning("   ⚠️ Cloud SQL proxy not running - using SQLite fallback")
-            except Exception as inner_e:
-                logger.warning(f"⚠️ Legacy fallback also failed: {inner_e}")
-
-        except RuntimeError:
-            # v3.1: UNAVAILABLE RuntimeError must propagate to _init_component
-            # so it marks cloud_sql_proxy as FAILED and triggers dep cascade
-            raise
-
-        except Exception as e:
-            logger.warning(f"⚠️ Cloud SQL proxy initialization failed: {e}")
-            logger.info("   System will use SQLite fallback for local storage")
-            # Don't raise - proxy is non-critical for non-UNAVAILABLE errors
-
     async def _init_learning_database(self):
         """
         Initialize the process-wide learning database singleton.
@@ -3063,47 +2470,10 @@ class ParallelInitializer:
         - Uses singleton initialization path instead of ad-hoc per-component
           instances, preventing duplicate cold-start work and lock contention
         - Uses startup-aware fast mode by default for deterministic readiness
-        - v351.0: Waits for cloud_sql_proxy to RESOLVE before touching asyncpg,
-          preventing SSL heap corruption from concurrent TLS handshakes
         """
         try:
             import importlib
             import sys
-
-            # ═══════════════════════════════════════════════════════════════
-            # v351.0: SEQUENCING GATE — wait for cloud_sql_proxy to resolve.
-            #
-            # ROOT CAUSE: Starting asyncpg pool creation while the Cloud SQL
-            # proxy is still initializing causes two threads to perform TLS
-            # handshakes through OpenSSL concurrently, corrupting the heap:
-            #   Thread 6:  SSL_read_ex → PySSL_select (waiting)
-            #   Thread 24: SSL_read_ex → CRYPTO_malloc → heap corruption
-            #
-            # We wait up to 30s for cloud_sql_proxy to complete or fail.
-            # If it fails or times out, we proceed with fast_mode=True
-            # (SQLite fallback). This eliminates the concurrent TLS race.
-            # ═══════════════════════════════════════════════════════════════
-            proxy_comp = self.components.get("cloud_sql_proxy")
-            if proxy_comp is not None and proxy_comp.phase not in (
-                InitPhase.COMPLETE, InitPhase.FAILED, InitPhase.SKIPPED
-            ):
-                logger.info(
-                    "   Learning DB: waiting for cloud_sql_proxy to resolve "
-                    "(prevents SSL TLS race)..."
-                )
-                wait_start = asyncio.get_event_loop().time()
-                max_wait = 30.0
-                while (asyncio.get_event_loop().time() - wait_start) < max_wait:
-                    if proxy_comp.phase in (
-                        InitPhase.COMPLETE, InitPhase.FAILED, InitPhase.SKIPPED
-                    ):
-                        break
-                    await asyncio.sleep(0.5)
-                elapsed = asyncio.get_event_loop().time() - wait_start
-                logger.info(
-                    "   Learning DB: cloud_sql_proxy resolved → %s (%.1fs)",
-                    proxy_comp.phase.value, elapsed,
-                )
 
             backend_mod_name = "backend.intelligence.learning_database"
             legacy_mod_name = "intelligence.learning_database"
@@ -3146,45 +2516,10 @@ class ParallelInitializer:
             ):
                 fast_mode = False
 
-            gate_state_value = "unknown"
-            try:
-                try:
-                    from intelligence.cloud_sql_connection_manager import (
-                        get_readiness_gate,
-                        ReadinessState,
-                    )
-                except ImportError:
-                    from backend.intelligence.cloud_sql_connection_manager import (
-                        get_readiness_gate,
-                        ReadinessState,
-                    )
-
-                gate = get_readiness_gate()
-                gate_state = gate.state
-                gate_state_value = gate_state.value
-
-                # If Cloud SQL is known degraded/unavailable, bias startup to fast
-                # local readiness and let cloud services recover asynchronously.
-                if gate_state in (ReadinessState.UNAVAILABLE, ReadinessState.DEGRADED_SQLITE):
-                    fast_mode = True
-            except Exception:
-                pass
-
-            # v351.0: If cloud_sql_proxy failed/skipped, force SQLite fallback
-            if proxy_comp is not None and proxy_comp.phase in (
-                InitPhase.FAILED, InitPhase.SKIPPED
-            ):
-                fast_mode = True
-                logger.info(
-                    "   Learning DB: cloud_sql_proxy %s — forcing SQLite fallback",
-                    proxy_comp.phase.value,
-                )
-
             logger.info(
-                "   Learning DB bootstrap policy: module=%s, mode=%s, gate=%s",
+                "   Learning DB bootstrap policy: module=%s, mode=%s",
                 learning_db_module.__name__,
                 "fast" if fast_mode else "standard",
-                gate_state_value,
             )
 
             learning_db = await get_learning_database(fast_mode=fast_mode)
@@ -3267,49 +2602,25 @@ class ParallelInitializer:
             # Stage 2: Cloud activation (potentially slow — GCP VM creation)
             # Gets its own sub-timeout so it doesn't consume the entire component budget.
             if startup_decision.gcp_vm_required:
-                # Check if Cloud SQL is already known-unavailable — if so, skip cloud
-                # activation since it depends on infrastructure that's degraded.
-                _skip_cloud = False
+                _cloud_timeout = float(
+                    os.environ.get("JARVIS_CLOUD_ML_ACTIVATION_TIMEOUT", "45.0")
+                )
                 try:
-                    from intelligence.cloud_sql_connection_manager import (
-                        get_readiness_gate as _get_gate,
-                        ReadinessState as _RS,
+                    cloud_result = await asyncio.wait_for(
+                        activate_cloud_ml_if_needed(startup_decision),
+                        timeout=_cloud_timeout,
                     )
-                    _gate = _get_gate()
-                    if _gate.state == _RS.UNAVAILABLE:
-                        logger.info(
-                            "   Cloud SQL UNAVAILABLE — skipping GCP ML activation "
-                            "(would cascade-fail)"
-                        )
-                        _skip_cloud = True
-                        self.app.state.cloud_ml_result = {
-                            "success": False,
-                            "mode": "skipped",
-                            "reason": "Cloud SQL unavailable — GCP activation deferred",
-                        }
-                except (ImportError, Exception):
-                    pass
-
-                if not _skip_cloud:
-                    _cloud_timeout = float(
-                        os.environ.get("JARVIS_CLOUD_ML_ACTIVATION_TIMEOUT", "45.0")
+                    self.app.state.cloud_ml_result = cloud_result
+                except asyncio.TimeoutError:
+                    logger.warning(
+                        f"   Cloud ML activation timed out ({_cloud_timeout:.0f}s) "
+                        "— continuing without cloud backend"
                     )
-                    try:
-                        cloud_result = await asyncio.wait_for(
-                            activate_cloud_ml_if_needed(startup_decision),
-                            timeout=_cloud_timeout,
-                        )
-                        self.app.state.cloud_ml_result = cloud_result
-                    except asyncio.TimeoutError:
-                        logger.warning(
-                            f"   Cloud ML activation timed out ({_cloud_timeout:.0f}s) "
-                            "— continuing without cloud backend"
-                        )
-                        self.app.state.cloud_ml_result = {
-                            "success": False,
-                            "mode": "timeout",
-                            "reason": f"Activation timed out after {_cloud_timeout:.0f}s",
-                        }
+                    self.app.state.cloud_ml_result = {
+                        "success": False,
+                        "mode": "timeout",
+                        "reason": f"Activation timed out after {_cloud_timeout:.0f}s",
+                    }
 
         except asyncio.TimeoutError:
             logger.warning(
@@ -3480,7 +2791,7 @@ class ParallelInitializer:
         - Application-level heartbeat system for all VBI components
         - Circuit breakers with adaptive thresholds
         - Fallback chain orchestration
-        - Integration with CloudECAPAClient, CloudSQL, WebSocket
+        - Integration with CloudECAPAClient, SQLite, WebSocket
         """
         try:
             from core.vbi_health_monitor import (
@@ -3506,9 +2817,9 @@ class ParallelInitializer:
             if hasattr(self.app.state, 'cloud_ecapa_client') and self.app.state.cloud_ecapa_client:
                 components_to_register.append((ComponentType.ECAPA_CLIENT, "CloudECAPAClient"))
 
-            # Check for learning database (CloudSQL)
+            # Check for learning database (SQLite)
             if hasattr(self.app.state, 'learning_db') and self.app.state.learning_db:
-                components_to_register.append((ComponentType.CLOUDSQL, "LearningDatabase"))
+                components_to_register.append((ComponentType.SQLITE, "LearningDatabase"))
 
             # Register heartbeats for existing components
             for comp_type, comp_name in components_to_register:
@@ -4099,7 +3410,6 @@ class ParallelInitializer:
         # Supervisor expects: database, voice, vision, models, websocket, backend, agentic
         component_mapping = {
             # Database components
-            "cloud_sql_proxy": "database",
             "learning_database": "database",
             # Voice components
             "speaker_verification": "voice",

@@ -32,7 +32,7 @@ class ProcessType(Enum):
     """How the component runs."""
     IN_PROCESS = "in_process"           # Python module, same process
     SUBPROCESS = "subprocess"           # Managed child process
-    EXTERNAL_SERVICE = "external"       # External dependency (Redis, CloudSQL)
+    EXTERNAL_SERVICE = "external"       # External dependency (Redis)
 
 
 class HealthCheckType(Enum):

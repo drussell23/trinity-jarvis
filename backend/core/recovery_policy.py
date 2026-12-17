@@ -134,19 +134,6 @@ RECOVERY_POLICIES: Dict[str, RecoveryParams] = {
         cooldown_seconds=60.0,
     ),
 
-    # Cloud SQL proxy
-    "cloud_sql": RecoveryParams(
-        resource_name="cloud_sql",
-        description="Cloud SQL proxy connection circuit breaker",
-        circuit_failure_threshold=3,
-        circuit_recovery_seconds=60.0,
-        circuit_half_open_max_calls=1,
-        cooldown_seconds=120.0,
-        max_retries=3,
-        retry_base_delay=1.0,
-        retry_max_delay=15.0,
-    ),
-
     # Redis (distributed locks, caching)
     "redis": RecoveryParams(
         resource_name="redis",

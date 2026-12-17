@@ -22,7 +22,6 @@ GCP Rate Limits (Default - can be overridden):
 │ API Service                         │ Read Rate          │ Write Rate          │
 ├─────────────────────────────────────┼────────────────────┼─────────────────────┤
 │ Compute Engine                      │ 20 req/sec         │ 5 req/sec           │
-│ Cloud SQL Admin                     │ 180 req/100sec     │ 60 req/100sec       │
 │ Cloud Run Admin                     │ 60 req/min         │ 30 req/min          │
 │ Cloud Storage                       │ 5000 req/sec       │ 1000 req/sec        │
 │ IAM                                 │ 120 req/min        │ 60 req/min          │
@@ -82,7 +81,6 @@ T = TypeVar('T')
 class GCPService(Enum):
     """GCP services that have rate limits."""
     COMPUTE_ENGINE = "compute"
-    CLOUD_SQL = "sqladmin"
     CLOUD_RUN = "run"
     CLOUD_STORAGE = "storage"
     IAM = "iam"
@@ -123,7 +121,6 @@ class RateLimitConfig:
         # Default rate limits based on GCP documentation
         defaults = {
             GCPService.COMPUTE_ENGINE: (20, 5, 20, 5, 1.0),
-            GCPService.CLOUD_SQL: (180, 60, 180, 30, 100.0),
             GCPService.CLOUD_RUN: (60, 30, 60, 30, 60.0),
             GCPService.CLOUD_STORAGE: (5000, 1000, 5000, 500, 1.0),
             GCPService.IAM: (120, 60, 120, 30, 60.0),
@@ -931,7 +928,7 @@ async def get_rate_limit_manager() -> GCPRateLimitManager:
         
         # Or acquire with waiting
         acquired, reason = await manager.acquire(
-            GCPService.CLOUD_SQL, OperationType.READ
+            GCPService.CLOUD_RUN, OperationType.READ
         )
     """
     global _manager_instance
@@ -973,8 +970,8 @@ async def get_intelligent_rate_manager():
         orchestrator = await get_intelligent_rate_manager()
         
         # Use with decorator
-        @orchestrator.rate_limited(ServiceType.GCP_CLOUD_SQL)
-        async def query_db():
+        @orchestrator.rate_limited(ServiceType.GCP_COMPUTE)
+        async def list_instances():
             ...
         
         # Or context manager

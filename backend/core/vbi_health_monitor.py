@@ -172,7 +172,6 @@ class ComponentType(str, Enum):
     ECAPA_CLIENT = "ecapa_client"
     CLOUD_RUN = "cloud_run"
     VM_SPOT = "vm_spot"
-    CLOUDSQL = "cloudsql"
     SQLITE = "sqlite"
     VBI_ENGINE = "vbi_engine"
     PAVA = "pava"
@@ -182,12 +181,10 @@ class ComponentType(str, Enum):
 
 # What switches a component OFF: the GCP account refusing every call (the
 # cloud components: Cloud Run, a GCP VM, the Cloud ECAPA client that uses
-# them), or Cloud SQL being unavailable (not declared on this host, or refused
-# -- ``cloud_sql_unavailable``, the one gate). A component switched off is not
-# failing: it is not counted in the system's health, is never degraded for a
-# stale heartbeat, and is reported with why.
+# them). A component switched off is not failing: it is not counted in the
+# system's health, is never degraded for a stale heartbeat, and is reported
+# with why.
 _OFF_BY_ACCOUNT = frozenset({"ecapa_client", "cloud_run", "vm_spot"})
-_OFF_BY_CLOUD_SQL = frozenset({"cloudsql"})
 
 
 async def switched_off() -> Dict[str, str]:
@@ -200,15 +197,6 @@ async def switched_off() -> Dict[str, str]:
         state = None
     if state:
         off.update({c: f"the GCP account refuses every call ({state})" for c in _OFF_BY_ACCOUNT})
-    try:
-        from backend.core.async_offload import import_off_loop
-        unavailable = await import_off_loop("backend.intelligence.cloud_sql_connection_manager",
-                                            "cloud_sql_unavailable")
-        why = unavailable()
-    except Exception:  # noqa: BLE001 -- unknown: nothing is off
-        why = None
-    if why:
-        off.update({c: f"Cloud SQL is not used ({why})" for c in _OFF_BY_CLOUD_SQL})
     return off
 
 
@@ -1104,7 +1092,7 @@ class HeartbeatManager:
                 # v149.2: Use component-specific stale threshold if available
                 # Default is 30s, but heavy components might need more
                 threshold = self._stale_threshold
-                if component in (ComponentType.ECAPA_CLIENT, ComponentType.CLOUDSQL):
+                if component == ComponentType.ECAPA_CLIENT:
                     threshold = max(threshold, 60.0)  # Give 60s for heavy components
 
                 if heartbeat.age_seconds > threshold:
@@ -1396,7 +1384,6 @@ class VBIHealthMonitor:
             ComponentType.ECAPA_CLIENT: CircuitBreaker("ecapa_client", failure_threshold=5),
             ComponentType.CLOUD_RUN: CircuitBreaker("cloud_run", failure_threshold=3),
             ComponentType.VM_SPOT: CircuitBreaker("vm_spot", failure_threshold=3),
-            ComponentType.CLOUDSQL: CircuitBreaker("cloudsql", failure_threshold=5),
             ComponentType.SQLITE: CircuitBreaker("sqlite", failure_threshold=10),
             ComponentType.VBI_ENGINE: CircuitBreaker("vbi_engine", failure_threshold=5),
         }
@@ -1641,7 +1628,7 @@ class VBIHealthMonitor:
         if health:
             if health.in_grace_period:
                 # During grace: cap at DEGRADED — stale heartbeats are expected
-                # while heavy components (ECAPA, CloudSQL) are still loading.
+                # while heavy components (ECAPA) are still loading.
                 health.health_level = HealthLevel.DEGRADED
             elif not health._had_success_during_grace and health.total_operations == 0:
                 # v253.4: Component never succeeded and has no operations recorded.
@@ -1873,7 +1860,6 @@ class VBIHealthMonitor:
                 ComponentType.VM_SPOT,
             },
             "persistence_path": {
-                ComponentType.CLOUDSQL,
                 ComponentType.SQLITE,
             },
             "auth_runtime_path": {
@@ -2035,8 +2021,6 @@ class VBIHealthMonitor:
         # Component-specific health checks
         if component == ComponentType.ECAPA_CLIENT:
             return await self._check_ecapa_health()
-        elif component == ComponentType.CLOUDSQL:
-            return await self._check_cloudsql_health()
         elif component == ComponentType.CLOUD_RUN:
             return await self._check_cloud_run_health()
         elif component == ComponentType.VM_SPOT:
@@ -2065,24 +2049,6 @@ class VBIHealthMonitor:
                 return HealthCheckResult(HealthLevel.DEGRADED, "ECAPA client degraded")
         except Exception as e:
             return HealthCheckResult(HealthLevel.UNHEALTHY, f"ECAPA check failed: {e}")
-
-    async def _check_cloudsql_health(self) -> HealthCheckResult:
-        """Check CloudSQL health."""
-        try:
-            try:
-                from intelligence.cloud_sql_connection_manager import get_cloud_sql_manager
-            except ImportError:
-                from backend.intelligence.cloud_sql_connection_manager import get_cloud_sql_manager
-
-            manager = await get_cloud_sql_manager()
-            if manager and await manager.is_healthy():
-                return HealthCheckResult(HealthLevel.HEALTHY, "CloudSQL operational")
-            else:
-                return HealthCheckResult(HealthLevel.DEGRADED, "CloudSQL degraded")
-        except ImportError:
-            return HealthCheckResult(HealthLevel.UNKNOWN, "CloudSQL manager not available")
-        except Exception as e:
-            return HealthCheckResult(HealthLevel.UNHEALTHY, f"CloudSQL check failed: {e}")
 
     async def _check_cloud_run_health(self) -> HealthCheckResult:
         """Check Cloud Run health."""

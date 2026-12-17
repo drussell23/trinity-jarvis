@@ -84,9 +84,6 @@ regexes = [
   '''db_password = get_db_password\(\)''',
   # Allow password from config getter (not hardcoded)
   '''password=self\.config\[''',
-  '''password=self\.cloudsql_config\.get\("password"\)''',
-  '''password.*=.*self\.cloudsql_config\.get''',
-  '''\[1;3;mpassword\[0m.*=.*self\.cloudsql_config\.get''',
   '''\.get\('password',''',
   '''\.get\("password"\)''',
   # Allow keychain password checks (not exposing actual passwords)
@@ -196,9 +193,6 @@ paths = [
   '''backend/core/secret_manager.py''',
   '''backend/scripts/setup_local_secrets.py''',
   # Database sync code (uses Secret Manager for passwords)
-  '''backend/intelligence/hybrid_database_sync.py''',
-  '''backend/intelligence/cloud_database_adapter.py''',
-  '''backend/intelligence/cloud_sql_proxy_manager.py''',
   '''backend/chatbots/claude_chatbot.py''',
   '''backend/voice/profile_consolidation_service.py''',
   '''backend/system_control/macos_controller.py''',
@@ -217,17 +211,9 @@ paths = [
   '''backend/voice_unlock/continuous_learning_engine.py''',
   '''test_voice_biometric_unlock_e2e.py''',
   # Database test scripts (use Secret Manager, no hardcoded secrets)
-  '''check_db_schema.py''',
-  '''check_schema.py''',
-  '''test_voice_retrieval.py''',
   '''test_voice_with_real_audio.py''',
-  '''test_asyncpg.py''',
   '''test_voice_unlock_confidence.py''',
   # Connection management (uses Secret Manager, no hardcoded secrets)
-  '''test_connection_manager.py''',
-  '''test_voice_cache.py''',
-  '''diagnose_connections.py''',
-  '''backend/intelligence/cloud_sql_connection_manager.py''',
   '''backend/core/lifecycle_manager.py''',
   '''backend/core/vbi_debug_tracer.py''',
   # Test files can have mock secrets

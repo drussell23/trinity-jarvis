@@ -5,7 +5,7 @@ import json
 import sys
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import AsyncMock, patch
+from unittest.mock import patch
 
 import pytest
 
@@ -26,7 +26,6 @@ def _make_processor():
             "workspace_standalone_denials": 0,
             "workspace_action_map_misses": 0,
         }
-        proc._get_neural_mesh_coordinator = AsyncMock(return_value=None)
         return proc
 
 

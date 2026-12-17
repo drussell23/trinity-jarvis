@@ -106,12 +106,6 @@ except ImportError as e:
     INTELLIGENT_ROUTER_AVAILABLE = False
     logger.warning(f"[UNIFIED] Intelligent Vision Router not available: {e}")
 
-# v_autonomy: Neural Mesh coordinator factory (fail-open)
-try:
-    from neural_mesh.integration import get_neural_mesh_coordinator
-except ImportError:
-    get_neural_mesh_coordinator = lambda: None  # noqa: E731
-
 
 # ─── Workspace Result Verification Contract (v_autonomy) ───────────────
 WORKSPACE_RESULT_CONTRACT_VERSION = "v1"
@@ -824,11 +818,6 @@ class UnifiedCommandProcessor:
             "compose_attempts": 0,
             "compose_successes": 0,
             "compose_fallback_reason": {},  # reason_code -> count
-            # v_autonomy: Coordinator lookup retry state machine metrics
-            "coordinator_lookups": 0,
-            "coordinator_hits": 0,
-            "coordinator_misses": 0,
-            "coordinator_stale": 0,
             "workspace_action_map_misses": 0,
             "workspace_standalone_denials": 0,
             # Email autonomy observability
@@ -839,14 +828,6 @@ class UnifiedCommandProcessor:
             "email_category_breakdown": {},  # category -> count
         }
 
-        # v_autonomy: Coordinator lookup retry state machine
-        self._neural_mesh_coordinator = None
-        self._coordinator_state = "UNRESOLVED"
-        self._coordinator_last_lookup: float = 0.0
-        self._coordinator_lookup_failures: int = 0
-        self._coordinator_max_retries = int(os.getenv("JARVIS_COORDINATOR_LOOKUP_MAX_RETRIES", "5"))
-        self._coordinator_cooldown_seconds = float(os.getenv("JARVIS_COORDINATOR_COOLDOWN_SECONDS", "300"))
-        self._coordinator_lock = asyncio.Lock()
         self._workspace_agent_singleton = None
         self._workspace_agent_singleton_lock = asyncio.Lock()
 
@@ -872,8 +853,6 @@ class UnifiedCommandProcessor:
             os.getenv("JARVIS_EMAIL_ANNOUNCE_COOLDOWN_S", "30")
         )
         self._email_announce_max = 50  # bounded cache size
-
-    _COORDINATOR_BACKOFF_SCHEDULE = [5.0, 10.0, 20.0, 40.0, 60.0]
 
     @staticmethod
     def _email_announce_fingerprint(emails: list) -> str:
@@ -916,87 +895,6 @@ class UnifiedCommandProcessor:
                 )
                 del self._email_announce_cache[oldest_key]
             return False  # Not a duplicate — announce
-
-    async def _get_neural_mesh_coordinator(self):
-        """Resolve the Neural Mesh coordinator with bounded retry state machine.
-
-        v_autonomy: Replaces one-shot boolean with state machine:
-        UNRESOLVED -> attempt -> RESOLVED | BACKING_OFF -> ... -> COOLDOWN
-        """
-        async with self._coordinator_lock:
-            self._v242_metrics["coordinator_lookups"] += 1
-
-            # RESOLVED: return cached, but check staleness
-            if self._coordinator_state == "RESOLVED":
-                if self._neural_mesh_coordinator is not None:
-                    if getattr(self._neural_mesh_coordinator, '_running', True):
-                        self._v242_metrics["coordinator_hits"] += 1
-                        return self._neural_mesh_coordinator
-                    logger.warning("[v_autonomy] Coordinator stale (_running=False) — invalidating")
-                    self._v242_metrics["coordinator_stale"] += 1
-                    self._neural_mesh_coordinator = None
-                    self._coordinator_state = "UNRESOLVED"
-                else:
-                    self._coordinator_state = "UNRESOLVED"
-
-            # COOLDOWN: check if cooldown expired
-            if self._coordinator_state == "COOLDOWN":
-                elapsed = time.monotonic() - self._coordinator_last_lookup
-                if elapsed < self._coordinator_cooldown_seconds:
-                    self._v242_metrics["coordinator_misses"] += 1
-                    return None
-                logger.info("[v_autonomy] Coordinator cooldown expired — retrying")
-                self._coordinator_state = "UNRESOLVED"
-                self._coordinator_lookup_failures = 0
-
-            # BACKING_OFF: check if backoff delay has passed
-            if self._coordinator_state == "BACKING_OFF":
-                idx = min(self._coordinator_lookup_failures - 1, len(self._COORDINATOR_BACKOFF_SCHEDULE) - 1)
-                backoff = self._COORDINATOR_BACKOFF_SCHEDULE[max(0, idx)]
-                elapsed = time.monotonic() - self._coordinator_last_lookup
-                if elapsed < backoff:
-                    self._v242_metrics["coordinator_misses"] += 1
-                    return None
-
-            # UNRESOLVED or backoff delay passed — attempt lookup
-            self._coordinator_last_lookup = time.monotonic()
-            try:
-                coordinator = get_neural_mesh_coordinator()
-            except Exception as e:
-                logger.debug("[v_autonomy] Coordinator lookup error: %s", e)
-                coordinator = None
-
-            if coordinator is not None:
-                self._neural_mesh_coordinator = coordinator
-                self._coordinator_state = "RESOLVED"
-                self._coordinator_lookup_failures = 0
-                self._v242_metrics["coordinator_hits"] += 1
-                logger.info("[v_autonomy] Coordinator resolved")
-                return coordinator
-
-            # Lookup failed
-            self._coordinator_lookup_failures += 1
-            self._v242_metrics["coordinator_misses"] += 1
-
-            if self._coordinator_lookup_failures >= self._coordinator_max_retries:
-                self._coordinator_state = "COOLDOWN"
-                logger.warning(
-                    "[v_autonomy] Coordinator max retries (%d) hit — entering cooldown (%.0fs)",
-                    self._coordinator_max_retries,
-                    self._coordinator_cooldown_seconds,
-                )
-            else:
-                self._coordinator_state = "BACKING_OFF"
-            return None
-
-    async def notify_coordinator_ready(self):
-        """Called when mesh becomes ready. Clears BACKING_OFF or COOLDOWN."""
-        async with self._coordinator_lock:
-            if self._coordinator_state in ("BACKING_OFF", "COOLDOWN"):
-                logger.info("[v_autonomy] Coordinator readiness event — clearing %s state", self._coordinator_state)
-                self._coordinator_state = "UNRESOLVED"
-                self._coordinator_lookup_failures = 0
-                self._coordinator_last_lookup = 0.0
 
     async def _gather_sensory_context(self, command_text: str) -> Dict[str, Any]:
         """Gather context from sensory subsystems for J-Prime classification.
@@ -2777,20 +2675,6 @@ class UnifiedCommandProcessor:
         except Exception:
             pass  # Capability index failure never blocks command processing
 
-        # v295.0: Fire GoalInference concurrently with the J-Prime round-trip.
-        # Result enriches routing context and enables multi-step task chaining.
-        # Timeout-bounded — never blocks or delays J-Prime.
-        _goal_inference_task: Optional[asyncio.Task] = None
-        try:
-            _agent = await self._get_neural_mesh_agent("goal_inference_agent")
-            if _agent is not None and hasattr(_agent, "infer_for_command"):
-                _goal_inference_task = asyncio.create_task(
-                    _agent.infer_for_command(command_text, context=_jprime_ctx),
-                    name="goal_inference",
-                )
-        except Exception:
-            pass
-
         # v295.0: Remote brain selection via MindClient (Step 1 migration)
         # Feature flag: JARVIS_USE_REMOTE_BRAIN_SELECTOR=true enables remote selection
         # Shadow mode: JARVIS_BRAIN_SELECTOR_SHADOW=true logs divergence without switching
@@ -2859,25 +2743,6 @@ class UnifiedCommandProcessor:
         response = await self._call_jprime(
             command_text, deadline=deadline, source_context=_jprime_ctx or None,
         )
-
-        # v295.0: Collect GoalInference result (already computed concurrently).
-        # Non-blocking: done() check returns immediately; cancel on miss.
-        _goal_inference_result: Optional[Dict[str, Any]] = None
-        if _goal_inference_task is not None:
-            if _goal_inference_task.done():
-                try:
-                    _goal_inference_result = _goal_inference_task.result()
-                except Exception:
-                    pass
-            else:
-                _goal_inference_task.cancel()  # J-Prime was faster; don't wait
-
-        # Forward goal inference to Reactor Core for learning (best-effort, fire-and-forget)
-        if _goal_inference_result:
-            asyncio.create_task(
-                self._emit_goal_inference_experience(_goal_inference_result, command_text),
-                name="goal_inference_experience",
-            )
 
         if response:
             logger.info(
@@ -4306,15 +4171,6 @@ class UnifiedCommandProcessor:
                     )
                     _ws_rescue.setdefault("source", "system_to_workspace_rescue")
                     return _ws_rescue
-                # Wire 0: Intercept interactive app commands (messaging, in-app
-                # actions) BEFORE the basic system handler.  J-Prime often
-                # classifies "message Zach on WhatsApp" as domain="system",
-                # but it needs the 3-tier execution system, not AppleScript.
-                _tier_result = await self._try_tier_execution(
-                    command_text, response=response, deadline=deadline,
-                )
-                if _tier_result is not None:
-                    return _tier_result
                 return await self._handle_system_action_via_jprime(
                     command_text, response.suggested_actions, deadline=deadline,
                 )
@@ -4327,23 +4183,6 @@ class UnifiedCommandProcessor:
             elif domain == "workspace":
                 return await self._handle_workspace_action(command_text, response, deadline=deadline)
             else:
-                # Wire 0: Interactive app commands get tier routing first.
-                _tier_result = await self._try_tier_execution(
-                    command_text, response=response, deadline=deadline,
-                )
-                if _tier_result is not None:
-                    return _tier_result
-
-                # Wire 1: Unknown domain — try multi-agent plan_and_execute
-                # before falling back to returning J-Prime's raw text.
-                # This is where "Start my day", "Set up dev environment",
-                # etc. get expanded into parallel tasks.
-                _plan_result = await self._try_plan_and_execute(
-                    command_text, response=response, deadline=deadline,
-                )
-                if _plan_result is not None:
-                    return _plan_result
-
                 return {
                     "success": True,
                     "response": response.content,
@@ -4393,23 +4232,6 @@ class UnifiedCommandProcessor:
                 logger.debug(f"[v243] AgentRuntime routing failed, falling back: {e}")
 
             if not _used_runtime:
-                # Wire 0: Interactive app commands get tier routing first.
-                _tier_result = await self._try_tier_execution(
-                    command_text, response=response, deadline=deadline,
-                )
-                if _tier_result is not None:
-                    return _tier_result
-
-                # Wire 1: Try plan_and_execute before compound command handler.
-                # The orchestrator uses PredictivePlanningAgent to expand the
-                # intent into parallel tasks with dependency resolution.
-                _plan_result = await self._try_plan_and_execute(
-                    command_text, response=response, deadline=deadline,
-                )
-                if _plan_result is not None:
-                    return _plan_result
-
-                # Final fallback to existing compound command handler
                 return await self._handle_compound_command(
                     command_text, context={"suggested_actions": response.suggested_actions},
                     deadline=deadline,
@@ -4472,193 +4294,10 @@ class UnifiedCommandProcessor:
                 component="unified_command_processor",
                 metadata={
                     "execution_time_s": execution_time_s,
-                    "had_tier_routing": result.get("command_type") == "MULTI_AGENT_WORKFLOW",
                 },
             )
         except Exception:
             pass  # Never crash the command pipeline for forwarding
-
-    # =========================================================================
-    # Wire 0: Tier execution — routes interactive app commands through
-    # ExecutionTierRouter → NativeAppControlAgent / VisualBrowserAgent.
-    # This is the PRIMARY path for "message Zach on WhatsApp", etc.
-    # =========================================================================
-
-    # Apps that support in-app interaction (not just open/close)
-    _INTERACTIVE_APPS = {
-        "whatsapp", "discord", "slack", "telegram", "imessage", "messages",
-        "spotify", "finder", "notes", "reminders", "signal", "teams",
-    }
-    # Verbs that indicate in-app interaction (not just "open X")
-    _INTERACTION_VERBS = {
-        "message", "text", "dm", "send", "reply", "write", "tell",
-        "post", "comment", "like", "share", "follow", "search",
-        "navigate", "browse", "type", "click", "play", "pause",
-        "skip", "queue", "add", "remove", "delete", "create",
-    }
-    # Web domains that should route to VisualBrowserAgent
-    _WEB_PATTERNS = (
-        ".com", ".org", ".net", ".io", ".dev", ".ai", ".co",
-    )
-
-    def _is_interactive_app_command(self, command_text: str) -> bool:
-        """Detect commands that need in-app interaction (not just open/close).
-
-        Returns True for: "message Zach on WhatsApp", "play Chill Vibes on Spotify",
-                          "go to linkedin.com and check messages"
-        Returns False for: "open WhatsApp", "close Spotify", "turn up volume"
-        """
-        lower = command_text.lower()
-
-        # Web URL navigation
-        if any(p in lower for p in self._WEB_PATTERNS):
-            if any(v in lower for v in ("go to", "navigate", "open", "visit", "browse")):
-                return True
-
-        # Check for interaction verb + interactive app
-        has_verb = any(v in lower for v in self._INTERACTION_VERBS)
-        has_app = any(a in lower for a in self._INTERACTIVE_APPS)
-        if has_verb and has_app:
-            return True
-
-        # "on WhatsApp" / "in Slack" / "via Discord" patterns
-        for prep in ("on ", "in ", "via ", "through ", "using "):
-            idx = lower.find(prep)
-            if idx >= 0:
-                after = lower[idx + len(prep):].strip().split()[0] if lower[idx + len(prep):].strip() else ""
-                if after in self._INTERACTIVE_APPS and has_verb:
-                    return True
-
-        return False
-
-    async def _try_tier_execution(
-        self,
-        command_text: str,
-        response: Any = None,
-        deadline: Optional[float] = None,
-    ) -> Optional[Dict[str, Any]]:
-        """Route interactive app commands through the 3-tier execution system.
-
-        Tier 1: API (GoogleWorkspaceAgent) — handled by workspace fast-path already
-        Tier 2: NATIVE_APP (NativeAppControlAgent + AX resolver)
-        Tier 3: BROWSER (VisualBrowserAgent + Playwright)
-
-        Returns standard response dict on success, or None to fall through.
-        """
-        if not self._is_interactive_app_command(command_text):
-            return None
-
-        logger.info(
-            "[TierExec] Interactive app command detected: '%s' — "
-            "routing through ExecutionTierRouter",
-            command_text[:80],
-        )
-
-        # Route through the orchestrator's plan_and_execute — it uses
-        # PredictivePlanningAgent which maps app keywords to capabilities:
-        #   "whatsapp" → native_app_control
-        #   "linkedin" → visual_browser
-        # Then the orchestrator dispatches to the correct tier agent.
-        return await self._try_plan_and_execute(
-            command_text, response=response, deadline=deadline,
-        )
-
-    # =========================================================================
-    # Wire 1: plan_and_execute() bridge — routes compound/unknown-domain
-    # commands through PredictivePlanningAgent → MultiAgentOrchestrator.
-    # =========================================================================
-
-    async def _try_plan_and_execute(
-        self,
-        command_text: str,
-        response: Any = None,
-        deadline: Optional[float] = None,
-    ) -> Optional[Dict[str, Any]]:
-        """Attempt multi-agent plan-and-execute via Neural Mesh orchestrator.
-
-        Returns a standard process_command response dict on success,
-        or None if the orchestrator is unavailable (so caller can fall through).
-        """
-        coordinator = await self._get_neural_mesh_coordinator()
-        if coordinator is None:
-            return None
-
-        try:
-            orchestrator = coordinator.orchestrator
-        except (RuntimeError, AttributeError):
-            return None
-
-        if not getattr(orchestrator, '_running', False):
-            return None
-
-        # Propagate deadline as workflow timeout
-        timeout_seconds: Optional[float] = None
-        if deadline is not None:
-            import time as _t
-            remaining = deadline - _t.monotonic()
-            if remaining < 1.0:
-                return None  # Not enough budget for a multi-agent workflow
-            timeout_seconds = remaining
-
-        try:
-            from backend.neural_mesh.data_models import ExecutionStrategy
-
-            result = await orchestrator.plan_and_execute(
-                query=command_text,
-                strategy=ExecutionStrategy.HYBRID,
-                timeout_seconds=timeout_seconds,
-                context={
-                    "source": "unified_command_processor",
-                    "jprime_intent": getattr(response, 'intent', None),
-                    "jprime_domain": getattr(response, 'domain', None),
-                    "jprime_confidence": getattr(response, 'confidence', None),
-                },
-            )
-
-            # Convert WorkflowResult to standard response dict
-            if result.is_successful():
-                # Collect task results for the response
-                task_summaries = []
-                for task_result in (result.get_task_results() or {}).values():
-                    if isinstance(task_result, dict):
-                        task_summaries.append(
-                            task_result.get("response", str(task_result))
-                        )
-                    elif task_result is not None:
-                        task_summaries.append(str(task_result))
-
-                return {
-                    "success": True,
-                    "response": (
-                        "\n".join(task_summaries)
-                        if task_summaries
-                        else f"Completed {result.successful_tasks} tasks."
-                    ),
-                    "command_type": "MULTI_AGENT_WORKFLOW",
-                    "source": "plan_and_execute",
-                    "metadata": {
-                        "workflow_id": result.workflow_id,
-                        "tasks_total": len(result.tasks),
-                        "tasks_succeeded": result.successful_tasks,
-                        "tasks_failed": result.failed_tasks,
-                        "execution_time_s": result.total_execution_time_seconds,
-                    },
-                }
-            else:
-                # Partial or failed — include what succeeded
-                logger.warning(
-                    "[Wire1] plan_and_execute partial/failed: %s "
-                    "(%d/%d tasks succeeded)",
-                    result.status,
-                    result.successful_tasks,
-                    len(result.tasks),
-                )
-                # Return None to let caller fall through to existing handlers
-                return None
-
-        except Exception as e:
-            logger.warning("[Wire1] plan_and_execute failed: %s", e)
-            return None
 
     async def _handle_surveillance_action(
         self, command_text: str, websocket=None,
@@ -5072,59 +4711,52 @@ class UnifiedCommandProcessor:
                         "command_type": "WORKSPACE", "error": "deadline_exceeded"}
         self._v242_metrics["workspace_requests"] += 1
         try:
-            # Prefer existing agent instance from Neural Mesh coordinator
-            agent = None
-            coordinator = await self._get_neural_mesh_coordinator()
-            if coordinator:
-                agent = coordinator.get_agent("google_workspace_agent")
-
-            if agent is None:
-                standalone_allowed, standalone_reason = self._can_use_standalone_workspace_agent()
-                if not standalone_allowed:
-                    self._v242_metrics["workspace_standalone_denials"] += 1
-                    logger.warning(
-                        "[workspace-authority] Standalone workspace agent blocked: %s",
-                        standalone_reason,
-                    )
-                    return {
-                        "success": False,
-                        "response": (
-                            "Workspace commands are unavailable until supervisor readiness "
-                            "is established."
-                        ),
-                        "command_type": "WORKSPACE",
-                        "source": getattr(response, "source", "unknown"),
-                        "error": "workspace_authority_unavailable",
-                        "error_code": "workspace_authority_unavailable",
-                        "action_required": (
-                            "Start the unified supervisor or enable "
-                            "JARVIS_WORKSPACE_ALLOW_STANDALONE=true explicitly."
-                        ),
-                        "authority_reason": standalone_reason,
-                    }
-                # Lazy singleton fallback with lock to prevent concurrent double-init.
-                if self._workspace_agent_singleton is None:
-                    _init_start = _time.monotonic()
-                    async with self._workspace_agent_singleton_lock:
-                        if self._workspace_agent_singleton is None:
-                            try:
-                                from neural_mesh.agents.google_workspace_agent import GoogleWorkspaceAgent
-                                _agent = GoogleWorkspaceAgent()
-                                await _agent.on_initialize()
-                                self._workspace_agent_singleton = _agent
-                                logger.info(
-                                    "[v281] GoogleWorkspaceAgent initialized in %.1fs",
-                                    _time.monotonic() - _init_start,
-                                )
-                            except Exception:
-                                logger.warning(
-                                    "[v266] GoogleWorkspaceAgent initialization failed "
-                                    "(%.1fs elapsed)",
-                                    _time.monotonic() - _init_start,
-                                    exc_info=True,
-                                )
-                                self._workspace_agent_singleton = None
-                agent = self._workspace_agent_singleton
+            standalone_allowed, standalone_reason = self._can_use_standalone_workspace_agent()
+            if not standalone_allowed:
+                self._v242_metrics["workspace_standalone_denials"] += 1
+                logger.warning(
+                    "[workspace-authority] Standalone workspace agent blocked: %s",
+                    standalone_reason,
+                )
+                return {
+                    "success": False,
+                    "response": (
+                        "Workspace commands are unavailable until supervisor readiness "
+                        "is established."
+                    ),
+                    "command_type": "WORKSPACE",
+                    "source": getattr(response, "source", "unknown"),
+                    "error": "workspace_authority_unavailable",
+                    "error_code": "workspace_authority_unavailable",
+                    "action_required": (
+                        "Start the unified supervisor or enable "
+                        "JARVIS_WORKSPACE_ALLOW_STANDALONE=true explicitly."
+                    ),
+                    "authority_reason": standalone_reason,
+                }
+            # Lazy singleton fallback with lock to prevent concurrent double-init.
+            if self._workspace_agent_singleton is None:
+                _init_start = _time.monotonic()
+                async with self._workspace_agent_singleton_lock:
+                    if self._workspace_agent_singleton is None:
+                        try:
+                            from neural_mesh.agents.google_workspace_agent import GoogleWorkspaceAgent
+                            _agent = GoogleWorkspaceAgent()
+                            await _agent.on_initialize()
+                            self._workspace_agent_singleton = _agent
+                            logger.info(
+                                "[v281] GoogleWorkspaceAgent initialized in %.1fs",
+                                _time.monotonic() - _init_start,
+                            )
+                        except Exception:
+                            logger.warning(
+                                "[v266] GoogleWorkspaceAgent initialization failed "
+                                "(%.1fs elapsed)",
+                                _time.monotonic() - _init_start,
+                                exc_info=True,
+                            )
+                            self._workspace_agent_singleton = None
+            agent = self._workspace_agent_singleton
 
             if agent is None:
                 # v280.5: Return success=False so the user gets clear feedback
@@ -10114,52 +9746,6 @@ class UnifiedCommandProcessor:
             "command_type": "proactive_vision",
             "action": "start" if activating else "stop",
         }
-
-    async def _get_neural_mesh_agent(self, agent_name: str) -> Optional[Any]:
-        """Resolve a specific agent by name from the Neural Mesh registry.
-
-        Returns None if the mesh is unavailable or the agent is not registered.
-        Callers treat None as a no-op.
-        """
-        coordinator = await self._get_neural_mesh_coordinator()
-        if coordinator is None:
-            return None
-        try:
-            if hasattr(coordinator, "get_agent"):
-                return await asyncio.wait_for(
-                    coordinator.get_agent(agent_name), timeout=0.5
-                )
-            registry = getattr(coordinator, "_agent_registry", None) or getattr(
-                coordinator, "agents", {}
-            )
-            return registry.get(agent_name)
-        except Exception as exc:
-            logger.debug("[v295] get_neural_mesh_agent(%s) failed: %s", agent_name, exc)
-            return None
-
-    async def _emit_goal_inference_experience(
-        self, goal_result: Dict[str, Any], command_text: str
-    ) -> None:
-        """Forward a goal inference result to Reactor Core for learning (best-effort)."""
-        try:
-            from backend.intelligence.cross_repo_experience_forwarder import get_experience_forwarder
-            fwd = await get_experience_forwarder()
-            await fwd.forward_experience(
-                experience_type="goal_inference_result",
-                input_data={"command": command_text[:500]},
-                output_data={
-                    "goal_id": goal_result.get("goal_id"),
-                    "category": goal_result.get("category"),
-                    "description": goal_result.get("description"),
-                    "intent_level": goal_result.get("intent_level"),
-                },
-                quality_score=float(goal_result.get("confidence", 0.5)),
-                confidence=float(goal_result.get("confidence", 0.5)),
-                success=True,
-                component="goal_inference_agent",
-            )
-        except Exception as exc:
-            logger.debug("[v295] goal_inference experience forward failed: %s", exc)
 
     # ------------------------------------------------------------------
     # v300.0: Reasoning chain pre-routing

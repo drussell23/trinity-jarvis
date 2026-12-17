@@ -22,7 +22,7 @@ class MockMemoryStatus:
 class MockStartupDecision:
     def __init__(self, mode=None, use_cloud_ml=False, skip_local_whisper=False,
                  skip_local_speechbrain=False, skip_local_ecapa=False,
-                 skip_component_warmup=False, skip_neural_mesh=False,
+                 skip_component_warmup=False,
                  gcp_vm_required=False, reason="test", memory_status=None):
         self.mode = mode or "local_full"
         self.use_cloud_ml = use_cloud_ml
@@ -30,7 +30,6 @@ class MockStartupDecision:
         self.skip_local_speechbrain = skip_local_speechbrain
         self.skip_local_ecapa = skip_local_ecapa
         self.skip_component_warmup = skip_component_warmup
-        self.skip_neural_mesh = skip_neural_mesh
         self.gcp_vm_required = gcp_vm_required
         self.reason = reason
         self.memory_status = memory_status or MockMemoryStatus()

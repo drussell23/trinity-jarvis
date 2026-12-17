@@ -2,7 +2,7 @@
 Reasoning Chain Orchestrator
 ============================
 
-Wires ProactiveCommandDetector -> PredictivePlanningAgent -> CoordinatorAgent
+Wires ProactiveCommandDetector -> PredictivePlanningAgent -> MindClient
 into the voice pipeline as a pre-routing layer before MindClient.
 
 Three phases:
@@ -11,7 +11,7 @@ Three phases:
   FULL_ENABLE -- expand automatically above confidence threshold
 
 J-Prime remains the SOLE planning authority. This orchestrator classifies
-(detector), expands intents (planner), and routes plans (coordinator).
+(detector), expands intents (planner), and sends them to the Mind.
 It never generates Plan objects.
 """
 
@@ -375,21 +375,6 @@ class ChainTelemetry:
             "timestamp": time.time(),
         })
 
-    async def emit_coordinator_delegation(
-        self, trace_id: str, plan_id: str, step_id: str,
-        agent_name: str, capability: str, latency_ms: float,
-    ) -> Dict[str, Any]:
-        return await self._emit({
-            "event": "coordinator_delegation",
-            "trace_id": trace_id,
-            "plan_id": plan_id,
-            "step_id": step_id,
-            "agent_name": agent_name,
-            "capability": capability,
-            "latency_ms": latency_ms,
-            "timestamp": time.time(),
-        })
-
     async def emit_chain_complete(
         self, trace_id: str, total_intents: int, total_steps: int,
         total_ms: float, success_rate: float,
@@ -408,7 +393,7 @@ class ChainTelemetry:
 class ReasoningChainOrchestrator:
     """
     Pre-routing layer that wires ProactiveCommandDetector ->
-    PredictivePlanningAgent -> CoordinatorAgent before MindClient.
+    PredictivePlanningAgent before MindClient.
 
     process() returns:
       None        — chain didn't handle it; caller uses single-intent path
@@ -422,7 +407,6 @@ class ReasoningChainOrchestrator:
         self._detector = None
         self._planner = None
         self._mind_client = None
-        self._coordinator = None
 
     def _get_detector(self):
         if self._detector is None:
@@ -452,17 +436,6 @@ class ReasoningChainOrchestrator:
             except Exception as exc:
                 logger.warning("[ReasoningChain] MindClient unavailable: %s", exc)
         return self._mind_client
-
-    async def _get_coordinator(self):
-        if self._coordinator is None:
-            try:
-                from backend.neural_mesh.agents.agent_initializer import get_agent_initializer
-                initializer = await get_agent_initializer()  # async factory
-                if initializer and hasattr(initializer, "get_agent"):
-                    self._coordinator = initializer.get_agent("coordinator_agent")  # sync lookup
-            except Exception as exc:
-                logger.debug("[ReasoningChain] CoordinatorAgent unavailable: %s", exc)
-        return self._coordinator
 
     async def process(
         self,
@@ -646,9 +619,10 @@ class ReasoningChainOrchestrator:
                 logger.warning("[ReasoningChain] Mind failed for '%s': %s", intent, exc)
                 mind_results.append({"success": False, "error": str(exc)})
 
-        # Route plan steps through CoordinatorAgent
+        # Record each plan step. No agent delegates them here: the
+        # CoordinatorAgent that once did went with the mesh runtime
+        # (2026-12-16); a plan's steps are carried out by whoever runs it.
         coordinator_delegations = []
-        coordinator = await self._get_coordinator()
 
         for i, (intent, mr) in enumerate(zip(expanded_intents, mind_results)):
             if mr.get("status") != "plan_ready":
@@ -661,35 +635,6 @@ class ReasoningChainOrchestrator:
                 step_id = f"{plan_id}-s{j}"
                 capability = sg.get("tool_required", "computer_use")
                 delegation = {"plan_id": plan_id, "step_id": step_id, "capability": capability}
-
-                if coordinator is not None:
-                    try:
-                        delegate_start = time.monotonic() * 1000
-                        delegate_result = await coordinator.execute_task({
-                            "action": "delegate_task",
-                            "capability": capability,
-                            "task_payload": {
-                                "trace_id": trace_id,
-                                "plan_id": plan_id,
-                                "step": sg,
-                            },
-                            "priority": "high" if sg.get("priority", 99) <= 2 else "normal",
-                        })
-                        delegate_ms = time.monotonic() * 1000 - delegate_start
-                        delegation["result"] = delegate_result
-                        delegation["agent_name"] = delegate_result.get("delegated_to", "unknown")
-                        await self._telemetry.emit_coordinator_delegation(
-                            trace_id=trace_id,
-                            plan_id=plan_id,
-                            step_id=step_id,
-                            agent_name=delegation["agent_name"],
-                            capability=capability,
-                            latency_ms=delegate_ms,
-                        )
-                    except Exception as exc:
-                        logger.debug("[ReasoningChain] Coordinator delegation failed: %s", exc)
-                        delegation["error"] = str(exc)
-
                 coordinator_delegations.append(delegation)
 
         total_ms = time.monotonic() * 1000 - start_ms

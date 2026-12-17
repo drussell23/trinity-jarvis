@@ -109,7 +109,7 @@ class TestCrossRepoNeuralMeshBridge:
         metrics = bridge.get_metrics()
         assert isinstance(metrics, dict)
         assert "running" in metrics
-        assert "mesh_registered" in metrics
+        assert "mesh_registered" not in metrics  # the local mesh half is gone
         assert "health_checks" in metrics
 
     @pytest.mark.asyncio

@@ -528,14 +528,6 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
         "capabilities": ["decide_tier", "tier_routing"],
     },
     {
-        "agent_id": "coordinator_agent",
-        "desktop": "pure",  # delegates
-        "module": "backend.neural_mesh.orchestration.coordinator_agent",
-        "class_name": "CoordinatorAgent",
-        "agent_type": "coordination",
-        "capabilities": ["coordinate", "delegate_tasks", "balance_load"],
-    },
-    {
         "agent_id": "goal_inference_agent",
         "desktop": "pure",  # classifies
         "module": "backend.neural_mesh.agents.goal_inference_agent",

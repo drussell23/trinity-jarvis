@@ -754,15 +754,6 @@ class TestGoogleWorkspaceIntegration:
     """Integration tests for the full workspace pipeline."""
 
     @pytest.mark.asyncio
-    async def test_agent_in_production_list(self):
-        """GoogleWorkspaceAgent should be in production agents list."""
-        from backend.neural_mesh.agents.agent_initializer import PRODUCTION_AGENTS
-        from backend.neural_mesh.agents.google_workspace_agent import GoogleWorkspaceAgent
-
-        agent_classes = [a.__name__ for a in PRODUCTION_AGENTS]
-        assert "GoogleWorkspaceAgent" in agent_classes
-
-    @pytest.mark.asyncio
     async def test_agent_type_is_admin(self):
         """Agent type should be 'admin' for proper categorization."""
         from backend.neural_mesh.agents.google_workspace_agent import GoogleWorkspaceAgent

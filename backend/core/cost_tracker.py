@@ -143,11 +143,10 @@ class CloudServiceType(Enum):
     v271.0: Non-VM cloud service cost categories.
 
     Budget enforcement previously saw ONLY VM compute costs. These categories
-    make Cloud SQL, static IPs, Cloud Run, and API costs visible to the same
+    make static IPs, Cloud Run, and API costs visible to the same
     budget view so policy decisions operate on real total spend.
     """
 
-    CLOUD_SQL = "cloud_sql"
     STATIC_IP = "static_ip"
     CLOUD_RUN = "cloud_run"
     API_CALL = "api_call"
@@ -246,9 +245,6 @@ class CostTrackerConfig:
     # =========================================================================
     # These rates make ALL cloud costs visible to budget enforcement.
     # Without them, can_create_vm() only sees VM compute costs.
-    cloud_sql_hourly_cost: float = field(
-        default_factory=lambda: float(os.getenv("JARVIS_CLOUD_SQL_HOURLY_COST", "0.0150"))
-    )
     static_ip_hourly_cost: float = field(
         default_factory=lambda: float(os.getenv("JARVIS_STATIC_IP_HOURLY_COST", "0.010"))
     )
@@ -480,7 +476,7 @@ class CostTracker:
                 f"✅ Auto-cleanup enabled (every {self.config.cleanup_check_interval_hours}h)"
             )
 
-        # Always-on cost ticker: records Cloud SQL + Static IP costs hourly
+        # Always-on cost ticker: records Static IP costs hourly
         # for accurate real-time budget view
         self._cost_ticker_task: Optional[asyncio.Task] = asyncio.create_task(
             self._always_on_cost_ticker()
@@ -1083,7 +1079,7 @@ class CostTracker:
 
                     # v271.0: Non-VM cloud service costs table.
                     # Budget enforcement previously saw ONLY vm_sessions costs.
-                    # This table tracks Cloud SQL, static IPs, Cloud Run, etc.
+                    # This table tracks static IPs, Cloud Run, etc.
                     # so policy decisions (can_create_vm) operate on real total spend.
                     await db.execute(
                         """
@@ -1716,7 +1712,7 @@ class CostTracker:
         """
         Record a non-VM cloud service cost entry.
 
-        v271.0: Makes Cloud SQL, static IPs, Cloud Run, and API costs
+        v271.0: Makes static IPs, Cloud Run, and API costs
         visible to budget enforcement. Without this, can_create_vm()
         only saw VM compute costs — partial data for policy decisions.
 
@@ -2395,7 +2391,7 @@ class CostTracker:
           - self.config.alert_threshold_daily  (env: COST_ALERT_DAILY, default: 1.00)
           - self.config.alert_threshold_monthly (env: COST_ALERT_MONTHLY, default: 20.00)
 
-        Categories: 'vm_create', 'vm_extend', 'cloud_sql', 'static_ip', 'cloud_run', 'golden_image'.
+        Categories: 'vm_create', 'vm_extend', 'static_ip', 'cloud_run', 'golden_image'.
         """
         async with self._reservation_lock:
             try:
@@ -2537,34 +2533,17 @@ class CostTracker:
     # =========================================================================
 
     async def _always_on_cost_ticker(self) -> None:
-        """Background task that records Cloud SQL + Static IP costs hourly.
+        """Background task that records Static IP costs hourly.
 
         Without this, budget view only sees costs at session start/end,
         missing hours of accumulation for always-on services.
         """
         ticker_interval_s = float(os.getenv("JARVIS_COST_TICKER_INTERVAL_S", "3600"))
-        cloud_sql_hourly = float(os.getenv("JARVIS_CLOUD_SQL_HOURLY_COST", "0.0150"))
         static_ip_hourly = float(os.getenv("JARVIS_STATIC_IP_HOURLY_COST", "0.010"))
 
         try:
             while True:
                 await asyncio.sleep(ticker_interval_s)
-
-                # Check if Cloud SQL proxy is running
-                try:
-                    from backend.core.proxy.cost_aware_proxy import get_cost_aware_proxy
-                    proxy = get_cost_aware_proxy()
-                    if proxy.is_running:
-                        await self.record_cloud_service_cost(
-                            service_type=CloudServiceType.CLOUD_SQL,
-                            duration_hours=ticker_interval_s / 3600.0,
-                            hourly_rate=cloud_sql_hourly,
-                            metadata={"source": "cost_ticker", "interval_s": ticker_interval_s},
-                        )
-                except ImportError:
-                    pass
-                except Exception as e:
-                    logger.debug(f"[CostTicker] Cloud SQL cost recording failed: {e}")
 
                 # Record static IP costs for tracked IPs
                 try:

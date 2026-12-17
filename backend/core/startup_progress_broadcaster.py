@@ -103,8 +103,8 @@ class StartupProgressBroadcaster:
 
     Usage:
         broadcaster = get_startup_broadcaster()
-        await broadcaster.broadcast_component_start("cloud_sql_proxy", "Connecting to Cloud SQL...")
-        await broadcaster.broadcast_component_complete("cloud_sql_proxy", "Connected!")
+        await broadcaster.broadcast_component_start("learning_database", "Opening learning database...")
+        await broadcaster.broadcast_component_complete("learning_database", "Ready!")
     """
 
     _instance: Optional["StartupProgressBroadcaster"] = None

@@ -459,7 +459,7 @@ async def challenge_question_generate(
             "technical": [
                 ("What is the name of your primary GCP project?", "jarvis-473803"),
                 ("What port does the API server run on?", "8000"),
-                ("What database are you using for voiceprints?", "cloudsql"),
+                ("What database are you using for voiceprints?", "sqlite"),
             ],
         }
 

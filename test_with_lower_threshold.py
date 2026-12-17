@@ -52,9 +52,7 @@ async def test_threshold():
     if 0.0767 < 0.10:
         print("\n1. Re-record voice samples in your current environment:")
         print("   python backend/quick_voice_enhancement.py")
-        print("\n2. After recording, re-enable BEAST MODE:")
-        print("   python backend/enable_beast_mode_now.py")
-        print("\n3. Restart JARVIS and test again")
+        print("\n2. Restart JARVIS and test again")
     else:
         print("\n1. Consider temporarily lowering threshold to 10%")
         print("2. System will learn and improve confidence over time")

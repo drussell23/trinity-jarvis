@@ -314,7 +314,6 @@ def test_measured_stall_sites_actually_use_the_seam():
     sites = {
         "backend/core/ouroboros/governance/hud_governance_boot.py": 2,  # dumps 1 + 2
         "backend/main.py": 1,
-        "backend/intelligence/cloud_database_adapter.py": 1,            # dump 3
     }
 
     for rel, expected in sites.items():

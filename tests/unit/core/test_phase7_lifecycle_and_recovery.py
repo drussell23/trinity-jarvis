@@ -413,10 +413,6 @@ class TestPolicyCompleteness:
         from backend.core.recovery_policy import get_recovery_params
         assert get_recovery_params("gcp_quota_check") is not None
 
-    def test_cloud_sql_has_policy(self):
-        from backend.core.recovery_policy import get_recovery_params
-        assert get_recovery_params("cloud_sql") is not None
-
     def test_redis_has_policy(self):
         from backend.core.recovery_policy import get_recovery_params
         assert get_recovery_params("redis") is not None

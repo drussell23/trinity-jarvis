@@ -1,5 +1,5 @@
 #!/bin/bash
-# Setup JARVIS backend as a systemd service with Cloud SQL support
+# Setup JARVIS backend as a systemd service
 
 set -e
 
@@ -9,8 +9,7 @@ echo "🔧 Setting up JARVIS Backend systemd service..."
 sudo tee /etc/systemd/system/jarvis-backend.service > /dev/null << EOF
 [Unit]
 Description=JARVIS AI Backend
-After=network.target cloud-sql-proxy.service
-Requires=cloud-sql-proxy.service
+After=network.target
 
 [Service]
 Type=simple

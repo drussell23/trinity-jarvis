@@ -2,11 +2,10 @@
 """
 Voice Unlock Metrics Database v3.0
 ===================================
-Stores voice unlock metrics in SQLite (local) and CloudSQL (cloud) simultaneously.
+Stores voice unlock metrics in local SQLite.
 
 This provides:
 - Local SQLite for fast queries and offline access
-- CloudSQL sync for backup and cross-device access
 - Automatic schema creation
 - Async database operations with timeout protection
 - Connection pooling for performance
@@ -483,13 +482,9 @@ class BatchWriter:
 
 class MetricsDatabase:
     """
-    Dual-database system for voice unlock metrics v3.0.
-
-    Stores metrics in both SQLite (local) and CloudSQL (cloud) for:
+    Voice unlock metrics store v3.0 (local SQLite), for:
     - Fast local queries
-    - Cloud backup
     - Historical analysis
-    - Cross-device sync
 
     Enhanced Features:
     - Connection pooling for performance
@@ -554,13 +549,12 @@ class MetricsDatabase:
                 """
 
 
-    def __init__(self, sqlite_path: str = None, use_cloud_sql: bool = True):
+    def __init__(self, sqlite_path: str = None):
         """
         Initialize metrics database.
 
         Args:
             sqlite_path: Path to SQLite database file
-            use_cloud_sql: Whether to sync to CloudSQL (requires existing connection)
         """
         if sqlite_path is None:
             db_dir = (_state_dirs().data_dir / 'logs/unlock_metrics')
@@ -569,8 +563,6 @@ class MetricsDatabase:
         else:
             self.sqlite_path = Path(sqlite_path)
 
-        self.use_cloud_sql = use_cloud_sql
-        self.cloud_db = None
 
         # Initialize advanced infrastructure
         self._circuit_breaker = DatabaseCircuitBreaker(
@@ -596,9 +588,6 @@ class MetricsDatabase:
 
         # Now initialize connection pool with existing database
         self._init_pool()
-
-        if self.use_cloud_sql:
-            self._init_cloud_sql()
 
     def _init_pool(self):
         """Initialize connection pool and async executor."""
@@ -1137,12 +1126,12 @@ class MetricsDatabase:
             )
         """)
 
-        # 🎙️ VOICE EMBEDDINGS: Store actual voiceprint embeddings (synced with Cloud SQL)
+        # 🎙️ VOICE EMBEDDINGS: Store actual voiceprint embeddings
         cursor.execute("""
             CREATE TABLE IF NOT EXISTS voice_embeddings (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 speaker_name TEXT NOT NULL,
-                speaker_id INTEGER,  -- Cloud SQL speaker_id for sync
+                speaker_id INTEGER,
 
                 -- Current Embedding (base64 encoded)
                 embedding_b64 TEXT NOT NULL,
@@ -1161,11 +1150,6 @@ class MetricsDatabase:
                 -- Quality Metrics
                 embedding_quality_score REAL,
                 avg_sample_confidence REAL,
-
-                -- Sync Status with Cloud SQL
-                cloud_sql_synced INTEGER DEFAULT 0,
-                cloud_sql_sync_time TEXT,
-                cloud_sql_version INTEGER,
 
                 -- Source Info
                 source TEXT DEFAULT 'continuous_learning',  -- 'enrollment', 'continuous_learning', 'calibration'
@@ -1193,10 +1177,7 @@ class MetricsDatabase:
                 total_samples_at_update INTEGER,
 
                 -- Quality at time of save
-                avg_confidence_at_save REAL,
-
-                -- Cloud SQL sync
-                cloud_sql_synced INTEGER DEFAULT 0
+                avg_confidence_at_save REAL
             )
         """)
 
@@ -1499,7 +1480,6 @@ class MetricsDatabase:
 
         # 🎙️ Indexes for Voice Embeddings tables
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_voice_embeddings_speaker ON voice_embeddings(speaker_name)")
-        cursor.execute("CREATE INDEX IF NOT EXISTS idx_voice_embeddings_synced ON voice_embeddings(cloud_sql_synced)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_embedding_history_speaker ON voice_embedding_history(speaker_name)")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_embedding_history_timestamp ON voice_embedding_history(timestamp)")
 
@@ -1537,158 +1517,13 @@ class MetricsDatabase:
 
         logger.info(f"✅ SQLite database initialized: {self.sqlite_path}")
 
-    def _init_cloud_sql(self):
-        """Whether these metrics also go to Cloud SQL: asked of the one gate
-        first (``cloud_sql_unavailable``: no Cloud SQL declared on this host,
-        or the account or the instance refusing every request), and said
-        plainly either way.
-
-        Even where Cloud SQL answers, the metrics' sync to it was never
-        written: ``_store_in_cloud_sql`` is a stub, and ``_create_cloud_tables``
-        asks a synchronous ``get_connection()`` the connection manager has
-        never had (it has an async ``connection()``). The attempt used to call
-        a ``CloudSQLConnectionManager.get_instance()`` that never existed
-        either, so every boot logged "CloudSQL not available for metrics: type
-        object 'CloudSQLConnectionManager' has no attribute 'get_instance'"
-        (2026-11-25 13:18). Kept (voice-unlock code is not deleted), never run:
-        SQLite only, said once."""
-        self.use_cloud_sql = False
-        self.cloud_db = None
-        try:
-            from backend.intelligence.cloud_sql_connection_manager import cloud_sql_unavailable
-            refused = cloud_sql_unavailable()
-        except Exception as exc:  # noqa: BLE001 -- the gate itself cannot be read: no attempt
-            refused = f"the Cloud SQL gate could not be read ({type(exc).__name__})"
-        if refused is not None:
-            logger.info("Voice unlock metrics: SQLite only (Cloud SQL not used: %s)", refused)
-            return
-        logger.info("Voice unlock metrics: SQLite only (their Cloud SQL sync was never written)")
-
-    def _create_cloud_tables(self):
-        """Create tables in CloudSQL if they don't exist"""
-        if not self.cloud_db:
-            return
-
-        conn = None
-        cursor = None
-        try:
-            conn = self.cloud_db.get_connection()
-            cursor = conn.cursor()
-
-            # Same schema as SQLite but with PostgreSQL syntax
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS voice_unlock_attempts (
-                    id SERIAL PRIMARY KEY,
-                    timestamp TIMESTAMP NOT NULL,
-                    date DATE NOT NULL,
-                    time TIME NOT NULL,
-                    day_of_week VARCHAR(20),
-                    unix_timestamp DOUBLE PRECISION,
-                    success BOOLEAN NOT NULL,
-                    speaker_name VARCHAR(255) NOT NULL,
-                    transcribed_text TEXT,
-                    error TEXT,
-
-                    speaker_confidence DOUBLE PRECISION,
-                    stt_confidence DOUBLE PRECISION,
-                    threshold DOUBLE PRECISION,
-                    above_threshold BOOLEAN,
-                    confidence_margin DOUBLE PRECISION,
-                    margin_percentage DOUBLE PRECISION,
-
-                    avg_last_10 DOUBLE PRECISION,
-                    avg_last_30 DOUBLE PRECISION,
-                    trend_direction VARCHAR(50),
-                    volatility DOUBLE PRECISION,
-                    best_ever DOUBLE PRECISION,
-                    worst_ever DOUBLE PRECISION,
-                    percentile_rank DOUBLE PRECISION,
-
-                    total_duration_ms DOUBLE PRECISION,
-                    slowest_stage VARCHAR(100),
-                    fastest_stage VARCHAR(100),
-
-                    audio_quality VARCHAR(50),
-                    voice_match_quality VARCHAR(50),
-                    overall_confidence DOUBLE PRECISION,
-
-                    total_stages INTEGER,
-                    successful_stages INTEGER,
-                    failed_stages INTEGER,
-                    all_stages_passed BOOLEAN,
-
-                    platform VARCHAR(50),
-                    platform_version VARCHAR(255),
-                    python_version VARCHAR(50),
-                    stt_engine VARCHAR(100),
-                    speaker_engine VARCHAR(100),
-
-                    session_id VARCHAR(100),
-                    logger_version VARCHAR(50),
-
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    UNIQUE(timestamp, speaker_name)
-                )
-            """)
-
-            cursor.execute("""
-                CREATE TABLE IF NOT EXISTS voice_unlock_stages (
-                    id SERIAL PRIMARY KEY,
-                    attempt_id INTEGER NOT NULL,
-                    stage_name VARCHAR(100) NOT NULL,
-                    started_at DOUBLE PRECISION,
-                    ended_at DOUBLE PRECISION,
-                    duration_ms DOUBLE PRECISION,
-                    percentage_of_total DOUBLE PRECISION,
-                    success BOOLEAN,
-                    algorithm_used VARCHAR(255),
-                    module_path TEXT,
-                    function_name VARCHAR(255),
-                    input_size_bytes INTEGER,
-                    output_size_bytes INTEGER,
-                    confidence_score DOUBLE PRECISION,
-                    threshold DOUBLE PRECISION,
-                    above_threshold BOOLEAN,
-                    error_message TEXT,
-                    metadata_json TEXT,
-
-                    FOREIGN KEY (attempt_id) REFERENCES voice_unlock_attempts(id) ON DELETE CASCADE
-                )
-            """)
-
-            # Create indexes
-            cursor.execute("CREATE INDEX IF NOT EXISTS idx_voice_attempts_date ON voice_unlock_attempts(date)")
-            cursor.execute("CREATE INDEX IF NOT EXISTS idx_voice_attempts_speaker ON voice_unlock_attempts(speaker_name)")
-            cursor.execute("CREATE INDEX IF NOT EXISTS idx_voice_stages_attempt ON voice_unlock_stages(attempt_id)")
-
-            conn.commit()
-
-            logger.info("CloudSQL tables created for voice unlock metrics")
-
-        except Exception as e:
-            logger.error(f"Failed to create CloudSQL tables: {e}", exc_info=True)
-        finally:
-            # v241.1: ALWAYS release connection back to pool.
-            # Previously missing — connection leaked on exception paths,
-            # triggering "Connection held 75s" warnings.
-            if cursor:
-                try:
-                    cursor.close()
-                except Exception:
-                    pass
-            if conn:
-                try:
-                    conn.close()
-                except Exception:
-                    pass
-
     async def store_unlock_attempt(
         self,
         entry: Dict[str, Any],
         stages: List[Dict[str, Any]]
     ) -> Optional[int]:
         """
-        Store unlock attempt in both SQLite and CloudSQL.
+        Store unlock attempt in SQLite.
 
         Args:
             entry: Complete unlock attempt entry (from metrics logger)
@@ -1697,17 +1532,7 @@ class MetricsDatabase:
         Returns:
             SQLite row ID if successful, None otherwise
         """
-        # Store in SQLite (always)
-        sqlite_id = await self._store_in_sqlite(entry, stages)
-
-        # Store in CloudSQL (if available)
-        if self.use_cloud_sql and self.cloud_db:
-            try:
-                await self._store_in_cloud_sql(entry, stages)
-            except Exception as e:
-                logger.warning(f"Failed to sync to CloudSQL: {e}")
-
-        return sqlite_id
+        return await self._store_in_sqlite(entry, stages)
 
     async def _store_in_sqlite(
         self,
@@ -1821,17 +1646,6 @@ class MetricsDatabase:
         except Exception as e:
             logger.error(f"Failed to store in SQLite: {e}", exc_info=True)
             return None
-
-    async def _store_in_cloud_sql(
-        self,
-        entry: Dict[str, Any],
-        stages: List[Dict[str, Any]]
-    ) -> bool:
-        """Store unlock attempt in CloudSQL"""
-        # Similar to SQLite but with PostgreSQL-specific syntax
-        # Implementation would use the cloud_db connection
-        # Omitted for brevity - follows same pattern as SQLite
-        pass
 
     async def query_attempts(
         self,
@@ -4182,153 +3996,6 @@ class MetricsDatabase:
             logger.error(f"Failed to get voice profile stats: {e}", exc_info=True)
             return {'error': str(e)}
 
-    async def sync_embedding_to_sqlite(
-        self,
-        speaker_name: str,
-        embedding: bytes,
-        embedding_dimensions: int = 192,
-        speaker_id: int = None,
-        total_samples: int = 0,
-        rolling_samples: int = 0,
-        avg_confidence: float = 0.0,
-        cloud_sql_synced: bool = True,
-        update_reason: str = "periodic_save"
-    ) -> Optional[int]:
-        """
-        Sync voice embedding to SQLite (mirrors Cloud SQL data).
-
-        This ensures SQLite and Cloud SQL stay in sync for redundancy.
-
-        Args:
-            speaker_name: Speaker name
-            embedding: Raw embedding bytes (numpy array.tobytes())
-            embedding_dimensions: Dimensions of the embedding
-            speaker_id: Cloud SQL speaker_id
-            total_samples: Total samples used to create this embedding
-            rolling_samples: Number of samples in rolling average
-            avg_confidence: Average confidence score
-            cloud_sql_synced: Whether this is synced with Cloud SQL
-            update_reason: Why this update happened
-
-        Returns:
-            Embedding ID if successful, None otherwise
-        """
-        try:
-            import base64
-
-            with self._safe_sqlite() as conn:
-                cursor = conn.cursor()
-
-                now = datetime.now().isoformat()
-
-                # Encode embedding as base64
-                embedding_b64 = base64.b64encode(embedding).decode('utf-8')
-
-                # Check if embedding exists for this speaker
-                cursor.execute("""
-                    SELECT id, version FROM voice_embeddings WHERE speaker_name = ?
-                """, (speaker_name,))
-
-                row = cursor.fetchone()
-
-                if row:
-                    # Update existing
-                    embedding_id = row[0]
-                    new_version = (row[1] or 0) + 1
-
-                    cursor.execute("""
-                        UPDATE voice_embeddings SET
-                            embedding_b64 = ?,
-                            embedding_dimensions = ?,
-                            speaker_id = COALESCE(?, speaker_id),
-                            version = ?,
-                            updated_at = ?,
-                            total_samples_used = ?,
-                            rolling_samples_in_avg = ?,
-                            avg_sample_confidence = ?,
-                            cloud_sql_synced = ?,
-                            cloud_sql_sync_time = ?,
-                            source = 'continuous_learning',
-                            last_verification_confidence = ?
-                        WHERE id = ?
-                    """, (
-                        embedding_b64,
-                        embedding_dimensions,
-                        speaker_id,
-                        new_version,
-                        now,
-                        total_samples,
-                        rolling_samples,
-                        avg_confidence,
-                        1 if cloud_sql_synced else 0,
-                        now if cloud_sql_synced else None,
-                        avg_confidence,
-                        embedding_id
-                    ))
-
-                    # Save to history
-                    cursor.execute("""
-                        INSERT INTO voice_embedding_history (
-                            timestamp, speaker_name, embedding_b64, embedding_dimensions,
-                            version, update_reason, samples_used, total_samples_at_update,
-                            avg_confidence_at_save, cloud_sql_synced
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (
-                        now, speaker_name, embedding_b64, embedding_dimensions,
-                        new_version, update_reason, rolling_samples, total_samples,
-                        avg_confidence, 1 if cloud_sql_synced else 0
-                    ))
-
-                    logger.info(
-                        f"🔄 [SQLITE-SYNC] Updated embedding for {speaker_name} "
-                        f"(v{new_version}, {total_samples} samples, synced={cloud_sql_synced})"
-                    )
-
-                else:
-                    # Insert new
-                    cursor.execute("""
-                        INSERT INTO voice_embeddings (
-                            speaker_name, speaker_id, embedding_b64, embedding_dimensions,
-                            version, created_at, updated_at,
-                            total_samples_used, rolling_samples_in_avg, avg_sample_confidence,
-                            cloud_sql_synced, cloud_sql_sync_time, source, last_verification_confidence
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (
-                        speaker_name, speaker_id, embedding_b64, embedding_dimensions,
-                        1, now, now,
-                        total_samples, rolling_samples, avg_confidence,
-                        1 if cloud_sql_synced else 0, now if cloud_sql_synced else None,
-                        'continuous_learning', avg_confidence
-                    ))
-
-                    embedding_id = cursor.lastrowid
-
-                    # Save initial state to history
-                    cursor.execute("""
-                        INSERT INTO voice_embedding_history (
-                            timestamp, speaker_name, embedding_b64, embedding_dimensions,
-                            version, update_reason, samples_used, total_samples_at_update,
-                            avg_confidence_at_save, cloud_sql_synced
-                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, (
-                        now, speaker_name, embedding_b64, embedding_dimensions,
-                        1, 'initial_save', rolling_samples, total_samples,
-                        avg_confidence, 1 if cloud_sql_synced else 0
-                    ))
-
-                    logger.info(
-                        f"🆕 [SQLITE-SYNC] Created embedding for {speaker_name} "
-                        f"(ID: {embedding_id}, {total_samples} samples)"
-                    )
-
-                conn.commit()
-
-                return embedding_id
-
-        except Exception as e:
-            logger.error(f"Failed to sync embedding to SQLite: {e}", exc_info=True)
-            return None
-
     async def get_sqlite_embedding(self, speaker_name: str) -> Optional[Dict[str, Any]]:
         """
         Get voice embedding from SQLite.
@@ -4389,7 +4056,7 @@ class MetricsDatabase:
 
                 cursor.execute("""
                     SELECT id, timestamp, version, update_reason, samples_used,
-                           total_samples_at_update, avg_confidence_at_save, cloud_sql_synced
+                           total_samples_at_update, avg_confidence_at_save
                     FROM voice_embedding_history
                     WHERE speaker_name = ?
                     ORDER BY timestamp DESC
@@ -4441,7 +4108,6 @@ class MetricsDatabase:
                         embedding_b64 = ?,
                         embedding_dimensions = ?,
                         updated_at = ?,
-                        cloud_sql_synced = 0,
                         source = 'rollback'
                     WHERE speaker_name = ?
                 """, (embedding_b64, dimensions, now, speaker_name))
@@ -4455,11 +4121,11 @@ class MetricsDatabase:
                 cursor.execute("""
                     INSERT INTO voice_embedding_history (
                         timestamp, speaker_name, embedding_b64, embedding_dimensions,
-                        version, update_reason, avg_confidence_at_save, cloud_sql_synced
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        version, update_reason, avg_confidence_at_save
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?)
                 """, (
                     now, speaker_name, embedding_b64, dimensions,
-                    current_version + 1, f'rollback_to_v{version}', confidence, 0
+                    current_version + 1, f'rollback_to_v{version}', confidence
                 ))
 
                 conn.commit()

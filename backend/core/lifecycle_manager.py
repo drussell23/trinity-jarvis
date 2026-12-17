@@ -5,7 +5,6 @@ JARVIS Lifecycle Manager
 
 Centralized lifecycle management for JARVIS initialization and shutdown.
 Handles:
-- Singleton CloudSQL connection manager initialization
 - Signal handlers for graceful shutdown
 - Resource cleanup on exit
 - Connection leak prevention
@@ -20,7 +19,6 @@ import atexit
 import logging
 import signal
 import sys
-from pathlib import Path
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -31,7 +29,6 @@ class LifecycleManager:
     Centralized lifecycle management for JARVIS.
 
     Features:
-    - Initialize all database connections (singleton pattern)
     - Register comprehensive shutdown handlers
     - Clean up resources on exit (connections, processes, VMs)
     - Handle SIGINT, SIGTERM, KeyboardInterrupt gracefully
@@ -51,102 +48,10 @@ class LifecycleManager:
         if self._initialized:
             return
 
-        self.connection_manager = None
-        self.db_adapter = None
-        self.hybrid_sync = None
         self.shutdown_initiated = False
 
         LifecycleManager._initialized = True
         logger.info("🔧 Lifecycle Manager initialized")
-
-    async def initialize_database_connections(self):
-        """
-        Initialize all database connections using singleton pattern.
-        This ensures only ONE connection pool exists across the entire application.
-        """
-        logger.info("🔌 Initializing database connections...")
-
-        try:
-            # Step 1: Get singleton connection manager
-            from intelligence.cloud_sql_connection_manager import get_connection_manager
-
-            self.connection_manager = get_connection_manager()
-            logger.info("✅ Singleton CloudSQL connection manager loaded")
-
-            # Step 2: Initialize CloudSQL connection pool (if configured)
-            from intelligence.cloud_database_adapter import get_database_adapter
-
-            self.db_adapter = await get_database_adapter()
-
-            if self.db_adapter.is_cloud:
-                logger.info("✅ CloudSQL connection pool initialized")
-                stats = self.connection_manager.get_stats()
-                logger.info(f"   Pool size: {stats['pool_size']}, Idle: {stats['idle_size']}, Max: {stats['max_size']}")
-            else:
-                logger.info("✅ Using local SQLite database")
-
-            return True
-
-        except Exception as e:
-            logger.error(f"❌ Failed to initialize database connections: {e}")
-            logger.info("📂 Falling back to SQLite-only mode")
-            return False
-
-    async def initialize_hybrid_sync(self, sqlite_path: Path, cloudsql_config: dict):
-        """
-        Initialize hybrid database sync with singleton connection manager.
-        """
-        logger.info("🔄 Initializing hybrid database sync...")
-
-        try:
-            from intelligence.hybrid_database_sync import HybridDatabaseSync
-
-            # Determine Redis configuration from environment with auto-detection
-            import os
-            redis_host = os.getenv("REDIS_HOST", "localhost")  # Default to localhost
-            redis_port = os.getenv("REDIS_PORT", "6379")
-            redis_url = f"redis://{redis_host}:{redis_port}"
-
-            # Auto-detect Redis availability if not explicitly disabled
-            redis_disabled = os.getenv("REDIS_DISABLED", "false").lower() == "true"
-            redis_enabled = False
-
-            if not redis_disabled:
-                try:
-                    import socket
-                    # Quick connection test (non-blocking, 1s timeout)
-                    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-                    sock.settimeout(1.0)
-                    result = sock.connect_ex((redis_host, int(redis_port)))
-                    sock.close()
-
-                    if result == 0:
-                        redis_enabled = True
-                        logger.info(f"✅ Redis auto-detected and available: {redis_host}:{redis_port}")
-                    else:
-                        logger.info(f"ℹ️  Redis not available at {redis_host}:{redis_port} - using local mode")
-                except Exception as e:
-                    logger.debug(f"Redis detection failed: {e} - using local mode")
-            else:
-                logger.info("ℹ️  Redis explicitly disabled via REDIS_DISABLED=true")
-
-            self.hybrid_sync = HybridDatabaseSync.get_instance(
-                sqlite_path=sqlite_path,
-                cloudsql_config=cloudsql_config,
-                max_connections=3,  # Strict limit for db-f1-micro
-                enable_faiss_cache=True,
-                enable_prometheus=True,
-                enable_redis=redis_enabled,
-                redis_url=redis_url,
-            )
-
-            await self.hybrid_sync.initialize()
-            logger.info("✅ Hybrid database sync initialized")
-            return True
-
-        except Exception as e:
-            logger.error(f"❌ Failed to initialize hybrid sync: {e}")
-            return False
 
     def register_shutdown_handlers(self):
         """
@@ -222,36 +127,11 @@ class LifecycleManager:
         logger.info("🛑 Starting JARVIS graceful shutdown...")
 
         try:
-            # Step 1: Shutdown hybrid sync (flushes pending writes)
-            if self.hybrid_sync:
-                logger.info("🔄 Shutting down hybrid database sync...")
-                await self.hybrid_sync.shutdown()
-                logger.info("✅ Hybrid sync shutdown complete")
-
-            # Step 2: Close database adapter
-            if self.db_adapter:
-                logger.info("🔌 Closing database adapter...")
-                await self.db_adapter.close()
-                logger.info("✅ Database adapter closed")
-
-            # Step 3: Shutdown singleton connection manager
-            # Note: The connection manager has its own signal handlers,
-            # but we trigger it explicitly here for completeness
-            if self.connection_manager and self.connection_manager.is_initialized:
-                logger.info("🔌 Shutting down CloudSQL connection manager...")
-                await self.connection_manager.shutdown()
-                logger.info("✅ Connection manager shutdown complete")
-
-            # Step 4: Clean up process resources
+            # Clean up process resources
             try:
                 from process_cleanup_manager import ProcessCleanupManager
 
                 cleanup_manager = ProcessCleanupManager()
-
-                # Clean up CloudSQL connections
-                cloudsql_cleanup = cleanup_manager._cleanup_cloudsql_connections()
-                if cloudsql_cleanup["processes_terminated"] > 0:
-                    logger.info(f"🧹 Cleaned up {cloudsql_cleanup['processes_terminated']} processes with DB connections")
 
                 # Clean up IPC resources
                 ipc_cleanup = cleanup_manager._cleanup_ipc_resources()
@@ -267,18 +147,6 @@ class LifecycleManager:
             logger.error(f"❌ Error during shutdown: {e}")
             import traceback
             traceback.print_exc()
-
-    def get_connection_stats(self) -> dict:
-        """Get current connection pool statistics"""
-        if self.connection_manager:
-            return self.connection_manager.get_stats()
-        return {"status": "not_initialized"}
-
-    def is_database_healthy(self) -> bool:
-        """Check if database connections are healthy"""
-        if not self.connection_manager:
-            return False
-        return self.connection_manager.is_initialized
 
 
 # Global singleton instance
@@ -302,9 +170,6 @@ async def initialize_jarvis_lifecycle():
 
     # Register shutdown handlers FIRST
     manager.register_shutdown_handlers()
-
-    # Initialize database connections
-    await manager.initialize_database_connections()
 
     return manager
 

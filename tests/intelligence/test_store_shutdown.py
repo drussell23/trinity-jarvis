@@ -3,13 +3,11 @@
 2026-11-14: a test run that passed every test sat at interpreter exit for 28
 minutes. Two aiosqlite worker threads (non-daemon: they keep the interpreter
 alive until their connection is closed) were still open -- the learning
-database's and the shared hybrid sync's:
+database's and the shared hybrid sync's (that sync has since been removed):
 
 * the store is loaded under two module names (``backend.intelligence.X`` and
   ``intelligence.X``), so the supervisor's ``close_learning_database()``
   closed the copy nobody used;
-* nothing closed the shared ``HybridDatabaseSync`` (``reset_instance`` only
-  forgot it);
 * and the stores outlive the loop that opened them (each test's
   ``asyncio.run``), so closing them later met tasks on a closed loop.
 
@@ -86,40 +84,11 @@ def test_this_loops_tasks_are_cancelled_and_awaited() -> None:
 
 # -- one module object, so one instance --------------------------------------------------
 
-@pytest.mark.parametrize("module", ["learning_database", "hybrid_database_sync"])
-def test_both_import_names_are_one_module(module: str) -> None:
+def test_both_import_names_are_one_module() -> None:
     import importlib
-    a = importlib.import_module(f"backend.intelligence.{module}")
-    b = importlib.import_module(f"intelligence.{module}")
+    a = importlib.import_module("backend.intelligence.learning_database")
+    b = importlib.import_module("intelligence.learning_database")
     assert a is b
-
-
-# -- the shared sync can be closed, not only forgotten ------------------------------------
-
-def test_the_shared_sync_is_closed_once_and_forgotten() -> None:
-    from backend.intelligence import hybrid_database_sync as hds
-
-    calls: List[str] = []
-
-    class Shared:
-        async def shutdown(self) -> None:
-            calls.append("shutdown")
-
-    class Broken:
-        async def shutdown(self) -> None:
-            raise RuntimeError("redis gone")
-
-    saved = hds.HybridDatabaseSync._instance
-    try:
-        hds.HybridDatabaseSync._instance = Shared()
-        assert asyncio.run(hds.close_hybrid_sync()) is True and calls == ["shutdown"]
-        assert hds.HybridDatabaseSync._instance is None
-        assert asyncio.run(hds.close_hybrid_sync()) is False and calls == ["shutdown"]
-        hds.HybridDatabaseSync._instance = Broken()
-        assert asyncio.run(hds.close_hybrid_sync()) is True           # reported, never raised
-        assert hds.HybridDatabaseSync._instance is None
-    finally:
-        hds.HybridDatabaseSync._instance = saved
 
 
 # -- the whole story, in a process of its own -----------------------------------------------
@@ -135,9 +104,7 @@ def test_a_process_that_used_the_learning_database_exits(tmp_path: Path) -> None
         from intelligence.learning_database import get_learning_database
 
         async def open_it():
-            db = await get_learning_database(config={{"enable_hybrid_sync": False,
-                                                     "enable_cloud_adapter": False,
-                                                     "enable_learning_orchestrator": False,
+            db = await get_learning_database(config={{"enable_learning_orchestrator": False,
                                                      "enable_ml_features": False}}, fast_mode=True)
             assert db is not None and db.db is not None
 
@@ -156,8 +123,7 @@ def test_a_process_that_used_the_learning_database_exits(tmp_path: Path) -> None
     # The data folder named outright (backend.core.state_dirs): this test is
     # about shutdown, not about which layout a fresh home would get.
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(tmp_path),
-           "JARVIS_DATA_DIR": str(tmp_path / ".jarvis"), "JARVIS_LAYOUT_FILE": str(tmp_path / "layout.json"),
-           "JARVIS_LEARNING_DB_LOCAL_FIRST": "true"}
+           "JARVIS_DATA_DIR": str(tmp_path / ".jarvis"), "JARVIS_LAYOUT_FILE": str(tmp_path / "layout.json")}
     budget = float(os.environ.get("JARVIS_TEST_STORE_EXIT_BUDGET_S", "120"))
     try:
         done = subprocess.run([sys.executable, str(script), str(budget / 4)], env=env, cwd=str(tmp_path), capture_output=True,
@@ -275,17 +241,14 @@ def test_a_process_that_opened_a_store_and_never_closed_it_still_exits(tmp_path:
         from backend.intelligence.learning_database import get_learning_database
 
         async def open_it():
-            db = await get_learning_database(config={{"enable_hybrid_sync": False,
-                                                     "enable_cloud_adapter": False,
-                                                     "enable_learning_orchestrator": False,
+            db = await get_learning_database(config={{"enable_learning_orchestrator": False,
                                                      "enable_ml_features": False}}, fast_mode=True)
             assert db is not None and db.db is not None
         asyncio.run(open_it())
         print("OPENED", flush=True)                    # and nothing closes it
     """))
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "HOME": str(tmp_path),
-           "JARVIS_DATA_DIR": str(tmp_path / ".jarvis"), "JARVIS_LAYOUT_FILE": str(tmp_path / "layout.json"),
-           "JARVIS_LEARNING_DB_LOCAL_FIRST": "true"}
+           "JARVIS_DATA_DIR": str(tmp_path / ".jarvis"), "JARVIS_LAYOUT_FILE": str(tmp_path / "layout.json")}
     try:
         done = subprocess.run([sys.executable, str(script)], env=env, cwd=str(tmp_path), capture_output=True,
                               text=True, timeout=BUDGET)

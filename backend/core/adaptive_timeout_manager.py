@@ -127,7 +127,6 @@ class OperationType(Enum):
     VOICE_TRANSCRIPTION = "voice_transcription"
     VOICE_SPEAKER_ID = "voice_speaker_id"
     VOICE_BIOMETRIC = "voice_biometric"
-    CLOUD_SQL_PROXY = "cloud_sql_proxy"
     GCP_VM_STARTUP = "gcp_vm_startup"
     SHUTDOWN_CLEANUP = "shutdown_cleanup"
 
@@ -438,12 +437,6 @@ DEFAULT_CONFIGS: Dict[OperationType, TimeoutConfig] = {
         OperationType.VOICE_BIOMETRIC,
         default_ms=5000, min_ms=1000, max_ms=20000,
         priority=7,
-    ),
-    OperationType.CLOUD_SQL_PROXY: TimeoutConfig(
-        OperationType.CLOUD_SQL_PROXY,
-        default_ms=10000, min_ms=2000, max_ms=60000,
-        priority=8,
-        outlier_multiplier=4.0,
     ),
     OperationType.GCP_VM_STARTUP: TimeoutConfig(
         OperationType.GCP_VM_STARTUP,

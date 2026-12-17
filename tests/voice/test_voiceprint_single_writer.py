@@ -6,11 +6,10 @@ AST scan of every tracked and untracked Python file outside the test trees:
 * a call to ``update_speaker_embedding`` (the profile store's voiceprint
   write) appears only in the pipeline;
 * SQL that writes ``speaker_profiles.voiceprint_embedding`` appears only in
-  the profile store's own ``update_speaker_embedding`` and in the replication
-  functions listed below (they copy rows between the local and cloud stores:
-  replicas the verifier never reads -- it scores against the voiceprint
-  ledger's projection, and a replica that disagrees with the ledger is
-  reported and ignored, ``SpeakerVerificationService._project_voiceprints``);
+  the profile store's own ``update_speaker_embedding`` (the verifier scores
+  against the voiceprint ledger's projection, and a store row that disagrees
+  with the ledger is reported and ignored,
+  ``SpeakerVerificationService._project_voiceprints``);
 * a voiceprint-ledger append (``.append(EVENT_*, ...)``) or ledger
   ``.rollback(...)`` is made only by the pipeline (and the ledger itself);
 * ``persist_evolution`` (the passive sentry's direct write) no longer exists.
@@ -38,12 +37,6 @@ SQL_WRITE = re.compile(
 SQL_ALLOWED = {
     ("backend/intelligence/learning_database.py", "update_speaker_embedding"):
         "the profile store's write, called only by the pipeline (write_profile_store)",
-    ("backend/intelligence/hybrid_database_sync.py", "_bootstrap_voice_profiles_impl"):
-        "replica: cloud rows copied into the local cache",
-    ("backend/intelligence/hybrid_database_sync.py", "_sync_batch_to_cloudsql"):
-        "replica: local rows copied to the cloud",
-    ("backend/voice_unlock/voice_profile_startup_service.py", "sync_to_db"):
-        "replica: cloud rows copied into the local store at startup",
 }
 
 

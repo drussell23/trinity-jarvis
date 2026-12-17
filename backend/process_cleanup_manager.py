@@ -1779,7 +1779,6 @@ class DynamicRestartConfig:
     # Frontend and auxiliary ports
     frontend_port: int = 3000
     loading_server_port: int = 3001
-    database_port: int = 5432
 
     # UE state indicators for macOS/Linux
     ue_state_indicators: List[str] = field(default_factory=lambda: [
@@ -1829,7 +1828,7 @@ class DynamicRestartConfig:
 
     def get_all_ports(self) -> List[int]:
         """Get all ports that need to be managed during restart."""
-        ports = {self.primary_api_port, self.frontend_port, self.loading_server_port, self.database_port}
+        ports = {self.primary_api_port, self.frontend_port, self.loading_server_port}
         ports.update(self.fallback_ports)
         return sorted(list(ports))
 
@@ -4775,7 +4774,6 @@ class ProcessCleanupManager:
         websocket_processes = []
         python_processes = []
         node_processes = []
-        proxy_processes = []
         ue_state_processes = []  # NEW: Track UE state processes separately
 
         # Step 4: Enhanced process detection with multiple strategies
@@ -4785,7 +4783,7 @@ class ProcessCleanupManager:
         jarvis_patterns = [
             "main.py", "start_system.py", "jarvis", "JARVIS",
             "unified_websocket", "voice_unlock", "speaker_verification",
-            "whisper_audio", "hybrid_stt", "cloud-sql-proxy",
+            "whisper_audio", "hybrid_stt",
             "npm start", "react-scripts", "webpack",
         ]
         # Add dynamic port patterns
@@ -4840,8 +4838,6 @@ class ProcessCleanupManager:
                         frontend_processes.append((proc, cmdline))
                     elif "websocket" in cmdline_lower or "ws_server" in cmdline_lower:
                         websocket_processes.append((proc, cmdline))
-                    elif "cloud-sql-proxy" in cmdline_lower:
-                        proxy_processes.append((proc, cmdline))
                     elif "node" in cmdline_lower or "npm" in cmdline_lower:
                         node_processes.append((proc, cmdline))
                     elif "python" in cmdline_lower:
@@ -4871,7 +4867,7 @@ class ProcessCleanupManager:
                                 cmdline = " ".join(proc.cmdline()) if proc.cmdline() else ""
                                 # Check if not already in our lists
                                 all_pids = [p[0].pid for p in backend_processes + frontend_processes +
-                                          related_processes + websocket_processes + proxy_processes +
+                                          related_processes + websocket_processes +
                                           node_processes + python_processes]
                                 if proc.pid not in all_pids:
                                     related_processes.append((proc, cmdline))
@@ -4896,8 +4892,6 @@ class ProcessCleanupManager:
             all_killable_processes.append((proc, cmdline, "websocket"))
         for proc, cmdline in python_processes:
             all_killable_processes.append((proc, cmdline, "python"))
-        for proc, cmdline in proxy_processes:
-            all_killable_processes.append((proc, cmdline, "cloud-sql-proxy"))
         for proc, cmdline in node_processes:
             all_killable_processes.append((proc, cmdline, "node"))
         for proc, cmdline in related_processes:
@@ -6653,90 +6647,6 @@ class ProcessCleanupManager:
                 continue
         return None
 
-    def _cleanup_cloudsql_connections(self) -> Dict[str, int]:
-        """
-        Clean up orphaned CloudSQL connections by:
-        1. Terminating JARVIS processes with database connections
-        2. Triggering singleton connection manager shutdown (if available)
-
-        Returns:
-            Dictionary with cleanup statistics
-        """
-        cleaned = {
-            "processes_terminated": 0,
-            "cloud_sql_proxy_restarted": False,
-            "connection_manager_shutdown": False,
-        }
-
-        logger.info("🔌 Cleaning up CloudSQL connections...")
-
-        # Step 1: Find and terminate JARVIS processes with database connections
-        for proc in psutil.process_iter(["pid", "name", "cmdline", "connections"]):
-            try:
-                if self._is_jarvis_process(proc):
-                    cmdline = " ".join(proc.cmdline())
-
-                    # Check if process has connections to CloudSQL proxy port (5432)
-                    has_db_connection = False
-                    try:
-                        for conn in proc.connections():
-                            if conn.laddr.port == 5432 or conn.raddr.port == 5432:
-                                has_db_connection = True
-                                break
-                    except (psutil.AccessDenied, AttributeError):
-                        # Can't check connections, but if it's a backend process, assume it has DB connections
-                        if "backend" in cmdline.lower() or "main.py" in cmdline:
-                            has_db_connection = True
-
-                    if has_db_connection:
-                        logger.info(f"Terminating process with DB connection: PID {proc.pid}")
-                        try:
-                            proc.terminate()
-                            proc.wait(timeout=3)
-                            cleaned["processes_terminated"] += 1
-                        except psutil.TimeoutExpired:
-                            proc.kill()
-                            cleaned["processes_terminated"] += 1
-                        except psutil.NoSuchProcess:
-                            pass
-
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-
-        # Step 2: Trigger singleton connection manager shutdown (if available)
-        try:
-            from intelligence.cloud_sql_connection_manager import get_connection_manager
-
-            manager = get_connection_manager()
-            if manager.is_initialized:
-                logger.info("🔌 Shutting down singleton CloudSQL connection manager...")
-                # Use asyncio to run async shutdown
-                import asyncio
-                try:
-                    loop = asyncio.get_event_loop()
-                    if loop.is_running():
-                        asyncio.create_task(manager.shutdown())
-                    else:
-                        asyncio.run(manager.shutdown())
-                    cleaned["connection_manager_shutdown"] = True
-                except RuntimeError:
-                    # No event loop, create one
-                    asyncio.run(manager.shutdown())
-                    cleaned["connection_manager_shutdown"] = True
-                except Exception as e:
-                    logger.warning(f"Failed to shutdown connection manager: {e}")
-        except ImportError:
-            logger.debug("Connection manager not available (expected during startup)")
-        except Exception as e:
-            logger.warning(f"Error shutting down connection manager: {e}")
-
-        # Step 3: Give CloudSQL time to release connections
-        if cleaned["processes_terminated"] > 0 or cleaned["connection_manager_shutdown"]:
-            logger.info(f"⏳ Waiting 5 seconds for CloudSQL to release connections...")
-            time.sleep(5)
-
-        return cleaned
-
     def kill_hanging_start_system_processes(self, timeout_minutes: float = 5.0) -> List[Dict]:
         """
         Kill hanging start_system.py processes that have been running too long.
@@ -6802,7 +6712,6 @@ class ProcessCleanupManager:
         Emergency cleanup - kill ALL JARVIS-related processes and clean up resources.
         Use this when JARVIS has segfaulted or is in a bad state.
         Includes GCP VM cleanup for all sessions from this machine.
-        Enhanced with CloudSQL connection cleanup.
 
         Args:
             force_kill: If True, skip graceful termination and go straight to SIGKILL
@@ -6818,7 +6727,6 @@ class ProcessCleanupManager:
             "ipc_cleaned": {},
             "vms_deleted": [],
             "vm_errors": [],
-            "cloudsql_cleanup": {},
             "ml_engine_shutdown": None,
             "hanging_start_system": [],
             "errors": [],
@@ -6970,17 +6878,6 @@ class ProcessCleanupManager:
         except Exception:
             pass
 
-        # Step 5: Clean up CloudSQL connections
-        try:
-            cloudsql_cleanup = self._cleanup_cloudsql_connections()
-            results["cloudsql_cleanup"] = cloudsql_cleanup
-            if cloudsql_cleanup["processes_terminated"] > 0:
-                logger.info(
-                    f"🔌 Cleaned up {cloudsql_cleanup['processes_terminated']} processes with DB connections"
-                )
-        except Exception as e:
-            logger.error(f"Failed to clean CloudSQL connections: {e}")
-
         # Step 5.5: Shutdown ML Continuous Learning Engine
         try:
             logger.info("🧠 Shutting down ML Continuous Learning Engine...")
@@ -7065,10 +6962,6 @@ class ProcessCleanupManager:
         logger.info(f"  • Freed {len(results['ports_freed'])} ports")
         if results["ipc_cleaned"]:
             logger.info(f"  • Cleaned {sum(results['ipc_cleaned'].values())} IPC resources")
-        if results["cloudsql_cleanup"].get("processes_terminated", 0) > 0:
-            logger.info(
-                f"  • Terminated {results['cloudsql_cleanup']['processes_terminated']} processes with DB connections"
-            )
         if results["ml_engine_shutdown"] is True:
             logger.info(f"  • ML Learning Engine shutdown complete")
         elif results["ml_engine_shutdown"] is False:

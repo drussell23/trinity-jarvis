@@ -470,22 +470,17 @@ class SecretManager:
     """
 
     # Common secret ID mappings
-    # v117.0: Added CLOUDSQL_* aliases for unified credential access
     SECRET_ALIASES: Dict[str, List[str]] = {
         "anthropic-api-key": ["ANTHROPIC_API_KEY", "anthropic_api_key"],
         "jarvis-db-password": [
             "JARVIS_DB_PASSWORD",
             "jarvis_db_password",
             "DB_PASSWORD",
-            "CLOUDSQL_DB_PASSWORD",  # v117.0: Unified with startup_barrier
-            "CLOUD_SQL_PASSWORD",
         ],
         "jarvis-db-user": [
             "JARVIS_DB_USER",
             "jarvis_db_user",
             "DB_USER",
-            "CLOUDSQL_DB_USER",  # v117.0: Unified with startup_barrier
-            "CLOUD_SQL_USER",
         ],
         "picovoice-access-key": ["PICOVOICE_ACCESS_KEY", "picovoice_access_key"],
         "openai-api-key": ["OPENAI_API_KEY", "openai_api_key"],

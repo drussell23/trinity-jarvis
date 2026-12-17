@@ -2,7 +2,7 @@
 Default component definitions for JARVIS system.
 
 This module provides predefined ComponentDefinition instances for:
-- JARVIS_CORE_COMPONENTS: Core system components (jarvis-core, redis, cloud-sql, voice-unlock)
+- JARVIS_CORE_COMPONENTS: Core system components (jarvis-core, redis, voice-unlock)
 - CROSS_REPO_COMPONENTS: Cross-repository components (gcp-prewarm, jarvis-prime, reactor-core)
 
 These definitions serve as the canonical source for component configuration,
@@ -108,17 +108,6 @@ JARVIS_CORE_COMPONENTS: List[ComponentDefinition] = [
         startup_timeout=10.0,
         fallback_strategy=FallbackStrategy.CONTINUE,
         disable_env_var="REDIS_ENABLED",
-    ),
-    ComponentDefinition(
-        name="cloud-sql",
-        criticality=Criticality.DEGRADED_OK,
-        process_type=ProcessType.EXTERNAL_SERVICE,
-        provides_capabilities=["database", "persistence"],
-        dependencies=[],
-        health_check_type=HealthCheckType.TCP,
-        startup_timeout=30.0,
-        fallback_strategy=FallbackStrategy.RETRY_THEN_CONTINUE,
-        disable_env_var="CLOUD_SQL_ENABLED",
     ),
     ComponentDefinition(
         name="voice-unlock",

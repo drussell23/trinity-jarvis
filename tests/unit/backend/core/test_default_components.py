@@ -170,22 +170,6 @@ class TestJarvisCoreComponents:
         assert redis.fallback_strategy == FallbackStrategy.CONTINUE
         assert redis.disable_env_var == "REDIS_ENABLED"
 
-    def test_cloud_sql_component(self):
-        """cloud-sql component should be correctly defined."""
-        cloud_sql = next(
-            (c for c in JARVIS_CORE_COMPONENTS if c.name == "cloud-sql"), None
-        )
-        assert cloud_sql is not None
-        assert cloud_sql.criticality == Criticality.DEGRADED_OK
-        assert cloud_sql.process_type == ProcessType.EXTERNAL_SERVICE
-        assert "database" in cloud_sql.provides_capabilities
-        assert "persistence" in cloud_sql.provides_capabilities
-        assert cloud_sql.dependencies == []
-        assert cloud_sql.health_check_type == HealthCheckType.TCP
-        assert cloud_sql.startup_timeout == 30.0
-        assert cloud_sql.fallback_strategy == FallbackStrategy.RETRY_THEN_CONTINUE
-        assert cloud_sql.disable_env_var == "CLOUD_SQL_ENABLED"
-
     def test_voice_unlock_component(self):
         """voice-unlock component should be correctly defined."""
         voice_unlock = next(
@@ -236,7 +220,6 @@ class TestRegisterDefaultComponents:
         # Check some key capabilities
         assert fresh_registry.get_provider("core") == "jarvis-core"
         assert fresh_registry.get_provider("cache") == "redis"
-        assert fresh_registry.get_provider("database") == "cloud-sql"
         assert fresh_registry.get_provider("local-inference") == "jarvis-prime"
 
     def test_can_retrieve_registered_definitions(self, fresh_registry):
@@ -296,7 +279,7 @@ class TestComponentCriticalities:
 
     def test_degraded_ok_components(self):
         """Components that allow degraded operation should have DEGRADED_OK criticality."""
-        degraded_ok_names = ["jarvis-prime", "cloud-sql", "voice-unlock"]
+        degraded_ok_names = ["jarvis-prime", "voice-unlock"]
         all_components = get_all_default_components()
         for name in degraded_ok_names:
             component = next((c for c in all_components if c.name == name), None)
@@ -340,7 +323,7 @@ class TestComponentProcessTypes:
 
     def test_external_service_components(self):
         """External services should have EXTERNAL_SERVICE type."""
-        external_names = ["gcp-prewarm", "redis", "cloud-sql"]
+        external_names = ["gcp-prewarm", "redis"]
         all_components = get_all_default_components()
         for name in external_names:
             component = next((c for c in all_components if c.name == name), None)
@@ -417,15 +400,6 @@ class TestComponentCapabilities:
         assert redis is not None
         assert "cache" in redis.provides_capabilities
         assert "pubsub" in redis.provides_capabilities
-
-    def test_cloud_sql_provides_database(self):
-        """cloud-sql should provide database and persistence capabilities."""
-        cloud_sql = next(
-            (c for c in get_all_default_components() if c.name == "cloud-sql"), None
-        )
-        assert cloud_sql is not None
-        assert "database" in cloud_sql.provides_capabilities
-        assert "persistence" in cloud_sql.provides_capabilities
 
     def test_voice_unlock_provides_biometrics(self):
         """voice-unlock should provide voice-auth and biometrics capabilities."""

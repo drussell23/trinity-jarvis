@@ -707,18 +707,13 @@ class VoiceSecurityTester:
         try:
             # Import JARVIS components
             from backend.voice.speaker_verification_service import SpeakerVerificationService
-            from backend.intelligence.cloud_database_adapter import CloudDatabaseAdapter
 
             # Get verification service
             verification_service = SpeakerVerificationService()
             await verification_service.initialize()
 
-            # Get database adapter for profile info
-            db_adapter = CloudDatabaseAdapter()
-            await db_adapter.initialize()
-
-            # Load user profile
-            profile = await db_adapter.get_speaker_profile(self.authorized_user)
+            # Load user profile (as the verification service loaded it)
+            profile = (verification_service.speaker_profiles or {}).get(self.authorized_user)
 
             if not profile:
                 logger.warning(f"No profile found for {self.authorized_user}, using defaults")
@@ -1035,16 +1030,16 @@ class VoiceSecurityTester:
         start_time = time.time()
         tests = []
 
-        # Initialize verification service with Cloud SQL database (once for all tests)
-        logger.info("Initializing speaker verification service with Cloud SQL...")
+        # Initialize verification service with the learning database (once for all tests)
+        logger.info("Initializing speaker verification service...")
         from backend.voice.speaker_verification_service import SpeakerVerificationService
         from backend.intelligence.learning_database import get_learning_database
 
-        # Get the already-initialized Cloud SQL database instance
+        # Get the already-initialized learning database instance
         learning_db = await get_learning_database()
         logger.info(f"Learning database connection: {type(learning_db).__name__}")
 
-        # Initialize service with Cloud SQL database (reuse for all tests)
+        # Initialize service with the learning database (reuse for all tests)
         self.verification_service = SpeakerVerificationService(learning_db=learning_db)
         await self.verification_service.initialize()
         logger.info(f"Verification service initialized with {len(self.verification_service.speaker_profiles)} speaker profiles")
@@ -1061,32 +1056,9 @@ class VoiceSecurityTester:
         logger.info(f"Testing authorized user: {self.authorized_user}")
         logger.info("Expected result: ACCEPT (this is YOUR voice)")
 
-        # Check if user has existing voice samples
-        try:
-            from backend.intelligence.cloud_database_adapter import CloudDatabaseAdapter
-            db_adapter = CloudDatabaseAdapter()
-            await db_adapter.initialize()
-
-            samples = await db_adapter.get_voice_samples(self.authorized_user)
-
-            if samples and len(samples) > 0:
-                # Use existing sample for testing
-                sample_path = Path(samples[0].get('file_path', ''))
-                if sample_path.exists():
-                    logger.info(f"Using existing voice sample: {sample_path}")
-                    test = await self.test_voice_authentication(
-                        audio_file=sample_path,
-                        profile=VoiceProfile.AUTHORIZED_USER,
-                        should_accept=True
-                    )
-                    tests.append(test)
-                else:
-                    logger.warning("Existing sample path not found, skipping authorized user test")
-            else:
-                logger.warning("No voice samples found for authorized user, skipping test")
-
-        except Exception as e:
-            logger.error(f"Failed to test authorized user: {e}")
+        # No stored sample files exist to replay (the learning database keeps
+        # no sample file paths), so the authorized-user test is skipped.
+        logger.warning("No voice sample files for the authorized user, skipping test")
 
         # Tests 2-N: Generate and test attacker voices
         logger.info(f"\n{'='*80}")

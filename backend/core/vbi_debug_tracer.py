@@ -1788,86 +1788,10 @@ class VBIPipelineOrchestrator:
                 logger.debug(f"[VBI-ORCH] VBI check failed: {e}")
             
             # =================================================================
-            # Strategy 4: Direct CloudSQL Query (CRITICAL - profiles stored here!)
-            # This bypasses all caches and goes straight to the source
-            # =================================================================
-            logger.info("[VBI-ORCH] ☁️ Strategy 4: Direct CloudSQL query...")
-            try:
-                from intelligence.cloud_sql_connection_manager import get_connection_manager
-                from intelligence.cloud_database_adapter import DatabaseConfig
-                
-                conn_manager = get_connection_manager()
-                
-                # Initialize CloudSQL connection if not already done
-                if not conn_manager.is_initialized:
-                    logger.info("[VBI-ORCH] ☁️ Initializing CloudSQL connection...")
-                    config = DatabaseConfig()
-                    
-                    if config.use_cloud_sql:
-                        success = await asyncio.wait_for(
-                            conn_manager.initialize(
-                                host=config.db_host,
-                                port=config.db_port,
-                                database=config.db_name,
-                                user=config.db_user,
-                                password=config.db_password,
-                                max_connections=2
-                            ),
-                            timeout=10.0
-                        )
-                        if success:
-                            logger.info("[VBI-ORCH] ✅ CloudSQL initialized")
-                        else:
-                            logger.warning("[VBI-ORCH] ⚠️ CloudSQL init failed")
-                    else:
-                        logger.warning("[VBI-ORCH] ⚠️ CloudSQL not configured")
-                
-                if conn_manager.is_initialized:
-                    async with conn_manager.connection() as conn:
-                        rows = await conn.fetch("""
-                            SELECT speaker_name, voiceprint_embedding, embedding_dimension
-                            FROM speaker_profiles
-                            WHERE voiceprint_embedding IS NOT NULL
-                        """)
-                        
-                        logger.info(f"[VBI-ORCH] ☁️ CloudSQL has {len(rows)} speaker profiles")
-                        
-                        for row in rows:
-                            speaker_name = row['speaker_name']
-                            embedding_blob = row['voiceprint_embedding']
-                            
-                            if embedding_blob:
-                                # Convert bytes to numpy array
-                                profile_embedding = np.frombuffer(embedding_blob, dtype=np.float32)
-                                
-                                if len(profile_embedding) >= 50:  # Valid embedding
-                                    profile_norm = profile_embedding / (np.linalg.norm(profile_embedding) + 1e-10)
-                                    
-                                    # Cosine similarity
-                                    similarity = float(np.dot(test_norm, profile_norm))
-                                    logger.info(f"[VBI-ORCH] ☁️ CloudSQL '{speaker_name}': similarity={similarity:.4f}")
-                                    
-                                    if similarity > best_match["confidence"]:
-                                        best_match = {
-                                            "is_verified": similarity >= 0.40,
-                                            "speaker_name": speaker_name,
-                                            "confidence": similarity
-                                        }
-                        
-                        if best_match["is_verified"]:
-                            logger.info(f"[VBI-ORCH] ☁️ CloudSQL match: {best_match['speaker_name']} ({best_match['confidence']:.1%})")
-                            return best_match
-                            
-            except asyncio.TimeoutError:
-                logger.warning("[VBI-ORCH] ⚠️ CloudSQL connection timeout")
-            except Exception as e:
-                logger.warning(f"[VBI-ORCH] ⚠️ CloudSQL query failed: {type(e).__name__}: {e}")
-            
-            # =================================================================
-            # Strategy 5: Direct SQLite Query (user said profiles are synced here)
+            # Strategy 4: Direct SQLite Query (user said profiles are synced here)
             # =================================================================
             if best_match["confidence"] == 0:
-                logger.info("[VBI-ORCH] 💾 Strategy 5: Direct SQLite query...")
+                logger.info("[VBI-ORCH] 💾 Strategy 4: Direct SQLite query...")
                 try:
                     import aiosqlite
                     from pathlib import Path

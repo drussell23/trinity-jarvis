@@ -541,7 +541,7 @@ def test_every_block_in_backend_crosses_the_boundary():
         except SyntaxError:
             continue
         scanned_blocks += src.count("Block_(") + src.count("andler_(")
-    assert scanned_blocks >= 7                   # the known sites were seen
+    assert scanned_blocks >= 6                   # the known sites were seen
     assert found == []
 
 
@@ -635,33 +635,6 @@ def test_the_wake_observer_block_runs_the_briefing_on_its_loop(monkeypatch):
 
     returned, where, loop_thread, wakes = asyncio.run(scenario())
     assert returned == [None] and where == [loop_thread] and wakes == 1
-
-
-def test_the_sleep_wake_detector_runs_its_async_callback_on_the_loop_that_registered_it():
-    from backend.core.proxy import lifecycle_controller as lc
-
-    center = _Center()
-    detector = lc.DarwinSleepWakeDetector()
-    detector._Foundation = _module(
-        "Foundation", NSWorkspace=type("W", (), {"sharedWorkspace": staticmethod(lambda: _Workspace(center))}))
-    detector._pyobjc_available = True
-
-    async def scenario():
-        woke = asyncio.Event()
-        where: List[int] = []
-
-        async def callback():
-            where.append(threading.get_ident())
-            woke.set()
-
-        await detector.start(callback)
-        returned = _from_a_system_thread(center.blocks[0], "wake-note")
-        await asyncio.wait_for(woke.wait(), 5)
-        detector._running = False
-        return returned, where, threading.get_ident()
-
-    returned, where, loop_thread = asyncio.run(scenario())
-    assert returned == [None] and where == [loop_thread]
 
 
 def test_the_space_monitor_block_returns_nothing_even_when_its_callback_returns_or_raises(monkeypatch):

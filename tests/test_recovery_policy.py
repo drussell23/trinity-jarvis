@@ -91,20 +91,6 @@ def test_get_recovery_params_returns_correct_params_for_gcp_quota_check():
     assert params.cooldown_seconds == 60.0
 
 
-def test_get_recovery_params_returns_correct_params_for_cloud_sql():
-    """Verify that get_recovery_params returns correct params for cloud_sql."""
-    params = get_recovery_params("cloud_sql")
-    assert params is not None
-    assert params.resource_name == "cloud_sql"
-    assert params.description == "Cloud SQL proxy connection circuit breaker"
-    assert params.circuit_failure_threshold == 3
-    assert params.circuit_recovery_seconds == 60.0
-    assert params.cooldown_seconds == 120.0
-    assert params.max_retries == 3
-    assert params.retry_base_delay == 1.0
-    assert params.retry_max_delay == 15.0
-
-
 def test_get_recovery_params_returns_correct_params_for_redis():
     """Verify that get_recovery_params returns correct params for redis."""
     params = get_recovery_params("redis")

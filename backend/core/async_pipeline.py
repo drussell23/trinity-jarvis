@@ -1257,7 +1257,6 @@ class AdvancedAsyncPipeline:
                 "vbi_engine": ComponentType.VBI_ENGINE,
                 "ecapa_client": ComponentType.ECAPA_CLIENT,
                 "cloud_run": ComponentType.CLOUD_RUN,
-                "cloudsql": ComponentType.CLOUDSQL,
                 "sqlite": ComponentType.SQLITE,
                 "websocket": ComponentType.WEBSOCKET,
             }

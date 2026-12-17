@@ -32,7 +32,7 @@ Usage::
 
     result = await manager.execute_phase(
         PhaseConfig("infrastructure", timeout_s=120.0, policy=PhasePolicy.REQUIRED_ALL),
-        {"cloud_sql_proxy": proxy_coro, "cloud_ml_router": router_coro},
+        {"cloud_ml_router": router_coro, "gcp_vm_manager": vm_coro},
     )
     if not manager.can_proceed(result):
         raise SystemExit("Infrastructure failed — cannot start JARVIS")

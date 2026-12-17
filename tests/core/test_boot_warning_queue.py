@@ -377,7 +377,6 @@ def test_an_extra_noted_after_the_summary_is_said_once(extras, caplog):
 def test_no_site_warns_about_its_own_missing_extra():
     sites = {
         "backend/core/gcp_vm_manager.py": "google-cloud-compute not installed",
-        "backend/intelligence/cloud_database_adapter.py": "asyncpg not available",
         "backend/context_intelligence/automation/google_docs_api.py": "Install: pip install google-auth",
         "backend/neural_mesh/agents/google_workspace_agent.py": "Google API libraries not available. Install",
         "backend/autonomy/langgraph_engine.py": "LangGraph not available",
@@ -476,16 +475,3 @@ def test_ensure_ready_returns_when_the_probe_concludes_unavailable():
 
     ok, waited, settled = asyncio.run(go())
     assert ok is False and settled is True and waited < 1.0     # not the 30 s timeout
-
-
-def test_no_cloud_sql_password_search_without_cloud_sql(monkeypatch):
-    from backend.intelligence import cloud_database_adapter as cda
-    from backend.intelligence import cloud_sql_connection_manager as csm
-    monkeypatch.setattr(csm, "database_config_path", lambda: None)
-    for var in ("JARVIS_DB_TYPE", "JARVIS_DB_CONNECTION_NAME"):
-        monkeypatch.delenv(var, raising=False)
-    asked = []
-    monkeypatch.setattr(cda, "get_db_password", lambda: asked.append(1) or None, raising=False)
-    monkeypatch.setattr(cda, "SECRET_MANAGER_AVAILABLE", True, raising=False)
-    cfg = cda.DatabaseConfig()
-    assert asked == [] and cfg.db_type == "sqlite"

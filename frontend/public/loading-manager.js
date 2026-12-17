@@ -256,20 +256,6 @@ class JARVISLoadingManager {
                 expectedProgress: [25, 28],
                 substeps: ['Shared memory', 'File locks', 'Temp files']
             },
-            'checking_proxies': {
-                name: 'Database Proxy Check',
-                icon: '🔐',
-                phase: 'cleanup',
-                expectedProgress: [28, 30],
-                substeps: ['Scanning cloud-sql-proxy', 'Checking connections']
-            },
-            'terminating_proxies': {
-                name: 'Terminating Proxies',
-                icon: '🔐',
-                phase: 'cleanup',
-                expectedProgress: [30, 32],
-                substeps: ['Closing database tunnels']
-            },
             'scanning_vms': {
                 name: 'Cloud VM Scan',
                 icon: '☁️',
@@ -316,13 +302,6 @@ class JARVISLoadingManager {
             },
 
             // === PHASE 3: INITIALIZATION (50-95%) ===
-            'cloud_sql_proxy': {
-                name: 'Cloud SQL Proxy',
-                icon: '🔐',
-                phase: 'initialization',
-                expectedProgress: [50, 55],
-                substeps: ['Starting proxy', 'Connecting to database']
-            },
             'database': {
                 name: 'Database Connection',
                 icon: '🗄️',
@@ -406,7 +385,7 @@ class JARVISLoadingManager {
                 icon: '🏗️',
                 phase: 'initialization',
                 expectedProgress: [80, 82],
-                substeps: ['Creating Trinity directories', 'Cloud SQL check']
+                substeps: ['Creating Trinity directories']
             },
             'trinity_jarvis_body': {
                 name: 'Trinity: JARVIS Body',
@@ -966,7 +945,7 @@ class JARVISLoadingManager {
                 icon: '🏢',
                 phase: 'initialization',
                 expectedProgress: [85, 95],
-                substeps: ['CloudSQL proxy', 'Voice biometrics (background)', 'Semantic cache', 'WebSocket hub'],
+                substeps: ['Voice biometrics (background)', 'Semantic cache', 'WebSocket hub'],
                 isUnifiedSupervisor: true
             },
             'frontend': {
@@ -5682,7 +5661,7 @@ class JARVISLoadingManager {
 
     _getComponentIcon(componentName) {
         const iconMap = {
-            'config': '⚙️', 'cloud_sql': '🗄️', 'learning': '🧠',
+            'config': '⚙️', 'learning': '🧠',
             'memory': '💾', 'cloud_ml': '☁️', 'cloud_ecapa': '🎤',
             'vbi': '🔐', 'ml_engine': '🤖', 'speaker': '🔊',
             'voice': '🎙️', 'jarvis': '🤖', 'websocket': '🔌',

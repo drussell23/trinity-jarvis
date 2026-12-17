@@ -6,7 +6,7 @@ Integrates the new SpeechBrain-based voice enrollment system with
 the existing macOS screen unlock infrastructure.
 
 This bridges:
-- New: SpeechBrain speaker verification with Cloud SQL voiceprints
+- New: SpeechBrain speaker verification with local SQLite voiceprints
 - Existing: Mac unlock automation, keychain, screen lock detection
 """
 
@@ -56,7 +56,7 @@ class VoiceUnlockIntegration:
 
     Features:
     - Real speaker verification using SpeechBrain ECAPA-TDNN embeddings
-    - Cloud SQL voiceprint storage
+    - Local SQLite voiceprint storage
     - macOS screen lock detection
     - Keychain password retrieval
     """
@@ -100,7 +100,7 @@ class VoiceUnlockIntegration:
         logger.info("🚀 Initializing Voice Unlock Integration...")
 
         try:
-            # Initialize speaker verification with Cloud SQL
+            # Initialize speaker verification
             self.speaker_verification = speaker_verification_service_instance()
             await self.speaker_verification.initialize()
             logger.info("✅ Speaker verification initialized")

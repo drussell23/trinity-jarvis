@@ -321,19 +321,17 @@ def test_a_refusal_that_is_not_about_money_and_a_timeout_record_nothing(_ledger)
 def test_the_cloud_call_reports_its_refusal_and_still_raises(_ledger, monkeypatch):
     from backend.core import prime_router as pr
 
+    from backend.core import voice_brain_lane
+
     refused = _Refused(400, "Your credit balance is too low to access the Anthropic API.")
 
-    class Messages:
-        async def create(self, **_kw):
-            raise refused
+    async def held(job, payload, *, max_tokens, **params):   # the seam: its verdict, raised from the answer
+        raise voice_brain_lane.classify(refused) from refused
 
+    monkeypatch.setattr(voice_brain_lane, "claude_request", held)
     router = pr.PrimeRouter.__new__(pr.PrimeRouter)
     router._config = types.SimpleNamespace(cloud_timeout=5.0)
-
-    async def client():
-        return types.SimpleNamespace(messages=Messages())
-
-    router._get_cloud_client = client
-    with pytest.raises(_Refused):
+    with pytest.raises(voice_brain_lane.BrainFault) as raised:
         asyncio.run(router._generate_cloud("hi", None, None, 8, 0.0))
+    assert raised.value.__cause__ is refused
     assert not pr._cloud_lane_allowed()

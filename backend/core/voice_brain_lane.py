@@ -954,7 +954,8 @@ async def claude_request(job: str, payload: Dict[str, Any], *, max_tokens: int, 
         return response
 
 
-def _text_of(response: Any) -> str:
+def text_of(response: Any) -> str:
+    """A Claude response's answer: its text blocks joined, trimmed."""
     return "".join(getattr(block, "text", "") for block in (getattr(response, "content", None) or ())
                    if getattr(block, "type", "") == "text").strip()
 
@@ -965,17 +966,41 @@ async def claude_message(job: str, messages: List[Dict[str, Any]], *, max_tokens
     payload: Dict[str, Any] = {"messages": messages}
     if system:
         payload["system"] = system
-    return _text_of(await claude_request(job, payload, max_tokens=max_tokens))
+    return text_of(await claude_request(job, payload, max_tokens=max_tokens))
+
+
+def _relay_stream_event(paid: "PaidCall", event: Any) -> str:
+    """One server-sent event of a held stream: the prompt's usage told to
+    *paid* (``message_start``), or a text delta counted as written and
+    returned to be relayed. "" for any other event."""
+    from backend.core.paid_prices import usage_from_anthropic
+
+    kind = getattr(event, "type", "")
+    if kind == "message_start":
+        usage = getattr(getattr(event, "message", None), "usage", None)
+        if usage is not None:
+            paid.report_input(usage_from_anthropic(usage))
+        return ""
+    if kind != "content_block_delta":
+        return ""
+    text = getattr(getattr(event, "delta", None), "text", "") or ""
+    if text:
+        paid.emitted(text)
+    return text
 
 
 async def claude_stream(job: str, messages: List[Dict[str, Any]], *, max_tokens: int,
                         system: Optional[str] = None, **params: Any) -> AsyncIterator[str]:
     """Claude's answer for *job* as it is written (Anthropic's server-sent
-    events), through the seam: text deltas as they arrive. The prompt's
-    usage is taken from the stream's first event; the whole usage from its
-    last. A stream the caller stops reading (a barge-in) settles to the
-    prompt and what was written so far -- never the worst case it held."""
+    events), through the seam: text deltas as they arrive, then one
+    ``speech_segments.Ended`` -- text-free, so a consumer that only joins
+    text is unaffected -- saying why it stopped ("max_tokens" is a cut), as
+    the local lane ends its streams. The prompt's usage is taken from the
+    stream's first event; the whole usage from its last. A stream the caller
+    stops reading (a barge-in) settles to the prompt and what was written so
+    far -- never the worst case it held."""
     from backend.core.paid_prices import usage_from_anthropic
+    from backend.core.speech_segments import Ended
 
     spec = job_spec(job)
     provider, model = spec["provider"], spec["model"]
@@ -989,19 +1014,13 @@ async def claude_stream(job: str, messages: List[Dict[str, Any]], *, max_tokens:
             async with claude_client().messages.stream(model=model, max_tokens=max_tokens,
                                                        **paid.payload, **params) as events:
                 async for event in events:
-                    kind = getattr(event, "type", "")
-                    if kind == "message_start":
-                        usage = getattr(getattr(event, "message", None), "usage", None)
-                        if usage is not None:
-                            paid.report_input(usage_from_anthropic(usage))
-                    elif kind == "content_block_delta":
-                        text = getattr(getattr(event, "delta", None), "text", "") or ""
-                        if text:
-                            paid.emitted(text)
-                            yield text
+                    text = _relay_stream_event(paid, event)
+                    if text:
+                        yield text
                 final = await events.get_final_message()
                 if getattr(final, "usage", None) is not None:
                     paid.report(usage_from_anthropic(final.usage))
+            yield Ended(getattr(final, "stop_reason", "") or "")
         except (asyncio.CancelledError, GeneratorExit):
             raise
         except BrainFault:
@@ -1347,7 +1366,7 @@ __all__ = ["DEEP", "FAST", "BrainConfig", "BrainFault", "LaneBrain", "LaneDecisi
            "breaker", "call", "claude_client", "claude_message", "claude_request", "claude_stream", "classify", "doubleword_body",
            "job_model", "job_spec", "first_chunk_timeout_s", "lane_decision", "missing_models", "outbound",
            "open_call", "paid_call", "prompt_ceiling_tokens", "release_handed_over", "settle_handed_over", "provider_for", "reset_providers", "setting_float", "setting_int",
-           "stream", "stream_transport", "substantive", "think_budget_for", "two_brain_enabled", "two_brain_mode"]
+           "stream", "stream_transport", "substantive", "text_of", "think_budget_for", "two_brain_enabled", "two_brain_mode"]
 
 
 async def call(role: str, messages: List[Dict[str, Any]], *, caller_id: str,

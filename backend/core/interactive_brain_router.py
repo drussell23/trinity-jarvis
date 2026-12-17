@@ -132,14 +132,26 @@ def claude_model_for(complexity: str = _CLAUDE_DEFAULT_COMPLEXITY) -> str:
     named = (os.getenv("JARVIS_INTERACTIVE_CLAUDE_MODEL") or "").strip()
     if named:
         return named
+    from backend.core.voice_brain_lane import job_model
+
+    job = claude_job_for(complexity)
+    return job_model(job)[1] if job else ""
+
+
+def claude_job_for(complexity: str = _CLAUDE_DEFAULT_COMPLEXITY) -> str:
+    """The policy job (``assistant_models.jobs``) that answers *complexity*
+    on Claude -- an unknown complexity: the default one's. The name a held
+    call is made under (``voice_brain_lane.claude_request``), so the call is
+    priced, capped and ledgered as that job. "" when the policy names none."""
     from backend.core.voice_brain_lane import BrainFault, job_model
 
     for job in (f"{_CLAUDE_JOB_PREFIX}{complexity}", f"{_CLAUDE_JOB_PREFIX}{_CLAUDE_DEFAULT_COMPLEXITY}"):
         try:
-            return job_model(job)[1]
+            job_model(job)
         except BrainFault:
             continue
-    logger.warning("[InteractiveBrainRouter] the policy names no Claude model for %r", complexity)
+        return job
+    logger.warning("[InteractiveBrainRouter] the policy names no Claude job for %r", complexity)
     return ""
 
 # Vision task types → vision model (all types that require a multimodal/vision model)

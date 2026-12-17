@@ -4,7 +4,7 @@ Reasoning Activation Gate
 
 7-state FSM that controls whether the reasoning chain accepts commands.
 Uses capability-scoped gating: reasoning activates only when critical
-dependencies (J-Prime + specific agents) are healthy.
+dependencies (J-Prime, the planner, the detector) are healthy.
 
 Non-critical agents run independently and are not gated.
 """
@@ -44,7 +44,6 @@ def _env_bool(key: str, default: bool = False) -> bool:
 
 CRITICAL_FOR_REASONING: Set[str] = {
     "jprime_lifecycle",
-    "coordinator_agent",
     "predictive_planner",
     "proactive_detector",
 }
@@ -299,7 +298,7 @@ class ReasoningActivationGate:
             elif dep_name == "proactive_detector":
                 results[dep_name] = await self._check_detector()
             else:
-                results[dep_name] = await self._check_agent(dep_name)
+                results[dep_name] = await self._check_planner()
         return results
 
     async def _check_jprime(self) -> DepHealth:
@@ -373,57 +372,31 @@ class ReasoningActivationGate:
                 error=str(exc),
             )
 
-    async def _check_agent(self, name: str) -> DepHealth:
-        """Check an agent by calling execute_task with get_stats action."""
-        t0 = time.monotonic()
+    async def _check_planner(self) -> DepHealth:
+        """Probe the PredictivePlanningAgent the reasoning chain expands with
+        (``get_predictive_agent``) by asking it for its stats."""
+        name, t0 = "predictive_planner", time.monotonic()
+
+        def health(status: DepStatus, error: Optional[str] = None) -> DepHealth:
+            return DepHealth(
+                name=name, status=status, last_check=time.monotonic(),
+                response_time_ms=(time.monotonic() - t0) * 1000.0, error=error,
+            )
+
         try:
-            from backend.neural_mesh.agents.agent_initializer import (
-                get_agent_initializer,
+            from backend.neural_mesh.agents.predictive_planning_agent import (
+                get_predictive_agent,
             )
 
-            initializer = await get_agent_initializer()
-            agents = initializer.get_agents()  # type: ignore[union-attr]
-            agent = agents.get(name)
-            if agent is None:
-                elapsed_ms = (time.monotonic() - t0) * 1000.0
-                return DepHealth(
-                    name=name,
-                    status=DepStatus.UNAVAILABLE,
-                    last_check=time.monotonic(),
-                    response_time_ms=elapsed_ms,
-                    error=f"agent '{name}' not found",
-                )
-
-            # Probe with timeout
+            agent = await get_predictive_agent()
             await asyncio.wait_for(
-                agent.execute_task({"action": "get_stats"}),
-                timeout=2.0,
+                agent.execute_task({"action": "get_stats"}), timeout=2.0,
             )
-            elapsed_ms = (time.monotonic() - t0) * 1000.0
-            return DepHealth(
-                name=name,
-                status=DepStatus.HEALTHY,
-                last_check=time.monotonic(),
-                response_time_ms=elapsed_ms,
-            )
+            return health(DepStatus.HEALTHY)
         except asyncio.TimeoutError:
-            elapsed_ms = (time.monotonic() - t0) * 1000.0
-            return DepHealth(
-                name=name,
-                status=DepStatus.DEGRADED,
-                last_check=time.monotonic(),
-                response_time_ms=elapsed_ms,
-                error="probe timed out (2s)",
-            )
+            return health(DepStatus.DEGRADED, "probe timed out (2s)")
         except Exception as exc:
-            elapsed_ms = (time.monotonic() - t0) * 1000.0
-            return DepHealth(
-                name=name,
-                status=DepStatus.UNAVAILABLE,
-                last_check=time.monotonic(),
-                response_time_ms=elapsed_ms,
-                error=str(exc),
-            )
+            return health(DepStatus.UNAVAILABLE, str(exc))
 
     # ------------------------------------------------------------------
     # State evaluators (called by poll loop)

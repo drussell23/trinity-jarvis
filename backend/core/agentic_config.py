@@ -215,31 +215,6 @@ class MultiSpaceVisionConfig:
 
 
 @dataclass
-class NeuralMeshConfig:
-    """Configuration for Neural Mesh integration."""
-
-    # Enable/disable
-    enabled: bool = field(default_factory=lambda: os.getenv(
-        "JARVIS_NEURAL_MESH_ENABLED", "true"
-    ).lower() == "true")
-
-    # Communication bus
-    message_queue_size: int = field(default_factory=lambda: int(os.getenv(
-        "JARVIS_MESSAGE_QUEUE_SIZE", "1000"
-    )))
-
-    # Agent settings
-    max_concurrent_agents: int = field(default_factory=lambda: int(os.getenv(
-        "JARVIS_MAX_CONCURRENT_AGENTS", "10"
-    )))
-
-    # Health monitoring
-    health_check_interval: float = field(default_factory=lambda: float(os.getenv(
-        "JARVIS_HEALTH_CHECK_INTERVAL", "30.0"
-    )))
-
-
-@dataclass
 class TwoTierSecurityConfig:
     """Configuration for Two-Tier Agentic Security System."""
 
@@ -624,7 +599,6 @@ class AgenticConfig:
     # Core subsystem configurations
     computer_use: ComputerUseConfig = field(default_factory=ComputerUseConfig)
     multi_space_vision: MultiSpaceVisionConfig = field(default_factory=MultiSpaceVisionConfig)
-    neural_mesh: NeuralMeshConfig = field(default_factory=NeuralMeshConfig)
     autonomy: AutonomyConfig = field(default_factory=AutonomyConfig)
 
     # Two-Tier Agentic Security subsystem
@@ -663,9 +637,6 @@ class AgenticConfig:
     ).lower() == "true")
     enable_two_tier_security: bool = field(default_factory=lambda: os.getenv(
         "JARVIS_ENABLE_TWO_TIER", "true"
-    ).lower() == "true")
-    enable_neural_mesh_deep: bool = field(default_factory=lambda: os.getenv(
-        "JARVIS_NEURAL_MESH_DEEP", "true"
     ).lower() == "true")
     enable_agi_os_events: bool = field(default_factory=lambda: os.getenv(
         "JARVIS_AGI_OS_EVENTS", "true"
@@ -714,7 +685,6 @@ class AgenticConfig:
         # Map core subsystem configs
         _map_nested('computer_use', config.computer_use)
         _map_nested('multi_space_vision', config.multi_space_vision)
-        _map_nested('neural_mesh', config.neural_mesh)
         _map_nested('autonomy', config.autonomy)
 
         # Map Two-Tier Security subsystems
@@ -734,7 +704,7 @@ class AgenticConfig:
         global_keys = [
             'debug_mode', 'log_level', 'enable_computer_use',
             'enable_multi_space', 'enable_voice', 'enable_two_tier_security',
-            'enable_neural_mesh_deep', 'enable_agi_os_events'
+            'enable_agi_os_events'
         ]
         for key in global_keys:
             if key in data:
@@ -765,12 +735,6 @@ class AgenticConfig:
                 'space_switch_delay': self.multi_space_vision.space_switch_delay,
                 'max_spaces_to_capture': self.multi_space_vision.max_spaces_to_capture,
                 'enable_window_detection': self.multi_space_vision.enable_window_detection,
-            },
-            'neural_mesh': {
-                'enabled': self.neural_mesh.enabled,
-                'message_queue_size': self.neural_mesh.message_queue_size,
-                'max_concurrent_agents': self.neural_mesh.max_concurrent_agents,
-                'health_check_interval': self.neural_mesh.health_check_interval,
             },
             'autonomy': {
                 'default_mode': self.autonomy.default_mode,
@@ -885,7 +849,6 @@ class AgenticConfig:
             'enable_multi_space': self.enable_multi_space,
             'enable_voice': self.enable_voice,
             'enable_two_tier_security': self.enable_two_tier_security,
-            'enable_neural_mesh_deep': self.enable_neural_mesh_deep,
             'enable_agi_os_events': self.enable_agi_os_events,
         }
 
@@ -1011,14 +974,6 @@ class AgenticConfig:
                 issues.append("Tool registry match threshold must be between 0.0 and 1.0")
             if self.tool_registry.hot_reload_enabled and self.tool_registry.reload_interval <= 0:
                 issues.append("Tool registry reload interval must be > 0 when hot reload enabled")
-
-        # === Neural Mesh Validation ===
-
-        if self.neural_mesh.enabled:
-            if self.neural_mesh.message_queue_size < 1:
-                issues.append("Neural mesh message queue size must be >= 1")
-            if self.neural_mesh.max_concurrent_agents < 1:
-                issues.append("Neural mesh max concurrent agents must be >= 1")
 
         return issues
 

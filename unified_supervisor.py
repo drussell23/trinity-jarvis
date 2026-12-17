@@ -25025,7 +25025,6 @@ class CollectiveAI:
         self._lock = asyncio.Lock()
 
         # Connected subsystems
-        self._neural_mesh: Optional[Any] = None
         self._learning_goals: Optional[IntelligentLearningGoalsDiscovery] = None
 
         # Metrics
@@ -25034,10 +25033,6 @@ class CollectiveAI:
             "patterns_detected": 0,
             "recommendations_generated": 0,
         }
-
-    def connect_neural_mesh(self, mesh: Any) -> None:
-        """Connect to the Neural Mesh for event coordination."""
-        self._neural_mesh = mesh
 
     def connect_learning_goals(
         self, learning_goals: IntelligentLearningGoalsDiscovery
@@ -25176,10 +25171,6 @@ class CollectiveAI:
             "subsystems": {},
         }
 
-        # Get Neural Mesh state
-        if self._neural_mesh:
-            state["subsystems"]["neural_mesh"] = self._neural_mesh.get_stats()
-
         # Get Learning Goals state
         if self._learning_goals:
             state["subsystems"]["learning_goals"] = self._learning_goals.get_stats()
@@ -25193,7 +25184,6 @@ class CollectiveAI:
             "total_patterns": len(self._patterns),
             "connected_subsystems": sum(
                 [
-                    self._neural_mesh is not None,
                     self._learning_goals is not None,
                 ]
             ),
@@ -52197,19 +52187,6 @@ class HealthAggregator(SystemService):
         else:
             overall_status = "healthy"
 
-        # v258.4: Consult shared health state from Neural Mesh health monitor
-        import sys as _sys
-        _shared_h = getattr(_sys, '_jarvis_health_state', None)
-        if isinstance(_shared_h, dict):
-            _shared_ts = _shared_h.get("timestamp", 0)
-            if time.time() - _shared_ts <= 120.0:
-                _shared_status = _shared_h.get("overall_status", "healthy")
-                _severity = {"healthy": 0, "elevated": 1, "degraded": 2, "unhealthy": 3, "critical": 4}
-                _agg_sev = _severity.get(overall_status, 0)
-                _shared_sev = _severity.get(_shared_status, 0)
-                if _shared_sev > _agg_sev:
-                    overall_status = _shared_status if _shared_status != "critical" else "unhealthy"
-
         total_response_time = sum(h.response_time_ms for h in subsystem_health.values())
 
         result = HealthCheckResult(
@@ -60749,7 +60726,6 @@ class JarvisSystemKernel:
         # - Proactive event streaming
         self._agi_os: Optional[Any] = None  # AGIOSCoordinator
         self._agi_os_init_task: Optional[asyncio.Task] = None
-        self._neural_mesh_bridge: Optional[Any] = None  # Runtime↔Mesh bridge handle
 
         # v200.0: Two-Tier + AGI OS status tracking
         self._two_tier_status: Dict[str, Any] = {
@@ -61991,24 +61967,6 @@ class JarvisSystemKernel:
                         "[Supervisor] SAFE_PAUSE: %s.stop() failed: %s",
                         _sp_name, _sp_err,
                     )
-
-    def connect_neural_mesh(self, mesh: Any) -> None:
-        """
-        Register the active Neural Mesh bridge with kernel-owned integrations.
-
-        This provides a stable kernel-level contract used by AGI OS startup
-        wiring and allows kernel-managed subsystems to discover the live mesh
-        bridge without directly reaching into AGI OS internals.
-        """
-        self._neural_mesh_bridge = mesh
-
-        # Propagate to optional collective intelligence subsystem if present.
-        collective = getattr(self, "_collective_ai", None)
-        if collective is not None and hasattr(collective, "connect_neural_mesh"):
-            try:
-                collective.connect_neural_mesh(mesh)
-            except Exception as e:
-                self.logger.debug(f"[Kernel] CollectiveAI mesh wiring warning: {e}")
 
     def _control_plane_authorized(
         self,
@@ -63301,43 +63259,16 @@ class JarvisSystemKernel:
                     )
                 setattr(self, _recov_attr, None)
 
-        # v237.0/v251.0: Stop AGI OS + Neural Mesh + agents (prevents dangling tasks)
+        # v237.0/v251.0: Stop AGI OS (prevents dangling tasks)
         agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", 45.0))
         try:
             from agi_os import stop_agi_os
             await asyncio.wait_for(stop_agi_os(), timeout=agi_stop_timeout)
-            self.logger.info("[Kernel] AGI OS + Neural Mesh stopped")
+            self.logger.info("[Kernel] AGI OS stopped")
         except asyncio.TimeoutError:
             self.logger.warning(
                 f"[Kernel] AGI OS stop timed out after {agi_stop_timeout:.1f}s"
             )
-            # Fallback teardown path for partially stopped AGI systems.
-            try:
-                from neural_mesh import stop_jarvis_neural_mesh, stop_neural_mesh
-                fallback_timeout = max(5.0, min(20.0, agi_stop_timeout * 0.5))
-                try:
-                    await asyncio.wait_for(
-                        stop_jarvis_neural_mesh(),
-                        timeout=fallback_timeout,
-                    )
-                except Exception as _exc:
-                    self.logger.debug(
-                        "[Shutdown] Neural Mesh stop (jarvis): %s: %s",
-                        type(_exc).__name__, _exc,
-                    )
-                try:
-                    await asyncio.wait_for(
-                        stop_neural_mesh(),
-                        timeout=fallback_timeout,
-                    )
-                except Exception as _exc:
-                    self.logger.debug(
-                        "[Shutdown] Neural Mesh stop: %s: %s",
-                        type(_exc).__name__, _exc,
-                    )
-                self.logger.info("[Kernel] AGI fallback teardown attempted")
-            except Exception as fallback_err:
-                self.logger.debug(f"[Kernel] AGI fallback teardown error: {fallback_err}")
         except Exception as e:
             self.logger.debug(f"[Kernel] AGI OS cleanup error: {e}")
 
@@ -68288,8 +68219,7 @@ class JarvisSystemKernel:
             self._emit_event(SupervisorEventType.PHASE_START, "Phase: Trinity", phase="trinity", correlation_id=_cid_tr)
             if _TRACE_HOOKS_AVAILABLE:
                 _safe_trace(_trace_phase_enter, "trinity", progress=65, metadata={"correlation_id": _cid_tr})
-            issue_collector.set_current_phase("Phase 5: Trinity")
-            issue_collector.set_current_zone("Zone 5.7")
+            self._enter_trinity_phase()
             # v198.2: UNIFIED TRINITY TIMEOUT CALCULATION
             # =====================================================================
             # ROOT CAUSE FIX: Previously, DMS timeout and component startup timeout
@@ -69075,67 +69005,6 @@ class JarvisSystemKernel:
             # memory-intensive phase (~4.6GB ML loading). Memory may have
             # changed since last re-evaluation (post-intelligence).
             await _reevaluate_startup_mode("pre-agi-os")
-
-            # =================================================================
-            # v300.2: Zone 6.55 — Neural Mesh Agent Initialization
-            # Agents init independently of J-Prime. Non-fatal failures.
-            # =================================================================
-            self._current_startup_phase = "neural_mesh_agents"
-            self._current_startup_progress = 85
-            _neural_mesh_agents_ok = False
-            try:
-                # The process's one mesh (and one agent initializer): AGI OS
-                # starts the same singleton, and whichever runs first does the
-                # work. A coordinator built here was a second mesh, from a
-                # module path that does not exist (neural_mesh.coordinator).
-                from backend.neural_mesh.neural_mesh_coordinator import start_neural_mesh
-                from backend.neural_mesh.agents.agent_initializer import (
-                    initialize_production_agents,
-                )
-
-                _mesh_coordinator = await start_neural_mesh()
-
-                _agent_statuses = await initialize_production_agents(_mesh_coordinator)
-                _num_agents = len(_agent_statuses)
-                _neural_mesh_agents_ok = _num_agents > 0
-
-                self.logger.info(
-                    "[Kernel] Zone 6.55: Neural Mesh agents initialized: %d agents",
-                    _num_agents,
-                )
-
-                # Emit scheduler.graph_state telemetry
-                try:
-                    from backend.core.telemetry_contract import (
-                        TelemetryEnvelope, get_telemetry_bus,
-                    )
-                    _graph_env = TelemetryEnvelope.create(
-                        event_schema="scheduler.graph_state@1.0.0",
-                        source="agent_initializer",
-                        trace_id="boot",
-                        span_id="agent_init",
-                        partition_key="scheduler",
-                        payload={
-                            "total_agents": _num_agents,
-                            "initialized": _num_agents,
-                            "failed": 0,
-                            "agent_names": list(_agent_statuses.keys()),
-                        },
-                    )
-                    get_telemetry_bus().emit(_graph_env)
-                except Exception:
-                    pass
-
-                # Connect to supervisor's neural mesh bridge
-                self.connect_neural_mesh(_mesh_coordinator)
-
-            except asyncio.CancelledError:
-                raise
-            except Exception as exc:
-                self.logger.warning(
-                    "[Kernel] Zone 6.55: Neural Mesh agent init failed (non-critical): %s",
-                    exc,
-                )
 
             # =================================================================
             # v300.2: Zone 6.56 — Reasoning Activation Gate
@@ -74202,21 +74071,12 @@ class JarvisSystemKernel:
 
         with self.logger.section_start(LogSection.BOOT, "Zone 6.7 | AGI OS"):  # v258.3: renumbered from 6.5
             try:
-                # v251.1: Raised operational timeout from 60→90s to accommodate
-                # the neural mesh time-budget (default 75s).  init_timeout must
-                # exceed the neural mesh budget + headroom for other init phases
-                # (voice, approval, events, intelligence, orchestrator).
-                # Previously: operational=60, init=90 — neural mesh alone could
-                # take 300s (3 inner steps × 90-120s each), guaranteeing timeout.
+                # v251.1: operational timeout 90s, init timeout below the
+                # phase-hold hard cap. Both are ceilings, not waits: they were
+                # sized when AGI OS also started the neural mesh (removed
+                # 2026-12-16), so its phases now finish well inside them.
                 agi_os_operational_timeout = _get_env_float("JARVIS_AGI_OS_TIMEOUT", 90.0)
-                # v254.1: Raised default init timeout to 300s.
-                # AGI OS coordinator has 6 phases summing to ~220s:
-                # (components 35 + intelligence 45 + neural_mesh 100 + hybrid 5 +
-                # screen_analyzer 25 + connect 10 + reserves ~18 + overhead).
-                # 300s gives ~280s budget after supervisor reserves, yielding
-                # 60s headroom above the 220s phase total.
-                # v256.0: Default 300→270 to align with PHASE_HOLD_HARD_CAP (300-30=270).
-                # Eliminates "Clamping" warning. 270s is sufficient (phases need ≤220s).
+                # v256.0: Default 270s, aligned with PHASE_HOLD_HARD_CAP (300-30=270).
                 agi_os_init_timeout = _get_env_float(
                     "JARVIS_AGI_OS_INIT_TIMEOUT",
                     270.0,
@@ -74261,7 +74121,7 @@ class JarvisSystemKernel:
                     with contextlib.suppress(asyncio.TimeoutError, Exception):
                         await asyncio.wait_for(
                             self._narrator.speak(
-                                "Initializing AGI Operating System... Neural Mesh active.",
+                                "Initializing AGI Operating System...",
                                 wait=False,
                             ),
                             timeout=_get_env_float("JARVIS_AGI_OS_NARRATOR_TIMEOUT", 5.0),
@@ -74480,16 +74340,6 @@ class JarvisSystemKernel:
                         else:
                             self.logger.success("[AGI-OS] ✓ AGIOSCoordinator started")
 
-                        # v239.0: Connect agent runtime ↔ Neural Mesh
-                        if hasattr(self, '_agent_runtime') and self._agent_runtime:
-                            bridge = getattr(self._agi_os, '_jarvis_bridge', None)
-                            if bridge:
-                                try:
-                                    await self._agent_runtime.connect_to_neural_mesh(bridge)
-                                    self.connect_neural_mesh(bridge)
-                                    self.logger.success("[AGI-OS] ✓ AgentRuntime ↔ Neural Mesh connected")
-                                except Exception as e:
-                                    self.logger.warning(f"[AGI-OS] Runtime↔Mesh wiring failed (non-fatal): {e}")
                     else:
                         self.logger.warning("[AGI-OS] ⚠ AGIOSCoordinator failed to start")
 
@@ -78806,6 +78656,22 @@ class JarvisSystemKernel:
                 self._proactive_drive = None
                 self.logger.warning("[Kernel] Governance fallback: ProactiveDrive failed: %s", exc)
 
+    def _enter_trinity_phase(self) -> None:
+        """The kernel enters phase 5, whether or not it has work: the
+        lifecycle reaches READY only through STARTING_TRINITY, and the
+        phase's body (:meth:`_phase_trinity`) runs only with Trinity on.
+        Entered inside that body, a boot with JARVIS_TRINITY_ENABLED=false
+        failed at its last step: "Invalid transition: starting_intelligence
+        + ready" (2026-12-16 17:23)."""
+        issues = get_startup_issue_collector()
+        issues.set_current_phase("Phase 5: Trinity")
+        issues.set_current_zone("Zone 5.7")
+        self._state = self._lifecycle_engine.transition(
+            self._LifecycleEvent.TRINITY_START,
+            actor="supervisor",
+            reason="trinity" if self.config.trinity_enabled else "trinity (disabled: nothing to start)",
+        )
+
     async def _phase_trinity(self) -> bool:
         """
         Phase 5: Initialize Trinity cross-repo integration.
@@ -78824,13 +78690,10 @@ class JarvisSystemKernel:
         Starts:
         - J-Prime (local LLM inference or Hollow Client routing to GCP)
         - Reactor-Core (training pipeline)
-        """
-        self._state = self._lifecycle_engine.transition(
-            self._LifecycleEvent.TRINITY_START,
-            actor="supervisor",
-            reason="trinity",
-        )
 
+        The kernel has already entered the phase (``TRINITY_START``, at the
+        phase boundary in the startup sequence): this is its optional body.
+        """
         # v266.0: Single authoritative Trinity phase deadline.
         # All sub-waits in this phase are capped by remaining budget so we do not
         # hit an unrelated outer timeout while inner operations still expect time.
@@ -85982,7 +85845,6 @@ class JarvisSystemKernel:
                 zone_map = {
                     "backend": "backend",
                     "trinity": "trinity",
-                    "neural_mesh": "neural_mesh_agents",
                     "agi_os": "agi_os",
                     "governance": "governance",
                 }
@@ -88380,36 +88242,17 @@ class JarvisSystemKernel:
                     force_cancel_on_timeout=True,
                 )
 
-            # Stop AGI OS + Neural Mesh before broad task cancellation so
+            # Stop AGI OS before broad task cancellation so
             # subsystem-owned loops can unwind in dependency order.
             agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", 45.0))
             try:
                 from agi_os import stop_agi_os
                 await asyncio.wait_for(stop_agi_os(), timeout=agi_stop_timeout)
-                self.logger.info("[Kernel] AGI OS + Neural Mesh stopped")
+                self.logger.info("[Kernel] AGI OS stopped")
             except asyncio.TimeoutError:
                 self.logger.warning(
                     f"[Kernel] AGI OS stop timed out after {agi_stop_timeout:.1f}s"
                 )
-                try:
-                    from neural_mesh import stop_jarvis_neural_mesh, stop_neural_mesh
-                    fallback_timeout = max(5.0, min(20.0, agi_stop_timeout * 0.5))
-                    try:
-                        await asyncio.wait_for(
-                            stop_jarvis_neural_mesh(),
-                            timeout=fallback_timeout,
-                        )
-                    except Exception:
-                        pass
-                    try:
-                        await asyncio.wait_for(
-                            stop_neural_mesh(),
-                            timeout=fallback_timeout,
-                        )
-                    except Exception:
-                        pass
-                except Exception as agi_fallback_err:
-                    self.logger.debug(f"[Kernel] AGI fallback teardown error: {agi_fallback_err}")
             except Exception as agi_err:
                 self.logger.debug(f"[Kernel] AGI OS cleanup error: {agi_err}")
 

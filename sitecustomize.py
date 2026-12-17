@@ -36,3 +36,16 @@ if _platform.machine() in ("arm64", "aarch64"):
     _set_default("OPENBLAS_CORETYPE", "ARMV8")
 del _platform
 
+
+# Opt-in import audit (tools/dead_code/import_audit.py): records every
+# module each JARVIS Python process imports, children included, for the
+# dead-code map. Off, and one environment lookup, unless the folder is set.
+if os.environ.get("JARVIS_IMPORT_AUDIT_DIR"):
+    try:
+        from tools.dead_code.import_audit import install as _install_import_audit
+        _install_import_audit()
+        del _install_import_audit
+    except Exception as _exc:  # a diagnostic never stops a process; say why it is off
+        import sys as _sys
+        _sys.stderr.write(f"[import-audit] not started: {_exc!r}\n")
+        del _sys, _exc

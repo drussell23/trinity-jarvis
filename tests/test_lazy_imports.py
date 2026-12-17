@@ -7,8 +7,6 @@ from backend.core.lazy_imports import (
     torch,
     numpy,
     transformers,
-    get_lazy_neural_mesh_coordinator,
-    get_lazy_jarvis_bridge,
     get_lazy_vision_engine,
     get_lazy_speaker_verification,
     get_lazy_agi_os,
@@ -54,22 +52,6 @@ def test_get_ml_stack():
     assert stack["numpy"] is numpy
     assert stack["np"] is numpy
     assert stack["transformers"] is transformers
-
-
-def test_get_lazy_neural_mesh_coordinator():
-    """Test that get_lazy_neural_mesh_coordinator returns a LazyProxy."""
-    proxy = get_lazy_neural_mesh_coordinator()
-    assert hasattr(proxy, "_loaded")
-    assert proxy._preload_hint is True
-    assert proxy._singleton is True
-
-
-def test_get_lazy_jarvis_bridge():
-    """Test that get_lazy_jarvis_bridge returns a LazyProxy."""
-    proxy = get_lazy_jarvis_bridge()
-    assert hasattr(proxy, "_loaded")
-    assert proxy._preload_hint is True
-    assert proxy._singleton is True
 
 
 def test_get_lazy_vision_engine():

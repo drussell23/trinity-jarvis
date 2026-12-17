@@ -6,8 +6,9 @@
 * "Model speaker_verification failed to load" (bridge x3 + ERROR, AGI OS
   degraded): the loader returned None when no learning DB was attached yet,
   and the manager materialised None as "ready".
-* "Could not import VoiceUnlockIntegration from any path": five import
-  attempts, four of which can never work, hid one missing package.
+
+(The mesh bridge and its voice adapter, which the third warning came from,
+were removed with the mesh runtime on 2026-12-16.)
 """
 from __future__ import annotations
 
@@ -15,7 +16,6 @@ import asyncio
 import importlib
 import logging
 import sys
-import types
 
 import pytest
 
@@ -53,53 +53,3 @@ def test_the_service_accessor_never_returns_a_stand_in(monkeypatch):
     monkeypatch.setattr(svs, "_speaker_verification_service", None)
     service = svs.speaker_verification_service_instance()
     assert isinstance(service, svs.SpeakerVerificationService)
-
-
-def test_an_unavailable_model_is_skipped_without_retries(monkeypatch):
-    from backend.neural_mesh import jarvis_bridge as jb
-    bridge = jb.JARVISNeuralMeshBridge.__new__(jb.JARVISNeuralMeshBridge)
-    bridge._adapters, bridge._failed_agents = {}, {}
-    bridge._metrics = jb.BridgeMetrics()
-    bridge._config = types.SimpleNamespace(max_retries=3, retry_on_failure=True, retry_delay=0)
-    calls = []
-
-    async def factory(**_kw):
-        calls.append(1)
-        raise ai_loader.ModelUnavailable("speaker_verification is unavailable: no model")
-
-    assert asyncio.run(bridge._try_register_agent("voice_memory", factory, {}, "voice")) is None
-    assert calls == [1] and "voice_memory" not in bridge._failed_agents
-
-
-def test_a_missing_third_party_package_is_one_note_in_the_boot_summary(monkeypatch):
-    from backend.core import optional_dependencies as od
-    from backend.neural_mesh.adapters import voice_adapter
-    noted = []
-    monkeypatch.setattr(od, "note_missing", lambda package, feature, **kw: noted.append((package, feature)))
-    real_import = __builtins__["__import__"] if isinstance(__builtins__, dict) else __builtins__.__import__
-
-    def fake_import(name, *args, **kwargs):
-        if name == "backend.voice.voice_unlock_integration":
-            raise ModuleNotFoundError("No module named 'keyring'", name="keyring")
-        return real_import(name, *args, **kwargs)
-    monkeypatch.setattr("builtins.__import__", fake_import)
-    with pytest.raises(ModuleNotFoundError):
-        asyncio.run(voice_adapter.create_voice_unlock_adapter())
-    assert noted == [("keyring", "voice unlock")]
-
-
-def test_a_missing_module_of_our_own_is_not_called_an_extra(monkeypatch):
-    from backend.core import optional_dependencies as od
-    from backend.neural_mesh.adapters import voice_adapter
-    noted = []
-    monkeypatch.setattr(od, "note_missing", lambda package, feature, **kw: noted.append(package))
-    real_import = __builtins__["__import__"] if isinstance(__builtins__, dict) else __builtins__.__import__
-
-    def fake_import(name, *args, **kwargs):
-        if name == "backend.voice.voice_unlock_integration":
-            raise ModuleNotFoundError("No module named 'voice_unlock.x'", name="voice_unlock.x")
-        return real_import(name, *args, **kwargs)
-    monkeypatch.setattr("builtins.__import__", fake_import)
-    with pytest.raises(ModuleNotFoundError):
-        asyncio.run(voice_adapter.create_voice_unlock_adapter())
-    assert noted == []

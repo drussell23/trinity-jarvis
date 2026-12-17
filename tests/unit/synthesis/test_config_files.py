@@ -4,12 +4,6 @@ from pathlib import Path
 _SYNTH_DIR = Path("backend/neural_mesh/synthesis")
 
 
-def test_sandbox_allowlist_has_allowed_imports():
-    data = yaml.safe_load((_SYNTH_DIR / "sandbox_allowlist.yaml").read_text())
-    assert "allowed_imports" in data
-    assert "asyncio" in data["allowed_imports"]
-
-
 def test_gap_resolution_policy_has_defaults():
     data = yaml.safe_load((_SYNTH_DIR / "gap_resolution_policy.yaml").read_text())
     assert "version" in data

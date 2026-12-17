@@ -73,8 +73,6 @@ _LEGACY_AGENT_MAP: Dict[str, str] = {
     "email_summarization": "GoogleWorkspaceAgent",
     "calendar_query": "GoogleWorkspaceAgent",
     "complex_reasoning": "PredictivePlanningAgent",
-    "multi_step_planning": "CoordinatorAgent",
-    "proactive_narration": "ActivityRecognitionAgent",
     "app_control": "NativeAppControlAgent",
     "spatial_query": "SpatialAwarenessAgent",
     "pattern_analysis": "PatternRecognitionAgent",
@@ -312,23 +310,8 @@ async def _try_legacy_agent(
 
 
 def _get_legacy_agent(class_name: str) -> Optional[Any]:
-    """Lazy-load a legacy agent instance by class name.
-
-    Uses the agent_initializer's singleton pattern if available,
-    falls back to direct instantiation.
-    """
-    try:
-        # Try to get from the running agent registry
-        from backend.neural_mesh.agents.agent_initializer import get_agent_initializer
-        initializer = get_agent_initializer()
-        if initializer is not None:
-            agent = initializer.get_agent(class_name)
-            if agent is not None:
-                return agent
-    except Exception:
-        pass
-
-    # Direct instantiation fallback
+    """Lazy-load a legacy agent instance by class name (instantiated
+    directly from ``backend.neural_mesh.agents.<snake_case>``)."""
     try:
         import importlib
         module_name = _class_to_module(class_name)
@@ -372,8 +355,6 @@ def _classify_to_legacy_agent(command: str) -> Optional[str]:
         return "MemoryAgent"
     if any(w in cmd for w in ("plan", "predict", "anticipate", "next")):
         return "PredictivePlanningAgent"
-    if any(w in cmd for w in ("coordinate", "delegate", "assign")):
-        return "CoordinatorAgent"
     if any(w in cmd for w in ("pattern", "trend", "recurring")):
         return "PatternRecognitionAgent"
     if any(w in cmd for w in ("health", "status", "diagnostics")):

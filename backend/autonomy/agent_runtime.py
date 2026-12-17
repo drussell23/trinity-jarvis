@@ -453,9 +453,6 @@ class UnifiedAgentRuntime:
             "transfer", "payment", "purchase", "sudo", "admin",
         }
 
-        # v240.0: Mesh coordinator reference for heartbeat context gathering
-        self._mesh_coordinator = None
-
         # v241.0: Proactive goal deduplication — per-situation-type cooldowns
         self._proactive_cooldowns: Dict[str, float] = {}
         self._situation_cooldowns: Dict[str, float] = {
@@ -550,65 +547,6 @@ class UnifiedAgentRuntime:
 
         logger.info("[AgentRuntime] Stopped, %d goals checkpointed",
                      len(self._active_goals))
-
-    # v239.0: Neural Mesh ↔ Runtime bridge
-    async def connect_to_neural_mesh(self, bridge):
-        """Subscribe to Neural Mesh bus for goal submissions from agents.
-
-        Called by supervisor after AGI OS (Phase 6.5) starts the mesh.
-        Mesh agents can submit goals via CUSTOM messages with
-        mesh_action='submit_goal'.
-        """
-        if not bridge or not hasattr(bridge, 'coordinator'):
-            logger.debug("[AgentRuntime] No bridge/coordinator — mesh connection skipped")
-            return
-        coordinator = getattr(bridge, 'coordinator', None)
-        if not coordinator or not hasattr(coordinator, 'bus'):
-            logger.debug("[AgentRuntime] No coordinator bus — mesh connection skipped")
-            return
-        # v240.0: Store coordinator for heartbeat context queries
-        self._mesh_coordinator = coordinator
-        bus = coordinator.bus
-        if not bus:
-            logger.debug("[AgentRuntime] Bus is None — mesh connection skipped")
-            return
-
-        try:
-            from backend.neural_mesh.data_models import MessageType
-        except ImportError:
-            logger.warning("[AgentRuntime] Cannot import MessageType — mesh connection skipped")
-            return
-
-        runtime_ref = self  # prevent closure over 'self' confusion
-
-        async def _on_goal_submission(message):
-            """Handle mesh goal submission messages."""
-            payload = message.payload if hasattr(message, 'payload') else {}
-            if payload.get("mesh_action") != "submit_goal":
-                return  # Not a goal submission — ignore
-            description = payload.get("description")
-            if not description:
-                logger.warning("[AgentRuntime] Mesh goal missing 'description', ignoring")
-                return
-            try:
-                priority_str = payload.get("priority", "normal").upper()
-                priority = GoalPriority[priority_str] if priority_str in GoalPriority.__members__ else GoalPriority.NORMAL
-                from_agent = getattr(message, 'from_agent', 'unknown_mesh_agent')
-                goal_id = await runtime_ref.submit_goal(
-                    description=description,
-                    priority=priority,
-                    source=f"mesh:{from_agent}",
-                    context=payload.get("context"),
-                )
-                logger.info("[AgentRuntime] Goal from mesh:%s → %s", from_agent, goal_id)
-            except Exception as e:
-                logger.warning("[AgentRuntime] Mesh goal submission failed: %s", e)
-
-        try:
-            await bus.subscribe("agent_runtime", MessageType.CUSTOM, _on_goal_submission)
-            logger.info("[AgentRuntime] Connected to Neural Mesh bus for goal submissions")
-        except Exception as e:
-            logger.warning("[AgentRuntime] Failed to subscribe to mesh bus: %s", e)
 
     async def _wait_for_dependencies(self, timeout: float):
         """Wait for required components with retry."""
@@ -1424,8 +1362,6 @@ class UnifiedAgentRuntime:
     def _get_available_tools_text(self) -> str:
         """v239.0: Build available tools list for THINK prompts.
 
-        Groups mesh tools by agent for compact representation.
-        Shows built-in tools first, then mesh agent groups.
         Cap total lines via AGENT_RUNTIME_MAX_TOOLS_IN_PROMPT.
         """
         try:
@@ -1436,28 +1372,10 @@ class UnifiedAgentRuntime:
             if not all_tools:
                 return ""
 
-            lines: list = []
-            # Partition: built-in tools first, then mesh tools grouped by agent
-            mesh_by_agent: dict = {}  # agent_name -> [capability_name]
-            for t in all_tools:
-                name = t.metadata.name
-                if name.startswith("mesh:"):
-                    parts = name.split(":", 2)
-                    agent_key = parts[1] if len(parts) > 1 else "unknown"
-                    cap = parts[2] if len(parts) > 2 else name
-                    mesh_by_agent.setdefault(agent_key, []).append(cap)
-                else:
-                    lines.append(f"  - {name}: {t.metadata.description[:120]}")
-
-            # Mesh tools: one summary line per agent listing capabilities
-            for agent_name, caps in sorted(mesh_by_agent.items()):
-                cap_str = ", ".join(caps[:8])
-                if len(caps) > 8:
-                    cap_str += f", ... (+{len(caps) - 8} more)"
-                lines.append(f"  - mesh:{agent_name}:<capability>: [{cap_str}]")
-
-            if not lines:
-                return ""
+            lines: list = [
+                f"  - {t.metadata.name}: {t.metadata.description[:120]}"
+                for t in all_tools
+            ]
 
             lines = lines[:max_lines]
             return (
@@ -1714,7 +1632,7 @@ class UnifiedAgentRuntime:
         raw_params = action.get("params", action.get("parameters", {}))
         params = raw_params if isinstance(raw_params, dict) else {}
 
-        # v239.0: Direct registry dispatch (handles mesh + built-in tools)
+        # v239.0: Direct registry dispatch
         if tool_name:
             try:
                 from backend.autonomy.langchain_tools import ToolRegistry
@@ -2994,30 +2912,28 @@ class UnifiedAgentRuntime:
     # ─────────────────────────────────────────────────────────
 
     async def _gather_heartbeat_context(self) -> Dict[str, Any]:
-        """Gather context from mesh agents and system metrics for the
+        """Gather system metrics and the time of day for the
         intervention engine.  Returns {} on any failure — the heartbeat
         loop must never be blocked by context gathering."""
         if not _env_bool("AGENT_RUNTIME_HEARTBEAT_ENABLED", True):
             return {}
         global_timeout = _env_float("AGENT_RUNTIME_HEARTBEAT_TIMEOUT", 10.0)
-        agent_timeout = _env_float("AGENT_RUNTIME_HEARTBEAT_AGENT_TIMEOUT", 5.0)
         try:
             return await asyncio.wait_for(
-                self._gather_heartbeat_context_inner(agent_timeout),
+                self._gather_heartbeat_context_inner(),
                 timeout=global_timeout,
             )
         except (asyncio.TimeoutError, Exception) as e:
             logger.debug("[AgentRuntime] Heartbeat context gather failed: %s", e)
             return {}
 
-    async def _gather_heartbeat_context_inner(
-        self, agent_timeout: float
-    ) -> Dict[str, Any]:
-        """Parallel gather from mesh agents + cheap system metrics.
+    async def _gather_heartbeat_context_inner(self) -> Dict[str, Any]:
+        """Cheap system metrics and the time of day.
 
-        Populates both **situation-type keys** (consumed by
-        ``_detect_situation_type()``) and **UserState signal sources**
-        (consumed by ``_collect_user_state_signals()``).
+        The mesh agent queries that once added user and calendar signals
+        went with the neural mesh runtime (2026-12-16). The runtime was
+        attached to a mesh on some boots, but the December logs show no
+        runtime goal and no mesh tool call, so nothing consumed them.
         """
         context: Dict[str, Any] = {}
 
@@ -3038,148 +2954,10 @@ class UnifiedAgentRuntime:
             "is_weekend": now.weekday() >= 5,
         }
 
-        # ── Mesh agent queries (parallel, fault-isolated) ──────
-        coordinator = self._mesh_coordinator
-        if coordinator is None:
-            logger.debug("[AgentRuntime] No mesh coordinator — heartbeat context is system-only")
-            return context
-
-        results = await asyncio.gather(
-            self._safe_agent_query(
-                coordinator, "ContextTrackerAgent",
-                {"action": "get_context"}, agent_timeout,
-            ),
-            self._safe_agent_query(
-                coordinator, "GoalInferenceAgent",
-                {"action": "get_goal_history"}, agent_timeout,
-            ),
-            self._safe_agent_query(
-                coordinator, "SpatialAwarenessAgent",
-                {"action": "get_screen_state"}, agent_timeout,
-            ),
-            self._safe_agent_query(
-                coordinator, "GoogleWorkspaceAgent",
-                {"action": "check_calendar_events", "date": "today", "days": 1},
-                agent_timeout,
-            ),
-            return_exceptions=True,
-        )
-
-        ctx_result, goal_result, spatial_result, calendar_result = results
-
-        # ── Map ContextTrackerAgent → situation keys + signal sources
-        if isinstance(ctx_result, dict):
-            # Situation-type keys
-            session_duration = ctx_result.get("session_duration", 0)
-            if isinstance(session_duration, (int, float)):
-                context["time_without_break"] = session_duration
-            task_duration = ctx_result.get("current_task_duration", 0)
-            if isinstance(task_duration, (int, float)):
-                context["time_in_current_task"] = task_duration
-            # UserState signal sources
-            behavior = ctx_result.get("user_behavior") or ctx_result.get("behavior") or {}
-            if isinstance(behavior, dict):
-                context["user_behavior"] = {
-                    "task_switches": behavior.get("task_switches", 0),
-                    "time_on_task": behavior.get("time_on_task", task_duration),
-                    "recent_errors": behavior.get("recent_errors", 0),
-                }
-            else:
-                context["user_behavior"] = {
-                    "task_switches": 0,
-                    "time_on_task": task_duration,
-                    "recent_errors": 0,
-                }
-            interactions = ctx_result.get("system_interactions") or ctx_result.get("interactions") or {}
-            if isinstance(interactions, dict):
-                context["system_interactions"] = {
-                    "help_searches": interactions.get("help_searches", 0),
-                    "undo_redo_count": interactions.get("undo_redo_count", 0),
-                }
-            else:
-                context["system_interactions"] = {"help_searches": 0, "undo_redo_count": 0}
-
-        # ── Map GoalInferenceAgent → repetitive_actions
-        if isinstance(goal_result, dict):
-            history = goal_result.get("history") or goal_result.get("goals") or []
-            if isinstance(history, list):
-                from collections import Counter
-                categories = Counter(
-                    g.get("category", g.get("type", "unknown"))
-                    for g in history
-                    if isinstance(g, dict)
-                )
-                # Most frequent category count = repetitive_actions
-                most_common = categories.most_common(1)
-                context["repetitive_actions"] = most_common[0][1] if most_common else 0
-
-        # ── Map SpatialAwarenessAgent → vision_data signal source
-        if isinstance(spatial_result, dict):
-            screen_activity = spatial_result.get("screen_activity") or spatial_result.get("activity") or {}
-            context["vision_data"] = {"screen_activity": screen_activity if isinstance(screen_activity, dict) else {}}
-            # Extract idle_time if available for situation detection
-            idle_time = screen_activity.get("idle_time", 0) if isinstance(screen_activity, dict) else 0
-            if isinstance(idle_time, (int, float)) and idle_time > 0:
-                context.setdefault("time_without_break", idle_time)
-
-        # ── Map GoogleWorkspaceAgent → deadline_approaching
-        if isinstance(calendar_result, dict):
-            events = calendar_result.get("events") or []
-            if isinstance(events, list) and events:
-                deadline_threshold_min = 30
-                for event in events:
-                    if not isinstance(event, dict):
-                        continue
-                    start_str = event.get("start")
-                    if not start_str or not isinstance(start_str, str):
-                        continue
-                    try:
-                        from datetime import datetime as dt_cls
-                        # Handle ISO format with or without timezone
-                        start_str_clean = start_str.replace("Z", "+00:00")
-                        event_start = dt_cls.fromisoformat(start_str_clean)
-                        # Compare in naive if needed
-                        now_compare = now
-                        if event_start.tzinfo and not now_compare.tzinfo:
-                            from datetime import timezone
-                            now_compare = now.replace(tzinfo=timezone.utc)
-                        elif not event_start.tzinfo and now_compare.tzinfo:
-                            event_start = event_start.replace(tzinfo=now_compare.tzinfo)
-                        minutes_until = (event_start - now_compare).total_seconds() / 60
-                        if 0 < minutes_until <= deadline_threshold_min:
-                            context["deadline_approaching"] = True
-                            break
-                    except (ValueError, TypeError):
-                        continue
-
         keys = list(context.keys())
         logger.debug("[AgentRuntime] Heartbeat context keys: %s", keys)
         return context
 
-    async def _safe_agent_query(
-        self,
-        coordinator,
-        agent_name: str,
-        payload: Dict[str, Any],
-        timeout: float,
-    ) -> Optional[Dict[str, Any]]:
-        """Query a single mesh agent with timeout + error isolation.
-        Returns the agent's response dict, or None on any failure."""
-        try:
-            agent = coordinator.get_agent(agent_name)
-            if agent is None:
-                return None
-            result = await asyncio.wait_for(
-                agent.execute_task(payload),
-                timeout=timeout,
-            )
-            return result if isinstance(result, dict) else None
-        except asyncio.TimeoutError:
-            logger.debug("[AgentRuntime] Mesh agent %s timed out (%.1fs)", agent_name, timeout)
-            return None
-        except Exception as e:
-            logger.debug("[AgentRuntime] Mesh agent %s query failed: %s", agent_name, e)
-            return None
 
 
 # ─────────────────────────────────────────────────────────────

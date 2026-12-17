@@ -94,21 +94,6 @@ DEFAULT_PREWARM: Tuple[str, ...] = (
     "backend.core.trinity_ipc",
     # The registry walk `audit_ratchet.registered_ratchets` triggers.
     "backend.core.ouroboros.battle_test.repl_dispatch_registry",
-    # Caught with the signature of `backend.system` above -- `_write_atomic`
-    # -> `_cache_bytecode` -> `exec_module` -> `agent_initializer.py:25
-    # <module>`. Cold
-    # import measured at 12,929ms, the largest single import cost found in
-    # this arc, and it was landing on the event loop.
-    #
-    # It is placed LAST IN THIS TIER on purpose. The warm is sequential
-    # through one worker, so a 13-second entry ahead of the cheap,
-    # already-proven modules would delay every one of them. The inherited
-    # library tier does follow it and will wait -- acceptable, because those
-    # names are unmeasured guesses while this one is a measured 13s that
-    # currently lands on the loop. Warming it cannot make anything worse than
-    # the status quo, where the same cost is paid by whichever coroutine
-    # reaches it first.
-    "backend.neural_mesh.agents.agent_initializer",
 )
 
 #: Heavy THIRD-PARTY libraries. Moved here verbatim from a hardcoded list

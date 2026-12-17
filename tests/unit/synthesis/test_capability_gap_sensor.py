@@ -59,13 +59,15 @@ def test_capability_gap_in_valid_sources():
     assert "capability_gap" in _VALID_SOURCES
 
 
-def test_capability_gap_sensor_registered_in_agent_initializer():
-    """agent_initializer must import CapabilityGapSensor."""
+def test_capability_gap_sensor_is_built_by_the_intake_layer():
+    """The intake layer builds the sensor on its own router (the mesh agent
+    initializer's starter for it had no caller and went with the mesh)."""
+    import ast
     import importlib.util
     src = importlib.util.find_spec(
-        "backend.neural_mesh.agents.agent_initializer"
+        "backend.core.ouroboros.governance.intake.intake_layer_service"
     )
-    assert src is not None
-    assert src.origin is not None
-    text = open(src.origin).read()
-    assert "CapabilityGapSensor" in text
+    tree = ast.parse(open(src.origin).read())
+    built = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+             and getattr(node.func, "id", "") == "CapabilityGapSensor"]
+    assert built and {kw.arg for kw in built[0].keywords} >= {"intake_router", "repo"}

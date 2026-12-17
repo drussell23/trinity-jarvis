@@ -159,13 +159,13 @@ def test_the_assistants_cloud_paths_ask_the_one_resolver(monkeypatch):
                  "JARVIS_REASONING_MODEL", "CLAUDE_MODEL"):
         monkeypatch.delenv(name, raising=False)
     heavy = ibr.claude_model_for("heavy")
-    assert prime_router._cloud_model() == heavy
+    assert job_model(prime_router._cloud_job())[1] == heavy
     assert ums._claude_model() == heavy
     assert JarvisPrimeConfig().claude_model == heavy
     assert agentic_config.ComputerUseConfig().model_name == job_model("computer_use")[1]
     assert agentic_config.AutonomyConfig().reasoning_model == job_model("interactive_complex")[1]
     monkeypatch.setenv("CLAUDE_MODEL", "claude-sonnet-4-20250514")             # the old .env pin is read by none of them
-    assert prime_router._cloud_model() == heavy and JarvisPrimeConfig().claude_model == heavy
+    assert job_model(prime_router._cloud_job())[1] == heavy and JarvisPrimeConfig().claude_model == heavy
 
 
 def test_model_serving_prices_its_calls_from_the_one_table(monkeypatch):

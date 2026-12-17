@@ -110,18 +110,8 @@ def test_a_created_agent_is_initialised_before_use(bindings, monkeypatch):
     binding = _binding(entry="handle_workspace_query")
     monkeypatch.setattr(ab.AgentBinding, "instantiate", lambda self: _Agent())
     bindings["mail_agent"] = binding
-    import backend.neural_mesh.integration as nmi
-    monkeypatch.setattr(nmi, "get_neural_mesh_coordinator", lambda: None)
     agent = asyncio.run(RuntimeTaskOrchestrator()._get_live_agent("mail_agent"))
     assert calls == ["init"] and agent._initialized
-
-
-def test_the_mesh_running_instance_is_used_when_there_is_one(bindings, monkeypatch):
-    running = types.SimpleNamespace(_initialized=True)
-    import backend.neural_mesh.integration as nmi
-    monkeypatch.setattr(nmi, "get_neural_mesh_coordinator",
-                        lambda: types.SimpleNamespace(get_agent=lambda name: running))
-    assert asyncio.run(RuntimeTaskOrchestrator()._get_live_agent("mail_agent")) is running
 
 
 # --------------------------------------------------------- reading results

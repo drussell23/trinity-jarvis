@@ -219,7 +219,6 @@ paths = [
   # Database test scripts (use Secret Manager, no hardcoded secrets)
   '''check_db_schema.py''',
   '''check_schema.py''',
-  '''check_voice_samples.py''',
   '''test_voice_retrieval.py''',
   '''test_voice_with_real_audio.py''',
   '''test_asyncpg.py''',
@@ -231,15 +230,6 @@ paths = [
   '''backend/intelligence/cloud_sql_connection_manager.py''',
   '''backend/core/lifecycle_manager.py''',
   '''backend/core/vbi_debug_tracer.py''',
-  '''diagnose_voice_confidence.py''',
-  '''diagnose_verification_failure.py''',
-  '''diagnose_low_confidence.py''',
-  '''fix_voice_profiles.py''',
-  '''fix_voice_embedding_mismatch.py''',
-  '''fix_profile_ownership.py''',
-  '''regenerate_embedding_from_audio.py''',
-  '''reconstruct_embedding.py''',
-  '''verify_embedding_update.py''',
   # Test files can have mock secrets
   '''backend/tests/''',
   '''backend/*/tests/''',

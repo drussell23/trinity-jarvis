@@ -1,6 +1,6 @@
 """
 Tests for v239-v241 autonomy features:
-  - v239.0: NeuralMeshAgentTool, ToolRegistry, _execute_action registry dispatch
+  - v239.0: ToolRegistry, _execute_action registry dispatch
   - v240.0: _gather_heartbeat_context, _record_action_experience
   - v241.0: Proactive goal deduplication (_is_proactive_goal_cooled_down,
             _has_active_proactive_goal, _cleanup_proactive_cooldowns)
@@ -28,7 +28,6 @@ def _import_tool_classes():
     from backend.autonomy.langchain_tools import (
         FunctionTool,
         JARVISTool,
-        NeuralMeshAgentTool,
         ToolCategory,
         ToolMetadata,
         ToolRegistry,
@@ -37,7 +36,6 @@ def _import_tool_classes():
     return (
         FunctionTool,
         JARVISTool,
-        NeuralMeshAgentTool,
         ToolCategory,
         ToolMetadata,
         ToolRegistry,
@@ -56,15 +54,6 @@ def _import_runtime_classes():
     return UnifiedAgentRuntime, Goal, GoalPriority, GoalStatus, TERMINAL_STATES
 
 
-def _make_mock_agent(agent_name: str = "TestAgent", agent_type: str = "test"):
-    """Build a lightweight mock that passes as a BaseNeuralMeshAgent."""
-    agent = MagicMock()
-    agent.agent_name = agent_name
-    agent.agent_type = agent_type
-    agent.execute_task = AsyncMock(return_value={"status": "ok"})
-    return agent
-
-
 def _make_tool(
     name: str = "test_tool",
     category=None,
@@ -73,7 +62,7 @@ def _make_tool(
     tags=None,
 ):
     """Produce a minimal concrete JARVISTool for registry tests."""
-    (FunctionTool, JARVISTool_cls, _NMA, ToolCategory, ToolMetadata,
+    (FunctionTool, JARVISTool_cls, ToolCategory, ToolMetadata,
      _TR, ToolRiskLevel) = _import_tool_classes()
     cat = category or ToolCategory.UTILITY
     risk = risk_level or ToolRiskLevel.LOW
@@ -140,62 +129,6 @@ def runtime(mock_autonomous_agent):
 
 
 # ===================================================================
-# TestNeuralMeshAgentTool (5 tests)
-# ===================================================================
-
-class TestNeuralMeshAgentTool:
-    """Tests for the NeuralMeshAgentTool wrapper (v239.0)."""
-
-    async def test_execute_delegates_to_agent(self):
-        """_execute calls agent.execute_task with {action: capability, **kwargs}."""
-        *_, NeuralMeshAgentTool, ToolCategory, _, _, ToolRiskLevel = _import_tool_classes()
-        agent = _make_mock_agent("EmailBot", "communication")
-        tool = NeuralMeshAgentTool(
-            agent=agent,
-            capability="fetch_unread_emails",
-            category=ToolCategory.COMMUNICATION,
-        )
-        await tool._execute(folder="inbox", limit=5)
-        agent.execute_task.assert_awaited_once_with(
-            {"action": "fetch_unread_emails", "folder": "inbox", "limit": 5}
-        )
-
-    def test_tool_name_format(self):
-        """Name must follow mesh:{agent_name}:{capability}."""
-        _, _, NeuralMeshAgentTool, *_ = _import_tool_classes()
-        agent = _make_mock_agent("CalendarBot", "integration")
-        tool = NeuralMeshAgentTool(agent=agent, capability="list_events")
-        assert tool.name == "mesh:CalendarBot:list_events"
-
-    def test_metadata_tags(self):
-        """Tags include neural_mesh, agent_type, and agent_name."""
-        _, _, NeuralMeshAgentTool, *_ = _import_tool_classes()
-        agent = _make_mock_agent("SlackBot", "communication")
-        tool = NeuralMeshAgentTool(agent=agent, capability="send_message")
-        assert "neural_mesh" in tool.metadata.tags
-        assert "communication" in tool.metadata.tags
-        assert "SlackBot" in tool.metadata.tags
-
-    async def test_execute_propagates_exception(self):
-        """Exceptions from agent.execute_task must propagate, not be swallowed."""
-        _, _, NeuralMeshAgentTool, *_ = _import_tool_classes()
-        agent = _make_mock_agent()
-        agent.execute_task = AsyncMock(side_effect=RuntimeError("boom"))
-        tool = NeuralMeshAgentTool(agent=agent, capability="risky_op")
-        with pytest.raises(RuntimeError, match="boom"):
-            await tool._execute()
-
-    def test_timeout_in_metadata(self):
-        """timeout_seconds flows through to ToolMetadata."""
-        _, _, NeuralMeshAgentTool, *_ = _import_tool_classes()
-        agent = _make_mock_agent()
-        tool = NeuralMeshAgentTool(
-            agent=agent, capability="slow_task", timeout_seconds=120.0
-        )
-        assert tool.metadata.timeout_seconds == 120.0
-
-
-# ===================================================================
 # TestToolRegistry (8 tests)
 # ===================================================================
 
@@ -204,14 +137,14 @@ class TestToolRegistry:
 
     def test_singleton_pattern(self):
         """get_instance() returns the same object on repeated calls."""
-        _, _, _, _, _, ToolRegistry, _ = _import_tool_classes()
+        _, _, _, _, ToolRegistry, _ = _import_tool_classes()
         a = ToolRegistry.get_instance()
         b = ToolRegistry.get_instance()
         assert a is b
 
     def test_register_indexes_correctly(self):
         """After register, the tool is findable by name, category, and capability."""
-        (FunctionTool, _, _, ToolCategory, ToolMetadata,
+        (FunctionTool, _, ToolCategory, ToolMetadata,
          ToolRegistry, ToolRiskLevel) = _import_tool_classes()
         registry = ToolRegistry.get_instance()
         tool = _make_tool(
@@ -250,7 +183,7 @@ class TestToolRegistry:
 
     def test_unregister_cleans_indices(self):
         """After unregister, the tool is not findable by any index."""
-        _, _, _, ToolCategory, _, ToolRegistry, _ = _import_tool_classes()
+        _, _, ToolCategory, _, ToolRegistry, _ = _import_tool_classes()
         registry = ToolRegistry.get_instance()
         tool = _make_tool(
             name="to_remove",
@@ -268,7 +201,7 @@ class TestToolRegistry:
 
     def test_get_by_category(self):
         """get_by_category returns only tools matching the requested category."""
-        _, _, _, ToolCategory, _, ToolRegistry, _ = _import_tool_classes()
+        _, _, ToolCategory, _, ToolRegistry, _ = _import_tool_classes()
         registry = ToolRegistry.get_instance()
         tool_a = _make_tool(name="cat_a", category=ToolCategory.NETWORK)
         tool_b = _make_tool(name="cat_b", category=ToolCategory.SECURITY)
@@ -294,7 +227,7 @@ class TestToolRegistry:
 
     def test_search_matches_name_and_tags(self):
         """search() finds tools by name substring or tag."""
-        _, _, _, ToolCategory, _, ToolRegistry, ToolRiskLevel = _import_tool_classes()
+        _, _, ToolCategory, _, ToolRegistry, ToolRiskLevel = _import_tool_classes()
         registry = ToolRegistry.get_instance()
         tool = _make_tool(name="alpha_search_beta", tags=["gamma_tag"])
         registry.register(tool)
@@ -366,7 +299,7 @@ class TestExecuteAction:
 
 
 # ===================================================================
-# TestGatherHeartbeatContext (4 tests)
+# TestGatherHeartbeatContext (2 tests)
 # ===================================================================
 
 class TestGatherHeartbeatContext:
@@ -379,10 +312,9 @@ class TestGatherHeartbeatContext:
         result = await runtime._gather_heartbeat_context()
         assert result == {}
 
-    async def test_no_coordinator_returns_system_only(self, runtime, monkeypatch):
-        """_mesh_coordinator=None returns dict with system metrics only."""
+    async def test_context_is_system_metrics_and_time(self, runtime, monkeypatch):
+        """The heartbeat reads system metrics and the time of day, nothing more."""
         monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_ENABLED", "true")
-        runtime._mesh_coordinator = None
 
         with patch("psutil.cpu_percent", return_value=42.0), \
              patch("psutil.virtual_memory") as mock_vm:
@@ -393,102 +325,7 @@ class TestGatherHeartbeatContext:
         assert result["system_cpu_percent"] == 42.0
         assert "system_memory_percent" in result
         assert result["system_memory_percent"] == 67.5
-        assert "time_of_day" in result
-
-    async def test_agent_timeout_partial_context(self, runtime, monkeypatch):
-        """One agent times out; system metrics present, that agent's data absent."""
-        monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_ENABLED", "true")
-        monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_AGENT_TIMEOUT", "0.1")
-        monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_TIMEOUT", "2.0")
-
-        coordinator = MagicMock()
-
-        # ContextTrackerAgent works; GoalInferenceAgent times out; others None
-        ctx_agent = AsyncMock(return_value={"session_duration": 300})
-        goal_agent = AsyncMock(side_effect=asyncio.TimeoutError)
-        spatial_agent = None
-        calendar_agent = None
-
-        def _get_agent(name):
-            mapping = {
-                "ContextTrackerAgent": MagicMock(execute_task=ctx_agent),
-                "GoalInferenceAgent": MagicMock(execute_task=goal_agent),
-                "SpatialAwarenessAgent": spatial_agent,
-                "GoogleWorkspaceAgent": calendar_agent,
-            }
-            return mapping.get(name)
-
-        coordinator.get_agent = _get_agent
-        runtime._mesh_coordinator = coordinator
-
-        with patch("psutil.cpu_percent", return_value=10.0), \
-             patch("psutil.virtual_memory") as mock_vm:
-            mock_vm.return_value = MagicMock(percent=50.0)
-            result = await runtime._gather_heartbeat_context()
-
-        # System metrics always present
-        assert "system_cpu_percent" in result
-        # ContextTracker data should be mapped
-        assert result.get("time_without_break") == 300
-        # GoalInference timed out → repetitive_actions absent
-        assert "repetitive_actions" not in result
-
-    async def test_full_context_with_all_agents(self, runtime, monkeypatch):
-        """All four agent queries succeed; full context populated."""
-        monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_ENABLED", "true")
-        monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_AGENT_TIMEOUT", "5.0")
-        monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_TIMEOUT", "10.0")
-
-        coordinator = MagicMock()
-
-        ctx_data = {
-            "session_duration": 1200,
-            "current_task_duration": 600,
-            "user_behavior": {"task_switches": 3, "time_on_task": 600, "recent_errors": 1},
-            "system_interactions": {"help_searches": 2, "undo_redo_count": 5},
-        }
-        goal_data = {
-            "history": [
-                {"category": "coding"},
-                {"category": "coding"},
-                {"category": "email"},
-            ]
-        }
-        spatial_data = {
-            "screen_activity": {"idle_time": 120, "active_window": "Terminal"},
-        }
-        calendar_data = {"events": []}  # no imminent events
-
-        def _get_agent(name):
-            mapping = {
-                "ContextTrackerAgent": AsyncMock(return_value=ctx_data),
-                "GoalInferenceAgent": AsyncMock(return_value=goal_data),
-                "SpatialAwarenessAgent": AsyncMock(return_value=spatial_data),
-                "GoogleWorkspaceAgent": AsyncMock(return_value=calendar_data),
-            }
-            mock_agent = MagicMock()
-            mock_agent.execute_task = mapping[name]
-            return mock_agent
-
-        coordinator.get_agent = _get_agent
-        runtime._mesh_coordinator = coordinator
-
-        with patch("psutil.cpu_percent", return_value=25.0), \
-             patch("psutil.virtual_memory") as mock_vm:
-            mock_vm.return_value = MagicMock(percent=55.0)
-            result = await runtime._gather_heartbeat_context()
-
-        assert result["system_cpu_percent"] == 25.0
-        assert result["system_memory_percent"] == 55.0
-        assert result["time_without_break"] == 1200
-        assert result["time_in_current_task"] == 600
-        assert result["user_behavior"]["task_switches"] == 3
-        assert result["system_interactions"]["help_searches"] == 2
-        # Goal inference → repetitive_actions = most common category count
-        assert result["repetitive_actions"] == 2  # "coding" appears twice
-        # Spatial → vision_data
-        assert "vision_data" in result
-        assert result["vision_data"]["screen_activity"]["active_window"] == "Terminal"
+        assert set(result) == {"system_cpu_percent", "system_memory_percent", "time_of_day"}
 
 
 # ===================================================================

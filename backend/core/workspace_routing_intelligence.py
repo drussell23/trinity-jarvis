@@ -132,7 +132,6 @@ class WorkspaceIntentDetector:
 
         # Lazy-loaded components
         self._spatial_awareness = None
-        self._neural_mesh_bridge = None
 
         logger.info("[WorkspaceIntent] Detector initialized")
 

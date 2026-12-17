@@ -1,10 +1,10 @@
 """End-to-end smoke tests for autonomy wiring.
 
-Validates the 4 done criteria without real Google API or model inference.
+Validates done criteria 2-4 (criterion 1, the mesh coordinator's
+cross-registration, went with the mesh runtime) without real Google API or model inference.
 """
 import sys
 from pathlib import Path
-from unittest.mock import MagicMock
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "backend"))
@@ -12,26 +12,6 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent.parent / "backend"))
 
 class TestDoneCriteria:
     """Validate 4 done criteria from design doc."""
-
-    def test_criterion_1_coordinator_resolves_after_cross_registration(self):
-        """Valid auth: coordinator resolves immediately via cross-registration."""
-        import backend.neural_mesh.integration as mod
-        mod._neural_mesh_coordinator = None
-        mod._initialized = False
-
-        mock_coord = MagicMock()
-        mock_coord._running = True
-        mock_agent = MagicMock()
-        mock_coord.get_agent.return_value = mock_agent
-
-        from backend.neural_mesh.integration import (
-            set_neural_mesh_coordinator,
-            get_neural_mesh_coordinator,
-        )
-        set_neural_mesh_coordinator(mock_coord)
-        coord = get_neural_mesh_coordinator()
-        assert coord is mock_coord
-        assert coord.get_agent("google_workspace_agent") is mock_agent
 
     def test_criterion_2_auth_state_machine_transitions(self):
         """Expired token: AUTHENTICATED -> REFRESHING -> AUTHENTICATED."""

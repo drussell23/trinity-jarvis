@@ -3405,7 +3405,6 @@ memory_sovereign:
       psutil: 1
       watchdog: 1
       voice_unlock.ml.quantized_models: 207
-      backend.neural_mesh.agents.agent_initializer: 175
       backend.system: 64
       backend.core.trinity_ipc: 15
       backend.core.ouroboros.battle_test.repl_dispatch_registry: 12

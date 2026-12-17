@@ -68,9 +68,6 @@
  "backend/core/prime_client.py": {
   "key_read": 1
  },
- "backend/core/prime_router.py": {
-  "key_read": 1
- },
  "backend/core/proactive_command_detector.py": {
   "key_read": 1
  },

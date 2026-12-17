@@ -526,7 +526,7 @@ SHIPPED = {
     "desktop_quit": "mutates", "voice_enrollment": "pure", "visual_browser_agent": "mutates",
     "web_search_agent": "pure", "native_app_control_agent": "mutates", "google_workspace_agent": "pure",
     "mail_calendar_agent": "mutates", "spatial_awareness_agent": "mutates", "predictive_planning_agent": "pure",
-    "execution_tier_router": "pure", "coordinator_agent": "pure", "goal_inference_agent": "pure",
+    "execution_tier_router": "pure", "goal_inference_agent": "pure",
     "memory_agent": "pure", "context_tracker_agent": "pure", "health_monitor_agent": "pure",
     "error_analyzer_agent": "pure", "pattern_recognition_agent": "pure", "ghost_watch": "mutates",
     "app_inventory_service": "pure"}

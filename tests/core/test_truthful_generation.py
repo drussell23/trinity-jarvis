@@ -61,8 +61,8 @@ def test_no_cloud_fallback_when_the_paid_lane_authority_refuses(monkeypatch):
     monkeypatch.setattr(pr, "_cloud_lane_allowed", lambda: False)
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test-not-used")
     router = _router()
-    assert asyncio.run(router._get_cloud_client()) is None
     assert router._cloud_fallback_possible() is False
+    assert router.get_status()["cloud_client"]["available"] is False
 
 
 def test_a_stream_with_no_model_raises_instead_of_yielding_text(monkeypatch):

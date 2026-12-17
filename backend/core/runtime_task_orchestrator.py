@@ -1446,8 +1446,8 @@ class RuntimeTaskOrchestrator:
         logger.info("[RuntimeTask] All live agents disposed (%d)", len(self._live_agents))
 
     async def _get_live_agent(self, agent_name: str) -> Any:
-        """The agent, ready to work: the Neural Mesh's running instance when
-        it has one, else one created from its binding AND initialised.
+        """The agent, ready to work: one created from its binding AND
+        initialised, then kept for the rest of the process.
 
         An instance used to be created and dispatched to uninitialised: an
         agent builds what it works with in initialize() (the workspace agent
@@ -1456,16 +1456,6 @@ class RuntimeTaskOrchestrator:
         """
         if agent_name in self._live_agents:
             return self._live_agents[agent_name]
-
-        try:
-            from backend.neural_mesh.integration import get_neural_mesh_coordinator
-            coordinator = get_neural_mesh_coordinator()
-            running = coordinator.get_agent(agent_name) if coordinator is not None else None
-        except Exception:  # noqa: BLE001 -- no mesh: the binding serves
-            running = None
-        if running is not None and getattr(running, "_initialized", True):
-            self._live_agents[agent_name] = running
-            return running
 
         from backend.core.agent_bindings import get_agent_bindings
         bindings = get_agent_bindings()

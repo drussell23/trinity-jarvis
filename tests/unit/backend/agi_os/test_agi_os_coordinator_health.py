@@ -53,7 +53,6 @@ async def test_start_resets_status_maps_and_tracks_phase_results(monkeypatch):
 
     monkeypatch.setattr(coordinator, "_init_agi_os_components", _init_components)
     monkeypatch.setattr(coordinator, "_init_intelligence_systems", _noop)
-    monkeypatch.setattr(coordinator, "_init_neural_mesh", _noop)
     monkeypatch.setattr(coordinator, "_init_hybrid_orchestrator", _noop)
     monkeypatch.setattr(coordinator, "_init_screen_analyzer", _noop)
     monkeypatch.setattr(coordinator, "_connect_components", _noop)
@@ -92,7 +91,6 @@ async def test_start_adjusts_components_phase_timeout_for_sequential_mode(monkey
     monkeypatch.setenv("JARVIS_AGI_OS_SEQUENTIAL_COMPONENTS_TIMEOUT_MULTIPLIER", "2.0")
     monkeypatch.setattr(coordinator, "_init_agi_os_components", _noop)
     monkeypatch.setattr(coordinator, "_init_intelligence_systems", _noop)
-    monkeypatch.setattr(coordinator, "_init_neural_mesh", _noop)
     monkeypatch.setattr(coordinator, "_init_hybrid_orchestrator", _noop)
     monkeypatch.setattr(coordinator, "_init_screen_analyzer", _noop)
     monkeypatch.setattr(coordinator, "_connect_components", _noop)
@@ -151,8 +149,8 @@ def test_determine_health_state_treats_deferred_components_as_non_blocking():
         "approval": ComponentStatus(name="approval", available=True),
         "events": ComponentStatus(name="events", available=True),
         "orchestrator": ComponentStatus(name="orchestrator", available=True),
-        "neural_mesh": ComponentStatus(
-            name="neural_mesh",
+        "ghost_display": ComponentStatus(
+            name="ghost_display",
             available=False,
             healthy=False,
             error="Deferred: low memory",
@@ -160,32 +158,3 @@ def test_determine_health_state_treats_deferred_components_as_non_blocking():
     }
 
     assert coordinator._determine_health_state() == AGIOSState.ONLINE
-
-
-async def test_recover_single_component_reinitializes_neural_mesh(monkeypatch):
-    coordinator = AGIOSCoordinator()
-    coordinator._component_status["neural_mesh"] = ComponentStatus(
-        name="neural_mesh",
-        available=False,
-        error="Deferred: low memory",
-    )
-
-    class _UnhealthyMesh:
-        async def health_check(self):
-            return {"status": "unhealthy"}
-
-    coordinator._neural_mesh = _UnhealthyMesh()
-
-    async def _fake_init_neural_mesh() -> None:
-        coordinator._neural_mesh = object()
-        coordinator._component_status["neural_mesh"] = ComponentStatus(
-            name="neural_mesh",
-            available=True,
-            healthy=True,
-        )
-
-    monkeypatch.setattr(coordinator, "_init_neural_mesh", _fake_init_neural_mesh)
-
-    recovered = await coordinator._recover_single_component("neural_mesh")
-    assert recovered is coordinator._neural_mesh
-    assert coordinator._component_status["neural_mesh"].available is True

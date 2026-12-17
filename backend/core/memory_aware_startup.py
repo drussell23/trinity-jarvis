@@ -91,7 +91,6 @@ class StartupDecision:
     skip_local_speechbrain: bool
     skip_local_ecapa: bool
     skip_component_warmup: bool
-    skip_neural_mesh: bool
     gcp_vm_required: bool
     reason: str
     memory_status: MemoryStatus
@@ -106,7 +105,6 @@ class StartupDecision:
             "skip_local_speechbrain": self.skip_local_speechbrain,
             "skip_local_ecapa": self.skip_local_ecapa,
             "skip_component_warmup": self.skip_component_warmup,
-            "skip_neural_mesh": self.skip_neural_mesh,
             "gcp_vm_required": self.gcp_vm_required,
             "reason": self.reason,
             "memory_free_gb": self.memory_status.free_gb,
@@ -309,7 +307,6 @@ class MemoryAwareStartup:
                 skip_local_speechbrain=True,
                 skip_local_ecapa=True,
                 skip_component_warmup=True,
-                skip_neural_mesh=True,
                 gcp_vm_required=False,
                 reason=f"{why} - ML runs locally, each model loaded when first needed",
                 memory_status=memory,
@@ -328,7 +325,6 @@ class MemoryAwareStartup:
                 skip_local_speechbrain=False,
                 skip_local_ecapa=False,
                 skip_component_warmup=False,
-                skip_neural_mesh=False,
                 gcp_vm_required=False,
                 reason=why,
                 memory_status=memory,
@@ -355,7 +351,6 @@ class MemoryAwareStartup:
                 skip_local_speechbrain=True,
                 skip_local_ecapa=True,
                 skip_component_warmup=True,
-                skip_neural_mesh=True,
                 gcp_vm_required=True,
                 reason=f"{why} - using GCP for ML (prevents Processing... hang!)",
                 memory_status=memory,
@@ -382,7 +377,6 @@ class MemoryAwareStartup:
                 skip_local_speechbrain=True,
                 skip_local_ecapa=True,
                 skip_component_warmup=True,
-                skip_neural_mesh=True,
                 gcp_vm_required=True,
                 reason=f"{why} - emergency cloud-only mode",
                 memory_status=memory,

@@ -311,7 +311,6 @@ def test_concurrent_initialisers_share_one_run(monkeypatch):
 def test_every_production_site_uses_the_one_instance():
     for rel in ("backend/main.py", "backend/hud/voice_identity.py",
                 "backend/voice/voice_unlock_integration.py",
-                "backend/neural_mesh/adapters/voice_adapter.py",
                 "backend/core/parallel_initializer.py"):
         src = (REPO / rel).read_text(encoding="utf-8")
         assert "SpeakerVerificationService(" not in src, rel

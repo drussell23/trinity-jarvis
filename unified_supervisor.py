@@ -3914,7 +3914,7 @@ _BOOT_LOAD_COMPONENT = "startup_initialization"
 def _planned_ml_gb() -> float:
     """How much memory this boot's load will take: LEARNED from what the
     kernel's own process tree grew by over earlier boots
-    (_BootLoadMeter -> the OOM bridge's AdaptiveMemoryEstimator, persisted),
+    (_BootLoadMeter -> memory_admission's AdaptiveMemoryEstimator, persisted),
     within half to twice the configured figure (``JARVIS_PLANNED_ML_GB``),
     which stands alone until a boot has been measured.
 
@@ -3925,11 +3925,11 @@ def _planned_ml_gb() -> float:
     NEVER raises."""
     configured = max(0.0, _get_env_float("JARVIS_PLANNED_ML_GB", 4.6))
     try:
-        from backend.core.gcp_oom_prevention_bridge import get_adaptive_estimator
+        from backend.core.memory_admission import get_adaptive_estimator
         learned_mb, learned = get_adaptive_estimator().get_estimate(_BOOT_LOAD_COMPONENT)
         if learned and learned_mb > 0:
             return max(configured * 0.5, min(configured * 2.0, learned_mb / 1024.0))
-    except Exception:  # noqa: BLE001 -- no history, or the bridge is not importable here
+    except Exception:  # noqa: BLE001 -- no history, or the module is not importable here
         pass
     return configured
 
@@ -3969,7 +3969,7 @@ class _BootLoadMeter:
             self._began_mb = None
             if grown_mb <= 0:
                 return None
-            from backend.core.gcp_oom_prevention_bridge import get_adaptive_estimator
+            from backend.core.memory_admission import get_adaptive_estimator
             await asyncio.to_thread(
                 get_adaptive_estimator().record_actual_usage, _BOOT_LOAD_COMPONENT,
                 int(grown_mb), int(_planned_ml_gb() * 1024), True)
@@ -66274,12 +66274,11 @@ class JarvisSystemKernel:
                 caller="_startup_impl:oom_preflight",
             )
             try:
-                from core.gcp_oom_prevention_bridge import check_memory_before_heavy_init
+                from core.memory_admission import check_memory_before_heavy_init
                 _oom_result = await asyncio.wait_for(
                     check_memory_before_heavy_init(
                         component="startup_pipeline",
                         estimated_mb=3000,
-                        auto_offload=False,
                     ),
                     timeout=_oom_timeout,
                 )
@@ -66366,7 +66365,7 @@ class JarvisSystemKernel:
                 issue_collector.add_warning(
                     _oom_msg,
                     IssueCategory.SYSTEM,
-                    suggestion="Verify core.gcp_oom_prevention_bridge dependencies and memory telemetry",
+                    suggestion="Verify core.memory_admission dependencies and memory telemetry",
                 )
 
         # =====================================================================
@@ -91418,15 +91417,6 @@ class JarvisSystemKernel:
                         self.logger.info("[SelfHeal] Killed Chrome helper processes")
                 except Exception:
                     pass
-
-            # v223.0: Try GCP memory fallback
-            try:
-                from backend.core.gcp_vm_manager import get_local_memory_fallback
-                fallback = get_local_memory_fallback()
-                await fallback.attempt_local_relief(target_free_mb=2048)
-                self.logger.info("[SelfHeal] GCP memory fallback applied")
-            except (ImportError, Exception):
-                pass
 
             # If hybrid cloud is enabled, try offloading to GCP
             if hasattr(self, '_resource_registry') and self._resource_registry:

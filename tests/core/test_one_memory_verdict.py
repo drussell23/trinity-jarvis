@@ -89,7 +89,7 @@ def test_the_orchestrator_and_every_re_evaluation_ask_that_one_decision():
 
 def _estimator(monkeypatch, tmp_path):
     """A fresh estimator with its history in *tmp_path*, as the process's own."""
-    from backend.core import gcp_oom_prevention_bridge as bridge
+    from backend.core import memory_admission as bridge
     estimator = bridge.AdaptiveMemoryEstimator(history_file=tmp_path / "memory_history.json")
     monkeypatch.setattr(bridge, "get_adaptive_estimator", lambda: estimator)
     return estimator
@@ -110,7 +110,7 @@ def test_the_planned_load_is_the_configured_one_until_a_boot_has_been_measured(a
         estimator.record_actual_usage(us._BOOT_LOAD_COMPONENT, 90_000, 4096, True)
     assert us._planned_ml_gb() <= 8.0                 # ...nor above twice
     # ...and it is persisted: the next process plans with it.
-    from backend.core import gcp_oom_prevention_bridge as bridge
+    from backend.core import memory_admission as bridge
     assert bridge.AdaptiveMemoryEstimator(history_file=tmp_path / "memory_history.json") \
         .get_estimate(us._BOOT_LOAD_COMPONENT)[1] is True
 
@@ -175,53 +175,6 @@ def test_the_gcp_probe_does_not_call_credentials_a_cloud():
     probe = probe[:probe.index("_gcp_reachable = await")]
     assert "_cloud_execution_refusal() is not None" in probe and probe.index("_cloud_execution_refusal") < probe.index("asyncio.gather")
     assert source.count("cloud_unavailable=True") >= 3                     # each fallback of the probe is applied
-
-
-# -- the OOM bridge ------------------------------------------------------------------------------
-
-def _bridge(enabled: bool = True) -> Any:
-    from backend.core import gcp_oom_prevention_bridge as module
-    bridge = object.__new__(module.GCPOOMPreventionBridge)
-    bridge._gcp_vm_manager = types.SimpleNamespace(enabled=enabled)
-    return bridge
-
-
-def test_an_account_that_refuses_every_call_is_no_cloud_lane(account):
-    bridge = _bridge(enabled=True)
-    assert bridge._cloud_lane_possible() is True
-    account.note(BILLING)
-    assert bridge._cloud_lane_possible() is False                           # configured, enabled -- and refused
-
-
-def test_a_vm_attempt_that_shows_there_is_no_lane_is_decided_as_a_host_without_one(account, monkeypatch):
-    from backend.core import gcp_oom_prevention_bridge as module
-    bridge = _bridge(enabled=True)
-    degraded = []
-
-    async def initialize():
-        return None
-
-    async def memory_status():
-        return 9.0, 60.0                                                    # 9 GB available, 60% in use
-
-    async def vm_not_ready(**_):
-        account.note(BILLING)                                               # Google's answer to the attempt
-        return False, None, False
-
-    async def degradation(*_, **__):
-        degraded.append(True)
-        raise AssertionError("the degradation ladder is for a cloud that failed, not one that does not exist")
-
-    async def no_signal(_result):
-        return None
-
-    bridge.initialize, bridge._get_memory_status = initialize, memory_status
-    bridge._ensure_gcp_vm_ready_v2, bridge._try_graceful_degradation = vm_not_ready, degradation
-    bridge._write_oom_signal, bridge._check_history = no_signal, []
-    monkeypatch.setitem(module.OOM_PREVENTION_THRESHOLDS, "cloud_trigger_ram_gb", 8.0)   # so memory asks for the cloud
-    result = asyncio.run(bridge.check_memory_before_init("startup_initialization", estimated_mb=3000))
-    assert result.decision == module.MemoryDecision.LOCAL and result.can_proceed_locally and not degraded
-    assert result.recommended_startup_mode == "local_full"
 
 
 # -- the followers -------------------------------------------------------------------------------

@@ -402,7 +402,6 @@ class MemoryAwareScreenAnalyzer:
         Phase 2 (CONDITIONAL, memory-gated):
           - Full Claude Vision / J-Prime LLaVA analysis
           - Only runs when content changed AND memory allows
-          - Offloads to GCP when local memory tight but GCP VM ready
 
         Previous design gated the entire cycle (including the cheap Phase 1
         operations) behind a single memory check.  This caused captures to
@@ -563,30 +562,24 @@ class MemoryAwareScreenAnalyzer:
         """Phase 2: Full analysis, gated by memory for analysis cost only.
 
         Checks whether we can afford the analysis (~50MB for API payload +
-        processing).  If local memory is tight, offloads to GCP LLaVA
-        via PrimeClient.  If both are unavailable, skips analysis only —
-        Phase 1 data (capture, fingerprint, app detection) is already saved.
+        processing).  If memory is tight, skips analysis only — Phase 1
+        data (capture, fingerprint, app detection) is already saved.
         """
         # v259.0: estimated_mb reflects ANALYSIS cost (~50MB), not the
         # entire pipeline (was 1500MB — the process RSS limit).
         _analysis_mb = int(os.getenv('VISION_ANALYSIS_ESTIMATED_MB', '50'))
-        mem_ok, gcp_endpoint = await self._check_analysis_memory(_analysis_mb)
+        mem_ok = await self._check_analysis_memory(_analysis_mb)
 
         seen = False
-        attempted = bool(gcp_endpoint or mem_ok)
-        if gcp_endpoint:
-            # GCP VM available — offload heavy analysis
-            seen = await self._analyze_via_cloud(
-                phase1['screenshot'], gcp_endpoint, phase1
-            )
-        elif mem_ok:
-            # Local memory OK — run full Claude Vision analysis
+        attempted = mem_ok
+        if mem_ok:
+            # Memory OK — run full Claude Vision analysis
             seen = await self._run_full_analysis(phase1)
         else:
-            # Both unavailable — skip analysis, Phase 1 data is preserved
+            # Memory tight — skip analysis, Phase 1 data is preserved
             if not getattr(self, '_analysis_skip_logged', False):
                 logger.info(
-                    "Skipping full analysis (memory tight, GCP unavailable) "
+                    "Skipping full analysis (memory tight) "
                     "— captures and lightweight detection continue normally"
                 )
                 self._analysis_skip_logged = True
@@ -610,73 +603,43 @@ class MemoryAwareScreenAnalyzer:
                     "(next in %.1fs)", hold,
                 )
 
-    async def _check_analysis_memory(
-        self, analysis_mb: int
-    ) -> tuple:
+    async def _check_analysis_memory(self, analysis_mb: int) -> bool:
         """Check memory specifically for the analysis phase.
 
         v259.0: Separate from capture memory check.  Only gates the
         expensive analysis operation, not the cheap capture.
-
-        Returns:
-            (can_proceed_locally: bool, gcp_endpoint: Optional[str])
         """
         _oom_timeout = float(
             os.getenv("JARVIS_VISION_OOM_CHECK_TIMEOUT", "2.0")
         )
         try:
-            from core.gcp_oom_prevention_bridge import (
-                check_memory_before_heavy_init,
-            )
+            from core.memory_admission import check_memory_before_heavy_init
             result = await asyncio.wait_for(
                 check_memory_before_heavy_init(
                     component="vision_analysis",
                     estimated_mb=analysis_mb,
-                    auto_offload=False,
                 ),
                 timeout=_oom_timeout,
             )
-
-            if result.can_proceed_locally:
-                # Reset flags on recovery
-                self._analysis_skip_logged = False
-                self._memory_warned = False
-                return True, None
-
-            # Check if GCP VM can handle analysis
-            gcp_endpoint = None
-            if result.gcp_vm_ready and result.gcp_vm_ip:
-                gcp_endpoint = result.gcp_vm_ip  # Raw IP — PrimeClient handles port
-                if not getattr(self, '_cloud_offload_logged', False):
-                    logger.info(
-                        "OOM Bridge: offloading vision analysis to GCP VM at "
-                        "%s (avail=%.1fGB, tier=%s)",
-                        result.gcp_vm_ip,
-                        result.available_ram_gb,
-                        getattr(result, 'degradation_tier', 'unknown'),
-                    )
-                    self._cloud_offload_logged = True
-
-            if not gcp_endpoint and not getattr(self, '_memory_warned', False):
-                logger.warning(
-                    "OOM Bridge: analysis %s (avail=%.1fGB, tier=%s, "
-                    "gcp_ready=%s)",
-                    result.decision.value,
-                    result.available_ram_gb,
-                    getattr(result, 'degradation_tier', 'unknown'),
-                    result.gcp_vm_ready,
-                )
-                self._memory_warned = True
-
-            return False, gcp_endpoint
-
         except (ImportError, asyncio.TimeoutError, Exception) as e:
             logger.debug(
-                "OOM bridge unavailable: %s — using psutil fallback", e
+                "Memory admission unavailable: %s — using psutil fallback", e
             )
             # v259.0: Sync fallback uses analysis-specific check, not the
             # process RSS limit that always fails on a loaded system.
-            return self._check_analysis_memory_sync(analysis_mb), None
+            return self._check_analysis_memory_sync(analysis_mb)
+        if result.can_proceed_locally:
+            # Reset flags on recovery
+            self._analysis_skip_logged = False
+            self._memory_warned = False
+            return True
+        if not getattr(self, '_memory_warned', False):
+            logger.warning(
+                "Memory admission: analysis %s (avail=%.1fGB) — %s",
+                result.decision.value, result.available_ram_gb, result.reason,
+            )
+            self._memory_warned = True
+        return False
 
     def _check_analysis_memory_sync(self, analysis_mb: int) -> bool:
         """Sync fallback for analysis memory check.
@@ -850,70 +813,6 @@ class MemoryAwareScreenAnalyzer:
         
         return True
 
-    async def _check_memory_available_async(self) -> tuple:
-        """Async memory check with OOM bridge consultation.
-
-        v255.1: Runtime check consults OOM Prevention Bridge for cloud-aware
-        decision with 6-tier graceful degradation. Falls back to sync psutil
-        check if bridge unavailable.
-
-        v241.0: Returns (can_proceed_locally, gcp_endpoint_or_none) tuple.
-        When local memory is insufficient but a GCP VM is ready, returns
-        (False, endpoint_url) so the caller can offload capture to cloud.
-
-        Returns:
-            Tuple of (can_proceed: bool, gcp_endpoint: Optional[str])
-        """
-        _oom_timeout = float(os.getenv("JARVIS_VISION_OOM_CHECK_TIMEOUT", "2.0"))
-        try:
-            from core.gcp_oom_prevention_bridge import check_memory_before_heavy_init
-            result = await asyncio.wait_for(
-                check_memory_before_heavy_init(
-                    component="vision_system",
-                    estimated_mb=int(self.config.get('memory_limit_mb', 500)),
-                    auto_offload=False,
-                ),
-                timeout=_oom_timeout,
-            )
-
-            if result.can_proceed_locally:
-                # Reset warning flag on recovery
-                if getattr(self, '_memory_warned', False):
-                    self._memory_warned = False
-                return True, None
-
-            # v241.0: When local memory is insufficient, check if GCP VM
-            # can handle the capture instead of just skipping it.
-            gcp_endpoint = None
-            if result.gcp_vm_ready and result.gcp_vm_ip:
-                gcp_endpoint = f"http://{result.gcp_vm_ip}:8010/api/vision_capture"
-                if not getattr(self, '_cloud_offload_logged', False):
-                    logger.info(
-                        "OOM Bridge: offloading vision capture to GCP VM at %s "
-                        "(avail=%.1fGB, tier=%s)",
-                        result.gcp_vm_ip,
-                        result.available_ram_gb,
-                        getattr(result, 'degradation_tier', 'unknown'),
-                    )
-                    self._cloud_offload_logged = True
-
-            # Log skip only when no cloud fallback available
-            if not gcp_endpoint and not getattr(self, '_memory_warned', False):
-                logger.warning(
-                    "OOM Bridge: vision %s (avail=%.1fGB, tier=%s, gcp_ready=%s)",
-                    result.decision.value,
-                    result.available_ram_gb,
-                    getattr(result, 'degradation_tier', 'unknown'),
-                    result.gcp_vm_ready,
-                )
-                self._memory_warned = True
-
-            return False, gcp_endpoint
-
-        except (ImportError, asyncio.TimeoutError, Exception) as e:
-            logger.debug("OOM bridge unavailable: %s — falling back to psutil", e)
-            return self._check_memory_available(), None
-
     def _get_available_memory_mb(self) -> float:
         """Get available system memory in MB"""
         return psutil.virtual_memory().available / 1024 / 1024
@@ -965,152 +864,6 @@ class MemoryAwareScreenAnalyzer:
                 await self._phase2_analyze_if_memory_allows(phase1)
         except Exception as e:
             logger.error("Error capturing/analyzing screen: %s", e)
-
-    async def _analyze_via_cloud(
-        self,
-        screenshot: Any,
-        gcp_vm_ip: str,
-        phase1: Dict[str, Any],
-    ) -> bool:
-        """v259.0: Offload analysis to GCP LLaVA via PrimeClient.
-
-        Screenshot is already captured locally in Phase 1.  This method
-        encodes it as base64 JPEG and sends it to the J-Prime LLaVA
-        vision server (port 8001) using PrimeClient.send_vision_request(),
-        which produces OpenAI-compatible multimodal messages.
-
-        Previous implementation (v241.0 _capture_via_cloud) had three bugs:
-        - Wrong port (8010 instead of 8001)
-        - Wrong format (raw PNG bytes instead of base64 JSON)
-        - Re-captured screenshot (already done in Phase 1)
-
-        Results are fed back into the local event pipeline so downstream
-        consumers see no difference between local and cloud analysis. True
-        when the model produced an analysis.
-        """
-        _cloud_timeout = float(
-            os.getenv("JARVIS_VISION_CLOUD_TIMEOUT", "120.0")
-        )
-        try:
-            from backend.core.prime_client import get_prime_client
-
-            client = await get_prime_client()
-            if client is None:
-                logger.warning(
-                    "PrimeClient unavailable — cannot offload to GCP"
-                )
-                return False
-
-            # Encode screenshot as base64 JPEG for PrimeClient
-            img = screenshot
-            if isinstance(img, Image.Image):
-                buf = io.BytesIO()
-                img.save(buf, format="JPEG", quality=85)
-                image_b64 = base64.b64encode(buf.getvalue()).decode('ascii')
-            elif hasattr(img, 'tobytes'):
-                # numpy array — convert via PIL
-                pil_img = Image.fromarray(np.asarray(img))
-                buf = io.BytesIO()
-                pil_img.save(buf, format="JPEG", quality=85)
-                image_b64 = base64.b64encode(buf.getvalue()).decode('ascii')
-            else:
-                logger.debug(
-                    "Cloud analysis: unsupported screenshot type %s",
-                    type(img),
-                )
-                return False
-
-            # Send to J-Prime LLaVA vision server via PrimeClient
-            prompt = (
-                "Analyze the current screen and provide:\n"
-                "1. Currently active application\n"
-                "2. Key UI elements visible\n"
-                "3. Any error messages or dialogs\n"
-                "4. What the user appears to be doing\n"
-                "5. Any text content that might be relevant\n"
-                "Be concise but thorough."
-            )
-
-            response = await asyncio.wait_for(
-                client.send_vision_request(
-                    image_base64=image_b64,
-                    prompt=prompt,
-                    max_tokens=512,
-                    temperature=0.1,
-                    timeout=_cloud_timeout,
-                ),
-                timeout=_cloud_timeout + 5.0,
-            )
-
-            if not response or not response.content:
-                logger.warning("GCP vision analysis returned empty response")
-                return False
-
-            # Build analysis dict matching local format
-            analysis = {
-                'success': True,
-                'description': response.content,
-                'timestamp': time.time(),
-                'raw_data': {
-                    'source': 'gcp_llava',
-                    'gcp_vm_ip': gcp_vm_ip,
-                    'latency_ms': getattr(response, 'latency_ms', 0),
-                    'model': getattr(response, 'model', 'llava'),
-                },
-            }
-
-            # Update screen state from cloud analysis
-            self._update_screen_state(analysis)
-
-            current_app = (
-                self.current_screen_state.get('current_app')
-                or phase1.get('current_quick_app', '')
-            )
-            previous_app = phase1.get('previous_quick_app', '')
-
-            await self._trigger_event('content_changed', {
-                'app': current_app,
-                'previous_app': previous_app,
-                'text': response.content,
-                'visual_elements': [],
-                'analysis_source': 'gcp_llava',
-                'analysis': analysis,
-                '_event_fingerprint': self._fingerprint_text(
-                    response.content
-                ),
-                '_event_cooldown_seconds': float(
-                    self.config['content_change_cooldown_seconds']
-                ),
-            })
-
-            # Process semantic events from analysis
-            await self._process_screen_events(analysis)
-
-            # Reset flags on success
-            self._cloud_offload_logged = False
-            self._analysis_skip_logged = False
-            return True
-
-        except ImportError:
-            logger.debug(
-                "PrimeClient not available for cloud vision offload"
-            )
-        except asyncio.TimeoutError:
-            logger.warning(
-                "GCP vision analysis timed out after %.0fs", _cloud_timeout
-            )
-        except Exception as e:
-            logger.warning(
-                "GCP vision analysis failed: %s — will retry next cycle", e
-            )
-        return False
-
-    # Legacy alias for backward compatibility
-    async def _capture_via_cloud(self, gcp_endpoint: str) -> None:
-        """Deprecated — use _analyze_via_cloud instead."""
-        logger.debug(
-            "_capture_via_cloud is deprecated; use _analyze_via_cloud"
-        )
 
     # ── Public API for cache sharing (v259.0) ───────────────────
 

@@ -122,22 +122,17 @@ try:
 except ImportError:
     TASK_MANAGER_AVAILABLE = False
 
-# v131.0: Import GCP OOM Prevention Bridge for pre-flight memory checks
-# v132.0: Added DegradationTier for graceful degradation support
+# Pre-flight memory admission: may the heavy startup load run in this machine's memory?
 OOM_PREVENTION_AVAILABLE = False
-_DegradationTierType = None  # Placeholder for type (will be set by import)
 try:
-    from core.gcp_oom_prevention_bridge import (
+    from core.memory_admission import (
         check_memory_before_heavy_init,
         MemoryDecision,
-        DegradationTier,  # v132.0
         HEAVY_COMPONENT_MEMORY_ESTIMATES,
     )
     OOM_PREVENTION_AVAILABLE = True
-    _DegradationTierType = DegradationTier  # Store for type checking
 except ImportError:
-    DegradationTier = None  # Fallback placeholder
-    logging.getLogger(__name__).debug("OOM Prevention Bridge not available")
+    logging.getLogger(__name__).debug("Memory admission not available")
 
 # Shared startup admission gate (v271.1)
 STARTUP_ADMISSION_AVAILABLE = False
@@ -990,12 +985,8 @@ class ParallelInitializer:
         # v131.0: OOM PREVENTION - Pre-flight memory check before heavy components
         # =========================================================================
         # This prevents SIGKILL (exit code -9) crashes during initialization by
-        # detecting low memory BEFORE loading heavy ML models and offloading to GCP.
+        # detecting low memory BEFORE loading heavy ML models.
         # =========================================================================
-        # Track GCP offload state (stored in app.state for component access)
-        self.app.state.gcp_offload_active = False
-        self.app.state.gcp_vm_ip = None
-        self.app.state.oom_degradation_active = False  # v132.0
         self.app.state.oom_bridge_available = bool(OOM_PREVENTION_AVAILABLE)
 
         def _force_sequential_on_bridge_unavailable(reason: str) -> None:
@@ -1025,7 +1016,6 @@ class ParallelInitializer:
                 memory_result = await check_memory_before_heavy_init(
                     component="startup_initialization",
                     estimated_mb=total_estimated_mb,
-                    auto_offload=True,
                 )
                 _recommended_mode = str(
                     getattr(memory_result, "recommended_startup_mode", "")
@@ -1036,73 +1026,19 @@ class ParallelInitializer:
                         os.environ["JARVIS_STARTUP_MEMORY_MODE"] = _recommended_mode
                 self._sync_startup_admission_gate("parallel_initializer:oom_bridge_result")
 
-                if memory_result.decision == MemoryDecision.CLOUD_REQUIRED:
-                    logger.warning(f"[OOM Prevention] ⚠️ Local RAM insufficient - GCP offload required")
-                    if memory_result.gcp_vm_ready:
-                        self.app.state.gcp_offload_active = True
-                        self.app.state.gcp_vm_ip = memory_result.gcp_vm_ip
-                        logger.info(f"[OOM Prevention] ✅ GCP VM ready at {memory_result.gcp_vm_ip}")
-                        logger.info(f"[OOM Prevention] Heavy components will be offloaded to cloud")
-                    else:
-                        _avail_gb = float(getattr(memory_result, "available_ram_gb", 0.0) or 0.0)
-                        logger.error(
-                            "[OOM Prevention] ❌ GCP VM unavailable for CLOUD_REQUIRED "
-                            "(avail=%.1fGB) — degrading deterministically",
-                            _avail_gb,
-                        )
-                        if _avail_gb <= 0.0 or _avail_gb < 4.0:
-                            self._force_sequential = True
-                            logger.warning(
-                                "[OOM Prevention] CLOUD_REQUIRED fallback forcing sequential init "
-                                "(avail=%.1fGB)",
-                                _avail_gb,
-                            )
-                        self.app.state.oom_degradation_active = True
-
-                elif memory_result.decision == MemoryDecision.CLOUD:
-                    logger.info(f"[OOM Prevention] ☁️ Cloud recommended (optional)")
-                    if memory_result.gcp_vm_ready:
-                        self.app.state.gcp_offload_active = True
-                        self.app.state.gcp_vm_ip = memory_result.gcp_vm_ip
-                        logger.info(f"[OOM Prevention] Using GCP VM at {memory_result.gcp_vm_ip}")
-                    else:
-                        _avail_gb = float(getattr(memory_result, "available_ram_gb", 0.0) or 0.0)
-                        if _avail_gb <= 0.0 or _avail_gb < 4.0:
-                            self._force_sequential = True
-                            logger.warning(
-                                "[OOM Prevention] CLOUD recommended but bridge reports low RAM "
-                                "(avail=%.1fGB) — forcing sequential init",
-                                _avail_gb,
-                            )
-
-                elif memory_result.decision == MemoryDecision.DEGRADED:
-                    # v132.0: Graceful degradation - proceed with reduced functionality
-                    tier_name = memory_result.degradation_tier.value if memory_result.degradation_tier else "unknown"
-                    logger.info(f"[OOM Prevention] ⚡ Using graceful degradation (Tier: {tier_name})")
-                    if memory_result.fallback_strategy:
-                        logger.info(f"[OOM Prevention] Strategy: {memory_result.fallback_strategy.description}")
-                    # Store degradation state for components to query
-                    self.app.state.oom_degradation_active = True
-                    self.app.state.oom_degradation_tier = memory_result.degradation_tier
-                    self.app.state.oom_fallback_strategy = memory_result.fallback_strategy
-
-                elif memory_result.decision == MemoryDecision.ABORT:
+                if memory_result.decision == MemoryDecision.ABORT:
                     # The whole startup load, taken at once, would leave the
                     # host critical, and nothing can take it elsewhere. Not a
-                    # failure of this boot: it goes on in the mode the bridge
-                    # names (its fail-closed mode for the memory there is),
+                    # failure of this boot: it goes on in the mode memory
+                    # admission names (its fail-closed mode for the memory there is),
                     # loading with care -- said once, as what it is.
                     logger.warning(
                         "[OOM Prevention] %s — continuing in %s mode",
                         memory_result.reason,
                         getattr(memory_result, "recommended_startup_mode", None) or "a reduced",
                     )
-                    self.app.state.oom_abort_attempted = True
-
                 else:
                     logger.info(f"[OOM Prevention] ✅ Sufficient local RAM ({memory_result.available_ram_gb:.1f}GB)")
-                    if memory_result.gcp_auto_enabled:
-                        logger.info("[OOM Prevention] 🔧 Note: GCP was auto-enabled for future use")
 
             except Exception as e:
                 _force_sequential_on_bridge_unavailable(str(e) or type(e).__name__)

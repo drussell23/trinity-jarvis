@@ -14,6 +14,7 @@ import ast
 import asyncio
 import gc
 import inspect
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -168,10 +169,18 @@ def test_the_question_holds_no_act():
         assert not imported & {"gc", "subprocess", "asyncio", "gcp_vm_manager"}, (name, imported)
 
 
-def test_relief_still_has_its_owner():
-    """Relief was not deleted with the side effect: the memory fallback
-    still offers it, behind its own cooldown, and the kernel still calls it."""
-    fallback = (REPO / "backend/core/gcp_vm_manager.py").read_text(encoding="utf-8")
-    assert "async def attempt_local_relief" in fallback and "self._gc_cooldown" in fallback
+def _kernel_method(name: str) -> ast.AsyncFunctionDef:
+    """One method of the kernel, parsed alone: the kernel is too big to parse whole."""
     kernel = (REPO / "unified_supervisor.py").read_text(encoding="utf-8")
-    assert "fallback.attempt_local_relief(" in kernel
+    start = kernel.index(f"    async def {name}(")
+    end = re.search(r"\n    (?:async )?def ", kernel[start + 1:]).start() + start + 1
+    return ast.parse(textwrap.dedent(kernel[start:end])).body[0]
+
+
+def test_relief_still_has_its_owner():
+    """Relief was not deleted with the side effect: the kernel's self-heal
+    owns it and still collects, and no longer reaches a cloud fallback."""
+    heal = _kernel_method("_heal_memory_pressure")
+    called = {getattr(n.func, "attr", getattr(n.func, "id", "")) for n in ast.walk(heal) if isinstance(n, ast.Call)}
+    assert "collect" in called
+    assert not called & {"attempt_local_relief", "get_local_memory_fallback"}, called

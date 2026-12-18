@@ -5,14 +5,13 @@ Vision Routing Policy — Single Source of Truth (v290.0)
 All vision analysis requests route through this module.
 No one reimplements routing. Deterministic, typed, traceable.
 
-J-Prime is PRIMARY (free, GCP). Claude API is SECONDARY (costs money).
+J-Prime is PRIMARY (free, local). Claude API is SECONDARY (costs money).
 
 Decision precedence:
-  1. cloud_offload_required → J-Prime (mandatory, memory gate)
-  2. priority="high" AND NOT cloud_offload → Claude (explicit escalation)
-  3. J-Prime healthy → J-Prime (default)
-  4. J-Prime degraded/down → Claude (fallback)
-  5. Both down → cooldown error
+  1. priority="high" → Claude (explicit escalation)
+  2. J-Prime healthy → J-Prime (default)
+  3. J-Prime degraded/down → Claude (fallback)
+  4. Both down → cooldown error
 """
 
 import logging
@@ -43,7 +42,6 @@ class VisionRequest:
     image_base64: str
     prompt: str
     priority: str = "normal"  # "normal" | "high"
-    cloud_offload_required: bool = False
     max_tokens: int = 512
     temperature: float = 0.1
     timeout: float = 120.0
@@ -185,22 +183,11 @@ class VisionRoutingPolicy:
                 fallback_chain=[],
             )
 
-        cloud_offload = request.cloud_offload_required
-        force_claude = request.priority == "high" and not cloud_offload
+        force_claude = request.priority == "high"
         jprime_state = self._jprime.check_and_update_cooldown()
         claude_state = self._claude.check_and_update_cooldown()
 
-        # 1. Cloud offload required → J-Prime mandatory
-        if cloud_offload:
-            return VisionRoutingDecision(
-                provider="jprime",
-                reason="cloud_offload_required: local memory insufficient, "
-                       "J-Prime mandatory",
-                confidence=0.95,
-                fallback_chain=["claude_api"] if self._jprime_fallback_enabled else [],
-            )
-
-        # 2. Explicit high-priority escalation → Claude
+        # 1. Explicit high-priority escalation → Claude
         if force_claude:
             return VisionRoutingDecision(
                 provider="claude_api",
@@ -209,7 +196,7 @@ class VisionRoutingPolicy:
                 fallback_chain=["jprime"],
             )
 
-        # 3. J-Prime healthy → J-Prime (default)
+        # 2. J-Prime healthy → J-Prime (default)
         if jprime_state == ProviderState.HEALTHY:
             return VisionRoutingDecision(
                 provider="jprime",
@@ -220,7 +207,7 @@ class VisionRoutingPolicy:
                 ),
             )
 
-        # 4. J-Prime degraded/cooldown/down → Claude fallback
+        # 3. J-Prime degraded/cooldown/down → Claude fallback
         if jprime_state in (ProviderState.DEGRADED, ProviderState.COOLDOWN,
                             ProviderState.HARD_DOWN):
             if claude_state in (ProviderState.HEALTHY, ProviderState.DEGRADED):
@@ -231,7 +218,7 @@ class VisionRoutingPolicy:
                     fallback_chain=[],
                 )
 
-        # 5. Both down
+        # 4. Both down
         return VisionRoutingDecision(
             provider="none",
             reason=f"Both providers unavailable (jprime={jprime_state.value}, "

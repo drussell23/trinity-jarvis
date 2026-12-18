@@ -783,12 +783,6 @@ class MemorySafetyStatus:
     warnings: List[str] = field(default_factory=list)
     rejected_count: int = 0
     last_check: datetime = field(default_factory=datetime.now)
-    # v255.1: GCP cloud-aware fields (populated by check_memory_safety_async)
-    gcp_recommendation: Optional[str] = None       # MemoryDecision value string
-    gcp_can_proceed_locally: Optional[bool] = None  # OOM bridge local proceed flag
-    gcp_vm_ready: bool = False                      # Whether GCP VM is spun up
-    gcp_vm_ip: Optional[str] = None                 # GCP VM IP for offload
-    degradation_tier: Optional[str] = None          # DegradationTier value string
 
 
 class MemorySafetyMonitor:
@@ -809,10 +803,6 @@ class MemorySafetyMonitor:
         self.warnings_issued = 0
         self._last_gc_time = time.time()
         self._emergency_mode = False
-        # v283.0: Set by ensure_memory_available when local memory is
-        # insufficient but GCP J-Prime is available for cloud offload.
-        # Read by provider dispatch to force J-Prime routing.
-        self.cloud_offload_required: bool = False
 
     def check_memory_safety(self) -> MemorySafetyStatus:
         """Check current memory status"""
@@ -876,57 +866,6 @@ class MemorySafetyMonitor:
                 warnings=[f"Memory check error: {e}"],
             )
 
-    async def check_memory_safety_async(self) -> MemorySafetyStatus:
-        """Async memory safety check with OOM bridge consultation.
-
-        v255.1: Enhances local psutil check with cloud-aware decision from
-        the GCP OOM Prevention Bridge. Callers can inspect gcp_recommendation
-        and gcp_vm_ip fields for routing decisions.
-        """
-        # Start with existing local check
-        status = self.check_memory_safety()
-
-        # Consult OOM bridge for cloud-aware decision
-        _oom_timeout = float(os.getenv("JARVIS_VISION_OOM_CHECK_TIMEOUT", "2.0"))
-        try:
-            from core.gcp_oom_prevention_bridge import check_memory_before_heavy_init
-            oom_result = await asyncio.wait_for(
-                check_memory_before_heavy_init(
-                    component="vision_system",
-                    estimated_mb=int(self.config.process_memory_limit_mb),
-                    auto_offload=False,
-                ),
-                timeout=_oom_timeout,
-            )
-
-            # Enrich status with cloud-aware context
-            status.gcp_recommendation = oom_result.decision.value
-            status.gcp_can_proceed_locally = oom_result.can_proceed_locally
-            status.gcp_vm_ready = oom_result.gcp_vm_ready
-            status.gcp_vm_ip = getattr(oom_result, 'gcp_vm_ip', None)
-            status.degradation_tier = str(
-                getattr(oom_result, 'degradation_tier', '')
-            )
-
-            # Bridge has broader system view — override if it says can't proceed
-            if not oom_result.can_proceed_locally and status.is_safe:
-                status.is_safe = False
-                status.warnings.append(
-                    f"OOM Bridge: {oom_result.decision.value} "
-                    f"(system-wide pressure, tier={status.degradation_tier})"
-                )
-                if not self._emergency_mode:
-                    self._emergency_mode = True
-                    logger.warning(
-                        "Entering emergency mode — OOM Bridge: %s (avail=%.1fGB)",
-                        oom_result.decision.value,
-                        oom_result.available_ram_gb,
-                    )
-        except (ImportError, asyncio.TimeoutError, Exception) as e:
-            logger.debug("OOM bridge unavailable for vision safety: %s", e)
-
-        return status
-
     def estimate_memory_usage(
         self, width: int, height: int, concurrent_count: int = 1
     ) -> Dict[str, Any]:
@@ -966,19 +905,7 @@ class MemorySafetyMonitor:
         }
 
     async def ensure_memory_available(self, width: int, height: int) -> bool:
-        """Ensure enough memory is available for operation.
-
-        v283.0: When local memory is insufficient, checks if GCP J-Prime is
-        available for cloud offload. Cloud offload requires only ~5MB local
-        memory (base64 encode + HTTP send) regardless of image size, so the
-        local memory projection is irrelevant when routing to GCP.
-
-        Sets ``self.cloud_offload_required = True`` when the request is only
-        being allowed because GCP can handle it. The provider dispatch logic
-        in ``analyze_screenshot`` reads this flag to force J-Prime routing.
-        """
-        self.cloud_offload_required = False
-
+        """Ensure enough memory is available for operation."""
         if not self.config.enable_memory_safety:
             return True
 
@@ -1009,44 +936,18 @@ class MemorySafetyMonitor:
                 self._last_gc_time = time.time()
             return True
 
-        # v283.0: Local memory insufficient — check if GCP J-Prime can handle
-        # this request remotely. Cloud offload only needs ~5MB local memory
-        # for base64 encoding + HTTP transport, NOT the full image pipeline.
-        _cloud_offload_enabled = (
-            os.getenv("VISION_CLOUD_OFFLOAD_ON_PRESSURE", "true").lower() == "true"
-        )
-        if _cloud_offload_enabled:
-            try:
-                _async_status = await self.check_memory_safety_async()
-                if _async_status.gcp_vm_ready and _async_status.gcp_vm_ip:
-                    self.cloud_offload_required = True
-                    logger.info(
-                        "[v283.0] Local memory insufficient "
-                        "(projected %dMB > %dMB limit) but GCP J-Prime "
-                        "available at %s — routing to cloud offload",
-                        int(projected_memory),
-                        self.config.process_memory_limit_mb,
-                        _async_status.gcp_vm_ip,
-                    )
-                    return True
-            except Exception as e:
-                logger.debug(
-                    "[v283.0] Cloud offload check failed: %s", e
-                )
-
-        # Neither local nor cloud can handle it — reject
+        # Local memory insufficient — reject
         self.rejected_requests += 1
         if not status.is_safe:
             logger.warning(
-                "Memory unsafe (process=%dMB, available=%.1fGB) "
-                "and no cloud offload available",
+                "Memory unsafe (process=%dMB, available=%.1fGB)",
                 int(status.process_mb),
                 status.system_available_gb,
             )
         else:
             logger.warning(
                 "Rejecting %s image (%.1fMP). Would exceed memory limit: "
-                "%dMB > %dMB and no cloud offload available",
+                "%dMB > %dMB",
                 estimate["category"],
                 estimate["megapixels"],
                 int(projected_memory),
@@ -3108,8 +3009,6 @@ class ClaudeVisionAnalyzer:
                     enhanced_prompt = prompt + region_info
 
                 # v290.0: Centralized provider dispatch via VisionRoutingPolicy
-                _cloud_offload = getattr(self.memory_monitor, "cloud_offload_required", False)
-
                 if self._routing_policy is not None:
                     from .vision_routing_policy import VisionRequest as _VisionReq
 
@@ -3117,7 +3016,6 @@ class ClaudeVisionAnalyzer:
                         image_base64=image_base64,
                         prompt=enhanced_prompt,
                         priority=priority,
-                        cloud_offload_required=_cloud_offload,
                         max_tokens=self.config.max_tokens,
                         temperature=0.1,
                         timeout=self.config.jprime_vision_timeout,

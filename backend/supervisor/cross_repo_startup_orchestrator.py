@@ -5041,34 +5041,27 @@ async def get_memory_info_nonblocking(
 _OOM_PREVENTION_AVAILABLE = False
 _check_memory_before_heavy_init = None
 _MemoryDecision = None
-_DegradationTier = None  # v2.0.0
 
 try:
-    from backend.core.gcp_oom_prevention_bridge import (
+    from backend.core.memory_admission import (
         check_memory_before_heavy_init as _check_mem,
         MemoryDecision as _MemDec,
-        DegradationTier as _DegTier,  # v2.0.0
         HEAVY_COMPONENT_MEMORY_ESTIMATES,
     )
-    _check_memory_before_heavy_init = _check_mem
-    _MemoryDecision = _MemDec
-    _DegradationTier = _DegTier
-    _OOM_PREVENTION_AVAILABLE = True
-except ImportError:
-    # Fallback for different import path
+except ImportError:  # imported with only backend/ on sys.path
     try:
-        from core.gcp_oom_prevention_bridge import (
+        from core.memory_admission import (  # type: ignore[no-redef]
             check_memory_before_heavy_init as _check_mem,
             MemoryDecision as _MemDec,
-            DegradationTier as _DegTier,  # v2.0.0
             HEAVY_COMPONENT_MEMORY_ESTIMATES,
         )
-        _check_memory_before_heavy_init = _check_mem
-        _MemoryDecision = _MemDec
-        _DegradationTier = _DegTier
-        _OOM_PREVENTION_AVAILABLE = True
     except ImportError:
+        _check_mem = _MemDec = None
         HEAVY_COMPONENT_MEMORY_ESTIMATES = {}
+if _check_mem is not None:
+    _check_memory_before_heavy_init = _check_mem
+    _MemoryDecision = _MemDec
+    _OOM_PREVENTION_AVAILABLE = True
 
 
 # =============================================================================
@@ -7769,9 +7762,6 @@ class ManagedProcess:
 
     # v132.3: Enhanced OOM tracking for crash recovery
     _oom_detected: bool = False               # Set when SIGKILL (-9) detected
-    _gcp_offload_endpoint: Optional[str] = None  # GCP endpoint after OOM restart
-    degradation_tier: Optional[Any] = None    # Graceful degradation tier
-    oom_abort_reason: Optional[str] = None    # Reason if OOM prevention aborted
 
     # v95.0: Track last known health status for smarter heartbeat reporting
     last_known_health: str = "unknown"
@@ -9399,59 +9389,27 @@ class ProcessOrchestrator:
                 self._crash_circuit_breakers[service_name] = True
                 return
 
-        # v132.3: If OOM was detected, trigger GCP offload before restart
+        # v132.3: If OOM was detected, check memory before restart
         oom_detected = getattr(managed, "_oom_detected", False)
         gcp_offload_active = getattr(managed, "gcp_offload_active", False)
 
-        if oom_detected and not gcp_offload_active:
-            logger.info(f"[v132.3] 🚀 OOM detected - initiating GCP Spot VM offload for {service_name}")
+        if oom_detected and not gcp_offload_active and _OOM_PREVENTION_AVAILABLE:
+            # It was killed for memory: restart it only if this machine has room now.
             try:
-                # v132.3: Use module-level imports if available, fallback to dynamic import
-                if _OOM_PREVENTION_AVAILABLE and _check_memory_before_heavy_init and _MemoryDecision:
-                    check_memory_before_heavy_init = _check_memory_before_heavy_init
-                    MemoryDecision = _MemoryDecision
-                else:
-                    try:
-                        from backend.core.gcp_oom_prevention_bridge import (
-                            check_memory_before_heavy_init,
-                            MemoryDecision,
-                        )
-                    except ImportError:
-                        from core.gcp_oom_prevention_bridge import (
-                            check_memory_before_heavy_init,
-                            MemoryDecision,
-                        )
-
-                # Check memory and trigger GCP offload
-                mem_result = await check_memory_before_heavy_init(
+                mem_result = await _check_memory_before_heavy_init(
                     component=service_name,
                     estimated_mb=4096,  # Conservative estimate for crashed service
-                    auto_offload=True,
                 )
-
-                if mem_result.gcp_vm_ready and mem_result.gcp_vm_ip:
-                    logger.info(
-                        f"[v132.3] ✅ GCP Spot VM ready for {service_name}: {mem_result.gcp_vm_ip}"
-                    )
-                    gcp_offload_active = True
-                    # Store GCP endpoint for the service to use
-                    managed._gcp_offload_endpoint = mem_result.gcp_vm_ip
-                elif mem_result.decision == MemoryDecision.ABORT:
+                if mem_result.decision == _MemoryDecision.ABORT:
                     logger.error(
-                        f"[v132.3] ❌ Memory critical, GCP unavailable - cannot safely restart {service_name}"
+                        f"[v132.3] ❌ Memory critical - cannot safely restart {service_name}: "
+                        f"{mem_result.reason}"
                     )
                     managed.status = ServiceStatus.FAILED
                     return
-                else:
-                    logger.warning(
-                        f"[v132.3] ⚠️ GCP offload not available - attempting local restart with caution"
-                    )
-                    # Clear OOM flag to allow local retry
-                    managed._oom_detected = False
-            except ImportError:
-                logger.warning(f"[v132.3] GCP OOM bridge not available - attempting local restart")
+                managed._oom_detected = False
             except Exception as e:
-                logger.warning(f"[v132.3] GCP offload failed: {e} - attempting local restart")
+                logger.warning(f"[v132.3] Memory check failed: {e} - attempting local restart")
 
         try:
             # Use the existing _spawn_service method which handles the full spawn lifecycle
@@ -10179,91 +10137,6 @@ class ProcessOrchestrator:
                 return port
 
         return None
-
-    # =========================================================================
-    # v132.4: GCP VM Health Verification
-    # =========================================================================
-
-    async def _verify_gcp_vm_health(
-        self,
-        gcp_vm_ip: str,
-        timeout: float = 10.0,
-        port: int = 8080,
-    ) -> bool:
-        """
-        v132.4: Verify that a GCP VM is actually reachable and healthy.
-
-        This prevents the "GCP VM ready but not reachable" scenario where
-        the VM is technically running but not yet serving requests.
-
-        Args:
-            gcp_vm_ip: IP address of the GCP VM
-            timeout: Maximum time to wait for health check
-            port: Port to check (default: 8080 for model server)
-
-        Returns:
-            True if VM is reachable and healthy
-        """
-        import aiohttp
-
-        health_endpoints = [
-            f"http://{gcp_vm_ip}:{port}/health",
-            f"http://{gcp_vm_ip}:{port}/",
-            f"http://{gcp_vm_ip}:{port}/api/health",
-        ]
-
-        try:
-            async with aiohttp.ClientSession(
-                timeout=aiohttp.ClientTimeout(total=timeout)
-            ) as session:
-                for endpoint in health_endpoints:
-                    try:
-                        async with session.get(endpoint) as response:
-                            if response.status < 500:  # Accept 2xx, 3xx, 4xx (service is running)
-                                logger.info(f"[v132.4] GCP VM health check passed: {endpoint}")
-                                return True
-                    except aiohttp.ClientError:
-                        continue  # Try next endpoint
-                    except Exception:
-                        continue
-
-            # All endpoints failed - try raw TCP connect
-            import socket
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(timeout)
-            try:
-                result = sock.connect_ex((gcp_vm_ip, port))
-                sock.close()
-                if result == 0:
-                    logger.info(f"[v132.4] GCP VM TCP health check passed: {gcp_vm_ip}:{port}")
-                    return True
-            except Exception:
-                pass
-            finally:
-                sock.close()
-
-            logger.warning(f"[v132.4] GCP VM health check failed for {gcp_vm_ip}")
-            return False
-
-        except ImportError:
-            # aiohttp not available - use basic socket check
-            import socket
-            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-            sock.settimeout(timeout)
-            try:
-                result = sock.connect_ex((gcp_vm_ip, port))
-                sock.close()
-                return result == 0
-            except Exception:
-                return False
-            finally:
-                try:
-                    sock.close()
-                except Exception:
-                    pass
-        except Exception as e:
-            logger.warning(f"[v132.4] GCP VM health check error: {e}")
-            return False
 
     # =========================================================================
     # v95.9: Issue 24 - Import Error No Fallback
@@ -21297,7 +21170,7 @@ echo "=== JARVIS Prime started ==="
         # v131.0: OOM PREVENTION - Check memory before spawning heavy services
         # =========================================================================
         # This prevents SIGKILL (exit code -9) crashes during initialization by
-        # detecting low memory BEFORE starting JARVIS Prime and offloading to GCP.
+        # detecting low memory BEFORE starting JARVIS Prime.
         # =========================================================================
         if _OOM_PREVENTION_AVAILABLE and _check_memory_before_heavy_init and _MemoryDecision:
             # v132.3: Extended heavy services list - includes all memory-intensive processes
@@ -21324,152 +21197,22 @@ echo "=== JARVIS Prime started ==="
                     memory_result = await _check_memory_before_heavy_init(
                         component=f"cross_repo_{definition.name}",
                         estimated_mb=estimated_mb,
-                        auto_offload=True,
                     )
 
-                    if memory_result.decision == _MemoryDecision.CLOUD_REQUIRED:
-                        if memory_result.gcp_vm_ready and memory_result.gcp_vm_ip:
-                            # v132.4: Verify GCP VM is actually reachable before relying on it
-                            gcp_verified = await self._verify_gcp_vm_health(memory_result.gcp_vm_ip)
-
-                            if gcp_verified:
-                                logger.info(
-                                    f"[OOM Prevention] ☁️ GCP VM verified for {definition.name}: "
-                                    f"{memory_result.gcp_vm_ip}"
-                                )
-                                # Store GCP endpoint for later routing
-                                managed.gcp_offload_active = True
-                                managed.gcp_vm_ip = memory_result.gcp_vm_ip
-                                await _emit_event(
-                                    "SERVICE_OFFLOADED_TO_CLOUD",
-                                    service_name=definition.name,
-                                    priority="HIGH",
-                                    details={
-                                        "gcp_vm_ip": memory_result.gcp_vm_ip,
-                                        "reason": memory_result.reason,
-                                        "verified": True,
-                                    }
-                                )
-                                # Local service will run in proxy mode, forwarding to GCP
-                                logger.info(
-                                    f"[v132.4] {definition.name} will use lightweight proxy mode "
-                                    f"with model inference on GCP ({memory_result.gcp_vm_ip})"
-                                )
-                            else:
-                                logger.warning(
-                                    f"[v132.4] GCP VM {memory_result.gcp_vm_ip} not reachable - "
-                                    f"will proceed locally with risk for {definition.name}"
-                                )
-                                # Still try local, but with degradation flags
-                                managed.degradation_tier = _DegradationTier.TIER_3_SEQUENTIAL_LOAD if _DegradationTier else None
-                        else:
-                            # v137.2: CRITICAL - Don't proceed when memory is dangerously low
-                            # Wait for either memory to free up or GCP VM to become available
-                            logger.warning(
-                                f"[v137.2] ⚠️ CRITICAL: Cannot start {definition.name} - "
-                                f"insufficient memory and no GCP VM available"
-                            )
-                            logger.info(f"[v137.2] Waiting up to 60s for memory to stabilize...")
-                            
-                            # Wait with exponential backoff, checking memory and GCP status
-                            memory_recovered = False
-                            wait_intervals = [2, 3, 5, 8, 13, 21]  # Fibonacci-ish backoff
-                            total_waited = 0
-                            max_wait = 60
-                            
-                            for interval in wait_intervals:
-                                if total_waited >= max_wait:
-                                    break
-                                    
-                                await asyncio.sleep(interval)
-                                total_waited += interval
-                                
-                                # Re-check memory
-                                try:
-                                    import psutil
-                                    mem = psutil.virtual_memory()
-                                    current_pressure = mem.percent
-                                    available_gb = mem.available / (1024 ** 3)
-                                    
-                                    logger.info(
-                                        f"[v137.2] Memory check after {total_waited}s: "
-                                        f"{current_pressure:.1f}% used, {available_gb:.1f}GB available"
-                                    )
-                                    
-                                    # If memory dropped below 75%, we can proceed cautiously
-                                    if current_pressure < 75:
-                                        logger.info(f"[v137.2] ✅ Memory recovered to {current_pressure:.1f}% - proceeding")
-                                        memory_recovered = True
-                                        break
-                                except Exception as mem_check_err:
-                                    logger.debug(f"Memory check failed: {mem_check_err}")
-                            
-                            if not memory_recovered:
-                                # Still critical after waiting - skip this service
-                                logger.error(
-                                    f"[v137.2] ❌ Cannot start {definition.name}: "
-                                    f"memory still critical after {total_waited}s wait. "
-                                    f"Skipping to prevent OOM kill."
-                                )
-                                managed.status = ServiceStatus.DEGRADED
-                                await _emit_event(
-                                    "SERVICE_SKIPPED_OOM",
-                                    service_name=definition.name,
-                                    priority="CRITICAL",
-                                    details={
-                                        "reason": "critical_memory_no_gcp",
-                                        "memory_pressure": current_pressure if 'current_pressure' in dir() else 999,
-                                        "waited_seconds": total_waited,
-                                    }
-                                )
-                                return False  # Don't proceed - prevent OOM kill
-                    elif memory_result.decision == _MemoryDecision.CLOUD:
-                        if memory_result.gcp_vm_ready:
-                            logger.info(
-                                f"[OOM Prevention] ☁️ GCP VM recommended for {definition.name}: "
-                                f"{memory_result.gcp_vm_ip}"
-                            )
-                            managed.gcp_offload_active = True
-                            managed.gcp_vm_ip = memory_result.gcp_vm_ip
-                        else:
-                            logger.info(
-                                f"[OOM Prevention] Local memory okay for {definition.name} "
-                                f"({memory_result.available_ram_gb:.1f}GB available)"
-                            )
-                    elif memory_result.decision == _MemoryDecision.DEGRADED:
-                        # v2.0.0: Graceful degradation - proceed with fallback strategy
-                        tier_name = memory_result.degradation_tier.value if memory_result.degradation_tier else "unknown"
-                        logger.info(
-                            f"[OOM Prevention] ⚡ Using graceful degradation for {definition.name} "
-                            f"(Tier: {tier_name})"
-                        )
-                        if memory_result.fallback_strategy:
-                            logger.info(f"  Strategy: {memory_result.fallback_strategy.description}")
-                            for action in memory_result.fallback_strategy.actions[:3]:
-                                logger.info(f"    → {action}")
-                        # Store degradation info in managed process
-                        if hasattr(managed, 'degradation_tier'):
-                            managed.degradation_tier = memory_result.degradation_tier
-                    elif memory_result.decision == _MemoryDecision.ABORT:
-                        # v2.0.0: ABORT only happens when ALL degradation tiers exhausted
+                    if memory_result.decision == _MemoryDecision.ABORT:
+                        # Loading it would leave the host below its critical floor
                         logger.error(
                             f"[OOM Prevention] ❌ Cannot safely start {definition.name}: "
                             f"{memory_result.reason}"
                         )
-                        logger.error("[OOM Prevention] All graceful degradation strategies exhausted")
                         for rec in memory_result.recommendations[-3:]:
                             logger.error(f"  → {rec}")
-                        # v2.0.0: Store the failure reason for debugging
-                        if hasattr(managed, 'oom_abort_reason'):
-                            managed.oom_abort_reason = memory_result.reason
-                        # Emit warning but proceed anyway - better to try than fail silently
+                        # Proceed anyway - better to try than fail silently
                     else:
                         logger.info(
                             f"[OOM Prevention] ✅ Sufficient memory for {definition.name} "
                             f"({memory_result.available_ram_gb:.1f}GB available)"
                         )
-                        if memory_result.gcp_auto_enabled:
-                            logger.info("[OOM Prevention] 🔧 Note: GCP was auto-enabled for future use")
 
                 except Exception as e:
                     logger.warning(f"[OOM Prevention] Check failed for {definition.name}: {e}")

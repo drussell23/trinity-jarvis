@@ -171,7 +171,6 @@
     "tests/core/test_loop_blockers_policy_apps_spawn.py": 1,
     "tests/core/test_one_gcp_gate.py": 1,
     "tests/core/test_one_handover.py": 2,
-    "tests/core/test_oom_bridge_local_first.py": 1,
     "tests/core/test_own_hardware.py": 1,
     "tests/core/test_part5_pr2.py": 2,
     "tests/core/test_part5_pr3.py": 1,
@@ -817,7 +816,6 @@
     "tests/unit/test_gcp_vm_mcp.py": 9,
     "tests/unit/test_memory_optimizer_mcp.py": 13,
     "tests/unit/test_model_serving_mcp.py": 9,
-    "tests/unit/test_oom_bridge_mcp.py": 9,
     "tests/unit/test_parallel_init_mcp.py": 10,
     "tests/unit/test_resource_governor_mcp.py": 4,
     "tests/vision/test_capture_mask.py": 1,
@@ -834,5 +832,5 @@
     "tests/voice/test_weather_route_precision.py": 3,
     "tests/voice_unlock/test_keychain_opening.py": 1
   },
-  "total": 2758
+  "total": 2748
 }

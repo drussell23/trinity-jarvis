@@ -114,17 +114,6 @@ from .autonomous_agent import (
     chat
 )
 
-# Reactor-Core Watcher (Auto-deploy trained models)
-from .reactor_core_watcher import (
-    ReactorCoreWatcher,
-    ReactorCoreConfig,
-    DeploymentResult,
-    ModelValidator,
-    get_reactor_core_watcher,
-    start_reactor_core_watcher,
-    stop_reactor_core_watcher,
-)
-
 # Unified Data Flywheel (Self-improving learning loop)
 from .unified_data_flywheel import (
     UnifiedDataFlywheel,
@@ -250,15 +239,6 @@ __all__ = [
     'get_default_agent',
     'run_autonomous',
     'chat',
-
-    # Reactor-Core Watcher
-    'ReactorCoreWatcher',
-    'ReactorCoreConfig',
-    'DeploymentResult',
-    'ModelValidator',
-    'get_reactor_core_watcher',
-    'start_reactor_core_watcher',
-    'stop_reactor_core_watcher',
 
     # Unified Data Flywheel
     'UnifiedDataFlywheel',

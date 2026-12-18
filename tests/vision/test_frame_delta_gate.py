@@ -169,7 +169,7 @@ def _analyzer(monkeypatch):
     analyzer._delta_gate = FrameDeltaGate(_config())
 
     async def memory_ok(_mb):
-        return True, None
+        return True
 
     analyzer._check_analysis_memory = memory_ok
     analyzer.config["cache_duration_seconds"] = 1e-6

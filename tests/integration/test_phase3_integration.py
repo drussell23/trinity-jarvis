@@ -6,7 +6,6 @@ Integration tests for the Phase 3.0 Architecture Upgrade components:
 - Service Registry
 - Process Orchestrator
 - Training Coordinator
-- Reactor Core Interface
 - System Hardening
 
 Run with:
@@ -317,72 +316,6 @@ class TestTrainingCoordinator:
         # Should no longer be in active jobs
         active = await manager.get_active_jobs()
         assert len(active) == 0
-
-
-# =============================================================================
-# Reactor Core Interface Tests
-# =============================================================================
-
-class TestReactorCoreInterface:
-    """Tests for the Reactor Core API Interface."""
-
-    @pytest.fixture
-    def temp_config(self, tmp_path):
-        """Create a temporary configuration."""
-        from backend.reactor.reactor_api_interface import ReactorAPIConfig
-
-        return ReactorAPIConfig(
-            dropbox_dir=tmp_path / "dropbox"
-        )
-
-    @pytest.mark.asyncio
-    async def test_dropbox_handler(self, temp_config):
-        """Test the DropBoxHandler component."""
-        from backend.reactor.reactor_api_interface import DropBoxHandler
-
-        handler = DropBoxHandler(temp_config)
-
-        # Create a test dataset file
-        dataset_file = temp_config.dropbox_dir / "test.json"
-        test_data = [{"x": 1}, {"x": 2}]
-        dataset_file.write_text(json.dumps(test_data))
-
-        # Load dataset
-        loaded = await handler.load_dataset(str(dataset_file))
-        assert loaded == test_data
-
-        # Cleanup
-        success = await handler.cleanup(str(dataset_file))
-        assert success is True
-
-    @pytest.mark.asyncio
-    async def test_training_job_manager(self, temp_config):
-        """Test the TrainingJobManager component."""
-        from backend.reactor.reactor_api_interface import TrainingJobManager
-
-        manager = TrainingJobManager(temp_config)
-
-        # Start a training job
-        success = await manager.start_training(
-            job_id="test-training-job",
-            model_type="test",
-            experiences=[{"data": "test"}],
-            config={},
-            epochs=3
-        )
-        assert success is True
-
-        # Check status
-        status = await manager.get_status("test-training-job")
-        assert status["job_id"] == "test-training-job"
-        assert status["status"] in ("running", "training")
-
-        # Wait for completion
-        await asyncio.sleep(2)
-
-        # Check final status
-        status = await manager.get_status("test-training-job")
-        assert status["status"] == "completed"
 
 
 # =============================================================================

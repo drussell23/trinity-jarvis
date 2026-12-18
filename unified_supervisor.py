@@ -3914,7 +3914,7 @@ _BOOT_LOAD_COMPONENT = "startup_initialization"
 def _planned_ml_gb() -> float:
     """How much memory this boot's load will take: LEARNED from what the
     kernel's own process tree grew by over earlier boots
-    (_BootLoadMeter -> the OOM bridge's AdaptiveMemoryEstimator, persisted),
+    (_BootLoadMeter -> memory_admission's AdaptiveMemoryEstimator, persisted),
     within half to twice the configured figure (``JARVIS_PLANNED_ML_GB``),
     which stands alone until a boot has been measured.
 
@@ -3925,11 +3925,11 @@ def _planned_ml_gb() -> float:
     NEVER raises."""
     configured = max(0.0, _get_env_float("JARVIS_PLANNED_ML_GB", 4.6))
     try:
-        from backend.core.gcp_oom_prevention_bridge import get_adaptive_estimator
+        from backend.core.memory_admission import get_adaptive_estimator
         learned_mb, learned = get_adaptive_estimator().get_estimate(_BOOT_LOAD_COMPONENT)
         if learned and learned_mb > 0:
             return max(configured * 0.5, min(configured * 2.0, learned_mb / 1024.0))
-    except Exception:  # noqa: BLE001 -- no history, or the bridge is not importable here
+    except Exception:  # noqa: BLE001 -- no history, or the module is not importable here
         pass
     return configured
 
@@ -3969,7 +3969,7 @@ class _BootLoadMeter:
             self._began_mb = None
             if grown_mb <= 0:
                 return None
-            from backend.core.gcp_oom_prevention_bridge import get_adaptive_estimator
+            from backend.core.memory_admission import get_adaptive_estimator
             await asyncio.to_thread(
                 get_adaptive_estimator().record_actual_usage, _BOOT_LOAD_COMPONENT,
                 int(grown_mb), int(_planned_ml_gb() * 1024), True)
@@ -24319,11 +24319,6 @@ class IntelligentLearningGoalsDiscovery:
         self._term_frequency: Dict[str, int] = {}
         self._last_discovery: Optional[datetime] = None
 
-        # Reactor-core integration (optional)
-        self._reactor_topic_discovery: Optional[Any] = None
-        self._safe_scout: Optional[Any] = None
-        self._topic_queue: Optional[Any] = None
-
         # Thread safety
         self._lock = asyncio.Lock()
 
@@ -24337,53 +24332,6 @@ class IntelligentLearningGoalsDiscovery:
 
         # Load existing topics
         self._load_topics()
-
-        # Try to import reactor-core components
-        self._init_reactor_core_integration()
-
-    def _init_reactor_core_integration(self) -> None:
-        """Try to connect to reactor-core for enhanced discovery."""
-        try:
-            reactor_core_path = self._project_root.parent / "reactor-core"
-            if reactor_core_path.exists():
-                import sys
-
-                if str(reactor_core_path) not in sys.path:
-                    sys.path.insert(0, str(reactor_core_path))
-
-                # Import TopicDiscovery from reactor-core
-                try:
-                    from reactor_core.scout.topic_discovery import TopicDiscovery
-
-                    self._reactor_topic_discovery = TopicDiscovery()
-                    self.logger.debug("✓ Reactor-core TopicDiscovery connected")
-                except ImportError:
-                    pass
-
-                # Import SafeScoutOrchestrator
-                try:
-                    from reactor_core.scout.safe_scout_orchestrator import (
-                        SafeScoutOrchestrator,
-                    )
-
-                    self._safe_scout = SafeScoutOrchestrator()
-                    self.logger.debug("✓ Reactor-core SafeScout connected")
-                except ImportError:
-                    pass
-
-                # Import TopicQueue
-                try:
-                    from reactor_core.scout.topic_queue import TopicQueue
-
-                    queue_db = self._project_root / "data" / "topic_queue.db"
-                    queue_db.parent.mkdir(parents=True, exist_ok=True)
-                    self._topic_queue = TopicQueue(db_path=str(queue_db))
-                    self.logger.debug("✓ Reactor-core TopicQueue connected")
-                except ImportError:
-                    pass
-
-        except Exception as e:
-            self.logger.debug(f"Reactor-core init error: {e}")
 
     def _load_topics(self) -> None:
         """Load previously discovered topics."""
@@ -24862,94 +24810,6 @@ class IntelligentLearningGoalsDiscovery:
 
         return discovered
 
-    async def discover_with_reactor_core(
-        self,
-        events: Optional[List[Dict[str, Any]]] = None,
-    ) -> List[DiscoveredTopic]:
-        """
-        Use reactor-core's TopicDiscovery for enhanced extraction.
-
-        If reactor-core is available, leverages its ML-based
-        topic extraction for higher quality results.
-
-        Args:
-            events: Optional list of events to analyze
-
-        Returns:
-            List of newly discovered topics
-        """
-        discovered = []
-
-        if not self._reactor_topic_discovery:
-            return discovered
-
-        try:
-            # Use reactor-core's analyze_events if available
-            if hasattr(self._reactor_topic_discovery, "analyze_events") and events:
-                results = await self._reactor_topic_discovery.analyze_events(events)
-                for result in results:
-                    topic = self._add_or_update_topic(
-                        result.get("topic", ""),
-                        DiscoverySource(result.get("source", "trending")),
-                        confidence=result.get("confidence", 0.5),
-                    )
-                    if topic:
-                        discovered.append(topic)
-
-            # Use discover_from_jarvis if available
-            if hasattr(self._reactor_topic_discovery, "discover_from_jarvis"):
-                results = await self._reactor_topic_discovery.discover_from_jarvis()
-                for result in results:
-                    topic = self._add_or_update_topic(
-                        result.get("topic", ""),
-                        DiscoverySource.TRENDING,
-                        confidence=result.get("confidence", 0.5),
-                    )
-                    if topic:
-                        discovered.append(topic)
-
-        except Exception as e:
-            self.logger.debug(f"Reactor-core discovery error: {e}")
-
-        return discovered
-
-    def get_pending_topics(self, limit: int = 10) -> List[DiscoveredTopic]:
-        """Get unscraped topics sorted by priority."""
-        pending = [t for t in self.topics.values() if not t.scraped]
-        return sorted(pending, key=lambda t: -t.priority)[:limit]
-
-    def get_pending_goals(self, limit: int = 10) -> List[DiscoveredTopic]:
-        """Alias for get_pending_topics for backward compatibility."""
-        return self.get_pending_topics(limit)
-
-    def mark_scraped(self, topic: str, pages: int = 0) -> None:
-        """Mark a topic as scraped."""
-        topic_key = topic.lower()
-        if topic_key in self.topics:
-            self.topics[topic_key].scraped = True
-            self.topics[topic_key].pages_scraped = pages
-            self._stats["topics_scraped"] += 1
-            self._save_topics()
-
-    def add_manual_topic(
-        self,
-        topic: str,
-        priority: float = 8.0,
-        urls: Optional[List[str]] = None,
-    ) -> DiscoveredTopic:
-        """Add a manually specified topic."""
-        new_topic = DiscoveredTopic(
-            topic=topic,
-            priority=priority,
-            source=DiscoverySource.MANUAL,
-            confidence=1.0,
-            urls=urls or self._generate_documentation_urls(topic),
-        )
-        self.topics[topic.lower()] = new_topic
-        self._stats["topics_discovered"] += 1
-        self._save_topics()
-        return new_topic
-
     def get_stats(self) -> Dict[str, Any]:
         """Get discovery statistics."""
         return {
@@ -24957,8 +24817,6 @@ class IntelligentLearningGoalsDiscovery:
             "total_topics": len(self.topics),
             "pending_topics": len([t for t in self.topics.values() if not t.scraped]),
             "scraped_topics": len([t for t in self.topics.values() if t.scraped]),
-            "has_reactor_core": self._reactor_topic_discovery is not None,
-            "has_safe_scout": self._safe_scout is not None,
         }
 
 # =============================================================================
@@ -63317,29 +63175,6 @@ class JarvisSystemKernel:
         except Exception as e:
             self.logger.debug(f"[Kernel] Model lifecycle manager cleanup error: {e}")
 
-        # v239.0: Shutdown Reactor Core
-        if getattr(self, '_reactor_core_watcher', None):
-            try:
-                from backend.autonomy.reactor_core_watcher import stop_reactor_core_watcher
-                await asyncio.wait_for(stop_reactor_core_watcher(), timeout=5.0)
-                self.logger.info("[Kernel] Reactor Core watcher stopped")
-            except Exception as _exc:
-                self.logger.debug(
-                    "[Shutdown] Reactor Core watcher stop: %s: %s",
-                    type(_exc).__name__, _exc,
-                )
-
-        if getattr(self, '_reactor_core_active', False):
-            try:
-                from backend.autonomy.reactor_core_integration import shutdown_reactor_core
-                await asyncio.wait_for(shutdown_reactor_core(), timeout=5.0)
-                self.logger.info("[Kernel] Reactor Core pipeline stopped")
-            except Exception as _exc:
-                self.logger.debug(
-                    "[Shutdown] Reactor Core shutdown: %s: %s",
-                    type(_exc).__name__, _exc,
-                )
-
         try:
             await self._stop_voice_sidecar("emergency_shutdown")
         except Exception as _exc:
@@ -66274,12 +66109,11 @@ class JarvisSystemKernel:
                 caller="_startup_impl:oom_preflight",
             )
             try:
-                from core.gcp_oom_prevention_bridge import check_memory_before_heavy_init
+                from core.memory_admission import check_memory_before_heavy_init
                 _oom_result = await asyncio.wait_for(
                     check_memory_before_heavy_init(
                         component="startup_pipeline",
                         estimated_mb=3000,
-                        auto_offload=False,
                     ),
                     timeout=_oom_timeout,
                 )
@@ -66366,7 +66200,7 @@ class JarvisSystemKernel:
                 issue_collector.add_warning(
                     _oom_msg,
                     IssueCategory.SYSTEM,
-                    suggestion="Verify core.gcp_oom_prevention_bridge dependencies and memory telemetry",
+                    suggestion="Verify core.memory_admission dependencies and memory telemetry",
                 )
 
         # =====================================================================
@@ -68578,57 +68412,6 @@ class JarvisSystemKernel:
             except Exception as _cg_err:
                 self.logger.warning(f"[ContractGate] Error during validation: {_cg_err}")
                 self._contract_status = "degraded"
-
-            # v239.0: Activate Reactor Core training pipeline
-            try:
-                from backend.autonomy.reactor_core_integration import (
-                    initialize_reactor_core,
-                    shutdown_reactor_core,
-                )
-                # v265.5: CPU-aware timeout + env var override
-                _rc_timeout = _get_env_float("JARVIS_REACTOR_CORE_INIT_TIMEOUT", 30.0)
-                try:
-                    _rc_cpu = _system_telemetry.cpu_percent()
-                    if _rc_cpu > 90.0:
-                        _rc_timeout *= 1.0 + (_rc_cpu - 90.0) / 10.0 * 2.0
-                except Exception:
-                    pass
-                _rc_ok = await asyncio.wait_for(initialize_reactor_core(), timeout=_rc_timeout)
-                if _rc_ok:
-                    self._reactor_core_active = True
-                    add_dashboard_log("Reactor Core pipeline activated", "INFO")
-                else:
-                    add_dashboard_log("Reactor Core pipeline unavailable (non-fatal)", "WARN")
-            except asyncio.TimeoutError:
-                add_dashboard_log(f"Reactor Core init timed out ({_rc_timeout:.0f}s) — skipping", "WARN")
-            except ImportError:
-                pass
-            except Exception as e:
-                self.logger.debug(f"Reactor Core init error: {e}")
-
-            # v239.0: Start auto-deploy watcher for Reactor Core outputs
-            # v265.0: Add timeout — previously bare await could hang
-            try:
-                from backend.autonomy.reactor_core_watcher import start_reactor_core_watcher
-                # v265.5: CPU-aware timeout + env var override
-                _rcw_timeout = _get_env_float("JARVIS_REACTOR_WATCHER_TIMEOUT", 15.0)
-                try:
-                    _rcw_cpu = _system_telemetry.cpu_percent()
-                    if _rcw_cpu > 90.0:
-                        _rcw_timeout *= 1.0 + (_rcw_cpu - 90.0) / 10.0 * 2.0
-                except Exception:
-                    pass
-                _watcher = await asyncio.wait_for(
-                    start_reactor_core_watcher(), timeout=_rcw_timeout
-                )
-                self._reactor_core_watcher = _watcher
-                if hasattr(_watcher, '_watch_task') and _watcher._watch_task:
-                    self._background_tasks.append(_watcher._watch_task)
-                add_dashboard_log("Reactor Core watcher active", "INFO")
-            except asyncio.TimeoutError:
-                self.logger.debug(f"Reactor Core watcher timed out ({_rcw_timeout:.0f}s)")
-            except Exception as e:
-                self.logger.debug(f"Reactor Core watcher error: {e}")
 
             # Phase 6: Enterprise Services (Zone 6.4)
             self._current_startup_phase = "enterprise"
@@ -82281,47 +82064,6 @@ class JarvisSystemKernel:
                 except Exception as e:
                     self.logger.debug(f"[Kernel] MetaCognitiveEngine not available: {e}")
 
-                # Adapter: TrinityTrainingPipeline — async classmethod factory,
-                # defers construction to initialize(), inspects _running for health,
-                # calls stop()/shutdown() on cleanup.
-                try:
-                    from backend.core.trinity_training_pipeline import TrinityTrainingPipeline  # noqa: F811
-
-                    class _TTPAdapter(SystemService):
-                        def __init__(self) -> None:
-                            self._ttp: Optional[TrinityTrainingPipeline] = None
-
-                        async def initialize(self) -> None:
-                            self._ttp = await TrinityTrainingPipeline.create()
-
-                        async def health_check(self) -> Tuple[bool, str]:
-                            if self._ttp is None:
-                                return (False, "TrinityTrainingPipeline not created")
-                            if not getattr(self._ttp, '_running', False):
-                                return (False, "TrinityTrainingPipeline not running")
-                            return (True, "TrinityTrainingPipeline active")
-
-                        async def cleanup(self) -> None:
-                            if self._ttp is not None:
-                                for _method in ('stop', 'shutdown', 'cleanup'):
-                                    _fn = getattr(self._ttp, _method, None)
-                                    if callable(_fn):
-                                        try:
-                                            _result = _fn()
-                                            if asyncio.iscoroutine(_result):
-                                                await _result
-                                        except Exception:
-                                            pass
-                                        break
-                            self._ttp = None
-
-                    self._service_registry.register(ServiceDescriptor(
-                        name="training_pipeline", service=_TTPAdapter(),
-                        phase=_training_phase,
-                    ))
-                except Exception as e:
-                    self.logger.debug(f"[Kernel] TrinityTrainingPipeline not available: {e}")
-
                 # Activate training phase
                 try:
                     _ssr_r6 = await self._service_registry.activate_phase(_training_phase)
@@ -82422,40 +82164,6 @@ class JarvisSystemKernel:
                 except Exception as e:
                     self.logger.debug(f"[Kernel] ReactorCoreClient SSR adapter error: {e}")
 
-                # Adapter: Reactor-Core Watcher (model auto-deploy)
-                try:
-                    class _ReactorWatcherAdapter(SystemService):
-                        def __init__(self, kernel: Any) -> None:
-                            self._kernel = kernel
-
-                        async def initialize(self) -> None:
-                            pass  # Already started by enterprise phase
-
-                        async def health_check(self) -> Tuple[bool, str]:
-                            _w = getattr(self._kernel, '_reactor_core_watcher', None)
-                            if _w is None:
-                                return (False, "ReactorCoreWatcher not running")
-                            _active = getattr(_w, '_running', False) or (
-                                hasattr(_w, '_watch_task') and _w._watch_task and not _w._watch_task.done()
-                            )
-                            return (_active, "ReactorCoreWatcher active" if _active else "ReactorCoreWatcher stopped")
-
-                        async def cleanup(self) -> None:
-                            try:
-                                from backend.autonomy.reactor_core_watcher import stop_reactor_core_watcher
-                                await asyncio.wait_for(stop_reactor_core_watcher(), timeout=5.0)
-                            except Exception:
-                                pass
-
-                    self._service_registry.register(ServiceDescriptor(
-                        name="reactor_watcher", service=_ReactorWatcherAdapter(self),
-                        phase=_xrepo_phase,
-                        depends_on=["reactor_core"],
-                        enabled_env="JARVIS_SERVICE_REACTOR_WATCHER_ENABLED",
-                    ))
-                except Exception as e:
-                    self.logger.debug(f"[Kernel] ReactorWatcher SSR adapter error: {e}")
-
                 # Activate cross-repo phase
                 try:
                     _ssr_r7 = await self._service_registry.activate_phase(_xrepo_phase)
@@ -82464,7 +82172,7 @@ class JarvisSystemKernel:
                     # Wire cross-repo services into HealthAggregator
                     _ha = self._service_registry.get("health_aggregator")
                     if _ha and hasattr(_ha, 'register_subsystem'):
-                        for _xr_name in ("prime_router", "reactor_core", "reactor_watcher"):
+                        for _xr_name in ("prime_router", "reactor_core"):
                             _xr_svc = self._service_registry.get(_xr_name)
                             if _xr_svc:
                                 try:
@@ -82507,7 +82215,7 @@ class JarvisSystemKernel:
                     self._update_component_status(
                         "system_services", "running",
                         f"{_stats['active']}/{_stats['total_registered']} active "
-                        f"(incl. {sum(1 for n in ('prime_router','reactor_core','reactor_watcher') if self._service_registry.get(n))} cross-repo)"
+                        f"(incl. {sum(1 for n in ('prime_router','reactor_core') if self._service_registry.get(n))} cross-repo)"
                     )
                 except Exception as _ssr_e:
                     self.logger.warning(f"[Kernel] Phase 7 SSR activation error: {_ssr_e}")
@@ -91418,15 +91126,6 @@ class JarvisSystemKernel:
                         self.logger.info("[SelfHeal] Killed Chrome helper processes")
                 except Exception:
                     pass
-
-            # v223.0: Try GCP memory fallback
-            try:
-                from backend.core.gcp_vm_manager import get_local_memory_fallback
-                fallback = get_local_memory_fallback()
-                await fallback.attempt_local_relief(target_free_mb=2048)
-                self.logger.info("[SelfHeal] GCP memory fallback applied")
-            except (ImportError, Exception):
-                pass
 
             # If hybrid cloud is enabled, try offloading to GCP
             if hasattr(self, '_resource_registry') and self._resource_registry:

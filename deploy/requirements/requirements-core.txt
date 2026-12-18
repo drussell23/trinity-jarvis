@@ -187,7 +187,6 @@ lz4==4.4.5  # lz4: core/trinity_state_manager.py
 netifaces==0.11.0  # netifaces: api/ml_audio_api.py
 objgraph==3.7.0  # objgraph: memory/memory_manager.py
 openai==0.27.10  # openai: autonomy/langchain_tools.py
-peft==0.21.2  # peft: training/reactor_core_pipeline.py
 playwright==1.65.0  # playwright: browsing/browsing_agent.py
 posix-ipc==1.3.2; sys_platform == "darwin"  # posix_ipc: core/resilience/graceful_shutdown.py
 prometheus-client==0.26.0  # prometheus_client: core/telemetry/events.py

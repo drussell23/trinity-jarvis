@@ -28,7 +28,7 @@ from backend.core.ouroboros.governance import rt_gate
 REPO = Path(__file__).resolve().parents[2]
 RETIRED = ("Qwen/Qwen3.5-397B-A17B-FP8", "Qwen/Qwen3.5-35B-A3B-FP8", "Qwen/Qwen3-14B-FP8")
 CALLERS = ("generation", "json_healer", "hive_rem", "hive_flow", "hive_embedding",
-           "dpo_scorer", "compaction", "semantic_triage", "ouroboros_plan",
+           "compaction", "semantic_triage", "ouroboros_plan",
            "voice_fast", "voice_deep")
 
 

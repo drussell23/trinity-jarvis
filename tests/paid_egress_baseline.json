@@ -20,9 +20,6 @@
  "backend/autonomy/autonomous_behaviors.py": {
   "key_read": 1
  },
- "backend/autonomy/reactor_core_integration.py": {
-  "model_id": 1
- },
  "backend/autonomy/unified_data_flywheel.py": {
   "model_id": 1
  },
@@ -202,10 +199,6 @@
   "key_read": 1
  },
  "backend/tests/test_trinity_integration.py": {
-  "key_read": 1
- },
- "backend/training/dpo_scorer.py": {
-  "endpoint": 1,
   "key_read": 1
  },
  "backend/utils/centralized_model_manager.py": {

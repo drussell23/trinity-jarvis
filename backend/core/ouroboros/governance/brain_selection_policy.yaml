@@ -526,9 +526,6 @@ doubleword_topology:
     hive_embedding:
       dw_model: "Qwen/Qwen3-Embedding-8B"
       reason: "Hive embeddings: the catalog's embedding model. JARVIS_HIVE_EMBEDDING_MODEL overrides."
-    dpo_scorer:
-      dw_model: *dw_generation_model
-      reason: "DPO preference scoring (batch): the generation model. DOUBLEWORD_DPO_MODEL overrides."
     semantic_triage:
       dw_model: "google/gemma-4-31B-it"
       reason: "Basal ganglia — native function-calling for triage JSON. Replaces Qwen 3.5 35B."

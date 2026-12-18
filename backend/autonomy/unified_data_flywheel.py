@@ -634,7 +634,6 @@ class UnifiedDataFlywheel:
         self._jarvis_connector = None
         self._scout = None
         self._trainer = None
-        self._watcher = None
         self._observability = None
 
         # v9.0: SQLite Training Database
@@ -727,14 +726,6 @@ class UnifiedDataFlywheel:
         except ImportError as e:
             logger.warning(f"[Flywheel] AsyncTrainer not available: {e}")
             self._trainer_class = None
-
-        # Import local components
-        try:
-            from backend.autonomy.reactor_core_watcher import get_reactor_core_watcher
-            self._watcher = get_reactor_core_watcher()
-            logger.info("[Flywheel] ReactorCoreWatcher initialized")
-        except ImportError as e:
-            logger.warning(f"[Flywheel] ReactorCoreWatcher not available: {e}")
 
         try:
             from backend.observability import get_observability_hub
@@ -1721,12 +1712,6 @@ class UnifiedDataFlywheel:
             except Exception:
                 pass
 
-        if self._watcher:
-            try:
-                await self._watcher.stop()
-            except Exception:
-                pass
-
     async def run_full_cycle(
         self,
         include_web_scraping: bool = True,
@@ -1780,10 +1765,6 @@ class UnifiedDataFlywheel:
         try:
             # Initialize components
             await self._init_components()
-
-            # Start watcher for auto-deployment
-            if self._watcher:
-                await self._watcher.start()
 
             # Phase 1: Collect experiences from JARVIS
             self._update_stage(FlywheelStage.COLLECTING_EXPERIENCES)
@@ -1840,15 +1821,12 @@ class UnifiedDataFlywheel:
             if self._cancelled:
                 return self._create_cancelled_result(run_id)
 
-            # Phase 5: Export to GGUF and deploy
-            gcs_path = None
+            # Phase 5: Export to GGUF. Serving a trained model is O+V's
+            # training handoff (J-Prime's adapter registry); the flywheel
+            # leaves the GGUF where the export put it.
             if model_path:
                 self._update_stage(FlywheelStage.EXPORTING_GGUF)
-                gguf_path = await self._export_gguf(model_path)
-
-                if gguf_path:
-                    self._update_stage(FlywheelStage.DEPLOYING)
-                    gcs_path = await self._deploy_model(gguf_path)
+                await self._export_gguf(model_path)
 
             # Complete
             self._update_stage(FlywheelStage.COMPLETED)
@@ -1863,7 +1841,6 @@ class UnifiedDataFlywheel:
                 run_id=run_id,
                 progress=self._progress,
                 model_path=model_path,
-                gcs_path=gcs_path,
             )
 
         except Exception as e:
@@ -2138,34 +2115,6 @@ class UnifiedDataFlywheel:
         except Exception as e:
             logger.error(f"[Flywheel] GGUF export error: {e}")
             self._progress.errors.append(f"GGUF export: {e}")
-            return None
-
-    async def _deploy_model(self, gguf_path: Path) -> Optional[str]:
-        """Deploy GGUF model using ReactorCoreWatcher."""
-        if not self._watcher:
-            logger.warning("[Flywheel] ReactorCoreWatcher not available")
-            return None
-
-        try:
-            result = await self._watcher.deploy_model(gguf_path)
-
-            self._progress.deployed_local = result.local_deployed
-            self._progress.deployed_cloud = result.gcs_uploaded
-
-            if result.success:
-                logger.info(
-                    f"[Flywheel] Model deployed: "
-                    f"local={result.local_deployed}, cloud={result.gcs_uploaded}"
-                )
-                return result.gcs_path
-            else:
-                logger.error(f"[Flywheel] Deployment failed: {result.error}")
-                self._progress.errors.append(f"Deployment: {result.error}")
-                return None
-
-        except Exception as e:
-            logger.error(f"[Flywheel] Deployment error: {e}")
-            self._progress.errors.append(f"Deployment: {e}")
             return None
 
     async def _record_flywheel_run(self, run_id: str) -> None:

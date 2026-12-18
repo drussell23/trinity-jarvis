@@ -285,7 +285,6 @@ PINNING_CALL_SITES: Dict[str, int] = {
     "backend/core/ouroboros/governance/transport/organism_bus_host.py": 1,
     "backend/core/ouroboros/native_integration.py": 2,
     "backend/core/ouroboros/trinity_integration.py": 1,
-    "backend/core/trinity_training_pipeline.py": 1,
     "backend/intelligence/cross_repo_experience_forwarder.py": 1,
     "backend/supervisor/cross_repo_startup_orchestrator.py": 1,
     "backend/system/trinity_bridge_adapter.py": 6,

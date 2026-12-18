@@ -56,7 +56,7 @@ def _analyzer():
     analyzer = MemoryAwareScreenAnalyzer(handler)
 
     async def memory_ok(_mb):
-        return True, None
+        return True
     analyzer._check_analysis_memory = memory_ok        # type: ignore[method-assign]
     analyzer.config["cache_duration_seconds"] = 1e-6
     return analyzer, handler

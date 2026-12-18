@@ -2,17 +2,16 @@
 Intelligent Memory Optimizer for JARVIS
 
 This module provides advanced memory optimization capabilities for JARVIS, automatically
-freeing memory to enable resource-intensive features like LangChain mode. It includes
-intelligent process management, system cache clearing, and application optimization.
-
-The optimizer uses a multi-strategy approach:
+freeing memory to enable resource-intensive features like LangChain mode, from
+JARVIS's own memory and the OS's caches only:
 - Python garbage collection and cache clearing
-- Helper process termination
 - System cache purging
-- High-memory application management
-- Browser optimization
-- Background app suspension
 - Inactive memory purging
+
+It once also terminated "helper" processes, closed high-memory applications,
+SIGSTOPped background apps and closed browser tabs: other apps are the
+operator's, and are never killed, closed or suspended to make room
+(tests/core/test_no_external_kills.py).
 
 Example:
     >>> optimizer = IntelligentMemoryOptimizer()
@@ -32,7 +31,6 @@ except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.
         _sys.path.insert(0, str(next(p for p in _Path(__file__).resolve().parents
                                      if (p / "backend" / "core" / "state_dirs.py").is_file())))
         from backend.core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
-import os
 import sys
 import psutil
 import asyncio
@@ -57,170 +55,6 @@ if TYPE_CHECKING:
     from backend.core.memory_budget_broker import MemoryBudgetBroker
 
 logger = logging.getLogger(__name__)
-
-class ProcessInfo:
-    """Information about a process that can be managed for memory optimization.
-    
-    This class encapsulates process details and determines whether a process
-    can be safely killed or suspended based on predefined patterns and rules.
-    
-    Attributes:
-        pid: Process ID
-        name: Process name
-        memory_percent: Percentage of system memory used by process
-        memory_mb: Memory usage in megabytes
-        can_kill: Whether the process can be safely terminated
-        can_suspend: Whether the process can be suspended
-    """
-
-    def __init__(self, pid: int, name: str, memory_percent: float, memory_mb: float):
-        """Initialize ProcessInfo with process details.
-        
-        Args:
-            pid: Process ID
-            name: Process name
-            memory_percent: Percentage of system memory used
-            memory_mb: Memory usage in megabytes
-        """
-        self.pid = pid
-        self.name = name
-        self.memory_percent = memory_percent
-        self.memory_mb = memory_mb
-        self.can_kill = self._determine_killable()
-        self.can_suspend = self._determine_suspendable()
-
-    def _determine_killable(self) -> bool:
-        """Determine if process can be safely killed.
-        
-        Analyzes the process name against patterns of killable and protected
-        processes to determine if it's safe to terminate.
-        
-        Returns:
-            True if process can be safely killed, False otherwise
-        """
-        # Killable process patterns
-        killable_patterns = [
-            "Helper",
-            "Renderer",
-            "GPU Process",
-            "Utility",
-            "CrashPad",
-            "ReportCrash",
-            "mdworker",
-            "mds_stores",
-            "com.apple.WebKit",
-            "VTDecoderXPCService",
-            "PhotoAnalysisD",
-            "cloudphotod",
-            "bird",
-            "commerce",
-            "akd",
-            "tccd",
-            "nsurlsessiond",
-        ]
-
-        # Never kill these
-        protected_patterns = [
-            "kernel",
-            "launchd",
-            "systemd",
-            "init",
-            "WindowServer",
-            "loginwindow",
-            "Finder",
-            "Dock",
-            "SystemUIServer",
-            "python",
-            "node",
-        ]
-
-        name_lower = self.name.lower()
-
-        # Check if protected
-        for pattern in protected_patterns:
-            if pattern.lower() in name_lower:
-                return False
-
-        # Check if killable
-        for pattern in killable_patterns:
-            if pattern.lower() in name_lower:
-                return True
-
-        return False
-
-    def _determine_suspendable(self) -> bool:
-        """Determine if process can be suspended.
-        
-        Checks if the process matches patterns of applications that can be
-        safely suspended without losing important work or system functionality.
-        
-        Returns:
-            True if process can be suspended, False otherwise
-        """
-        suspendable_patterns = [
-            "Slack",
-            "Discord",
-            "Spotify",
-            "Music",
-            "TV",
-            "News",
-            "Stocks",
-            "Weather",
-            "Reminders",
-            "Notes",
-            "Calendar",
-            "WhatsApp",
-            "Telegram",
-            "Signal",
-            "Messages",
-            "FaceTime",
-        ]
-
-        for pattern in suspendable_patterns:
-            if pattern.lower() in self.name.lower():
-                return True
-
-        return False
-
-    def _is_high_priority_target(self) -> bool:
-        """Check if this is a high-priority target for LangChain mode optimization.
-        
-        Identifies applications that commonly use significant memory and can be
-        closed or suspended to free resources for LangChain operations.
-        
-        Returns:
-            True if this is a high-priority optimization target, False otherwise
-        """
-        # These apps commonly use lots of memory and can be closed/suspended
-        high_priority_patterns = [
-            "Cursor",
-            "Code",
-            "IntelliJ",
-            "PyCharm",
-            "WebStorm",
-            "Android Studio",
-            "Xcode",
-            "Visual Studio",
-            "Chrome",
-            "Safari",
-            "Firefox",
-            "Edge",
-            "Brave",
-            "Slack",
-            "Discord",
-            "WhatsApp",
-            "Telegram",
-            "Docker",
-            "VirtualBox",
-            "VMware",
-            "Parallels",
-        ]
-
-        for pattern in high_priority_patterns:
-            if pattern.lower() in self.name.lower():
-                return True
-
-        return False
 
 class IntelligentMemoryOptimizer:
     """Advanced memory optimization system for JARVIS.
@@ -364,18 +198,13 @@ class IntelligentMemoryOptimizer:
         memory_to_free_mb = self._calculate_memory_to_free()
         logger.info(f"Need to free {memory_to_free_mb:.0f} MB to reach target")
 
-        # Try optimization strategies in order
-        # Reorder for better effectiveness
+        # Try optimization strategies in order.
+        # JARVIS's own memory and the OS's caches only: another app is never
+        # killed, closed, suspended or has its tabs closed to make room
+        # (tests/core/test_no_external_kills.py).
         strategies = [
             ("garbage_collection", self._optimize_python_memory),
-            ("kill_helpers", self._kill_helper_processes),  # Move up
             ("clear_caches", self._clear_system_caches),
-            (
-                "close_high_memory_apps",
-                self._close_high_memory_applications,
-            ),  # Most effective
-            ("optimize_browsers", self._optimize_browser_memory),  # Before suspending
-            ("suspend_apps", self._suspend_background_apps),
             ("purge_memory", self._purge_inactive_memory),
         ]
 
@@ -527,259 +356,6 @@ class IntelligentMemoryOptimizer:
 
         after = psutil.virtual_memory().available / (1024 * 1024)
         return max(0, after - before)
-
-    async def _kill_helper_processes(self) -> float:
-        """Kill helper processes that use significant memory.
-        
-        Identifies and terminates helper processes that can be safely killed
-        to free memory. Focuses on browser helpers, system utilities, and
-        other non-critical background processes.
-        
-        Returns:
-            Amount of memory freed in MB
-        """
-        processes_to_kill = []
-        freed_mb = 0
-
-        # Find killable processes
-        for proc in psutil.process_iter(
-            ["pid", "name", "memory_percent", "memory_info"]
-        ):
-            try:
-                # Check if memory_info exists and has rss
-                if proc.info["memory_info"] is None:
-                    continue
-                    
-                pinfo = ProcessInfo(
-                    pid=proc.info["pid"],
-                    name=proc.info["name"],
-                    memory_percent=proc.info["memory_percent"],
-                    memory_mb=proc.info["memory_info"].rss / (1024 * 1024),
-                )
-
-                # More aggressive: kill if using > 0.3% memory and is killable
-                if pinfo.memory_percent > 0.3 and pinfo.can_kill:
-                    processes_to_kill.append(pinfo)
-
-            except (psutil.NoSuchProcess, psutil.AccessDenied, AttributeError):
-                continue
-
-        # Sort by memory usage and kill top offenders
-        processes_to_kill.sort(key=lambda x: x.memory_mb, reverse=True)
-
-        for proc in processes_to_kill[:10]:  # Kill up to 10 processes for more impact
-            try:
-                psutil.Process(proc.pid).terminate()
-                freed_mb += proc.memory_mb
-                logger.info(f"Killed {proc.name} (freed {proc.memory_mb:.0f} MB)")
-                await asyncio.sleep(0.1)
-            except Exception:
-                pass
-
-        return freed_mb
-
-    async def _close_high_memory_applications(self) -> float:
-        """Close or suspend high-memory applications for LangChain mode.
-        
-        Targets memory-intensive applications like IDEs, browsers, and messaging
-        apps for closure or suspension. Uses graceful shutdown methods when
-        possible to preserve user work.
-        
-        Returns:
-            Amount of memory freed in MB
-        """
-        logger.info("Targeting high-memory applications for LangChain optimization")
-        freed_mb = 0
-        closed_apps = []
-
-        # Get all processes sorted by memory usage
-        high_memory_apps = []
-        for proc in psutil.process_iter(
-            ["pid", "name", "memory_percent", "memory_info"]
-        ):
-            try:
-                # Check if memory_info exists
-                if proc.info["memory_info"] is None:
-                    continue
-                    
-                pinfo = ProcessInfo(
-                    pid=proc.info["pid"],
-                    name=proc.info["name"],
-                    memory_percent=proc.info["memory_percent"],
-                    memory_mb=proc.info["memory_info"].rss / (1024 * 1024),
-                )
-
-                # Check if this process should be closed for LangChain
-                # Lower threshold for more aggressive optimization
-                if pinfo.memory_mb > 100 and pinfo.memory_percent > 2.0:
-                    # Check if it's a closeable app type
-                    if (
-                        optimization_config.get_app_profile(pinfo.name)
-                        or pinfo._is_high_priority_target()
-                    ):
-                        high_memory_apps.append(pinfo)
-
-            except (psutil.NoSuchProcess, psutil.AccessDenied, AttributeError):
-                continue
-
-        # Sort by memory usage
-        high_memory_apps.sort(key=lambda x: x.memory_mb, reverse=True)
-
-        # Process high-memory apps
-        for app in high_memory_apps:
-            # Special handling for different app types
-            if "cursor" in app.name.lower() or "code" in app.name.lower():
-                # For IDEs, try to save work first
-                logger.info(
-                    f"Attempting to close {app.name} (using {app.memory_percent:.1f}% memory)"
-                )
-
-                # Use AppleScript to gracefully close on macOS
-                if self.is_macos:
-                    try:
-                        script = f"""
-                        tell application "{app.name}"
-                            quit saving yes
-                        end tell
-                        """
-                        subprocess.run(
-                            ["osascript", "-e", script], capture_output=True, timeout=5
-                        )
-                        freed_mb += app.memory_mb
-                        closed_apps.append(app.name)
-                        logger.info(
-                            f"Gracefully closed {app.name}, freed {app.memory_mb:.0f} MB"
-                        )
-                        await asyncio.sleep(2)  # Give time to close
-                    except Exception:
-                        # Fall back to terminate
-                        try:
-                            psutil.Process(app.pid).terminate()
-                            freed_mb += app.memory_mb
-                            closed_apps.append(app.name)
-                        except Exception:
-                            pass
-
-            elif "whatsapp" in app.name.lower():
-                # For messaging apps, just quit them
-                try:
-                    psutil.Process(app.pid).terminate()
-                    freed_mb += app.memory_mb
-                    closed_apps.append(app.name)
-                    logger.info(f"Closed {app.name}, freed {app.memory_mb:.0f} MB")
-                except Exception:
-                    pass
-
-            elif "chrome" in app.name.lower() or "safari" in app.name.lower():
-                # For browsers, close excess tabs first (handled in browser optimization)
-                # Here we can close the whole browser if needed
-                if app.memory_percent > 5.0:  # Only if using lots of memory
-                    try:
-                        if self.is_macos:
-                            script = f"""
-                            tell application "{app.name}"
-                                quit
-                            end tell
-                            """
-                            subprocess.run(
-                                ["osascript", "-e", script],
-                                capture_output=True,
-                                timeout=5,
-                            )
-                        else:
-                            psutil.Process(app.pid).terminate()
-                        freed_mb += app.memory_mb
-                        closed_apps.append(app.name)
-                        logger.info(f"Closed {app.name}, freed {app.memory_mb:.0f} MB")
-                    except Exception:
-                        pass
-
-            # Site 6: check if we've freed enough -- use broker when active
-            current_mem_pct = self._get_memory_percent_from_broker()
-            if current_mem_pct is None:
-                current_mem_pct = psutil.virtual_memory().percent
-            if current_mem_pct <= self.target_memory_percent:
-                logger.info(
-                    f"Target memory reached after closing {len(closed_apps)} apps"
-                )
-                break
-
-        if closed_apps:
-            logger.info(f"Closed applications: {', '.join(closed_apps)}")
-
-        return freed_mb
-
-    async def _suspend_background_apps(self) -> float:
-        """Suspend background applications to free memory.
-        
-        Sends SIGSTOP signals to suspendable background applications,
-        effectively pausing them and reducing their memory footprint.
-        
-        Returns:
-            Estimated amount of memory freed in MB
-        """
-        if not self.is_macos:
-            return 0
-
-        freed_mb = 0
-
-        for proc in psutil.process_iter(
-            ["pid", "name", "memory_percent", "memory_info"]
-        ):
-            try:
-                pinfo = ProcessInfo(
-                    pid=proc.info["pid"],
-                    name=proc.info["name"],
-                    memory_percent=proc.info["memory_percent"],
-                    memory_mb=proc.info["memory_info"].rss / (1024 * 1024),
-                )
-
-                if pinfo.memory_percent > 0.5 and pinfo.can_suspend:
-                    # Send SIGSTOP to suspend
-                    os.kill(pinfo.pid, 19)  # SIGSTOP
-                    freed_mb += pinfo.memory_mb * 0.7  # Estimate 70% freed
-                    logger.info(f"Suspended {pinfo.name}")
-
-            except Exception:
-                continue
-
-        return freed_mb
-
-    async def _optimize_browser_memory(self) -> float:
-        """Optimize browser memory usage by closing unnecessary tabs.
-        
-        Uses platform-specific methods to close excess browser tabs,
-        particularly targeting Chrome which tends to use significant memory.
-        
-        Returns:
-            Estimated amount of memory freed in MB
-        """
-        freed_mb = 0
-        browser_names = ["Chrome", "Safari", "Firefox", "Edge", "Brave"]
-
-        for browser in browser_names:
-            try:
-                # Use AppleScript to close unnecessary tabs (macOS)
-                if self.is_macos and browser == "Chrome":
-                    script = """
-                    tell application "Google Chrome"
-                        set tabCount to count of tabs of window 1
-                        if tabCount > 3 then
-                            repeat with i from tabCount to 4 by -1
-                                close tab i of window 1
-                            end repeat
-                        end if
-                    end tell
-                    """
-                    subprocess.run(
-                        ["osascript", "-e", script], capture_output=True, timeout=5
-                    )
-                    freed_mb += 50  # Estimate
-
-            except Exception:
-                pass
-
-        return freed_mb
 
     async def _purge_inactive_memory(self) -> float:
         """Purge inactive memory pages from system memory.

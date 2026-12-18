@@ -126,10 +126,9 @@ def test_acoustic_extractor_handles_raw_pcm_silence_and_empty():
 
 @pytest.mark.asyncio
 async def test_singleton_learning_db_not_closed_directly_by_consumers(caplog):
-    """VoiceMemoryAgent, DockerDaemonManager, and VoiceEnrollment must
-    never call close() on a _singleton_managed learning_db."""
+    """VoiceMemoryAgent and VoiceEnrollment must never call close() on a
+    _singleton_managed learning_db."""
     from backend.agents.voice_memory_agent import VoiceMemoryAgent
-    from backend.infrastructure.docker_daemon_manager import DockerDaemonManager
     from backend.voice.enroll_voice import VoiceEnrollment
 
     singleton_db = MagicMock()
@@ -148,16 +147,6 @@ async def test_singleton_learning_db_not_closed_directly_by_consumers(caplog):
 
     vma.learning_db = owned_db
     await vma.cleanup()
-    owned_db.close.assert_awaited_once()
-
-    ddm = DockerDaemonManager.__new__(DockerDaemonManager)
-    ddm.learning_db = singleton_db
-    await ddm.close()
-    singleton_db.close.assert_not_awaited()
-
-    owned_db.close.reset_mock()
-    ddm.learning_db = owned_db
-    await ddm.close()
     owned_db.close.assert_awaited_once()
 
     vem = VoiceEnrollment.__new__(VoiceEnrollment)

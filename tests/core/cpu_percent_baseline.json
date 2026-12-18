@@ -31,7 +31,6 @@
  "backend/dynamic_jarvis_activation.py": 1,
  "backend/graceful_http_handler.py": 1,
  "backend/hive/rem_health_scanner.py": 1,
- "backend/infrastructure/docker_daemon_manager.py": 1,
  "backend/intelligence/enhanced_sai_orchestrator.py": 1,
  "backend/intelligence/self_aware_intelligence.py": 1,
  "backend/jarvis_reload_manager.py": 1,

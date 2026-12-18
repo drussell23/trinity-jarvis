@@ -145,7 +145,9 @@ class BargeInDetector:
         logger.info("[BargeIn] Interrupted (total: %d)", self._barge_count)
 
     async def _kill_tts(self) -> None:
-        """Kill TTS process. SIGTERM then SIGKILL. Argv-based pkill fallback."""
+        """Stop this detector's own TTS child: SIGTERM, then SIGKILL. Only its own:
+        a system-wide ``pkill -f afplay`` once stopped every app's afplay
+        (tests/core/test_no_external_kills.py)."""
         self._tts_active = False
         if self._tts_proc:
             try:
@@ -159,17 +161,6 @@ class BargeInDetector:
                 pass
             finally:
                 self._tts_proc = None
-
-        # Belt + suspenders: kill lingering afplay (argv, no shell)
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                "pkill", "-f", "afplay",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            await asyncio.wait_for(proc.communicate(), timeout=2.0)
-        except Exception:
-            pass
 
         if self._speech_gate:
             try:

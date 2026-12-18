@@ -52,7 +52,7 @@ def test_the_seam_runs_before_any_goal_can_be_submitted():
     source = (ROOT / "backend/api/unified_command_processor.py").read_text()
     pipeline = source[source.index("async def _execute_command_pipeline"):]
     seam = pipeline.index("handle_spatial_command(command_text)")
-    assert seam < pipeline.index("runtime.submit_goal(")
+    assert seam < pipeline.index("_rto.execute(")   # the one route that acts on a command
     assert seam < pipeline.index("get_event_bus_if_exists")
 
 

@@ -151,7 +151,6 @@ def test_an_unconfigured_policy_names_no_model_rather_than_a_guess(monkeypatch):
 
 def test_the_assistants_cloud_paths_ask_the_one_resolver(monkeypatch):
     from backend.core import agentic_config, interactive_brain_router as ibr, prime_router
-    from backend.core.jarvis_prime_client import JarvisPrimeConfig
     from backend.core.voice_brain_lane import job_model
     from backend.intelligence import unified_model_serving as ums
 
@@ -161,11 +160,10 @@ def test_the_assistants_cloud_paths_ask_the_one_resolver(monkeypatch):
     heavy = ibr.claude_model_for("heavy")
     assert job_model(prime_router._cloud_job())[1] == heavy
     assert ums._claude_model() == heavy
-    assert JarvisPrimeConfig().claude_model == heavy
     assert agentic_config.ComputerUseConfig().model_name == job_model("computer_use")[1]
     assert agentic_config.AutonomyConfig().reasoning_model == job_model("interactive_complex")[1]
     monkeypatch.setenv("CLAUDE_MODEL", "claude-sonnet-4-20250514")             # the old .env pin is read by none of them
-    assert job_model(prime_router._cloud_job())[1] == heavy and JarvisPrimeConfig().claude_model == heavy
+    assert job_model(prime_router._cloud_job())[1] == heavy
 
 
 def test_model_serving_prices_its_calls_from_the_one_table(monkeypatch):
@@ -241,7 +239,7 @@ def f():
 def test_the_files_fixed_here_name_no_unpriced_model():
     base = json.loads(paid_egress.UNPRICED_BASELINE.read_text(encoding="utf-8"))
     fixed = ("backend/core/ouroboros/claude_fallback.py", "backend/core/prime_router.py", "backend/core/prime_client.py",
-             "backend/core/jarvis_prime_client.py", "backend/core/interactive_brain_router.py",
+             "backend/core/interactive_brain_router.py",
              "backend/intelligence/unified_model_serving.py",
              "backend/core/agentic_config.py")
     assert [rel for rel in fixed if rel in base] == []

@@ -569,15 +569,15 @@ class IntentClassifier:
         """How long the Mind may take to classify, from evidence.
 
         The base (JARVIS_CLASSIFY_DEADLINE_S) assumes a resident text model;
-        when J-Prime has swapped it out the reload is added, measured by the
-        same client evidence every other Mind call uses. Without it a command
+        when J-Prime has swapped it out the reload is added, read from J-Prime
+        itself (backend.core.prime_residency). Without it a command
         right after a screen question expired mid-reload and was routed by
         keyword instead of by the model.
         """
         base = float(os.environ.get("JARVIS_CLASSIFY_DEADLINE_S", "8.0"))
         try:
-            from backend.core.jarvis_prime_client import get_jarvis_prime_client
-            return base + await get_jarvis_prime_client().cold_load_allowance_s()
+            from backend.core.prime_residency import cold_load_allowance_s
+            return base + await cold_load_allowance_s()
         except Exception as exc:  # noqa: BLE001 -- no evidence grants nothing extra
             logger.debug("IntentClassifier: residency evidence unavailable: %s", exc)
             return base

@@ -2060,10 +2060,10 @@ async def speak_intelligent(
     message = fallback_message
 
     try:
-        # Try to generate intelligent message with JARVIS-Prime
-        from backend.core.jarvis_prime_client import get_jarvis_prime_client
-
-        prime_client = get_jarvis_prime_client()
+        # Optional words with a fallback line: from whichever brain costs
+        # least now (voice_brain_lane.background_text: a local J-Prime that
+        # is already serving, else the fast brain's lane under its budget).
+        from backend.core.voice_brain_lane import background_text
 
         # Build prompt for intelligent narration
         prompt = f"""You are JARVIS, an advanced AI assistant. Generate a single, natural sentence (8-15 words) for voice narration.
@@ -2080,23 +2080,15 @@ Guidelines:
 
 Generate ONE natural sentence JARVIS would speak:"""
 
-        response = await prime_client.complete(
-            prompt=prompt,
-            max_tokens=50,
-            temperature=0.8,
-        )
+        said, _served = await background_text([{"role": "user", "content": prompt}],
+                                               caller_id="speak_intelligent", max_tokens=50)
+        generated = said.strip().strip('"\'')
+        if len(generated) > 5:
+            message = generated
+            logger.debug(f"🧠 Generated narration: {message}")
 
-        if response.success and response.content:
-            # Clean up the response
-            generated = response.content.strip().strip('"\'')
-            if generated and len(generated) > 5:
-                message = generated
-                logger.debug(f"🧠 JARVIS-Prime generated: {message}")
-
-    except ImportError:
-        logger.debug("JARVIS-Prime client not available, using fallback")
-    except Exception as e:
-        logger.debug(f"JARVIS-Prime generation failed: {e}, using fallback")
+    except Exception as e:  # noqa: BLE001 -- the fallback line is said instead
+        logger.debug(f"Narration generation failed: {e}, using fallback")
 
     return await speak(message, priority, VoiceSource.JARVIS_PRIME, wait, topic=SpeechTopic.INTELLIGENCE)
 

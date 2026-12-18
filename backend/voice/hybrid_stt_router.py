@@ -415,7 +415,7 @@ class HybridSTTRouter:
     - RAM-aware (adapts to available resources dynamically)
     - Cost-optimized (prefers local, escalates smartly)
     - Learning-enabled (gets better over time via ML database)
-    - Multi-engine (Wav2Vec, Vosk, Whisper local/GCP)
+    - Multi-engine (Wav2Vec, Vosk, Whisper local)
     - Speaker-aware (the owner gets priority routing)
     - Confidence-based escalation with adaptive thresholds
     - Advanced circuit breakers with half-open state
@@ -1075,12 +1075,6 @@ class HybridSTTRouter:
                 engine = WhisperLocalEngine(model)
                 await engine.initialize()
 
-            elif model.engine == STTEngine.WHISPER_GCP:
-                from .engines.whisper_gcp_engine import WhisperGCPEngine
-
-                engine = WhisperGCPEngine(model)
-                await engine.initialize()
-
             elif model.engine == STTEngine.SPEECHBRAIN:
                 from .engines.speechbrain_engine import SpeechBrainEngine
 
@@ -1350,7 +1344,7 @@ class HybridSTTRouter:
 
         # Escalate to cloud if needed
         if should_escalate and resources.network_available:
-            # Get most accurate model (likely GCP)
+            # Get most accurate model
             cloud_model = self.config.get_most_accurate_model()
 
             if cloud_model.requires_internet:

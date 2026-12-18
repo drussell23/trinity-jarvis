@@ -186,8 +186,6 @@ langgraph==1.2.20  # langgraph: api/voice_auth_intelligence_api.py
 lz4==4.4.5  # lz4: core/trinity_state_manager.py
 netifaces==0.11.0  # netifaces: api/ml_audio_api.py
 objgraph==3.7.0  # objgraph: memory/memory_manager.py
-onnx==1.23.2  # onnx: cloud_services/compile_model.py
-onnxsim==0.8.1  # onnxsim: cloud_services/compile_model.py
 openai==0.27.10  # openai: autonomy/langchain_tools.py
 peft==0.21.2  # peft: training/reactor_core_pipeline.py
 playwright==1.65.0  # playwright: browsing/browsing_agent.py

@@ -180,7 +180,6 @@ UNHELD_CLIENT_BUILDERS = frozenset({
     "backend/context_intelligence/automation/claude_streamer.py",
     "backend/context_intelligence/handlers/predictive_query_handler.py",
     "backend/context_intelligence/managers/ocr_strategy_manager.py",
-    "backend/core/jarvis_prime_client.py",
     "backend/core/ouroboros/governance/aegis_provider_bridge.py",
     "backend/core/ouroboros/governance/providers.py",
     "backend/core/prime_client.py",

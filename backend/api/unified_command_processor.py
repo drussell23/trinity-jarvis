@@ -803,15 +803,8 @@ class UnifiedCommandProcessor:
         self._v242_metrics = {
             "reflex_hits": 0,
             "reflex_cache_hits": 0,
-            "jprime_calls": 0,
-            "jprime_budget_skips": 0,
-            "jprime_timeouts": 0,
-            "jprime_503_retries": 0,
-            "brain_vacuum_activations": 0,
-            "vision_requests": 0,
             "workspace_requests": 0,
             "self_voice_suppressions": 0,
-            "classifications": {},  # domain -> count
             # v281.0: Two-pass brain metrics (Guardrail 5)
             "workspace_fast_path_hits": 0,
             "workspace_fast_path_bypasses": 0,
@@ -907,7 +900,7 @@ class UnifiedCommandProcessor:
         coroutines. Bare cancel() without await is intentional.
 
         Returns:
-            Dict of sensory context to merge into _jprime_ctx.
+            Dict of sensory context to merge into _answer_ctx.
         """
         sensory: Dict[str, Any] = {}
         _timeout = float(os.environ.get("JARVIS_SENSORY_TIMEOUT_MS", "100")) / 1000.0
@@ -2518,13 +2511,11 @@ class UnifiedCommandProcessor:
         checkpoint()
 
         # Admitted for less than acting (a question, or reading the user's own
-        # data): the routes below decide again for themselves, by keyword or
-        # by a second model, and may act -- what the Mind's decision did not
-        # choose. The answer is the model's words; anything that would act is
-        # asked about at that level first.
+        # data): the routes below decide again for themselves, by keyword, and
+        # may act -- what the Mind's decision did not choose. Such a command
+        # is answered in words, which never act.
         if _voice_gate.answer_only:
-            return await self._answer_admitted(command_text, _voice_gate, websocket=websocket,
-                                               deadline=deadline)
+            return await self._answer(command_text, deadline=deadline)
 
         # =========================================================================
         # v242 SPINAL REFLEX ARC (legacy — fallback for non-ACTION commands)
@@ -2591,43 +2582,20 @@ class UnifiedCommandProcessor:
             )
             return await self._handle_proactive_mode(command_text)
 
-        # === Step 2: Deadline admission gate for J-Prime ===
-        # Avoid launching multi-backend inference when request budget is already
-        # nearly exhausted; this creates deterministic failover instead of churn.
-        min_jprime_budget = max(
-            0.5,
-            float(os.getenv("JARVIS_JPRIME_MIN_BUDGET_SECONDS", "2.5")),
-        )
-        if deadline is not None:
-            remaining_budget = deadline - time.monotonic()
-            if remaining_budget < min_jprime_budget:
-                self._v242_metrics["jprime_budget_skips"] += 1
-                logger.info(
-                    "[v278] Skipping J-Prime admission: budget %.1fs < %.1fs minimum",
-                    remaining_budget,
-                    min_jprime_budget,
-                )
-                workspace_failover = await self._attempt_workspace_failover(
-                    command_text, deadline=deadline
-                )
-                if workspace_failover is not None:
-                    return workspace_failover
-
-        # === Step 3: J-Prime call (the brain) ===
-        logger.info(f"[v242] Sending to J-Prime: '{command_text[:80]}'")
+        # === Step 2: the answer (backend.core.command_answer) ===
 
         # (The "thinking" acknowledgement is the WebSocket layer's: it is said
         # only when a command is still running after JARVIS_ACK_AFTER_S, in the
         # one voice that also says the reply -- never over it.)
 
-        # v242.1: Build lightweight context for J-Prime classification
-        _jprime_ctx: Dict[str, Any] = {}
+        # The situation the answer is grounded in (and the reasoning chain plans with)
+        _answer_ctx: Dict[str, Any] = {}
         if source_context and isinstance(source_context, dict):
-            _jprime_ctx["source"] = source_context.get("source", "unknown")
+            _answer_ctx["source"] = source_context.get("source", "unknown")
         if audio_data is not None:
-            _jprime_ctx["has_audio"] = True
+            _answer_ctx["has_audio"] = True
         if speaker_name:
-            _jprime_ctx["speaker"] = speaker_name
+            _answer_ctx["speaker"] = speaker_name
         # Lightweight screen context (active app name, no screenshot)
         try:
             import subprocess as _sp
@@ -2640,14 +2608,14 @@ class UnifiedCommandProcessor:
             )
             _active_app = _active_app_raw.decode().strip()
             if _active_app:
-                _jprime_ctx["active_app"] = _active_app
+                _answer_ctx["active_app"] = _active_app
         except Exception:
             pass
         # Last 5 conversation turns for continuity
         if hasattr(self, 'context') and hasattr(self.context, 'conversation_history'):
             history = self.context.conversation_history
             if history:
-                _jprime_ctx["recent_history"] = [
+                _answer_ctx["recent_history"] = [
                     {"role": h.get("role", "user"), "content": str(h.get("content", ""))[:200]}
                     for h in (history[-5:] if isinstance(history, list) else [])
                 ]
@@ -2655,7 +2623,7 @@ class UnifiedCommandProcessor:
         try:
             _sensory = await self._gather_sensory_context(command_text)
             if _sensory:
-                _jprime_ctx.update(_sensory)
+                _answer_ctx.update(_sensory)
         except Exception:
             pass  # Sensory failure never blocks command processing
 
@@ -2671,7 +2639,7 @@ class UnifiedCommandProcessor:
                 _cap_index.ensure_fresh(get_agent_registry()),
                 timeout=0.5,
             )
-            _jprime_ctx["capability_index"] = _cap_index.to_planning_context()
+            _answer_ctx["capability_index"] = _cap_index.to_planning_context()
         except Exception:
             pass  # Capability index failure never blocks command processing
 
@@ -2679,7 +2647,7 @@ class UnifiedCommandProcessor:
         # through this same pipeline, in order. A part never re-enters the chain.
         if not source_context.get("expanded_from_chain"):
             _chain_result = await self._try_reasoning_chain(
-                command_text, _jprime_ctx or {}, deadline=deadline, websocket=websocket,
+                command_text, _answer_ctx or {}, deadline=deadline, websocket=websocket,
                 speaker_name=speaker_name, source_context=source_context,
             )
             if _chain_result is not None:
@@ -2690,150 +2658,10 @@ class UnifiedCommandProcessor:
         # path could only re-decide by keyword and override the Mind's
         # "query" verdict, so it was removed.)
 
-        response = await self._call_jprime(
-            command_text, deadline=deadline, source_context=_jprime_ctx or None,
-        )
+        result = await self._answer(command_text, context=_answer_ctx, deadline=deadline)
+        self._report_outcome(command_text, _classification, result, _start_time)
+        return result
 
-        if response:
-            logger.info(
-                f"[v242] J-Prime classified: intent={response.intent}, "
-                f"domain={response.domain}, confidence={response.confidence:.2f}, "
-                f"source={response.source}"
-            )
-            # v242.1: Track classification domain distribution
-            _cls_domain = response.domain or "unknown"
-            self._v242_metrics["classifications"][_cls_domain] = (
-                self._v242_metrics["classifications"].get(_cls_domain, 0) + 1
-            )
-            # v243.0: Notify subsystems of classification result
-            try:
-                from core.trinity_event_bus import get_event_bus_if_exists
-                _bus = get_event_bus_if_exists()
-                if _bus is not None:
-                    asyncio.create_task(
-                        _bus.publish_raw(
-                            topic="command.classified",
-                            data={
-                                "command": command_text[:500],
-                                "intent": response.intent,
-                                "domain": response.domain,
-                                "confidence": response.confidence,
-                                "requires_action": getattr(response, 'requires_action', False),
-                                "requires_vision": getattr(response, 'requires_vision', False),
-                                "timestamp": time.time(),
-                            },
-                        ),
-                        name="v243_cmd_classified",
-                    )
-            except Exception:
-                pass
-            result = await self._execute_action(
-                response, command_text, websocket, audio_data, speaker_name,
-                deadline=deadline,
-            )
-
-            # === Telemetry: Emit interaction to Reactor-Core for training ===
-            try:
-                from core.telemetry_emitter import get_telemetry_emitter
-
-                emitter = await get_telemetry_emitter()
-                _resp_meta = result.get("metadata", {})
-                _model_id = _resp_meta.get("model_id") if isinstance(_resp_meta, dict) else None
-
-                _telemetry_task = asyncio.create_task(
-                    emitter.emit_interaction(
-                        user_input=command_text,
-                        response=result.get("response", ""),
-                        success=result.get("success", False),
-                        confidence=response.confidence,
-                        latency_ms=result.get("latency_ms", 0.0),
-                        source=result.get("source", response.source),
-                        metadata={
-                            "command_type": result.get("command_type", "UNKNOWN"),
-                            "intent": response.intent,
-                            "domain": response.domain,
-                        },
-                        model_id=_model_id,
-                        task_type=result.get("task_type"),
-                    ),
-                    name="telemetry_emit_interaction",
-                )
-                _telemetry_task.add_done_callback(
-                    lambda t: logger.warning(f"[UNIFIED] Telemetry emission failed: {t.exception()}")
-                    if not t.cancelled() and t.exception() else None
-                )
-            except ImportError:
-                pass  # Telemetry not available
-            except Exception as e:
-                logger.debug(f"[UNIFIED] Telemetry emission setup failed: {e}")
-
-            # v243.0: Broadcast to all subsystems (fire-and-forget)
-            _cmd_latency = (time.time() - _start_time) * 1000
-            _broadcast_task = asyncio.create_task(
-                self._broadcast_command_event(command_text, response, result, _cmd_latency),
-                name="v243_command_broadcast",
-            )
-            _broadcast_task.add_done_callback(
-                lambda t: logger.debug(f"[v243] Broadcast error: {t.exception()}")
-                if not t.cancelled() and t.exception() else None
-            )
-
-            return result
-
-        # === Step 4: Workspace failover (deterministic local routing) ===
-        # If the command is clearly a workspace intent, route directly to the
-        # workspace execution path instead of hard-failing on J-Prime outage.
-        workspace_failover = await self._attempt_workspace_failover(
-            command_text, deadline=deadline
-        )
-        if workspace_failover is not None:
-            return workspace_failover
-
-        # === Step 5: Brain vacuum fallback ===
-        logger.warning("[v242] J-Prime unreachable and no reflex match. Brain vacuum fallback.")
-        return {
-            "success": False,
-            "response": "I'm having trouble connecting to my brain. Please try again in a moment.",
-            "command_type": "UNKNOWN",
-            "source": "brain_vacuum",
-        }
-
-
-    async def _answer_admitted(
-        self, command_text: str, decision: Any, *, websocket: Any = None,
-        deadline: Optional[float] = None,
-    ) -> Dict[str, Any]:
-        """The answer to a spoken command the voice gate admitted for less
-        than acting (backend.core.voice_gate): J-Prime's words when it only
-        answers; when it would act, or reach the user's workspace, the gate is
-        asked at the acting level first and the action runs only if that
-        passes."""
-        from backend.core.voice_gate import Assurance, escalate
-
-        response = await self._call_jprime(command_text, deadline=deadline)
-        if not response:
-            return {
-                "success": False,
-                "response": "I'm having trouble connecting to my brain. Please try again in a moment.",
-                "command_type": "UNKNOWN",
-                "source": "brain_vacuum",
-            }
-        if response.intent in ("answer", "conversation") and response.domain != "workspace":
-            return {
-                "success": True,
-                "response": response.content,
-                "command_type": "QUERY",
-                "source": response.source,
-            }
-        stricter = await escalate(
-            decision, Assurance.LIVE_SPEAKER,
-            f"J-Prime routed it as {response.intent}/{response.domain}, beyond what was admitted")
-        if not stricter.proceed:
-            return stricter.reply(command_text)
-        return await self._execute_action(
-            response, command_text, websocket, self.current_audio_data,
-            self.current_speaker_name, deadline=deadline,
-        )
 
     @staticmethod
     def _summarize_workspace_result(result: dict, intent: str) -> str:
@@ -3606,180 +3434,63 @@ class UnifiedCommandProcessor:
 
         return None
 
-    async def _call_jprime(
-        self, command_text: str, deadline: Optional[float] = None,
-        source_context: Optional[Dict[str, Any]] = None,
-    ) -> Optional[Any]:
-        """Send query to J-Prime for classification and response.
+    async def _answer(
+        self, command_text: str, *, context: Optional[Dict[str, Any]] = None,
+        deadline: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """The command answered in words (backend.core.command_answer): the
+        Mind chose no action, or no route acted on it. Never acts -- what a
+        command does is the Mind's one classification to decide."""
+        from backend.core.command_answer import answer
 
-        Returns StructuredResponse or None on failure.
-        v242.1: On J-Prime failure, attempts brain vacuum fallback via client
-        before returning None.
-        v242.1: Retries once after 2s on 503 model-swap (source='model_swapping').
-        v278.0: Propagates deadline to classify_and_complete() so the entire
-        inference fallback chain (UMS → Local → Cloud Run → Claude → Gemini)
-        uses budget-proportional timeouts instead of fixed config timeouts.
-        """
-        self._v242_metrics["jprime_calls"] += 1
-        client = None
-        try:
-            from core.jarvis_prime_client import get_jarvis_prime_client
+        said = await answer(command_text, context=context, deadline=deadline)
+        return {
+            "success": said.answered,
+            "response": said.text,
+            "command_type": "QUERY",
+            "source": said.source,
+        }
 
-            client = get_jarvis_prime_client()
-            if client is None:
-                return None
-
-            import time as _time
-            timeout = 30.0
-            if deadline:
-                remaining = deadline - _time.monotonic()
-                timeout = max(2.0, remaining - 1.0)
-
-            # v278.0: Pass deadline into classify_and_complete so inner
-            # backends use budget-proportional timeouts.
-            response = await asyncio.wait_for(
-                client.classify_and_complete(
-                    query=command_text,
-                    max_tokens=512,
-                    context_metadata=source_context,
-                    deadline=deadline,
-                ),
-                timeout=timeout,
-            )
-
-            # v242.1: Detect model-swap 503 and retry once after 2s
-            if response and getattr(response, 'source', '') == 'model_swapping':
-                self._v242_metrics["jprime_503_retries"] += 1
-                # Only retry if we have enough time left
-                retry_timeout = timeout
-                if deadline:
-                    remaining = deadline - _time.monotonic()
-                    retry_timeout = max(2.0, remaining - 1.0)
-                    if remaining < 4.0:
-                        # Not enough time for 2s sleep + retry
-                        logger.info(
-                            "[v242] J-Prime mid-model-swap but insufficient "
-                            f"time for retry ({remaining:.1f}s left)"
-                        )
-                        # Fall through to brain vacuum below
-                        response = None
-                    else:
-                        logger.info("[v242] J-Prime mid-model-swap, retrying in 2s")
-                        await asyncio.sleep(2.0)
-                        # Recalculate timeout for retry
-                        remaining = deadline - _time.monotonic()
-                        retry_timeout = max(2.0, remaining - 1.0)
-                        response = await asyncio.wait_for(
-                            client.classify_and_complete(
-                                query=command_text,
-                                max_tokens=512,
-                                context_metadata=source_context,
-                                deadline=deadline,
-                            ),
-                            timeout=retry_timeout,
-                        )
-                else:
-                    logger.info("[v242] J-Prime mid-model-swap, retrying in 2s")
-                    await asyncio.sleep(2.0)
-                    response = await asyncio.wait_for(
-                        client.classify_and_complete(
-                            query=command_text,
-                            max_tokens=512,
-                            context_metadata=source_context,
-                            deadline=deadline,
-                        ),
-                        timeout=retry_timeout,
-                    )
-
-            # If retry also returned model_swapping, treat as failure
-            if response and getattr(response, 'source', '') == 'model_swapping':
-                logger.warning("[v242] J-Prime still swapping after retry, falling back")
-                response = None
-
-            if response is not None:
-                return response
-
-        except asyncio.TimeoutError:
-            self._v242_metrics["jprime_timeouts"] += 1
-            logger.warning("[v242] J-Prime call timed out")
-        except Exception as e:
-            logger.warning(f"[v242] J-Prime call failed: {e}")
-
-        # v278.0: Budget-guarded brain vacuum fallback.
-        # classify_and_complete() already tried brain vacuum internally (v244.0).
-        # This outer attempt only fires on TimeoutError/Exception, when the inner
-        # brain vacuum was never reached. Check remaining budget before attempting.
-        if client is not None:
-            _remaining = (deadline - time.monotonic()) if deadline else 5.0
-            if _remaining > 2.0:
-                try:
-                    self._v242_metrics["brain_vacuum_activations"] += 1
-                    logger.info(
-                        f"[v278] Attempting brain vacuum fallback ({_remaining:.1f}s remaining)"
-                    )
-                    return await client._brain_vacuum_fallback(
-                        query=command_text, system_prompt=None, max_tokens=512,
-                        deadline=deadline,
-                    )
-                except Exception as fallback_err:
-                    logger.error(f"[v242] Brain vacuum fallback also failed: {fallback_err}")
-            else:
-                logger.warning(
-                    f"[v278] Skipping brain vacuum — only {_remaining:.1f}s remaining"
-                )
-
-        return None
-
-    async def _attempt_workspace_failover(
-        self, command_text: str, deadline: Optional[float] = None
-    ) -> Optional[Dict[str, Any]]:
-        """
-        Route workspace commands even when J-Prime classification is unavailable.
-
-        Uses the shared workspace detector as the contract authority so this
-        failover path stays consistent with normal routing semantics.
-        """
-        try:
-            from backend.core.workspace_routing_intelligence import get_workspace_detector
-
-            detector = get_workspace_detector()
-            detection = await detector.detect(command_text)
-        except Exception as e:
-            logger.debug("[v242] Workspace failover detector unavailable: %s", e)
-            return None
-
-        if not bool(getattr(detection, "is_workspace_command", False)):
-            return None
-
-        intent_value = getattr(getattr(detection, "intent", None), "value", "unknown")
-        suggested_action = _map_workspace_intent_to_action(intent_value)
-        if suggested_action == "handle_workspace_query":
-            self._v242_metrics["workspace_action_map_misses"] += 1
-
-        response_stub = SimpleNamespace(
-            intent="action",
-            domain="workspace",
-            confidence=float(getattr(detection, "confidence", 0.0) or 0.0),
-            source="workspace_failover",
-            suggested_actions=[suggested_action],
-            content="",
-            request_id=uuid.uuid4().hex,
-            correlation_id=uuid.uuid4().hex,
-            entities=getattr(detection, "entities", {}),
+    def _report_outcome(
+        self, command_text: str, classification: Any, result: Dict[str, Any], started: float,
+    ) -> None:
+        """Tell the subsystems how an answered command went, off the command's
+        path: the interaction for training and the completion broadcast."""
+        latency_ms = (time.time() - started) * 1000
+        task = asyncio.create_task(
+            self._emit_outcome(command_text, classification, result, latency_ms),
+            name="command_outcome_report",
+        )
+        task.add_done_callback(
+            lambda t: logger.debug("[UNIFIED] outcome report failed: %s", t.exception())
+            if not t.cancelled() and t.exception() else None
         )
 
+    async def _emit_outcome(
+        self, command_text: str, classification: Any, result: Dict[str, Any], latency_ms: float,
+    ) -> None:
+        """The interaction for Reactor-Core's training, then the broadcast."""
+        intent = getattr(getattr(classification, "intent", None), "value", "unknown")
         try:
-            result = await self._handle_workspace_action(
-                command_text,
-                response_stub,
-                deadline=deadline,
+            from core.telemetry_emitter import get_telemetry_emitter
+
+            emitter = await get_telemetry_emitter()
+            await emitter.emit_interaction(
+                user_input=command_text,
+                response=result.get("response", ""),
+                success=result.get("success", False),
+                confidence=getattr(classification, "confidence", 0.0),
+                latency_ms=latency_ms,
+                source=result.get("source", "unknown"),
+                metadata={"command_type": result.get("command_type", "UNKNOWN"), "intent": intent},
+                model_id=None,
+                task_type=result.get("task_type"),
             )
-            if isinstance(result, dict):
-                result.setdefault("source", "workspace_failover")
-            return result
-        except Exception as e:
-            logger.warning("[v242] Workspace failover execution failed: %s", e)
-            return None
+        except ImportError:
+            pass  # telemetry not installed
+        except Exception as exc:  # noqa: BLE001 -- a report never fails the command
+            logger.debug("[UNIFIED] telemetry emission failed: %s", exc)
+        await self._broadcast_command_event(command_text, classification, result, latency_ms)
 
     # =========================================================================
     # v281.0: Two-Pass Brain — Workspace Fast-Path
@@ -3953,7 +3664,7 @@ class UnifiedCommandProcessor:
             intent_value, det_confidence, suggested_action,
         )
 
-        # Build response stub (same pattern as _attempt_workspace_failover)
+        # Build the workspace handler's response stub
         command_id = uuid.uuid4().hex
         session_id = str(uuid.uuid4())
         _normalized_cmd = re.sub(r"\s+", " ", command_text.lower().strip())
@@ -4048,325 +3759,6 @@ class UnifiedCommandProcessor:
         except Exception as e:
             logger.warning("[v281] Workspace fast-path failed: %s", e)
             return None
-
-    async def _execute_action(
-        self, response: Any, command_text: str,
-        websocket=None, audio_data: bytes = None, speaker_name: str = None,
-        deadline: Optional[float] = None,
-    ) -> Dict[str, Any]:
-        """Execute the action determined by J-Prime's classification.
-
-        Maps intent + domain to existing execution handlers.
-        Returns the standard process_command() response dict.
-        """
-        intent = response.intent
-        domain = response.domain
-        _action_start = time.monotonic()
-
-        # Intent: answer / conversation -- just return the text
-        # v280.5: If domain is workspace, route to workspace handler even for
-        # "answer" intent.  J-Prime sometimes mis-classifies actionable workspace
-        # commands (e.g. "check my email") as answers instead of actions.
-        if intent in ("answer", "conversation"):
-            if domain == "workspace":
-                logger.info(
-                    "[v280.5] J-Prime classified workspace command as '%s' — "
-                    "routing to workspace handler anyway", intent,
-                )
-                return await self._handle_workspace_action(command_text, response, deadline=deadline)
-            # v280.7: J-Prime (GCP golden image) doesn't emit x_jarvis_routing
-            # metadata, so classify_and_complete() defaults domain to "general".
-            # Run the local workspace detector as a safety net — it's sub-ms
-            # regex/keyword matching that catches email/calendar/docs commands
-            # that J-Prime generated a text answer for instead of routing.
-            if domain == "general":
-                _ws_result = await self._attempt_workspace_failover(
-                    command_text, deadline=deadline,
-                )
-                if _ws_result is not None:
-                    logger.info(
-                        "[v280.7] Workspace detector caught unclassified workspace "
-                        "command (J-Prime returned domain='general'), rerouted"
-                    )
-                    _ws_result.setdefault("source", "jprime_workspace_reroute")
-                    return _ws_result
-            return {
-                "success": True,
-                "response": response.content,
-                "command_type": "QUERY",
-                "source": response.source,
-                "x_jarvis_routing": {
-                    "intent": intent, "domain": domain,
-                    "confidence": response.confidence,
-                },
-            }
-
-        # Intent: action -- execute a system command
-        if intent == "action":
-            if domain == "surveillance":
-                return await self._handle_surveillance_action(command_text, websocket, deadline=deadline)
-            elif domain == "system":
-                # v283.0: Safari guard — J-Prime sometimes misclassifies workspace
-                # commands (e.g. "check my email") as domain="system" with a
-                # suggested action that opens Safari.  Run the sub-ms workspace
-                # detector as a safety net BEFORE executing system actions.
-                _ws_rescue = await self._attempt_workspace_failover(
-                    command_text, deadline=deadline,
-                )
-                if _ws_rescue is not None:
-                    logger.info(
-                        "[v283.0] Workspace detector rescued misclassified "
-                        "system action: '%s' → workspace handler",
-                        command_text[:60],
-                    )
-                    _ws_rescue.setdefault("source", "system_to_workspace_rescue")
-                    return _ws_rescue
-                return await self._handle_system_action_via_jprime(
-                    command_text, response.suggested_actions, deadline=deadline,
-                )
-            elif domain == "screen_lock":
-                return await self._handle_screen_lock_action(command_text, deadline=deadline)
-            elif domain == "voice_unlock":
-                return await self._handle_voice_unlock_action(
-                    command_text, websocket, audio_data, speaker_name, deadline=deadline,
-                )
-            elif domain == "workspace":
-                return await self._handle_workspace_action(command_text, response, deadline=deadline)
-            else:
-                return {
-                    "success": True,
-                    "response": response.content,
-                    "command_type": "SYSTEM",
-                    "source": response.source,
-                }
-
-        # Intent: vision_needed -- use existing vision handler
-        if intent == "vision_needed":
-            return await self._handle_vision_action(command_text, websocket, deadline=deadline)
-
-        # Intent: multi_step_action -- execute step by step
-        # v243.0: Prefer AgentRuntime for multi-step goals (cerebellum)
-        if intent == "multi_step_action" or (
-            hasattr(response, 'escalated') and response.escalated
-            and getattr(response, 'suggested_actions', None)
-        ):
-            _used_runtime = False
-            try:
-                from autonomy.agent_runtime import get_agent_runtime
-                runtime = get_agent_runtime()
-                if runtime is not None and getattr(runtime, '_running', False):
-                    # IMPORTANT: GoalPriority is in agent_runtime_models, NOT agent_runtime
-                    from autonomy.agent_runtime_models import GoalPriority
-                    goal_id = await runtime.submit_goal(
-                        description=command_text,
-                        priority=GoalPriority.HIGH,
-                        source="voice_command",
-                        context={
-                            "intent": response.intent,
-                            "domain": response.domain,
-                            "confidence": response.confidence,
-                            "suggested_actions": getattr(response, 'suggested_actions', []),
-                        },
-                        needs_vision=getattr(response, 'requires_vision', False),
-                    )
-                    _used_runtime = True
-                    logger.info(f"[v243] Routed multi-step to AgentRuntime: goal_id={goal_id}")
-                    return {
-                        "success": True,
-                        "response": "Working on it — I've started a multi-step task. I'll let you know when it's done.",
-                        "command_type": "multi_step_action",
-                        "source": "agent_runtime",
-                        "goal_id": goal_id,
-                    }
-            except Exception as e:
-                logger.debug(f"[v243] AgentRuntime routing failed, falling back: {e}")
-
-            if not _used_runtime:
-                return await self._handle_compound_command(
-                    command_text, context={"suggested_actions": response.suggested_actions},
-                    deadline=deadline,
-                )
-
-        # Intent: clarify -- ask user to clarify
-        if intent == "clarify":
-            return {
-                "success": True,
-                "response": response.content or "Could you clarify what you'd like me to do?",
-                "command_type": "QUERY",
-                "source": response.source,
-            }
-
-        # Fallback: treat as answer
-        _fallback_result = {
-            "success": True,
-            "response": response.content,
-            "command_type": "QUERY",
-            "source": response.source,
-        }
-        # Fire-and-forget: forward command outcome to Reactor Core for learning
-        asyncio.create_task(self._emit_command_experience(
-            command_text, _fallback_result,
-            intent=intent, domain=domain,
-            confidence=getattr(response, 'confidence', 0.0),
-            execution_time_s=time.monotonic() - _action_start,
-        ))
-        return _fallback_result
-
-    async def _emit_command_experience(
-        self,
-        command_text: str,
-        result: Dict[str, Any],
-        intent: str = "",
-        domain: str = "",
-        confidence: float = 0.0,
-        execution_time_s: float = 0.0,
-    ) -> None:
-        """Fire-and-forget: forward command outcome to Reactor Core for learning."""
-        try:
-            from backend.intelligence.cross_repo_experience_forwarder import get_experience_forwarder
-            forwarder = await get_experience_forwarder()
-            await forwarder.forward_experience(
-                experience_type="command_outcome",
-                input_data={
-                    "command": command_text,
-                    "intent": intent,
-                    "domain": domain,
-                },
-                output_data={
-                    "success": result.get("success", False),
-                    "command_type": result.get("command_type", ""),
-                    "source": result.get("source", ""),
-                    "response_length": len(result.get("response", "") or ""),
-                },
-                quality_score=confidence,
-                confidence=confidence,
-                success=result.get("success", False),
-                component="unified_command_processor",
-                metadata={
-                    "execution_time_s": execution_time_s,
-                },
-            )
-        except Exception:
-            pass  # Never crash the command pipeline for forwarding
-
-    async def _handle_surveillance_action(
-        self, command_text: str, websocket=None,
-        deadline: Optional[float] = None,
-    ) -> Dict[str, Any]:
-        """Route surveillance commands to IntelligentCommandHandler."""
-        try:
-            from backend.voice.intelligent_command_handler import IntelligentCommandHandler
-
-            intelligent_handler = IntelligentCommandHandler()
-            surveillance_timeout = float(
-                os.getenv("JARVIS_SURVEILLANCE_HANDLER_TIMEOUT", "80")
-            )
-
-            result = await asyncio.wait_for(
-                intelligent_handler.handle_command(command_text),
-                timeout=surveillance_timeout,
-            )
-
-            # Unpack result (handles tuple, dict, or string)
-            if isinstance(result, tuple) and len(result) == 2:
-                response_text, handler_used = result
-            elif isinstance(result, dict):
-                response_text = result.get("response", result.get("text", "Monitoring initiated"))
-                handler_used = result.get("handler", "surveillance")
-            elif isinstance(result, str):
-                response_text = result
-                handler_used = "surveillance"
-            else:
-                response_text = str(result) if result else "Monitoring initiated"
-                handler_used = "unknown"
-
-            return {
-                "success": True,
-                "response": response_text,
-                "command_type": "surveillance",
-                "handler_used": handler_used,
-            }
-
-        except asyncio.TimeoutError:
-            return {
-                "success": False,
-                "response": "Surveillance setup timed out. Please try again.",
-                "command_type": "surveillance",
-                "error": "handler_timeout",
-            }
-        except Exception as e:
-            logger.error(f"[v242] Surveillance action failed: {e}", exc_info=True)
-            return {
-                "success": False,
-                "response": f"I encountered an error setting up monitoring: {str(e)}",
-                "command_type": "surveillance",
-                "error": str(e),
-            }
-
-    async def _handle_system_action_via_jprime(
-        self, command_text: str, suggested_actions: list,
-        deadline: Optional[float] = None,
-    ) -> Dict[str, Any]:
-        """Execute system commands using existing _execute_system_command."""
-        try:
-            result = await asyncio.wait_for(
-                self._execute_system_command(command_text),
-                timeout=20.0,
-            )
-            return {
-                "success": result.get("success", False),
-                "response": result.get("response", ""),
-                "command_type": "SYSTEM",
-                **result,
-            }
-        except asyncio.TimeoutError:
-            return {
-                "success": False,
-                "response": "The command timed out. Please try again.",
-                "command_type": "SYSTEM",
-                "error": "timeout",
-            }
-        except Exception as e:
-            logger.error(f"[v242] System action failed: {e}", exc_info=True)
-            return {
-                "success": False,
-                "response": f"Sorry, I had trouble executing that command: {str(e)}",
-                "command_type": "SYSTEM",
-                "error": str(e),
-            }
-
-    async def _handle_screen_lock_action(self, command_text: str, deadline: Optional[float] = None) -> Dict[str, Any]:
-        """Execute screen lock via transport handler."""
-        try:
-            from api.simple_unlock_handler import _get_owner_name
-            try:
-                owner_name = await asyncio.wait_for(_get_owner_name(), timeout=1.0)
-            except Exception:
-                owner_name = "there"
-
-            from api.simple_unlock_handler import handle_unlock_command
-            result = await asyncio.wait_for(
-                handle_unlock_command(command_text),
-                timeout=5.0,
-            )
-            return {
-                "success": result.get("success", True),
-                "response": result.get(
-                    "response",
-                    f"Locking your screen now, {owner_name}. See you soon!",
-                ),
-                "command_type": "screen_lock",
-                "fast_path": True,
-                **result,
-            }
-        except Exception as e:
-            logger.error(f"[v242] Screen lock failed: {e}")
-            return {
-                "success": False,
-                "response": f"Failed to lock screen: {str(e)}",
-                "command_type": "screen_lock",
-                "error": str(e),
-            }
 
     async def _handle_voice_unlock_action(
         self, command_text: str, websocket=None,
@@ -5290,80 +4682,6 @@ class UnifiedCommandProcessor:
                 "command_type": "WORKSPACE",
                 "source": getattr(response, 'source', 'unknown'),
                 "error": "workspace_execution_failed",
-            }
-
-    async def _handle_vision_action(
-        self, command_text: str, websocket=None,
-        deadline: Optional[float] = None,
-    ) -> Dict[str, Any]:
-        """Two-phase vision: Phase 1 (J-Prime classification) already done, now Phase 2 (capture + analyze).
-
-        v242.1: The two-phase vision architecture:
-          Phase 1: J-Prime classifies text-only -> intent=vision_needed (already completed by caller)
-          Phase 2: This method captures screenshot -> sends to vision router for analysis
-
-        This ensures no unnecessary screenshots are taken for non-vision intents.
-        """
-        if deadline:
-            import time as _time
-            _remaining = deadline - _time.monotonic()
-            if _remaining <= 0:
-                return {"success": False, "response": "Request timed out",
-                        "command_type": "VISION", "error": "deadline_exceeded"}
-        self._v242_metrics["vision_requests"] += 1
-        try:
-            # Phase 2: Capture screenshot and analyze
-            if self.vision_router and self._vision_router_initialized:
-                import pyautogui
-                loop = asyncio.get_running_loop()
-                screenshot = await loop.run_in_executor(None, pyautogui.screenshot)
-
-                # Build context from conversation history for continuity
-                _vision_context: Dict[str, Any] = {
-                    "original_query": command_text,
-                }
-                if hasattr(self, "context") and hasattr(self.context, "conversation_history"):
-                    _vision_context["conversation_history"] = (
-                        self.context.conversation_history[-5:]
-                        if isinstance(self.context.conversation_history, list)
-                        else []
-                    )
-
-                # Use vision router for analysis (existing, proven path)
-                result = await self.vision_router.execute_query(
-                    query=command_text,
-                    screenshot=screenshot,
-                    context=_vision_context,
-                )
-                return {
-                    "success": result.get("success", result.get("handled", False)),
-                    "response": result.get("response", ""),
-                    "command_type": "VISION",
-                    **result,
-                }
-
-            # Fallback: no vision router, ask J-Prime for text-only answer
-            logger.warning("[v242] Vision router unavailable, text-only fallback")
-            sub = await self._call_jprime(command_text)
-            if sub:
-                return {
-                    "success": True,
-                    "response": sub.content,
-                    "command_type": "VISION",
-                    "source": sub.source,
-                }
-            return {
-                "success": False,
-                "response": "Vision capabilities are currently unavailable.",
-                "command_type": "VISION",
-            }
-        except Exception as e:
-            logger.error(f"[v242] Vision action failed: {e}", exc_info=True)
-            return {
-                "success": False,
-                "response": f"Error analyzing screen: {e}",
-                "command_type": "VISION",
-                "error": str(e),
             }
 
     async def _execute_reflex(
@@ -7648,198 +6966,6 @@ class UnifiedCommandProcessor:
             logger.error(f"Failed to import handler for {command_type.value}: {e}")
             return None
 
-    async def _handle_compound_command(
-        self, command_text: str, context: Dict[str, Any] = None,
-        deadline: Optional[float] = None,
-    ) -> Dict[str, Any]:
-        """Handle commands with multiple parts and maintain context between them"""
-        logger.info(f"[COMPOUND] Handling compound command with context: {context is not None}")
-
-        # IMPORTANT: Check screen lock state FIRST using CAI
-        # This ensures compound commands like "open safari and search dogs" unlock the screen first
-        try:
-            from context_intelligence.detectors.screen_lock_detector import get_screen_lock_detector
-
-            screen_detector = get_screen_lock_detector()
-            is_locked = await screen_detector.is_screen_locked()
-
-            if is_locked:
-                logger.warning(
-                    f"[COMPOUND] Screen is LOCKED - checking if unlock needed for: {command_text}"
-                )
-
-                # Check if compound command requires screen access
-                screen_context = await screen_detector.check_screen_context(
-                    command_text, speaker_name=getattr(self, "current_speaker_name", None)
-                )
-
-                if screen_context["requires_unlock"]:
-                    logger.warning(
-                        f"[COMPOUND] Unlock required! Message: {screen_context['unlock_message']}"
-                    )
-
-                    # Get audio data if available (stored from process_command)
-                    audio_data = getattr(self, "current_audio_data", None)
-                    speaker_name = getattr(self, "current_speaker_name", None)
-
-                    # Perform unlock with voice authentication
-                    unlock_success, unlock_msg = await screen_detector.handle_screen_lock_context(
-                        command_text, audio_data=audio_data, speaker_name=speaker_name
-                    )
-
-                    if not unlock_success:
-                        logger.error(f"[COMPOUND] Screen unlock failed: {unlock_msg}")
-                        return {
-                            "success": False,
-                            "response": unlock_msg
-                            or "Failed to unlock screen. Cannot execute command.",
-                            "command_type": "compound",
-                        }
-                    else:
-                        logger.info(
-                            f"[COMPOUND] ✅ Screen unlocked successfully - proceeding with compound command"
-                        )
-        except Exception as e:
-            logger.error(f"[COMPOUND] Error checking screen lock: {e}")
-            # Continue anyway - don't block the command
-
-        # Parse compound commands more intelligently
-        parts = self._parse_compound_parts(command_text)
-
-        results = []
-        all_success = True
-        responses = []
-
-        # Track context for dependent commands
-        active_app = None
-        previous_result = None
-
-        # Use provided context if available
-        if context:
-            logger.info(f"[COMPOUND] Using provided system context")
-
-        # Check if all parts are similar operations that can be parallelized
-        can_parallelize = self._can_parallelize_commands(parts)
-
-        if can_parallelize:
-            # Process similar operations in parallel (e.g., closing multiple apps)
-            logger.info(f"[COMPOUND] Processing {len(parts)} similar commands in parallel")
-
-            # Create tasks for parallel execution
-            tasks = []
-            for part in parts:
-                part = part.strip()
-                if not part:
-                    continue
-
-                # Process each part as an independent command via J-Prime
-                async def process_part(p):
-                    sub_response = await self._call_jprime(p)
-                    if sub_response:
-                        return await self._execute_action(sub_response, p, deadline=deadline)
-                    return {"success": False, "response": f"Failed to process: {p}"}
-
-                tasks.append(process_part(part))
-
-            # Execute all tasks in parallel
-            results = await asyncio.gather(*tasks)
-
-            # Collect responses
-            for result in results:
-                if result.get("success", False):
-                    responses.append(result.get("response", ""))
-                else:
-                    all_success = False
-                    responses.append(f"Failed: {result.get('response', 'Unknown error')}")
-        else:
-            # Sequential processing for dependent commands
-            for i, part in enumerate(parts):
-                part = part.strip()
-                if not part:
-                    continue
-
-                # Provide user feedback for multi-step commands
-                if len(parts) > 1:
-                    logger.info(f"[COMPOUND] Step {i+1}/{len(parts)}: {part}")
-
-                # Check if this is a dependent command that needs context
-                enhanced_command = self._enhance_with_context(part, active_app, previous_result)
-                logger.info(
-                    f"[COMPOUND] Enhanced command: '{part}' -> '{enhanced_command}' (active_app: {active_app})"
-                )
-
-                # Process individual part via J-Prime (v242: no local classification)
-                sub_response = await self._call_jprime(enhanced_command)
-                if sub_response:
-                    result = await self._execute_action(sub_response, enhanced_command, deadline=deadline)
-                else:
-                    result = {"success": False, "response": f"Failed to process: {enhanced_command}"}
-                results.append(result)
-
-                # Update context for next command
-                if result.get("success", False):
-                    # Track opened apps for subsequent commands
-                    if any(word in part.lower() for word in ["open", "launch", "start"]):
-                        # Find which app was opened dynamically
-                        words = enhanced_command.lower().split()
-                        for word in words:
-                            if self.pattern_learner.is_learned_app(word):
-                                active_app = word
-                                # Even if app is already open, we want to track it for context
-                                logger.info(f"[COMPOUND] Tracking active app: {active_app}")
-                                break
-
-                    # Skip "already open" messages in compound commands
-                    response = result.get("response", "")
-                    if "already open" not in response.lower() or len(parts) == 1:
-                        responses.append(response)
-                else:
-                    all_success = False
-                    responses.append(f"Failed: {result.get('response', 'Unknown error')}")
-                    # Don't continue if a step fails
-                    break
-
-                previous_result = result
-
-                # Add small delay between commands for reliability
-                if i < len(parts) - 1:
-                    await asyncio.sleep(0.5)
-
-        # Create conversational response
-        if len(responses) > 1:
-            # Clean up individual responses first
-            cleaned_responses = []
-            for i, resp in enumerate(responses):
-                # Remove trailing "Sir" from all but the last response
-                if resp.endswith(", Sir") and i < len(responses) - 1:
-                    resp = resp[:-5]
-                cleaned_responses.append(resp)
-
-            # Combine into natural response
-            if len(cleaned_responses) == 2:
-                # For 2 steps: "Opening Safari and searching for dogs"
-                response = f"{cleaned_responses[0]} and {cleaned_responses[1]}"
-            else:
-                # For 3+ steps: "Opening Safari, navigating to Google, and taking a screenshot"
-                response = ", ".join(cleaned_responses[:-1]) + f" and {cleaned_responses[-1]}"
-
-            # Add "Sir" at the end if it's not already there
-            if not response.endswith(", Sir"):
-                response += ", Sir"
-        else:
-            response = responses[0] if responses else "I'll help you with that"
-
-        return {
-            "success": all_success,
-            "response": response,
-            "command_type": CommandType.COMPOUND.value,
-            "sub_results": results,
-            "steps_completed": len([r for r in results if r.get("success", False)]),
-            "total_steps": len(parts),
-            "context": context or {},
-            "steps_taken": [f"Step {i+1}: {part}" for i, part in enumerate(parts)],
-        }
-
     def _parse_compound_parts(self, command_text: str) -> List[str]:
         """Dynamically parse compound command into logical parts"""
         # Check for multi-operation patterns
@@ -7992,81 +7118,6 @@ class UnifiedCommandProcessor:
                 return False
 
         return True
-
-    def _can_parallelize_commands(self, parts: List[str]) -> bool:
-        """Dynamically determine if commands can be run in parallel"""
-        if len(parts) < 2:
-            return False
-
-        # Analyze command dependencies
-        command_analyses = []
-
-        for i, part in enumerate(parts):
-            words = part.lower().split()
-
-            analysis = {
-                "has_verb": any(
-                    word in self.pattern_learner.app_verbs | self.pattern_learner.system_verbs
-                    for word in words
-                ),
-                "has_app": any(self.pattern_learner.is_learned_app(word) for word in words),
-                "has_dependency": False,
-                "operation_type": None,
-                "affects_state": False,
-            }
-
-            # Detect operation type
-            for word in words:
-                if word in self.pattern_learner.app_verbs:
-                    if word in {"open", "launch", "start"}:
-                        analysis["operation_type"] = "open"
-                    elif word in {"close", "quit", "kill"}:
-                        analysis["operation_type"] = "close"
-                    break
-
-            # Check for dependencies on previous commands
-            dependency_indicators = {"then", "after", "next", "followed", "using"}
-            if any(indicator in words for indicator in dependency_indicators):
-                analysis["has_dependency"] = True
-
-            # Check if command affects state that next command might depend on
-            state_affecting = {"search", "type", "navigate", "click", "select", "focus"}
-            if any(action in words for action in state_affecting):
-                analysis["affects_state"] = True
-
-            # Check for explicit references to previous results
-            if i > 0:
-                reference_words = {"it", "that", "there", "result"}
-                if any(ref in words for ref in reference_words):
-                    analysis["has_dependency"] = True
-
-            command_analyses.append(analysis)
-
-        # Determine if parallelizable
-        # Commands can be parallel if:
-        # 1. No command has dependencies
-        # 2. No command affects state that others might use
-        # 3. All are similar operation types
-
-        has_dependencies = any(a["has_dependency"] for a in command_analyses)
-        if has_dependencies:
-            return False
-
-        affects_state = any(a["affects_state"] for a in command_analyses)
-        if affects_state:
-            return False
-
-        # Check operation types
-        operation_types = [a["operation_type"] for a in command_analyses if a["operation_type"]]
-        if operation_types:
-            # All same type = parallelizable
-            return len(set(operation_types)) == 1
-
-        # Default: if simple and independent, allow parallel
-        all_simple = all(len(part.split()) <= 4 for part in parts)
-        all_have_verbs = all(a["has_verb"] for a in command_analyses)
-
-        return all_simple and all_have_verbs
 
     def _enhance_with_context(
         self, command: str, active_app: Optional[str], previous_result: Optional[Dict]

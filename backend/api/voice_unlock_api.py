@@ -1399,32 +1399,6 @@ async def reset_circuit_breakers():
             logger.warning(f"Could not reset IntelligentVoiceUnlockService: {e}")
             results["intelligent_voice_unlock"] = {"reset": False, "error": str(e)}
         
-        # 2. Reset ECAPA-TDNN Cloud Service circuit breaker
-        try:
-            from cloud_services.ecapa_cloud_service import get_model_manager, CircuitState
-            
-            # Get singleton instance
-            ecapa = get_model_manager()
-            
-            old_state = ecapa.circuit_breaker.state.name
-            old_failures = ecapa.circuit_breaker.failure_count
-            
-            # Reset circuit breaker
-            ecapa.circuit_breaker.state = CircuitState.CLOSED
-            ecapa.circuit_breaker.failure_count = 0
-            ecapa.circuit_breaker.last_failure_time = None
-            
-            results["ecapa_cloud_service"] = {
-                "reset": True,
-                "previous_state": old_state,
-                "previous_failures": old_failures
-            }
-            results["services_reset"].append("ECAPAModelManager")
-            
-        except Exception as e:
-            logger.warning(f"Could not reset ECAPA circuit breaker: {e}")
-            results["ecapa_cloud_service"] = {"reset": False, "error": str(e)}
-        
         # 3. Reset VBI circuit breakers if available
         try:
             vbi = await get_vbi()
@@ -1507,26 +1481,6 @@ async def get_circuit_breaker_status():
             
         except Exception as e:
             status["services"]["intelligent_voice_unlock"] = {"available": False, "error": str(e)}
-        
-        # 2. ECAPA Cloud Service
-        try:
-            from cloud_services.ecapa_cloud_service import get_model_manager, CloudECAPAConfig
-            
-            ecapa = get_model_manager()
-            
-            status["services"]["ecapa_cloud_service"] = {
-                "available": True,
-                "circuit_breaker": {
-                    "state": ecapa.circuit_breaker.state.name,
-                    "failures": ecapa.circuit_breaker.failure_count,
-                    "threshold": CloudECAPAConfig.CB_FAILURE_THRESHOLD,
-                    "recovery_timeout": CloudECAPAConfig.CB_RECOVERY_TIMEOUT
-                },
-                "model_ready": ecapa.is_ready
-            }
-            
-        except Exception as e:
-            status["services"]["ecapa_cloud_service"] = {"available": False, "error": str(e)}
         
         # 3. Hybrid STT Router
         try:

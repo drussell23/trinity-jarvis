@@ -107,33 +107,3 @@ def test_only_desktop_work_is_rephrased_not_answers():
     assert RuntimeTaskOrchestrator._worked_on_desktop(answered) is False
 
 
-# -- quickly: the Mind is resident before the user's first command ----------------
-@pytest.mark.parametrize("loaded_before,load_status,expect_post,expect", [
-    (True, 200, False, True),      # already resident: nothing to do
-    (False, 200, True, True),      # loads it
-    (False, 500, True, False),     # the engine refused: the first request will load it
-])
-def test_the_text_model_is_made_resident(monkeypatch, loaded_before, load_status, expect_post, expect):
-    from backend.core import jarvis_prime_client as jpc
-
-    client = jpc.JarvisPrimeClient.__new__(jpc.JarvisPrimeClient)
-    client.config = types.SimpleNamespace(local_host="127.0.0.1", local_port=8000)
-    state = {"loaded": loaded_before, "posted": False}
-
-    async def health():
-        return types.SimpleNamespace(available=True, model_loaded=state["loaded"])
-
-    class Http:
-        async def post(self, url, json=None, timeout=None):
-            state["posted"] = url.endswith("/api/generate") and json == {}
-            if load_status == 200:
-                state["loaded"] = True
-            return types.SimpleNamespace(status_code=load_status)
-
-    async def http():
-        return Http()
-
-    client._check_local_health = health
-    client._get_http_client = http
-    assert asyncio.run(client.ensure_text_model_resident()) is expect
-    assert state["posted"] is expect_post

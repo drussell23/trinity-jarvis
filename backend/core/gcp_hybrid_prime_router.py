@@ -725,7 +725,6 @@ class GCPHybridPrimeRouter:
         # External integrations (lazy)
         self._cost_sync = None
         self._neural_mesh = None
-        self._prime_client = None
         self._gcp_controller = None
 
         # Memory monitor
@@ -3028,13 +3027,6 @@ class GCPHybridPrimeRouter:
         except Exception as e:
             self.logger.debug(f"GCP controller not available: {e}")
 
-        # JARVIS Prime client
-        try:
-            from backend.core.jarvis_prime_client import get_jarvis_prime_client
-            self._prime_client = get_jarvis_prime_client()
-        except Exception as e:
-            self.logger.debug(f"Prime client not available: {e}")
-
     async def _monitoring_loop(self) -> None:
         """Background monitoring loop (v2.1: enhanced with degradation recovery and request validation)."""
         while self._running:
@@ -3830,10 +3822,6 @@ class GCPHybridPrimeRouter:
 
     async def _execute_local(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         """Execute on local JARVIS Prime."""
-        if self._prime_client:
-            return await self._prime_client.generate(payload)
-
-        # Fallback to neural mesh
         if self._neural_mesh and self._neural_mesh.is_prime_available():
             return await self._neural_mesh.route_to_prime("inference", payload)
 

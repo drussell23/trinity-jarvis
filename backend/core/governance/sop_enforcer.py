@@ -665,7 +665,6 @@ class SOPEnforcer:
 
     Integration points:
     - AgenticTaskRunner.run() - Pre-execution check
-    - JarvisPrimeClient.complete() - Can require planning for complex prompts
     - CrossRepoIntelligenceHub - Cross-system task validation
     """
 
@@ -733,7 +732,7 @@ class SOPEnforcer:
                 return EnforcementAction.BYPASS, f"Bypass keyword detected: {keyword}", None
 
         # Check if this is a coding task
-        from backend.core.jarvis_prime_client import CodingQuestionDetector
+        from backend.core.governance.coding_question import CodingQuestionDetector
         detector = CodingQuestionDetector()
         is_coding, confidence, metadata = detector.detect(goal)
 

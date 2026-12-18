@@ -878,6 +878,20 @@ assistant_models:
     computer_use: {provider: claude, model: claude-sonnet-4-6, computer_use_tool_version: computer_20251124,
                    beta: computer-use-2025-11-24}
 
+# command_answer -- the words a command is answered with once the Mind decided it is answered
+# from knowledge, or no route acted on it (backend/core/command_answer.py). It never acts: the
+# Mind's one classification is the only thing that dispatches. Lanes are asked in this order
+# until one answers:
+#   prime_router -- J-Prime when its endpoint answers (the MindGatewayPort seam), else the Claude
+#                   job prime_router holds (interactive_heavy, through the paid-call seam)
+#   doubleword   -- the fast voice brain's lane (voice_brain_lane.complete: its own switch,
+#                   breaker and budget)
+# Missing or malformed: no lane is asked, and the command is told so.
+# Operator 2026-12-17: J-Prime, then Claude, then DoubleWord.
+command_answer:
+  lanes: [prime_router, doubleword]
+  max_tokens: 512                  # an answer said aloud or shown in a line or two
+
 # window_fullscreen -- a window out of macOS full screen before it moves to JARVIS's display, and back
 # into it when handed back (backend/core/window_fullscreen.py). Written through AXFullScreen only; the
 # Space animation is waited for on the desktop watch's space_changed event, with these pauses as backstop.

@@ -223,7 +223,6 @@ def verify_no_reflex_false_positives():
 def verify_imports():
     """Verify all required Trinity components are importable."""
     components = [
-        ("StructuredResponse", "core.jarvis_prime_client"),
         ("UnifiedCommandProcessor", "api.unified_command_processor"),
     ]
 
@@ -236,41 +235,6 @@ def verify_imports():
                 _record("failed", f"{name} not found in {module_path}")
         except ImportError as exc:
             _record("skipped", f"{module_path} not importable ({exc})")
-
-
-def verify_structured_response_fields():
-    """Verify StructuredResponse has all fields the golden corpus expects."""
-    try:
-        from core.jarvis_prime_client import StructuredResponse
-    except ImportError:
-        _record("skipped", "Cannot import StructuredResponse for field check")
-        return
-
-    required_fields = {
-        "content", "intent", "domain", "complexity", "confidence",
-        "requires_vision", "requires_action", "escalated",
-        "escalation_reason", "suggested_actions",
-        "classifier_model", "generator_model",
-        "classification_ms", "generation_ms",
-        "schema_version", "source",
-    }
-
-    # StructuredResponse is a dataclass -- check __dataclass_fields__ or annotations
-    actual_fields = set()
-    if hasattr(StructuredResponse, "__dataclass_fields__"):
-        actual_fields = set(StructuredResponse.__dataclass_fields__.keys())
-    elif hasattr(StructuredResponse, "__annotations__"):
-        actual_fields = set(StructuredResponse.__annotations__.keys())
-
-    missing = required_fields - actual_fields
-    if missing:
-        _record("failed", f"StructuredResponse missing fields: {missing}")
-    else:
-        _record("passed", f"StructuredResponse has all {len(required_fields)} expected fields")
-
-    extra = actual_fields - required_fields
-    if extra:
-        print(f"        Extra fields present: {extra}")
 
 
 def verify_dead_files_removed():
@@ -326,9 +290,7 @@ def verify_spinal_reflex_arc_in_ucp():
 
     checks = {
         "_check_reflex_manifest": "Reflex manifest check method",
-        "_call_jprime": "J-Prime call method",
-        "_execute_action": "Action execution method",
-        "StructuredResponse": "StructuredResponse import/usage",
+        "_answer": "Answer method (backend.core.command_answer)",
         "reflex_manifest.json": "Manifest file path reference",
     }
 
@@ -425,27 +387,23 @@ def main():
     print("-" * 40)
     verify_imports()
 
-    print("\n5. StructuredResponse Field Validation")
-    print("-" * 40)
-    verify_structured_response_fields()
-
-    print("\n6. Dead File Removal Verification")
+    print("\n5. Dead File Removal Verification")
     print("-" * 40)
     verify_dead_files_removed()
 
-    print("\n7. UCP Size Verification")
+    print("\n6. UCP Size Verification")
     print("-" * 40)
     verify_ucp_size()
 
-    print("\n8. Spinal Reflex Arc in UCP")
+    print("\n7. Spinal Reflex Arc in UCP")
     print("-" * 40)
     verify_spinal_reflex_arc_in_ucp()
 
-    print("\n9. Trinity Directory Structure")
+    print("\n8. Trinity Directory Structure")
     print("-" * 40)
     verify_trinity_directory_structure()
 
-    print("\n10. Golden Corpus Coverage")
+    print("\n9. Golden Corpus Coverage")
     print("-" * 40)
     verify_golden_corpus_coverage()
 

@@ -812,10 +812,8 @@ async def test_gcp_jprime_e2e() -> TestResult:
 
     This mirrors EXACTLY what happens when a user says "check my email":
     1. J-Prime (GCP VM) receives the query and generates a response
-    2. Since J-Prime doesn't emit x_jarvis_routing metadata,
-       classify_and_complete() returns domain="general"
-    3. v280.7 workspace detector catches the command and reroutes
-    4. GoogleWorkspaceAgent fetches emails via Gmail API
+    2. The workspace fast path's detector recognises the command
+    3. GoogleWorkspaceAgent fetches emails via Gmail API
 
     This test validates the ENTIRE chain works within the 43s budget.
     """
@@ -934,7 +932,7 @@ async def test_gcp_jprime_e2e() -> TestResult:
             "budget_remaining_ms": (deadline - time.monotonic()) * 1000,
         }
 
-        # Stage 2: Workspace detector (the v280.7 safety net)
+        # Stage 2: Workspace detector (the workspace fast path's)
         stage_start = time.monotonic()
         try:
             from backend.core.workspace_routing_intelligence import get_workspace_detector

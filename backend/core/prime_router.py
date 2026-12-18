@@ -113,7 +113,7 @@ def compute_remaining(deadline: Optional[float], own_timeout: float) -> float:
 #: model written here.
 _CLOUD_COMPLEXITY = "heavy"
 #: Who JARVIS is, when the caller sends no system prompt of its own.
-_DEFAULT_SYSTEM = "You are JARVIS, an intelligent AI assistant."
+DEFAULT_SYSTEM = "You are JARVIS, an intelligent AI assistant."
 
 
 def _cloud_job() -> str:
@@ -134,7 +134,7 @@ def _cloud_request(prompt: str, system_prompt: Optional[str],
     parameters beyond them (stop sequences when asked)."""
     messages = [*(context or ()), {"role": "user", "content": prompt}]
     params: Dict[str, Any] = {"stop_sequences": list(stop)} if stop else {}
-    return messages, system_prompt or _DEFAULT_SYSTEM, params
+    return messages, system_prompt or DEFAULT_SYSTEM, params
 
 class _EndpointAwareCircuitBreaker:
     """v242.0: Endpoint-aware circuit breaker. Resets on endpoint change."""

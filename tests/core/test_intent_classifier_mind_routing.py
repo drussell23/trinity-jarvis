@@ -22,11 +22,10 @@ def test_prompt_carries_the_live_catalogue_not_a_fixed_category_list():
 
 def test_budget_adds_the_reload_only_when_the_text_model_is_out(monkeypatch):
     monkeypatch.setenv("JARVIS_CLASSIFY_DEADLINE_S", "8")
-    client = SimpleNamespace(cold_load_allowance_s=AsyncMock(return_value=90.0))
-    with patch("backend.core.jarvis_prime_client.get_jarvis_prime_client", return_value=client):
+    allowance = AsyncMock(return_value=90.0)
+    with patch("backend.core.prime_residency.cold_load_allowance_s", allowance):
         assert _run(IntentClassifier._classify_budget_s()) == 98.0
-    client.cold_load_allowance_s.return_value = 0.0
-    with patch("backend.core.jarvis_prime_client.get_jarvis_prime_client", return_value=client):
+        allowance.return_value = 0.0
         assert _run(IntentClassifier._classify_budget_s()) == 8.0
 
 

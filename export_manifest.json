@@ -1,5 +1,5 @@
 {
- "allowed_findings": 208,
+ "allowed_findings": 206,
  "attested_base": null,
  "branch_sha": null,
  "dropped": {
@@ -23,11 +23,11 @@
   "workflow not named by the policy": 41
  },
  "dropped_test_files": [],
- "exported_sha": "77ddcbf9d87b02f8c4ad2295661c1677066010c6",
- "files": 11948,
+ "exported_sha": "e313d3d7ca70022048211420eae98ca8206bf31b",
+ "files": 11931,
  "first_from": null,
- "main_sha": "77ddcbf9d87b02f8c4ad2295661c1677066010c6",
- "policy_sha256": "3a7bd5e5f5f81c0985955254e8a0fb89ed72346edb034410662f79cca0c334ae",
+ "main_sha": "e313d3d7ca70022048211420eae98ca8206bf31b",
+ "policy_sha256": "41e6975d79efb54426215c313a262c32d89b36a34db60c7c12a91d7e41da31e6",
  "repo": "jarvis",
  "schema": "public_export_manifest.v1"
 }

@@ -14,7 +14,6 @@ from .base_engine import BaseSTTEngine, STTResult
 _LAZY_ENGINES = {
     "VoskEngine": ".vosk_engine",
     "Wav2VecEngine": ".wav2vec_engine",
-    "WhisperGCPEngine": ".whisper_gcp_engine",
     "WhisperLocalEngine": ".whisper_local_engine",
 }
 
@@ -33,7 +32,6 @@ __all__ = [
     "VoskEngine",
     "Wav2VecEngine",
     "WhisperLocalEngine",
-    "WhisperGCPEngine",
     "get_unified_tts_engine",
     "get_tts_engine",
     # R&D — Voice.ai WebSocket streaming provider (sandbox only)

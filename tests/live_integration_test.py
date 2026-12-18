@@ -120,7 +120,7 @@ async def test_coding_detection(results: BossFightResults):
     logger.info("-" * 50)
 
     try:
-        from backend.core.jarvis_prime_client import CodingQuestionDetector
+        from backend.core.governance.coding_question import CodingQuestionDetector
 
         detector = CodingQuestionDetector()
         is_coding, confidence, metadata = detector.detect(TEST_COMMAND)
@@ -245,7 +245,7 @@ async def test_repo_map_awareness(results: BossFightResults):
     logger.info("-" * 50)
 
     try:
-        from backend.core.jarvis_prime_client import CodingQuestionDetector
+        from backend.core.governance.coding_question import CodingQuestionDetector
 
         detector = CodingQuestionDetector()
         _, _, metadata = detector.detect(TEST_COMMAND)
@@ -421,7 +421,7 @@ async def test_full_pipeline(results: BossFightResults):
         from backend.core.governance.sop_enforcer import (
             SOPEnforcer, SOPEnforcerConfig, EnforcementAction
         )
-        from backend.core.jarvis_prime_client import CodingQuestionDetector
+        from backend.core.governance.coding_question import CodingQuestionDetector
 
         # Step 1: Detect coding question
         detector = CodingQuestionDetector()

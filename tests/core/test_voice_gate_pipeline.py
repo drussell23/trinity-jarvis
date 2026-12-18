@@ -1,8 +1,8 @@
 """The voice gate is ONE chokepoint in UnifiedCommandProcessor's pipeline:
 after the Mind's classification, before any route carries anything out.
 
-Classifier, task orchestrator, J-Prime and verifier are test doubles; the
-pipeline between them is the real one.
+Classifier, task orchestrator, the answer lanes and verifier are test
+doubles; the pipeline between them is the real one.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import pytest
 from backend.core import command_cancel as cc
 from backend.core import command_identity as ci
 from backend.core import voice_gate as vg
+from backend.core.command_answer import Answer
 from backend.core.intent_classifier import ClassificationResult, CommandIntent
 from backend.hud import voice_identity as vi
 
@@ -82,8 +83,8 @@ def world(monkeypatch):
     from backend.core import intent_classifier, runtime_task_orchestrator
     from backend.core.spatial import router as spatial
 
-    state = types.SimpleNamespace(classification=None, rto=RTO(), legacy=[], jprime=None,
-                                  executed=[], identity=Identity())
+    state = types.SimpleNamespace(classification=None, rto=RTO(), legacy=[], answered=None,
+                                  asked=[], identity=Identity())
 
     class Classifier:
         async def classify_async(self, text):
@@ -120,17 +121,14 @@ def world(monkeypatch):
         state.legacy.append(a)
         return None
 
-    async def call_jprime(text, **_k):
-        return state.jprime
+    async def answer(text, **_k):
+        state.asked.append(text)
+        return state.answered
 
-    async def execute_action(response, text, *a, **k):
-        state.executed.append(text)
-        return {"success": True, "response": "acted"}
-
+    from backend.core import command_answer
     monkeypatch.setattr(proc, "_check_reflex_manifest", legacy)
     monkeypatch.setattr(proc, "_try_workspace_fast_path", legacy)
-    monkeypatch.setattr(proc, "_call_jprime", call_jprime)
-    monkeypatch.setattr(proc, "_execute_action", execute_action)
+    monkeypatch.setattr(command_answer, "answer", answer)
     state.proc = proc
     yield state
     vg.reset_voice_gate()
@@ -190,32 +188,29 @@ def test_observe_mode_never_runs_what_a_rejected_voice_asks(world, monkeypatch):
 def test_a_spoken_question_is_answered_without_a_check_and_without_keyword_routes(world):
     world.classification = mind(CommandIntent.QUERY)
     world.identity.verdict = "not_ready"
-    world.jprime = types.SimpleNamespace(intent="answer", domain="general", content="391.",
-                                         source="jprime", confidence=0.9)
+    world.answered = Answer("391.", "cloud_claude")
     reply = run(world, "what's 17 times 23", SPOKEN)
-    assert reply == {"success": True, "response": "391.", "command_type": "QUERY", "source": "jprime"}
-    assert world.identity.calls == 0 and world.legacy == [] and world.executed == []
+    assert reply == {"success": True, "response": "391.", "command_type": "QUERY", "source": "cloud_claude"}
+    assert world.identity.calls == 0 and world.legacy == [] and world.rto.calls == []
 
 
-def test_a_second_router_that_would_act_must_pass_the_acting_check_first(world):
+def test_an_answer_never_acts_whoever_speaks(world):
+    # The answer lanes only produce words: a voice that may not act still gets
+    # the answer the Mind chose, and nothing beyond it is dispatched.
     world.classification = mind(CommandIntent.QUERY)
-    world.jprime = types.SimpleNamespace(intent="action", domain="system", content="Opening Safari",
-                                         source="jprime", confidence=0.9)
+    world.answered = Answer("Opening Safari would be an action.", "doubleword")
     world.identity.verdict, world.identity.confidence = "rejected", 0.2
     reply = run(world, "safari please", SPOKEN)
-    assert world.executed == [] and reply["voice_gate"]["outcome"] == "refuse"
-    world.identity.verdict, world.identity.confidence = "verified", 0.95
-    assert run(world, "safari please", SPOKEN)["response"] == "acted"
-    assert world.executed == ["safari please"]
+    assert reply["response"] == "Opening Safari would be an action." and reply["command_type"] == "QUERY"
+    assert world.asked == ["safari please"] and world.rto.calls == [] and world.legacy == []
 
 
-def test_the_users_workspace_reached_by_a_second_router_is_checked_too(world):
+def test_when_no_lane_answers_the_user_is_told_why(world):
     world.classification = mind(CommandIntent.QUERY)
-    world.jprime = types.SimpleNamespace(intent="answer", domain="workspace", content="...",
-                                         source="jprime", confidence=0.9)
-    world.identity.live = "unavailable"
-    reply = run(world, "anything new?", SPOKEN)
-    assert world.executed == [] and "couldn't confirm" in reply["response"]
+    world.answered = Answer("I couldn't get an answer from my language model just now (x).", "unanswered",
+                            answered=False)
+    reply = run(world, "what's 17 times 23", SPOKEN)
+    assert reply["success"] is False and "(x)" in reply["response"] and reply["source"] == "unanswered"
 
 
 def test_without_the_minds_decision_a_spoken_command_must_be_the_owner(world):

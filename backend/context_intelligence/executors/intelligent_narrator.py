@@ -132,10 +132,10 @@ class IntelligentNarrator:
     with automatic fallback and memory-aware routing.
     """
 
-    def __init__(self, claude_client=None, jarvis_prime_client=None):
+    def __init__(self, claude_client=None, narration_brain=None):
         """Initialize intelligent narrator with multi-backend support."""
         self._claude = claude_client
-        self._jarvis_prime = jarvis_prime_client
+        self._jarvis_prime = narration_brain
         self._context: Optional[NarrationContext] = None
         self._mode: NarratorMode = NarratorMode.DOCUMENT
 
@@ -181,7 +181,7 @@ class IntelligentNarrator:
         format_style: str,
         target_words: int,
         claude_client=None,
-        jarvis_prime_client=None,
+        narration_brain=None,
         mode: NarratorMode = NarratorMode.DOCUMENT,
     ):
         """Initialize narrator with document context and multi-backend support."""
@@ -189,8 +189,8 @@ class IntelligentNarrator:
             self._claude = claude_client
             self._backend_available[NarratorBackend.CLAUDE] = True
 
-        if jarvis_prime_client:
-            self._jarvis_prime = jarvis_prime_client
+        if narration_brain:
+            self._jarvis_prime = narration_brain
             self._backend_available[NarratorBackend.JARVIS_PRIME] = True
 
         self._mode = mode
@@ -214,14 +214,15 @@ class IntelligentNarrator:
     async def _detect_available_backends(self) -> None:
         """Detect which backends are available and set preferences."""
         # Check JARVIS-Prime availability
+        # (the least-cost brain: voice_brain_lane.background_text -- a local
+        # J-Prime already serving, else the fast brain's lane under its budget)
         if not self._jarvis_prime:
             try:
-                from core.jarvis_prime_client import get_jarvis_prime_client
-                self._jarvis_prime = get_jarvis_prime_client()
+                from backend.core.voice_brain_lane import background_text
+                self._jarvis_prime = background_text
                 self._backend_available[NarratorBackend.JARVIS_PRIME] = True
-                logger.debug("[INTELLIGENT NARRATOR] JARVIS-Prime client loaded")
             except ImportError:
-                logger.debug("[INTELLIGENT NARRATOR] JARVIS-Prime not available")
+                logger.debug("[INTELLIGENT NARRATOR] voice brain lane not available")
 
         # Check Gemini availability
         try:
@@ -509,26 +510,19 @@ Generate ONE natural sentence that JARVIS would say right now:"""
 
     async def _generate_with_jarvis_prime(self, prompt: str) -> str:
         """
-        v2.0: Generate narration using JARVIS-Prime (local or cloud).
-
-        Uses the memory-aware routing from JARVIS-Prime client.
+        Generate narration from the least-cost brain
+        (``voice_brain_lane.background_text``, or a stand-in injected as
+        ``narration_brain``: an async ``(messages, *, caller_id,
+        max_tokens) -> (text, served_by)``).
         """
         try:
-            response = await self._jarvis_prime.complete(
-                prompt=prompt,
-                max_tokens=80,
-                temperature=0.9,
-            )
-
-            if response.success and response.content:
-                content = response.content.strip().strip('"\'')
-                logger.debug(
-                    f"[INTELLIGENT NARRATOR] JARVIS-Prime response "
-                    f"(backend: {response.backend}, latency: {response.latency_ms:.0f}ms)"
-                )
-                return content
-            else:
-                raise Exception(response.error or "Empty response from JARVIS-Prime")
+            said, served = await self._jarvis_prime([{"role": "user", "content": prompt}],
+                                                    caller_id="intelligent_narrator", max_tokens=80)
+            content = said.strip().strip('"\'')
+            if not content:
+                raise RuntimeError("an empty narration")
+            logger.debug("[INTELLIGENT NARRATOR] narration served by %s", served)
+            return content
 
         except Exception as e:
             logger.debug(f"[INTELLIGENT NARRATOR] JARVIS-Prime error: {e}")
@@ -860,7 +854,7 @@ _narrator_instance: Optional[IntelligentNarrator] = None
 
 def get_intelligent_narrator(
     claude_client=None,
-    jarvis_prime_client=None,
+    narration_brain=None,
 ) -> IntelligentNarrator:
     """
     Get or create global intelligent narrator with multi-backend support.
@@ -869,24 +863,24 @@ def get_intelligent_narrator(
     """
     global _narrator_instance
     if _narrator_instance is None:
-        _narrator_instance = IntelligentNarrator(claude_client, jarvis_prime_client)
+        _narrator_instance = IntelligentNarrator(claude_client, narration_brain)
     else:
         if claude_client and not _narrator_instance._claude:
             _narrator_instance._claude = claude_client
             _narrator_instance._backend_available[NarratorBackend.CLAUDE] = True
-        if jarvis_prime_client and not _narrator_instance._jarvis_prime:
-            _narrator_instance._jarvis_prime = jarvis_prime_client
+        if narration_brain and not _narrator_instance._jarvis_prime:
+            _narrator_instance._jarvis_prime = narration_brain
             _narrator_instance._backend_available[NarratorBackend.JARVIS_PRIME] = True
     return _narrator_instance
 
 
 async def get_narrator_async(
     claude_client=None,
-    jarvis_prime_client=None,
+    narration_brain=None,
 ) -> IntelligentNarrator:
     """
     v2.0: Async factory for intelligent narrator with auto-detection.
     """
-    narrator = get_intelligent_narrator(claude_client, jarvis_prime_client)
+    narrator = get_intelligent_narrator(claude_client, narration_brain)
     await narrator._detect_available_backends()
     return narrator

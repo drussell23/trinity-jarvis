@@ -944,7 +944,6 @@ class PrimeNeuralMeshBridge:
         self.config = config or ReactorCoreConfig()
         self._initialized = False
         self._communication_bus = None
-        self._prime_client = None
         self._event_stream_task: Optional[asyncio.Task] = None
         self._callbacks: List[Callable] = []
         self._prime_probe_latency_ema: Optional[float] = None
@@ -965,9 +964,6 @@ class PrimeNeuralMeshBridge:
 
         # Initialize communication bus connection
         await self._init_communication_bus()
-
-        # Initialize JARVIS-Prime client
-        await self._init_prime_client()
 
         self._initialized = True
         logger.info("[PrimeNeuralMesh] ✓ Bridge initialized")
@@ -1021,18 +1017,6 @@ class PrimeNeuralMeshBridge:
         to continue in degraded mode.
         """
         return FallbackCommunicationBus()
-
-    async def _init_prime_client(self) -> None:
-        """Initialize JARVIS-Prime client connection."""
-        try:
-            from core.jarvis_prime_client import get_jarvis_prime_client
-            # get_jarvis_prime_client() is a sync function that returns a singleton
-            self._prime_client = get_jarvis_prime_client()
-            logger.info("[PrimeNeuralMesh] ✓ Connected to JARVIS-Prime client")
-        except ImportError:
-            logger.warning("[PrimeNeuralMesh] JARVIS-Prime client not available")
-        except Exception as e:
-            logger.error(f"[PrimeNeuralMesh] Prime client init failed: {e}")
 
     async def start_event_stream(self) -> None:
         """Start streaming events from JARVIS-Prime to Neural Mesh."""
@@ -1373,37 +1357,6 @@ class PrimeNeuralMeshBridge:
             logger.error(f"[PrimeNeuralMesh] Message translation failed: {e}")
             return None
 
-    async def publish_to_prime(self, command: str, data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
-        """
-        Send a command to JARVIS-Prime from the Neural Mesh.
-
-        Args:
-            command: Command type (inference, status, reload, etc.)
-            data: Command data
-
-        Returns:
-            Response from JARVIS-Prime
-        """
-        if not self._prime_client:
-            logger.warning("[PrimeNeuralMesh] Prime client not available")
-            return None
-
-        try:
-            if command == "inference":
-                return await self._prime_client.complete(
-                    messages=data.get("messages", []),
-                    temperature=data.get("temperature", 0.7),
-                )
-            elif command == "status":
-                return await self._prime_client.get_status()
-            else:
-                logger.warning(f"[PrimeNeuralMesh] Unknown command: {command}")
-                return None
-
-        except Exception as e:
-            logger.error(f"[PrimeNeuralMesh] Prime command failed: {e}")
-            return None
-
     def register_callback(self, callback: Callable) -> None:
         """Register a callback for Prime events."""
         self._callbacks.append(callback)
@@ -1433,7 +1386,6 @@ class PrimeNeuralMeshBridge:
         return {
             "initialized": self._initialized,
             "communication_bus_connected": self._communication_bus is not None,
-            "prime_client_connected": self._prime_client is not None,
             "transport_mode": self._current_transport,
             "event_stream_active": (
                 self._event_stream_task is not None

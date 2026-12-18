@@ -62015,7 +62015,7 @@ class JarvisSystemKernel:
 
         When hollow client mode is used, all Prime clients need to know where
         the cloud VM is. This method sets the necessary environment variables
-        so that jarvis_prime_client, hybrid_backend_client, and other consumers
+        so that prime_client, hybrid_backend_client, and other consumers
         can route requests to the Invincible Node instead of localhost.
 
         Args:
@@ -84736,11 +84736,11 @@ class JarvisSystemKernel:
         return await self._open_page_portable(url)
 
     async def _make_mind_resident(self) -> None:
-        """Load J-Prime's text model during the boot (JarvisPrimeClient)."""
+        """Load J-Prime's text model during the boot (backend.core.prime_residency)."""
         try:
-            from backend.core.jarvis_prime_client import get_jarvis_prime_client
+            from backend.core.prime_residency import ensure_text_model_resident
             started = time.monotonic()
-            resident = await get_jarvis_prime_client().ensure_text_model_resident()
+            resident = await ensure_text_model_resident()
             self.logger.info(
                 "[EarlyPrime] J-Prime text model %s (%.1fs)",
                 "resident" if resident else "not resident -- the first command will load it",
@@ -88497,11 +88497,6 @@ class JarvisSystemKernel:
                     "available": (repo_root / "backend" / "core" / "ouroboros" / "simulator.py").exists(),
                     "enabled": _flag("JARVIS_OUROBOROS_SIMULATOR_ENABLED", "true"),
                     "activation_policy": "runtime_introspection",
-                },
-                "ecapa_cloud_service": {
-                    "available": (repo_root / "backend" / "cloud_services" / "ecapa_cloud_service.py").exists(),
-                    "enabled": _flag("JARVIS_ECAPA_SIDECAR_ENABLED", "false"),
-                    "activation_policy": "voice_backend_sidecar",
                 },
             },
         }

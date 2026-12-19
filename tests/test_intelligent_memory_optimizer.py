@@ -11,7 +11,6 @@ import pytest
 from unittest.mock import AsyncMock, MagicMock, patch, call
 from backend.memory.intelligent_memory_optimizer import (
     IntelligentMemoryOptimizer,
-    ProcessInfo,
     MemoryOptimizationAPI
 )
 
@@ -23,41 +22,17 @@ class _FakeBroker:
 def test_import_smoke_test():
     # This test ensures the module can be imported without errors
     assert IntelligentMemoryOptimizer is not None
-    assert ProcessInfo is not None
     assert MemoryOptimizationAPI is not None
 
 
-def test_process_info_initialization():
-    # Test basic ProcessInfo initialization
-    proc = ProcessInfo(1234, "TestApp", 5.0, 100.0)
-    assert proc.pid == 1234
-    assert proc.name == "TestApp"
-    assert proc.memory_percent == 5.0
-    assert proc.memory_mb == 100.0
-
-
-def test_process_info_killable_determination():
-    # Test that killable processes are correctly identified
-    proc = ProcessInfo(1234, "Helper", 5.0, 100.0)
-    assert proc.can_kill is True
-
-    # Test that protected processes are not killable
-    proc = ProcessInfo(1234, "python", 5.0, 100.0)
-    assert proc.can_kill is False
-
-    # Test that unknown processes are not killable
-    proc = ProcessInfo(1234, "UnknownApp", 5.0, 100.0)
-    assert proc.can_kill is False
-
-
-def test_process_info_suspendable_determination():
-    # Test that suspendable processes are correctly identified
-    proc = ProcessInfo(1234, "Slack", 5.0, 100.0)
-    assert proc.can_suspend is True
-
-    # Test that non-suspendable processes are not suspendable
-    proc = ProcessInfo(1234, "UnknownApp", 5.0, 100.0)
-    assert proc.can_suspend is False
+def test_the_optimizer_never_touches_another_app():
+    """Its strategies are JARVIS's own memory and the OS's caches: the ones that
+    killed helpers, closed apps, suspended apps and closed tabs are gone."""
+    import inspect
+    source = inspect.getsource(IntelligentMemoryOptimizer.optimize_for_langchain)
+    for gone in ("_kill_helper_processes", "_close_high_memory_applications",
+                 "_suspend_background_apps", "_optimize_browser_memory"):
+        assert gone not in source and not hasattr(IntelligentMemoryOptimizer, gone)
 
 
 def test_optimizer_initialization():
@@ -161,42 +136,6 @@ def test_optimizer_clear_system_caches():
         assert freed_mb >= 0
 
 
-
-
-def test_optimizer_optimize_browser_memory():
-    # Test browser memory optimization
-    optimizer = IntelligentMemoryOptimizer()
-    
-    with patch('psutil.process_iter') as mock_process_iter:
-        mock_proc = MagicMock()
-        mock_proc.pid = 1234
-        mock_proc.name.return_value = "Safari"
-        mock_proc.memory_info.return_value = MagicMock(rss=50 * 1024 * 1024)  # 50MB
-        mock_process_iter.return_value = [mock_proc]
-        
-        with patch('psutil.Process') as mock_process:
-            mock_process_instance = MagicMock()
-            mock_process.return_value = mock_process_instance
-            freed_mb = asyncio.run(optimizer._optimize_browser_memory())
-            assert freed_mb >= 0
-
-
-def test_optimizer_suspend_background_apps():
-    # Test background app suspension
-    optimizer = IntelligentMemoryOptimizer()
-    
-    with patch('psutil.process_iter') as mock_process_iter:
-        mock_proc = MagicMock()
-        mock_proc.pid = 1234
-        mock_proc.name.return_value = "Slack"
-        mock_proc.memory_info.return_value = MagicMock(rss=30 * 1024 * 1024)  # 30MB
-        mock_process_iter.return_value = [mock_proc]
-        
-        with patch('psutil.Process') as mock_process:
-            mock_process_instance = MagicMock()
-            mock_process.return_value = mock_process_instance
-            freed_mb = asyncio.run(optimizer._suspend_background_apps())
-            assert freed_mb >= 0
 
 
 def test_optimizer_purge_inactive_memory():

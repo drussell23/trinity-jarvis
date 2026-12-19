@@ -334,6 +334,6 @@
   "key_read": 1
  },
  "unified_supervisor.py": {
-  "key_read": 2
+  "key_read": 1
  }
 }

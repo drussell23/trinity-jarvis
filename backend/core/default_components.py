@@ -66,7 +66,7 @@ CROSS_REPO_COMPONENTS: List[ComponentDefinition] = [
                                                os.environ.get("JARVIS_PRIME_HEALTH_ENDPOINT", "/v1/models")),
         startup_timeout=120.0,
         fallback_strategy=FallbackStrategy.RETRY_THEN_CONTINUE,
-        fallback_for_capabilities={"inference": "claude-api", "embeddings": "openai-api"},
+        fallback_for_capabilities={"inference": "claude-api"},
         disable_env_var="JARVIS_PRIME_ENABLED",
         conservative_skip_priority=80,
     ),

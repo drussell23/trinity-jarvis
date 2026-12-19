@@ -340,29 +340,11 @@ class AdaptiveModelLifecycleManager:
         Actually load a model instance based on its type
 
         This is where we integrate with specific model loaders:
-        - LLaMA 70B: Use LocalLLMInference
         - YOLOv8: Use YOLOv8 loader
         - Semantic Search: Use embedding model loader
         """
         try:
-            if model_def.model_type == "llm" and model_def.name == "llama_70b":
-                # Load LLaMA 70B via LocalLLMInference
-                from backend.intelligence.local_llm_inference import get_llm_inference
-
-                llm = get_llm_inference()
-                if not llm.is_running:
-                    await llm.start()
-
-                # Wait for model to load
-                model_def.performance.load_from_cache_seconds
-                if model_def.current_state == ModelState.ARCHIVED:
-                    model_def.performance.load_from_archive_seconds
-
-                # LLaMA lazy loads internally, so just trigger it
-                await asyncio.sleep(2)  # Give it time to initialize
-                return llm
-
-            elif model_def.model_type == "vision" and "yolo" in model_def.name:
+            if model_def.model_type == "vision" and "yolo" in model_def.name:
                 # YOLOv8 loader (placeholder - implement when Phase 3.2 starts)
                 logger.info(f"YOLOv8 loader not yet implemented for {model_def.name}")
                 await asyncio.sleep(model_def.get_load_time_estimate())

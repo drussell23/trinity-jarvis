@@ -63,7 +63,6 @@ ENDPOINT_NAMED: Dict[str, str] = {
     "backend/core/ouroboros/brain_orchestrator.py": "a provider record (host, port); nothing is posted",
     "backend/core/ouroboros/governance/providers.py": "a comment",
     "backend/core/ouroboros/governance/saga/trinity_integration_gate.py": "a host list the gate checks",
-    "backend/core/resilience/unified_resilience_engine.py": "a failover endpoint only health-checked (GET)",
     "scripts/a1_deterministic_fixture.py": "a host list a fixture blocks",
 }
 

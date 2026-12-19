@@ -39,7 +39,6 @@ class NarratorBackend(str, Enum):
     """Backend options for intelligent narration."""
     CLAUDE = "claude"           # Anthropic Claude API
     JARVIS_PRIME = "jarvis_prime"  # JARVIS-Prime local/cloud
-    GEMINI = "gemini"           # Google Gemini fallback
     FALLBACK = "fallback"       # Static templates
 
 
@@ -128,7 +127,7 @@ class IntelligentNarrator:
     """
     AI-powered narrator with adaptive, context-aware communication.
 
-    v2.0: Now supports multiple backends (Claude, JARVIS-Prime, Gemini)
+    v2.0: Now supports multiple backends (Claude, JARVIS-Prime)
     with automatic fallback and memory-aware routing.
     """
 
@@ -144,7 +143,6 @@ class IntelligentNarrator:
         self._backend_available: Dict[NarratorBackend, bool] = {
             NarratorBackend.CLAUDE: False,
             NarratorBackend.JARVIS_PRIME: False,
-            NarratorBackend.GEMINI: False,
             NarratorBackend.FALLBACK: True,
         }
 
@@ -224,23 +222,11 @@ class IntelligentNarrator:
             except ImportError:
                 logger.debug("[INTELLIGENT NARRATOR] voice brain lane not available")
 
-        # Check Gemini availability
-        try:
-            import google.generativeai
-            gemini_key = os.getenv("GEMINI_API_KEY")
-            if gemini_key:
-                self._backend_available[NarratorBackend.GEMINI] = True
-                logger.debug("[INTELLIGENT NARRATOR] Gemini available")
-        except ImportError:
-            pass
-
         # Set preferred backend based on availability and memory
         if self._backend_available[NarratorBackend.JARVIS_PRIME]:
             self._preferred_backend = NarratorBackend.JARVIS_PRIME
         elif self._backend_available[NarratorBackend.CLAUDE]:
             self._preferred_backend = NarratorBackend.CLAUDE
-        elif self._backend_available[NarratorBackend.GEMINI]:
-            self._preferred_backend = NarratorBackend.GEMINI
         else:
             self._preferred_backend = NarratorBackend.FALLBACK
 
@@ -362,7 +348,7 @@ class IntelligentNarrator:
         """
         Generate intelligent, context-aware narration using multi-backend AI.
 
-        v2.0: Now supports JARVIS-Prime, Claude, Gemini with automatic fallback.
+        v2.0: Now supports JARVIS-Prime and Claude with automatic fallback.
         """
         if not self._context:
             return "Processing..."
@@ -398,15 +384,6 @@ class IntelligentNarrator:
                     logger.debug(f"[INTELLIGENT NARRATOR] Used Claude")
                 except Exception as e:
                     logger.debug(f"[INTELLIGENT NARRATOR] Claude failed: {e}")
-
-            # Fallback to Gemini
-            if not narration and self._backend_available[NarratorBackend.GEMINI]:
-                try:
-                    narration = await self._generate_with_gemini(prompt)
-                    used_backend = NarratorBackend.GEMINI
-                    logger.debug(f"[INTELLIGENT NARRATOR] Used Gemini")
-                except Exception as e:
-                    logger.debug(f"[INTELLIGENT NARRATOR] Gemini failed: {e}")
 
             # Final fallback to templates
             if not narration:
@@ -526,35 +503,6 @@ Generate ONE natural sentence that JARVIS would say right now:"""
 
         except Exception as e:
             logger.debug(f"[INTELLIGENT NARRATOR] JARVIS-Prime error: {e}")
-            raise
-
-    async def _generate_with_gemini(self, prompt: str) -> str:
-        """
-        v2.0: Generate narration using Gemini API (ultra-low RAM fallback).
-        """
-        try:
-            from google import genai
-
-            gemini_key = os.getenv("GEMINI_API_KEY")
-            if not gemini_key:
-                raise Exception("No Gemini API key")
-
-            client = genai.Client(api_key=gemini_key)
-            model = os.getenv("JARVIS_PRIME_GEMINI_MODEL", "gemini-2.0-flash-lite")
-
-            response = await asyncio.to_thread(
-                client.models.generate_content,
-                model=model,
-                contents=prompt,
-            )
-
-            if response and response.text:
-                return response.text.strip().strip('"\'')
-            else:
-                raise Exception("Empty response from Gemini")
-
-        except Exception as e:
-            logger.debug(f"[INTELLIGENT NARRATOR] Gemini error: {e}")
             raise
 
     async def _generate_with_variation(self, prompt: str, avoid: str) -> str:

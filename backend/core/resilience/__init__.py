@@ -301,15 +301,8 @@ from backend.core.resilience.startup import (
     StartupResilienceConfig,
     StartupResilience,
     create_docker_health_check,
-    create_ollama_health_check,
-    create_invincible_node_health_check,
     create_docker_health_probe,
-    create_ollama_health_probe,
-    create_invincible_node_health_probe,
     create_docker_recovery,
-    create_ollama_recovery,
-    create_invincible_node_recovery,
-    create_local_llm_capability_upgrade,
 )
 
 __all__ = [
@@ -555,16 +548,8 @@ __all__ = [
     "StartupResilience",
     # Factory functions for health checks
     "create_docker_health_check",
-    "create_ollama_health_check",
-    "create_invincible_node_health_check",
     # Factory functions for health probes
     "create_docker_health_probe",
-    "create_ollama_health_probe",
-    "create_invincible_node_health_probe",
     # Factory functions for background recovery
     "create_docker_recovery",
-    "create_ollama_recovery",
-    "create_invincible_node_recovery",
-    # Factory function for capability upgrade
-    "create_local_llm_capability_upgrade",
 ]

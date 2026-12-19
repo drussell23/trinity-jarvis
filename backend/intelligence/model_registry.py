@@ -203,7 +203,6 @@ class ModelRegistry:
             self._load_api_models(hybrid_config)
 
             # Load model-specific configs
-            self._load_llm_config(hybrid_config.get("local_llm", {}))
             self._load_component_ram_estimates(hybrid_config.get("component_ram_estimates", {}))
 
         except Exception as e:
@@ -370,55 +369,6 @@ class ModelRegistry:
                 keep_loaded=True,  # Small enough to keep loaded
                 priority=80,
             )
-
-    def _load_llm_config(self, llm_config: dict):
-        """Load LLaMA 70B configuration"""
-        if not llm_config.get("enabled"):
-            return
-
-        model_config = llm_config.get("model", {})
-        resources_config = llm_config.get("resources", {})
-        generation_config = llm_config.get("generation", {})
-
-        capabilities = set(llm_config.get("use_cases", []))
-        capabilities.update(
-            [
-                "nlp_analysis",
-                "chatbot_inference",
-                "goal_inference",
-                "intent_classification",
-                "query_expansion",
-                "response_generation",
-                "conversational_ai",
-                "code_explanation",
-                "text_summarization",
-                "question_answering",
-            ]
-        )
-
-        self.models["llama_70b"] = ModelDefinition(
-            name="llama_70b",
-            display_name=model_config.get("name", "LLaMA 3.1 70B"),
-            model_type="llm",
-            capabilities=capabilities,
-            deployment=ModelDeployment.GCP_ONLY,
-            resources=ResourceProfile(
-                ram_gb=resources_config.get("ram_required_gb", 24),
-                disk_gb=40.0,  # Model weights
-                min_ram_backend_gb=32,
-            ),
-            performance=PerformanceProfile(
-                latency_ms=generation_config.get("max_new_tokens", 512),  # Rough estimate
-                quality_score=0.92,
-                throughput_qps=1.0,
-                load_from_cache_seconds=25.0,
-                load_from_archive_seconds=90.0,
-            ),
-            backend_preference="gcp",
-            lazy_load=llm_config.get("loading", {}).get("lazy_load", True),
-            keep_loaded=False,  # Can unload if idle
-            priority=90,  # High priority, keep loaded when possible
-        )
 
     def _load_api_models(self, config: dict):
         """Load external API models (Claude, etc.)"""

@@ -180,9 +180,6 @@ UNHELD_CLIENT_BUILDERS = frozenset({
     "backend/context_intelligence/automation/claude_streamer.py",
     "backend/context_intelligence/handlers/predictive_query_handler.py",
     "backend/context_intelligence/managers/ocr_strategy_manager.py",
-    "backend/core/ouroboros/governance/aegis_provider_bridge.py",
-    "backend/core/ouroboros/governance/providers.py",
-    "backend/core/prime_client.py",
     "backend/core/proactive_command_detector.py",
     "backend/intelligence/unified_model_serving.py",
     "backend/neural_mesh/agents/predictive_planning_agent.py",
@@ -197,6 +194,17 @@ UNHELD_CLIENT_BUILDERS = frozenset({
     "backend/voice/ml_enhanced_voice_system.py",
     "backend/voice/voice_ml_trainer.py",
     "backend/voice_unlock/security/visual_context_integration.py",
+})
+
+
+#: O+V's own client builders. Exempt by the operator's decision (2026-12-18):
+#: O+V holds every call it makes through ``metered_claude`` (each one a
+#: ``voice_brain_lane.paid_call`` under an ``ouroboros:`` job), in modules
+#: other than the one that builds the client, which the per-file check
+#: below cannot see.
+OV_HELD_ELSEWHERE = frozenset({
+    "backend/core/ouroboros/governance/aegis_provider_bridge.py",
+    "backend/core/ouroboros/governance/providers.py",
 })
 
 
@@ -235,6 +243,8 @@ def test_no_new_module_builds_a_claude_client_it_does_not_hold() -> None:
         tree = ast.parse(source)
         if _builds_a_client(tree) and not _holds_its_calls(tree):
             unheld.add(rel)
+    assert OV_HELD_ELSEWHERE <= unheld, f"O+V exemption names a file that no longer builds a client: {sorted(OV_HELD_ELSEWHERE - unheld)}"
+    unheld -= OV_HELD_ELSEWHERE
     assert not unheld - UNHELD_CLIENT_BUILDERS, (
         "a module builds a Claude client without holding its calls: send through voice_brain_lane "
         f"(claude_request / claude_stream): {sorted(unheld - UNHELD_CLIENT_BUILDERS)}")

@@ -108,7 +108,7 @@ async def get_model_details(model_name: str):
     Get detailed information about a specific model
 
     Args:
-        model_name: Name of the model (e.g., "llama_70b", "yolov8m", "claude_api")
+        model_name: Name of the model (e.g., "yolov8m", "claude_api")
 
     Returns:
         Comprehensive model definition including capabilities, resources, performance

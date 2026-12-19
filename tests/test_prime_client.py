@@ -33,7 +33,7 @@ class TestPrimeClientConfig:
         assert config.circuit_reset_timeout == 30.0
         assert config.health_check_interval == 10.0
         assert config.health_check_timeout == 15.0
-        assert config.enable_cloud_fallback is True
+        assert not hasattr(config, "enable_cloud_fallback")
         assert config.prefer_local is True
         assert config.prime_vision_port == 8001
 
@@ -97,24 +97,6 @@ class TestPrimeClient:
             assert result.content == "test response"
             assert result.request_id == "test-id"
             mock_execute.assert_called_once()
-
-
-    @pytest.mark.asyncio
-    async def test_generate_with_fallback_success(self):
-        config = PrimeClientConfig()
-        client = PrimeClient(config=config)
-        
-        # Mock the internal _execute_request method
-        with patch.object(client, "_execute_request", new_callable=AsyncMock) as mock_execute:
-            mock_execute.return_value = PrimeResponse(content="test response", request_id="test-id")
-            
-            result = await client.generate_with_fallback(prompt="test prompt")
-            
-            assert result.content == "test response"
-            assert result.request_id == "test-id"
-            mock_execute.assert_called_once()
-
-
 
 
     @pytest.mark.asyncio

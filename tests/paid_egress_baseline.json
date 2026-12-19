@@ -56,14 +56,8 @@
  "backend/core/parallel_initializer.py": {
   "key_read": 2
  },
- "backend/core/prime_client.py": {
-  "key_read": 1
- },
  "backend/core/proactive_command_detector.py": {
   "key_read": 1
- },
- "backend/core/resilience/unified_resilience_engine.py": {
-  "endpoint": 1
  },
  "backend/core/secret_manager.py": {
   "key_read": 1
@@ -88,9 +82,6 @@
  },
  "backend/fix_vision_import.py": {
   "key_read": 1
- },
- "backend/intelligence/local_llm_inference.py": {
-  "model_id": 1
  },
  "backend/intelligence/unified_model_serving.py": {
   "key_read": 1

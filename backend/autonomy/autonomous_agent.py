@@ -33,14 +33,6 @@ from typing import (
 from uuid import uuid4
 
 try:
-    from langchain_core.language_models import BaseChatModel
-    from langchain_core.messages import AIMessage, HumanMessage, SystemMessage
-    LANGCHAIN_MODELS_AVAILABLE = True
-except ImportError:
-    LANGCHAIN_MODELS_AVAILABLE = False
-    BaseChatModel = None
-
-try:
     from anthropic import AsyncAnthropic
     ANTHROPIC_AVAILABLE = True
 except ImportError:

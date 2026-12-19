@@ -178,22 +178,18 @@ icalendar==7.3.0  # icalendar: engines/automation_engine.py
 imageio-ffmpeg==0.8.1  # imageio_ffmpeg: core/media_tools.py
 PyJWT==2.15.1  # jwt: core/security/unified_engine.py
 keyring==25.7.0  # keyring: check_and_sync_password.py
-langchain==1.4.7  # langchain: autonomy/langchain_tools.py
 langchain-community==0.4.2  # langchain_community: core/model_manager.py
-langchain-core==1.7.2  # langchain_core: autonomy/autonomous_agent.py
 langfuse==4.15.6  # langfuse: api/voice_auth_intelligence_api.py
 langgraph==1.2.20  # langgraph: api/voice_auth_intelligence_api.py
 lz4==4.4.5  # lz4: core/trinity_state_manager.py
 netifaces==0.11.0  # netifaces: api/ml_audio_api.py
 objgraph==3.7.0  # objgraph: memory/memory_manager.py
-openai==0.27.10  # openai: autonomy/langchain_tools.py
 playwright==1.65.0  # playwright: browsing/browsing_agent.py
 posix-ipc==1.3.2; sys_platform == "darwin"  # posix_ipc: core/resilience/graceful_shutdown.py
 prometheus-client==0.26.0  # prometheus_client: core/telemetry/events.py
 pymavlink==2.4.50  # pymavlink: mavsim/bridge.py
 pytest-cov==7.1.0  # pytest_cov: core/ouroboros/governance/patch_benchmarker.py
 pytz==2026.6  # pytz: engines/automation_engine.py
-rouge==1.0.1  # rouge: utils/evaluation_metrics.py
 setproctitle==1.3.8  # setproctitle: core/process_isolated_ml_loader.py
 spacy==3.8.14  # spacy: engines/nlp_engine.py
 SQLAlchemy==2.1.8  # sqlalchemy: core/thread_manager.py

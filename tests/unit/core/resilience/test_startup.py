@@ -19,17 +19,10 @@ from backend.core.resilience.startup import (
     StartupResilienceConfig,
     StartupResilience,
     create_docker_health_check,
-    create_ollama_health_check,
-    create_invincible_node_health_check,
     create_docker_health_probe,
-    create_ollama_health_probe,
-    create_invincible_node_health_probe,
     create_docker_recovery,
-    create_ollama_recovery,
-    create_invincible_node_recovery,
-    create_local_llm_capability_upgrade,
 )
-from backend.core.resilience.types import CapabilityState, RecoveryState
+from backend.core.resilience.types import RecoveryState
 
 
 # =============================================================================
@@ -69,30 +62,7 @@ def config():
         docker_recovery_base_delay=0.1,
         docker_recovery_max_delay=1.0,
         docker_recovery_max_attempts=3,
-        ollama_check_timeout=1.0,
-        ollama_cache_ttl=5.0,
-        ollama_unhealthy_threshold=2,
-        ollama_recovery_base_delay=0.1,
-        ollama_recovery_max_delay=1.0,
-        ollama_recovery_max_attempts=3,
-        invincible_node_check_timeout=1.0,
-        invincible_node_cache_ttl=5.0,
-        invincible_node_unhealthy_threshold=2,
-        invincible_node_recovery_base_delay=0.1,
-        invincible_node_recovery_max_delay=1.0,
-        invincible_node_recovery_max_attempts=3,
-        local_llm_upgrade_interval=1.0,
     )
-
-
-@pytest.fixture
-def mock_vm_manager():
-    """Create a mock GCP VM manager."""
-    manager = AsyncMock()
-    manager.is_static_vm_mode = True
-    manager.check_static_vm_health = AsyncMock(return_value={"healthy": True})
-    manager.ensure_static_vm_ready = AsyncMock(return_value=(True, "10.0.0.1", "RUNNING"))
-    return manager
 
 
 # =============================================================================
@@ -133,94 +103,6 @@ class TestDockerHealthCheck:
             assert await check() is True
 
 
-class TestOllamaHealthCheck:
-    """Tests for Ollama health check factory."""
-
-    @pytest.mark.asyncio
-    async def test_healthy_ollama_with_aiohttp(self):
-        """Test healthy Ollama with aiohttp returns True."""
-        check = create_ollama_health_check(timeout=5.0)
-
-        # Mock aiohttp
-        with patch('aiohttp.ClientSession') as mock_session_class:
-            mock_response = AsyncMock()
-            mock_response.status = 200
-            mock_response.__aenter__ = AsyncMock(return_value=mock_response)
-            mock_response.__aexit__ = AsyncMock(return_value=None)
-
-            mock_session = AsyncMock()
-            mock_session.get = MagicMock(return_value=mock_response)
-            mock_session.__aenter__ = AsyncMock(return_value=mock_session)
-            mock_session.__aexit__ = AsyncMock(return_value=None)
-
-            mock_session_class.return_value = mock_session
-
-            result = await check()
-            assert result is True
-
-    @pytest.mark.asyncio
-    async def test_unhealthy_ollama(self):
-        """Test unhealthy Ollama returns False."""
-        check = create_ollama_health_check(timeout=5.0)
-
-        # Mock aiohttp with error
-        with patch('aiohttp.ClientSession') as mock_session_class:
-            mock_session_class.side_effect = Exception("Connection refused")
-
-            result = await check()
-            assert result is False
-
-
-class TestInvincibleNodeHealthCheck:
-    """Tests for Invincible Node health check factory."""
-
-    @pytest.mark.asyncio
-    async def test_healthy_node(self, mock_vm_manager):
-        """Test healthy VM returns True."""
-        async def get_manager():
-            return mock_vm_manager
-
-        check = create_invincible_node_health_check(
-            get_vm_manager=get_manager,
-            timeout=5.0,
-        )
-
-        result = await check()
-        assert result is True
-
-    @pytest.mark.asyncio
-    async def test_unhealthy_node(self, mock_vm_manager):
-        """Test unhealthy VM returns False."""
-        mock_vm_manager.check_static_vm_health = AsyncMock(return_value={"healthy": False})
-
-        async def get_manager():
-            return mock_vm_manager
-
-        check = create_invincible_node_health_check(
-            get_vm_manager=get_manager,
-            timeout=5.0,
-        )
-
-        result = await check()
-        assert result is False
-
-    @pytest.mark.asyncio
-    async def test_not_static_vm_mode(self, mock_vm_manager):
-        """Test non-static VM mode returns False."""
-        mock_vm_manager.is_static_vm_mode = False
-
-        async def get_manager():
-            return mock_vm_manager
-
-        check = create_invincible_node_health_check(
-            get_vm_manager=get_manager,
-            timeout=5.0,
-        )
-
-        result = await check()
-        assert result is False
-
-
 # =============================================================================
 # HEALTH PROBE FACTORY TESTS
 # =============================================================================
@@ -258,36 +140,6 @@ class TestDockerHealthProbe:
 
         assert probe.on_unhealthy is not None
         assert probe.on_healthy is not None
-
-
-class TestOllamaHealthProbe:
-    """Tests for Ollama health probe factory."""
-
-    @pytest.mark.asyncio
-    async def test_probe_creation(self, config):
-        """Test that probe is created with correct configuration."""
-        probe = create_ollama_health_probe(config=config)
-
-        assert probe.cache_ttl == config.ollama_cache_ttl
-        assert probe.unhealthy_threshold == config.ollama_unhealthy_threshold
-
-
-class TestInvincibleNodeHealthProbe:
-    """Tests for Invincible Node health probe factory."""
-
-    @pytest.mark.asyncio
-    async def test_probe_creation(self, config, mock_vm_manager):
-        """Test that probe is created with correct configuration."""
-        async def get_manager():
-            return mock_vm_manager
-
-        probe = create_invincible_node_health_probe(
-            get_vm_manager=get_manager,
-            config=config,
-        )
-
-        assert probe.cache_ttl == config.invincible_node_cache_ttl
-        assert probe.unhealthy_threshold == config.invincible_node_unhealthy_threshold
 
 
 # =============================================================================
@@ -330,87 +182,6 @@ class TestDockerRecovery:
         assert recovery.on_paused is not None
 
 
-class TestOllamaRecovery:
-    """Tests for Ollama recovery factory."""
-
-    @pytest.mark.asyncio
-    async def test_recovery_creation(self, config):
-        """Test that recovery is created with correct configuration."""
-        recovery = create_ollama_recovery(config=config)
-
-        assert recovery.config.base_delay == config.ollama_recovery_base_delay
-        assert recovery.config.max_delay == config.ollama_recovery_max_delay
-        assert recovery.config.max_attempts == config.ollama_recovery_max_attempts
-
-
-class TestInvincibleNodeRecovery:
-    """Tests for Invincible Node recovery factory."""
-
-    @pytest.mark.asyncio
-    async def test_recovery_creation(self, config, mock_vm_manager):
-        """Test that recovery is created with correct configuration."""
-        async def get_manager():
-            return mock_vm_manager
-
-        recovery = create_invincible_node_recovery(
-            get_vm_manager=get_manager,
-            config=config,
-        )
-
-        assert recovery.config.base_delay == config.invincible_node_recovery_base_delay
-        assert recovery.config.max_delay == config.invincible_node_recovery_max_delay
-        assert recovery.config.max_attempts == config.invincible_node_recovery_max_attempts
-
-
-# =============================================================================
-# CAPABILITY UPGRADE FACTORY TESTS
-# =============================================================================
-
-class TestLocalLLMCapabilityUpgrade:
-    """Tests for local LLM capability upgrade factory."""
-
-    @pytest.mark.asyncio
-    async def test_upgrade_creation(self):
-        """Test that capability upgrade is created correctly."""
-        check_called = False
-        activate_called = False
-        deactivate_called = False
-
-        async def check_cloud():
-            nonlocal check_called
-            check_called = True
-            return True
-
-        async def activate():
-            nonlocal activate_called
-            activate_called = True
-
-        async def deactivate():
-            nonlocal deactivate_called
-            deactivate_called = True
-
-        upgrade = create_local_llm_capability_upgrade(
-            check_cloud_available=check_cloud,
-            activate_cloud=activate,
-            deactivate_cloud=deactivate,
-        )
-
-        assert upgrade.name == "local_llm_mode"
-        assert upgrade.state == CapabilityState.DEGRADED
-
-        # Test upgrade
-        result = await upgrade.try_upgrade()
-        assert result is True
-        assert check_called
-        assert activate_called
-        assert upgrade.state == CapabilityState.FULL
-
-        # Test downgrade
-        await upgrade.downgrade()
-        assert deactivate_called
-        assert upgrade.state == CapabilityState.DEGRADED
-
-
 # =============================================================================
 # STARTUP RESILIENCE COORDINATOR TESTS
 # =============================================================================
@@ -426,7 +197,6 @@ class TestStartupResilience:
         await resilience.start()
         assert resilience._started is True
         assert resilience._docker_probe is not None
-        assert resilience._ollama_probe is not None
 
         await resilience.stop()
         assert resilience._started is False
@@ -480,113 +250,6 @@ class TestStartupResilience:
         await resilience.stop()
 
     @pytest.mark.asyncio
-    async def test_check_ollama_unhealthy_restarts_after_succeeded_state(self, mock_logger, config):
-        """Unhealthy Ollama should restart recovery even after prior success."""
-        resilience = StartupResilience(logger=mock_logger, config=config)
-        await resilience.start()
-
-        assert resilience._ollama_probe is not None
-        assert resilience._ollama_recovery is not None
-
-        resilience._ollama_probe.check = AsyncMock(return_value=False)
-        resilience._ollama_recovery._state = RecoveryState.SUCCEEDED
-        resilience._ollama_recovery.start = AsyncMock()
-
-        result = await resilience.check_ollama(force=True)
-        assert result is False
-        resilience._ollama_recovery.start.assert_awaited_once()
-
-        await resilience.stop()
-
-    @pytest.mark.asyncio
-    async def test_check_ollama_unhealthy_resumes_after_pause_cooldown(self, mock_logger, config):
-        """Paused recovery should resume once cooldown gate has elapsed."""
-        resilience = StartupResilience(logger=mock_logger, config=config)
-        await resilience.start()
-
-        assert resilience._ollama_probe is not None
-        assert resilience._ollama_recovery is not None
-
-        resilience._ollama_probe.check = AsyncMock(return_value=False)
-        resilience._ollama_recovery._state = RecoveryState.PAUSED
-        resilience._ollama_recovery.resume = AsyncMock()
-        resilience._recovery_pause_deadlines["ollama"] = time.monotonic() - 1.0
-
-        result = await resilience.check_ollama(force=True)
-        assert result is False
-        resilience._ollama_recovery.resume.assert_awaited_once()
-
-        await resilience.stop()
-
-    @pytest.mark.asyncio
-    async def test_check_ollama_unhealthy_does_not_resume_before_cooldown(self, mock_logger, config):
-        """Paused recovery should not resume before cooldown expires."""
-        resilience = StartupResilience(logger=mock_logger, config=config)
-        await resilience.start()
-
-        assert resilience._ollama_probe is not None
-        assert resilience._ollama_recovery is not None
-
-        resilience._ollama_probe.check = AsyncMock(return_value=False)
-        resilience._ollama_recovery._state = RecoveryState.PAUSED
-        resilience._ollama_recovery.resume = AsyncMock()
-        resilience._recovery_pause_deadlines["ollama"] = time.monotonic() + 60.0
-
-        result = await resilience.check_ollama(force=True)
-        assert result is False
-        resilience._ollama_recovery.resume.assert_not_called()
-
-        await resilience.stop()
-
-    @pytest.mark.asyncio
-    async def test_configure_invincible_node(self, mock_logger, config, mock_vm_manager):
-        """Test configuring Invincible Node."""
-        resilience = StartupResilience(logger=mock_logger, config=config)
-
-        async def get_manager():
-            return mock_vm_manager
-
-        resilience.configure_invincible_node(get_vm_manager=get_manager)
-
-        assert resilience._invincible_node_probe is not None
-        assert resilience._invincible_node_recovery is not None
-
-        await resilience.start()
-        await resilience.stop()
-
-    @pytest.mark.asyncio
-    async def test_configure_llm_upgrade(self, mock_logger, config):
-        """Test configuring LLM upgrade."""
-        resilience = StartupResilience(logger=mock_logger, config=config)
-
-        async def check_cloud():
-            return True
-
-        async def activate():
-            pass
-
-        async def deactivate():
-            pass
-
-        resilience.configure_llm_upgrade(
-            check_cloud_available=check_cloud,
-            activate_cloud=activate,
-            deactivate_cloud=deactivate,
-        )
-
-        assert resilience._llm_upgrade is not None
-        assert resilience._llm_upgrade.state == CapabilityState.DEGRADED
-
-        await resilience.start()
-
-        # Try upgrade
-        result = await resilience.try_llm_upgrade()
-        assert result is True
-        assert resilience._llm_upgrade.state == CapabilityState.FULL
-
-        await resilience.stop()
-
-    @pytest.mark.asyncio
     async def test_get_status(self, mock_logger, config):
         """Test getting status of all components."""
         resilience = StartupResilience(logger=mock_logger, config=config)
@@ -595,10 +258,7 @@ class TestStartupResilience:
         status = resilience.get_status()
 
         assert status["started"] is True
-        assert "docker" in status
-        assert "ollama" in status
-        assert "invincible_node" in status
-        assert "llm_mode" in status
+        assert set(status) == {"started", "docker"}
 
         await resilience.stop()
 
@@ -608,7 +268,7 @@ class TestStartupResilience:
         resilience = StartupResilience(logger=mock_logger, config=config)
         await resilience.start()
 
-        resilience._recovery_pause_deadlines["ollama"] = time.monotonic() + 30.0
+        resilience._recovery_pause_deadlines["docker"] = time.monotonic() + 30.0
 
         # This should not raise
         resilience.notify_conditions_changed()
@@ -638,56 +298,6 @@ class TestStartupResilience:
 
 class TestIntegration:
     """Integration tests for startup resilience."""
-
-    @pytest.mark.asyncio
-    async def test_full_startup_flow(self, mock_logger, config, mock_vm_manager):
-        """Test a complete startup flow with all components."""
-        resilience = StartupResilience(logger=mock_logger, config=config)
-
-        # Configure Invincible Node
-        async def get_manager():
-            return mock_vm_manager
-
-        resilience.configure_invincible_node(get_vm_manager=get_manager)
-
-        # Configure LLM upgrade
-        async def check_cloud():
-            return True
-
-        async def activate():
-            pass
-
-        async def deactivate():
-            pass
-
-        resilience.configure_llm_upgrade(
-            check_cloud_available=check_cloud,
-            activate_cloud=activate,
-            deactivate_cloud=deactivate,
-        )
-
-        # Start
-        await resilience.start()
-
-        # Get initial status
-        status = resilience.get_status()
-        assert status["started"] is True
-        assert status["llm_mode"]["configured"] is True
-
-        # Check Invincible Node
-        result = await resilience.check_invincible_node()
-        assert result is True
-
-        # Upgrade LLM
-        result = await resilience.try_llm_upgrade()
-        assert result is True
-
-        # Final status
-        status = resilience.get_status()
-        assert status["llm_mode"]["is_full_mode"] is True
-
-        # Stop
-        await resilience.stop()
 
     @pytest.mark.asyncio
     async def test_graceful_degradation(self, mock_logger, config):
@@ -723,23 +333,16 @@ class TestStartupResilienceConfig:
         assert config.docker_cache_ttl == 30.0
         assert config.docker_unhealthy_threshold == 3
         assert config.docker_recovery_enabled is True
-
-        assert config.ollama_check_timeout == 10.0
-        assert config.ollama_recovery_max_attempts == 20
-
-        assert config.invincible_node_check_timeout == 30.0
-        assert config.invincible_node_recovery_max_attempts == 5
-
-        assert config.local_llm_upgrade_interval == 60.0
+        assert not hasattr(config, "ollama_check_timeout")
+        assert not hasattr(config, "invincible_node_check_timeout")
+        assert not hasattr(config, "local_llm_upgrade_interval")
 
     def test_custom_values(self):
         """Test custom configuration values."""
         config = StartupResilienceConfig(
             docker_check_timeout=10.0,
             docker_recovery_enabled=False,
-            ollama_cache_ttl=60.0,
         )
 
         assert config.docker_check_timeout == 10.0
         assert config.docker_recovery_enabled is False
-        assert config.ollama_cache_ttl == 60.0

@@ -2156,32 +2156,6 @@ class UnifiedResilienceEngine:
         await trinity_router.start()
         self._routers["trinity"] = trinity_router
 
-        # Setup failover orchestrator
-        failover = FailoverOrchestrator("prime_llm")
-
-        # Primary: Local JARVIS Prime
-        primary = ServiceEndpoint(
-            name="local_prime",
-            url=ResilienceConfig.get_prime_url(),
-        )
-        failover.set_primary(primary)
-
-        # Backup: Ollama (if available)
-        ollama_backup = ServiceEndpoint(
-            name="ollama_backup",
-            url=os.getenv("OLLAMA_API_URL", "http://localhost:11434"),
-        )
-        failover.add_backup(ollama_backup)
-
-        # Backup: Cloud API (emergency)
-        cloud_backup = ServiceEndpoint(
-            name="cloud_api",
-            url=os.getenv("ANTHROPIC_API_URL", "https://api.anthropic.com"),
-        )
-        failover.add_backup(cloud_backup)
-
-        self._failover_orchestrators["prime_llm"] = failover
-
     # =========================================================================
     # PUBLIC API
     # =========================================================================

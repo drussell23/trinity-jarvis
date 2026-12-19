@@ -2869,12 +2869,6 @@ class ServiceRegistry:
         """Register default JARVIS ecosystem services."""
         defaults = [
             ServiceEndpoint(
-                name="jarvis_prime",
-                url=os.getenv("JARVIS_PRIME_URL", "http://localhost:8000"),
-                health_path="/health",
-                tags={"type": "inference"},
-            ),
-            ServiceEndpoint(
                 name="reactor_core",
                 url=os.getenv("REACTOR_CORE_URL", "http://localhost:8090"),
                 health_path="/health",
@@ -3040,8 +3034,7 @@ class CrossRepoHealthAggregator:
     # Service dependency graph
     DEPENDENCIES = {
         "jarvis": [],  # JARVIS is root
-        "jarvis_prime": ["jarvis"],  # J-Prime depends on JARVIS
-        "reactor_core": ["jarvis", "jarvis_prime"],  # Reactor depends on both
+        "reactor_core": ["jarvis"],  # Reactor depends on JARVIS
         "trinity_indexer": ["jarvis"],  # Trinity depends on JARVIS
     }
     

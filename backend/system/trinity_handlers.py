@@ -104,18 +104,6 @@ except ImportError:
 # MODEL HOT-SWAP IMPORTS
 # =============================================================================
 
-get_model_manager = None
-MODEL_MANAGER_AVAILABLE = False
-try:
-    from backend.core.model_manager import get_model_manager
-    MODEL_MANAGER_AVAILABLE = True
-except ImportError:
-    try:
-        from core.model_manager import get_model_manager
-        MODEL_MANAGER_AVAILABLE = True
-    except ImportError:
-        pass
-
 get_unified_model_serving = None
 UNIFIED_MODEL_SERVING_AVAILABLE = False
 try:
@@ -506,24 +494,6 @@ async def handle_model_ready(command: TrinityCommand) -> None:
                     hot_swap_success = True
             except Exception as e:
                 logger.error(f"[Trinity] UnifiedModelServing registration failed: {e}")
-
-        if MODEL_MANAGER_AVAILABLE and get_model_manager:
-            try:
-                manager = get_model_manager()
-                if manager:
-                    # Notify model manager of new model
-                    await manager.on_model_ready(
-                        model_name=model_name,
-                        model_path=effective_path,
-                        model_type=model_type,
-                    )
-                    logger.info(f"[Trinity] Notified ModelManager: {model_name}")
-                    hot_swap_success = True
-            except AttributeError:
-                # on_model_ready not implemented
-                logger.debug("[Trinity] ModelManager.on_model_ready not available")
-            except Exception as e:
-                logger.error(f"[Trinity] ModelManager notification failed: {e}")
 
         # Step 3: Update active model tracking
         _active_model_path = effective_path

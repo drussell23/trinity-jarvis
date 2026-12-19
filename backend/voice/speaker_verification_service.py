@@ -1846,54 +1846,6 @@ class VoiceFeedbackGenerator:
 
 # ============================================================================
 # LAZY LOADING: LangChain Tools for Multi-Factor Authentication
-# ============================================================================
-# LangChain imports pull in transformers (7s+) and other heavy dependencies.
-# Deferred to first use to avoid startup delay.
-# ============================================================================
-
-_LANGCHAIN_AVAILABLE = None
-_langchain_module = None
-
-
-def _init_langchain():
-    """Lazily initialize LangChain components."""
-    global _LANGCHAIN_AVAILABLE, _langchain_module
-    if _LANGCHAIN_AVAILABLE is None:
-        try:
-            from langchain.tools import BaseTool
-            from langchain.agents import AgentExecutor
-            from langchain_core.runnables import RunnablePassthrough
-            _langchain_module = {
-                'BaseTool': BaseTool,
-                'AgentExecutor': AgentExecutor,
-                'RunnablePassthrough': RunnablePassthrough,
-            }
-            _LANGCHAIN_AVAILABLE = True
-            logger.debug("LangChain loaded (lazy import)")
-        except ImportError:
-            _LANGCHAIN_AVAILABLE = False
-            logger.info("LangChain not available - using direct orchestration")
-    return _LANGCHAIN_AVAILABLE
-
-
-def get_langchain_base_tool():
-    """Get LangChain BaseTool class, lazily loading if needed."""
-    if _init_langchain():
-        return _langchain_module.get('BaseTool')
-    return None
-
-
-def get_langchain_agent_executor():
-    """Get LangChain AgentExecutor class, lazily loading if needed."""
-    if _init_langchain():
-        return _langchain_module.get('AgentExecutor')
-    return None
-
-
-# Backwards compatibility
-LANGCHAIN_AVAILABLE = property(lambda self: _init_langchain())
-
-
 class VoiceAnalysisHypothesis(str, Enum):
     """Hypotheses for why voice verification might fail."""
     WRONG_PERSON = "wrong_person"
@@ -3127,24 +3079,7 @@ class AutoAcousticFeatureEnhancer:
             logger.info(f"[v81.0] Wrote Trinity sync file: {sync_file.name}")
             success = True
 
-            # Method 2: Direct API call to J-Prime (if available)
-            try:
-                import aiohttp
-                jprime_port = int(os.environ.get("JARVIS_PRIME_PORT", "8002"))
-
-                async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=5)) as session:
-                    async with session.post(
-                        f"http://localhost:{jprime_port}/api/voice/sync_features",
-                        json=sync_payload,
-                    ) as resp:
-                        if resp.status == 200:
-                            logger.info(f"[v81.0] ✅ Synced to J-Prime via API")
-                        else:
-                            logger.debug(f"[v81.0] J-Prime sync returned {resp.status}")
-            except Exception as e:
-                logger.debug(f"[v81.0] J-Prime API sync skipped: {e}")
-
-            # Method 3: Direct API call to Reactor-Core (if available)
+            # Method 2: Direct API call to Reactor-Core (if available)
             try:
                 import aiohttp
                 reactor_port = int(os.environ.get("REACTOR_CORE_PORT", "8090"))

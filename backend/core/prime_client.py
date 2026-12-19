@@ -9,7 +9,7 @@ FEATURES:
     - Connection pooling via aiohttp for high performance
     - Circuit breaker integration for fault tolerance
     - Streaming support for real-time responses
-    - Automatic fallback to Cloud Claude when Prime unavailable
+    - No Claude fallback here: prime_router holds that through the paid-call seam
     - Health monitoring and reconnection logic
     - Request queuing during temporary outages
     - Timeout protection at every level
@@ -29,11 +29,8 @@ USAGE:
     async for chunk in client.generate_stream(prompt="Tell me a story"):
         print(chunk, end="", flush=True)
 
-    # With fallback handling
-    result = await client.generate_with_fallback(
-        prompt="Complex question here",
-        fallback_to_cloud=True
-    )
+    # Claude fallback is prime_router's job (held through the paid-call
+    # seam); this client only talks to J-Prime.
 """
 
 from __future__ import annotations
@@ -272,7 +269,6 @@ class PrimeClientConfig:
     health_check_timeout: float = field(default_factory=lambda: _get_env_float("PRIME_HEALTH_CHECK_TIMEOUT", 15.0))
 
     # Fallback settings
-    enable_cloud_fallback: bool = field(default_factory=lambda: _get_env_bool("PRIME_ENABLE_CLOUD_FALLBACK", True))
     prefer_local: bool = field(default_factory=lambda: _get_env_bool("PRIME_PREFER_LOCAL", True))
 
     # v236.0: Vision server (LLaVA on dedicated port)
@@ -664,7 +660,6 @@ class PrimeClient:
         self._health_check_task: Optional[asyncio.Task] = None
         self._lock = asyncio.Lock()
         self._initialized = False
-        self._cloud_client: Optional[Any] = None  # Claude client for fallback
         # v232.0: GCP VM endpoint hot-swap state
         self._endpoint_source: str = "local"  # "local" or "gcp_vm"
         self._fallback_host: Optional[str] = None
@@ -1377,43 +1372,6 @@ class PrimeClient:
 
         return await self._execute_request(request)
 
-    async def generate_with_fallback(
-        self,
-        prompt: str,
-        system_prompt: Optional[str] = None,
-        context: Optional[List[Dict[str, str]]] = None,
-        fallback_to_cloud: bool = True,
-        **kwargs
-    ) -> PrimeResponse:
-        """
-        Generate with automatic fallback to cloud if Prime fails.
-
-        This is the recommended method for production use.
-        """
-        request = PrimeRequest(
-            prompt=prompt,
-            system_prompt=system_prompt,
-            context=context,
-            metadata=kwargs,
-        )
-
-        # Try Prime first
-        if await self._circuit.can_execute() and self._status != PrimeStatus.UNAVAILABLE:
-            try:
-                response = await self._execute_request(request)
-                return response
-            except Exception as e:
-                logger.warning(f"[PrimeClient] Prime request failed: {e}")
-                if not fallback_to_cloud or not self._config.enable_cloud_fallback:
-                    raise
-
-        # Fallback to cloud
-        if fallback_to_cloud and self._config.enable_cloud_fallback:
-            return await self._execute_cloud_fallback(request)
-
-        # No fallback available
-        raise RuntimeError("Prime unavailable and cloud fallback disabled")
-
     async def generate_stream(
         self,
         prompt: str,
@@ -1707,74 +1665,6 @@ class PrimeClient:
             return ""
         return str(choices[0].get("finish_reason") or "")
 
-    async def _execute_cloud_fallback(self, request: PrimeRequest) -> PrimeResponse:
-        """Execute fallback to cloud Claude API."""
-        start_time = time.time()
-
-        try:
-            # Import graceful degradation for cloud fallback
-            try:
-                from backend.core.graceful_degradation import get_degradation, InferenceTarget
-                degradation = get_degradation()
-            except ImportError:
-                degradation = None
-
-            # Try to use existing Claude client
-            if self._cloud_client is None:
-                try:
-                    from anthropic import AsyncAnthropic
-                    api_key = os.getenv("ANTHROPIC_API_KEY")
-                    if api_key:
-                        from backend.core import anthropic_seam
-                        self._cloud_client = anthropic_seam.async_client(key=api_key)
-                except ImportError:
-                    pass
-
-            if self._cloud_client is None:
-                raise RuntimeError("Cloud Claude client not available")
-
-            # Build messages for Claude
-            messages = []
-            if request.context:
-                messages.extend(request.context)
-            messages.append({"role": "user", "content": request.prompt})
-
-            # Call Claude API — use InteractiveBrainRouter for model selection
-            from backend.core.interactive_brain_router import claude_model_for
-            response = await self._cloud_client.messages.create(
-                model=claude_model_for("heavy"),
-                max_tokens=request.max_tokens,
-                system=request.system_prompt or "You are JARVIS, an intelligent AI assistant.",
-                messages=messages,
-            )
-
-            latency_ms = (time.time() - start_time) * 1000
-
-            # Update degradation status if available
-            if degradation:
-                degradation.update_target_health(
-                    InferenceTarget.CLOUD_CLAUDE,
-                    degradation._targets[InferenceTarget.CLOUD_CLAUDE].health
-                )
-
-            content = response.content[0].text if response.content else ""
-
-            return PrimeResponse(
-                content=content,
-                request_id=request.request_id,
-                model=response.model,
-                source="cloud_claude",
-                latency_ms=latency_ms,
-                tokens_used=response.usage.output_tokens if response.usage else 0,
-                fallback_used=True,
-                fallback_reason="prime_unavailable",
-                metadata={"usage": response.usage.model_dump() if response.usage else {}},
-            )
-
-        except Exception as e:
-            logger.error(f"[PrimeClient] Cloud fallback failed: {e}")
-            raise RuntimeError(f"Both Prime and cloud fallback failed: {e}")
-
     async def _post_inference(
         self,
         session: Any,
@@ -1885,7 +1775,6 @@ class PrimeClient:
             "config": {
                 "base_url": self._config.base_url,
                 "pool_size": self._config.pool_size,
-                "enable_cloud_fallback": self._config.enable_cloud_fallback,
             },
         }
 

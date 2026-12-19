@@ -5205,7 +5205,7 @@ class SystemKernelConfig:
     # TWO-TIER SECURITY (VBIA/PAVA) - v200.0
     # ═══════════════════════════════════════════════════════════════════════════
     # Two-Tier Security Model with Voice Biometric Intelligence + Agentic Watchdog
-    # Tier 0: Local LLM (instant), Tier 1: Gemini (fast), Tier 2: Claude CU (agentic)
+    # Tier 0: Local LLM (instant), Tier 2: Claude CU (agentic)
     two_tier_security_enabled: bool = field(default_factory=lambda: _get_env_bool("JARVIS_TWO_TIER_ENABLED", True))
     watchdog_enabled: bool = field(default_factory=lambda: _get_env_bool("JARVIS_WATCHDOG_ENABLED", True))
     vbia_tier1_threshold: float = field(default_factory=lambda: _get_env_float("JARVIS_TIER1_VBIA_THRESHOLD", 0.70))
@@ -71633,32 +71633,6 @@ class JarvisSystemKernel:
                         if getattr(self._startup_resilience, "_docker_recovery", None) is not None
                         else "; started when a lane asks for it")
 
-                # Ollama health check (starts background recovery if not healthy)
-                ollama_healthy = await self._startup_resilience.check_ollama()
-                if ollama_healthy:
-                    self.logger.info("[Kernel] Ollama: healthy")
-                else:
-                    # v210.0: INFO level - Ollama is optional, system works without local LLM
-                    self.logger.info("[Kernel] Ollama: not running (optional - using cloud LLM fallback)")
-
-                # Configure and check Invincible Node resilience (if enabled)
-                if self.config.invincible_node_enabled:
-                    try:
-                        from backend.core.gcp_vm_manager import get_gcp_vm_manager
-                        self._startup_resilience.configure_invincible_node(
-                            get_vm_manager=get_gcp_vm_manager,
-                            port=self.config.invincible_node_port,
-                        )
-                        # Check Invincible Node health (starts background recovery if not ready)
-                        node_healthy = await self._startup_resilience.check_invincible_node()
-                        if node_healthy:
-                            self.logger.info("[Kernel] Invincible Node: healthy")
-                        else:
-                            # v210.0: INFO level - Invincible Node is optional
-                            self.logger.info("[Kernel] Invincible Node: provisioning (background recovery active)")
-                    except ImportError:
-                        self.logger.debug("[Kernel] Invincible Node: GCP module not available")
-
             # v223.0: ECAPA backend selection (concurrent probing)
             # Runs after Docker/GCP are initialized so we can probe Docker ECAPA
             # v261.0: Outer timeout = per-probe deadline (4s default) + 2s buffer.
@@ -81884,9 +81858,8 @@ class JarvisSystemKernel:
                     _cap_router.register_provider("inference", "jarvis-prime")
                     _cap_router.register_fallback("inference", "claude-api")
 
-                    # Embeddings: jarvis-prime (primary) → openai-api (fallback)
+                    # Embeddings: jarvis-prime (primary), no fallback
                     _cap_router.register_provider("embeddings", "jarvis-prime")
-                    _cap_router.register_fallback("embeddings", "openai-api")
 
                     # Training: reactor-core (primary), no fallback (optional capability)
                     _cap_router.register_provider("training", "reactor-core")

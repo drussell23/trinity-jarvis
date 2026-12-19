@@ -292,23 +292,12 @@ capabilities:
     active: false
 
   # -----------------------------------------------------------------------
-  # Data I/O (5 capabilities, 3 active)
+  # Data I/O (3 capabilities, 1 active)
   # -----------------------------------------------------------------------
-  - name: embeddings_openai
-    domain: data_io
-    repo_owner: jarvis
-    active: true
-
   - name: embeddings_local_sbert
     domain: data_io
     repo_owner: jarvis
     active: true
-
-  - name: semantic_matcher
-    domain: data_io
-    repo_owner: jarvis
-    active: true
-    dependencies: [embeddings_openai]
 
   - name: parse_parquet
     domain: data_io

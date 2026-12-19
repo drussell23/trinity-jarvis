@@ -107,16 +107,6 @@ try:
 except ImportError:
     logger.debug("[Trinity Indexer] sklearn not available for TF-IDF fallback")
 
-# Tertiary: OpenAI API embeddings (optional - highest quality but requires API key)
-OPENAI_EMBEDDINGS_AVAILABLE = False
-try:
-    import openai
-    if os.getenv("OPENAI_API_KEY"):
-        OPENAI_EMBEDDINGS_AVAILABLE = True
-        logger.info("[Trinity Indexer] ✅ OpenAI embeddings available as fallback")
-except ImportError:
-    pass
-
 try:
     import chromadb
     from chromadb.config import Settings

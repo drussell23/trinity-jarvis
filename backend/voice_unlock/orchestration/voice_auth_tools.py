@@ -28,16 +28,6 @@ from functools import wraps
 
 from pydantic import BaseModel, Field, field_validator
 
-try:
-    from langchain.tools import BaseTool, StructuredTool
-    from langchain.callbacks.manager import CallbackManagerForToolRun
-    LANGCHAIN_AVAILABLE = True
-except ImportError:
-    LANGCHAIN_AVAILABLE = False
-    BaseTool = object
-    StructuredTool = None
-    CallbackManagerForToolRun = None
-
 logger = logging.getLogger(__name__)
 
 
@@ -829,30 +819,6 @@ class VoiceAuthToolRegistry:
             input_data = schema(**input_data)
 
         return await tool(input_data)
-
-    def to_langchain_tools(self) -> List[Any]:
-        """Convert to LangChain tool format."""
-        if not LANGCHAIN_AVAILABLE:
-            logger.warning("LangChain not available for tool conversion")
-            return []
-
-        langchain_tools = []
-        for name, func in self._tools.items():
-            metadata = self._metadata[name]
-            schema = metadata.get("input_schema")
-
-            if schema and StructuredTool:
-                tool = StructuredTool.from_function(
-                    func=func,
-                    name=name,
-                    description=func.__doc__ or f"Voice auth tool: {name}",
-                    args_schema=schema,
-                    coroutine=func,
-                )
-                langchain_tools.append(tool)
-
-        return langchain_tools
-
 
 # =============================================================================
 # FACTORY FUNCTIONS

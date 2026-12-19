@@ -1,9 +1,11 @@
 """
-Dynamic LangChain Tool Registry for JARVIS
+Dynamic Tool Registry for JARVIS
+
+(The file name is historical: the LangChain adapters were removed on
+2026-12-18, when the LLM APIs became Claude and DoubleWord only.)
 
 This module provides a sophisticated tool management system that:
 - Auto-discovers tools from the codebase
-- Dynamically wraps existing JARVIS capabilities as LangChain tools
 - Supports async tool execution
 - Provides tool composition and chaining
 - Integrates with the permission system
@@ -47,26 +49,6 @@ from typing import (
     Protocol, Sequence, Set, Tuple, Type, TypeVar, Union, get_type_hints
 )
 from uuid import uuid4
-
-try:
-    from langchain_core.tools import BaseTool, StructuredTool, tool
-    from langchain_core.callbacks import CallbackManagerForToolRun, AsyncCallbackManagerForToolRun
-    # Fix for pydantic v2 - use pydantic directly instead of compatibility shim
-    from pydantic import BaseModel, Field
-    LANGCHAIN_AVAILABLE = True
-except ImportError:
-    try:
-        from langchain.tools import BaseTool, StructuredTool, tool
-        from langchain.callbacks.manager import CallbackManagerForToolRun, AsyncCallbackManagerForToolRun
-        from pydantic import BaseModel, Field
-        LANGCHAIN_AVAILABLE = True
-    except ImportError:
-        LANGCHAIN_AVAILABLE = False
-        BaseTool = object
-        StructuredTool = None
-        tool = lambda x: x
-        BaseModel = object
-        Field = lambda **kwargs: None
 
 from pydantic import BaseModel as PydanticBaseModel, Field as PydanticField, validator
 
@@ -436,67 +418,6 @@ class JARVISTool(ABC):
             "last_execution": self._last_execution.isoformat() if self._last_execution else None
         }
 
-    def to_langchain_tool(self) -> Optional[BaseTool]:
-        """Convert to LangChain BaseTool."""
-        if not LANGCHAIN_AVAILABLE:
-            return None
-
-        return JARVISLangChainTool(jarvis_tool=self)
-
-
-class JARVISLangChainTool(BaseTool):
-    """LangChain wrapper for JARVIS tools."""
-
-    name: str = ""
-    description: str = ""
-    jarvis_tool: Any = None
-
-    class Config:
-        arbitrary_types_allowed = True
-
-    def __init__(self, jarvis_tool: JARVISTool, **kwargs):
-        super().__init__(**kwargs)
-        self.jarvis_tool = jarvis_tool
-        self.name = jarvis_tool.name
-        self.description = jarvis_tool.description
-
-    def _run(
-        self,
-        *args,
-        run_manager: Optional[CallbackManagerForToolRun] = None,
-        **kwargs
-    ) -> str:
-        """Sync execution (wraps async)."""
-        try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                # Create new loop in thread
-                import concurrent.futures
-                with concurrent.futures.ThreadPoolExecutor() as executor:
-                    future = executor.submit(
-                        asyncio.run, self.jarvis_tool.run(**kwargs)
-                    )
-                    result = future.result()
-            else:
-                result = loop.run_until_complete(self.jarvis_tool.run(**kwargs))
-            return json.dumps(result) if not isinstance(result, str) else result
-        except Exception as e:
-            return f"Error: {str(e)}"
-
-    async def _arun(
-        self,
-        *args,
-        run_manager: Optional[AsyncCallbackManagerForToolRun] = None,
-        **kwargs
-    ) -> str:
-        """Async execution."""
-        try:
-            result = await self.jarvis_tool.run(**kwargs)
-            return json.dumps(result) if not isinstance(result, str) else result
-        except Exception as e:
-            return f"Error: {str(e)}"
-
-
 # ============================================================================
 # Function-Based Tool Wrapper
 # ============================================================================
@@ -781,17 +702,6 @@ class ToolRegistry:
             total += self.discover_from_module(module_path)
 
         return total
-
-    def to_langchain_tools(self) -> List[BaseTool]:
-        """Convert all tools to LangChain tools."""
-        if not LANGCHAIN_AVAILABLE:
-            return []
-
-        return [
-            tool.to_langchain_tool()
-            for tool in self._tools.values()
-            if tool.to_langchain_tool() is not None
-        ]
 
     def get_tool_manifest(self) -> Dict[str, Any]:
         """Get complete tool manifest."""
@@ -2263,7 +2173,6 @@ class ImageGenerationPolicy:
 
     output_root: Path
     default_provider: str
-    openai_model: str
     sd_webui_url: str
     max_dimension: int
     max_prompt_chars: int
@@ -2274,7 +2183,6 @@ class ImageGenerationPolicy:
         return {
             "output_root": str(self.output_root),
             "default_provider": self.default_provider,
-            "openai_model": self.openai_model,
             "sd_webui_url": self.sd_webui_url,
             "max_dimension": self.max_dimension,
             "max_prompt_chars": self.max_prompt_chars,
@@ -2288,14 +2196,13 @@ class ImageGenerationTool(JARVISTool):
 
     OUTPUT_DIR_ENV = "JARVIS_IMAGE_OUTPUT_DIR"
     PROVIDER_ENV = "JARVIS_IMAGE_PROVIDER"
-    OPENAI_MODEL_ENV = "JARVIS_IMAGE_OPENAI_MODEL"
     SD_WEBUI_URL_ENV = "JARVIS_IMAGE_SD_WEBUI_URL"
     MAX_DIMENSION_ENV = "JARVIS_IMAGE_MAX_DIMENSION"
     MAX_PROMPT_CHARS_ENV = "JARVIS_IMAGE_MAX_PROMPT_CHARS"
     TIMEOUT_ENV = "JARVIS_IMAGE_TIMEOUT_SECONDS"
     FORMATS_ENV = "JARVIS_IMAGE_ALLOWED_FORMATS"
 
-    SUPPORTED_PROVIDERS: Tuple[str, ...] = ("openai", "sd_webui")
+    SUPPORTED_PROVIDERS: Tuple[str, ...] = ("sd_webui",)
     SUPPORTED_OPERATIONS: Tuple[str, ...] = ("generate", "get_policy", "get_metrics")
     OPERATION_ALIASES: Dict[str, str] = {
         "create": "generate",
@@ -2309,7 +2216,7 @@ class ImageGenerationTool(JARVISTool):
         metadata = ToolMetadata(
             name="image_generation_agent",
             description=(
-                "Generate images from prompts via configured providers (OpenAI or SD WebUI), "
+                "Generate images from prompts via a local Stable Diffusion WebUI, "
                 "with bounded dimensions and policy-scoped output directories."
             ),
             category=ToolCategory.ANALYSIS,
@@ -2317,7 +2224,7 @@ class ImageGenerationTool(JARVISTool):
             requires_permission=False,
             timeout_seconds=120.0,
             capabilities=["image_generation", "text_to_image", "diagram_rendering"],
-            tags=["image", "generation", "openai", "stable_diffusion"],
+            tags=["image", "generation", "stable_diffusion"],
         )
         super().__init__(metadata, permission_manager)
 
@@ -2380,7 +2287,7 @@ class ImageGenerationTool(JARVISTool):
             return {
                 "operation": op,
                 "success": False,
-                "error": "No image provider available. Configure OPENAI_API_KEY or JARVIS_IMAGE_SD_WEBUI_URL.",
+                "error": "No image provider available. Configure JARVIS_IMAGE_SD_WEBUI_URL.",
             }
 
         width_value = self._normalize_dimension(width)
@@ -2389,15 +2296,7 @@ class ImageGenerationTool(JARVISTool):
         output_path = self._build_output_path(output_name=output_name, image_format=output_format)
 
         try:
-            if resolved_provider == "openai":
-                generated = await self._generate_with_openai(
-                    prompt=prompt_text,
-                    width=width_value,
-                    height=height_value,
-                    quality=quality,
-                    style=style,
-                )
-            elif resolved_provider == "sd_webui":
+            if resolved_provider == "sd_webui":
                 generated = await self._generate_with_sd_webui(
                     prompt=prompt_text,
                     negative_prompt=negative_prompt or "",
@@ -2439,64 +2338,6 @@ class ImageGenerationTool(JARVISTool):
             "checksum_sha256": checksum,
             "meta": generated.get("meta", {}),
         }
-
-    async def _generate_with_openai(
-        self,
-        prompt: str,
-        width: int,
-        height: int,
-        quality: Optional[str],
-        style: Optional[str],
-    ) -> Dict[str, Any]:
-        api_key = os.getenv("OPENAI_API_KEY", "").strip()
-        if not api_key:
-            raise RuntimeError("OPENAI_API_KEY is not configured")
-
-        try:
-            from openai import AsyncOpenAI
-        except Exception as exc:
-            raise RuntimeError("openai package is not installed for OpenAI image generation") from exc
-
-        client = AsyncOpenAI(api_key=api_key)
-        request: Dict[str, Any] = {
-            "model": self._policy.openai_model,
-            "prompt": prompt,
-            "size": f"{width}x{height}",
-            "response_format": "b64_json",
-            "n": 1,
-        }
-        if quality:
-            request["quality"] = quality
-        if style:
-            request["style"] = style
-
-        response = await asyncio.wait_for(client.images.generate(**request), timeout=self._policy.timeout_seconds)
-        data_items = getattr(response, "data", None) or []
-        if not data_items:
-            raise RuntimeError("OpenAI images API returned no data")
-
-        first = data_items[0]
-        b64_payload = getattr(first, "b64_json", None)
-        url_payload = getattr(first, "url", None)
-        revised_prompt = getattr(first, "revised_prompt", None)
-
-        if isinstance(first, dict):
-            b64_payload = b64_payload or first.get("b64_json")
-            url_payload = url_payload or first.get("url")
-            revised_prompt = revised_prompt or first.get("revised_prompt")
-
-        if b64_payload:
-            try:
-                image_bytes = base64.b64decode(b64_payload, validate=False)
-            except (binascii.Error, ValueError) as exc:
-                raise RuntimeError("OpenAI returned invalid base64 image payload") from exc
-            return {"bytes": image_bytes, "meta": {"revised_prompt": revised_prompt}}
-
-        if url_payload:
-            image_bytes = await self._fetch_url_bytes(url_payload)
-            return {"bytes": image_bytes, "meta": {"url": url_payload, "revised_prompt": revised_prompt}}
-
-        raise RuntimeError("OpenAI images API response missing b64_json/url payload")
 
     async def _generate_with_sd_webui(
         self,
@@ -2593,7 +2434,6 @@ class ImageGenerationTool(JARVISTool):
         return ImageGenerationPolicy(
             output_root=output_root,
             default_provider=provider,
-            openai_model=os.getenv(self.OPENAI_MODEL_ENV, "gpt-image-1").strip() or "gpt-image-1",
             sd_webui_url=os.getenv(self.SD_WEBUI_URL_ENV, "").strip(),
             max_dimension=self._env_int(self.MAX_DIMENSION_ENV, 1536, minimum=256),
             max_prompt_chars=self._env_int(self.MAX_PROMPT_CHARS_ENV, 2000, minimum=64),
@@ -2605,13 +2445,11 @@ class ImageGenerationTool(JARVISTool):
         return (
             os.getenv(self.OUTPUT_DIR_ENV, ""),
             os.getenv(self.PROVIDER_ENV, ""),
-            os.getenv(self.OPENAI_MODEL_ENV, ""),
             os.getenv(self.SD_WEBUI_URL_ENV, ""),
             os.getenv(self.MAX_DIMENSION_ENV, ""),
             os.getenv(self.MAX_PROMPT_CHARS_ENV, ""),
             os.getenv(self.TIMEOUT_ENV, ""),
             os.getenv(self.FORMATS_ENV, ""),
-            os.getenv("OPENAI_API_KEY", ""),
         )
 
     def _resolve_provider(self, provider: Optional[str]) -> Optional[str]:
@@ -2619,26 +2457,17 @@ class ImageGenerationTool(JARVISTool):
         if requested and requested != "auto":
             if requested not in self.SUPPORTED_PROVIDERS:
                 return None
-            if requested == "openai" and not self._openai_available():
-                return None
             if requested == "sd_webui" and not self._sd_webui_available():
                 return None
             return requested
 
         default_provider = self._policy.default_provider
-        if default_provider == "openai" and self._openai_available():
-            return "openai"
         if default_provider == "sd_webui" and self._sd_webui_available():
             return "sd_webui"
 
-        if self._openai_available():
-            return "openai"
         if self._sd_webui_available():
             return "sd_webui"
         return None
-
-    def _openai_available(self) -> bool:
-        return bool(os.getenv("OPENAI_API_KEY", "").strip())
 
     def _sd_webui_available(self) -> bool:
         return bool(self._policy.sd_webui_url)

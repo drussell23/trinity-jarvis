@@ -319,13 +319,6 @@ class M1MemoryManager:
                 estimated_memory_mb=500  # Estimate for intelligent mode
             )
             
-            # Register LangChain chatbot
-            self.register_component(
-                "langchain_chatbot", 
-                ComponentPriority.HIGH,
-                estimated_memory_mb=2000  # Estimate for LangChain mode
-            )
-            
             logger.info("Intelligent components registered successfully")
             return True
         except Exception as e:

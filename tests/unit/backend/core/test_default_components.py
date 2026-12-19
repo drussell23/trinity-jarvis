@@ -80,7 +80,7 @@ class TestCrossRepoComponents:
         assert jarvis_prime.health_endpoint.endswith("/health")
         assert jarvis_prime.startup_timeout == 120.0
         assert jarvis_prime.fallback_strategy == FallbackStrategy.RETRY_THEN_CONTINUE
-        assert jarvis_prime.fallback_for_capabilities == {"inference": "claude-api", "embeddings": "openai-api"}
+        assert jarvis_prime.fallback_for_capabilities == {"inference": "claude-api"}
         assert jarvis_prime.disable_env_var == "JARVIS_PRIME_ENABLED"
         assert jarvis_prime.conservative_skip_priority == 80
 

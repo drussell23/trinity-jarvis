@@ -4429,11 +4429,11 @@ def _setup_sighup_handler() -> None:
 
                         try:
                             proc = psutil.Process(pid)
-                            cmdline = " ".join(proc.cmdline())
-
-                            # Only kill JARVIS-related processes
-                            if any(p in cmdline.lower() for p in
-                                   ['jarvis', 'uvicorn', 'trinity_orchestrator', 'reactor']):
+                            # Only what this supervisor may stop (process_identity.may_signal):
+                            # command-line words ("uvicorn") once matched the
+                            # operator's own servers (tests/core/test_no_external_kills.py)
+                            from backend.core.process_identity import may_signal
+                            if may_signal(pid):
                                 logger.info(
                                     f"[Singleton] Killing ORPHAN on port {conn.laddr.port}: "
                                     f"PID {pid} (not in registry)"

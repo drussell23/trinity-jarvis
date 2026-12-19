@@ -459,7 +459,7 @@ def _rto_with_two_steps(monkeypatch, sent, started_second, *, step_wait=0.3, beg
     async def resolve(step, ctx):
         return rto_mod.StepResolution(step_goal=step["goal"],
                                       resolution=rto_mod.TaskResolution.EXISTING_AGENT,
-                                      agent_name="google_workspace_agent",
+                                      agent_name="mail_calendar_agent",
                                       capability_used="send_email", synthesized=False)
 
     async def dispatch(agent, goal, step):
@@ -528,9 +528,9 @@ def test_the_sequential_fallback_stops_between_steps(monkeypatch):
     sent, second = [], []
     rto, _ = _rto_with_two_steps(monkeypatch, sent, second, step_wait=0.1)
     resolutions = [rto_mod.StepResolution("send the email to Bob", rto_mod.TaskResolution.EXISTING_AGENT,
-                                          "google_workspace_agent", "send_email", False),
+                                          "mail_calendar_agent", "send_email", False),
                    rto_mod.StepResolution("file it under Sent", rto_mod.TaskResolution.EXISTING_AGENT,
-                                          "google_workspace_agent", "send_email", False)]
+                                          "mail_calendar_agent", "send_email", False)]
     plan = [{"goal": "send the email to Bob"}, {"goal": "file it under Sent"}]
 
     async def go():

@@ -272,10 +272,3 @@ def test_jprimes_stop_surveillance_stops_the_named_watch_or_all(monkeypatch, nam
     monkeypatch.setattr(gw, "stop_watching", lambda app=None: asked.append(app) or stopped)
     asyncio.run(th.handle_stop_surveillance(types.SimpleNamespace(payload={"app_name": named})))
     assert asked == [named or None] and sent["ack"] == [said]
-
-
-def test_a_screen_command_reaches_no_legacy_agent_through_the_facade():
-    from backend.core_contexts import facade
-    assert "VisualMonitor" not in " ".join(facade._LEGACY_AGENT_MAP.values())
-    for command in ("take a screenshot", "what's on my screen", "monitor the build"):
-        assert facade._classify_to_legacy_agent(command) is None, command

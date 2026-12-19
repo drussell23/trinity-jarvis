@@ -108,7 +108,7 @@ def admit(gate, requirement, utterance=SPOKEN, **kw):
     (mind(capability="native_app_control"), vg.Assurance.LIVE_SPEAKER),
     # the agent decides what to do itself: as strong as anything it can do
     (mind(capability="handle_workspace_query"), vg.Assurance.LIVE_SPEAKER),
-    (mind(capability="google_workspace_agent"), vg.Assurance.LIVE_SPEAKER),
+    (mind(capability="mail_calendar_agent"), vg.Assurance.LIVE_SPEAKER),
     (mind(capability="email"), vg.Assurance.LIVE_SPEAKER),
     # silence is "acts": a capability nobody classified, or none named
     (mind(capability="unlock_the_garage"), vg.Assurance.LIVE_SPEAKER),

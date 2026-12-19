@@ -1,7 +1,6 @@
-"""Tests for the 5 startup warning fixes.
+"""Tests for the startup warning fixes.
 
 Covers:
-1. SQLite thread safety (check_same_thread + dedicated executor)
 2. Quiet vs non-quiet log levels for wait_for_ready
 3. Quiet probe escalation threshold
 4. Anthropic API reason code mapping
@@ -10,65 +9,9 @@ Covers:
 
 import asyncio
 import os
-import tempfile
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
-
-# ---------------------------------------------------------------------------
-# Test 1: SQLite cross-thread safety
-# ---------------------------------------------------------------------------
-
-def test_state_store_cross_thread_read_write():
-    """State store must not raise ProgrammingError under concurrent executor scheduling."""
-    from backend.autonomy.email_triage.state_store import TriageStateStore
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        db_path = os.path.join(tmpdir, "test_triage.db")
-        store = TriageStateStore(db_path=db_path)
-
-        loop = asyncio.new_event_loop()
-        try:
-            # open() creates connection on the executor thread
-            loop.run_until_complete(store.open())
-
-            # load_latest_snapshot() reads on executor — may be a different thread
-            # with the default pool. With our fix, it's the same dedicated thread.
-            snapshot = loop.run_until_complete(store.load_latest_snapshot())
-            # Should not raise ProgrammingError; snapshot may be None (empty DB)
-            assert snapshot is None or isinstance(snapshot, dict)
-
-            loop.run_until_complete(store.close())
-        finally:
-            loop.close()
-
-
-def test_state_store_executor_is_single_thread():
-    """Executor must be a single-thread pool, not None (default)."""
-    from backend.autonomy.email_triage.state_store import TriageStateStore
-
-    store = TriageStateStore(db_path=":memory:")
-    assert store._executor is not None
-    assert store._executor._max_workers == 1
-
-
-def test_state_store_close_shuts_down_executor():
-    """close() must shut down the dedicated executor."""
-    from backend.autonomy.email_triage.state_store import TriageStateStore
-
-    with tempfile.TemporaryDirectory() as tmpdir:
-        db_path = os.path.join(tmpdir, "test_close.db")
-        store = TriageStateStore(db_path=db_path)
-
-        loop = asyncio.new_event_loop()
-        try:
-            loop.run_until_complete(store.open())
-            assert store._executor is not None
-            loop.run_until_complete(store.close())
-            assert store._executor is None
-        finally:
-            loop.close()
 
 
 # ---------------------------------------------------------------------------

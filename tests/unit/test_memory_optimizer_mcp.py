@@ -253,11 +253,7 @@ class TestOptimizeLoopCheck:
 
         # Patch strategies
         opt._optimize_python_memory = mock_strategy
-        opt._kill_helper_processes = AsyncMock(return_value=0)
         opt._clear_system_caches = AsyncMock(return_value=0)
-        opt._close_high_memory_applications = AsyncMock(return_value=0)
-        opt._optimize_browser_memory = AsyncMock(return_value=0)
-        opt._suspend_background_apps = AsyncMock(return_value=0)
         opt._purge_inactive_memory = AsyncMock(return_value=0)
         opt._save_optimization_report = MagicMock()
 
@@ -271,7 +267,7 @@ class TestOptimizeLoopCheck:
         assert strategy_called is True
         # After first strategy, broker shows 30% -- loop should break
         # so later strategies should not be called
-        opt._close_high_memory_applications.assert_not_called()
+        opt._purge_inactive_memory.assert_not_called()
 
 
 # ---------------------------------------------------------------------------
@@ -296,11 +292,7 @@ class TestOptimizeFinalCheck:
 
         # Stub out all strategies
         opt._optimize_python_memory = AsyncMock(return_value=0)
-        opt._kill_helper_processes = AsyncMock(return_value=0)
         opt._clear_system_caches = AsyncMock(return_value=0)
-        opt._close_high_memory_applications = AsyncMock(return_value=0)
-        opt._optimize_browser_memory = AsyncMock(return_value=0)
-        opt._suspend_background_apps = AsyncMock(return_value=0)
         opt._purge_inactive_memory = AsyncMock(return_value=0)
         opt._save_optimization_report = MagicMock()
 
@@ -386,21 +378,6 @@ class TestEffectivenessTrackingStaysPsutil:
         assert "psutil.virtual_memory().available" in source
         assert "_get_memory_percent_from_broker" not in source
         assert "_get_memory_snapshot_from_broker" not in source
-
-
-# ---------------------------------------------------------------------------
-# Site 6: _close_high_memory_applications loop check
-# ---------------------------------------------------------------------------
-
-class TestCloseHighMemoryAppsLoopCheck:
-    """Verify _close_high_memory_applications uses broker for loop check."""
-
-    def test_source_uses_broker_for_loop_check(self):
-        from backend.memory.intelligent_memory_optimizer import IntelligentMemoryOptimizer
-        source = inspect.getsource(
-            IntelligentMemoryOptimizer._close_high_memory_applications
-        )
-        assert "_get_memory_percent_from_broker" in source
 
 
 # ---------------------------------------------------------------------------

@@ -78,7 +78,6 @@ _JARVIS_SCOPES = [
     "backend/intelligence/",
     "backend/ghost_hands/",
     "backend/neural_mesh/agents/",
-    "backend/core_contexts/",
 ]
 
 _PRIME_SCOPES = [

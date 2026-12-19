@@ -34,9 +34,9 @@ def _rule(title: str = "") -> None:
 
 
 async def _verify(client) -> bool:
-    """Read once through each service with the new sign-in (the workspace
-    agent's verify_workspace -- the pre-flight checklist reads the same)."""
-    from backend.neural_mesh.agents.google_workspace_agent import verify_workspace
+    """Read once through each service with the new sign-in (the Google
+    client's verify_workspace -- the pre-flight checklist reads the same)."""
+    from backend.system.google_workspace import verify_workspace
 
     ok = True
     for name, passed, detail in await verify_workspace(client):
@@ -48,7 +48,7 @@ async def _verify(client) -> bool:
 async def main() -> int:
     from backend.core.env_bootstrap import load_env_once
     load_env_once()
-    from backend.neural_mesh.agents.google_workspace_agent import (
+    from backend.system.google_workspace import (
         GOOGLE_API_AVAILABLE, GOOGLE_WORKSPACE_SCOPES, GoogleWorkspaceClient, GoogleWorkspaceConfig,
     )
 

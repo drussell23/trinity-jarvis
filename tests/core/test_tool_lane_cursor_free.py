@@ -16,7 +16,6 @@ import inspect
 from pathlib import Path
 from typing import Any, Dict, List
 
-import numpy as np
 import pytest
 
 from backend.core import cursor_free
@@ -78,17 +77,15 @@ def test_the_keyboard_tool_uses_the_workers_keyboard_and_never_leaves_a_key_held
 
 
 def test_the_screenshot_tool_is_the_existing_capture(monkeypatch):
-    from backend.core_contexts.tools import screen
-
-    async def capture() -> Any:
-        return type("Frame", (), {"data": np.zeros((4, 6, 3), dtype=np.uint8)})()
-    monkeypatch.setattr(screen, "capture_screen", capture)
+    async def capture() -> bytes:
+        return b"png"
+    monkeypatch.setattr(cur, "screen_png", capture)
     shot = asyncio.run(cur.ScreenshotTool().execute())
-    assert shot.error is None and shot.base64_image
+    assert shot.error is None and shot.base64_image == "cG5n"
 
-    async def none() -> Any:
-        return None
-    monkeypatch.setattr(screen, "capture_screen", none)
+    async def none() -> bytes:
+        return b""
+    monkeypatch.setattr(cur, "screen_png", none)
     assert "could not be captured" in asyncio.run(cur.ScreenshotTool().execute()).error
 
 
@@ -130,7 +127,7 @@ def test_the_second_loop_and_the_old_connector_are_gone(gone):
 
 @pytest.mark.parametrize("route", ["unified_supervisor.py", "backend/vision/lean_loop.py",
                                    "backend/core/runtime_task_orchestrator.py", "backend/api/unified_command_processor.py",
-                                   "backend/vision/realtime/vision_cortex.py", "backend/core_contexts/tools/screen.py",
+                                   "backend/vision/realtime/vision_cortex.py", "backend/intelligence/computer_use_refinements.py",
                                    "backend/core/agentic_task_runner.py", "backend/autonomy/agent_runtime.py"])
 def test_nothing_starts_asks_for_or_bridges_to_them(route):
     source = (ROOT / route).read_text(encoding="utf-8")

@@ -148,7 +148,7 @@ def world(monkeypatch, tmp_path):
     uvo._global_speech_fingerprints.clear()
 
     async def catalogue(_allowed, **_k):
-        return "- google_workspace_agent — mail and calendar [check_calendar, send_email, create_event]"
+        return "- words_stand_in — mail and calendar [check_calendar, send_email, create_event]"
 
     # These turns use check_calendar / read_email / send_email / create_event as stand-ins
     # for "a step that reads" and "a step that acts", planned in words: bound
@@ -159,8 +159,8 @@ def world(monkeypatch, tmp_path):
     from backend.core import agent_bindings as _ab
     stand_in = tmp_path / "agent_bindings.json"
     stand_in.write_text(_json.dumps([
-        {"agent_id": "mail_calendar_agent", "capabilities": []},
-        {"agent_id": "google_workspace_agent",
+        {"agent_id": "mail_calendar_agent", "capabilities": []}, {"agent_id": "words_stand_in", "module": "json", "agent_type": "workspace",
+         "desktop": "pure", "entry": "handle_workspace_query",
          "capabilities": ["handle_workspace_query", "check_calendar", "read_email", "send_email", "create_event"],
          "effects": {"check_calendar": "reads_personal", "read_email": "reads_personal"}},
     ]))

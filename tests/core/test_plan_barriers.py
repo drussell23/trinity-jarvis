@@ -523,10 +523,10 @@ def test_the_main_display_source_is_none_off_macos_and_keeps_its_starter(monkeyp
 SHIPPED = {
     "desktop_open": "mutates", "screen_question": "reads", "terminal_command": "pure", "app_hands": "mutates",
     "ghost_workspace": "mutates", "window_placement": "mutates", "voice_memory": "pure", "desktop_close": "mutates",
-    "desktop_quit": "mutates", "voice_enrollment": "pure", "visual_browser_agent": "mutates",
-    "web_search_agent": "pure", "native_app_control_agent": "mutates", "google_workspace_agent": "pure",
+    "desktop_quit": "mutates", "voice_enrollment": "pure",
+    "web_search_agent": "pure", "native_app_control_agent": "mutates",
     "mail_calendar_agent": "mutates", "spatial_awareness_agent": "mutates", "predictive_planning_agent": "pure",
-    "execution_tier_router": "pure", "goal_inference_agent": "pure",
+    "goal_inference_agent": "pure",
     "memory_agent": "pure", "context_tracker_agent": "pure", "health_monitor_agent": "pure",
     "error_analyzer_agent": "pure", "pattern_recognition_agent": "pure", "ghost_watch": "mutates",
     "app_inventory_service": "pure"}

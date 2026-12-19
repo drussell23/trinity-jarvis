@@ -1,9 +1,7 @@
 """
 Centralized log sanitization — CWE-117 (Log Injection) and CWE-532 (Clear-Text Logging).
 
-Consolidates existing patterns from:
-- backend/main.py:_sanitize_log() — control character stripping
-- backend/neural_mesh/agents/google_workspace_agent.py:_sanitize_for_logging() — PII redaction
+Control character stripping (as backend/main.py:_sanitize_log()) and PII redaction.
 
 Usage:
     from backend.core.secure_logging import sanitize_for_log, mask_sensitive

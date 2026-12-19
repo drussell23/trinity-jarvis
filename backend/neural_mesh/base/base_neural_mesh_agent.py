@@ -451,7 +451,7 @@ class BaseNeuralMeshAgent(ABC):
 
         The default implementation builds the manifest from the static
         capabilities set declared in __init__.  Subclasses (e.g.
-        NativeAppControlAgent, VisualBrowserAgent) override this to
+        NativeAppControlAgent) override this to
         populate supported_apps / supported_url_patterns dynamically by
         querying the local environment at startup.
         """

@@ -429,8 +429,7 @@ class IntentClassifier:
         """Extract provider, search_query, target_app from command text.
 
         Emits semantic intent only — no URLs, no hardcoded paths.
-        The executing agent (VisualBrowserAgent, etc.) decides HOW to reach
-        the provider, including URL resolution via its own knowledge or J-Prime.
+        The hand that opens it decides HOW to reach the provider.
         """
         result: dict = {}
 

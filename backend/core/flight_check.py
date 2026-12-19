@@ -280,7 +280,7 @@ async def _probe_google(limit: float) -> Outcome:
     sign-in (verify_workspace, the same read the sign-in script makes)."""
     (GOOGLE_API_AVAILABLE, OAUTH_SETUP_COMMAND, GoogleWorkspaceClient, GoogleWorkspaceConfig,
      verify_workspace) = await import_off_loop(
-        "backend.neural_mesh.agents.google_workspace_agent", "GOOGLE_API_AVAILABLE",
+        "backend.system.google_workspace", "GOOGLE_API_AVAILABLE",
         "OAUTH_SETUP_COMMAND", "GoogleWorkspaceClient", "GoogleWorkspaceConfig", "verify_workspace")
 
     if not GOOGLE_API_AVAILABLE:

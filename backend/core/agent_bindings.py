@@ -6,14 +6,14 @@ merge from ``~/.jarvis/agent_bindings.json`` or ``JARVIS_AGENT_BINDINGS_PATH``.
 
 Each entry:
     {
-        "agent_id":      "visual_browser_agent",
-        "module":        "backend.neural_mesh.agents.visual_browser_agent",
-        "class_name":    "VisualBrowserAgent",
-        "agent_type":    "vision",
-        "capabilities":  ["visual_browser", "web_browsing", "browser", "browse_and_interact"],
+        "agent_id":      "native_app_control_agent",
+        "module":        "backend.neural_mesh.agents.native_app_control_agent",
+        "class_name":    "NativeAppControlAgent",
+        "agent_type":    "control",
+        "capabilities":  ["interact_with_app"],
         "backend":       "local",
         "platforms":     ["darwin"],      # optional: sys.platform prefixes it runs on
-        "requires":      ["playwright"],  # optional: importable packages it needs
+        "requires":      ["googleapiclient"],  # optional: importable packages it needs
         "route":         "",              # set for JARVIS's own routes (no class)
         "delivers":      "shown",         # what the USER gets: "shown" | "told" | "done" | ""
         "effect":        "acts",          # what it does to the user's world (below)
@@ -427,17 +427,6 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
         "capabilities": ["learn_user_voice"],
     },
     {
-        "agent_id": "visual_browser_agent",
-        "desktop": "mutates",  # drives a browser window
-        "module": "backend.neural_mesh.agents.visual_browser_agent",
-        "class_name": "VisualBrowserAgent",
-        "agent_type": "vision",
-        "delivers": "shown",
-        "effect": "acts",
-        "capabilities": ["visual_browser", "web_browsing", "browser", "browse_and_interact"],
-        "requires": ["playwright"],
-    },
-    {
         "agent_id": "web_search_agent",
         "desktop": "pure",  # the web, off the screen
         "module": "backend.neural_mesh.agents.web_search_agent",
@@ -465,21 +454,6 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
         # By sight is the hands' fallback: only where operate_app could not
         # do it (core.app_readability; voice_deep_brain's step check).
         "fallbacks": {"interact_with_app": "operate_app"},
-    },
-    {
-        "agent_id": "google_workspace_agent",
-        "desktop": "pure",  # Google's APIs
-        "module": "backend.neural_mesh.agents.google_workspace_agent",
-        "class_name": "GoogleWorkspaceAgent",
-        "agent_type": "workspace",
-        "delivers": "told",
-        # Mail and calendars are mail_calendar_agent's (every account, declared
-        # actions); this entry keeps Docs, Sheets, contacts and free-form
-        # Google Workspace requests.
-        "capabilities": ["handle_workspace_query"],
-        "effect": "acts",
-        "requires": ["googleapiclient", "google_auth_oauthlib"],
-        "entry": "handle_workspace_query",
     },
     {
         "agent_id": "mail_calendar_agent",
@@ -518,14 +492,6 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
         "class_name": "PredictivePlanningAgent",
         "agent_type": "intelligence",
         "capabilities": ["expand_intent", "detect_intent", "predict_tasks", "proactive_planning"],
-    },
-    {
-        "agent_id": "execution_tier_router",
-        "desktop": "pure",  # routes
-        "module": "backend.neural_mesh.agents.execution_tier_router",
-        "class_name": "ExecutionTierRouter",
-        "agent_type": "intelligence",
-        "capabilities": ["decide_tier", "tier_routing"],
     },
     {
         "agent_id": "goal_inference_agent",

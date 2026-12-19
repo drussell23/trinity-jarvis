@@ -1,6 +1,6 @@
 """google_api - Google's client libraries, asked about without importing, imported when a client is built.
 
-Two modules that talk to Google (the workspace agent and the Docs client)
+Two modules that talk to Google (the Workspace client and the Docs client)
 imported google-auth, google-auth-oauthlib and google-api-python-client at
 module scope: about 2 s cold, holding the GIL, paid by anything that only
 read the workspace agent's description or declared actions -- the planning
@@ -14,9 +14,7 @@ through the one optional-dependency seam (``optional_dependencies``):
   ``google_auth_oauthlib``'s own ``__init__`` imports its OAuth flow.
 * :func:`libs` imports them on first use -- call it off the event loop, from
   the code that builds or refreshes a client -- once per process, as one
-  namespace; :data:`SHEETS_AVAILABLE` / :func:`sheets` are the same for
-  Google Sheets (gspread and service-account credentials; gspread's own
-  import pulls in the OAuth flow).
+  namespace.
 * :func:`refresh_error` / :func:`http_error` are Google's exception types,
   for an ``except`` or ``isinstance`` that must not import anything when no
   Google call was made (a class nothing raises, where the libraries are not
@@ -45,15 +43,10 @@ MODULES: Dict[str, str] = {
     "errors": "googleapiclient.errors",
 }
 
-#: Google Sheets: the packages, and the modules :func:`sheets` gives.
-SHEETS_PACKAGES: Tuple[str, ...] = ("gspread", "google.oauth2")
-SHEETS_MODULES: Dict[str, str] = {"gspread": "gspread", "service_account": "google.oauth2.service_account"}
-
 #: Where a library is missing: what to install (said once, by the caller's ``note_missing``).
 INSTALL = "google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client"
 
 AVAILABLE: bool = all(is_available(name) for name in PACKAGES)
-SHEETS_AVAILABLE: bool = all(is_available(name) for name in SHEETS_PACKAGES)
 
 _loaded: Dict[str, SimpleNamespace] = {}
 _lock = threading.Lock()
@@ -87,12 +80,6 @@ def libs() -> SimpleNamespace:
     return _group("client", MODULES)
 
 
-def sheets() -> SimpleNamespace:
-    """Google Sheets' modules (``gspread``, ``service_account``), as
-    :func:`libs` gives the client's."""
-    return _group("sheets", SHEETS_MODULES)
-
-
 def _error(module: str, name: str) -> type:
     if not AVAILABLE:
         return _NeverRaised
@@ -119,5 +106,5 @@ def reset_for_tests() -> None:
     _loaded.clear()
 
 
-__all__ = ["AVAILABLE", "INSTALL", "MODULES", "PACKAGES", "SHEETS_AVAILABLE", "SHEETS_MODULES", "SHEETS_PACKAGES",
-           "http_error", "libs", "refresh_error", "reset_for_tests", "sheets"]
+__all__ = ["AVAILABLE", "INSTALL", "MODULES", "PACKAGES", "http_error", "libs", "refresh_error",
+           "reset_for_tests"]

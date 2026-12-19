@@ -60,17 +60,10 @@ class _Messages:
 @pytest.fixture
 def sealed(monkeypatch):
     found = Sealed()
-    from backend.core_contexts.tools import screen
-
-    async def capture(*args: Any, **kwargs: Any) -> Any:
-        found.captures.append("capture_and_compress")
-        return types.SimpleNamespace(b64_jpeg="/9j/USERSCREEN")
-
     async def no_subprocess(*argv: Any, **kwargs: Any) -> Any:
         found.captures.append(argv)
         raise OSError("no subprocess is started in this test")
 
-    monkeypatch.setattr(screen, "capture_and_compress", capture)
     monkeypatch.setattr(asyncio, "create_subprocess_exec", no_subprocess)
     from backend.core.ouroboros.governance import aegis_provider_bridge as bridge
 

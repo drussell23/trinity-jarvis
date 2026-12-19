@@ -11,7 +11,7 @@ This agent wraps the Proprioception system and exposes:
 - find_window: Locate any window across all Spaces
 - get_app_locations: Map of all apps and their Spaces
 
-Other agents (like GoogleWorkspaceAgent) can request these services:
+Other agents can request these services:
     await self.request(
         to_agent="spatial_awareness_agent",
         payload={"action": "switch_to_app", "app_name": "Calendar"}
@@ -436,11 +436,11 @@ class SpatialAwarenessAgent(BaseNeuralMeshAgent):
 
     Example flow:
         User: "Check my calendar"
-        1. GoogleWorkspaceAgent receives query
-        2. GoogleWorkspaceAgent requests spatial_awareness_agent to switch to Calendar
+        1. The agent that has the request receives it
+        2. It requests spatial_awareness_agent to switch to Calendar
         3. SpatialAwarenessAgent uses Yabai to teleport to Calendar's Space
         4. SpatialAwarenessAgent narrates: "Switching to Calendar on Space 3"
-        5. GoogleWorkspaceAgent continues with Calendar operations
+        5. The requesting agent continues with Calendar operations
     """
 
     def __init__(self, config: Optional[SpatialAwarenessConfig] = None) -> None:

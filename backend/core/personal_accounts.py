@@ -14,7 +14,7 @@ WHAT
 Every account is a SOURCE, asked together, never as a fallback for another:
 
 * Google (Gmail, Google Calendar) through the process's one API client
-  (``google_workspace_agent.shared_workspace_client``);
+  (``system.google_workspace.shared_workspace_client``);
 * the Mac's own calendars (EventKit, ``system.apple_calendar``) and
   the Mac's Mail accounts (``system.apple_mail``).
 
@@ -95,7 +95,7 @@ def _sortable(value: Any) -> str:
 async def _google():
     """The signed-in Google client, or None (with why) when Google cannot answer."""
     try:
-        from backend.neural_mesh.agents.google_workspace_agent import shared_workspace_client
+        from backend.system.google_workspace import shared_workspace_client
     except Exception as exc:  # noqa: BLE001 -- the API libraries are not installed
         return None, f"Google is not available here ({type(exc).__name__})"
     client = shared_workspace_client()

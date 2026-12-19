@@ -3,7 +3,7 @@ JARVIS Neural Mesh - Production Agents
 
 Expose agent classes without eagerly importing the
 entire agent fleet. This keeps focused imports like
-`backend.neural_mesh.agents.google_workspace_agent` from pulling in unrelated
+`backend.neural_mesh.agents.mail_calendar_agent` from pulling in unrelated
 modules such as visual monitoring.
 """
 

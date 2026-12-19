@@ -42,7 +42,7 @@ from backend.neural_mesh.knowledge import libraries
 heavy = {d.import_name.split(".")[0] for d in od.OptionalDependencyManager.KNOWN_DEPENDENCIES.values()
          if d.category.name.startswith("ML_")}
 heavy |= {libraries.EMBEDDER, libraries.VECTOR_DB, libraries.GRAPH}
-heavy |= {m for m in list(google_api.MODULES.values()) + list(google_api.SHEETS_MODULES.values())
+heavy |= {m for m in list(google_api.MODULES.values())
           if not m.startswith("google.oauth2") and not m.startswith("google.auth")}
 heavy |= {m.split(".")[0] for m in google_api.MODULES.values() if not m.startswith("google.")}
 allowed = ab.plannable_actions()
@@ -72,7 +72,7 @@ def test_the_planning_catalogue_and_every_bound_agent_load_no_model_library(tmp_
     assert report["loaded"] == [], report["loaded"]
     assert report["actions"] > 0 and report["modules"]
     assert "backend.neural_mesh.agents.memory_agent" in report["modules"]
-    assert "backend.neural_mesh.agents.google_workspace_agent" in report["modules"]
+    assert "backend.neural_mesh.agents.mail_calendar_agent" in report["modules"]
 
 
 # ------------------------------------------------------------------ the knowledge stores' libraries
@@ -213,13 +213,11 @@ def fresh_google(monkeypatch):
 def test_google_is_available_only_when_every_package_is_installed_asked_by_top_level_name(fresh_google):
     asked = []
     module = fresh_google(lambda name: asked.append(name) or True)
-    assert module.AVAILABLE and module.SHEETS_AVAILABLE
-    assert set(module.PACKAGES) | set(module.SHEETS_PACKAGES) == set(asked)
+    assert module.AVAILABLE
+    assert set(module.PACKAGES) == set(asked)
     assert not any(name.count(".") > 1 for name in asked)                    # never a module inside a package
     module = fresh_google(lambda name: name != "googleapiclient")
-    assert not module.AVAILABLE and module.SHEETS_AVAILABLE
-    module = fresh_google(lambda name: name != "gspread")
-    assert module.AVAILABLE and not module.SHEETS_AVAILABLE
+    assert not module.AVAILABLE
 
 
 def test_googles_modules_are_imported_once_on_first_use_or_refused_with_what_is_missing(monkeypatch):
@@ -233,7 +231,6 @@ def test_googles_modules_are_imported_once_on_first_use_or_refused_with_what_is_
     first = google_api.libs()
     assert google_api.libs() is first and sorted(imported) == sorted(google_api.MODULES.values())
     assert first.discovery.name == "googleapiclient.discovery" and first.errors.name == "googleapiclient.errors"
-    assert google_api.sheets().gspread.name == "gspread"
     google_api.reset_for_tests()
     monkeypatch.setattr(google_api, "get_optional_module", lambda name: None if "oauthlib" in name else get(name))
     with pytest.raises(ImportError, match="google_auth_oauthlib.flow"):
@@ -274,9 +271,8 @@ def test_googles_error_types_are_real_or_never_raised(monkeypatch):
 
 
 def test_the_workspace_agent_reads_googles_availability_and_refresh_error_through_the_seam(monkeypatch):
-    from backend.neural_mesh.agents import google_workspace_agent as gwa
+    from backend.system import google_workspace as gwa
     assert gwa.GOOGLE_API_AVAILABLE == google_api.AVAILABLE
-    assert gwa.GOOGLE_SHEETS_AVAILABLE == google_api.SHEETS_AVAILABLE
 
     class Refresh(Exception):
         pass
@@ -309,7 +305,7 @@ def test_every_google_call_site_goes_through_the_seam():
     """No module-scope import of Google's client libraries is left in the two
     callers: a new one would be paid by every reader of the catalogue."""
     import ast
-    for path in ("backend/neural_mesh/agents/google_workspace_agent.py",
+    for path in ("backend/system/google_workspace.py",
                  "backend/context_intelligence/automation/google_docs_api.py",
                  "backend/neural_mesh/knowledge/shared_knowledge_graph.py",
                  "backend/neural_mesh/knowledge/semantic_memory.py"):
@@ -331,7 +327,7 @@ def test_every_google_call_site_goes_through_the_seam():
 # ------------------------------------------------------------------ the call sites, against stand-in libraries
 class Creds:
     def __init__(self, *, valid=True, expired=False, refresh_token="r", scopes=None):
-        from backend.neural_mesh.agents.google_workspace_agent import GOOGLE_WORKSPACE_SCOPES
+        from backend.system.google_workspace import GOOGLE_WORKSPACE_SCOPES
         self.valid, self.expired, self.refresh_token = valid, expired, refresh_token
         self.scopes = list(GOOGLE_WORKSPACE_SCOPES if scopes is None else scopes)
         self.granted_scopes, self.expiry, self.refreshed = self.scopes, None, []
@@ -361,7 +357,7 @@ def fake_google(creds=None, flow_creds=None):
 
 
 def workspace_client(monkeypatch, tmp_path, lib):
-    from backend.neural_mesh.agents import google_workspace_agent as gwa
+    from backend.system import google_workspace as gwa
     monkeypatch.setattr(gwa, "GOOGLE_API_AVAILABLE", True)
     monkeypatch.setattr(gwa.google_api, "libs", lambda: lib)
     config = gwa.GoogleWorkspaceConfig()
@@ -421,7 +417,7 @@ def test_the_workspace_clients_refresh_in_flight_uses_googles_request(monkeypatc
 
 
 def test_a_refresh_error_with_no_known_wording_is_still_permanent(monkeypatch):
-    from backend.neural_mesh.agents import google_workspace_agent as gwa
+    from backend.system import google_workspace as gwa
 
     class Refresh(Exception):
         pass
@@ -431,83 +427,23 @@ def test_a_refresh_error_with_no_known_wording_is_still_permanent(monkeypatch):
     assert not client._is_permanent_auth_failure(RuntimeError("something new"))
 
 
-@pytest.mark.parametrize("own_creds", [True, False])
-@pytest.mark.parametrize("mode", ["read", "write"])
-def test_sheets_are_read_and_written_through_the_seam(monkeypatch, own_creds, mode):
-    from backend.neural_mesh.agents import google_workspace_agent as gwa
-    authorized, service = [], []
-
-    class Sheet:
-        def get(self, cell_range):
-            return [["a", "b"], ["1", "2"]]
-
-        def get_all_values(self):
-            return [["a", "b"], ["1", "2"]]
-
-        def update(self, *a, **k):
-            return {"updatedCells": 2}
-
-        def append_rows(self, values):
-            return {"updates": {"updatedCells": 2}}
-
-        title = "Sheet1"
-    book = types.SimpleNamespace(sheet1=Sheet(), worksheet=lambda name: Sheet(), title="Book")
-    sheets = types.SimpleNamespace(
-        gspread=types.SimpleNamespace(authorize=lambda creds: authorized.append(creds) or types.SimpleNamespace(
-            open_by_key=lambda key: book)),
-        service_account=types.SimpleNamespace(Credentials=types.SimpleNamespace(
-            from_service_account_file=lambda path, scopes: service.append(scopes) or "service-creds")))
-    monkeypatch.setattr(gwa.google_api, "sheets", lambda: sheets)
-    agent = gwa.GoogleWorkspaceAgent.__new__(gwa.GoogleWorkspaceAgent)
-    agent._client = types.SimpleNamespace(_creds="oauth-creds") if own_creds else None
-    if mode == "read":
-        agent._read_sheet_sync("id", None, "A1:B2", True)
-    else:
-        agent._write_sheet_sync("id", None, "A1", [["x"]], "append")
-    assert authorized == (["oauth-creds"] if own_creds else ["service-creds"])
-    assert (service == []) == own_creds
-
-
-@pytest.mark.parametrize("mode", ["read", "write"])
-def test_sheets_are_tried_only_where_gspread_is_installed(monkeypatch, mode):
-    from backend.neural_mesh.agents import google_workspace_agent as gwa
-    tried = []
-    agent = gwa.GoogleWorkspaceAgent.__new__(gwa.GoogleWorkspaceAgent)
-    agent._client = None
-    monkeypatch.setattr(agent, "_read_sheet_sync", lambda *a: tried.append("gspread") or {"values": []}, raising=False)
-    monkeypatch.setattr(agent, "_write_sheet_sync", lambda *a: tried.append("gspread") or {}, raising=False)
-    payload = {"spreadsheet_id": "id", "values": [["x"]]}
-    handler = agent._read_spreadsheet if mode == "read" else agent._write_spreadsheet
-    for available in (False, True):
-        tried.clear()
-        monkeypatch.setattr(gwa, "GOOGLE_SHEETS_AVAILABLE", available)
-        try:
-            asyncio.run(handler(payload))
-        except Exception:  # noqa: BLE001 -- later tiers are not stood in for; only the first is asked about
-            pass
-        assert ("gspread" in tried) == available
-
-
-def _reload_with(monkeypatch, module_name, *, api, sheets=True):
+def _reload_with(monkeypatch, module_name, *, api):
     """*module_name* executed again with Google reported (un)available; what it
     said was missing is returned. Restored by the caller's reload."""
     said = []
     monkeypatch.setattr(google_api, "AVAILABLE", api)
-    monkeypatch.setattr(google_api, "SHEETS_AVAILABLE", sheets)
     monkeypatch.setattr(od, "note_missing", lambda *a, **k: said.append((a, k)))
     return importlib.reload(importlib.import_module(module_name)), said
 
 
 @pytest.mark.parametrize("module_name, feature", [
-    ("backend.neural_mesh.agents.google_workspace_agent", "Gmail / Google Calendar / Workspace"),
+    ("backend.system.google_workspace", "Gmail / Google Calendar"),
     ("backend.context_intelligence.automation.google_docs_api", "Google Docs")])
 def test_a_missing_google_library_is_said_once_with_what_to_install(monkeypatch, module_name, feature):
     try:
-        module, said = _reload_with(monkeypatch, module_name, api=False, sheets=False)
+        module, said = _reload_with(monkeypatch, module_name, api=False)
         assert module.GOOGLE_API_AVAILABLE is False
         assert said == [(("google-api-python-client", feature), {"install": google_api.INSTALL})]
-        if hasattr(module, "GOOGLE_SHEETS_AVAILABLE"):
-            assert module.GOOGLE_SHEETS_AVAILABLE is False
         module, said = _reload_with(monkeypatch, module_name, api=True)
         assert module.GOOGLE_API_AVAILABLE is True and said == []
     finally:
@@ -545,20 +481,18 @@ def test_every_name_the_seams_give_is_installed_here_with_what_callers_use():
             return all(importlib.util.find_spec(n) is not None for n in names)
         except ModuleNotFoundError:
             return False
-    client_here, sheets_here = here(google_api.MODULES.values()), here(google_api.SHEETS_MODULES.values())
-    assert google_api.AVAILABLE == client_here and google_api.SHEETS_AVAILABLE == sheets_here
-    if not (client_here and sheets_here):
+    client_here = here(google_api.MODULES.values())
+    assert google_api.AVAILABLE == client_here
+    if not client_here:
         pytest.skip("Google's libraries are not installed here")
-    for package in google_api.PACKAGES + google_api.SHEETS_PACKAGES:
-        assert any(m == package or m.startswith(package + ".")
-                   for m in list(google_api.MODULES.values()) + list(google_api.SHEETS_MODULES.values())), package
+    for package in google_api.PACKAGES:
+        assert any(m == package or m.startswith(package + ".") for m in google_api.MODULES.values()), package
     google_api.reset_for_tests()
-    lib, sheets = google_api.libs(), google_api.sheets()
+    lib = google_api.libs()
     assert callable(lib.credentials.Credentials.from_authorized_user_file) and callable(lib.requests.Request)
     assert callable(lib.flow.InstalledAppFlow.from_client_secrets_file) and callable(lib.discovery.build)
     assert issubclass(google_api.refresh_error(), Exception) and google_api.refresh_error() is not google_api._NeverRaised
     assert issubclass(google_api.http_error(), Exception) and google_api.http_error() is not google_api._NeverRaised
-    assert callable(sheets.gspread.authorize) and callable(sheets.service_account.Credentials.from_service_account_file)
     graph = libraries.graph()
     assert graph is not None and callable(graph.DiGraph)
 

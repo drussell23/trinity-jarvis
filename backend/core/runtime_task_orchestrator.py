@@ -236,7 +236,6 @@ class RuntimeTaskOrchestrator:
         registry:       AgentRegistry for capability discovery
         orchestrator:   MultiAgentOrchestrator for workflow execution
         planner:        PredictivePlanningAgent for goal decomposition
-        tier_router:    ExecutionTierRouter for API/native/browser decision
         topology:       TopologyMap for capability gap detection
         classifier:     OperationComplexityClassifier for ephemeral/persistent
         consciousness:  ConsciousnessBridge for memory + prediction
@@ -249,7 +248,6 @@ class RuntimeTaskOrchestrator:
         registry: Any = None,
         orchestrator: Any = None,
         planner: Any = None,
-        tier_router: Any = None,
         topology: Any = None,
         classifier: Any = None,
         consciousness: Any = None,
@@ -260,7 +258,6 @@ class RuntimeTaskOrchestrator:
         self._registry = registry
         self._orchestrator = orchestrator
         self._planner = planner
-        self._tier_router = tier_router
         self._topology = topology
         self._classifier = classifier
         self._consciousness = consciousness
@@ -474,8 +471,8 @@ class RuntimeTaskOrchestrator:
         if len(chain) >= 2:
             return await self._chain_steps(chain), f"chain of {len(chain)} requests"
 
-        # Agentic check: ask the facade classifier if this is a vision/UI task.
-        # If so, skip decomposition — the lean loop handles multi-step goals.
+        # A vision/UI task (the Mind's signals) is not decomposed: the lean
+        # loop handles multi-step goals.
         if await self._is_vision_goal_agentic(query, ctx):
             logger.info(
                 "[RuntimeTask] Vision/UI goal detected (agentic) — single-step: %s",
@@ -544,28 +541,13 @@ class RuntimeTaskOrchestrator:
 
     @staticmethod
     async def _is_vision_goal_agentic(query: str, ctx: Dict[str, Any]) -> bool:
-        """Agentically determine if a goal is a vision/UI task.
-
-        Uses the same classification pipeline as the Core Context facade
-        (Manifesto §5: intelligence-driven routing, no hardcoded lists).
-        Falls back to structural signals from the IntentClassifier output.
+        """Is this goal a vision/UI task? The Mind's own signals decide
+        (IntentClassifier: needs vision, or names an app); no keyword lists.
         """
-        # 1. Structural signals from IntentClassifier (already agentic)
         if ctx.get("requires_vision"):
             return True
         if ctx.get("target_app"):
             return True
-
-        # 2. Ask the facade's classifier (uses Claude or keyword fallback)
-        try:
-            from backend.core_contexts.facade import _classify_to_context
-            context_name = await _classify_to_context(query)
-            if context_name == "executor":
-                return True
-        except ImportError:
-            pass
-        except Exception:
-            pass
 
         return False
 
@@ -606,47 +588,9 @@ class RuntimeTaskOrchestrator:
                 elapsed_s=time.monotonic() - start,
             )
 
-        # Check 0: Core Context facade — new architecture (per-vertical flags)
-        try:
-            from backend.core_contexts.facade import dispatch as ctx_dispatch
-            ctx_result = await ctx_dispatch(
-                goal=goal,
-                task_type=step.get("task_type", ""),
-                command=goal,
-                step=step,
-            )
-            if ctx_result is not None:
-                return StepResolution(
-                    step_goal=goal,
-                    resolution=TaskResolution.VISION_ACTION,
-                    agent_name=f"core_context",
-                    capability_used="core_contexts_facade",
-                    synthesized=False,
-                    result=ctx_result,
-                    error=None if ctx_result.get("success") else ctx_result.get("result"),
-                    elapsed_s=time.monotonic() - start,
-                )
-        except ImportError:
-            pass  # Facade not available — fall through to legacy
-        except Exception as _ctx_exc:
-            logger.debug("[RuntimeTask] Core Context facade error: %s", _ctx_exc)
-
-        # Check 1: AgentRegistry by goal keywords (LEGACY) -- only for steps
-        # the Mind did not decide (planner sub-steps, degraded mode). For a
-        # Mind-decided step, "no capability" IS the decision; re-deciding by
-        # keyword is what routed "look up the news" to the wrong place.
-        agent_name, capability = (None, None) if mind_decided else await self._find_agent(goal, step)
-        if agent_name:
-            return StepResolution(
-                step_goal=goal,
-                resolution=TaskResolution.EXISTING_AGENT,
-                agent_name=agent_name,
-                capability_used=capability,
-                synthesized=False,
-                elapsed_s=time.monotonic() - start,
-            )
-
-        # (Browser/UI tasks are routed at Check -1, ahead of keyword matching.)
+        # A goal with no named capability is never matched to an agent by its
+        # words: the Mind names the capability, or nothing does. (Keyword
+        # matching routed "look up the news" to the wrong place.)
 
         # Check 2: Is this a code change? Route to Ouroboros governance.
         if not mind_decided and self._is_code_change(goal):
@@ -700,92 +644,6 @@ class RuntimeTaskOrchestrator:
             error=f"No agent or synthesis path for: {goal}",
             elapsed_s=time.monotonic() - start,
         )
-
-    async def _find_agent(
-        self, goal: str, step: Dict[str, Any],
-    ) -> Tuple[Optional[str], Optional[str]]:
-        """Find an existing agent that can handle this goal."""
-        if self._registry is None:
-            return None, None
-
-        # Strategy 1: ExecutionTierRouter decides the tier
-        tier = None
-        if self._tier_router is not None:
-            try:
-                tier = self._tier_router.decide_tier(
-                    goal=goal,
-                    workspace_service=step.get("workspace_service"),
-                    target_app=step.get("target_app"),
-                )
-            except Exception:
-                pass
-
-        # Strategy 2: Search by capability keywords from the goal
-        goal_lower = goal.lower()
-        capability_keywords = self._extract_capability_keywords(goal_lower)
-
-        for keyword in capability_keywords:
-            try:
-                agents = await self._registry.find_by_capability(keyword)
-                if agents:
-                    # Pick the healthiest, lowest-load agent
-                    best = min(agents, key=lambda a: getattr(a, "load", 0))
-                    return best.agent_name, keyword
-            except Exception:
-                continue
-
-        # Strategy 3: Tier-based fallback
-        if tier is not None:
-            tier_to_agent = {
-                "browser": "visual_browser_agent",
-                "native_app": "native_app_control_agent",
-                "api": "google_workspace_agent",
-            }
-            agent_name = tier_to_agent.get(str(tier).lower())
-            if agent_name:
-                try:
-                    info = await self._registry.get_agent(agent_name)
-                    if info:
-                        return agent_name, str(tier)
-                except Exception:
-                    pass
-
-        return None, None
-
-    @staticmethod
-    def _extract_capability_keywords(goal_lower: str) -> List[str]:
-        """Extract capability keywords from a goal string."""
-        keywords = []
-        # Browser/web patterns
-        if any(w in goal_lower for w in ("browse", "website", "url", "youtube", "google", "search online")):
-            keywords.extend(["visual_browser", "web_browsing", "browser"])
-        # Search patterns
-        if any(w in goal_lower for w in ("search", "find", "look up", "research")):
-            keywords.extend(["web_search", "search", "research"])
-        # App control patterns
-        if any(w in goal_lower for w in ("open", "launch", "switch to", "close app")):
-            keywords.extend(["native_app_control", "app_control", "open_app"])
-        # Email/calendar
-        if any(w in goal_lower for w in ("email", "gmail", "send mail", "calendar", "meeting", "schedule")):
-            keywords.extend(["google_workspace", "email", "calendar"])
-        # Code patterns
-        if any(w in goal_lower for w in ("code", "fix bug", "implement", "refactor", "write function")):
-            keywords.extend(["code_generation", "code_edit"])
-        # Shell/terminal patterns
-        if any(w in goal_lower for w in ("run", "terminal", "command", "shell", "npm", "pip", "git")):
-            keywords.extend(["bash", "shell_execution", "terminal"])
-        # Vision patterns
-        if any(w in goal_lower for w in ("screen", "screenshot", "what's on", "look at")):
-            # (not "visual_monitor": that label means watching an app, ghost_watch)
-            keywords.extend(["vision", "screen_capture"])
-        # Memory patterns
-        if any(w in goal_lower for w in ("remember", "recall", "what did", "history")):
-            keywords.extend(["memory", "knowledge_retrieval"])
-        # General — add the goal words themselves as capabilities
-        for word in goal_lower.split():
-            if len(word) > 3 and word.isalpha():
-                keywords.append(word)
-        return keywords
 
     @staticmethod
     def _is_code_change(goal: str) -> bool:

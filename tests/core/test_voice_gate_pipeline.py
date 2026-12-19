@@ -127,7 +127,6 @@ def world(monkeypatch):
 
     from backend.core import command_answer
     monkeypatch.setattr(proc, "_check_reflex_manifest", legacy)
-    monkeypatch.setattr(proc, "_try_workspace_fast_path", legacy)
     monkeypatch.setattr(command_answer, "answer", answer)
     state.proc = proc
     yield state

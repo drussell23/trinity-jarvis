@@ -4654,32 +4654,6 @@ async def system_status():
         for name, comp in state.components.items():
             components[name] = comp.to_dict()
 
-    # Agent capability readiness (via formal contract methods, NOT private attr probing)
-    # v284.0: Use public getter, show readiness_level, handle missing agent
-    agents = {}
-    try:
-        coordinator = getattr(app.state, "neural_mesh_coordinator", None)
-        gws = None
-        if coordinator:
-            gws = coordinator.get_agent("google_workspace_agent")
-        if gws is None:
-            try:
-                from neural_mesh.agents.google_workspace_agent import get_workspace_agent_cached
-                gws = get_workspace_agent_cached()
-            except Exception:
-                pass
-        if gws and hasattr(gws, "get_capability_health"):
-            agents["google_workspace"] = gws.get_capability_health()
-        else:
-            agents["google_workspace"] = {
-                "initialized": False,
-                "readiness_level": "blocked_no_agent",
-                "action_required": "GoogleWorkspaceAgent not initialized. Check startup logs.",
-            }
-    except Exception as exc:
-        logger.warning("[SystemStatus] Workspace agent health read failed: %s", exc)
-        agents["google_workspace"] = {"initialized": False, "error": str(exc)}
-
     # Memory Control Plane status
     mcp_status = None
     try:
@@ -4694,18 +4668,10 @@ async def system_status():
     autonomy_status: dict = {
         "mode": "read_only",
         "contract_status": "unknown",
-        "pending_reconciliation": 0,
-        "body_ready": False,
         "prime_compatible": False,
         "reactor_ingesting": False,
     }
     try:
-        # Body readiness: check if workspace agent has autonomy policy
-        if gws and hasattr(gws, "get_autonomy_doctor_report"):
-            doc = gws.get_autonomy_doctor_report()
-            autonomy_status["body_ready"] = doc.get("overall") in ("pass", "degraded")
-            autonomy_status["pending_reconciliation"] = doc.get("pending_reconciliation", 0)
-
         # Contract status from cached orchestrator check (non-blocking)
         try:
             from backend.supervisor.cross_repo_startup_orchestrator import (
@@ -4740,7 +4706,6 @@ async def system_status():
     return {
         "system": system,
         "components": components,
-        "agents": agents,
         "memory_control_plane": mcp_status,
         "autonomy": autonomy_status,
         "ts": _time.time(),
@@ -4962,7 +4927,7 @@ async def autonomous_status():
         except Exception as e:
             mesh_status = {"error": str(e)}
 
-    # Agent runtime + email triage liveness
+    # Agent runtime liveness
     runtime_status = None
     if hasattr(app.state, "agent_runtime") and app.state.agent_runtime:
         rt = app.state.agent_runtime
@@ -4970,22 +4935,6 @@ async def autonomous_status():
             "running": getattr(rt, "_running", False),
             "active_goals": len(getattr(rt, "_active_runners", {})),
         }
-        # Email triage liveness
-        _last_triage = getattr(rt, "_last_email_triage_run", 0.0)
-        if _last_triage > 0:
-            import time as _t
-            runtime_status["email_triage"] = {
-                "enabled": True,
-                "last_run_ago_s": round(_t.monotonic() - _last_triage, 1),
-                "triage_disabled_logged": getattr(rt, "_triage_disabled_logged", False),
-            }
-        else:
-            _disabled = getattr(rt, "_triage_disabled_logged", False)
-            runtime_status["email_triage"] = {
-                "enabled": not _disabled,
-                "last_run_ago_s": None,
-                "status": "disabled" if _disabled else "not_yet_run",
-            }
 
     # Notification bridge telemetry
     notif_telemetry = None

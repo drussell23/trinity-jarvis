@@ -121,7 +121,7 @@ class MessageType(Enum):
     # these when they detect something actionable. The orchestrator subscribes
     # and routes through plan_and_execute().
     PROACTIVE_INTENT = "proactive_intent"
-    TIER_DECISION = "tier_decision"  # ExecutionTierRouter tier selection event
+    TIER_DECISION = "tier_decision"  # a tier selection event
 
     # Hive (Autonomous Engineering Hive — agent-to-agent social network)
     HIVE_AGENT_LOG = auto()
@@ -739,7 +739,7 @@ class CapabilityManifest:
     capabilities: Set[str] = field(default_factory=set)
     # macOS app names this agent can drive (e.g. ["WhatsApp", "Spotify"])
     supported_apps: List[str] = field(default_factory=list)
-    # Domain/URL glob patterns handled (e.g. ["*"] for VisualBrowserAgent)
+    # Domain/URL glob patterns handled (e.g. ["*"] for any site)
     supported_url_patterns: List[str] = field(default_factory=list)
     # J-Prime SubGoal.task_type strings this agent can service
     supported_task_types: List[str] = field(default_factory=list)

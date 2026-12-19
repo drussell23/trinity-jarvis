@@ -78,7 +78,6 @@ _INTERACTIVE_TASK_COMPLEXITY: Dict[str, str] = {
     # Light — 7B model sufficient
     "classification": "light",             # J-Prime intent/domain classification
     "step_decomposition": "light",         # break goal into UI steps
-    "email_triage": "light",               # score email priority
     "calendar_query": "light",             # check schedule, find free time
 
     # Heavy — 7B+ preferred, vision models for screenshots

@@ -147,13 +147,6 @@ class TestRuntimeTaskOrchestrator:
         await orch.execute("test task")
         consciousness.record_operation_outcome.assert_called_once()
 
-    def test_extract_capability_keywords(self):
-        keywords = RuntimeTaskOrchestrator._extract_capability_keywords(
-            "search youtube for computer science videos"
-        )
-        assert "web_search" in keywords or "search" in keywords
-        assert "visual_browser" in keywords or "browser" in keywords
-
     def test_is_code_change(self):
         assert RuntimeTaskOrchestrator._is_code_change("fix bug in auth.py")
         assert RuntimeTaskOrchestrator._is_code_change("implement the new feature")
@@ -222,11 +215,11 @@ class TestStructuredDispatch:
         open-then-see path even when a registry agent matches its keywords."""
         registry = AsyncMock()
         registry.find_by_capability = AsyncMock(return_value=[
-            MagicMock(agent_name="visual_browser_agent", load=0.0),
+            MagicMock(agent_name="web_search_agent", load=0.0),
         ])
         keyword_agent = AsyncMock()
         orch = RuntimeTaskOrchestrator(registry=registry)
-        orch._live_agents["visual_browser_agent"] = keyword_agent
+        orch._live_agents["web_search_agent"] = keyword_agent
 
         with patch.object(orch, "_dispatch_to_vision", AsyncMock(return_value={
             "success": True, "result": "Opened https://www.youtube.com/results?search_query=nba",
@@ -267,8 +260,7 @@ class TestStructuredDispatch:
         ])
         orch = RuntimeTaskOrchestrator(registry=registry)
         step = {"goal": "look up the news", "classification_source": "jprime"}
-        with patch("backend.core_contexts.facade.dispatch", AsyncMock(return_value=None)):
-            res = await orch._resolve_step(step, {})
+        res = await orch._resolve_step(step, {})
         assert res.agent_name != "web_search_agent"
         registry.find_by_capability.assert_not_called()
 
@@ -348,23 +340,24 @@ class TestAgentBindings:
     def test_load_bindings_returns_all_defaults(self):
         from backend.core.agent_bindings import load_bindings
         bindings = load_bindings()
-        assert "visual_browser_agent" in bindings
-        assert "google_workspace_agent" in bindings
+        assert "web_search_agent" in bindings
+        assert "mail_calendar_agent" in bindings
+        assert not {"visual_browser_agent", "google_workspace_agent", "execution_tier_router"} & set(bindings)
         assert len(bindings) >= 10
 
     def test_binding_has_capabilities(self):
         from backend.core.agent_bindings import load_bindings
         bindings = load_bindings()
-        vba = bindings["visual_browser_agent"]
-        assert "browser" in vba.capabilities
-        assert "visual_browser" in vba.capabilities
+        web = bindings["web_search_agent"]
+        assert "web_research" in web.capabilities
+        assert "read_web_page" in web.capabilities
 
     def test_binding_has_import_spec(self):
         from backend.core.agent_bindings import load_bindings
         bindings = load_bindings()
-        vba = bindings["visual_browser_agent"]
-        assert vba.module == "backend.neural_mesh.agents.visual_browser_agent"
-        assert vba.class_name == "VisualBrowserAgent"
+        web = bindings["web_search_agent"]
+        assert web.module == "backend.neural_mesh.agents.web_search_agent"
+        assert web.class_name == "WebSearchAgent"
 
 
 class TestActsOnlyOnTheOpenedWindow:

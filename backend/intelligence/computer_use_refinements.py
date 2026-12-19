@@ -31,6 +31,7 @@ import logging
 import os
 import platform
 import signal
+import tempfile
 import time
 import traceback
 from abc import ABC, abstractmethod
@@ -1290,6 +1291,23 @@ class ComputerUseLoop:
 # Concrete Tool Implementations
 # ============================================================================
 
+async def screen_png() -> bytes:
+    """The main display now, as PNG bytes (empty when the capture failed).
+    Refused while sight is paused (``core.capture_gate``)."""
+    from backend.core import capture_gate
+
+    handle, path = tempfile.mkstemp(prefix="jarvis_shot_", suffix=".png")
+    os.close(handle)
+    try:
+        proc = await asyncio.create_subprocess_exec(
+            capture_gate.screencapture(), "-x", "-C", path,
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        code = await asyncio.wait_for(proc.wait(), get_env_float("TOOL_CAPTURE_TIMEOUT_S", 5.0))
+        return Path(path).read_bytes() if code == 0 else b""
+    finally:
+        Path(path).unlink(missing_ok=True)
+
+
 @dataclass
 class ScreenshotTool(BaseComputerTool):
     """Tool for taking screenshots."""
@@ -1303,26 +1321,17 @@ class ScreenshotTool(BaseComputerTool):
         return "Take a screenshot of the current screen"
 
     async def execute(self, **kwargs) -> ToolResult:
-        """The screen as the existing capture sees it
-        (``core_contexts.tools.screen.capture_screen``), as PNG."""
+        """The screen, as PNG, through the one capture gate."""
         try:
-            from io import BytesIO
-
-            from PIL import Image
-
-            from backend.core_contexts.tools.screen import capture_screen
-
-            frame = await capture_screen()
-            if frame is None:
-                return ToolFailure(error="the screen could not be captured")
-            buffer = BytesIO()
-            Image.fromarray(frame.data).save(buffer, format="PNG")
-            return ToolResult(
-                output="Screenshot captured successfully",
-                base64_image=base64.b64encode(buffer.getvalue()).decode("utf-8"),
-            )
+            png = await screen_png()
         except Exception as e:
             return ToolFailure(error=str(e))
+        if not png:
+            return ToolFailure(error="the screen could not be captured")
+        return ToolResult(
+            output="Screenshot captured successfully",
+            base64_image=base64.b64encode(png).decode("utf-8"),
+        )
 
     def to_params(self) -> Dict[str, Any]:
         return {

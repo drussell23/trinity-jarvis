@@ -44,7 +44,6 @@ BUILDERS: Dict[str, str] = {
     "backend/core/prime_client.py": "jprime",
     "backend/intelligence/computer_use_refinements.py": "not_a_send",
     "backend/neural_mesh/agents/native_app_control_agent.py": "paid_call",
-    "backend/neural_mesh/agents/visual_browser_agent.py": "seam_refused",
     "backend/vision/claude_vision_analyzer_main.py": "seam_refused",
     "backend/vision/lean_loop.py": "paid_call",
     "backend/vision/local_vision_client.py": "jprime",

@@ -378,7 +378,7 @@ def test_no_site_warns_about_its_own_missing_extra():
     sites = {
         "backend/core/gcp_vm_manager.py": "google-cloud-compute not installed",
         "backend/context_intelligence/automation/google_docs_api.py": "Install: pip install google-auth",
-        "backend/neural_mesh/agents/google_workspace_agent.py": "Google API libraries not available. Install",
+        "backend/system/google_workspace.py": "Google API libraries not available. Install",
         "backend/autonomy/langgraph_engine.py": "LangGraph not available",
         "backend/intelligence/chain_of_thought.py": "LangGraph not available",
         "backend/intelligence/reasoning_graph_engine.py": "LangGraph not available",

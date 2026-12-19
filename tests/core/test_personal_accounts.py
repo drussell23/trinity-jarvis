@@ -312,7 +312,7 @@ def test_the_mail_and_calendar_actions_are_declared_and_bound():
 def test_a_fresh_google_client_tries_to_sign_in(monkeypatch):
     """can_attempt_google_api is False before credentials are loaded, so the
     agent's gate refused Google on every fresh client."""
-    gw = pytest.importorskip("backend.neural_mesh.agents.google_workspace_agent")
+    gw = pytest.importorskip("backend.system.google_workspace")
     client = gw.GoogleWorkspaceClient()
     calls = []
 

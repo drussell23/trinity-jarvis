@@ -174,7 +174,7 @@ def test_the_messages_the_plan_allows_are_in_scope_while_its_steps_run():
             return None
 
     orchestrator = _Orchestrator.__new__(_Orchestrator)
-    for name in ("_registry", "_orchestrator", "_planner", "_tier_router", "_topology", "_classifier",
+    for name in ("_registry", "_orchestrator", "_planner", "_topology", "_classifier",
                  "_consciousness", "_gls", "_prime", "_bus"):
         setattr(orchestrator, name, None)
     orchestrator._live_agents = {}

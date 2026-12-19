@@ -903,6 +903,19 @@ def install_kill_guard() -> bool:
         return True
 
 
+
+def stoppable_listeners(ports: Iterable[int]) -> Set[int]:
+    """The listeners on *ports* this process may stop: :func:`listener_pids`
+    narrowed by :func:`may_signal`, never this process or its parent. For
+    "free the port before I bind it": a port is not a claim on whoever holds
+    it -- the kernel once SIGTERMed every PID ``lsof -ti`` named for the
+    WebSocket router's port, clients included (a browser tab connected to
+    it), and another port sweep stopped any listener at all.
+    Blocking: call it off the event loop. NEVER raises."""
+    spared = {os.getpid(), os.getppid()}
+    return {pid for pid in listener_pids(ports)
+            if pid > 1 and pid not in spared and may_signal(pid)}
+
 __all__ = [
     "HARD_KILL_SIGNAL",
     "install_kill_guard",
@@ -916,5 +929,6 @@ __all__ = [
     "pid_alive",
     "process_started_at",
     "spawn_detached",
+    "stoppable_listeners",
     "trinity_roots",
 ]

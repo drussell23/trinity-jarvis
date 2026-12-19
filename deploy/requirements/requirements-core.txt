@@ -173,7 +173,6 @@ coverage==7.17.2  # coverage: core/ouroboros/governance/coverage_gate.py
 google-auth-oauthlib==1.2.2  # google_auth_oauthlib: context_intelligence/automation/google_docs_api.py
 google-api-python-client==2.202.0  # googleapiclient: context_intelligence/automation/google_docs_api.py
 granian==2.8.7  # granian: core/hyper_runtime.py
-gspread==6.2.1  # gspread: neural_mesh/agents/google_workspace_agent.py
 icalendar==7.3.0  # icalendar: engines/automation_engine.py
 imageio-ffmpeg==0.8.1  # imageio_ffmpeg: core/media_tools.py
 PyJWT==2.15.1  # jwt: core/security/unified_engine.py

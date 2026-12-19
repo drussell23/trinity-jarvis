@@ -159,7 +159,7 @@ def test_the_voice_is_rendered_silently_or_called_out(monkeypatch):
 
 
 def test_google_not_signed_in_says_how_to_sign_in(monkeypatch):
-    from backend.neural_mesh.agents import google_workspace_agent as g
+    from backend.system import google_workspace as g
     monkeypatch.setattr(g, "GOOGLE_API_AVAILABLE", True)
 
     class _Client:
@@ -178,22 +178,18 @@ def test_google_not_signed_in_says_how_to_sign_in(monkeypatch):
 
 
 def test_each_google_service_is_read_and_reported_on_its_own():
-    from backend.neural_mesh.agents.google_workspace_agent import verify_workspace
+    from backend.system.google_workspace import verify_workspace
 
     class _Client:
         async def fetch_unread_emails(self, limit):
             return {"count": 3, "emails": []}
 
         async def get_calendar_events(self, days):
-            return {"error": "calendar API disabled"}
-
-        async def get_contacts(self, limit):
-            raise TimeoutError("people API slow")
+            raise TimeoutError("calendar API slow")
 
     assert asyncio.run(verify_workspace(_Client())) == [
         ("Gmail", True, "3 unread"),
-        ("Calendar", False, "calendar API disabled"),
-        ("Contacts", False, "TimeoutError: people API slow"),
+        ("Calendar", False, "TimeoutError: calendar API slow"),
     ]
 
 

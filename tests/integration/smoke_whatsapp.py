@@ -5,7 +5,7 @@ JARVIS WhatsApp Smoke Test — Narrated Real-Time Execution
 Simulates: "Hey JARVIS, message Zach on WhatsApp saying hey, what's up? Testing."
 
 Pipeline:
-  Intent -> ExecutionTierRouter (NATIVE_APP) -> NativeAppControlAgent
+  Intent -> NativeAppControlAgent
           -> AccessibilityResolver (AX exact coords) -> click/type
 
 Usage:
@@ -88,7 +88,6 @@ async def run() -> None:
     print()
     print("  Agent pipeline:")
     print("    [1] Intent Parser          -> app=WhatsApp  contact=Zach")
-    print("    [2] ExecutionTierRouter    -> NATIVE_APP  (installed app, use AX)")
     print("    [3] NativeAppControlAgent  -> vision-action loop")
     print("    [4] AccessibilityResolver  -> AXUIElement exact coordinates")
     print("    [5] CGEventPost            -> hardware-level click / type")

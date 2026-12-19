@@ -183,7 +183,6 @@ UNHELD_CLIENT_BUILDERS = frozenset({
     "backend/core/proactive_command_detector.py",
     "backend/intelligence/unified_model_serving.py",
     "backend/neural_mesh/agents/predictive_planning_agent.py",
-    "backend/neural_mesh/agents/visual_browser_agent.py",
     "backend/system_control/claude_command_interpreter.py",
     "backend/vision/claude_vision_analyzer_main.py",
     "backend/vision/memory_efficient_vision_analyzer.py",

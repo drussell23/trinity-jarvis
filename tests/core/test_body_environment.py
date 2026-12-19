@@ -96,7 +96,7 @@ def test_the_operator_can_switch_it_off_and_other_platforms_are_untouched(reqs, 
     assert env.sync(reqs.python, platform="otheros")
 
 
-def test_the_windows_file_declares_the_visual_browser_agents_engine():
+def test_the_windows_file_declares_the_browsing_agents_engine():
     windows = env.requirements_file("win32")
     assert env.declared("playwright", "win32")
     assert "playwright install chromium" in env.post_install_steps(windows)

@@ -1623,7 +1623,7 @@ class AgentCapabilityIndex:
         if any(pat in goal_lower for pat in ("http://", "https://", "www.", ".com", ".org", ".net")):
             for manifest in self._manifests.values():
                 if manifest.supported_url_patterns:
-                    primary = next(iter(sorted(manifest.capabilities)), "visual_browser")
+                    primary = next(iter(sorted(manifest.capabilities)), "computer_use")
                     return primary, "computer_use"
 
         # 4. Capability token present in goal text
@@ -1636,7 +1636,7 @@ class AgentCapabilityIndex:
 
     def _find_fallback(self, primary: str) -> Optional[str]:
         """Return the best fallback capability that differs from primary."""
-        for fb in ("visual_browser", "computer_use", "native_app_control"):
+        for fb in ("computer_use", "native_app_control"):
             if fb == primary:
                 continue
             for manifest in self._manifests.values():

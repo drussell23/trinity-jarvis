@@ -75,23 +75,10 @@ class NetworkRecoveryAPI:
                 )
                 
                 if result.returncode != 0:
+                    # Diagnosis only: the system's DNS daemon is the operator's, not
+                    # JARVIS's to restart (it once ran sudo killall -HUP on it).
                     diagnosis["issue"] = "no_internet"
                     diagnosis["suggestions"].append("Check network connection")
-                    
-                    # Try to reset network
-                    subprocess.run(["sudo", "dscacheutil", "-flushcache"], capture_output=True)
-                    subprocess.run(["sudo", "killall", "-HUP", "mDNSResponder"], capture_output=True)
-                    
-                    # Check again
-                    result = subprocess.run(
-                        ["ping", "-c", "1", "-t", "2", "8.8.8.8"],
-                        capture_output=True,
-                        text=True
-                    )
-                    
-                    if result.returncode == 0:
-                        diagnosis["recovered"] = True
-                        diagnosis["issue"] = "dns_cache"
                 else:
                     # Network is fine, might be service issue
                     diagnosis["issue"] = "service_issue"

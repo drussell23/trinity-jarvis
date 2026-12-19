@@ -930,39 +930,19 @@ class StabilizedChromeLauncher:
             await asyncio.sleep(0.2)
         return False
     
-    async def _kill_existing_chrome_on_port(self, port: int) -> bool:
-        """Kill any existing Chrome process using the CDP port."""
-        try:
-            import psutil
-            
-            for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
-                try:
-                    cmdline = proc.info.get('cmdline', [])
-                    if cmdline and f'--remote-debugging-port={port}' in ' '.join(cmdline):
-                        logger.info(f"[StabilizedChromeLauncher] Killing existing Chrome on port {port} (PID {proc.pid})")
-                        proc.terminate()
-                        await asyncio.sleep(1.0)
-                        if proc.is_running():
-                            proc.kill()
-                        return True
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    continue
-            return False
-        except ImportError:
-            return False
-        except Exception as e:
-            logger.warning(f"[StabilizedChromeLauncher] Failed to kill existing Chrome: {e}")
-            return False
-    
     async def launch_stabilized_chrome(
         self,
         url: Optional[str] = None,
         incognito: bool = False,
-        kill_existing: bool = True,
         headless: bool = False,
     ) -> bool:
         """
         Launch Chrome with stability flags to prevent code 5 crashes.
+
+        Only the automation profile's Chrome is ever stopped (adopted, or
+        replaced when unusable). It once also killed any Chrome carrying the
+        chosen debugging port, a port just found free, so only a Chrome
+        that was not ours could match (tests/core/test_no_external_kills.py).
         
         This is the CURE - we ensure Chrome starts with GPU disabled,
         memory limited, and Metal bypassed (on macOS).
@@ -1000,10 +980,6 @@ class StabilizedChromeLauncher:
             # ghost_hands' background-actuator start.
             from backend.core.async_offload import call_off_loop
             self._cdp_port = await call_off_loop(self._find_available_cdp_port)
-            
-            # Kill existing Chrome on the port if requested
-            if kill_existing:
-                await self._kill_existing_chrome_on_port(self._cdp_port)
             
             # Build command
             cmd = [self._chrome_binary]
@@ -1142,7 +1118,6 @@ class StabilizedChromeLauncher:
         return await self.launch_stabilized_chrome(
             url=url,
             incognito=incognito,
-            kill_existing=True,
         )
     
     async def preemptive_restart_if_needed(self, memory_threshold_mb: float) -> bool:

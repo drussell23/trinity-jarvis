@@ -35,7 +35,7 @@ async def test_launch_includes_automation_user_data_dir(monkeypatch):
     monkeypatch.setattr(asyncio, "create_subprocess_exec", _fake_create_subprocess_exec)
     monkeypatch.setattr(asyncio, "sleep", _fake_sleep)
 
-    ok = await launcher.launch_stabilized_chrome(url="http://localhost:3000", kill_existing=False)
+    ok = await launcher.launch_stabilized_chrome(url="http://localhost:3000")
     assert ok is True
     assert any(part.startswith("--user-data-dir=") for part in captured_cmd), captured_cmd
 
@@ -64,7 +64,7 @@ async def test_exit_zero_requires_cdp_ready(monkeypatch):
     monkeypatch.setattr(asyncio, "create_subprocess_exec", _fake_create_subprocess_exec)
     monkeypatch.setattr(asyncio, "sleep", _fake_sleep)
 
-    ok = await launcher.launch_stabilized_chrome(kill_existing=False)
+    ok = await launcher.launch_stabilized_chrome()
     assert ok is False
 
 
@@ -101,7 +101,7 @@ async def test_running_profile_holder_with_cdp_is_adopted_not_relaunched(monkeyp
     monkeypatch.setattr(launcher, "_is_cdp_endpoint_ready", _cdp_ready)
     monkeypatch.setattr(asyncio, "create_subprocess_exec", _no_spawn)
 
-    assert await launcher.launch_stabilized_chrome(kill_existing=False) is True
+    assert await launcher.launch_stabilized_chrome() is True
     assert launcher.get_cdp_port() == 9222
     assert launcher._adopted_pid == 29468
 
@@ -122,7 +122,7 @@ async def test_holder_without_cdp_is_replaced_then_launched(monkeypatch, tmp_pat
     monkeypatch.setattr(launcher, "_is_cdp_endpoint_ready", _cdp_ready)
     monkeypatch.setattr(asyncio, "create_subprocess_exec", _spawn)
 
-    assert await launcher.launch_stabilized_chrome(kill_existing=False) is True
+    assert await launcher.launch_stabilized_chrome() is True
     assert stopped == [777]
     assert launcher.get_cdp_port() == 9223
 
@@ -147,7 +147,7 @@ async def test_exit_21_is_a_handoff_not_a_crash(monkeypatch, tmp_path, caplog):
     monkeypatch.setattr(asyncio, "create_subprocess_exec", _spawn)
 
     with caplog.at_level("ERROR"):
-        assert await launcher.launch_stabilized_chrome(kill_existing=False) is True
+        assert await launcher.launch_stabilized_chrome() is True
     assert launcher.get_cdp_port() == 9222
     assert not [r for r in caplog.records if "crashed" in r.getMessage()]
 

@@ -9928,10 +9928,10 @@ class ProcessOrchestrator:
                             except ImportError:
                                 pass  # GlobalProcessRegistry not available
 
-                            cmdline = ' '.join(proc.cmdline())
-
-                            # Only kill JARVIS-related processes
-                            if any(x in cmdline.lower() for x in ['jarvis', 'prime', 'reactor']):
+                            # Only what this process may stop (process_identity.may_signal),
+                            # never by command-line words (tests/core/test_no_external_kills.py)
+                            from backend.core.process_identity import may_signal
+                            if may_signal(conn.pid):
                                 logger.info(f"[v95.9] Terminating stale process: {proc.name()} (PID={conn.pid})")
                                 proc.terminate()
 
@@ -10015,19 +10015,13 @@ class ProcessOrchestrator:
                     except ImportError:
                         pass
 
-                    # Get process info to verify it's JARVIS-related
-                    ps_result = subprocess.run(
-                        ['ps', '-p', str(pid), '-o', 'comm='],
-                        capture_output=True,
-                        text=True,
-                        timeout=2.0
-                    )
-
-                    if ps_result.returncode == 0:
-                        proc_name = ps_result.stdout.strip().lower()
-                        if not any(x in proc_name for x in ['python', 'jarvis', 'prime', 'reactor', 'uvicorn']):
-                            logger.debug(f"[v193.0] lsof: PID {pid} ({proc_name}) not JARVIS-related")
-                            return False
+                    # Ours to stop? (process_identity.may_signal: structure, not
+                    # names -- "python" in a process name once qualified the
+                    # operator's own servers; tests/core/test_no_external_kills.py)
+                    from backend.core.process_identity import may_signal
+                    if not may_signal(pid):
+                        logger.debug(f"[v193.0] lsof: PID {pid} on port {port} is not ours")
+                        return False
 
                     # Kill the process
                     logger.info(f"[v193.0] lsof: Terminating stale process PID={pid} on port {port}")
@@ -14519,11 +14513,7 @@ class ProcessOrchestrator:
                     pid = int(pid_str)
 
                     # v93.15: CRITICAL - Never kill the current process or its parent
-                    if pid == current_pid:
-                        logger.debug(f"    Skipping current process (PID: {pid}) on port {port}")
-                        continue
-                    if pid == parent_pid:
-                        logger.debug(f"    Skipping parent process (PID: {pid}) on port {port}")
+                    if pid in (current_pid, parent_pid):
                         continue
 
                     # v111.3: CRITICAL - Never kill processes we spawned in this session
@@ -14546,6 +14536,13 @@ class ProcessOrchestrator:
                             continue
                     except ImportError:
                         pass  # GlobalProcessRegistry not available
+
+                    # Ours to stop? (process_identity.may_signal): a listener
+                    # that is not ours is left alone (tests/core/test_no_external_kills.py)
+                    from backend.core.process_identity import may_signal
+                    if not may_signal(pid):
+                        logger.info(f"    Port {port} held by PID {pid}, not ours: left alone")
+                        continue
 
                     os.kill(pid, signal.SIGTERM)
                     logger.info(f"    🔪 Killed stale process on port {port} (PID: {pid})")

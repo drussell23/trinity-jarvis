@@ -8284,31 +8284,28 @@ async def _read_process_errors() -> str:
 
 
 async def _kill_existing_on_port(port: int) -> bool:
-    """Kill any existing process on the port."""
-    import subprocess
+    """Stop a listener on *port* that is JARVIS's own (an orphaned loading
+    server from an earlier boot). Only those: ``lsof -ti`` once named every
+    PID on the port, clients included, and each got ``kill -9``
+    (tests/core/test_no_external_kills.py). A listener that is not ours is
+    left alone; the start then reports the port taken."""
+    from backend.core.process_identity import HARD_KILL_SIGNAL, stoppable_listeners
     try:
-        # Find process using the port
-        result = subprocess.run(
-            ["lsof", "-ti", f":{port}"],
-            capture_output=True,
-            text=True,
-            timeout=5
-        )
-        if result.returncode == 0 and result.stdout.strip():
-            pids = result.stdout.strip().split('\n')
-            for pid in pids:
-                try:
-                    subprocess.run(["kill", "-9", pid], timeout=2)
-                    logger.info(f"Killed existing process on port {port}: PID {pid}")
-                except Exception:
-                    pass
-            await asyncio.sleep(0.5)  # Give time for port to be released
-            return True
+        pids = await asyncio.to_thread(stoppable_listeners, {port})
     except asyncio.CancelledError:
         raise
-    except Exception as e:
-        logger.debug(f"No existing process to kill on port {port}: {e}")
-    return False
+    except Exception as e:  # noqa: BLE001 -- no answer, nothing stopped
+        logger.debug(f"Port {port} owners unreadable: {e}")
+        return False
+    for pid in pids:
+        try:
+            os.kill(pid, HARD_KILL_SIGNAL)
+            logger.info(f"Stopped our stale process on port {port}: PID {pid}")
+        except ProcessLookupError:
+            pass
+    if pids:
+        await asyncio.sleep(0.5)  # Give time for port to be released
+    return bool(pids)
 
 
 async def start_loading_server_background() -> bool:

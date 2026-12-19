@@ -3940,17 +3940,14 @@ class ProcessCleanupManager:
         freed = await self._clear_python_caches()
         total_freed_mb += freed
         
-        # 2. Aggressively trim Chrome helpers
-        freed = await self._trim_chrome_helpers(max_helpers=4)  # More aggressive limit
-        total_freed_mb += freed
-        
-        # 3. IPC resource cleanup
+        # 2. IPC resource cleanup (Chrome's helpers are the operator's: never
+        #    killed for memory -- tests/core/test_no_external_kills.py)
         try:
             self._cleanup_ipc_resources()
         except Exception as e:
             logger.debug(f"IPC cleanup failed: {e}")
         
-        # 4. Garbage collection with full sweep
+        # 3. Garbage collection with full sweep
         try:
             import gc
             gc.collect()
@@ -3959,7 +3956,7 @@ class ProcessCleanupManager:
         except Exception:
             pass
         
-        # 5. Unload cached models if ML registry is available
+        # 4. Unload cached models if ML registry is available
         freed = await self._unload_cached_models()
         total_freed_mb += freed
         
@@ -3978,13 +3975,13 @@ class ProcessCleanupManager:
         except Exception:
             pass
         
-        # 6. Try cloud offload if local cleanup wasn't enough
+        # 5. Try cloud offload if local cleanup wasn't enough
         offload_result = await self._trigger_cloud_offload()
         if offload_result["success"]:
             logger.info(f"☁️  Cloud offload freed {offload_result['memory_freed_mb']:.0f}MB")
             return
 
-        # 7. GCP Spot VM as last resort
+        # 6. GCP Spot VM as last resort
         vm_result = await self._trigger_gcp_spot_vm()
         if vm_result.get("success"):
             logger.info(f"🚀 GCP Spot VM created for ML offload")
@@ -4048,10 +4045,8 @@ class ProcessCleanupManager:
         # 1. Clear Python internal caches (often holds 50-100MB on long-running processes)
         freed_by_caches = await self._clear_python_caches()
         
-        # 2. Trim Chrome helper processes if there are too many
-        chrome_freed = await self._trim_chrome_helpers(max_helpers=6)
-        
-        # 3. Garbage collection
+        # 2. Garbage collection (Chrome's helpers are the operator's: never
+        #    killed for memory -- tests/core/test_no_external_kills.py)
         try:
             import gc
             gc.collect()
@@ -4059,13 +4054,13 @@ class ProcessCleanupManager:
         except Exception:
             pass
         
-        # 4. Log effectiveness
+        # 3. Log effectiveness
         try:
             import psutil
             mem_after = psutil.virtual_memory().percent
             logger.info(
                 f"📊 Moderate relief complete: {mem_before:.1f}% → {mem_after:.1f}% "
-                f"(caches: {freed_by_caches:.0f}MB, chrome: {chrome_freed:.0f}MB)"
+                f"(caches: {freed_by_caches:.0f}MB)"
             )
         except Exception:
             pass
@@ -4116,66 +4111,6 @@ class ProcessCleanupManager:
         
         return freed_mb
     
-    async def _trim_chrome_helpers(self, max_helpers: int = 8) -> float:
-        """
-        v210.0: Trim excessive Chrome helper processes.
-        
-        Chrome spawns many helper processes (GPU, renderer, utility).
-        If there are too many, kill the oldest/least active ones.
-        
-        Returns estimated MB freed.
-        """
-        freed_mb = 0.0
-        
-        try:
-            import psutil
-            
-            # Find Chrome helper processes
-            chrome_helpers = []
-            for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'memory_info', 'create_time']):
-                try:
-                    name = proc.info.get('name', '').lower()
-                    cmdline = ' '.join(proc.info.get('cmdline') or []).lower()
-                    
-                    # Chrome helper patterns
-                    if 'google chrome helper' in name or 'chrome helper' in name:
-                        mem = proc.info.get('memory_info')
-                        if mem:
-                            chrome_helpers.append({
-                                'pid': proc.info['pid'],
-                                'mem_mb': mem.rss / (1024 ** 2),
-                                'created': proc.info.get('create_time', 0),
-                                'is_gpu': 'gpu' in cmdline,
-                                'is_renderer': 'renderer' in cmdline,
-                            })
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    continue
-            
-            # Sort by memory usage (descending) and creation time (oldest first)
-            chrome_helpers.sort(key=lambda x: (-x['mem_mb'], x['created']))
-            
-            # Don't kill GPU or essential renderer processes
-            non_essential = [h for h in chrome_helpers if not h['is_gpu']]
-            
-            # Kill excess helpers
-            if len(non_essential) > max_helpers:
-                to_kill = non_essential[max_helpers:]
-                for helper in to_kill[:3]:  # Kill at most 3 at a time
-                    try:
-                        os.kill(helper['pid'], signal.SIGTERM)
-                        freed_mb += helper['mem_mb']
-                        logger.debug(f"Trimmed Chrome helper PID {helper['pid']} ({helper['mem_mb']:.0f}MB)")
-                    except Exception:
-                        pass
-                
-                if freed_mb > 0:
-                    logger.info(f"🔪 Trimmed {len(to_kill[:3])} Chrome helpers (freed ~{freed_mb:.0f}MB)")
-        
-        except Exception as e:
-            logger.debug(f"Chrome helper trimming failed: {e}")
-        
-        return freed_mb
-
     def _kill_non_essential_processes(self) -> List[Dict]:
         """
         Kill non-essential JARVIS processes to free memory.
@@ -4197,7 +4132,7 @@ class ProcessCleanupManager:
                     # Check if it's a non-essential process
                     is_non_essential = any(
                         pattern in cmdline for pattern in non_essential_patterns
-                    )
+                    ) and self._is_jarvis_process(proc)  # ownership, not words
 
                     if is_non_essential:
                         mem_mb = proc.info.get('memory_info', {})
@@ -6647,66 +6582,6 @@ class ProcessCleanupManager:
                 continue
         return None
 
-    def kill_hanging_start_system_processes(self, timeout_minutes: float = 5.0) -> List[Dict]:
-        """
-        Kill hanging start_system.py processes that have been running too long.
-
-        A start_system.py process should complete within a few minutes. If it's been
-        running longer than timeout_minutes, it's likely hung during initialization.
-
-        Args:
-            timeout_minutes: Kill processes running longer than this (default: 5 minutes)
-
-        Returns:
-            List of killed process info
-        """
-        killed = []
-        timeout_seconds = timeout_minutes * 60
-        current_time = time.time()
-
-        for proc in psutil.process_iter(["pid", "name", "cmdline", "create_time"]):
-            try:
-                cmdline = " ".join(proc.cmdline())
-
-                # Check if it's start_system.py
-                if "start_system.py" in cmdline and "python" in proc.name().lower():
-                    # Calculate how long it's been running
-                    age_seconds = current_time - proc.create_time()
-
-                    if age_seconds > timeout_seconds:
-                        logger.warning(
-                            f"⏱️  Found hanging start_system.py (PID: {proc.pid}, "
-                            f"running for {age_seconds/60:.1f} minutes)"
-                        )
-
-                        # Try graceful termination first
-                        try:
-                            proc.terminate()
-                            try:
-                                proc.wait(timeout=3)
-                                killed.append({
-                                    "pid": proc.pid,
-                                    "age_minutes": age_seconds / 60,
-                                    "method": "SIGTERM"
-                                })
-                                logger.info(f"✅ Terminated hanging start_system.py (PID: {proc.pid})")
-                            except psutil.TimeoutExpired:
-                                # Force kill if graceful fails
-                                proc.kill()
-                                killed.append({
-                                    "pid": proc.pid,
-                                    "age_minutes": age_seconds / 60,
-                                    "method": "SIGKILL"
-                                })
-                                logger.info(f"✅ Force-killed hanging start_system.py (PID: {proc.pid})")
-                        except psutil.NoSuchProcess:
-                            pass  # Already gone
-
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-
-        return killed
-
     def emergency_cleanup_all_jarvis(self, force_kill: bool = False) -> Dict[str, Any]:
         """
         Emergency cleanup - kill ALL JARVIS-related processes and clean up resources.
@@ -6728,18 +6603,8 @@ class ProcessCleanupManager:
             "vms_deleted": [],
             "vm_errors": [],
             "ml_engine_shutdown": None,
-            "hanging_start_system": [],
             "errors": [],
         }
-
-        # Step 0: Kill any hanging start_system.py processes first
-        try:
-            hanging = self.kill_hanging_start_system_processes(timeout_minutes=5.0)
-            results["hanging_start_system"] = hanging
-            if hanging:
-                logger.info(f"🧹 Killed {len(hanging)} hanging start_system.py process(es)")
-        except Exception as e:
-            logger.error(f"Failed to kill hanging start_system.py: {e}")
 
         # Step 1: Find and kill all JARVIS processes
         for proc in psutil.process_iter(["pid", "name", "cmdline", "create_time"]):
@@ -6748,28 +6613,12 @@ class ProcessCleanupManager:
                 cmdline = " ".join(proc.cmdline()).lower()
                 proc_name = proc.name().lower()
 
-                # Look for any JARVIS patterns in command line or process name
-                is_jarvis_related = False
-                for pattern in self.config["jarvis_patterns"]:
-                    if pattern.lower() in cmdline or pattern.lower() in proc_name:
-                        # Check it's not an excluded process (IDE, etc)
-                        is_excluded = any(
-                            excl.lower() in cmdline or excl.lower() in proc_name
-                            for excl in self.config["jarvis_excluded_patterns"]
-                        )
-                        if not is_excluded:
-                            is_jarvis_related = True
-                            break
-
-                # Also check if it's a Python process running in JARVIS directory
-                if "python" in proc_name and "jarvis-ai-agent" in cmdline:
-                    is_jarvis_related = True
-
-                # Check if it's a Node process for JARVIS frontend
-                if ("node" in proc_name or "npm" in proc_name) and (
-                    "jarvis" in cmdline or "localhost:3000" in cmdline
-                ):
-                    is_jarvis_related = True
+                # One matcher, with the ownership rule (process_identity.may_signal):
+                # this loop once matched words on any command line, so an
+                # operator's shell mentioning "jarvis", or any node or npm
+                # serving localhost:3000, was killed with JARVIS
+                # (tests/core/test_no_external_kills.py).
+                is_jarvis_related = proc.pid != os.getpid() and self._is_jarvis_process(proc)
 
                 if is_jarvis_related:
                     # v89.0: CRITICAL - Check if this is a protected process before killing
@@ -7029,315 +6878,6 @@ class ProcessCleanupManager:
 
         return recovery_needed
 
-    def stop_current_jarvis_instance(
-        self,
-        graceful_timeout: float = 10.0,
-        exclude_current: bool = True,
-        ui_mode: Optional[str] = None,
-        force_code_reload: bool = True
-    ) -> Dict[str, Any]:
-        """
-        Dynamically stop the currently running JARVIS instance(s).
-        Robust, graceful shutdown with fallback to force kill.
-        ENHANCED: Detects code changes and ensures fresh process startup.
-
-        Args:
-            graceful_timeout: Seconds to wait for graceful shutdown before force kill
-            exclude_current: If True, don't kill the current Python process
-            ui_mode: If specified, close specific UI (web-app/macos)
-            force_code_reload: If True, ensures old code is purged from running processes
-
-        Returns:
-            Dictionary with shutdown results including code_change_detected
-        """
-        current_pid = os.getpid()
-        results = {
-            "processes_stopped": [],
-            "ui_closed": [],
-            "errors": [],
-            "graceful_stops": 0,
-            "force_kills": 0,
-            "code_change_detected": False,
-            "stale_processes_found": []
-        }
-
-        # Step 0: Check for code changes (ENHANCED)
-        if force_code_reload:
-            try:
-                # Get current code hash
-                current_hash = self._get_code_hash()
-
-                # Check if any running JARVIS process has different code
-                for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'create_time']):
-                    try:
-                        if exclude_current and proc.pid == current_pid:
-                            continue
-
-                        cmdline = ' '.join(proc.cmdline()) if proc.cmdline() else ''
-                        if 'start_system.py' in cmdline or 'main.py' in cmdline:
-                            # This is a JARVIS process - mark as stale if code changed
-                            results["stale_processes_found"].append({
-                                "pid": proc.pid,
-                                "age_hours": (time.time() - proc.create_time()) / 3600,
-                                "cmdline": cmdline
-                            })
-                            results["code_change_detected"] = True
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        continue
-
-                if results["code_change_detected"]:
-                    logger.warning(f"⚠️  Found {len(results['stale_processes_found'])} process(es) running OLD code")
-                    logger.info("🔄 Will force restart to ensure fresh code execution")
-            except Exception as e:
-                logger.warning(f"Could not check code changes: {e}")
-
-        logger.info("🛑 Stopping current JARVIS instance(s)...")
-
-        # Step 1: Close UI applications first
-        if ui_mode == "web-app" or ui_mode is None:
-            # Close browser tabs with JARVIS
-            try:
-                import subprocess
-                # AppleScript to close JARVIS tabs in all browsers
-                applescript = '''
-                tell application "System Events"
-                    set browserList to {"Google Chrome", "Safari", "Arc", "Firefox"}
-                    repeat with browserName in browserList
-                        if exists (processes where name is browserName) then
-                            tell application browserName
-                                set windowCount to number of windows
-                                repeat with x from 1 to windowCount
-                                    set tabCount to number of tabs in window x
-                                    repeat with y from tabCount to 1 by -1
-                                        try
-                                            set tabURL to URL of tab y of window x
-                                            if tabURL contains "localhost:3000" or tabURL contains "localhost:8000" then
-                                                close tab y of window x
-                                                set end of ui_closed of results to {browser: browserName, url: tabURL}
-                                            end if
-                                        end try
-                                    end repeat
-                                end repeat
-                            end tell
-                        end if
-                    end repeat
-                end tell
-                '''
-                subprocess.run(['osascript', '-e', applescript], capture_output=True, timeout=5)
-                results["ui_closed"].append({"type": "web-app", "status": "attempted"})
-            except Exception as e:
-                logger.warning(f"Could not close browser tabs: {e}")
-
-        if ui_mode == "macos" or ui_mode is None:
-            # Close macOS HUD app
-            try:
-                for proc in psutil.process_iter(['pid', 'name']):
-                    if proc.name() == "JARVIS-HUD":
-                        logger.info(f"Closing JARVIS-HUD app (PID: {proc.pid})")
-                        proc.terminate()
-                        try:
-                            proc.wait(timeout=3)
-                            results["ui_closed"].append({"type": "macos", "pid": proc.pid, "status": "closed"})
-                        except psutil.TimeoutExpired:
-                            proc.kill()
-                            results["ui_closed"].append({"type": "macos", "pid": proc.pid, "status": "force_killed"})
-            except Exception as e:
-                logger.warning(f"Could not close JARVIS-HUD: {e}")
-
-        # Step 2: Find and stop JARVIS processes
-        jarvis_processes = []
-
-        for proc in psutil.process_iter(['pid', 'name', 'cmdline', 'create_time']):
-            try:
-                cmdline = ' '.join(proc.cmdline()) if proc.cmdline() else ''
-                proc_name = proc.name().lower()
-
-                # Exclude current process if requested
-                if exclude_current and proc.pid == current_pid:
-                    continue
-
-                # Check if it's a JARVIS process
-                is_jarvis = False
-
-                # Check patterns
-                for pattern in self.config["jarvis_patterns"]:
-                    if pattern.lower() in cmdline.lower() or pattern.lower() in proc_name:
-                        # Check it's not excluded
-                        is_excluded = False
-                        for excluded in self.config["jarvis_excluded_patterns"]:
-                            if excluded.lower() in cmdline.lower():
-                                is_excluded = True
-                                break
-
-                        if not is_excluded:
-                            is_jarvis = True
-                            break
-
-                # Also check ports
-                if not is_jarvis:
-                    try:
-                        for conn in proc.connections():
-                            if conn.laddr.port in self.config["jarvis_port_patterns"]:
-                                is_jarvis = True
-                                break
-                    except (psutil.AccessDenied, psutil.NoSuchProcess):
-                        pass
-
-                if is_jarvis:
-                    jarvis_processes.append({
-                        'process': proc,
-                        'pid': proc.pid,
-                        'name': proc.name(),
-                        'cmdline': cmdline,
-                        'age': time.time() - proc.create_time()
-                    })
-
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                continue
-
-        # Step 3: Gracefully terminate processes
-        logger.info(f"Found {len(jarvis_processes)} JARVIS process(es) to stop")
-
-        for proc_info in jarvis_processes:
-            proc = proc_info['process']
-            pid = proc_info['pid']
-
-            try:
-                logger.info(f"  → Stopping PID {pid}: {proc_info['name']}")
-
-                # Send SIGTERM (graceful)
-                proc.terminate()
-
-                try:
-                    # Wait for graceful shutdown
-                    proc.wait(timeout=graceful_timeout)
-                    results["processes_stopped"].append({
-                        "pid": pid,
-                        "name": proc_info['name'],
-                        "method": "SIGTERM",
-                        "status": "success"
-                    })
-                    results["graceful_stops"] += 1
-                    logger.info(f"    ✓ Gracefully stopped PID {pid}")
-
-                except psutil.TimeoutExpired:
-                    # Force kill if graceful fails
-                    logger.warning(f"    ⚠️  PID {pid} didn't stop gracefully, force killing...")
-                    proc.kill()
-                    proc.wait(timeout=3)  # Wait for kill to complete
-                    results["processes_stopped"].append({
-                        "pid": pid,
-                        "name": proc_info['name'],
-                        "method": "SIGKILL",
-                        "status": "force_killed"
-                    })
-                    results["force_kills"] += 1
-                    logger.info(f"    ✓ Force-killed PID {pid}")
-
-            except psutil.NoSuchProcess:
-                # Already dead
-                results["processes_stopped"].append({
-                    "pid": pid,
-                    "name": proc_info['name'],
-                    "status": "already_stopped"
-                })
-                logger.info(f"    ✓ PID {pid} already stopped")
-
-            except Exception as e:
-                error_msg = f"Failed to stop PID {pid}: {e}"
-                results["errors"].append(error_msg)
-                logger.error(f"    ✗ {error_msg}")
-
-        # Step 4: Clean up ports
-        freed_ports = []
-        for port in self.config["jarvis_port_patterns"]:
-            try:
-                # Check if port is still in use
-                port_in_use = False
-                for conn in psutil.net_connections():
-                    if conn.laddr.port == port:
-                        port_in_use = True
-                        break
-
-                if not port_in_use:
-                    freed_ports.append(port)
-            except:
-                pass
-
-        results["ports_freed"] = freed_ports
-
-        # Step 5: ENHANCED - Verify all processes are actually dead (wait loop)
-        max_verification_wait = 5  # seconds
-        verification_start = time.time()
-        still_alive = []
-
-        logger.info("🔍 Verifying all processes terminated...")
-
-        while (time.time() - verification_start) < max_verification_wait:
-            still_alive = []
-
-            for proc_info in results["processes_stopped"]:
-                pid = proc_info["pid"]
-                if psutil.pid_exists(pid):
-                    try:
-                        proc = psutil.Process(pid)
-                        # Double-check it's not a different process that reused the PID
-                        cmdline = ' '.join(proc.cmdline()) if proc.cmdline() else ''
-                        if 'jarvis' in cmdline.lower() or 'start_system' in cmdline.lower():
-                            still_alive.append(pid)
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        pass
-
-            if not still_alive:
-                break
-
-            time.sleep(0.5)
-
-        if still_alive:
-            logger.warning(f"⚠️  {len(still_alive)} process(es) still alive after {max_verification_wait}s: {still_alive}")
-            results["errors"].append(f"Processes still running: {still_alive}")
-        else:
-            logger.info("✅ All processes verified terminated")
-            results["all_processes_terminated"] = True
-
-        # Step 6: ENHANCED - Clear Python module cache if code changed
-        if results["code_change_detected"] and force_code_reload:
-            try:
-                import sys
-                cleared_count = 0
-
-                # Get list of jarvis-related modules
-                modules_to_clear = [
-                    mod_name for mod_name in list(sys.modules.keys())
-                    if any(keyword in mod_name.lower() for keyword in ['jarvis', 'backend', 'frontend', 'intelligence', 'voice'])
-                ]
-
-                # Clear them
-                for mod_name in modules_to_clear:
-                    try:
-                        del sys.modules[mod_name]
-                        cleared_count += 1
-                    except:
-                        pass
-
-                logger.info(f"🧹 Cleared {cleared_count} Python modules from cache to ensure fresh code")
-                results["modules_cleared"] = cleared_count
-            except Exception as e:
-                logger.warning(f"Could not clear module cache: {e}")
-
-        # Summary
-        logger.info(f"✅ Stopped {results['graceful_stops']} process(es) gracefully")
-        if results["force_kills"] > 0:
-            logger.warning(f"⚠️  Force-killed {results['force_kills']} process(es)")
-        if results["errors"]:
-            logger.error(f"❌ {len(results['errors'])} error(s) occurred")
-
-        logger.info(f"🔓 Freed {len(freed_ports)} port(s): {freed_ports}")
-
-        if results["code_change_detected"]:
-            logger.info("🔄 Code changes detected - fresh startup recommended")
-
-        return results
 
 
 # Convenience functions for integration
@@ -7588,8 +7128,8 @@ def prevent_multiple_jarvis_instances(auto_cleanup: bool = True, max_retries: in
                         except Exception as e:
                             logger.warning(f"Failed to terminate PID {pid}: {e}")
                     
-                    # Wait for port to be released
-                    import time
+                    # Wait for port to be released (module `time`: a local
+                    # import here made `time` unbound in step 4's branch)
                     time.sleep(1.0)
                     continue  # Retry the check
                     
@@ -7609,39 +7149,30 @@ def prevent_multiple_jarvis_instances(auto_cleanup: bool = True, max_retries: in
 
         # Step 4: Final port availability check using socket
         if not manager.ensure_single_instance():
-            # Try to find what's using the port
+            # Only a listener of ours is stopped (process_identity.stoppable_listeners):
+            # every PID `lsof -i :<port> -t` named, clients included, was
+            # once SIGTERMed then SIGKILLed (tests/core/test_no_external_kills.py).
             try:
-                import subprocess
-                result = subprocess.run(
-                    ["lsof", "-i", f":{target_port}", "-t"],
-                    capture_output=True, text=True, timeout=5
-                )
-                if result.returncode == 0 and result.stdout.strip():
-                    blocking_pids = result.stdout.strip().split('\n')
-                    
-                    if auto_cleanup:
-                        logger.warning(f"🔄 Port {target_port} blocked by PIDs: {blocking_pids}. Cleaning up...")
-                        for pid_str in blocking_pids:
-                            try:
-                                pid = int(pid_str.strip())
-                                if pid != current_pid:
-                                    os.kill(pid, signal.SIGTERM)
-                                    time.sleep(0.5)
-                                    if psutil.pid_exists(pid):
-                                        os.kill(pid, signal.SIGKILL)
-                                    logger.info(f"✅ Killed blocking process PID {pid}")
-                            except (ValueError, ProcessLookupError):
-                                pass
-                        
-                        # Wait and recheck
-                        import time
-                        time.sleep(1.0)
-                        if manager.ensure_single_instance():
-                            return True, f"Port {target_port} cleared - safe to start JARVIS"
-                    
+                from backend.core.process_identity import HARD_KILL_SIGNAL, stoppable_listeners
+                blocking_pids = sorted(stoppable_listeners({target_port}))
+                if blocking_pids and auto_cleanup:
+                    logger.warning(f"🔄 Port {target_port} blocked by our PIDs: {blocking_pids}. Cleaning up...")
+                    for pid in blocking_pids:
+                        try:
+                            os.kill(pid, signal.SIGTERM)
+                            time.sleep(0.5)
+                            if psutil.pid_exists(pid):
+                                os.kill(pid, HARD_KILL_SIGNAL)
+                            logger.info(f"✅ Stopped blocking process PID {pid}")
+                        except ProcessLookupError:
+                            pass
+                    time.sleep(1.0)
+                    if manager.ensure_single_instance():
+                        return True, f"Port {target_port} cleared - safe to start JARVIS"
+                if blocking_pids:
                     return False, f"Port {target_port} blocked by PIDs: {blocking_pids}"
-            except Exception as e:
-                logger.debug(f"lsof check failed: {e}")
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"port owner check failed: {e}")
             
             return False, f"Port {target_port} in use. Another process may be running."
 

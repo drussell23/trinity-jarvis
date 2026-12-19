@@ -12146,49 +12146,38 @@ class TrinityUnifiedOrchestrator:
         return True
 
     async def _kill_process_on_port(self, port: int, label: str = "") -> bool:
-        """
-        v153.0: Kill any process listening on the given port.
-        Uses psutil if available, falls back to lsof+kill subprocess.
-        """
+        """Stop the listeners on *port* this process may stop
+        (process_identity.stoppable_listeners: owned, never a client, never
+        itself). It once stopped ANY listener, and its lsof fallback every PID
+        on the port, clients included (tests/core/test_no_external_kills.py)."""
+        from backend.core.process_identity import HARD_KILL_SIGNAL, stoppable_listeners
         try:
-            import psutil
-            for conn in psutil.net_connections(kind='inet'):
-                if conn.laddr.port == port and conn.status == 'LISTEN':
-                    try:
-                        proc = psutil.Process(conn.pid)
-                        logger.info(
-                            f"[Supervisor] Killing {label} PID {conn.pid} on port {port}"
-                        )
-                        proc.terminate()
-                        try:
-                            proc.wait(timeout=5)
-                        except psutil.TimeoutExpired:
-                            proc.kill()
-                        return True
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        pass
+            pids = await asyncio.to_thread(stoppable_listeners, {port})
+        except Exception as e:  # noqa: BLE001 -- no answer, nothing stopped
+            logger.debug(f"[Supervisor] port {port} owners unreadable: {e}")
             return False
-        except ImportError:
-            # Fallback: use lsof + kill (works on macOS/Linux without psutil)
+        for pid in pids:
+            logger.info(f"[Supervisor] Stopping {label} PID {pid} on port {port}")
             try:
-                result = await asyncio.create_subprocess_exec(
-                    "lsof", "-ti", f":{port}",
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.DEVNULL,
-                )
-                stdout, _ = await result.communicate()
-                if stdout:
-                    pids = stdout.decode().strip().split('\n')
-                    for pid_str in pids:
-                        pid = int(pid_str.strip())
-                        logger.info(
-                            f"[Supervisor] Killing {label} PID {pid} on port {port} (via lsof)"
-                        )
-                        os.kill(pid, signal.SIGTERM)
-                    return True
-            except Exception as e:
-                logger.debug(f"[Supervisor] lsof fallback failed for port {port}: {e}")
-            return False
+                os.kill(pid, signal.SIGTERM)
+                if await self._pid_outlives(pid, 5.0):
+                    os.kill(pid, HARD_KILL_SIGNAL)
+            except ProcessLookupError:
+                pass
+        return bool(pids)
+
+    @staticmethod
+    async def _pid_outlives(pid: int, timeout_s: float) -> bool:
+        """Is *pid* still alive after up to *timeout_s*? Polls, never sleeps
+        blind; psutil, never os.kill(pid, 0) (on Windows that terminates)."""
+        import psutil
+        loop = asyncio.get_running_loop()
+        deadline = loop.time() + timeout_s
+        while loop.time() < deadline:
+            if not psutil.pid_exists(pid):
+                return False
+            await asyncio.sleep(0.1)
+        return True
 
     # =========================================================================
     # v84.0: Lock Timeout Protection

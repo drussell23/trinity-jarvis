@@ -1156,7 +1156,6 @@ class PlaywrightBackend(ActuatorBackend):
                     success = await launcher.launch_stabilized_chrome(
                         url=None,  # No URL, just start Chrome
                         incognito=False,  # Not incognito for general automation
-                        kill_existing=False,  # Don't kill existing Chrome (user might have windows)
                         headless=self.config.playwright_headless,
                     )
                     if success:
@@ -1187,7 +1186,7 @@ class PlaywrightBackend(ActuatorBackend):
                     launcher = get_stabilized_chrome_launcher()
                     if not await launcher.is_chrome_running():
                         success = await launcher.launch_stabilized_chrome(
-                            url=None, incognito=False, kill_existing=False,
+                            url=None, incognito=False,
                             headless=self.config.playwright_headless,
                         )
                         if success:

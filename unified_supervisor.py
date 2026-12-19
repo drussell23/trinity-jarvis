@@ -507,19 +507,17 @@ if _KERNEL_ENTRYPOINT:
 # What an invocation is, by the options it names -- the one table both the
 # pre-parse checks below and main()'s daemon probe read (_invocation_kind):
 # * a COMMAND answers and exits: it never attaches to, replaces or starts a
-#   kernel. --dry-run, --test, --task and the governance and golden-image
-#   commands were missing, so with a kernel running they attached to its log
+#   kernel. --dry-run, --test, --task and the governance commands were
+#   missing, so with a kernel running they attached to its log
 #   stream instead of running -- or, when the checkout had moved on, shut the
 #   running kernel down first (2026-10-19 review);
 # * an OWN-KERNEL invocation runs a kernel of its own instead of attaching.
 _ANSWER_AND_EXIT_FLAGS = frozenset({
-    "--status", "--shutdown", "--dump-logs", "--monitor", "--monitor-logs",
+    "--status", "--shutdown", "--dump-logs",
     "--monitor-prime", "--monitor-reactor", "--monitor-trinity",
     "--cleanup", "--check-only", "--dashboard", "--live-dashboard", "--install-watchdog",
     "--uninstall-watchdog", "--version", "--help", "-h",
     "--dry-run", "--test", "--task", "-t",
-    "--create-golden-image", "--list-golden-images", "--check-golden-image",
-    "--cleanup-golden-images",
     "--self-modify-target", "--approve-op", "--reject-op",
 })
 _OWN_KERNEL_FLAGS = frozenset({"--restart", "--force", "-f", "--takeover", "--headless"})
@@ -3890,8 +3888,7 @@ async def _read_startup_memory_snapshot_async(
 # =========================================================================
 
 _MODE_SEVERITY: Dict[str, int] = {
-    "local_full": 0, "local_optimized": 1, "sequential": 2,
-    "cloud_first": 3, "cloud_only": 4, "minimal": 5,
+    "local_full": 0, "local_optimized": 1, "sequential": 2, "minimal": 3,
 }
 
 
@@ -3972,55 +3969,6 @@ class _BootLoadMeter:
             return None
 
 
-#: The modes that plan to run work in the cloud. They are only modes a boot
-#: can BE in while a cloud exists to run it (_cloud_execution_refusal).
-_CLOUD_MODES: frozenset = frozenset({"cloud_first", "cloud_only"})
-
-
-def _cloud_execution_refusal() -> Optional[str]:
-    """Why work cannot be run in the cloud from this host right now, or None.
-
-    Two things make a cloud mode unexecutable: the OOM bridge that offloads
-    is not running, and the GCP account refusing every call (billing
-    disabled -- ``backend.core.gcp_account_state``, which learns it from
-    Google's own answer and says it once). Credentials being present is not
-    a cloud: on 2026-11-16 every boot for three days chose "cloud_first",
-    "confirmed" it because credentials loaded, tried to offload to a VM the
-    account would never create, and fell to "minimal" -- eight components
-    skipped, and the hands and the ghost display with them. NEVER raises."""
-    if os.environ.get("JARVIS_OOMBRIDGE_AVAILABLE") == "0":
-        return "the OOM bridge is unavailable"
-    try:
-        from backend.core import gcp_account_state
-        state = gcp_account_state.blocked()
-        if state:
-            return f"the GCP account refuses every call ({state})"
-    except Exception:  # noqa: BLE001 -- unknown: ask Google
-        pass
-    return None
-
-
-def _gcp_unreachable_outcome(current_mode: str, fallback: str) -> Dict[str, Any]:
-    """What a GCP probe that found no cloud means for a boot in *current_mode*
-    whose local resolution is *fallback*: whether the mode changes, why the
-    cloud is out (the account's own reason when it refuses), and what an
-    operator can do -- the account's remedy (``gcp_account_state``), not
-    network advice, when it is the account. A fallback to the mode already in
-    effect is no fallback: it changes nothing and is not reported as one."""
-    refusal = _cloud_execution_refusal()
-    advice = "Verify network, credentials, and GCP VM endpoint reachability"
-    try:
-        from backend.core import gcp_account_state
-        advice = gcp_account_state.remedy(gcp_account_state.blocked()) or advice
-    except Exception:  # noqa: BLE001 -- no account state here: the network advice
-        pass
-    return {
-        "changes": (fallback or "") != (current_mode or ""),
-        "why": refusal or "no probe answered",
-        "advice": advice,
-    }
-
-
 def _compute_ideal_mode(avail_gb: float, *, cpu_pressure: bool = False) -> str:
     """THE startup mode for *avail_gb* of available memory (and a CPU that is
     already loaded): the one decision -- the resource orchestrator's first
@@ -4028,57 +3976,31 @@ def _compute_ideal_mode(avail_gb: float, *, cpu_pressure: bool = False) -> str:
     ask here, so they cannot disagree (the orchestrator kept its own copy of
     these rules).
 
-    A cloud mode is returned only while a cloud can run the work
-    (_cloud_execution_refusal); otherwise its local resolution.
+    Every mode runs here: there is no cloud to hand work to. Where memory
+    is too tight for the planned load (or tight with the CPU already hot)
+    the answer is the lightest local mode the memory allows
+    (_select_oombridge_fail_closed_mode), never a mode that plans to
+    offload.
     """
     critical = _get_env_float("JARVIS_CRITICAL_THRESHOLD_GB", 2.0)
-    cloud = _get_env_float("JARVIS_CLOUD_THRESHOLD_GB", 6.0)
     optimize = _get_env_float("JARVIS_OPTIMIZE_THRESHOLD_GB", 4.0)
     predicted = max(0.0, avail_gb - _planned_ml_gb())
-
-    if avail_gb < critical:
-        ideal = "cloud_only"
-    elif predicted < critical or avail_gb < cloud:
-        ideal = "cloud_first"
-    elif predicted < optimize:
-        # Tight after the planned load: with the CPU already hot as well,
-        # loading it here starves everything else.
-        ideal = "cloud_first" if cpu_pressure else "local_optimized"
-    elif cpu_pressure:
-        ideal = "local_optimized"
-    else:
-        ideal = "local_full"
-
-    if ideal in _CLOUD_MODES and _cloud_execution_refusal() is not None:
-        ideal = _resolve_local_startup_mode_on_cloud_unavailable(
-            ideal,
-            available_gb=avail_gb,
-        )
-
-    return ideal
+    if avail_gb < critical or predicted < critical or (predicted < optimize and cpu_pressure):
+        return _select_oombridge_fail_closed_mode(avail_gb, None)
+    if predicted < optimize or cpu_pressure:
+        return "local_optimized"
+    return "local_full"
 
 
-def _apply_mode_degradation(new_mode: str, reason: str, *, cloud_unavailable: bool = False) -> str:
+def _apply_mode_degradation(new_mode: str, reason: str) -> str:
     """Apply monotonic mode degradation during startup.
 
     Returns the effective mode after the call. Only degrades — never recovers
     upward during startup. Sets JARVIS_STARTUP_MEMORY_MODE only (not
     EFFECTIVE_MODE — that's set by _reevaluate_mode_at_boundary at phase
     boundaries).
-
-    *cloud_unavailable*: the caller found there is no cloud to run a cloud
-    mode in, and *new_mode* is its local resolution
-    (_resolve_local_startup_mode_on_cloud_unavailable). That is not a
-    recovery, and it is applied -- to the effective mode too, which every
-    consumer reads first. The severity order ranks the cloud modes above
-    "sequential", so each GCP-probe fallback that came through here was
-    discarded and the boot stayed in a mode nothing could execute.
     """
     current = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full")
-    if cloud_unavailable and current.strip().lower() in _CLOUD_MODES and new_mode not in _CLOUD_MODES:
-        for name in ("JARVIS_STARTUP_MEMORY_MODE", "JARVIS_STARTUP_EFFECTIVE_MODE"):
-            _set_startup_env(name, new_mode, reason, caller="_apply_mode_degradation")
-        return new_mode
     cur_sev = _mode_severity(current)
     new_sev = _mode_severity(new_mode)
     if new_sev > cur_sev:
@@ -4147,16 +4069,11 @@ def _reevaluate_mode_at_boundary(
         ideal_sev = _mode_severity(ideal)
         startup_complete = os.environ.get("JARVIS_STARTUP_COMPLETE", "") == "true"
         is_degradation = ideal_sev > cur_sev
-        # A cloud mode with no cloud to run it is left at once (not a recovery:
-        # _compute_ideal_mode returned its local resolution).
-        leaving_cloud = current.strip().lower() in _CLOUD_MODES and ideal not in _CLOUD_MODES \
-            and _cloud_execution_refusal() is not None
 
         _predicted = max(0.0, avail_gb - _planned_ml_gb())
 
-        if ideal != current and (is_degradation or startup_complete or leaving_cloud):
-            direction = ("no cloud to run it" if leaving_cloud
-                         else "upgraded" if ideal_sev < cur_sev else "downgraded")
+        if ideal != current and (is_degradation or startup_complete):
+            direction = "upgraded" if ideal_sev < cur_sev else "downgraded"
             desired = os.environ.get("JARVIS_STARTUP_DESIRED_MODE", current)
             _log.info(
                 "[ModeControl] %s: %s desired=%s effective=%s→%s (avail=%.1fGB, predicted=%.1fGB)",
@@ -4268,7 +4185,7 @@ def _sync_heavy_spawn_gate(
         if os.environ.get("JARVIS_BACKEND_MINIMAL", "").strip().lower() == "true":
             admitted = False
             reason = "backend_minimal=true"
-        elif effective_mode in ("sequential", "cloud_only", "minimal"):
+        elif effective_mode in ("sequential", "minimal"):
             admitted = False
             reason = f"mode={effective_mode}"
         elif measured_gb is not None and measured_gb < min_available_gb:
@@ -4400,77 +4317,43 @@ async def _kill_orphaned_subprocess(
         _log.debug("[SubprocessCleanup] %s cleanup error: %s", label, err)
 
 
-def _resolve_local_startup_mode_on_cloud_unavailable(
+def _resolve_local_startup_mode(
     current_mode: str,
     available_gb: Optional[float] = None,
 ) -> str:
-    """
-    Resolve a deterministic local startup mode when cloud execution is unavailable.
-
-    Key invariant:
-    - ``cloud_only`` must never degrade into ``local_full`` by default.
-      If cloud was required due memory pressure, fallback remains conservative.
-    """
-    normalized_mode = (current_mode or "cloud_first").strip().lower()
-    if normalized_mode not in {
-        "cloud_first", "cloud_only",
-        "local_full", "local_optimized", "sequential", "minimal",
-    }:
-        normalized_mode = "cloud_first"
-
-    critical_threshold = max(0.1, _get_env_float("JARVIS_CRITICAL_THRESHOLD_GB", 2.0))
-    optimize_threshold = max(
-        critical_threshold,
-        _get_env_float("JARVIS_OPTIMIZE_THRESHOLD_GB", 4.0),
-    )
-    planned_ml_gb = _planned_ml_gb()
-    minimal_threshold = max(
-        0.5,
-        min(
-            critical_threshold,
-            _get_env_float(
-                "JARVIS_MINIMAL_THRESHOLD_GB",
-                critical_threshold * 0.5,
-            ),
-        ),
-    )
-
-    # Unknown memory snapshot: stay conservative.
+    """The local startup mode *available_gb* allows, never less restrictive
+    than *current_mode* (this path only degrades). Unknown memory keeps a
+    conservative mode. An unrecognised *current_mode* counts as
+    ``local_full``. NEVER raises."""
+    normalized_mode = (current_mode or "local_full").strip().lower()
+    if normalized_mode not in _MODE_SEVERITY:
+        normalized_mode = "local_full"
     if available_gb is None:
-        if normalized_mode == "minimal":
-            return "minimal"
-        if normalized_mode == "sequential":
-            return "sequential"
-        if normalized_mode in ("cloud_first", "cloud_only", "local_full"):
-            return "local_optimized"
+        if normalized_mode in ("minimal", "sequential"):
+            return normalized_mode
         return "local_optimized"
+    candidate = _local_mode_for_memory(available_gb)
+    if _mode_severity(candidate) < _mode_severity(normalized_mode):
+        return normalized_mode
+    return candidate
 
-    predicted_post_load = max(0.0, available_gb - planned_ml_gb)
+
+def _local_mode_for_memory(available_gb: float) -> str:
+    """The local mode *available_gb* allows once the planned load is in."""
+    critical_threshold = max(0.1, _get_env_float("JARVIS_CRITICAL_THRESHOLD_GB", 2.0))
+    optimize_threshold = max(critical_threshold, _get_env_float("JARVIS_OPTIMIZE_THRESHOLD_GB", 4.0))
+    minimal_threshold = max(0.5, min(
+        critical_threshold,
+        _get_env_float("JARVIS_MINIMAL_THRESHOLD_GB", critical_threshold * 0.5),
+    ))
+    predicted_post_load = max(0.0, available_gb - _planned_ml_gb())
     if available_gb < minimal_threshold:
-        candidate = "minimal"
-    elif available_gb < critical_threshold or predicted_post_load < critical_threshold:
-        candidate = "sequential"
-    elif predicted_post_load < optimize_threshold:
-        candidate = "local_optimized"
-    else:
-        # cloud_only remains conservative even when memory looks healthy now.
-        candidate = "local_optimized" if normalized_mode == "cloud_only" else "local_full"
-
-    # Monotonic fallback: never recover to less-restrictive mode in this path.
-    severity = {
-        "local_full": 0,
-        "local_optimized": 1,
-        "sequential": 2,
-        "cloud_first": 3,
-        "cloud_only": 4,
-        "minimal": 5,
-    }
-    if normalized_mode in ("cloud_first", "cloud_only"):
-        # Cloud is explicitly unavailable in this resolver path.
-        return candidate
-    current_sev = severity.get(normalized_mode, 0)
-    candidate_sev = severity.get(candidate, 0)
-    return normalized_mode if candidate_sev < current_sev else candidate
+        return "minimal"
+    if available_gb < critical_threshold or predicted_post_load < critical_threshold:
+        return "sequential"
+    if predicted_post_load < optimize_threshold:
+        return "local_optimized"
+    return "local_full"
 
 
 def _compute_oom_preflight_retry_attempts() -> List[float]:
@@ -4534,7 +4417,11 @@ def _derive_startup_mode_from_oombridge_result(result: Any) -> Tuple[Optional[st
         available_gb = None
 
     if decision in ("cloud", "cloud_required"):
-        return "cloud_first", False, True
+        # Asked to offload, and there is nowhere to offload to: the lightest
+        # local mode this memory allows, as when the bridge is unavailable.
+        logging.getLogger(__name__).info(
+            "[ModeControl] OOM bridge asked for the cloud (%s); there is none, so the lightest local mode", decision)
+        return _select_oombridge_fail_closed_mode(available_gb, error=None), True, True
 
     if decision == "degraded":
         _tier = _extract_oombridge_tier_token(result)
@@ -4553,9 +4440,9 @@ def _derive_startup_mode_from_oombridge_result(result: Any) -> Tuple[Optional[st
         _mode = _select_oombridge_fail_closed_mode(available_gb, error=None)
         return _mode, True, True
 
-    # Compatibility fallback: unknown decision but explicit no-local contract.
+    # Unknown decision with an explicit no-local contract: the lightest local mode.
     if not can_local:
-        return "cloud_first", False, True
+        return _select_oombridge_fail_closed_mode(available_gb, error=None), True, True
     return None, False, False
 
 
@@ -4617,10 +4504,8 @@ def _select_oombridge_fail_closed_mode(
         _get_env_float("JARVIS_OOM_FAIL_CLOSED_LOW_RAM_GB", 4.0),
     )
 
-    mode = _resolve_local_startup_mode_on_cloud_unavailable(
-        "cloud_only",
-        available_gb=available_gb,
-    )
+    # Conservative from the start: a fail-closed boot never runs local_full.
+    mode = _resolve_local_startup_mode("local_optimized", available_gb=available_gb)
     if available_gb is not None:
         if available_gb < critical_floor:
             mode = "minimal"
@@ -4636,6 +4521,23 @@ def _select_oombridge_fail_closed_mode(
     if mode not in _MODE_SEVERITY:
         mode = "sequential"
     return mode
+
+
+def _retire_cloud_startup_settings() -> None:
+    """Say once which retired GCP settings this boot ignores, and replace a
+    startup-mode variable that still names a cloud mode with the lightest
+    local mode the memory allows. NEVER raises: a leftover setting never
+    stops a boot."""
+    try:
+        from backend.core import retired_gcp_settings
+        stale = retired_gcp_settings.say_once()
+        if not stale:
+            return
+        mode = _select_oombridge_fail_closed_mode(_read_available_memory_gb(), None)
+        for name in stale:
+            _set_startup_env(name, mode, "retired_cloud_mode", caller="_retire_cloud_startup_settings")
+    except Exception as err:  # noqa: BLE001
+        logging.getLogger(__name__).debug("[RetiredSettings] not checked: %s", err)
 
 
 def _apply_oombridge_fail_closed(
@@ -4673,27 +4575,6 @@ def _apply_oombridge_fail_closed(
         )
     return _effective
 
-
-def _is_cloud_probe_candidate(
-    desired_mode: str,
-    effective_mode: str,
-    cloud_recovery_candidate: bool = False,
-) -> bool:
-    """
-    Determine whether startup should attempt a GCP availability probe.
-
-    desired_mode expresses operator/resource intent. effective_mode may be
-    temporarily degraded for safety. Probe eligibility is intentionally keyed
-    to desired intent (or an explicit recovery candidate flag), so degraded
-    effective mode does not suppress cloud recovery opportunities.
-    """
-    _desired = (desired_mode or "").strip().lower()
-    if _desired in ("cloud_first", "cloud_only"):
-        return True
-
-    # If effective mode is local for safety but cloud recovery remains desired,
-    # this explicit flag keeps probe behavior deterministic.
-    return bool(cloud_recovery_candidate)
 
 # =============================================================================
 # BACKEND LAUNCH DISCOVERY
@@ -17131,7 +17012,7 @@ class ResourceStatus:
     # Intelligent fields
     recommendations: List[str] = field(default_factory=list)
     actions_taken: List[str] = field(default_factory=list)
-    startup_mode: Optional[str] = None  # local_full, cloud_first, cloud_only
+    startup_mode: Optional[str] = None  # local_full, local_optimized, sequential, minimal
     cloud_activated: bool = False
     arm64_simd_available: bool = False
     memory_pressure: float = 0.0  # 0-100%
@@ -17139,10 +17020,6 @@ class ResourceStatus:
     @property
     def is_healthy(self) -> bool:
         return len(self.errors) == 0
-
-    @property
-    def is_cloud_mode(self) -> bool:
-        return self.startup_mode in ("cloud_first", "cloud_only")
 
 # =============================================================================
 # INTELLIGENT RESOURCE ORCHESTRATOR - Unified Resource Management
@@ -17170,7 +17047,6 @@ class IntelligentResourceOrchestrator:
     """
 
     # Thresholds (configurable via environment)
-    CLOUD_THRESHOLD_GB = _get_env_float("JARVIS_CLOUD_THRESHOLD_GB", 6.0)
     CRITICAL_THRESHOLD_GB = _get_env_float("JARVIS_CRITICAL_THRESHOLD_GB", 2.0)
     OPTIMIZE_THRESHOLD_GB = _get_env_float("JARVIS_OPTIMIZE_THRESHOLD_GB", 4.0)
 
@@ -17271,24 +17147,15 @@ class IntelligentResourceOrchestrator:
             warnings.append(f"High CPU load: {load_avg[0]:.1f} (cores: {cpu_count})")
 
         # === MEMORY + CPU -> THE STARTUP MODE ===
-        # Asked of the one decision (_compute_ideal_mode: the thresholds, the
-        # CPU's part, and whether a cloud exists to run a cloud mode in). This
-        # class kept a copy of those rules, without the last: it chose
-        # "cloud_first" on a host whose GCP account refuses every call.
+        # Asked of the one decision (_compute_ideal_mode: the thresholds and
+        # the CPU's part), never a copy of its rules.
         self._startup_mode = _compute_ideal_mode(available_gb, cpu_pressure=_cpu_pressure)
-        _refusal = _cloud_execution_refusal()
         _post_load = f"{available_gb:.1f}GB now, ~{_effective_available:.1f}GB after the planned ML load"
         if available_gb < self.CRITICAL_THRESHOLD_GB:
             self._logger.warning(f"CRITICAL: Only {available_gb:.1f}GB available!")
             errors.append(f"Critical memory: {available_gb:.1f}GB (need {self.CRITICAL_THRESHOLD_GB}GB)")
-        if self._startup_mode in _CLOUD_MODES:
-            warnings.append(f"Predictive: {_post_load}")
-            recommendations.append(
-                f"{self._startup_mode}: GCP handles ML ({_post_load}"
-                + (", CPU already loaded" if _cpu_pressure else "") + ")")
-        elif _refusal is not None and self._startup_mode != "local_full":
-            # Memory asked for the cloud and there is none: said as it is.
-            warnings.append(f"Memory is tight ({_post_load}) and no cloud can take the load: {_refusal}")
+        if self._startup_mode in ("sequential", "minimal"):
+            warnings.append(f"Memory is tight ({_post_load})")
             recommendations.append(
                 f"{self._startup_mode}: loading locally, with care. Closing other applications frees memory")
         elif self._startup_mode == "local_optimized":
@@ -64233,8 +64100,8 @@ class JarvisSystemKernel:
         ) -> str:
             """Apply deterministic, memory-aware fallback when preflight cannot decide."""
             _available_gb = _read_available_memory_gb()
-            _current_mode = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "cloud_first")
-            _fallback_mode = _resolve_local_startup_mode_on_cloud_unavailable(
+            _current_mode = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full")
+            _fallback_mode = _resolve_local_startup_mode(
                 _current_mode,
                 available_gb=_available_gb,
             )
@@ -64259,6 +64126,8 @@ class JarvisSystemKernel:
             )
             return _fallback_mode
 
+        _retire_cloud_startup_settings()
+
         # What this boot loads is measured from here to its completion, and
         # the next boot plans with it (_BootLoadMeter).
         self._boot_load_meter = _BootLoadMeter()
@@ -64277,17 +64146,6 @@ class JarvisSystemKernel:
             # v258.3 (GCP-5): Share measured memory snapshot with OOM bridge
             # so it doesn't re-measure (race condition between two psutil calls).
             _set_startup_env("JARVIS_MEASURED_AVAILABLE_GB", f"{_rs.memory_available_gb:.2f}", "resource_orchestrator:measured", caller="_startup_impl:phase_resources")
-            if _rs.is_cloud_mode:
-                # v286.0: Cloud mode is the correct operating state when
-                # available memory is below the local-full threshold. The
-                # GCP hybrid architecture handles inference offloading by
-                # design — this is not degradation, it's intelligent routing.
-                # Marking it "degraded" caused a persistent ⚠️ Resources
-                # warning in the status bar even when the system was healthy.
-                self._update_component_status(
-                    "resources", "running",
-                    detail=f"Cloud mode active: {_rs.memory_available_gb:.1f}GB local, GCP handles inference",
-                )
             for _rec in _rs.recommendations:
                 _unified_logger.info("[ResourceOrchestrator] %s", _rec)
         except asyncio.TimeoutError:
@@ -64326,9 +64184,7 @@ class JarvisSystemKernel:
         # v258.4 (P1-7): LOADED COMPONENTS REGISTRY
         # =====================================================================
         # Tracks what components loaded WHERE (local vs cloud) so mode
-        # re-evaluation doesn't create inconsistent state. If mode escalates
-        # from local_full to cloud_first after ML models already loaded locally,
-        # the registry prevents redundant cloud loading of those components.
+        # re-evaluation doesn't create inconsistent state.
         # =====================================================================
         _loaded_components: Dict[str, str] = {}  # component_name → "local" | "cloud"
 
@@ -65287,12 +65143,7 @@ class JarvisSystemKernel:
                         caller="_startup_impl:oom_preflight",
                         force=_force_mode,
                     )
-                    if _skip_hint or _effective_mode in (
-                        "cloud_first",
-                        "cloud_only",
-                        "sequential",
-                        "minimal",
-                    ):
+                    if _skip_hint or _effective_mode in ("sequential", "minimal"):
                         _skip_local_prewarm = True
                         _skip_reason = (
                             f"oom_bridge:{_decision_token or 'unknown'}"
@@ -65339,322 +65190,13 @@ class JarvisSystemKernel:
                     suggestion="Verify core.memory_admission dependencies and memory telemetry",
                 )
 
-        # =====================================================================
-        # v258.3 (Gap 9): GCP AVAILABILITY PROBE
-        # =====================================================================
-        # When cloud_first/cloud_only mode is selected, verify GCP is actually
-        # reachable BEFORE committing. Without this probe, the system commits
-        # to cloud mode with no inference if GCP is down.
-        # =====================================================================
-        # v266.3: Use desired_mode (operator intent) not effective_mode (runtime safety).
-        # If OOMBridge failed, effective_mode may be degraded to sequential, but
-        # operator intended cloud — GCP probe should still run for background recovery.
-        _startup_desired_mode = os.environ.get("JARVIS_STARTUP_DESIRED_MODE", "local_full")
-        _startup_effective_mode = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full")
-        _set_startup_env("JARVIS_STARTUP_EFFECTIVE_MODE", _startup_effective_mode, "gcp_probe:initial_effective", caller="_startup_impl:gcp_probe")
-        _cloud_recovery_candidate = (
-            os.environ.get("JARVIS_CLOUD_RECOVERY_CANDIDATE", "false").strip().lower()
-            in {"1", "true", "yes", "on"}
+        # Every mode is local: the effective mode is the memory mode.
+        _set_startup_env(
+            "JARVIS_STARTUP_EFFECTIVE_MODE",
+            os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full"),
+            "startup_mode:initial_effective",
+            caller="_startup_impl:startup_mode",
         )
-        if _startup_desired_mode in ("cloud_first", "cloud_only") and _startup_effective_mode not in (
-            "cloud_first",
-            "cloud_only",
-        ):
-            _cloud_recovery_candidate = True
-            os.environ["JARVIS_CLOUD_RECOVERY_CANDIDATE"] = "true"
-            self.logger.info(
-                "[StartupMode] cloud recovery candidate armed "
-                "(desired=%s effective=%s oombridge_available=%s)",
-                _startup_desired_mode,
-                _startup_effective_mode,
-                os.environ.get("JARVIS_OOMBRIDGE_AVAILABLE", "1"),
-            )
-        else:
-            os.environ["JARVIS_CLOUD_RECOVERY_CANDIDATE"] = "true" if _cloud_recovery_candidate else "false"
-
-        self.logger.info(
-            "[StartupMode] desired=%s effective=%s bridge_available=%s probe_candidate=%s",
-            _startup_desired_mode,
-            _startup_effective_mode,
-            os.environ.get("JARVIS_OOMBRIDGE_AVAILABLE", "1"),
-            _cloud_recovery_candidate,
-        )
-        self._gcp_probe_passed = False
-        self._gcp_probe_task = None
-        if _is_cloud_probe_candidate(
-            _startup_desired_mode,
-            _startup_effective_mode,
-            _cloud_recovery_candidate,
-        ):
-            # v266.3: _startup_mode_now = effective mode (may be degraded by OOMBridge).
-            # Used for fallback logic within the probe; distinct from _startup_desired_mode.
-            _startup_mode_now = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full")
-            _gcp_probe_timeout_base = _get_env_float("JARVIS_GCP_PROBE_TIMEOUT", 5.0)
-            _gcp_probe_pressure_timeout = _get_env_float(
-                "JARVIS_GCP_PROBE_PRESSURE_TIMEOUT",
-                max(_gcp_probe_timeout_base * 2.0, 8.0),
-            )
-            _gcp_probe_pressure_cpu_threshold = _get_env_float(
-                "JARVIS_GCP_PROBE_PRESSURE_CPU_THRESHOLD", 90.0
-            )
-            _gcp_probe_pressure_memory_threshold = _get_env_float(
-                "JARVIS_GCP_PROBE_PRESSURE_MEMORY_THRESHOLD", 82.0
-            )
-            _probe_cpu_percent = 0.0
-            _probe_memory_percent = 0.0
-            try:
-                import psutil
-
-                def _capture_probe_pressure_sync() -> Tuple[float, float]:
-                    return (
-                        float(_system_telemetry.cpu_percent()),
-                        float(psutil.virtual_memory().percent),
-                    )
-
-                _probe_cpu_percent, _probe_memory_percent = await asyncio.to_thread(
-                    _capture_probe_pressure_sync
-                )
-            except Exception:
-                pass
-
-            _probe_under_pressure = (
-                _probe_cpu_percent >= _gcp_probe_pressure_cpu_threshold
-                and _probe_memory_percent >= _gcp_probe_pressure_memory_threshold
-            )
-            _gcp_probe_timeout = (
-                _gcp_probe_pressure_timeout
-                if _probe_under_pressure
-                else _gcp_probe_timeout_base
-            )
-            _gcp_strategy_timeout = max(
-                1.0,
-                min(
-                    _get_env_float("JARVIS_GCP_PROBE_STRATEGY_TIMEOUT", 3.0),
-                    _gcp_probe_timeout * 0.8,
-                ),
-            )
-            try:
-                async def _probe_via_node_ip(
-                    timeout_seconds: float,
-                ) -> bool:
-                    """Check invincible node health endpoint when IP is configured."""
-                    # Strategy 1: Check invincible node IP if configured
-                    _node_ip = os.environ.get("JARVIS_INVINCIBLE_NODE_IP")
-                    if not _node_ip:
-                        return False
-                    try:
-                        import aiohttp
-                        async with aiohttp.ClientSession() as session:
-                            async with session.get(
-                                f"http://{_node_ip}:8002/health",
-                                timeout=aiohttp.ClientTimeout(total=timeout_seconds),
-                            ) as resp:
-                                return resp.status in (200, 503)  # 503 = alive but warming
-                    except Exception:
-                        return False
-
-                async def _probe_via_credentials(
-                    timeout_seconds: float,
-                ) -> bool:
-                    """Check GCP credentials via google-auth (no subprocess)."""
-                    def _check_gcp_creds_sync() -> bool:
-                        try:
-                            import google.auth.transport.requests
-                            credentials, project = _gcp_auth.credentials()      # no gcloud process
-                            if credentials and project:
-                                return True
-                            request = google.auth.transport.requests.Request()
-                            credentials.refresh(request)
-                            return credentials.valid
-                        except Exception:
-                            return False
-
-                    # Strategy 2: Pure-Python GCP credential check (v258.4)
-                    # Replaces `gcloud auth print-access-token` subprocess to avoid
-                    # fork pressure (the exact problem this probe detects).
-                    try:
-                        return await asyncio.wait_for(
-                            asyncio.get_event_loop().run_in_executor(
-                                None, _check_gcp_creds_sync
-                            ),
-                            timeout=timeout_seconds,
-                        )
-                    except asyncio.CancelledError:
-                        raise
-                    except (asyncio.TimeoutError, Exception):
-                        return False
-
-                async def _probe_gcp_availability(
-                    strategy_timeout: float,
-                ) -> bool:
-                    """Run independent GCP probes in parallel; succeed on first true signal.
-                    Credentials that load are not a cloud: an account that
-                    refuses every call is unreachable, whatever else answers."""
-                    if _cloud_execution_refusal() is not None:
-                        return False
-                    checks = await asyncio.gather(
-                        _probe_via_node_ip(strategy_timeout),
-                        _probe_via_credentials(strategy_timeout),
-                        return_exceptions=True,
-                    )
-                    return any(result is True for result in checks)
-
-                _gcp_reachable = await asyncio.wait_for(
-                    _probe_gcp_availability(_gcp_strategy_timeout),
-                    timeout=_gcp_probe_timeout,
-                )
-
-                if _gcp_reachable:
-                    self._gcp_probe_passed = True
-                    self.logger.info(
-                        "[GCPProbe] GCP reachable — %s mode confirmed", _startup_mode_now
-                    )
-                else:
-                    # GCP unreachable — fall back to local
-                    _previous_mode = _startup_mode_now
-                    _fallback = _resolve_local_startup_mode_on_cloud_unavailable(
-                        _startup_mode_now,
-                        available_gb=_read_available_memory_gb(),
-                    )
-                    _outcome = _gcp_unreachable_outcome(_startup_mode_now, _fallback)
-                    if not _outcome["changes"]:
-                        # Already the local mode it would fall back to: nothing
-                        # falls back, and nothing is reported as having done so.
-                        self.logger.info(
-                            "[GCPProbe] GCP unavailable (%s) — staying in %s (already local)",
-                            _outcome["why"], _startup_mode_now,
-                        )
-                        issue_collector.add_warning(
-                            f"GCP unavailable during startup ({_outcome['why']}); running locally in {_startup_mode_now}",
-                            IssueCategory.GCP,
-                            suggestion=_outcome["advice"],
-                        )
-                    else:
-                        self.logger.warning(
-                            "[GCPProbe] GCP unreachable (%s) — falling back from %s to %s",
-                            _outcome["why"], _startup_mode_now, _fallback,
-                        )
-                        _apply_mode_degradation(
-                            _fallback, reason=f"gcp_probe:unreachable:{_startup_mode_now}→{_fallback}",
-                            cloud_unavailable=True,
-                        )
-                        _startup_mode_now = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", _fallback)
-                        issue_collector.add_warning(
-                            f"GCP probe unreachable during {_previous_mode}; fell back to {_fallback}",
-                            IssueCategory.GCP,
-                            suggestion=_outcome["advice"],
-                        )
-                        add_dashboard_log(
-                            f"GCP unreachable — fell back to {_fallback}", "WARNING"
-                        )
-            except asyncio.TimeoutError:
-                if _probe_under_pressure:
-                    if _startup_mode_now == "cloud_only":
-                        # v270.1: cloud_only→cloud_first is an UPGRADE (less severe).
-                        # This intentionally bypasses monotonic degradation because the
-                        # deferred probe gives us a second chance at cloud — we WANT to
-                        # soften cloud_only to cloud_first so the deferred probe can run.
-                        _set_startup_env("JARVIS_STARTUP_MEMORY_MODE", "cloud_first", "gcp_probe:cloud_only_softened_under_pressure", caller="_startup_impl:gcp_probe")
-                        _startup_mode_now = "cloud_first"
-
-                    self.logger.warning(
-                        "[GCPProbe] Probe timed out under startup pressure "
-                        "(cpu=%.1f%%, mem=%.1f%%, timeout=%.0fs) — "
-                        "deferring final mode decision",
-                        _probe_cpu_percent,
-                        _probe_memory_percent,
-                        _gcp_probe_timeout,
-                    )
-
-                    async def _deferred_gcp_probe() -> None:
-                        _deferred_timeout = max(_gcp_probe_timeout * 2.0, 10.0)
-                        _deferred_strategy_timeout = max(
-                            _gcp_strategy_timeout,
-                            min(6.0, _deferred_timeout * 0.6),
-                        )
-                        try:
-                            _reachable = await asyncio.wait_for(
-                                _probe_gcp_availability(_deferred_strategy_timeout),
-                                timeout=_deferred_timeout,
-                            )
-                            if _reachable:
-                                self._gcp_probe_passed = True
-                                self.logger.info(
-                                    "[GCPProbe] Deferred probe succeeded — cloud mode confirmed"
-                                )
-                                return
-
-                            _current_mode = os.environ.get(
-                                "JARVIS_STARTUP_MEMORY_MODE", _startup_mode_now
-                            )
-                            if _current_mode in ("cloud_first", "cloud_only"):
-                                _fallback = _resolve_local_startup_mode_on_cloud_unavailable(
-                                    _current_mode,
-                                    available_gb=_read_available_memory_gb(),
-                                )
-                                # v270.1: Route through centralized monotonic degradation
-                                # instead of direct os.environ write. Prevents race where
-                                # a phase gate has already degraded beyond _fallback.
-                                _apply_mode_degradation(
-                                    _fallback,
-                                    reason=f"deferred_gcp_probe:unreachable:{_current_mode}→{_fallback}",
-                                    cloud_unavailable=True,
-                                )
-                                self.logger.warning(
-                                    "[GCPProbe] Deferred probe unreachable — falling back from %s to %s",
-                                    _current_mode,
-                                    os.environ.get("JARVIS_STARTUP_MEMORY_MODE", _fallback),
-                                )
-                                issue_collector.add_warning(
-                                    "Deferred GCP probe unreachable; falling back to local mode",
-                                    IssueCategory.GCP,
-                                    suggestion=_gcp_unreachable_outcome(_current_mode, _fallback)["advice"],
-                                )
-                                add_dashboard_log(
-                                    f"GCP deferred probe unreachable — fell back to {_fallback}",
-                                    "WARNING",
-                                )
-                        except asyncio.TimeoutError:
-                            self.logger.warning(
-                                "[GCPProbe] Deferred probe timed out after %.0fs — keeping %s",
-                                _deferred_timeout,
-                                os.environ.get("JARVIS_STARTUP_MEMORY_MODE", _startup_mode_now),
-                            )
-                        except Exception as _deferred_err:
-                            self.logger.debug(
-                                "[GCPProbe] Deferred probe failed: %s", _deferred_err
-                            )
-
-                    self._gcp_probe_task = create_safe_task(
-                        _deferred_gcp_probe(),
-                        name="gcp_probe_deferred",
-                    )
-                    self._background_tasks.append(self._gcp_probe_task)
-                else:
-                    _previous_mode = _startup_mode_now
-                    _fallback = _resolve_local_startup_mode_on_cloud_unavailable(
-                        _startup_mode_now,
-                        available_gb=_read_available_memory_gb(),
-                    )
-                    self.logger.warning(
-                        "[GCPProbe] Probe timed out (%.0fs) — assuming GCP unreachable, "
-                        "falling back to %s",
-                        _gcp_probe_timeout,
-                        _fallback,
-                    )
-                    # v270.1: Route through monotonic degradation.
-                    _apply_mode_degradation(
-                        _fallback, reason=f"gcp_probe:timeout:{_previous_mode}→{_fallback}",
-                        cloud_unavailable=True,
-                    )
-                    _startup_mode_now = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", _fallback)
-                    issue_collector.add_warning(
-                        f"GCP probe timed out during {_previous_mode}; switched to {_startup_mode_now}",
-                        IssueCategory.GCP,
-                        suggestion="Increase JARVIS_GCP_PROBE_TIMEOUT if network latency is expected",
-                    )
-            except Exception as _probe_err:
-                self.logger.debug("[GCPProbe] Probe failed: %s", _probe_err)
 
         # v266.0: Proactive Spot VM warm REMOVED — VM creation is now pressure-driven
         # via GCPHybridPrimeRouter state machine. See design doc:
@@ -69722,9 +69264,9 @@ class JarvisSystemKernel:
         resource_timeout = float(os.environ.get("JARVIS_RESOURCE_TIMEOUT", "300.0"))
 
         # v270.1: Phase 2 memory gate — delegates to centralized _reevaluate_mode_at_boundary.
-        # Phase-specific post-action: defer Docker/storage in cloud_only/minimal.
+        # Phase-specific post-action: defer Docker/storage in minimal.
         _current_mode2, _avail_gb2 = await _reevaluate_mode_at_boundary_async("phase_resources")
-        if _current_mode2 in ("cloud_only", "minimal"):
+        if _current_mode2 == "minimal":
             self.logger.warning(
                 "[ModeControl] Phase 2: mode=%s — deferring heavy local resources",
                 _current_mode2,
@@ -70909,7 +70451,7 @@ class JarvisSystemKernel:
             available_gb=_phase_backend_avail,
             memory_snapshot=_phase_backend_snapshot,
         )
-        if _current_mode3 in ("cloud_first", "cloud_only", "minimal"):
+        if _current_mode3 == "minimal":
             if _avail_gb3 < 2.0:
                 self.logger.warning(
                     "[ModeControl] Phase 3: mode=%s, available=%.1fGB "
@@ -71365,20 +70907,13 @@ class JarvisSystemKernel:
                         _adm_avail_mb, _adm_needed_mb,
                     )
                     _set_startup_env("JARVIS_BACKEND_MINIMAL", "true", f"subprocess_low_memory:avail={_adm_avail_mb:.0f}MB", write_only_true=True, caller="_start_backend_subprocess")
-                    # Fail-closed for non-cloud startup if memory is critically low.
+                    # Fail closed if memory is critically low.
                     if _adm_avail_mb < 256:
-                        _mode_now = os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full")
-                        if _mode_now not in ("cloud_first", "cloud_only"):
-                            self.logger.error(
-                                "[ModeControl] Backend subprocess denied: %.0fMB in %s mode",
-                                _adm_avail_mb, _mode_now,
-                            )
-                            return False
-                        self.logger.warning(
-                            "[ModeControl] Backend subprocess kept for cloud mode (%s) "
-                            "with %.0fMB — preserving control-plane essentials",
-                            _mode_now, _adm_avail_mb,
+                        self.logger.error(
+                            "[ModeControl] Backend subprocess denied: %.0fMB in %s mode",
+                            _adm_avail_mb, os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full"),
                         )
+                        return False
             except Exception as _adm_err:
                 self.logger.debug("[ModeControl] Subprocess admission error: %s", _adm_err)
 
@@ -71439,7 +70974,9 @@ class JarvisSystemKernel:
                     "Escalating startup mode."
                 )
                 # v270.1: Delegate to centralized mode degradation.
-                _apply_mode_degradation("cloud_only", reason="ENOMEM:backend_subprocess")
+                _apply_mode_degradation(
+                    _select_oombridge_fail_closed_mode(_read_available_memory_gb(), e),
+                    reason="ENOMEM:backend_subprocess")
                 _set_startup_env("JARVIS_BACKEND_MINIMAL", "true", "ENOMEM:backend_subprocess", write_only_true=True, caller="_start_backend_subprocess")
                 return False
             raise  # Non-ENOMEM OSErrors propagate to caller for loud failure
@@ -71448,7 +70985,9 @@ class JarvisSystemKernel:
                 "[v266.2] Backend subprocess MemoryError. Escalating startup mode."
             )
             # v270.1: Delegate to centralized mode degradation.
-            _apply_mode_degradation("cloud_only", reason="MemoryError:backend_subprocess")
+            _apply_mode_degradation(
+                _select_oombridge_fail_closed_mode(_read_available_memory_gb(), None),
+                reason="MemoryError:backend_subprocess")
             return False
         except Exception as e:
             self.logger.error(f"[Kernel] Subprocess backend failed: {e}")
@@ -87320,7 +86859,6 @@ class JarvisSystemKernel:
             "startup_modes": {
                 "desired_mode": os.environ.get("JARVIS_STARTUP_DESIRED_MODE", "local_full"),
                 "effective_mode": os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full"),
-                "cloud_recovery_candidate": os.environ.get("JARVIS_CLOUD_RECOVERY_CANDIDATE", "false"),
                 "oombridge_available": os.environ.get("JARVIS_OOMBRIDGE_AVAILABLE", "1"),
                 "can_spawn_heavy": os.environ.get("JARVIS_CAN_SPAWN_HEAVY", "true"),
                 "heavy_admission_reason": os.environ.get("JARVIS_HEAVY_ADMISSION_REASON", ""),
@@ -87416,7 +86954,6 @@ class JarvisSystemKernel:
         status["startup_modes"] = {
             "desired_mode": os.environ.get("JARVIS_STARTUP_DESIRED_MODE", "local_full"),
             "effective_mode": os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "local_full"),
-            "cloud_recovery_candidate": os.environ.get("JARVIS_CLOUD_RECOVERY_CANDIDATE", "false"),
             "oombridge_available": os.environ.get("JARVIS_OOMBRIDGE_AVAILABLE", "1"),
             "can_spawn_heavy": os.environ.get("JARVIS_CAN_SPAWN_HEAVY", "true"),
             "heavy_admission_reason": os.environ.get("JARVIS_HEAVY_ADMISSION_REASON", ""),
@@ -90468,52 +90005,7 @@ def create_argument_parser() -> argparse.ArgumentParser:
     gcp.add_argument(
         "--skip-gcp",
         action="store_true",
-        help="Skip GCP resource management",
-    )
-    gcp.add_argument(
-        "--prefer-cloud-run",
-        action="store_true",
-        help="Prefer Cloud Run over Spot VMs",
-    )
-    gcp.add_argument(
-        "--enable-spot-vm",
-        action="store_true",
-        help="Enable Spot VM provisioning",
-    )
-    gcp.add_argument(
-        "--monitor",
-        action="store_true",
-        help="Launch Cloud Monitor dashboard for Invincible Node",
-    )
-    gcp.add_argument(
-        "--monitor-logs",
-        action="store_true",
-        help="Stream live logs from Invincible Node via SSH",
-    )
-    
-    # v224.0: Golden Image Management Commands
-    gcp.add_argument(
-        "--create-golden-image",
-        action="store_true",
-        help="Create a golden image with everything pre-installed (reduces startup from 10-15 min to ~30-60 sec)",
-    )
-    gcp.add_argument(
-        "--list-golden-images",
-        action="store_true",
-        help="List all available golden images",
-    )
-    gcp.add_argument(
-        "--check-golden-image",
-        action="store_true",
-        help="Check golden image availability and status",
-    )
-    gcp.add_argument(
-        "--cleanup-golden-images",
-        type=int,
-        metavar="KEEP_COUNT",
-        nargs="?",
-        const=3,
-        help="Clean up old golden images, keeping N most recent (default: 3)",
+        help="Skip GCP resource management (kept so existing launchers still start)",
     )
 
     # =========================================================================
@@ -91337,518 +90829,6 @@ async def handle_check_only(args: argparse.Namespace) -> int:
     print()
 
     return 0 if all_passed else 1
-
-# =============================================================================
-# CLOUD MONITOR HANDLERS (v199.0)
-# =============================================================================
-# Provides real-time visibility into the Invincible Node from the CLI.
-# =============================================================================
-
-async def handle_cloud_monitor() -> int:
-    """
-    Handle --monitor command: Display Invincible Node dashboard.
-
-    Shows comprehensive status including:
-    - GCP instance status (RUNNING/STOPPED/etc)
-    - Static IP and health endpoint
-    - API health check results
-    - Model loading status
-    - APARS progress (if starting)
-
-    v201.5: Refactored to use centralized CLIBoxDrawing for proper ANSI-aware padding.
-    """
-    # v201.4: Suppress shutdown diagnostics for CLI-only commands
-    set_cli_only_mode(True)
-
-    # Load configuration
-    config = SystemKernelConfig()
-
-    # Use centralized ANSI-aware box drawing
-    box = get_cli_box(width=70)
-
-    def status_color(status: str) -> str:
-        """Get color for status."""
-        status_upper = status.upper() if status else "UNKNOWN"
-        if status_upper == "RUNNING":
-            return f"{box.GREEN}{status_upper}{box.RESET}"
-        elif status_upper in ("STOPPED", "TERMINATED", "SUSPENDED"):
-            return f"{box.YELLOW}{status_upper}{box.RESET}"
-        elif status_upper in ("NOT_FOUND", "ERROR", "UNKNOWN"):
-            return f"{box.RED}{status_upper}{box.RESET}"
-        else:
-            return f"{box.CYAN}{status_upper}{box.RESET}"
-
-    print()
-    print(f"{box.BOLD}{box.BLUE}{box.header()}{box.RESET}")
-    print(f"{box.BOLD}{box.BLUE}{box.line('☁️  JARVIS INVINCIBLE NODE MONITOR')}{box.RESET}")
-    print(f"{box.BOLD}{box.BLUE}{box.separator()}{box.RESET}")
-
-    # Check if Invincible Node is configured
-    if not config.invincible_node_enabled or not config.invincible_node_static_ip_name:
-        print(box.line(f"{box.RED}⚠  Invincible Node is not configured{box.RESET}"))
-        print(box.line(""))
-        print(box.line("To enable, set in .env.gcp:"))
-        print(box.line("  JARVIS_INVINCIBLE_NODE_ENABLED=true"))
-        print(box.line("  GCP_VM_STATIC_IP_NAME=jarvis-prime-static"))
-        print(box.line(""))
-        print(box.line("Then deploy with:"))
-        print(box.line("  ./deploy_spot_node.sh"))
-        print(box.footer())
-        print()
-        return 1
-
-    # Get status from GCP VM Manager
-    try:
-        from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-        manager = await get_gcp_vm_manager_safe()
-
-        if not manager:
-            print(box.line(f"{box.RED}⚠  GCP VM Manager not available{box.RESET}"))
-            print(box.line("   Check GCP credentials and configuration"))
-            print(box.footer())
-            print()
-            return 1
-
-        status = await manager.get_invincible_node_status()
-
-    except ImportError as e:
-        print(box.line(f"{box.RED}⚠  GCP module import failed: {e}{box.RESET}"))
-        print(box.footer())
-        print()
-        return 1
-    except Exception as e:
-        print(box.line(f"{box.RED}⚠  Error getting status: {e}{box.RESET}"))
-        print(box.footer())
-        print()
-        return 1
-
-    # Display instance info
-    print(box.line(f"Instance:     {box.BOLD}{status['instance_name']}{box.RESET}"))
-    print(box.line(f"Zone:         {status['zone']}"))
-    print(box.line(f"Project:      {status['project_id']}"))
-    print(box.separator())
-
-    # Display GCP status
-    gcp_status = status.get("gcp_status", "UNKNOWN")
-    print(box.line(f"GCP Status:   {status_color(gcp_status)}"))
-
-    if status.get("machine_type"):
-        print(box.line(f"Machine:      {status['machine_type']}"))
-
-    if status.get("termination_action"):
-        action = status["termination_action"]
-        action_display = f"{box.GREEN}STOP (Invincible){box.RESET}" if action == "STOP" else action
-        print(box.line(f"On Preempt:   {action_display}"))
-
-    if status.get("uptime_seconds"):
-        uptime = status["uptime_seconds"]
-        hours = int(uptime // 3600)
-        minutes = int((uptime % 3600) // 60)
-        secs = int(uptime % 60)
-        print(box.line(f"Uptime:       {hours}h {minutes}m {secs}s"))
-
-    print(box.separator())
-
-    # Display network info
-    static_ip = status.get("static_ip")
-    port = config.invincible_node_port
-    if static_ip:
-        print(box.line(f"Static IP:    {box.CYAN}{static_ip}{box.RESET}"))
-        print(box.line(f"Health URL:   http://{static_ip}:{port}/health"))
-    else:
-        print(box.line(f"Static IP:    {box.RED}Not found{box.RESET}"))
-
-    print(box.separator())
-
-    # Display health check results
-    health = status.get("health", {})
-    if health:
-        reachable = health.get("reachable", False)
-        ready = health.get("ready_for_inference", False)
-
-        if reachable:
-            print(box.line(f"API Health:   {box.GREEN}✓ Reachable{box.RESET}"))
-        else:
-            print(box.line(f"API Health:   {box.RED}✗ Unreachable{box.RESET}"))
-
-        if ready:
-            print(box.line(f"Inference:    {box.GREEN}✓ Ready{box.RESET}"))
-        else:
-            api_status = health.get("status", "unknown")
-            print(box.line(f"Inference:    {box.YELLOW}○ {api_status}{box.RESET}"))
-
-        model = health.get("active_model")
-        if model:
-            print(box.line(f"Model:        {box.GREEN}{model}{box.RESET}"))
-        elif health.get("model_loaded"):
-            print(box.line(f"Model:        {box.GREEN}Loaded{box.RESET}"))
-        else:
-            print(box.line(f"Model:        {box.YELLOW}Not loaded{box.RESET}"))
-
-        # Show APARS progress if available
-        apars = health.get("apars")
-        if apars and not ready:
-            phase_name = apars.get("phase_name", "unknown")
-            progress = apars.get("total_progress", 0)
-            eta = apars.get("eta_seconds", 0)
-            print(box.separator())
-            print(box.line(f"{box.CYAN}STARTUP PROGRESS{box.RESET}"))
-            print(box.line(f"Phase:        {phase_name}"))
-            print(box.line(f"Progress:     {progress}%"))
-            print(box.line(f"ETA:          {eta}s"))
-    else:
-        print(box.line(f"API Health:   {box.YELLOW}○ No data{box.RESET}"))
-
-    # Display error if any
-    if status.get("error"):
-        print(box.separator())
-        print(box.line(f"{box.RED}Error: {status['error']}{box.RESET}"))
-
-    print(box.footer())
-
-    # Show quick actions
-    print()
-    print(f"{box.BOLD}Quick Actions:{box.RESET}")
-    if gcp_status in ("STOPPED", "TERMINATED", "SUSPENDED"):
-        print(f"  • Wake node:    python unified_supervisor.py (auto-wakes on startup)")
-        print(f"  • Manual wake:  gcloud compute instances start {status['instance_name']} --zone={status['zone']}")
-    elif gcp_status == "RUNNING":
-        print(f"  • View logs:    python unified_supervisor.py --monitor-logs")
-        print(f"  • Health check: curl http://{static_ip}:{port}/health")
-    elif gcp_status == "NOT_FOUND":
-        print(f"  • Deploy node:  ./deploy_spot_node.sh")
-
-    print()
-    return 0
-
-async def handle_cloud_monitor_logs() -> int:
-    """
-    Handle --monitor-logs command: Stream logs from Invincible Node.
-
-    Uses SSH to tail the startup/runtime logs from the cloud VM.
-    """
-    # v201.4: Suppress shutdown diagnostics for CLI-only commands
-    set_cli_only_mode(True)
-
-    config = SystemKernelConfig()
-
-    print()
-    print("\033[1m\033[94m" + "═" * 70 + "\033[0m")
-    print("\033[1m\033[94m  ☁️  JARVIS INVINCIBLE NODE - LIVE LOGS\033[0m")
-    print("\033[1m\033[94m" + "═" * 70 + "\033[0m")
-    print()
-
-    if not config.invincible_node_enabled:
-        print("\033[91m⚠  Invincible Node is not configured\033[0m")
-        return 1
-
-    try:
-        from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-        manager = await get_gcp_vm_manager_safe()
-
-        if not manager:
-            print("\033[91m⚠  GCP VM Manager not available\033[0m")
-            return 1
-
-        # Check if node is running
-        status, _ = await manager._describe_instance(config.invincible_node_instance_name)
-        if status != "RUNNING":
-            print(f"\033[91m⚠  Node is {status} - cannot stream logs\033[0m")
-            print(f"   Start the node first, then retry.")
-            return 1
-
-        print(f"Instance:  {config.invincible_node_instance_name}")
-        print(f"Zone:      {config.gcp_zone}")
-        print(f"Log file:  /var/log/jarvis-startup.log")
-        print()
-        print("\033[93mPress Ctrl+C to stop streaming\033[0m")
-        print("-" * 70)
-        print()
-
-        # Stream logs
-        await manager.stream_invincible_node_logs(
-            log_path="/var/log/jarvis-startup.log",
-            lines=50,
-        )
-
-        return 0
-
-    except KeyboardInterrupt:
-        print()
-        print("\033[93mLog streaming stopped.\033[0m")
-        return 0
-    except ImportError as e:
-        print(f"\033[91m⚠  GCP module import failed: {e}\033[0m")
-        return 1
-    except Exception as e:
-        print(f"\033[91m⚠  Error streaming logs: {e}\033[0m")
-        return 1
-
-# =============================================================================
-# v224.0: GOLDEN IMAGE MANAGEMENT COMMANDS
-# =============================================================================
-# Enterprise-grade custom VM image management for ~30-60 second startup.
-# =============================================================================
-
-async def handle_create_golden_image() -> int:
-    """
-    Handle --create-golden-image command: Create a new golden image.
-    
-    This creates a VM, installs everything, and creates an image from it.
-    The process takes 10-20 minutes but reduces future VM startup to ~30-60 seconds.
-    """
-    # Suppress shutdown diagnostics for CLI-only commands
-    set_cli_only_mode(True)
-    
-    print()
-    print("\033[1m\033[93m" + "═" * 70 + "\033[0m")
-    print("\033[1m\033[93m  🌟  JARVIS GOLDEN IMAGE BUILDER\033[0m")
-    print("\033[1m\033[93m" + "═" * 70 + "\033[0m")
-    print()
-    print("Creating a golden image with everything pre-installed.")
-    print("This will:")
-    print("  1. Create a temporary builder VM")
-    print("  2. Install Python, ML dependencies, and JARVIS-Prime")
-    print("  3. Download and cache the LLM model")
-    print("  4. Create a machine image from the VM")
-    print("  5. Clean up the builder VM")
-    print()
-    print("\033[93mEstimated time: 10-20 minutes\033[0m")
-    print("\033[92mResult: Future VM startup in ~30-60 seconds!\033[0m")
-    print()
-    print("-" * 70)
-    
-    try:
-        from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-        manager = await get_gcp_vm_manager_safe()
-        
-        if not manager:
-            print("\033[91m⚠  GCP VM Manager not available\033[0m")
-            print("   Ensure GCP is configured with GCP_PROJECT_ID and GCP_ZONE")
-            return 1
-        
-        # Progress callback for real-time updates
-        def progress_callback(pct: int, message: str):
-            bar_width = 40
-            filled = int(bar_width * pct / 100)
-            bar = "█" * filled + "░" * (bar_width - filled)
-            print(f"\r[{bar}] {pct}% - {message[:40]:<40}", end="", flush=True)
-        
-        print()
-        success, message, image_info = await manager.create_golden_image(
-            progress_callback=progress_callback
-        )
-        print()  # New line after progress bar
-        
-        if success:
-            print()
-            print("\033[92m" + "═" * 70 + "\033[0m")
-            print("\033[92m  ✅ GOLDEN IMAGE CREATED SUCCESSFULLY\033[0m")
-            print("\033[92m" + "═" * 70 + "\033[0m")
-            if image_info:
-                print(f"   Name:    {image_info.name}")
-                print(f"   Family:  {image_info.family}")
-                print(f"   Model:   {image_info.model_name}")
-            print()
-            print("To use the golden image:")
-            print("  1. Set JARVIS_GCP_USE_GOLDEN_IMAGE=true")
-            print("  2. Run unified_supervisor.py normally")
-            print()
-            return 0
-        else:
-            print()
-            print(f"\033[91m⚠  Failed to create golden image: {message}\033[0m")
-            return 1
-            
-    except ImportError as e:
-        print(f"\033[91m⚠  GCP module import failed: {e}\033[0m")
-        return 1
-    except Exception as e:
-        print(f"\033[91m⚠  Error creating golden image: {e}\033[0m")
-        return 1
-
-async def handle_list_golden_images() -> int:
-    """
-    Handle --list-golden-images command: List all available golden images.
-    """
-    set_cli_only_mode(True)
-    
-    print()
-    print("\033[1m\033[94m" + "═" * 70 + "\033[0m")
-    print("\033[1m\033[94m  🌟  JARVIS GOLDEN IMAGES\033[0m")
-    print("\033[1m\033[94m" + "═" * 70 + "\033[0m")
-    print()
-    
-    try:
-        from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-        manager = await get_gcp_vm_manager_safe()
-        
-        if not manager:
-            print("\033[91m⚠  GCP VM Manager not available\033[0m")
-            return 1
-        
-        images = await manager.list_golden_images()
-        
-        if not images:
-            print("\033[93m⚠  No golden images found\033[0m")
-            print()
-            print("Create one with:")
-            print("  python3 unified_supervisor.py --create-golden-image")
-            return 0
-        
-        print(f"Found {len(images)} golden image(s):\n")
-        
-        for i, img in enumerate(images):
-            status_color = "\033[92m" if img.status == "READY" else "\033[93m"
-            age_color = "\033[91m" if img.is_stale(30) else "\033[92m"
-            
-            print(f"  {i+1}. {img.name}")
-            print(f"     Status:  {status_color}{img.status}\033[0m")
-            print(f"     Family:  {img.family}")
-            print(f"     Model:   {img.model_name}")
-            print(f"     Age:     {age_color}{img.age_days:.1f} days\033[0m")
-            print(f"     Created: {img.creation_time.strftime('%Y-%m-%d %H:%M:%S')}")
-            print()
-        
-        return 0
-        
-    except ImportError as e:
-        print(f"\033[91m⚠  GCP module import failed: {e}\033[0m")
-        return 1
-    except Exception as e:
-        print(f"\033[91m⚠  Error listing golden images: {e}\033[0m")
-        return 1
-
-async def handle_check_golden_image() -> int:
-    """
-    Handle --check-golden-image command: Check golden image availability and status.
-    """
-    set_cli_only_mode(True)
-    
-    print()
-    print("\033[1m\033[94m" + "═" * 70 + "\033[0m")
-    print("\033[1m\033[94m  🌟  JARVIS GOLDEN IMAGE STATUS\033[0m")
-    print("\033[1m\033[94m" + "═" * 70 + "\033[0m")
-    print()
-    
-    try:
-        from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe, VMManagerConfig
-        
-        # First check configuration
-        config = VMManagerConfig()
-        _GREEN = "\033[92m"
-        _YELLOW = "\033[93m"
-        _RESET = "\033[0m"
-        enabled_str = f"{_GREEN}Yes{_RESET}" if config.use_golden_image else f"{_YELLOW}No{_RESET}"
-        print("Configuration:")
-        print(f"  Enabled:        {enabled_str}")
-        print(f"  Image Family:   {config.golden_image_family}")
-        print(f"  Max Age (days): {config.golden_image_max_age_days}")
-        print(f"  Auto Rebuild:   {config.golden_image_auto_rebuild}")
-        print(f"  Fallback:       {config.golden_image_fallback}")
-        print()
-        
-        manager = await get_gcp_vm_manager_safe()
-        
-        if not manager:
-            print("\033[91m⚠  GCP VM Manager not available\033[0m")
-            return 1
-        
-        status = await manager.check_golden_image_availability()
-        
-        print("Status:")
-        if status["available"]:
-            image = status["image_info"]
-            print(f"  \033[92m✓ Golden image available\033[0m")
-            if image:
-                print(f"  Name:   {image.name}")
-                print(f"  Age:    {status.get('age_days', 0):.1f} days")
-                
-                if status.get("is_stale"):
-                    print(f"  \033[93m⚠ Image is stale - consider rebuilding\033[0m")
-        else:
-            print(f"  \033[93m✗ No golden image available\033[0m")
-        
-        print()
-        print(f"Recommendation: \033[1m{status['recommendation']}\033[0m")
-        print(f"Message: {status['message']}")
-        print()
-        
-        if status["recommendation"] == "CREATE_NEW":
-            print("Create a golden image with:")
-            print("  python3 unified_supervisor.py --create-golden-image")
-        elif status["recommendation"] == "REBUILD":
-            print("Rebuild the golden image with:")
-            print("  python3 unified_supervisor.py --create-golden-image")
-        elif status["recommendation"] == "READY":
-            if not config.use_golden_image:
-                print("Enable golden image deployment with:")
-                print("  export JARVIS_GCP_USE_GOLDEN_IMAGE=true")
-        
-        return 0
-        
-    except ImportError as e:
-        print(f"\033[91m⚠  GCP module import failed: {e}\033[0m")
-        return 1
-    except Exception as e:
-        print(f"\033[91m⚠  Error checking golden image status: {e}\033[0m")
-        return 1
-
-async def handle_cleanup_golden_images(keep_count: int) -> int:
-    """
-    Handle --cleanup-golden-images command: Clean up old golden images.
-    
-    Args:
-        keep_count: Number of recent images to keep
-    """
-    set_cli_only_mode(True)
-    
-    print()
-    print("\033[1m\033[93m" + "═" * 70 + "\033[0m")
-    print("\033[1m\033[93m  🧹  JARVIS GOLDEN IMAGE CLEANUP\033[0m")
-    print("\033[1m\033[93m" + "═" * 70 + "\033[0m")
-    print()
-    print(f"Cleaning up old golden images, keeping {keep_count} most recent...")
-    print()
-    
-    try:
-        from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-        manager = await get_gcp_vm_manager_safe()
-        
-        if not manager:
-            print("\033[91m⚠  GCP VM Manager not available\033[0m")
-            return 1
-        
-        # List images first
-        images = await manager.list_golden_images()
-        print(f"Found {len(images)} golden image(s)")
-        
-        if len(images) <= keep_count:
-            print(f"\033[92m✓ No images to delete (have {len(images)}, keeping {keep_count})\033[0m")
-            return 0
-        
-        images_to_delete = len(images) - keep_count
-        print(f"Will delete {images_to_delete} image(s)")
-        print()
-        
-        # Perform cleanup
-        deleted_count, deleted_names = await manager.cleanup_old_golden_images(keep_count=keep_count)
-        
-        if deleted_count > 0:
-            print(f"\033[92m✓ Deleted {deleted_count} image(s):\033[0m")
-            for name in deleted_names:
-                print(f"  - {name}")
-        else:
-            print("\033[93m⚠ No images were deleted\033[0m")
-        
-        return 0
-        
-    except ImportError as e:
-        print(f"\033[91m⚠  GCP module import failed: {e}\033[0m")
-        return 1
-    except Exception as e:
-        print(f"\033[91m⚠  Error cleaning up golden images: {e}\033[0m")
-        return 1
 
 # =============================================================================
 # DASHBOARD COMMAND (v201.2) - Comprehensive System Status
@@ -93250,10 +92230,6 @@ def apply_cli_to_config(args: argparse.Namespace, config: SystemKernelConfig) ->
     # GCP
     if args.skip_gcp:
         config.gcp_enabled = False
-    if args.prefer_cloud_run:
-        config.prefer_cloud_run = True
-    if args.enable_spot_vm:
-        config.spot_vm_enabled = True
 
     # Cost
     if args.no_scale_to_zero:
@@ -93417,13 +92393,6 @@ async def async_main(args: argparse.Namespace) -> int:
     if args.shutdown:
         return await handle_shutdown()
 
-    # Handle cloud monitor commands
-    if args.monitor:
-        return await handle_cloud_monitor()
-
-    if args.monitor_logs:
-        return await handle_cloud_monitor_logs()
-
     # Handle --monitor-prime
     if args.monitor_prime:
         return await handle_monitor_prime()
@@ -93489,19 +92458,6 @@ async def async_main(args: argparse.Namespace) -> int:
         )
         print(f"[Governance] reject: op_id={args.reject_op_id} status={_result.status.name}")
         _sys.exit(0)
-
-    # v224.0: Handle golden image management commands
-    if getattr(args, 'create_golden_image', False):
-        return await handle_create_golden_image()
-    
-    if getattr(args, 'list_golden_images', False):
-        return await handle_list_golden_images()
-    
-    if getattr(args, 'check_golden_image', False):
-        return await handle_check_golden_image()
-    
-    if getattr(args, 'cleanup_golden_images', None) is not None:
-        return await handle_cleanup_golden_images(args.cleanup_golden_images)
 
     if args.cleanup:
         return await handle_cleanup()

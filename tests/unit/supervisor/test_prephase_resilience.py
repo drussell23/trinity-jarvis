@@ -1,30 +1,30 @@
 from __future__ import annotations
 
 
-def test_cloud_only_fallback_never_escalates_to_local_full(monkeypatch):
+def _thresholds(monkeypatch):
     import unified_supervisor as us
 
     monkeypatch.setenv("JARVIS_CRITICAL_THRESHOLD_GB", "2.0")
     monkeypatch.setenv("JARVIS_OPTIMIZE_THRESHOLD_GB", "4.0")
-    monkeypatch.setenv("JARVIS_PLANNED_ML_GB", "4.6")
     monkeypatch.setenv("JARVIS_MINIMAL_THRESHOLD_GB", "1.0")
+    for name in ("JARVIS_OOM_FAIL_CLOSED_CRITICAL_GB", "JARVIS_OOM_FAIL_CLOSED_LOW_RAM_GB"):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(us, "_planned_ml_gb", lambda: 4.6)
+    return us
 
-    assert us._resolve_local_startup_mode_on_cloud_unavailable("cloud_only", 16.0) == "local_optimized"
-    assert us._resolve_local_startup_mode_on_cloud_unavailable("cloud_only", 0.4) == "minimal"
-    assert us._resolve_local_startup_mode_on_cloud_unavailable("cloud_only", None) == "sequential"
+
+def test_the_fail_closed_mode_never_escalates_to_local_full(monkeypatch):
+    us = _thresholds(monkeypatch)
+    assert us._select_oombridge_fail_closed_mode(16.0, None) == "local_optimized"
+    assert us._select_oombridge_fail_closed_mode(0.4, None) == "minimal"
+    assert us._select_oombridge_fail_closed_mode(None, None) == "local_optimized"
 
 
-def test_cloud_first_fallback_is_memory_aware(monkeypatch):
-    import unified_supervisor as us
-
-    monkeypatch.setenv("JARVIS_CRITICAL_THRESHOLD_GB", "2.0")
-    monkeypatch.setenv("JARVIS_OPTIMIZE_THRESHOLD_GB", "4.0")
-    monkeypatch.setenv("JARVIS_PLANNED_ML_GB", "4.6")
-    monkeypatch.setenv("JARVIS_MINIMAL_THRESHOLD_GB", "1.0")
-
-    assert us._resolve_local_startup_mode_on_cloud_unavailable("cloud_first", 16.0) == "local_full"
-    assert us._resolve_local_startup_mode_on_cloud_unavailable("cloud_first", 6.0) == "sequential"
-    assert us._resolve_local_startup_mode_on_cloud_unavailable("cloud_first", None) == "local_optimized"
+def test_the_local_resolver_is_memory_aware(monkeypatch):
+    us = _thresholds(monkeypatch)
+    assert us._resolve_local_startup_mode("local_full", 16.0) == "local_full"
+    assert us._resolve_local_startup_mode("local_full", 6.0) == "sequential"
+    assert us._resolve_local_startup_mode("local_full", None) == "local_optimized"
 
 
 def test_startup_watchdog_invalid_env_values_fall_back_to_defaults(monkeypatch):

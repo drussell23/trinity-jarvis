@@ -28,12 +28,17 @@ Three shapes are found in ``backend/``, the kernel and the root servers:
   entry names (``process_identity.may_signal`` or a wrapper of it), so the
   ledger states a fact the test checks, not a promise.
 
+Shell scripts are scanned too (:data:`SHELL_LEDGER`): ``force_permission_refresh.sh``
+ran ``killall python3`` and ``killall Python``, every Python on the Mac.
+
 A new site fails here until it is reviewed in; a site that is gone must leave
 its ledger, so the ledgers only shrink.
 """
 from __future__ import annotations
 
 import ast
+import os
+import re
 from pathlib import Path
 from typing import Dict, Iterator, List, Tuple
 
@@ -329,3 +334,86 @@ def outer():
     sweeps = _Sweeps()
     sweeps.visit(ast.parse(source))
     assert sorted(sweeps.found) == ["a", "b", "c", "d", "e", "f"]
+
+
+# --- Shell scripts: pkill / killall, and a port's or a pgrep's PIDs fed to kill --
+
+SHELL_SUFFIXES = (".sh", ".bash", ".zsh", ".command")
+SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "site-packages", "__pycache__"})
+_SHELL_KILL = re.compile(
+    r"(^|[\s;&|(`$])(sudo\s+)?(pkill|killall)(\s|$)"
+    r"|xargs(\s+-\S+)*\s+kill(\s|$)"
+    r"|kill\b[^#\n]*(\$\(|`)\s*(pgrep|lsof)\b")
+
+#: repo path -> (whose process, what it kills, how many kill lines).
+SHELL_LEDGER: Dict[str, Tuple[str, str, int]] = {
+    "backend/start_unified_backend.sh": (
+        COMMANDED, "whatever holds the backend port, after the operator picks "
+                   "'Stop existing backend' at its prompt", 1),
+    "backend/voice_unlock/debug_voice_unlock.sh": (
+        OWNED, "JARVIS's own voice-unlock server and daemon, by name (goes with the voice-unlock removal)", 4),
+    "backend/voice_unlock/start_voice_unlock_system.sh": (
+        OWNED, "JARVIS's own voice-unlock server and daemon, by name (goes with the voice-unlock removal)", 3),
+    "backend/voice_unlock/test_complete_system.sh": (
+        OWNED, "JARVIS's own voice-unlock server and daemon, by name (goes with the voice-unlock removal)", 4),
+    "scripts/jarvis_cost_janitor.sh": (
+        OWNED, "the Cloud SQL proxy, by name (goes with the GCP removal)", 1),
+}
+
+
+def shell_kill_lines(text: str) -> List[str]:
+    """The lines of a shell script that kill: comments are not commands."""
+    return [line.strip() for line in text.splitlines()
+            if not line.lstrip().startswith("#") and _SHELL_KILL.search(line)]
+
+
+def _shell_scripts() -> Iterator[Path]:
+    for root, dirs, files in os.walk(REPO):
+        dirs[:] = [d for d in dirs if d not in SKIP_DIRS and not d.startswith(".")]
+        for name in files:
+            if name.endswith(SHELL_SUFFIXES):
+                yield Path(root) / name
+
+
+def shell_kill_sites() -> Dict[str, List[str]]:
+    """repo path -> its kill lines, for every shell script that kills."""
+    found: Dict[str, List[str]] = {}
+    for path in _shell_scripts():
+        try:
+            lines = shell_kill_lines(path.read_text(encoding="utf-8", errors="replace"))
+        except OSError:
+            continue
+        if lines:
+            found[path.relative_to(REPO).as_posix()] = lines
+    return found
+
+
+def test_every_shell_kill_is_reviewed_and_counted():
+    found = {path: len(lines) for path, lines in shell_kill_sites().items()}
+    assert set(found) - set(SHELL_LEDGER) == set(), "a shell script kill not reviewed into SHELL_LEDGER"
+    assert set(SHELL_LEDGER) - set(found) == set(), "a SHELL_LEDGER entry whose kills are gone: remove it"
+    grown = {p: (n, SHELL_LEDGER[p][2]) for p, n in found.items() if n != SHELL_LEDGER[p][2]}
+    assert grown == {}, "kill lines changed (found, reviewed): review them and set the count"
+    assert {owner for owner, _, _ in SHELL_LEDGER.values()} <= {OWNED, COMMANDED}
+
+
+def test_no_shell_kill_names_an_interpreter_or_an_app_jarvis_does_not_own():
+    banned = re.compile(r"(pkill|killall)(\s+-\S+)*\s+[\"']?(python3?|Python|node|Chrome|Google Chrome|afplay)[\"']?(\s|$)")
+    offending = {p: line for p, lines in shell_kill_sites().items() for line in lines if banned.search(line)}
+    assert offending == {}, offending
+
+
+def test_the_shell_detector_sees_every_shape():
+    script = "\n".join([
+        "pkill -f x",                         # found
+        "sudo killall -HUP x",                # found
+        "foo && killall x",                   # found
+        "lsof -ti:8000 | xargs kill -9",      # found
+        "lsof -ti:8000 | xargs -r kill",      # found
+        "kill -9 $(pgrep -f x)",              # found
+        "kill `lsof -t -i:8000`",             # found
+        "# pkill -f x",                       # a comment
+        "echo use killall_safe",              # a word that only starts with killall
+        "kill $WS_PID",                       # our own child, by its PID
+    ])
+    assert len(shell_kill_lines(script)) == 7

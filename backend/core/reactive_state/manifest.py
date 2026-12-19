@@ -32,8 +32,6 @@ _MODE_ENUM_VALUES: Tuple[str, ...] = (
     "local_full",
     "local_optimized",
     "sequential",
-    "cloud_first",
-    "cloud_only",
     "minimal",
 )
 

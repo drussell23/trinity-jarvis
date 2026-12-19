@@ -83,11 +83,11 @@ class TestMirrorToEnv:
     def test_mirrors_enum_to_env(self, schema_registry) -> None:
         """Enum value -> string in os.environ."""
         bridge = EnvBridge(schema_registry=schema_registry, initial_mode=BridgeMode.ACTIVE)
-        entry = _make_entry("lifecycle.effective_mode", "cloud_first")
+        entry = _make_entry("lifecycle.effective_mode", "sequential")
         with mock.patch.dict(os.environ, {}, clear=False):
             result = bridge.mirror_to_env(entry)
             assert result is True
-            assert os.environ["JARVIS_STARTUP_EFFECTIVE_MODE"] == "cloud_first"
+            assert os.environ["JARVIS_STARTUP_EFFECTIVE_MODE"] == "sequential"
 
     def test_mirrors_none_to_empty_string(self, schema_registry) -> None:
         """None value -> '' in os.environ."""

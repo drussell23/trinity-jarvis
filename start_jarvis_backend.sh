@@ -35,13 +35,15 @@ if [ $? -ne 0 ]; then
     pip install -r requirements.txt
 fi
 
-# Kill any existing backend process
+# Port 8000 must be free. Whatever holds it is not stopped from here: it may
+# be another program of yours, so say who it is and let you decide.
 echo ""
-echo "🔄 Checking for existing backend process..."
-lsof -ti:8000 | xargs kill -9 2>/dev/null
-if [ $? -eq 0 ]; then
-    echo "✅ Killed existing backend process"
-    sleep 1
+echo "🔄 Checking port 8000..."
+if command -v lsof >/dev/null 2>&1 && lsof -nP -iTCP:8000 -sTCP:LISTEN >/dev/null 2>&1; then
+    echo "❌ Port 8000 is already in use:"
+    lsof -nP -iTCP:8000 -sTCP:LISTEN
+    echo "Stop that process (or the running JARVIS backend) and run this again."
+    exit 1
 fi
 
 # Start the backend

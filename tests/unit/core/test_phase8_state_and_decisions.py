@@ -108,7 +108,7 @@ class TestValidateConsistency:
     def test_validate_startup_mode_divergent(self, monkeypatch):
         from backend.core.state_authority import validate_consistency
         monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "local_full")
-        monkeypatch.setenv("JARVIS_STARTUP_EFFECTIVE_MODE", "cloud_only")
+        monkeypatch.setenv("JARVIS_STARTUP_EFFECTIVE_MODE", "sequential")
         results = validate_consistency(concept="startup_memory_mode")
         assert len(results) == 1
         assert results[0].consistent is False

@@ -755,7 +755,7 @@ class ParallelInitializer:
         if os.environ.get("JARVIS_BACKEND_MINIMAL", "").strip().lower() == "true":
             admitted = False
             reason = "backend_minimal=true"
-        elif effective_mode in ("sequential", "cloud_only", "minimal"):
+        elif effective_mode in ("sequential", "minimal"):
             admitted = False
             reason = f"mode={effective_mode}"
         elif available_gb is not None and available_gb < min_available_gb:

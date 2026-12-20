@@ -136,7 +136,7 @@ class TestCoercionRoundTrip:
 
     def test_enum_roundtrip(self) -> None:
         m = self._find_mapping("lifecycle.effective_mode")
-        for val in ("local_full", "cloud_first", "minimal"):
+        for val in ("local_full", "sequential", "minimal"):
             env_str = m.coerce_to_env(val)
             assert isinstance(env_str, str)
             result = m.coerce_from_env(env_str)

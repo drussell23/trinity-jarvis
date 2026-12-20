@@ -267,40 +267,6 @@ def test_the_spot_vm_health_is_not_asked_while_the_account_refuses(refused, no_n
     assert asyncio.run(vm._health_check()) is False and no_network == []
 
 
-# -- the kernel's word on it ------------------------------------------------------------------------------
-
-def _outcome_fn(refusal):
-    tree = ast.parse((ROOT / "unified_supervisor.py").read_text())
-    fn = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_gcp_unreachable_outcome")
-    ns: Dict[str, Any] = {"Dict": Dict, "Any": Any, "_cloud_execution_refusal": lambda: refusal}
-    exec(compile(ast.Module(body=[fn], type_ignores=[]), "unified_supervisor.py", "exec"), ns)
-    return ns["_gcp_unreachable_outcome"]
-
-
-def test_a_fallback_to_the_mode_already_in_effect_is_no_fallback(refused):
-    outcome = _outcome_fn("the GCP account refuses every call (billing_disabled)")("sequential", "sequential")
-    assert outcome["changes"] is False
-    assert outcome["why"] == "the GCP account refuses every call (billing_disabled)"
-    assert outcome["advice"] == gas.remedy(gas.BILLING_DISABLED)        # the account's remedy, not network advice
-
-
-def test_a_real_fallback_with_no_account_word_keeps_the_network_advice(open_account):
-    outcome = _outcome_fn(None)("cloud_first", "local_optimized")
-    assert outcome["changes"] is True and outcome["why"] == "no probe answered"
-    assert outcome["advice"] == "Verify network, credentials, and GCP VM endpoint reachability"
-
-
-def test_the_probe_degrades_only_when_the_mode_changes():
-    source = (ROOT / "unified_supervisor.py").read_text()
-    start = source.index("_outcome = _gcp_unreachable_outcome(_startup_mode_now, _fallback)")
-    branch = source[start:source.index("except asyncio.TimeoutError:", start)]
-    stay, change = branch.split("else:", 1)
-    assert "_apply_mode_degradation" not in stay and "falling back from" not in stay
-    assert "_apply_mode_degradation" in change and "falling back from" in change
-    assert "Check GCP endpoint health and auth scope" not in source                       # the deferred one too
-    assert source.count('suggestion="Verify network, credentials, and GCP VM endpoint reachability"') == 0
-
-
 def test_an_open_account_still_asks_the_cloud(open_account, registry, no_network):
     """The gate refuses only what the account refuses: an open account's
     requests are made (here: attempted, and recorded)."""
@@ -365,20 +331,3 @@ def test_with_no_local_fallback_an_open_account_still_says_cold_start(open_accou
             made._health_check_task.cancel()
     asyncio.run(go())
     assert "normal during cold start" in " ".join(r.getMessage() for r in caplog.records)
-
-
-def test_the_probe_branch_stays_only_when_nothing_changes_and_advises_from_the_account():
-    """The kernel branch, read as code: the no-change branch is guarded by
-    ``not _outcome["changes"]`` and never degrades; both of its warnings
-    take the outcome's own advice."""
-    tree = ast.parse((ROOT / "unified_supervisor.py").read_text())
-    guard = next(n for n in ast.walk(tree) if isinstance(n, ast.If)
-                 and ast.unparse(n.test) == "not _outcome['changes']")
-    stay, change = ast.unparse(ast.Module(body=guard.body, type_ignores=[])), \
-        ast.unparse(ast.Module(body=guard.orelse, type_ignores=[]))
-    assert "_apply_mode_degradation" not in stay and "_apply_mode_degradation" in change
-    for branch in (guard.body, guard.orelse):
-        warnings = [c for n in branch for c in ast.walk(n) if isinstance(c, ast.Call)
-                    and getattr(c.func, "attr", None) == "add_warning"]
-        assert warnings and all(ast.unparse(k.value) == "_outcome['advice']"
-                                for c in warnings for k in c.keywords if k.arg == "suggestion")

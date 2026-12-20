@@ -284,7 +284,7 @@ class AGIOSCoordinator:
                 provided, per-phase timeouts are scaled to fit this budget.
             memory_mode: Optional startup memory mode from resource orchestrator.
                 v255.0: Propagated from supervisor's pre-flight checks. Values:
-                local_full, local_optimized, sequential, cloud_first, cloud_only, minimal.
+                local_full, local_optimized, sequential, minimal.
                 Used by _init_agi_os_components() to adapt
                 loading strategy under memory pressure.
         """

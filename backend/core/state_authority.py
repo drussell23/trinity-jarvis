@@ -34,12 +34,10 @@ _STARTUP_MODE_ORDER = (
     "local_full",
     "local_optimized",
     "sequential",
-    "cloud_first",
-    "cloud_only",
     "minimal",
 )
 _STARTUP_MODE_SET = set(_STARTUP_MODE_ORDER)
-_HEAVY_BLOCKED_MODES = {"sequential", "cloud_only", "minimal"}
+_HEAVY_BLOCKED_MODES = {"sequential", "minimal"}
 
 
 def normalize_startup_mode(mode: Optional[str], default: str = "local_full") -> str:

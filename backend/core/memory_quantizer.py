@@ -1382,14 +1382,6 @@ class MemoryQuantizer:
         now = time.time()
         old_state = self._thrash_state
 
-        # v286.0: During cloud-first/cloud-only startup modes, the system
-        # is actively shedding local compute to GCP. Transient pagein spikes
-        # in the WARNING band are expected as remaining local components
-        # initialize — suppress thrashing transitions but allow emergency.
-        _in_cloud_offload_mode = os.environ.get(
-            "JARVIS_STARTUP_MEMORY_MODE", "local_full",
-        ).strip().lower() in ("cloud_first", "cloud_only")
-
         panic_threshold = THRASH_PAGEIN_EMERGENCY * max(1.0, THRASH_PAGEIN_PANIC_MULTIPLIER)
         panic_candidate = raw_rate >= panic_threshold
         panic_ema_floor = THRASH_PAGEIN_EMERGENCY * max(
@@ -1444,11 +1436,6 @@ class MemoryQuantizer:
                 self._thrash_warning_since = now
             self._thrash_recovery_since = 0.0
             if now - self._thrash_warning_since >= THRASH_SUSTAINED_SECONDS:
-                # v286.0: In cloud offload mode, WARNING-band pageins are expected
-                # as GCP takes over inference. Suppress thrashing (not emergency)
-                # to avoid cascading load-shedding reactions on the local node.
-                if _in_cloud_offload_mode and old_state == "healthy":
-                    return
                 new_state = "thrashing"
             elif old_state in {"thrashing", "emergency"}:
                 # Hold prior degraded state until recovery is sustained.

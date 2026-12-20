@@ -2464,8 +2464,6 @@ class GhostDisplayManager:
         startup_phase = startup_complete not in ("1", "true", "yes", "on")
         startup_memory_mode = (os.environ.get("JARVIS_STARTUP_MEMORY_MODE", "") or "").strip().lower()
         expected_startup_degrade = startup_phase and startup_memory_mode in (
-            "cloud_first",
-            "cloud_only",
             "minimal",
             "sequential",
         )

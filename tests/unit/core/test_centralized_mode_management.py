@@ -79,27 +79,25 @@ class TestModeSeverity:
         assert sev("local_full") == 0
         assert sev("local_optimized") == 1
         assert sev("sequential") == 2
-        assert sev("cloud_first") == 3
-        assert sev("cloud_only") == 4
-        assert sev("minimal") == 5
+        assert sev("minimal") == 3
 
     def test_monotonic_ordering(self):
         sev, *_ = _import_functions()
-        modes = ["local_full", "local_optimized", "sequential",
-                 "cloud_first", "cloud_only", "minimal"]
+        modes = ["local_full", "local_optimized", "sequential", "minimal"]
         severities = [sev(m) for m in modes]
         assert severities == sorted(severities)
 
     def test_normalization(self):
         sev, *_ = _import_functions()
         assert sev("  Local_Full  ") == 0
-        assert sev("CLOUD_FIRST") == 3
+        assert sev("MINIMAL") == 3
         assert sev(None) == 0
         assert sev("") == 0
 
     def test_unknown_mode_defaults_to_zero(self):
         sev, *_ = _import_functions()
         assert sev("nonexistent") == 0
+        assert sev("cloud_first") == sev("cloud_only") == 0    # retired: no longer a mode
 
 
 class TestComputeIdealMode:
@@ -115,30 +113,29 @@ class TestComputeIdealMode:
         # 8GB available, predicted = 8 - 4.6 = 3.4GB < 4.0 but >= 2.0
         assert compute(8.0) == "local_optimized"
 
-    def test_low_memory_returns_cloud_first(self, monkeypatch):
+    def test_low_memory_returns_sequential(self, monkeypatch):
         _, compute, *_ = _import_functions()
-        # 5GB available (< 6.0 cloud threshold)
-        assert compute(5.0) == "cloud_first"
+        # 5GB available, predicted 0.4GB < 2.0 critical: the lightest local mode
+        assert compute(5.0) == "sequential"
 
-    def test_critical_memory_returns_cloud_only(self, monkeypatch):
+    def test_critical_memory_returns_minimal(self, monkeypatch):
         _, compute, *_ = _import_functions()
         # 1.5GB available (< 2.0 critical threshold)
-        assert compute(1.5) == "cloud_only"
+        assert compute(1.5) == "minimal"
 
-    def test_oombridge_unavailable_clamps_cloud_to_sequential(self, monkeypatch):
+    def test_the_oombridge_flag_does_not_change_the_decision(self, monkeypatch):
         _, compute, *_ = _import_functions()
+        before = (compute(5.0), compute(1.5))
         monkeypatch.setenv("JARVIS_OOMBRIDGE_AVAILABLE", "0")
-        # 5GB → would be cloud_first, but OOMBridge unavailable → sequential
-        assert compute(5.0) == "sequential"
-        # 1.5GB → would be cloud_only, but OOMBridge unavailable → sequential
-        assert compute(1.5) == "sequential"
+        assert (compute(5.0), compute(1.5)) == before == ("sequential", "minimal")
 
     def test_custom_thresholds(self, monkeypatch):
         _, compute, *_ = _import_functions()
         monkeypatch.setenv("JARVIS_CRITICAL_THRESHOLD_GB", "3.0")
-        monkeypatch.setenv("JARVIS_CLOUD_THRESHOLD_GB", "8.0")
-        # 2.5GB < 3.0 critical → cloud_only
-        assert compute(2.5) == "cloud_only"
+        monkeypatch.setenv("JARVIS_CLOUD_THRESHOLD_GB", "8.0")            # retired: read by nothing
+        # 2.5GB < 3.0 critical, above the 2.0 fail-closed floor → sequential
+        assert compute(2.5) == "sequential"
+        assert compute(8.0) == "local_optimized"   # 3.4GB after the load
 
 
 class TestApplyModeDegradation:
@@ -147,17 +144,17 @@ class TestApplyModeDegradation:
     def test_degrades_from_lower_to_higher_severity(self, monkeypatch):
         _, _, apply_deg, *_ = _import_functions()
         monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "local_full")
-        result = apply_deg("cloud_first", "test_reason")
-        assert result == "cloud_first"
-        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "cloud_first"
+        result = apply_deg("sequential", "test_reason")
+        assert result == "sequential"
+        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "sequential"
 
     def test_refuses_recovery_during_startup(self, monkeypatch):
         _, _, apply_deg, *_ = _import_functions()
-        monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "cloud_first")
-        # Try to "upgrade" from cloud_first(3) to local_full(0) — should be refused
+        monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "sequential")
+        # Try to "upgrade" from sequential(2) to local_full(0) — should be refused
         result = apply_deg("local_full", "test_reason")
-        assert result == "cloud_first"
-        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "cloud_first"
+        assert result == "sequential"
+        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "sequential"
 
     def test_same_mode_is_noop(self, monkeypatch):
         _, _, apply_deg, *_ = _import_functions()
@@ -170,11 +167,11 @@ class TestApplyModeDegradation:
         monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "local_full")
         apply_deg("local_optimized", "step1")
         assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "local_optimized"
-        apply_deg("cloud_first", "step2")
-        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "cloud_first"
+        apply_deg("minimal", "step2")
+        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "minimal"
         # Can't go back
         apply_deg("sequential", "step3_backwards")
-        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "cloud_first"
+        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "minimal"
 
 
 class TestOOMBridgePolicyHelpers:
@@ -267,17 +264,17 @@ class TestReevaluateModeAtBoundary:
         _, _, _, reeval, *_ = _import_functions()
         import unified_supervisor
         monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "local_full")
-        # Simulate 1.5GB available → should degrade to cloud_only
+        # Simulate 1.5GB available → should degrade to minimal
         monkeypatch.setattr(
             unified_supervisor,
             "_read_startup_memory_snapshot_sync",
             lambda *_args, **_kwargs: self._snapshot(1.5),
         )
         mode, avail = reeval("test_phase")
-        assert mode == "cloud_only"
+        assert mode == "minimal"
         assert avail == 1.5
-        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "cloud_only"
-        assert os.environ["JARVIS_STARTUP_EFFECTIVE_MODE"] == "cloud_only"
+        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "minimal"
+        assert os.environ["JARVIS_STARTUP_EFFECTIVE_MODE"] == "minimal"
 
     def test_no_change_when_memory_adequate(self, monkeypatch):
         _, _, _, reeval, *_ = _import_functions()
@@ -297,7 +294,7 @@ class TestReevaluateModeAtBoundary:
     def test_monotonic_during_startup(self, monkeypatch):
         _, _, _, reeval, *_ = _import_functions()
         import unified_supervisor
-        monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "cloud_first")
+        monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "sequential")
         # 12GB available would suggest local_full, but can't recover during startup
         monkeypatch.setattr(
             unified_supervisor,
@@ -305,12 +302,12 @@ class TestReevaluateModeAtBoundary:
             lambda *_args, **_kwargs: self._snapshot(12.0),
         )
         mode, avail = reeval("test_phase")
-        assert mode == "cloud_first"  # Not upgraded to local_full
+        assert mode == "sequential"  # Not upgraded to local_full
 
     def test_recovery_after_startup_complete(self, monkeypatch):
         _, _, _, reeval, *_ = _import_functions()
         import unified_supervisor
-        monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "cloud_first")
+        monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "sequential")
         monkeypatch.setenv("JARVIS_STARTUP_COMPLETE", "true")
         monkeypatch.setattr(
             unified_supervisor,
@@ -410,11 +407,11 @@ class TestCheckSpawnAdmission:
             lambda *_args, **_kwargs: self._snapshot(1.0),
         )
         check("backend", min_gb=1.5)
-        # Mode should have been degraded (1.0GB < 2.0 critical → cloud_only)
+        # Mode should have been degraded (1.0GB < 2.0 critical → minimal)
         assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] != "local_full"
 
     def test_rejection_uses_compute_ideal_mode_for_target(self, monkeypatch):
-        """Below critical threshold should degrade to cloud_only, not cloud_first."""
+        """Below critical threshold should degrade to minimal, not sequential."""
         *_, check, _ = _import_functions()
         import unified_supervisor
         monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "local_full")
@@ -424,8 +421,8 @@ class TestCheckSpawnAdmission:
             lambda *_args, **_kwargs: self._snapshot(1.0),
         )
         check("backend", min_gb=1.5)
-        # 1.0GB < 2.0 critical → ideal is cloud_only
-        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "cloud_only"
+        # 1.0GB < 2.0 critical → ideal is minimal
+        assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "minimal"
 
     def test_injected_snapshot_is_authoritative_for_spawn_admission(self, monkeypatch):
         *_, check, _ = _import_functions()
@@ -454,26 +451,24 @@ class TestComputeIdealModeEdgeCases:
 
     def test_zero_available_memory(self):
         _, compute, *_ = _import_functions()
-        assert compute(0.0) == "cloud_only"
+        assert compute(0.0) == "minimal"
 
     def test_negative_available_memory(self):
         _, compute, *_ = _import_functions()
-        # Should still return cloud_only (most degraded local recommendation)
-        assert compute(-1.0) == "cloud_only"
+        # Should still return minimal (most degraded local recommendation)
+        assert compute(-1.0) == "minimal"
 
 
 class TestModeConstantConsistency:
     """Verify _MODE_SEVERITY matches the old inline dicts exactly."""
 
-    def test_all_six_modes_present(self):
+    def test_all_four_local_modes_present(self):
         *_, severity_dict = _import_functions()
-        expected_modes = {"local_full", "local_optimized", "sequential",
-                         "cloud_first", "cloud_only", "minimal"}
+        expected_modes = {"local_full", "local_optimized", "sequential", "minimal"}
         assert set(severity_dict.keys()) == expected_modes
 
     def test_exact_values(self):
         *_, severity_dict = _import_functions()
         assert severity_dict == {
-            "local_full": 0, "local_optimized": 1, "sequential": 2,
-            "cloud_first": 3, "cloud_only": 4, "minimal": 5,
+            "local_full": 0, "local_optimized": 1, "sequential": 2, "minimal": 3,
         }

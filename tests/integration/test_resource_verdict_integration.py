@@ -26,7 +26,7 @@ def _verdict(origin, state, tier, boot_allowed=True, serviceable=True,
 
 
 class TestDegradedResourceFlow:
-    """End-to-end: cloud_first boot with degraded resources shows degraded, not green."""
+    """End-to-end: a boot with degraded resources shows degraded, not green."""
 
     def test_cloud_mode_resources_show_degraded(self):
         async def _run():

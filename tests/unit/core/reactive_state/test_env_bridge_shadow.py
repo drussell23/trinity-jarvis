@@ -175,9 +175,9 @@ class TestShadowCompareEnum:
     def test_matching_enum(
         self, shadow_bridge: EnvBridge, parity_logger: ShadowParityLogger,
     ) -> None:
-        """env='cloud_first', store='cloud_first' -> 0 mismatches."""
-        entry = _make_entry("lifecycle.effective_mode", "cloud_first")
-        with mock.patch.dict(os.environ, {"JARVIS_STARTUP_EFFECTIVE_MODE": "cloud_first"}, clear=False):
+        """env='sequential', store='sequential' -> 0 mismatches."""
+        entry = _make_entry("lifecycle.effective_mode", "sequential")
+        with mock.patch.dict(os.environ, {"JARVIS_STARTUP_EFFECTIVE_MODE": "sequential"}, clear=False):
             shadow_bridge.shadow_compare(entry, global_revision=10)
         assert parity_logger.total_comparisons == 1
         assert parity_logger.mismatches == 0
@@ -185,9 +185,9 @@ class TestShadowCompareEnum:
     def test_enum_whitespace_stripped(
         self, shadow_bridge: EnvBridge, parity_logger: ShadowParityLogger,
     ) -> None:
-        """env='  cloud_first  ', store='cloud_first' -> 0 mismatches."""
-        entry = _make_entry("lifecycle.effective_mode", "cloud_first")
-        with mock.patch.dict(os.environ, {"JARVIS_STARTUP_EFFECTIVE_MODE": "  cloud_first  "}, clear=False):
+        """env='  sequential  ', store='sequential' -> 0 mismatches."""
+        entry = _make_entry("lifecycle.effective_mode", "sequential")
+        with mock.patch.dict(os.environ, {"JARVIS_STARTUP_EFFECTIVE_MODE": "  sequential  "}, clear=False):
             shadow_bridge.shadow_compare(entry, global_revision=11)
         assert parity_logger.total_comparisons == 1
         assert parity_logger.mismatches == 0

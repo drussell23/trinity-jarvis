@@ -89,18 +89,18 @@ ENV_CONTRACTS: List[EnvContract] = [
     EnvContract(
         "JARVIS_STARTUP_MEMORY_MODE", "Startup mode (monotonic degradation)",
         value_type="str",
-        pattern=r"^(local_full|local_optimized|sequential|cloud_first|cloud_only|minimal)$",
+        pattern=r"^(local_full|local_optimized|sequential|minimal)$",
         default="local_full",
     ),
     EnvContract(
         "JARVIS_STARTUP_DESIRED_MODE", "Operator-intended startup mode",
         value_type="str",
-        pattern=r"^(local_full|local_optimized|sequential|cloud_first|cloud_only|minimal)$",
+        pattern=r"^(local_full|local_optimized|sequential|minimal)$",
     ),
     EnvContract(
         "JARVIS_STARTUP_EFFECTIVE_MODE", "Runtime effective startup mode",
         value_type="str",
-        pattern=r"^(local_full|local_optimized|sequential|cloud_first|cloud_only|minimal)$",
+        pattern=r"^(local_full|local_optimized|sequential|minimal)$",
     ),
     EnvContract(
         "JARVIS_CAN_SPAWN_HEAVY", "Shared heavy-init admission gate",

@@ -16,6 +16,10 @@ The decision was made in four places from three readings:
   * ``MLConfig.check_memory_pressure`` (its own again);
   * the AGI OS components guard (its own megabytes).
 None asked whether the cloud its "cloud" modes are named for exists.
+
+2026-12-19: the cloud modes are gone (GCP removal). Every mode is local, the
+kernel's one decision picks among them from memory alone, and a leftover
+cloud mode in the environment is said once and replaced with a local one.
 """
 from __future__ import annotations
 
@@ -31,7 +35,8 @@ import pytest
 BILLING = "This API method requires billing to be enabled. Please enable billing on project #p"
 _MODE_ENV = ("JARVIS_STARTUP_MEMORY_MODE", "JARVIS_STARTUP_EFFECTIVE_MODE", "JARVIS_STARTUP_DESIRED_MODE",
              "JARVIS_OOMBRIDGE_AVAILABLE", "JARVIS_STARTUP_COMPLETE", "JARVIS_PLANNED_ML_GB",
-             "JARVIS_CRITICAL_THRESHOLD_GB", "JARVIS_CLOUD_THRESHOLD_GB", "JARVIS_OPTIMIZE_THRESHOLD_GB")
+             "JARVIS_CRITICAL_THRESHOLD_GB", "JARVIS_CLOUD_THRESHOLD_GB", "JARVIS_OPTIMIZE_THRESHOLD_GB",
+             "JARVIS_MINIMAL_THRESHOLD_GB", "JARVIS_OOM_FAIL_CLOSED_CRITICAL_GB", "JARVIS_OOM_FAIL_CLOSED_LOW_RAM_GB")
 
 
 @pytest.fixture
@@ -54,23 +59,29 @@ def kernel(account, monkeypatch):
 
 # -- the kernel's decision ---------------------------------------------------------------------
 
-def test_a_cloud_mode_is_a_mode_only_while_a_cloud_can_run_it(kernel, account, monkeypatch):
-    assert kernel._cloud_execution_refusal() is None
-    assert kernel._compute_ideal_mode(3.0) == "cloud_first"               # tight, and a cloud to take it
-    account.note(BILLING)
-    assert account.BILLING_DISABLED in kernel._cloud_execution_refusal()
-    assert kernel._compute_ideal_mode(3.0) == "sequential"                # tight, and nothing to take it: local, with care
-    assert kernel._compute_ideal_mode(1.5) not in kernel._CLOUD_MODES     # even when critical
-    assert kernel._compute_ideal_mode(12.0) == "local_full"               # plenty: the cloud was never asked for
-    account.reset()
-    monkeypatch.setenv("JARVIS_OOMBRIDGE_AVAILABLE", "0")                 # the other way a cloud mode cannot execute
-    assert kernel._cloud_execution_refusal() and kernel._compute_ideal_mode(3.0) not in kernel._CLOUD_MODES
+LOCAL_MODES = ("local_full", "local_optimized", "sequential", "minimal")
+
+
+def test_every_mode_the_decision_picks_is_local(kernel):
+    assert kernel._compute_ideal_mode(12.0) == "local_full"               # plenty
+    assert kernel._compute_ideal_mode(8.0) == "local_optimized"            # 3.4 GB after the load: tight
+    assert kernel._compute_ideal_mode(3.0) == "sequential"                 # critical after the load: local, with care
+    assert kernel._compute_ideal_mode(0.8) == "minimal"                    # critical now
+    assert all(kernel._compute_ideal_mode(gb / 4, cpu_pressure=cpu) in LOCAL_MODES
+               for gb in range(0, 80) for cpu in (False, True))
+    assert set(kernel._MODE_SEVERITY) == set(LOCAL_MODES)
+    assert not hasattr(kernel, "_CLOUD_MODES") and not hasattr(kernel, "_cloud_execution_refusal")
+
+
+def test_the_cloud_threshold_is_read_by_nothing(kernel, monkeypatch):
+    before = [kernel._compute_ideal_mode(gb) for gb in (1.0, 3.0, 5.0, 8.0, 12.0)]
+    monkeypatch.setenv("JARVIS_CLOUD_THRESHOLD_GB", "50")
+    assert [kernel._compute_ideal_mode(gb) for gb in (1.0, 3.0, 5.0, 8.0, 12.0)] == before
 
 
 def test_the_cpus_part_is_in_the_one_decision(kernel):
     assert kernel._compute_ideal_mode(12.0, cpu_pressure=True) == "local_optimized"
-    assert kernel._compute_ideal_mode(8.0) == "local_optimized"            # 3.4 GB after the load: tight
-    assert kernel._compute_ideal_mode(8.0, cpu_pressure=True) == "cloud_first"
+    assert kernel._compute_ideal_mode(8.0, cpu_pressure=True) == "local_optimized"   # tight and busy: the lightest the memory allows
 
 
 def test_the_orchestrator_and_every_re_evaluation_ask_that_one_decision():
@@ -81,7 +92,7 @@ def test_the_orchestrator_and_every_re_evaluation_ask_that_one_decision():
     assert len(assigned) == 1 and isinstance(assigned[0], ast.Call) \
         and getattr(assigned[0].func, "id", "") == "_compute_ideal_mode"   # no copy of the rules, no literal mode
     for function in (us._compute_ideal_mode, us._reevaluate_mode_at_boundary,
-                     us._resolve_local_startup_mode_on_cloud_unavailable):
+                     us._resolve_local_startup_mode, us._local_mode_for_memory):
         assert "JARVIS_PLANNED_ML_GB" not in inspect.getsource(function)   # one planned-load figure
     assert us.IntelligentResourceOrchestrator._PLANNED_ML_WORKLOAD_GB.fget(None) == us._planned_ml_gb()
     assert not hasattr(us.IntelligentResourceOrchestrator, "_ML_WORKLOAD_COMPONENTS")   # the table nothing taught
@@ -143,38 +154,65 @@ def test_a_boots_load_is_measured_from_its_first_decision_to_its_completion(acco
     assert asyncio.run(boot(0.0)) is None             # never raises into the boot
 
 
-def test_leaving_a_cloud_mode_with_no_cloud_is_applied_not_discarded(kernel, monkeypatch):
-    """Each GCP-probe fallback went through the monotonic rule, which ranks
-    "sequential" BELOW the cloud modes: all of them were no-ops."""
+def test_a_leftover_cloud_mode_is_said_once_and_replaced_with_a_local_one(kernel, monkeypatch, caplog):
+    """A .env written for the cloud modes still sets them: one warning, a
+    local mode in their place, and the boot goes on."""
+    import logging
     import os
+    from backend.core import retired_gcp_settings as retired
+    monkeypatch.setattr(retired, "_said", False)
+    monkeypatch.setattr(kernel, "_read_available_memory_gb", lambda: 3.0)
     monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "cloud_first")
-    monkeypatch.setenv("JARVIS_STARTUP_EFFECTIVE_MODE", "cloud_first")
-    assert kernel._apply_mode_degradation("sequential", "probe") == "cloud_first"          # a recovery: refused
-    assert kernel._apply_mode_degradation("sequential", "probe", cloud_unavailable=True) == "sequential"
+    monkeypatch.setenv("JARVIS_STARTUP_EFFECTIVE_MODE", "CLOUD_ONLY")
+    monkeypatch.setenv("JARVIS_CLOUD_THRESHOLD_GB", "6")
+    with caplog.at_level(logging.WARNING, logger=retired.logger.name):
+        kernel._retire_cloud_startup_settings()
+        kernel._retire_cloud_startup_settings()
+    said = [r.getMessage() for r in caplog.records if "[RetiredSettings]" in r.getMessage()]
+    assert len(said) == 1 and "JARVIS_CLOUD_THRESHOLD_GB" in said[0] and "JARVIS_STARTUP_MEMORY_MODE" in said[0]
     assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == os.environ["JARVIS_STARTUP_EFFECTIVE_MODE"] == "sequential"
-    # ...and only that: a mode that is not a cloud mode still only degrades.
-    monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "minimal")
-    assert kernel._apply_mode_degradation("sequential", "probe", cloud_unavailable=True) == "minimal"
 
 
-def test_a_phase_boundary_leaves_a_cloud_mode_the_account_refuses(kernel, account, monkeypatch):
+def test_a_retired_settings_notice_never_stops_a_boot(kernel, monkeypatch):
+    from backend.core import retired_gcp_settings as retired
+
+    class Broken(dict):
+        def get(self, *_a):
+            raise RuntimeError("unreadable")
+    assert retired.say_once(Broken()) == []
+    monkeypatch.setattr(retired, "say_once", lambda: (_ for _ in ()).throw(RuntimeError("boom")))
+    kernel._retire_cloud_startup_settings()                                # swallowed
+
+
+def test_with_nothing_retired_nothing_is_said_or_changed(kernel, monkeypatch, caplog):
+    import logging
     import os
-    monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "cloud_first")
-    monkeypatch.setenv("JARVIS_STARTUP_EFFECTIVE_MODE", "cloud_first")
+    from backend.core import retired_gcp_settings as retired
+    monkeypatch.setattr(retired, "_said", False)
+    for name in retired.RETIRED_ENV:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "local_optimized")
+    with caplog.at_level(logging.WARNING, logger=retired.logger.name):
+        kernel._retire_cloud_startup_settings()
+    assert not [r for r in caplog.records if "[RetiredSettings]" in r.getMessage()]
+    assert os.environ["JARVIS_STARTUP_MEMORY_MODE"] == "local_optimized"
+
+
+def test_a_phase_boundary_picks_a_local_mode(kernel, monkeypatch):
+    import os
+    monkeypatch.setenv("JARVIS_STARTUP_MEMORY_MODE", "local_full")
+    monkeypatch.setenv("JARVIS_STARTUP_EFFECTIVE_MODE", "local_full")
     snapshot = {"available_gb": 3.0, "raw_available_gb": 3.0, "source": "test"}
-    assert kernel._reevaluate_mode_at_boundary("resources", available_gb=3.0, memory_snapshot=snapshot)[0] == "cloud_first"
-    account.note(BILLING)                                                  # learned between two boundaries
     mode, _ = kernel._reevaluate_mode_at_boundary("backend", available_gb=3.0, memory_snapshot=snapshot)
     assert mode == "sequential" and os.environ["JARVIS_STARTUP_EFFECTIVE_MODE"] == "sequential"
 
 
-def test_the_gcp_probe_does_not_call_credentials_a_cloud():
+def test_the_kernel_has_no_gcp_probe():
     import unified_supervisor as us
     source = inspect.getsource(us)
-    probe = source[source.index("async def _probe_gcp_availability("):]
-    probe = probe[:probe.index("_gcp_reachable = await")]
-    assert "_cloud_execution_refusal() is not None" in probe and probe.index("_cloud_execution_refusal") < probe.index("asyncio.gather")
-    assert source.count("cloud_unavailable=True") >= 3                     # each fallback of the probe is applied
+    for gone in ("_probe_gcp_availability", "_gcp_unreachable_outcome", "cloud_unavailable=",
+                 "_gcp_probe_passed", "cloud_recovery_candidate"):
+        assert gone not in source, gone
 
 
 # -- the followers -------------------------------------------------------------------------------
@@ -196,7 +234,6 @@ def _startup(available_gb: float) -> Any:
 @pytest.mark.parametrize("kernel_mode,expected,cloud", [
     ("local_full", "LOCAL_FULL", False), ("local_optimized", "LOCAL_FULL", False),
     ("sequential", "LOCAL_LAZY", False), ("minimal", "LOCAL_LAZY", False),
-    ("cloud_first", "CLOUD_FIRST", True), ("cloud_only", "CLOUD_ONLY", True),
 ])
 def test_memory_aware_startup_follows_the_kernels_mode(account, monkeypatch, kernel_mode, expected, cloud):
     """With 2.6 GB available its own thresholds said "cloud first" whatever the kernel had decided."""
@@ -251,7 +288,6 @@ def test_the_ml_registry_says_what_memory_asks_and_separately_whether_a_cloud_ex
 def test_the_agi_os_components_follow_the_boots_mode_and_read_nothing_themselves():
     from backend.agi_os import agi_os_coordinator as coordinator
     assert coordinator.component_load_plan("local_full") == (False, False, None)
-    assert coordinator.component_load_plan("cloud_first") == (False, False, None)
     assert coordinator.component_load_plan("sequential") == (False, True, None)      # everything, one at a time
     skip, sequential, why = coordinator.component_load_plan("minimal")
     assert skip and sequential and "minimal" in why

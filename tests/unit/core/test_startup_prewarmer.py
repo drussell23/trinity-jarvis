@@ -96,13 +96,13 @@ class TestReleaseAndShutdown:
             await asyncio.sleep(100)
 
         task = asyncio.create_task(dummy())
-        pw._async_tasks["gcp_vm_start"] = task
-        pw._register_pending("gcp_vm_start")
+        pw._async_tasks["gguf_scan"] = task
+        pw._register_pending("gguf_scan")
 
-        released = pw.release_task("gcp_vm_start")
+        released = pw.release_task("gguf_scan")
         assert released is task
-        assert "gcp_vm_start" in pw._released_tasks
-        assert pw.release_task("gcp_vm_start") is None
+        assert "gguf_scan" in pw._released_tasks
+        assert pw.release_task("gguf_scan") is None
 
         task.cancel()
         try:
@@ -277,23 +277,6 @@ class TestPreWarmTasks:
         assert r is not None
         assert r.status == PreWarmStatus.OK
         assert r.value == []
-
-    @pytest.mark.asyncio
-    async def test_gcp_vm_async_submission(self):
-        pw = StartupPreWarmer(config=MagicMock())
-        pw._started = True
-        pw._executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="test")
-
-        with patch("backend.core.startup_prewarmer.get_gcp_vm_manager") as mock_mgr_fn:
-            mock_instance = AsyncMock()
-            mock_instance.is_static_vm_mode = False
-            mock_mgr_fn.return_value = mock_instance
-
-            pw._start_gcp_vm()
-            assert pw.get_status("gcp_vm_start") == PreWarmStatus.PENDING
-            await asyncio.sleep(0.1)
-            assert pw.get_status("gcp_vm_start") == PreWarmStatus.OK
-            pw.shutdown(timeout=2.0)
 
     @pytest.mark.asyncio
     async def test_submit_async_cancellation_stores_failed(self):

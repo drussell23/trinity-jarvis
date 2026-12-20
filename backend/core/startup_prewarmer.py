@@ -61,14 +61,6 @@ def _docker_ping() -> bool:
         return False
 
 
-# Lazy-imported at module level so tests can patch the name on this module.
-# The actual import is deferred until the function runs to avoid heavy
-# startup cost when gcp_enabled is False.
-try:
-    from backend.core.gcp_vm_manager import get_gcp_vm_manager  # noqa: F401
-except Exception:  # pragma: no cover — module may not exist in all envs
-    get_gcp_vm_manager = None  # type: ignore[assignment]
-
 
 class PreWarmStatus(Enum):
     PENDING = "pending"
@@ -140,13 +132,6 @@ class StartupPreWarmer:
                 self._start_gcp_creds()
             except Exception as e:
                 self._log.warning("[PreWarm] Failed to start gcp_creds: %s", e)
-
-        # Task 3: GCP VM proactive start
-        if self._config and getattr(self._config, 'gcp_enabled', False):
-            try:
-                self._start_gcp_vm()
-            except Exception as e:
-                self._log.warning("[PreWarm] Failed to start gcp_vm_start: %s", e)
 
         # Task 4: Native library preload
         try:
@@ -317,18 +302,6 @@ class StartupPreWarmer:
             client = _gcp_auth.client(compute_v1.InstancesClient)
             return client
         self._submit_thread("gcp_creds", validate)
-
-    def _start_gcp_vm(self) -> None:
-        """Task #3: Proactive GCP VM start (idempotent).
-        Does NOT write env vars, dashboard, routing. Only caches result."""
-        async def start_vm():
-            manager = await get_gcp_vm_manager()
-            if not manager.is_static_vm_mode:
-                self._log.info("[PreWarm] gcp_vm_start: not in static mode — skipping")
-                return (False, None, "not_static_mode")
-            success, ip, status = await manager.ensure_static_vm_ready()
-            return (success, ip, status)
-        self._submit_async("gcp_vm_start", start_vm)
 
     def _start_native_preload(self, modules: list | None = None) -> None:
         """Task #4: Import heavy native libraries in background thread."""

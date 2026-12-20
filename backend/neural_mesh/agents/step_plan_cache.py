@@ -6,8 +6,9 @@ same way again -- also after a restart -- without asking a model.
 
 Two kinds of way, each in its own namespace (neither ever reads the other's):
 
-* ``SIGHT_STEPS`` -- the NativeAppControlAgent's text steps ("Click search
-  bar", ...), replayed whole;
+* ``SIGHT_STEPS`` -- text steps ("Click search bar", ...), replayed whole
+  (nothing writes them since work by sight plans one look at a time,
+  ``core.look_and_act``; ways kept before then are still readable);
 * ``AX_REPLAY``  -- the hands' Accessibility replays (``backend.core.app_hands``):
   each operation's control DESCRIBED (kind, label, container), never a
   reading's ids, so ``bind_replay`` finds it again in the window as it is now.

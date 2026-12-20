@@ -57,9 +57,9 @@ def test_the_planned_open_carries_the_browser_with_the_url():
 
 def test_driving_an_app_by_sight_says_what_it_costs_and_where_opening_belongs():
     from backend.core.action_contract import declared_actions
-    from backend.neural_mesh.agents.native_app_control_agent import NativeAppControlAgent
+    from backend.core import look_and_act
 
-    contract = declared_actions(NativeAppControlAgent)["interact_with_app"]
+    contract = declared_actions(look_and_act)["interact_with_app"]
     assert "BY SIGHT" in contract.summary and "tens of seconds" in contract.summary
     assert "open_for_user" in contract.summary
     assert "Safari" not in str(contract.requires)            # no longer the example app

@@ -256,11 +256,6 @@ capabilities:
     repo_owner: jarvis
     active: true
 
-  - name: mesh_predictive_planner
-    domain: neural_mesh
-    repo_owner: jarvis
-    active: true
-
   - name: mesh_memory_agent
     domain: neural_mesh
     repo_owner: jarvis

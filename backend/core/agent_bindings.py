@@ -6,15 +6,17 @@ merge from ``~/.jarvis/agent_bindings.json`` or ``JARVIS_AGENT_BINDINGS_PATH``.
 
 Each entry:
     {
-        "agent_id":      "native_app_control_agent",
-        "module":        "backend.neural_mesh.agents.native_app_control_agent",
-        "class_name":    "NativeAppControlAgent",
-        "agent_type":    "control",
-        "capabilities":  ["interact_with_app"],
+        "agent_id":      "spatial_awareness_agent",
+        "module":        "backend.neural_mesh.agents.spatial_awareness_agent",
+        "class_name":    "SpatialAwarenessAgent",
+        "agent_type":    "awareness",
+        "capabilities":  ["switch_to_app"],
         "backend":       "local",
         "platforms":     ["darwin"],      # optional: sys.platform prefixes it runs on
         "requires":      ["googleapiclient"],  # optional: importable packages it needs
         "route":         "",              # set for JARVIS's own routes (no class)
+                                         # no class and no route: a module of tools,
+                                         # its ``@agent_action`` functions
         "delivers":      "shown",         # what the USER gets: "shown" | "told" | "done" | ""
         "effect":        "acts",          # what it does to the user's world (below)
         "effects":       {},              # per capability, overriding "effect"
@@ -197,6 +199,16 @@ class AgentBinding:
         if self.class_name:
             target = getattr(target, self.class_name)
         return next((ln.strip() for ln in (target.__doc__ or "").splitlines() if ln.strip()), "")
+
+    @property
+    def is_tools(self) -> bool:
+        """Served by a plain module of ``@agent_action`` functions: no class
+        to create or keep, no route of the orchestrator's."""
+        return not self.class_name and not self.route
+
+    def tools(self) -> Any:
+        """The module whose declared functions carry its actions out."""
+        return importlib.import_module(self.module)
 
     def instantiate(self) -> Any:
         """Import the module and create an instance of class_name."""
@@ -429,8 +441,7 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
     {
         "agent_id": "web_search_agent",
         "desktop": "pure",  # the web, off the screen
-        "module": "backend.neural_mesh.agents.web_search_agent",
-        "class_name": "WebSearchAgent",
+        "module": "backend.core.web_tools",
         "agent_type": "intelligence",
         "delivers": "told",
         # What it delivers -- researched answers -- not the verb a request
@@ -444,8 +455,7 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
     {
         "agent_id": "native_app_control_agent",
         "desktop": "mutates",  # opens and drives apps
-        "module": "backend.neural_mesh.agents.native_app_control_agent",
-        "class_name": "NativeAppControlAgent",
+        "module": "backend.core.look_and_act",
         "agent_type": "control",
         "delivers": "shown",
         "capabilities": ["native_app_control", "interact_with_app", "app_control", "open_app"],
@@ -458,8 +468,7 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
     {
         "agent_id": "mail_calendar_agent",
         "desktop": "mutates",  # the Mac's Mail and Calendar may be started to answer
-        "module": "backend.neural_mesh.agents.mail_calendar_agent",
-        "class_name": "MailCalendarAgent",
+        "module": "backend.core.mail_calendar_tools",
         "agent_type": "workspace",
         "delivers": "told",
         # Google (Gmail, Google Calendar) and the Mac's own accounts
@@ -484,14 +493,6 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
         "effect": "acts",
         "effects": {"get_spatial_context": "reads_personal", "get_active_app": "reads_personal"},
         "ceiling": "changes_local",     # switches apps, Spaces and windows: nothing leaves, nothing is lost
-    },
-    {
-        "agent_id": "predictive_planning_agent",
-        "desktop": "pure",  # plans
-        "module": "backend.neural_mesh.agents.predictive_planning_agent",
-        "class_name": "PredictivePlanningAgent",
-        "agent_type": "intelligence",
-        "capabilities": ["expand_intent", "detect_intent", "predict_tasks", "proactive_planning"],
     },
     {
         "agent_id": "goal_inference_agent",
@@ -827,7 +828,9 @@ def binding_contracts(binding: AgentBinding) -> Dict[str, Any]:
         if binding.route:
             labels = {c.lower() for c in binding.capabilities}
             declared = {n: c for n, c in declared_actions(_route_executor()).items() if n in labels}
-        elif binding.class_name:
+        elif binding.is_tools:
+            declared = declared_actions(binding.tools())
+        else:
             declared = declared_actions(getattr(importlib.import_module(binding.module),
                                                 binding.class_name))
     except Exception as exc:  # noqa: BLE001 -- unimportable: nothing declared here

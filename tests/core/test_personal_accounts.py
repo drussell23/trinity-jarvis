@@ -300,9 +300,9 @@ def test_contacts_lookup_no_longer_pastes_the_name_into_its_script():
 def test_the_mail_and_calendar_actions_are_declared_and_bound():
     from backend.core import agent_bindings
     from backend.core.action_contract import declared_actions
-    from backend.neural_mesh.agents.mail_calendar_agent import MailCalendarAgent
+    from backend.core import mail_calendar_tools
 
-    names = set(declared_actions(MailCalendarAgent))
+    names = set(declared_actions(mail_calendar_tools))
     assert {"check_calendar", "create_event", "read_email", "send_email", "list_accounts"} <= names
     assert agent_bindings.effect_of("send_email") == agent_bindings.EFFECT_ACTS
     assert agent_bindings.effect_of("create_event") == agent_bindings.EFFECT_ACTS

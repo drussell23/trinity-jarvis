@@ -112,21 +112,14 @@ def test_the_prime_client_refuses_a_parked_local_model_at_once():
 
 # --------------------------------------------------------------- one composer for web answers
 
-def _agent(monkeypatch):
-    from backend.neural_mesh.agents import web_search_agent as wsa
-
-    agent = wsa.WebSearchAgent.__new__(wsa.WebSearchAgent)
-    return agent, wsa
-
-
 REPORT = {"summary": "raw page text", "key_points": []}
 SOURCES = [{"url": "https://example.org/a", "title": "A", "content_excerpt": "Reaves scored 40."}]
 
 
 def test_web_answers_are_composed_by_the_conversations_own_brain(monkeypatch):
     from backend.core import voice_brain_lane as lane
+    from backend.core import web_tools
 
-    agent, wsa = _agent(monkeypatch)
     seen = {}
 
     async def complete(role, messages, *, caller_id, max_tokens=None):
@@ -138,21 +131,25 @@ def test_web_answers_are_composed_by_the_conversations_own_brain(monkeypatch):
     async def no_local():
         raise AssertionError("the local model must not be asked")
     monkeypatch.setattr("backend.core.prime_client.get_prime_client", no_local)
-    out = asyncio.run(agent._compose_answer("latest NBA", REPORT, SOURCES))
+    out = asyncio.run(web_tools.compose_answer("latest NBA", REPORT, SOURCES))
     assert out == "Reaves scored 40 [1]." and seen["role"] == lane.FAST and "Reaves scored 40." in seen["user"]
 
 
-def test_without_the_lane_the_local_model_then_the_extract_answer(monkeypatch):
+def test_without_the_lane_the_extract_answers_and_no_local_model_is_asked(monkeypatch):
     from backend.core import voice_brain_lane as lane
+    from backend.core import web_tools
 
-    agent, wsa = _agent(monkeypatch)
 
     async def off(*a, **k):
         raise lane.BrainFault("lane_off", "switched off")
     monkeypatch.setattr(lane, "complete", off)
     monkeypatch.setattr(lane, "brain_config", lambda role: object())
 
+    asked = []
+
     async def parked():
+        asked.append(1)
         raise lmr.LocalModelParked("memory thrashing: the local model is parked")
     monkeypatch.setattr("backend.core.prime_client.get_prime_client", parked)
-    assert asyncio.run(agent._compose_answer("latest NBA", REPORT, SOURCES)) == "raw page text"
+    assert asyncio.run(web_tools.compose_answer("latest NBA", REPORT, SOURCES)) == "raw page text"
+    assert asked == []

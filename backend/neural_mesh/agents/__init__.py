@@ -3,7 +3,7 @@ JARVIS Neural Mesh - Production Agents
 
 Expose agent classes without eagerly importing the
 entire agent fleet. This keeps focused imports like
-`backend.neural_mesh.agents.mail_calendar_agent` from pulling in unrelated
+`backend.neural_mesh.agents.memory_agent` from pulling in unrelated
 modules such as visual monitoring.
 """
 
@@ -18,7 +18,6 @@ _EXPORTS: Dict[str, Tuple[str, str]] = {
     "ContextTrackerAgent": (".context_tracker_agent", "ContextTrackerAgent"),
     "ErrorAnalyzerAgent": (".error_analyzer_agent", "ErrorAnalyzerAgent"),
     "PatternRecognitionAgent": (".pattern_recognition_agent", "PatternRecognitionAgent"),
-    "WebSearchAgent": (".web_search_agent", "WebSearchAgent"),
     "AccessibilityResolver": (".accessibility_resolver", "AccessibilityResolver"),
     "get_accessibility_resolver": (".accessibility_resolver", "get_accessibility_resolver"),
 }

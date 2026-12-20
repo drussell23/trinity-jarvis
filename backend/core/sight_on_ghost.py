@@ -1,7 +1,7 @@
 """
 sight_on_ghost - working an app by sight on JARVIS's own display, without the user's focus or cursor.
 
-The sight agent (``neural_mesh.agents.native_app_control_agent``: a vision
+Work by sight (``core.look_and_act``: a vision
 model looks at the screen and chooses click / type / key / scroll) is the
 fallback for an app the hands cannot read (backend.core.app_hands,
 NO_CONTROLS). On the user's screen it works as it always has. When the app's
@@ -47,8 +47,55 @@ class Acted:
     why: str = ""
 
 
-class GhostScreen:
-    """The sight agent's screen when the app is on JARVIS's display."""
+class KeysToTheApp:
+    """Typing and keys to the app's own process (``app``, ``pid``,
+    ``actuator``), on whichever screen it is: never while secure keyboard
+    entry is on or the screen is locked, never into a password field, never
+    when which process the app is cannot be told."""
+
+    app: str
+    pid: Optional[int]
+    actuator: Any
+
+    async def type(self, text: str) -> Acted:
+        refused = await self._keystrokes_refused("typed")
+        if refused:
+            return Acted(False, refused)
+        return await self._after(await self.actuator.request(
+            {"cmd": "type_unicode", "text": text, "pid": self.pid}))
+
+    async def key(self, combo: str) -> Acted:
+        from backend.core.app_hands import key_combo
+
+        name, modifiers = key_combo(combo)
+        if not name:
+            return Acted(False, "no key was given")
+        refused = await self._keystrokes_refused("pressed")
+        if refused:
+            return Acted(False, refused)
+        return await self._after(await self.actuator.request(
+            {"cmd": "key", "name": name, "modifiers": modifiers, "pid": self.pid}))
+
+    async def _keystrokes_refused(self, what: str) -> str:
+        from backend.core import ghost_mode
+
+        refused = ghost_mode.typing_refusal(await ghost_mode.input_state(self.actuator))
+        if refused:
+            return refused.replace("nothing was typed", f"nothing was {what}")
+        if not self.pid:
+            return f"which process {self.app} is cannot be told, so nothing was {what}"
+        view = await self.actuator.request({"cmd": "ax_view", "app": self.app})
+        focused = [e for e in (view.get("elements") or []) if e.get("focused")] if view.get("ok") else []
+        if any(e.get("secure") for e in focused):
+            return f"the control with the cursor is a password field, so nothing was {what}"
+        return ""
+
+    async def _after(self, done: Dict[str, Any]) -> Acted:
+        raise NotImplementedError
+
+
+class GhostScreen(KeysToTheApp):
+    """The screen worked by sight when the app is on JARVIS's display."""
 
     def __init__(self, app: str, workspace: Any, eyes: Any, actuator: Any) -> None:
         self.app, self.workspace, self.eyes, self.actuator = app, workspace, eyes, actuator
@@ -59,6 +106,10 @@ class GhostScreen:
     @property
     def ghost(self) -> bool:
         return True
+
+    @property
+    def pid(self) -> Optional[int]:         # type: ignore[override]
+        return self.workspace.pid
 
     async def prepare(self, step_delay: float = 0.0) -> None:
         """Nothing is activated (and nothing waited out); the user's front app
@@ -108,45 +159,12 @@ class GhostScreen:
                                             {"point": [int(detail["x"]), int(detail["y"])]})
         return await self._after(done)
 
-    async def type(self, text: str) -> Acted:
-        refused = await self._keystrokes_refused("typed")
-        if refused:
-            return Acted(False, refused)
-        return await self._after(await self.actuator.request(
-            {"cmd": "type_unicode", "text": text, "pid": self.workspace.pid}))
-
-    async def key(self, combo: str) -> Acted:
-        from backend.core.app_hands import key_combo
-
-        name, modifiers = key_combo(combo)
-        if not name:
-            return Acted(False, "no key was given")
-        refused = await self._keystrokes_refused("pressed")
-        if refused:
-            return Acted(False, refused)
-        return await self._after(await self.actuator.request(
-            {"cmd": "key", "name": name, "modifiers": modifiers, "pid": self.workspace.pid}))
-
     async def scroll(self, direction: str, amount: int) -> Acted:
         return Acted(False, "scrolling on JARVIS's display would move your cursor, so it was not done")
 
     async def settle(self, budget_s: float) -> None:
         """Nothing to wait out: the next look waits for the first frame after
         the action (bounded by the step's budget)."""
-
-    async def _keystrokes_refused(self, what: str) -> str:
-        from backend.core import ghost_mode
-
-        refused = ghost_mode.typing_refusal(await ghost_mode.input_state(self.actuator))
-        if refused:
-            return refused.replace("nothing was typed", f"nothing was {what}")
-        if not self.workspace.pid:
-            return f"which process {self.app} is cannot be told, so nothing was {what}"
-        view = await self.actuator.request({"cmd": "ax_view", "app": self.app})
-        focused = [e for e in (view.get("elements") or []) if e.get("focused")] if view.get("ok") else []
-        if any(e.get("secure") for e in focused):
-            return f"the control with the cursor is a password field, so nothing was {what}"
-        return ""
 
     async def _after(self, done: Dict[str, Any]) -> Acted:
         """The action's outcome; the user's front app kept; the moment noted
@@ -160,4 +178,4 @@ class GhostScreen:
         return Acted(True, "the app took the front; your app was given back" if gave_back else "")
 
 
-__all__ = ["Acted", "GhostScreen"]
+__all__ = ["Acted", "GhostScreen", "KeysToTheApp"]

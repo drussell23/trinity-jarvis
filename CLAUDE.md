@@ -34,8 +34,8 @@ JARVIS repo
      +-- backend/vision/ (VLA pipeline, OCR, frame server)
      +-- backend/ghost_hands/ (focus-preserving UI automation)
      +-- backend/voice/ (voice I/O, wake word, TTS)
-     +-- backend/core_contexts/ (5 execution contexts: Executor, Architect, Developer, Communicator, Observer)
-     +-- backend/neural_mesh/ (22 legacy agents, Strangler Fig fallback)
+     +-- backend/core/agent_bindings.py (what JARVIS can do: tool modules, routes and the remaining agents; the Mind plans from it)
+     +-- backend/neural_mesh/ (the remaining legacy agents, being replaced by tools)
 ```
 
 Setup for the split host: `docs/BRINGUP_WINDOWS_WSL2.md`.

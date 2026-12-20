@@ -450,8 +450,7 @@ class BaseNeuralMeshAgent(ABC):
         Return a runtime CapabilityManifest for this agent.
 
         The default implementation builds the manifest from the static
-        capabilities set declared in __init__.  Subclasses (e.g.
-        NativeAppControlAgent) override this to
+        capabilities set declared in __init__.  Subclasses override this to
         populate supported_apps / supported_url_patterns dynamically by
         querying the local environment at startup.
         """

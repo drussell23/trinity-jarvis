@@ -11521,7 +11521,7 @@ fi
             return False, f"Failed to start node: {err}"
 
         if status == "NOT_FOUND":
-            return False, "Node does not exist. Run ./deploy_spot_node.sh first"
+            return False, "Node does not exist"
 
         return False, f"Node in unexpected state: {status}"
 

@@ -48,16 +48,9 @@ class TestStateDeclaration:
 
     def test_declarations_are_frozen(self):
         from backend.core.state_authority import STATE_DECLARATIONS
-        decl = STATE_DECLARATIONS["gcp_vm_readiness"]
+        decl = STATE_DECLARATIONS["startup_memory_mode"]
         with pytest.raises(AttributeError):
             decl.concept = "hacked"  # type: ignore
-
-    def test_gcp_vm_readiness_declaration(self):
-        from backend.core.state_authority import get_state_declaration
-        d = get_state_declaration("gcp_vm_readiness")
-        assert d is not None
-        assert d.authoritative_source == "supervisor._invincible_node_ready"
-        assert "supervisor._invincible_node_ip" in d.secondary_sources
 
     def test_prime_routing_mode_declaration(self):
         from backend.core.state_authority import get_state_declaration
@@ -113,39 +106,6 @@ class TestValidateConsistency:
         assert len(results) == 1
         assert results[0].consistent is False
         assert any("EFFECTIVE_MODE" in d for d in results[0].divergences)
-
-    def test_validate_gcp_readiness_consistent(self, monkeypatch):
-        """Mock supervisor with consistent state -> no divergence."""
-        from backend.core.state_authority import validate_consistency
-        monkeypatch.setenv("JARVIS_INVINCIBLE_NODE_IP", "10.0.0.1")
-        monkeypatch.setenv("JARVIS_HOLLOW_CLIENT_ACTIVE", "true")
-
-        class MockSupervisor:
-            _invincible_node_ready = True
-            _invincible_node_ip = "10.0.0.1"
-
-        results = validate_consistency(
-            concept="gcp_vm_readiness", supervisor=MockSupervisor()
-        )
-        assert len(results) == 1
-        assert results[0].consistent is True
-
-    def test_validate_gcp_readiness_divergent(self, monkeypatch):
-        """Mock supervisor with ready=True but no env var -> divergence."""
-        from backend.core.state_authority import validate_consistency
-        monkeypatch.delenv("JARVIS_INVINCIBLE_NODE_IP", raising=False)
-        monkeypatch.delenv("JARVIS_HOLLOW_CLIENT_ACTIVE", raising=False)
-
-        class MockSupervisor:
-            _invincible_node_ready = True
-            _invincible_node_ip = "10.0.0.1"
-
-        results = validate_consistency(
-            concept="gcp_vm_readiness", supervisor=MockSupervisor()
-        )
-        assert len(results) == 1
-        assert results[0].consistent is False
-        assert any("env var not set" in d for d in results[0].divergences)
 
     def test_validate_prime_routing_consistent(self):
         """Mock router with consistent state."""

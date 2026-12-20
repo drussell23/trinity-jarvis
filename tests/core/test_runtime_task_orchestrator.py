@@ -1,7 +1,6 @@
 """Tests for RuntimeTaskOrchestrator — universal task dispatcher."""
 import asyncio
 from unittest.mock import AsyncMock, MagicMock, patch
-from dataclasses import dataclass
 
 import pytest
 
@@ -11,34 +10,6 @@ from backend.core.runtime_task_orchestrator import (
     TaskResult,
     StepResolution,
 )
-
-
-@dataclass
-class FakePrediction:
-    original_query: str = "test"
-    detected_intent: str = "GENERAL"
-    confidence: float = 0.9
-    expanded_tasks: list = None
-    reasoning: str = "test reasoning"
-    context_used: str = ""
-
-    def __post_init__(self):
-        if self.expanded_tasks is None:
-            self.expanded_tasks = []
-
-
-@dataclass
-class FakeExpandedTask:
-    goal: str
-    priority: int = 1
-    target_app: str = None
-    workspace_service: str = None
-    dependencies: list = None
-    category: str = "GENERAL"
-
-    def __post_init__(self):
-        if self.dependencies is None:
-            self.dependencies = []
 
 
 async def _resolved_without_acting(step, ctx):
@@ -69,26 +40,8 @@ class TestRuntimeTaskOrchestrator:
         assert result.original_query == "do something"
 
     @pytest.mark.asyncio
-    async def test_decompose_with_planner(self):
-        planner = MagicMock()
-        planner.expand_intent = AsyncMock(return_value=FakePrediction(
-            expanded_tasks=[
-                FakeExpandedTask(goal="open browser"),
-                FakeExpandedTask(goal="navigate to youtube"),
-            ],
-            reasoning="two-step plan",
-        ))
-        orch = RuntimeTaskOrchestrator(planner=planner)
-        resolved = AsyncMock(side_effect=_resolved_without_acting)
-        with patch.object(orch, "_resolve_step", resolved):       # decomposition only: no step acts
-            result = await orch.execute("search youtube for CS videos")
-        assert len(result.steps) == 2
-        assert result.plan_reasoning == "two-step plan"
-        assert [c.args[0]["goal"] for c in resolved.await_args_list] == ["open browser", "navigate to youtube"]
-
-    @pytest.mark.asyncio
     async def test_decompose_fallback_single_step(self):
-        """Without planner, entire query becomes one step."""
+        """What the Mind left unnamed is one step, never split by guessing."""
         orch = RuntimeTaskOrchestrator()
         result = await orch.execute("do something simple")
         assert len(result.steps) == 1
@@ -178,35 +131,26 @@ class TestStructuredDispatch:
     """Tests that dispatch uses live agent instances, not dummy dicts."""
 
     @pytest.mark.asyncio
-    async def test_dispatch_calls_execute_task(self):
-        """A step the Mind assigned the web_research capability reaches the
-        agent bound to it through its real execute_task, with the structured goal
-        (no agent verb needed: a goal means "answer it")."""
-        from backend.core.agent_bindings import agent_for_capability
+    async def test_a_mind_named_capability_reaches_its_tool_with_the_structured_goal(self):
+        """A step the Mind assigned web_research runs that tool with the
+        step's own fields, and what it answered is the result."""
+        from backend.core import web_tools
 
-        researcher = agent_for_capability("web_research")
-        assert researcher, "a bound agent must declare web_research"
-
-        mock_agent_instance = AsyncMock()
-        mock_agent_instance.execute_task = AsyncMock(return_value={
-            "success": True,
-            "result": "The Dodgers won [1].",
-        })
-
+        research = AsyncMock(return_value={"summary": "", "sources": [
+            {"url": "https://example.org", "title": "E", "read_success": True}]})
+        compose = AsyncMock(return_value="The Dodgers won [1].")
         orch = RuntimeTaskOrchestrator()
-        orch._live_agents[researcher] = mock_agent_instance
+        with patch.object(web_tools, "_service", return_value=MagicMock(research=research)), \
+             patch.object(web_tools, "compose_answer", compose):
+            result = await orch.execute(
+                query="find out who won the world series",
+                context={"capability": "web_research", "classification_source": "jprime",
+                         "search_query": "world series winner"})
 
-        result = await orch.execute(
-            query="find out who won the world series",
-            context={"capability": "web_research", "classification_source": "jprime",
-                     "search_query": "world series winner"},
-        )
-
-        mock_agent_instance.execute_task.assert_called_once()
-        call_payload = mock_agent_instance.execute_task.call_args[0][0]
-        assert call_payload["goal"] == "find out who won the world series"
-        assert call_payload["search_query"] == "world series winner"
-        assert result.success is True
+        research.assert_awaited_once()
+        assert research.await_args.kwargs["query"] == "world series winner"
+        assert compose.await_args.args[0] == "find out who won the world series"
+        assert result.success is True and "The Dodgers won" in str(result.steps[0].result)
         assert "Dodgers" in result.summary  # the agent's answer IS the reply
 
     @pytest.mark.asyncio
@@ -356,8 +300,82 @@ class TestAgentBindings:
         from backend.core.agent_bindings import load_bindings
         bindings = load_bindings()
         web = bindings["web_search_agent"]
-        assert web.module == "backend.neural_mesh.agents.web_search_agent"
-        assert web.class_name == "WebSearchAgent"
+        assert web.is_tools and web.tools().__name__ == web.module == "backend.core.web_tools"
+
+    @pytest.mark.asyncio
+    async def test_a_tool_module_is_dispatched_by_its_action_and_creates_no_agent(self):
+        from backend.core import web_tools
+        page = AsyncMock(return_value={"title": "T"})
+        orch = RuntimeTaskOrchestrator()
+        with patch.object(web_tools, "_service", return_value=MagicMock(read_page=page)):
+            out = await orch._dispatch_to_agent("web_search_agent", "read it", {
+                "goal": "read it", "capability": "read_web_page", "args": {"url": "https://example.org"}})
+        assert out["result"] == {"title": "T"} and page.await_args.kwargs["url"] == "https://example.org"
+        assert orch._live_agents == {}
+
+    @pytest.mark.asyncio
+    async def test_a_tool_call_that_does_not_fit_its_contract_never_runs(self):
+        from backend.core import web_tools
+        orch = RuntimeTaskOrchestrator()
+        with patch.object(web_tools, "_service", side_effect=AssertionError("it ran")):
+            out = await orch._dispatch_to_agent("web_search_agent", "read it", {
+                "goal": "read it", "capability": "read_web_page", "args": {}})
+        assert out["success"] is False and out["invalid_request"]["problems"]
+
+
+class TestDispatchToABoundOwner:
+    """Who runs a resolved step: nobody when it is not set up here, the live
+    agent, the registry's, or an error that says there is none."""
+
+    STEP = {"goal": "book a table", "capability": "restaurant_booking"}
+
+    @staticmethod
+    def _bound(monkeypatch, **binding):
+        from backend.core import agent_bindings
+        stand_in = MagicMock(is_tools=False, capabilities=["restaurant_booking"], **binding)
+        monkeypatch.setattr(agent_bindings, "get_agent_bindings", lambda: {"booking_agent": stand_in})
+
+    @pytest.mark.asyncio
+    async def test_one_that_is_not_set_up_says_what_it_needs_and_runs_nothing(self, monkeypatch):
+        from backend.core import optional_dependencies
+        noted = []
+        monkeypatch.setattr(optional_dependencies, "note_missing", lambda *a: noted.append(a))
+        self._bound(monkeypatch, missing_requirements=lambda: ["opentable.client", "maps"])
+        orch = RuntimeTaskOrchestrator()
+        orch._get_live_agent = AsyncMock(side_effect=AssertionError("it ran"))
+        out = await orch._dispatch_to_agent("booking_agent", "book a table", self.STEP)
+        assert out == {"success": False, "result": "booking agent is not set up on this machine: "
+                                                   "it needs opentable.client, maps installed"}
+        assert noted == [("opentable", "booking agent"), ("maps", "booking agent")]
+
+    @pytest.mark.asyncio
+    async def test_the_live_agent_gets_the_action_and_its_answer_is_the_answer(self, monkeypatch):
+        self._bound(monkeypatch, missing_requirements=lambda: [])
+        agent = MagicMock(execute_task=AsyncMock(return_value={"booked": True}))
+        orch = RuntimeTaskOrchestrator(registry=MagicMock(get_agent=AsyncMock(side_effect=AssertionError("asked"))))
+        orch._get_live_agent = AsyncMock(return_value=agent)
+        assert await orch._dispatch_to_agent("booking_agent", "book a table", self.STEP) == {"booked": True}
+        assert agent.execute_task.await_args.args[0]["action"] == "restaurant_booking"
+
+    @pytest.mark.asyncio
+    async def test_an_agent_only_the_registry_holds_runs_from_there(self, monkeypatch):
+        from backend.core import agent_bindings
+        monkeypatch.setattr(agent_bindings, "get_agent_bindings", dict)
+        held = MagicMock(execute_task=AsyncMock(return_value={"booked": True}))
+        orch = RuntimeTaskOrchestrator(registry=MagicMock(get_agent=AsyncMock(return_value=held)))
+        orch._get_live_agent = AsyncMock(return_value=None)
+        assert await orch._dispatch_to_agent("booking_agent", "book a table", self.STEP) == {"booked": True}
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("live, held", [(None, None), (object(), None), (None, object())])
+    async def test_with_nobody_able_to_run_it_that_is_an_error_not_a_success(self, monkeypatch, live, held):
+        from backend.core import agent_bindings
+        monkeypatch.setattr(agent_bindings, "get_agent_bindings", dict)
+        for registry in (MagicMock(get_agent=AsyncMock(return_value=held)), None):
+            orch = RuntimeTaskOrchestrator(registry=registry)
+            orch._get_live_agent = AsyncMock(return_value=live)
+            with pytest.raises(RuntimeError, match="no live instance"):
+                await orch._dispatch_to_agent("booking_agent", "book a table", self.STEP)
 
 
 class TestActsOnlyOnTheOpenedWindow:

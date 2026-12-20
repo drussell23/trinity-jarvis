@@ -72,7 +72,7 @@ def test_the_planning_catalogue_and_every_bound_agent_load_no_model_library(tmp_
     assert report["loaded"] == [], report["loaded"]
     assert report["actions"] > 0 and report["modules"]
     assert "backend.neural_mesh.agents.memory_agent" in report["modules"]
-    assert "backend.neural_mesh.agents.mail_calendar_agent" in report["modules"]
+    assert "backend.core.mail_calendar_tools" in report["modules"]
 
 
 # ------------------------------------------------------------------ the knowledge stores' libraries

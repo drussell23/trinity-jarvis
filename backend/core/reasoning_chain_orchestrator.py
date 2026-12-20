@@ -2,9 +2,8 @@
 Reasoning Chain Orchestrator
 ============================
 
-Wires ProactiveCommandDetector -> PredictivePlanningAgent into the command
-pipeline as a pre-routing layer: it detects a multi-task command and splits
-it into parts.
+Detects a multi-task command (ProactiveCommandDetector) and splits it into
+parts: the Mind's own ``steps`` (intent_classifier), never a guess by keyword.
 
 Three phases:
   SHADOW      -- run chain, log divergence, don't act
@@ -25,9 +24,12 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 
 from backend.core.telemetry_contract import TelemetryEnvelope, get_telemetry_bus
+
+if TYPE_CHECKING:
+    from backend.core.intent_classifier import ClassificationResult
 
 logger = logging.getLogger(__name__)
 
@@ -348,8 +350,8 @@ class ChainTelemetry:
 
 class ReasoningChainOrchestrator:
     """
-    Pre-routing layer that wires ProactiveCommandDetector ->
-    PredictivePlanningAgent: splits a multi-task command into parts.
+    Pre-routing layer: splits a multi-task command into the parts the Mind
+    (intent_classifier) names.
 
     process() returns:
       None        — chain didn't handle it; caller uses single-intent path
@@ -361,7 +363,6 @@ class ReasoningChainOrchestrator:
         self._telemetry = ChainTelemetry()
         self._shadow_metrics = ShadowMetrics()
         self._detector = None
-        self._planner = None
 
     def _get_detector(self):
         if self._detector is None:
@@ -374,14 +375,14 @@ class ReasoningChainOrchestrator:
                 logger.warning("[ReasoningChain] ProactiveCommandDetector unavailable: %s", exc)
         return self._detector
 
-    async def _get_planner(self):
-        if self._planner is None:
-            try:
-                from backend.neural_mesh.agents.predictive_planning_agent import get_predictive_agent
-                self._planner = await get_predictive_agent()
-            except Exception as exc:
-                logger.warning("[ReasoningChain] PredictivePlanningAgent unavailable: %s", exc)
-        return self._planner
+    @staticmethod
+    async def _split(command: str) -> ClassificationResult:
+        """The Mind's reading of *command*; its ``steps`` are the parts, empty
+        for one request. It bounds itself from evidence (a resident model or a
+        reload under way), so no timer is added here."""
+        from backend.core.intent_classifier import get_intent_classifier
+
+        return await get_intent_classifier().classify_async(command)
 
     async def process(
         self,
@@ -452,30 +453,20 @@ class ReasoningChainOrchestrator:
 
         # Step 2: Intent expansion
         try:
-            planner = await self._get_planner()
-            if planner is None:
-                return None
             expand_start = time.monotonic() * 1000
-            remaining_timeout = self._config.expansion_timeout - (detect_ms / 1000)
-            if remaining_timeout <= 0:
-                return None
-            prediction = await asyncio.wait_for(
-                planner.expand_intent(command),
-                timeout=remaining_timeout,
-            )
+            decision = await self._split(command)
             expand_ms = time.monotonic() * 1000 - expand_start
-            expanded_intents = [t.goal for t in prediction.expanded_tasks]
+            expanded_intents = list(decision.steps)
+            if not expanded_intents:
+                return None  # one request: the caller's own path runs it whole
             await self._telemetry.emit_intent_expansion(
                 trace_id=trace_id,
                 original_query=command,
                 expanded_count=len(expanded_intents),
                 intents=expanded_intents,
-                confidence=prediction.confidence,
+                confidence=decision.confidence,
                 latency_ms=expand_ms,
             )
-        except asyncio.TimeoutError:
-            logger.info("[ReasoningChain] Expansion timed out — falling through")
-            return None
         except Exception as exc:
             logger.warning("[ReasoningChain] Expansion failed: %s — falling through", exc)
             return None
@@ -514,10 +505,7 @@ class ReasoningChainOrchestrator:
                         "confidence": detection.confidence,
                         "signals": [s.value if hasattr(s, "value") else str(s) for s in detection.signals_detected],
                     },
-                    "expansion": {
-                        "confidence": prediction.confidence,
-                        "reasoning": prediction.reasoning,
-                    },
+                    "expansion": {"confidence": decision.confidence},
                 },
             )
 
@@ -543,9 +531,8 @@ class ReasoningChainOrchestrator:
                     "signals": [s.value if hasattr(s, "value") else str(s) for s in detection.signals_detected],
                 },
                 "expansion": {
-                    "confidence": prediction.confidence,
+                    "confidence": decision.confidence,
                     "intent_count": len(expanded_intents),
-                    "reasoning": prediction.reasoning,
                 },
             },
         )

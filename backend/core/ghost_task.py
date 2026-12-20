@@ -329,7 +329,7 @@ async def act_on_ghost(
     actuator: Any = None,
     gate: Any = None,
     brain: Any = None,
-    sight_agent: Any = None,
+    by_sight: Any = None,
     replay: Optional[Dict[str, Any]] = None,
     own: Any = None,
 ) -> TaskOutcome:
@@ -337,9 +337,9 @@ async def act_on_ghost(
     first (``app_hands.operate(..., on_ghost=True)``; *replay*: the way that
     worked before, rebound by description; *own*: the task's own windows,
     the only ones the hands work in), falling back to sight on JARVIS's
-    display only when the app has no readable controls -- through the sight
-    agent's LEASED entry (``_interact_with_app``: one actor on the screen at
-    a time)."""
+    display only when the app has no readable controls -- through
+    ``look_and_act.interact_with_app`` (*by_sight* stands in for it), which
+    takes the screen lease itself: one actor on the screen at a time."""
     from backend.core import app_hands
 
     started = time.monotonic()
@@ -358,10 +358,9 @@ async def act_on_ghost(
             list(hands.steps), elapsed_s=round(time.monotonic() - started, 3),
         )
 
-    if sight_agent is None:
-        from backend.neural_mesh.agents.native_app_control_agent import NativeAppControlAgent
-        sight_agent = NativeAppControlAgent()
-    res = await sight_agent._interact_with_app({"app_name": app, "goal": goal})
+    if by_sight is None:
+        from backend.core.look_and_act import interact_with_app as by_sight
+    res = await by_sight({"app_name": app, "goal": goal})
     ok = bool(res.get("success"))
     summary = str(res.get("final_message") or res.get("error") or ("Done by sight." if ok else "Sight failed."))
     steps = list(hands.steps) + [str(a.get("message") or a.get("action_type") or "") for a in res.get("actions") or ()]
@@ -436,7 +435,7 @@ async def run_in_background(
     gate: Any = None,
     brain: Any = None,
     audit_brain: Any = None,
-    sight_agent: Any = None,
+    by_sight: Any = None,
     announce: bool = True,
 ) -> TaskOutcome:
     """Place *app* on JARVIS's display -- with consent (decision 1: see the
@@ -508,7 +507,7 @@ async def run_in_background(
     own = ghost_mode.OwnWindows(placed.window_id)
     async with ghost_placement.kept_on_ghost(app, placed.pid, own, actuator=actuator):
         outcome = await act_on_ghost(app, goal, actuator=actuator, gate=gate, brain=brain,
-                                     sight_agent=sight_agent, replay=way, own=own)
+                                     by_sight=by_sight, replay=way, own=own)
     await _keep_way(goal, app, outcome.hands, way)
     outcome.window_id, outcome.frame = own.current() or placed.window_id, placed.frame
     hands = outcome.hands

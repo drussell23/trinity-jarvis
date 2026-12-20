@@ -1756,7 +1756,7 @@ class AdvancedModelCapabilityRegistry:
         Checks in order:
         1. JARVIS_GCP_OFFLOAD_ACTIVE environment variable
         2. cloud_lock.json persistent state
-        3. Hollow Client mode indicator
+        3. Local J-Prime turned off (JARVIS_PRIME_ENABLED=false)
 
         Returns:
             True if cloud mode is active and local discovery should be SKIPPED
@@ -1765,8 +1765,8 @@ class AdvancedModelCapabilityRegistry:
         if os.getenv("JARVIS_GCP_OFFLOAD_ACTIVE", "false").lower() == "true":
             return True
 
-        # Check 2: Hollow Client mode (alternative env var)
-        if os.getenv("JARVIS_HOLLOW_CLIENT", "false").lower() == "true":
+        # Check 2: local J-Prime is turned off, so there is nothing local to find
+        if _local_jprime_off():
             return True
 
         # Check 3: Persistent cloud lock file
@@ -1797,8 +1797,8 @@ class AdvancedModelCapabilityRegistry:
         if os.getenv("JARVIS_GCP_OFFLOAD_ACTIVE", "false").lower() == "true":
             return "JARVIS_GCP_OFFLOAD_ACTIVE=true"
 
-        if os.getenv("JARVIS_HOLLOW_CLIENT", "false").lower() == "true":
-            return "JARVIS_HOLLOW_CLIENT=true"
+        if _local_jprime_off():
+            return "JARVIS_PRIME_ENABLED=false"
 
         try:
             cloud_lock_file = _state_dirs().data_dir / "trinity" / "cloud_lock.json"
@@ -3228,6 +3228,14 @@ class CircuitState(Enum):
 # v152.0: CLOUD MODE CHECK (Module-level function)
 # =============================================================================
 
+def _local_jprime_off() -> bool:
+    """True when the operator turned local J-Prime off: no local model
+    server is expected, so local discovery is skipped and its failures are
+    not counted. (Replaces the RAM-based Hollow Client flag, retired with
+    the GCP node 2026-12-20.)"""
+    return os.getenv("JARVIS_PRIME_ENABLED", "true").strip().lower() in ("false", "0", "no")
+
+
 def _is_cloud_mode_active_for_circuit_breaker() -> bool:
     """
     v152.0: Check if cloud mode is active (for circuit breaker failure skipping).
@@ -3244,7 +3252,7 @@ def _is_cloud_mode_active_for_circuit_breaker() -> bool:
     # Check environment variables
     if os.getenv("JARVIS_GCP_OFFLOAD_ACTIVE", "false").lower() == "true":
         return True
-    if os.getenv("JARVIS_HOLLOW_CLIENT", "false").lower() == "true":
+    if _local_jprime_off():
         return True
 
     # Check cloud lock file

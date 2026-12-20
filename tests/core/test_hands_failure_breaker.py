@@ -257,39 +257,43 @@ def test_a_run_refused_at_its_start_is_not_counted_as_another_failure():
 
 
 # ---------------------------------------------------------------- the agent by sight
-def test_the_agent_by_sight_is_refused_on_the_same_failure_before_any_model_call(monkeypatch):
-    from backend.neural_mesh.agents import native_app_control_agent as nac
-    ran = []
+def _by_sight(monkeypatch, ran, result):
+    """``look_and_act.interact_with_app`` with the real ledger: only the app's
+    state, its screen and its turns are stand-ins."""
+    import contextlib
+
+    from backend.core import look_and_act
 
     async def state(app, actuator=None):
         return A
 
     class Screen:
-        async def prepare(self, delay):
+        async def prepare(self, settle_s):
             return None
 
-    class Fake:
-        _app_inventory_service = None
+    @contextlib.asynccontextmanager
+    async def screen_for(app):
+        yield Screen()
 
-        def _screen_for(self, app):
-            import contextlib
-
-            @contextlib.asynccontextmanager
-            async def screen():
-                yield Screen()
-            return screen()
-
-        async def _run_steps(self, screen, app, goal, per_step, delay):
-            ran.append(goal)
-            return {"success": False, "error": "the click missed", "final_message": "the click missed",
-                    "goal": goal, "app": app, "steps_taken": 3, "actions": []}
+    async def run_turns(screen, app, goal, settle_s):
+        ran.append(goal)
+        return {**result, "goal": goal, "app": app, "actions": []}
     monkeypatch.setattr(h, "app_state", state)
+    monkeypatch.setattr(look_and_act, "screen_for", screen_for)
+    monkeypatch.setattr(look_and_act, "run_turns", run_turns)
+    return look_and_act.interact_with_app
+
+
+def test_work_by_sight_is_refused_on_the_same_failure_before_any_model_call(monkeypatch):
+    ran = []
+    by_sight = _by_sight(monkeypatch, ran, {"success": False, "error": "the click missed",
+                                            "final_message": "the click missed", "steps_taken": 3})
     payload = {"app_name": "TextEdit", "goal": "write milk"}
 
     async def main():
         with task_budget.task_scope("command"):
-            first = await nac.NativeAppControlAgent._interact_unleased(Fake(), payload)
-            second = await nac.NativeAppControlAgent._interact_unleased(Fake(), payload)
+            first = await by_sight(payload)
+            second = await by_sight(payload)
             return first, second
     first, second = asyncio.run(main())
     assert ran == ["write milk"]                                            # the second never ran
@@ -325,38 +329,14 @@ def test_a_step_verified_with_the_window_unchanged_is_not_a_failure():
     assert len([c for c in act.sent if c.get("op") == "focus"]) == 2
 
 
-def test_the_agent_by_sight_that_succeeded_may_run_the_goal_again(monkeypatch):
-    from backend.neural_mesh.agents import native_app_control_agent as nac
+def test_work_by_sight_that_succeeded_may_run_the_goal_again(monkeypatch):
     ran = []
-
-    async def state(app, actuator=None):
-        return A
-
-    class Screen:
-        async def prepare(self, delay):
-            return None
-
-    class Fake:
-        _app_inventory_service = None
-
-        def _screen_for(self, app):
-            import contextlib
-
-            @contextlib.asynccontextmanager
-            async def screen():
-                yield Screen()
-            return screen()
-
-        async def _run_steps(self, screen, app, goal, per_step, delay):
-            ran.append(goal)
-            return {"success": True, "final_message": "done", "goal": goal, "app": app, "steps_taken": 2,
-                    "actions": []}
-    monkeypatch.setattr(h, "app_state", state)
+    by_sight = _by_sight(monkeypatch, ran, {"success": True, "final_message": "done", "steps_taken": 2})
 
     async def main():
         with task_budget.task_scope("command"):
             for _ in range(2):
-                await nac.NativeAppControlAgent._interact_unleased(Fake(), {"app_name": "TextEdit", "goal": "g"})
+                await by_sight({"app_name": "TextEdit", "goal": "g"})
     asyncio.run(main())
     assert ran == ["g", "g"]
 

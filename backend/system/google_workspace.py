@@ -8,7 +8,7 @@ the agent, its keyword intent detector, its computer-use tier and its Docs,
 Sheets and contacts actions were deleted with the hardcoded agents.
 
 Users: ``core.personal_accounts`` (mail and calendar for every account, the
-``mail_calendar_agent`` actions), ``core.flight_check`` (the pre-flight Google
+``core.mail_calendar_tools``), ``core.flight_check`` (the pre-flight Google
 probe) and ``scripts/google_oauth_setup.py`` (the one-time sign-in).
 """
 

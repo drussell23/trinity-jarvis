@@ -2180,19 +2180,6 @@ except ImportError as _ie:
     StartupTimeoutCalculator = None
 
 # =============================================================================
-# v206.0: PILLAR 3 - HARDWARE ENFORCER (HOLLOW CLIENT)
-# =============================================================================
-# Automatically enforces Hollow Client mode on machines with insufficient RAM.
-# Import triggers module-level enforcement based on system RAM vs threshold.
-# =============================================================================
-try:
-    import backend.config.hardware_enforcer  # noqa: F401 - import triggers enforcement
-    HARDWARE_ENFORCER_AVAILABLE = True
-except ImportError as _ie:
-    HARDWARE_ENFORCER_AVAILABLE = False
-    _record_import_failure("HARDWARE_ENFORCER_AVAILABLE", "backend.config.hardware_enforcer", _ie, "MODERATE")
-
-# =============================================================================
 # v185.0: JARVIS SUPERVISOR LIFECYCLE INTEGRATION
 # =============================================================================
 # Integrates with the JARVISSupervisor from backend/core/supervisor for:
@@ -2455,8 +2442,8 @@ DEFAULT_HEALTH_CHECK_INTERVAL = 10.0
 DEFAULT_IDLE_TIMEOUT = 300
 
 # Canonical default for the JARVIS Prime inference server port.
-# Both local Trinity launcher (prime_api_port) and GCP VM propagation
-# (invincible_node_port) must agree on this value to prevent port mismatch
+# The local Trinity launcher (prime_api_port) and the prime router must agree
+# on this value to prevent a port mismatch
 # that triggers false flapping protection in PrimeRouter.
 DEFAULT_PRIME_INFERENCE_PORT = 8000
 
@@ -5048,18 +5035,6 @@ class SystemKernelConfig:
     gcp_region: str = field(default_factory=lambda: os.environ.get("JARVIS_GCP_REGION", "us-central1"))
     spot_vm_enabled: bool = field(default_factory=lambda: _get_env_bool("JARVIS_SPOT_VM_ENABLED", False))
     prefer_cloud_run: bool = field(default_factory=lambda: _get_env_bool("JARVIS_PREFER_CLOUD_RUN", False))
-
-    # ═══════════════════════════════════════════════════════════════════════════
-    # INVINCIBLE NODE (Static IP Spot VM with STOP termination)
-    # ═══════════════════════════════════════════════════════════════════════════
-    # When configured, the supervisor will proactively wake up the cloud node
-    # during startup for fast (~30s) inference availability.
-    invincible_node_enabled: bool = field(default_factory=lambda: _get_env_bool("JARVIS_INVINCIBLE_NODE_ENABLED", False))
-    # v210.0: Added default names for auto-creation - no manual setup required
-    invincible_node_static_ip_name: str = field(default_factory=lambda: os.environ.get("GCP_VM_STATIC_IP_NAME", "jarvis-prime-ip"))
-    invincible_node_instance_name: str = field(default_factory=lambda: os.environ.get("GCP_VM_INSTANCE_NAME", "jarvis-prime-node"))
-    invincible_node_port: int = field(default_factory=lambda: _get_env_int("JARVIS_PRIME_PORT", DEFAULT_PRIME_INFERENCE_PORT))
-    invincible_node_health_timeout: float = field(default_factory=lambda: _get_env_float("GCP_STATIC_VM_HEALTH_TIMEOUT", 300.0))
 
     # ═══════════════════════════════════════════════════════════════════════════
     # COST OPTIMIZATION
@@ -53645,29 +53620,6 @@ class StartupWatchdog:
                 except ValueError:
                     self._logger.warning(f"[DMS] Invalid timeout value in {env_key}: {env_value}")
 
-        # v193.0: Auto-detect hollow client mode and extend Trinity timeout
-        # GCP VM startup timeout (300s) + fallback processing (120s) + buffer (60s) = 480s
-        if self._detect_hollow_client_mode():
-            trinity_config = self._phase_configs.get("trinity")
-            if trinity_config:
-                # v193.0: Hollow client mode needs GCP_VM_STARTUP_TIMEOUT + fallback time
-                gcp_timeout = _get_env_float("GCP_VM_STARTUP_TIMEOUT", 300.0)
-                fallback_buffer = 180.0  # Fallback processing + safety buffer
-                hollow_client_timeout = max(gcp_timeout + fallback_buffer, trinity_config.timeout_seconds)
-                if hollow_client_timeout > trinity_config.timeout_seconds:
-                    self._phase_configs["trinity"] = PhaseConfig(
-                        trinity_config.name,
-                        hollow_client_timeout,
-                        trinity_config.progress_start,
-                        trinity_config.progress_end,
-                        trinity_config.recovery_action,
-                    )
-                    self._logger.info(
-                        f"[DMS] Hollow client mode detected: Trinity timeout extended "
-                        f"from {trinity_config.timeout_seconds}s to {hollow_client_timeout}s "
-                        f"(GCP:{gcp_timeout}s + buffer:{fallback_buffer}s)"
-                    )
-
         # State tracking
         self._current_phase: Optional[str] = None
         self._phase_start_time: float = 0
@@ -53932,40 +53884,6 @@ class StartupWatchdog:
             return False
         staleness = time.time() - self._parallel_init_last_heartbeat
         return staleness < 90.0  # 90s heartbeat timeout
-
-    def _detect_hollow_client_mode(self) -> bool:
-        """
-        v192.0: Detect if Prime will run in hollow client mode.
-
-        Hollow client mode is used when:
-        - GCP_PRIME_ENDPOINT is set (routes inference to GCP)
-        - HOLLOW_CLIENT_MODE is explicitly enabled
-        - USE_GCP_INFERENCE is enabled
-        - Machine has limited RAM (< 32GB, auto-activates hollow mode)
-
-        Returns:
-            True if hollow client mode is detected
-        """
-        # Check explicit environment indicators
-        hollow_indicators = [
-            os.environ.get("HOLLOW_CLIENT_MODE", "").lower() in ("true", "1", "yes"),
-            os.environ.get("GCP_PRIME_ENDPOINT", "") != "",
-            os.environ.get("USE_GCP_INFERENCE", "").lower() in ("true", "1", "yes"),
-        ]
-
-        # v260.1: Check for limited RAM via MCP helper (hollow client auto-activates below 32GB)
-        total_ram_gb = _mcp_total_gb()
-        if total_ram_gb <= 0.0:
-            try:
-                import psutil
-                total_ram_gb = psutil.virtual_memory().total / (1024**3)
-            except Exception as e:
-                self._logger.debug(f"[DMS] Could not detect RAM: {e}")
-        if total_ram_gb > 0.0 and total_ram_gb < 32.0:
-            hollow_indicators.append(True)
-            self._logger.debug(f"[DMS] Detected limited RAM: {total_ram_gb:.1f}GB (hollow client likely)")
-
-        return any(hollow_indicators)
 
     @property
     def enabled(self) -> bool:
@@ -55189,7 +55107,6 @@ class TrinityIntegrator:
     async def start_components(
         self,
         skip_prime: bool = False,
-        invincible_node_ready: bool = False,
     ) -> Dict[str, bool]:
         """
         Start Trinity components.
@@ -55199,15 +55116,8 @@ class TrinityIntegrator:
         Now J-Prime and Reactor-Core start simultaneously, reducing total
         startup time from (90s + 60s) to max(90s, 60s).
 
-        v201.0: Added Invincible Node coordination.
-        - When invincible_node_ready=True, skips local Prime startup
-        - Uses Hollow Client mode to route to cloud VM instead
-        - Reactor-Core always starts locally regardless
-
         Args:
             skip_prime: Explicitly skip Prime startup (manual override)
-            invincible_node_ready: True if Invincible Node (GCP VM) is ready
-                                   and should be used instead of local Prime
 
         Returns:
             Dict mapping component name to startup success
@@ -55217,8 +55127,8 @@ class TrinityIntegrator:
 
         results: Dict[str, bool] = {}
 
-        # v201.0: Determine whether to skip local Prime
-        should_skip_prime = skip_prime or invincible_node_ready
+        # A manual override leaves J-Prime alone (the recovery loop restarts one component).
+        should_skip_prime = skip_prime
         
         # v220.2: Check if Prime was already started by early pre-warm task
         early_prime_pid = os.environ.get("JARVIS_EARLY_PRIME_PID")
@@ -55262,17 +55172,6 @@ class TrinityIntegrator:
                     del os.environ["JARVIS_EARLY_PRIME_PID"]
                 if "JARVIS_EARLY_PRIME_PORT" in os.environ:
                     del os.environ["JARVIS_EARLY_PRIME_PORT"]
-
-        if should_skip_prime and self._jprime:
-            self.logger.info(
-                "[Trinity] ☁️ Invincible Node is ready - skipping local J-Prime startup"
-            )
-            self.logger.info(
-                "[Trinity]    → Hollow Client mode: routing to GCP VM for inference"
-            )
-            # Mark Prime as using hollow client mode instead of local
-            self._jprime.state = "hollow_client"
-            results["jarvis-prime"] = True  # Consider it "started" via Hollow Client
 
         # v197.2: Collect all components to start
         components_to_start = []
@@ -55393,46 +55292,8 @@ class TrinityIntegrator:
                 f"[Trinity] {component.name}: Config import failed, using fallback timeout: {base_timeout:.0f}s"
             )
 
-        # v218.0: Hollow client mode extension (ADDITIVE, not replacement)
-        # When running in hollow client mode (GCP inference), add extra time for:
-        # - GCP VM cold start (60-120s typical)
-        # - Network latency
-        # - Model loading on GCP
-        hollow_client_indicators = [
-            os.getenv("HOLLOW_CLIENT_MODE", "").lower() in ("true", "1", "yes"),
-            os.getenv("GCP_PRIME_ENDPOINT", "") != "",
-            os.getenv("USE_GCP_INFERENCE", "").lower() in ("true", "1", "yes"),
-            self._detect_limited_ram(),
-        ]
 
-        is_hollow_client = any(hollow_client_indicators)
-        
-        if component.name in ("jarvis-prime", "jarvis_prime") and is_hollow_client:
-            # Add GCP VM startup buffer (120s) to the already-generous base timeout
-            gcp_buffer = float(os.getenv("HOLLOW_CLIENT_GCP_BUFFER", "120.0"))
-            timeout = base_timeout + gcp_buffer
-            self.logger.info(
-                f"[Trinity] {component.name}: Hollow client mode detected, "
-                f"extended timeout: {timeout:.0f}s (base {base_timeout:.0f}s + GCP buffer {gcp_buffer:.0f}s)"
-            )
-        else:
-            timeout = base_timeout
-
-        return timeout
-
-    def _detect_limited_ram(self) -> bool:
-        """Detect if machine has limited RAM (hollow client mode auto-activates below 32GB).
-
-        v260.1: Prefers MCP broker for total RAM.
-        """
-        total_gb = _mcp_total_gb()
-        if total_gb > 0.0:
-            return total_gb < 32.0
-        try:
-            import psutil
-            return psutil.virtual_memory().total / (1024**3) < 32.0
-        except Exception:
-            return False
+        return base_timeout
 
     async def _ensure_port_available(
         self,
@@ -56426,11 +56287,7 @@ class TrinityIntegrator:
                         _smoke_enabled = os.environ.get(
                             "JARVIS_READINESS_SMOKE_TEST", "true"
                         ).lower() in ("true", "1", "yes")
-                        _smoke_hollow = (
-                            os.environ.get("JARVIS_HOLLOW_CLIENT_ACTIVE", "") == "true"
-                        )
-
-                        if _smoke_enabled and not _smoke_hollow:
+                        if _smoke_enabled:
                             # v233.1: RAM-aware smoke test timeout for cold-start scenarios.
                             # First inference after model load on low-RAM machines triggers
                             # memory page faults that make 10s timeout always fail.
@@ -56484,10 +56341,6 @@ class TrinityIntegrator:
                                         f"[Trinity] ⚠️  Smoke test FAILED for {component.name}: "
                                         f"{_smoke_err} ({_smoke_ms:.0f}ms) — continuing anyway"
                                     )
-                        elif _smoke_hollow:
-                            self.logger.debug(
-                                "[Trinity] Skipping smoke test (hollow client mode)"
-                            )
 
                     # Broadcast healthy status
                     if self._progress_callback:
@@ -56939,7 +56792,7 @@ class TrinityIntegrator:
         """
         if component is None:
             return False
-        if component.state in {"hollow_client", "abandoned"}:
+        if component.state == "abandoned":
             return False
         return bool(component.health_url)
 
@@ -59475,16 +59328,12 @@ class JarvisSystemKernel:
         # Unified Agent Runtime (initialized in _start_agent_runtime)
         self._agent_runtime = None
 
-        # v199.0: Invincible Node (Static IP Spot VM) state
-        self._invincible_node_ready: bool = False
-        self._invincible_node_ip: Optional[str] = None
         self._lifecycle_bridge = None  # GCP lifecycle V2 bridge (lazy init)
         # v266.0: _early_invincible_task removed — VM prewarm now pressure-driven
         self._model_serving = None  # v234.0: UnifiedModelServing instance
         # Monotonic deadline of each startup phase's outer timeout, for steps
         # inside it to size their own timeouts by (_within_phase_budget).
         self._phase_deadlines: Dict[str, float] = {}
-        self._pending_gcp_endpoint: Optional[str] = None  # v236.0: Deferred GCP URL
         self._pending_jprime_api_url: Optional[str] = None  # v261.0: Deferred J-Prime URL
         self._jprime_watcher_task: Optional[asyncio.Task] = None  # v261.0: Background watcher
 
@@ -59641,22 +59490,6 @@ class JarvisSystemKernel:
         if self._started_at is None:
             return 0.0
         return time.time() - self._started_at
-
-    @property
-    def invincible_node_status(self) -> Dict[str, Any]:
-        """
-        v199.0: Get the status of the Invincible Node (cloud VM).
-
-        Returns:
-            Dict with ready, ip, and enabled fields
-        """
-        return {
-            "enabled": self.config.invincible_node_enabled,
-            "ready": self._invincible_node_ready,
-            "ip": self._invincible_node_ip,
-            "instance_name": self.config.invincible_node_instance_name,
-            "port": self.config.invincible_node_port,
-        }
 
     # ── v239.0: System Service Registry wiring ────────────────────────
 
@@ -60869,647 +60702,6 @@ class JarvisSystemKernel:
                 e,
             )
             return True
-
-    def _propagate_invincible_node_url(self, node_ip: str, source: str = "startup") -> None:
-        """
-        v219.0: ROOT CAUSE FIX - Propagate Invincible Node URL to environment.
-
-        When hollow client mode is used, all Prime clients need to know where
-        the cloud VM is. This method sets the necessary environment variables
-        so that prime_client, hybrid_backend_client, and other consumers
-        can route requests to the Invincible Node instead of localhost.
-
-        Args:
-            node_ip: The IP address of the ready Invincible Node
-            source: Where this was called from (for logging)
-        """
-        # v307.0: Guard — do NOT propagate GCP IP when GCP is disabled.
-        # When using Doubleword API as primary, the GCP VM is intentionally
-        # stopped and connecting to it wastes 15s per timeout.
-        if os.environ.get("JARVIS_GCP_ENABLED", "true").lower() in ("false", "0", "no"):
-            self.logger.info(
-                "[InvincibleNode] GCP disabled (JARVIS_GCP_ENABLED=false) — "
-                "skipping IP propagation for %s (source=%s)",
-                node_ip, source,
-            )
-            return
-
-        if not self._control_plane_authorized(
-            f"propagate_invincible_node_url:{source}",
-            allow_bootstrap_owner=True,
-        ):
-            self.logger.warning(
-                "[InvincibleNode] URL propagation blocked by authority gate "
-                "(source=%s, ip=%s) — scheduling deferred retry",
-                source,
-                node_ip,
-            )
-            # v271.2: Authority gate can block during early boot before epoch is
-            # granted. Schedule a deferred retry so propagation isn't permanently lost.
-            async def _deferred_propagation_retry() -> None:
-                for _delay in (3.0, 8.0, 15.0):
-                    await asyncio.sleep(_delay)
-                    if self._control_plane_authorized(
-                        f"propagate_invincible_node_url:deferred_{source}",
-                        allow_bootstrap_owner=True,
-                    ):
-                        self.logger.info(
-                            "[InvincibleNode] v271.2: Authority gate opened — "
-                            "retrying propagation (source=%s, ip=%s)",
-                            source,
-                            node_ip,
-                        )
-                        self._propagate_invincible_node_url(
-                            node_ip, source=f"deferred_{source}"
-                        )
-                        return
-                self.logger.error(
-                    "[InvincibleNode] v271.2: Authority gate never opened after "
-                    "3 retries — GCP propagation lost (ip=%s)",
-                    node_ip,
-                )
-            try:
-                create_safe_task(
-                    _deferred_propagation_retry(),
-                    name="deferred_gcp_propagation",
-                )
-            except Exception:
-                pass
-            return
-
-        port = self.config.invincible_node_port
-        prime_url = f"http://{node_ip}:{port}"
-        
-        # Set the primary Prime URL - this is the single source of truth
-        _src = f"invincible_node_ready:{source}"
-        _set_startup_env("JARVIS_PRIME_URL", prime_url, _src, caller="_propagate_invincible_node_url")
-
-        # Also set cloud-specific URLs for components that use them
-        _set_startup_env("GCP_PRIME_ENDPOINT", prime_url, _src, caller="_propagate_invincible_node_url")
-        _set_startup_env("JARVIS_PRIME_CLOUD_RUN_URL", prime_url, _src, caller="_propagate_invincible_node_url")
-        # v234.0: Also set for UnifiedModelServing's PrimeAPIClient
-        _set_startup_env("JARVIS_PRIME_API_URL", prime_url, _src, caller="_propagate_invincible_node_url")
-
-        # Set a flag indicating hollow client is active (for dynamic behavior)
-        _set_startup_env("JARVIS_HOLLOW_CLIENT_ACTIVE", "true", _src, caller="_propagate_invincible_node_url")
-        _set_startup_env("JARVIS_INVINCIBLE_NODE_IP", node_ip, _src, caller="_propagate_invincible_node_url")
-        os.environ["JARVIS_INVINCIBLE_NODE_PORT"] = str(port)
-        
-        self.logger.info(
-            f"[InvincibleNode] v219.0 URL propagation ({source}): "
-            f"JARVIS_PRIME_URL={prime_url}"
-        )
-
-        # v276.0 Phase 12: Update AtomicEndpointState (single source of truth)
-        try:
-            from backend.core.partition_aware_health import AtomicEndpointState as _AES
-            _AES.update(node_ip, port, is_gcp=True, source=source)
-        except ImportError:
-            pass
-
-        # v232.0: Notify PrimeRouter singleton of GCP endpoint promotion
-        # v271.1: Changed from fire-and-forget to tracked tasks with validation.
-        # Root cause: create_safe_task notifications could silently fail under
-        # event loop pressure, leaving env vars pointing to GCP but PrimeRouter
-        # still routing to localhost (split-state). Now we track tasks and
-        # schedule a deferred validation to catch propagation failures.
-        _router_task = None
-        _serving_task = None
-        try:
-            _router_task = create_safe_task(
-                self._notify_prime_router_of_gcp(node_ip, port),
-                name="notify_prime_router_gcp_up",
-            )
-        except Exception as e:
-            self.logger.warning(
-                f"[InvincibleNode] Failed to notify_prime_router_gcp_up: {e}", exc_info=True
-            )
-
-        # v234.0: Notify UnifiedModelServing of GCP endpoint
-        try:
-            _serving_task = create_safe_task(
-                self._notify_model_serving_of_gcp(node_ip, port),
-                name="notify_model_serving_gcp_up",
-            )
-        except Exception as e:
-            self.logger.warning(
-                f"[InvincibleNode] Failed to notify_model_serving_gcp_up: {e}", exc_info=True
-            )
-
-        # v271.1: Schedule deferred validation of propagation success.
-        # Runs 5s after propagation to verify PrimeRouter actually accepted
-        # the GCP endpoint. If not, retries the notification.
-        async def _validate_propagation_deferred() -> None:
-            await asyncio.sleep(5.0)
-            # Check if PrimeRouter has the GCP endpoint
-            try:
-                from backend.core.prime_router import get_prime_router
-                _router = get_prime_router()
-                if _router is None:
-                    return
-                _current_decision = getattr(_router, "_current_routing_decision", None)
-                # If router isn't routing to GCP, retry notification
-                if _current_decision is not None:
-                    _decision_name = getattr(_current_decision, "name", str(_current_decision))
-                    if "GCP" not in _decision_name.upper():
-                        self.logger.warning(
-                            f"[InvincibleNode] v271.1: PrimeRouter not using GCP "
-                            f"({_decision_name}) 5s after propagation — retrying"
-                        )
-                        try:
-                            await self._notify_prime_router_of_gcp(node_ip, port)
-                        except Exception as _retry_err:
-                            self.logger.debug(
-                                f"[InvincibleNode] v271.1: Retry failed: {_retry_err}"
-                            )
-                    else:
-                        self.logger.debug(
-                            f"[InvincibleNode] v271.1: Propagation validated — "
-                            f"PrimeRouter using {_decision_name}"
-                        )
-                        # v271.2: After confirming router promotion, verify
-                        # actual inference capability (not just health check)
-                        try:
-                            _inf_ok = await self._verify_gcp_inference_capability(
-                                node_ip, port, timeout_s=15.0
-                            )
-                            if not _inf_ok:
-                                self.logger.warning(
-                                    "[InvincibleNode] v271.2: GCP inference "
-                                    "verification FAILED — router is promoted "
-                                    "but inference may not work. Monitoring."
-                                )
-                        except Exception as _inf_err:
-                            self.logger.debug(
-                                "[InvincibleNode] v271.2: Inference verification "
-                                "error: %s",
-                                _inf_err,
-                            )
-            except ImportError:
-                pass
-            except Exception as _val_err:
-                self.logger.debug(
-                    f"[InvincibleNode] v271.1: Propagation validation: {_val_err}"
-                )
-        try:
-            create_safe_task(
-                _validate_propagation_deferred(),
-                name="validate_gcp_propagation",
-            )
-        except Exception:
-            pass
-
-        # v235.1: Synchronize with orchestrator's Trinity GCP ready event (Fix E1)
-        # Prevents orchestrator from waiting for (or provisioning) its own Spot VM
-        try:
-            from backend.supervisor.cross_repo_startup_orchestrator import (
-                _trinity_gcp_ready_event,
-            )
-            if _trinity_gcp_ready_event is not None and not _trinity_gcp_ready_event.is_set():
-                _trinity_gcp_ready_event.set()
-                self.logger.info(
-                    f"[InvincibleNode] v235.1: Trinity GCP ready event synchronized "
-                    f"(source={source})"
-                )
-        except ImportError:
-            pass
-        except Exception as e:
-            self.logger.debug(f"[InvincibleNode] Trinity event sync failed: {e}")
-
-        # v271.2: Notify loading server of Prime endpoint change so health checks
-        # target the GCP VM instead of dead localhost. Fire-and-forget — loading
-        # server health is non-critical for startup flow.
-        async def _notify_loading_server_endpoint() -> None:
-            try:
-                import aiohttp as _aiohttp_ls
-                _ls_port = int(os.environ.get("JARVIS_LOADING_SERVER_PORT", "8080"))
-                _ls_url = f"http://localhost:{_ls_port}/api/endpoint/update"
-                async with _aiohttp_ls.ClientSession() as _ls_sess:
-                    async with _ls_sess.post(
-                        _ls_url,
-                        json={
-                            "component": "prime",
-                            "host": node_ip,
-                            "port": port,
-                            "is_gcp": True,
-                        },
-                        timeout=_aiohttp_ls.ClientTimeout(total=3.0),
-                    ) as _ls_resp:
-                        if _ls_resp.status == 200:
-                            self.logger.debug(
-                                "[InvincibleNode] v271.2: Loading server notified of "
-                                "Prime endpoint change"
-                            )
-                        else:
-                            self.logger.debug(
-                                "[InvincibleNode] v271.2: Loading server notification "
-                                "returned %d",
-                                _ls_resp.status,
-                            )
-            except Exception as _ls_err:
-                self.logger.debug(
-                    "[InvincibleNode] v271.2: Loading server notification failed: %s",
-                    _ls_err,
-                )
-
-        try:
-            create_safe_task(
-                _notify_loading_server_endpoint(),
-                name="notify_loading_server_gcp_endpoint",
-            )
-        except Exception:
-            pass
-
-    async def _confirm_prime_router_gcp_promotion(
-        self,
-        host: str,
-        port: int,
-        *,
-        source: str = "startup",
-        max_attempts: Optional[int] = None,
-        max_wait_s: Optional[float] = None,
-    ) -> bool:
-        """
-        Deterministically confirm PrimeRouter promotion to a specific GCP endpoint.
-
-        Uses bounded retries with backoff/jitter and deduplicates concurrent
-        callers so multiple startup paths do not race each other.
-        """
-        if not self._control_plane_authorized(
-            f"prime_router_gcp_promotion:{source}",
-            allow_bootstrap_owner=True,
-        ):
-            return False
-
-        endpoint = (str(host), int(port))
-        inflight_task = getattr(self, "_prime_router_gcp_promotion_task", None)
-        inflight_endpoint = getattr(self, "_prime_router_gcp_promotion_endpoint", None)
-        if (
-            inflight_task is not None
-            and not inflight_task.done()
-            and inflight_endpoint == endpoint
-        ):
-            try:
-                return bool(await asyncio.shield(inflight_task))
-            except Exception:
-                return False
-
-        async def _attempt_promotion() -> bool:
-            try:
-                from backend.core.prime_router import notify_gcp_vm_ready
-            except ImportError:
-                self.logger.debug("[InvincibleNode] PrimeRouter not available in this process")
-                return False
-
-            attempts_limit = max(
-                1,
-                int(
-                    max_attempts
-                    if max_attempts is not None
-                    else os.environ.get("JARVIS_GCP_PROMOTION_MAX_ATTEMPTS", "6")
-                ),
-            )
-            wait_limit = max(
-                0.0,
-                float(
-                    max_wait_s
-                    if max_wait_s is not None
-                    else os.environ.get("JARVIS_GCP_PROMOTION_MAX_WAIT_S", "35.0")
-                ),
-            )
-            backoff_s = max(
-                0.1,
-                float(os.environ.get("JARVIS_GCP_PROMOTION_BACKOFF_INITIAL_S", "0.75")),
-            )
-            max_backoff_s = max(
-                backoff_s,
-                float(os.environ.get("JARVIS_GCP_PROMOTION_BACKOFF_MAX_S", "5.0")),
-            )
-            log_suppress_s = max(
-                1.0,
-                float(os.environ.get("JARVIS_GCP_PROMOTION_FAIL_LOG_SUPPRESS_S", "30.0")),
-            )
-
-            start = time.monotonic()
-            attempt = 0
-            while attempt < attempts_limit:
-                attempt += 1
-                try:
-                    if await notify_gcp_vm_ready(host, port):
-                        self._prime_router_gcp_last_failed_endpoint = None
-                        self._prime_router_gcp_last_failed_at = 0.0
-                        if attempt > 1:
-                            self.logger.info(
-                                "[InvincibleNode] PrimeRouter promotion confirmed for %s:%s "
-                                "(source=%s, attempts=%d)",
-                                host,
-                                port,
-                                source,
-                                attempt,
-                            )
-                        return True
-                except Exception as exc:
-                    self.logger.debug(
-                        "[InvincibleNode] PrimeRouter promotion attempt error (%s:%s, source=%s, attempt=%d): %s",
-                        host,
-                        port,
-                        source,
-                        attempt,
-                        exc,
-                    )
-
-                elapsed = time.monotonic() - start
-                if attempt >= attempts_limit or elapsed >= wait_limit:
-                    break
-
-                remaining = max(0.0, wait_limit - elapsed)
-                sleep_s = min(backoff_s, remaining)
-                jitter_s = 0.0
-                if sleep_s > 0:
-                    jitter_s = random.uniform(0.0, min(0.25, sleep_s * 0.2))
-                await asyncio.sleep(sleep_s + jitter_s)
-                backoff_s = min(backoff_s * 2.0, max_backoff_s)
-
-            now = time.monotonic()
-            failed_endpoint = f"{host}:{port}"
-            last_failed_endpoint = getattr(self, "_prime_router_gcp_last_failed_endpoint", None)
-            last_failed_at = float(getattr(self, "_prime_router_gcp_last_failed_at", 0.0) or 0.0)
-            if (
-                last_failed_endpoint != failed_endpoint
-                or (now - last_failed_at) >= log_suppress_s
-            ):
-                self.logger.warning(
-                    "[InvincibleNode] PrimeRouter GCP promotion not confirmed "
-                    "(endpoint=%s, source=%s, attempts=%d, wait_limit=%.1fs)",
-                    failed_endpoint,
-                    source,
-                    attempt,
-                    wait_limit,
-                )
-                self._prime_router_gcp_last_failed_endpoint = failed_endpoint
-                self._prime_router_gcp_last_failed_at = now
-            else:
-                self.logger.debug(
-                    "[InvincibleNode] PrimeRouter promotion still pending "
-                    "(endpoint=%s, source=%s)",
-                    failed_endpoint,
-                    source,
-                )
-            return False
-
-        promotion_task = create_safe_task(
-            _attempt_promotion(),
-            name=f"prime-router-gcp-promotion-{endpoint[0]}-{endpoint[1]}",
-        )
-        self._prime_router_gcp_promotion_task = promotion_task
-        self._prime_router_gcp_promotion_endpoint = endpoint
-
-        try:
-            return bool(await asyncio.shield(promotion_task))
-        finally:
-            if getattr(self, "_prime_router_gcp_promotion_task", None) is promotion_task:
-                self._prime_router_gcp_promotion_task = None
-                self._prime_router_gcp_promotion_endpoint = None
-
-    async def _notify_prime_router_of_gcp(self, host: str, port: int) -> bool:
-        """v232.0: Notify PrimeRouter that GCP VM is ready for routing."""
-        try:
-            return await self._confirm_prime_router_gcp_promotion(
-                host,
-                port,
-                source="invincible_node_notify",
-            )
-        except Exception as e:
-            self.logger.warning(f"[InvincibleNode] PrimeRouter notification failed: {e}")
-            return False
-
-    async def _notify_prime_router_demote(self) -> None:
-        """v232.0: Notify PrimeRouter to demote from GCP back to local."""
-        try:
-            from backend.core.prime_router import notify_gcp_vm_unhealthy
-            await notify_gcp_vm_unhealthy()
-            self.logger.info("[InvincibleNode] v232.0: PrimeRouter notified of GCP demotion")
-        except (ImportError, Exception) as e:
-            self.logger.debug(f"[InvincibleNode] PrimeRouter demotion notification: {e}")
-
-    async def _notify_model_serving_of_gcp(self, host: str, port: int) -> None:
-        """v236.0: Notify UnifiedModelServing that GCP VM is ready.
-
-        If _model_serving exists, hot-swap immediately.
-        If not (early boot), store the URL as pending — _phase_intelligence
-        will apply it when UnifiedModelServing initializes.
-
-        This eliminates the timing race where early boot fires 4 retries
-        over 7s against a singleton that won't exist for another 30-60s.
-        """
-        url = f"http://{host}:{port}"
-
-        # Fast path: if _model_serving already exists, hot-swap immediately
-        if self._model_serving is not None:
-            try:
-                from backend.intelligence.unified_model_serving import (
-                    notify_gcp_endpoint_ready,
-                )
-                success = await notify_gcp_endpoint_ready(url)
-                if success:
-                    self.logger.info(
-                        f"[InvincibleNode] v236.0: UnifiedModelServing "
-                        f"notified of GCP: {url}"
-                    )
-                    self._pending_gcp_endpoint = None
-                    return
-                else:
-                    self.logger.warning(
-                        f"[InvincibleNode] v236.0: GCP endpoint validation "
-                        f"failed ({url}), storing as pending for retry after init"
-                    )
-            except ImportError:
-                self.logger.debug(
-                    "[InvincibleNode] UnifiedModelServing not available"
-                )
-                return
-            except Exception as e:
-                self.logger.debug(
-                    f"[InvincibleNode] GCP notification error: {e}"
-                )
-
-        # Slow path: _model_serving not ready yet — defer
-        self._pending_gcp_endpoint = url
-        self.logger.info(
-            f"[InvincibleNode] v236.0: GCP endpoint stored as pending ({url}) "
-            f"— will apply when UnifiedModelServing initializes"
-        )
-
-    async def _notify_model_serving_demote(self) -> None:
-        """v234.0: Notify UnifiedModelServing to demote from GCP."""
-        try:
-            from backend.intelligence.unified_model_serving import (
-                notify_gcp_endpoint_unhealthy,
-            )
-            await notify_gcp_endpoint_unhealthy()
-            self.logger.info(
-                "[InvincibleNode] v234.0: UnifiedModelServing "
-                "demoted from GCP"
-            )
-        except ImportError:
-            pass
-        except Exception as e:
-            self.logger.warning(
-                f"[InvincibleNode] UnifiedModelServing demotion failed: {e}"
-            )
-
-    async def _verify_gcp_inference_capability(
-        self, host: str, port: int, *, timeout_s: float = 10.0
-    ) -> bool:
-        """
-        v271.2: Verify that a GCP endpoint can actually serve inference.
-
-        Goes beyond health checks to send a lightweight test prompt
-        and verify the model responds. This catches the gap where
-        health returns 200 but inference fails (model not loaded,
-        wrong model, CUDA OOM, etc.).
-
-        Args:
-            host: GCP VM IP address
-            port: GCP VM port
-            timeout_s: Maximum time to wait for inference response
-
-        Returns:
-            True if inference test succeeded
-        """
-        import aiohttp as _aiohttp_inf
-
-        _url = f"http://{host}:{port}/v1/chat/completions"
-        _payload = {
-            "messages": [{"role": "user", "content": "ping"}],
-            "max_tokens": 5,
-            "temperature": 0.0,
-            "stream": False,
-        }
-
-        try:
-            async with _aiohttp_inf.ClientSession() as _sess:
-                async with _sess.post(
-                    _url,
-                    json=_payload,
-                    timeout=_aiohttp_inf.ClientTimeout(total=timeout_s),
-                ) as _resp:
-                    if _resp.status != 200:
-                        self.logger.warning(
-                            "[InvincibleNode] v271.2: Inference test HTTP %d "
-                            "from %s:%d",
-                            _resp.status,
-                            host,
-                            port,
-                        )
-                        return False
-
-                    _data = await _resp.json()
-                    _choices = _data.get("choices", [])
-                    if not _choices:
-                        self.logger.warning(
-                            "[InvincibleNode] v271.2: Inference test returned "
-                            "empty choices from %s:%d",
-                            host,
-                            port,
-                        )
-                        return False
-
-                    self.logger.info(
-                        "[InvincibleNode] v271.2: Inference test PASSED "
-                        "(%s:%d) — model serving confirmed",
-                        host,
-                        port,
-                    )
-                    return True
-
-        except asyncio.TimeoutError:
-            self.logger.warning(
-                "[InvincibleNode] v271.2: Inference test timed out "
-                "(%ss) from %s:%d",
-                timeout_s,
-                host,
-                port,
-            )
-            return False
-        except Exception as _inf_err:
-            self.logger.warning(
-                "[InvincibleNode] v271.2: Inference test error "
-                "from %s:%d: %s",
-                host,
-                port,
-                _inf_err,
-            )
-            return False
-
-    def _clear_invincible_node_url(self, reason: str = "unhealthy") -> None:
-        """
-        v219.0: Clear Invincible Node URL when the node becomes unhealthy.
-        
-        This allows the system to fall back to local Prime or re-discover
-        a new cloud endpoint.
-        
-        Args:
-            reason: Why the URL is being cleared (for logging)
-        """
-        # Clear the hollow client flag
-        os.environ.pop("JARVIS_HOLLOW_CLIENT_ACTIVE", None)
-        os.environ.pop("JARVIS_INVINCIBLE_NODE_IP", None)
-        os.environ.pop("JARVIS_INVINCIBLE_NODE_PORT", None)
-
-        # v276.0 Phase 12: Reset AtomicEndpointState to local
-        try:
-            from backend.core.partition_aware_health import AtomicEndpointState as _AES
-            _AES.update(None, 8000, is_gcp=False, source=f"cleared:{reason}")
-        except ImportError:
-            pass
-        
-        # Note: We don't clear JARVIS_PRIME_URL here because local Prime
-        # might still be running. The client should check JARVIS_HOLLOW_CLIENT_ACTIVE
-        # to determine routing behavior.
-        
-        self.logger.info(
-            f"[InvincibleNode] v219.0 URL cleared ({reason}): "
-            f"Hollow client deactivated"
-        )
-
-        # v232.0: Notify PrimeRouter to demote back to local
-        try:
-            create_safe_task(
-                self._notify_prime_router_demote(),
-                name="notify_prime_router_demote",
-            )
-        except Exception as e:
-            self.logger.warning(
-                f"[InvincibleNode] Failed to notify_prime_router_demote: {e}", exc_info=True
-            )
-
-        # v234.0: Notify UnifiedModelServing to demote from GCP
-        try:
-            create_safe_task(
-                self._notify_model_serving_demote(),
-                name="notify_model_serving_demote",
-            )
-        except Exception as e:
-            self.logger.warning(
-                f"[InvincibleNode] Failed to notify_model_serving_demote: {e}", exc_info=True
-            )
-
-        # v235.1: Clear Trinity GCP ready event so orchestrator knows to re-provision
-        try:
-            from backend.supervisor.cross_repo_startup_orchestrator import (
-                _trinity_gcp_ready_event,
-            )
-            if _trinity_gcp_ready_event is not None and _trinity_gcp_ready_event.is_set():
-                _trinity_gcp_ready_event.clear()
-                self.logger.info(
-                    f"[InvincibleNode] v235.1: Trinity GCP ready event cleared "
-                    f"(reason={reason})"
-                )
-        except ImportError:
-            pass
-        except Exception:
-            pass
 
     async def watch_component_startup_with_smartwatchdog(
         self,
@@ -63670,25 +62862,6 @@ class JarvisSystemKernel:
         except Exception:
             pass
 
-    async def _notify_bridge(self, method_name: str, **kwargs) -> None:
-        """Fire-and-forget notification to GCP lifecycle bridge (V2).
-
-        No-op when bridge not initialized or V2 disabled.
-        Never raises — all exceptions are silently logged.
-        2s timeout prevents blocking the supervisor if journal write hangs.
-        """
-        bridge = self._lifecycle_bridge
-        if bridge is None:
-            return
-        try:
-            method = getattr(bridge, method_name, None)
-            if method is not None:
-                await asyncio.wait_for(method(**kwargs), timeout=2.0)
-        except asyncio.TimeoutError:
-            self.logger.debug(f"[Lifecycle] Bridge {method_name} timed out (2s)")
-        except Exception as _bridge_err:
-            self.logger.debug(f"[Lifecycle] Bridge {method_name} error: {_bridge_err}")
-
     def _set_asr_startup_admission(
         self,
         admitted: bool,
@@ -65019,15 +64192,8 @@ class JarvisSystemKernel:
             )
 
         # v232.2: Set initial execution mode for DMS dynamic constraints
-        _golden_active = os.getenv("JARVIS_GCP_USE_GOLDEN_IMAGE", "false").lower() == "true"
-        _gcp_enabled = getattr(self.config, 'invincible_node_enabled', False)
         if self._startup_watchdog:
-            if _golden_active and _gcp_enabled:
-                self._startup_watchdog.notify_mode_change("gcp_golden")
-            elif _gcp_enabled:
-                self._startup_watchdog.notify_mode_change("gcp_standard")
-            else:
-                self._startup_watchdog.notify_mode_change("local_prime")
+            self._startup_watchdog.notify_mode_change("local_prime")
 
         # =====================================================================
         # v220.2: EARLY PRIME PRE-WARM - Start LLM loading IMMEDIATELY
@@ -65036,31 +64202,10 @@ class JarvisSystemKernel:
         # it early (in parallel with all other phases) means by the time we
         # reach Phase 5 (Trinity), Prime may already be ready or nearly ready.
         # This is the ROOT CAUSE FIX for "LLM loading should start first".
-        #
-        # v229.0: GOLDEN IMAGE / CLOUD-FIRST INTELLIGENCE
-        # =====================================================================
-        # When golden image deployment is enabled and a GCP Invincible Node is
-        # configured, local LLM loading is wasteful on machines with limited RAM
-        # (< 32GB). The golden image VM has pre-baked models and starts in ~30-60s.
-        # Loading a 7B model locally on a 16GB MacBook takes ~12 minutes AND
-        # consumes RAM needed for the supervisor itself.
-        #
-        # Decision matrix:
-        #   Golden image ON + Invincible Node configured → SKIP local pre-warm
-        #   Hollow Client enforced (< 32GB RAM) + GCP enabled → SKIP local pre-warm
-        #   No GCP / No golden image → START local pre-warm (original behavior)
-        #
-        # Strategy:
-        # - Check if cloud inference is the intended path
-        # - If yes: skip local pre-warm, rely on GCP VM with golden image
-        # - If no: start Prime subprocess NOW (before Phase 0)
-        # - Trinity phase handles both paths seamlessly
         # =====================================================================
         self._early_prime_task: Optional[asyncio.Task] = None
-        self._early_prime_skipped_for_cloud: bool = False  # v229.0: Track skip reason
-        self._local_prime_is_hedge_for_cloud: bool = False  # v230.0: Local is racing GCP
         
-        # v229.0: Determine if cloud inference should replace local pre-warm
+        # The memory preflight below sets these when local loading must not start.
         _skip_local_prewarm = False
         _skip_reason = ""
 
@@ -65198,143 +64343,8 @@ class JarvisSystemKernel:
             caller="_startup_impl:startup_mode",
         )
 
-        # v266.0: Proactive Spot VM warm REMOVED — VM creation is now pressure-driven
-        # via GCPHybridPrimeRouter state machine. See design doc:
-        # docs/plans/2026-02-22-gcp-pressure-driven-lifecycle-design.md
-
-        if self.config.trinity_enabled and os.getenv("JARVIS_EARLY_PRIME_PREWARM", "true").lower() == "true":
-            # Check golden image + GCP indicators
-            _use_golden_image = os.getenv("JARVIS_GCP_USE_GOLDEN_IMAGE", "false").lower() == "true"
-            _has_static_ip = bool(os.getenv("GCP_VM_STATIC_IP_NAME", ""))
-            _hollow_client = os.getenv("JARVIS_HOLLOW_CLIENT", "false").lower() == "true"
-            _gcp_enabled = any([
-                os.getenv("GCP_ENABLED", "false").lower() == "true",
-                os.getenv("GCP_VM_ENABLED", "false").lower() == "true",
-                os.getenv("JARVIS_SPOT_VM_ENABLED", "false").lower() == "true",
-                os.getenv("JARVIS_GCP_ENABLED", "false").lower() == "true",
-            ])
-            _use_gcp_inference = os.getenv("USE_GCP_INFERENCE", "false").lower() == "true"
-            _gcp_prime_endpoint = os.getenv("GCP_PRIME_ENDPOINT", "")
-            
-            # Check RAM (< 32GB means local LLM loading is extremely slow)
-            _low_ram = False
-            _total_ram_gb = 0.0
-            try:
-                import psutil
-                _total_ram_gb = psutil.virtual_memory().total / (1024**3)
-                _low_ram = _total_ram_gb < 32.0
-            except Exception:
-                pass
-            
-            # v230.0: PARALLEL HEDGING — ROOT CAUSE FIX for golden image timeout cascade
-            # v233.3: Cloud-only detection — don't hedge if local Prime isn't viable.
-            #   On 16GB Mac, local LLM loading is not practical (takes 12+ min, uses
-            #   81% RAM). Setting hedge=True shortens golden wait from 240s to 90s,
-            #   which is insufficient for VM create (~60s) + boot (~30s) + model (~60s).
-            #
-            # Hedge strategy (v230.0) remains valid on 32GB+ machines where local
-            # Prime CAN load in parallel as a genuine fallback.
-            _cloud_only_mode = (
-                os.getenv("JARVIS_CLOUD_ONLY", "false").lower() == "true"
-                or os.getenv("JARVIS_SKIP_LOCAL_PREWARM", "false").lower() == "true"
-                or os.getenv("JARVIS_EARLY_PRIME_PREWARM", "true").lower() == "false"
-            )
-
-            if _use_golden_image and (_has_static_ip or _gcp_enabled):
-                if _cloud_only_mode or (_low_ram and _total_ram_gb <= 16):
-                    # v233.3: Cloud-only — skip local Prime, don't set hedge
-                    _skip_local_prewarm = True
-                    _skip_reason = (
-                        f"cloud_only_golden_image (RAM: {_total_ram_gb:.0f}GB, "
-                        f"cloud_only={_cloud_only_mode})"
-                    )
-                    self._local_prime_is_hedge_for_cloud = False
-                    self._early_prime_skipped_for_cloud = True
-                    self.logger.info(
-                        f"[Kernel] CLOUD-ONLY: Golden image without local hedge "
-                        f"(RAM: {_total_ram_gb:.0f}GB, cloud_only={_cloud_only_mode})"
-                    )
-                    self.logger.info(
-                        "[Kernel]    Golden image gets full 240s+ wait (no hedge shortcut)"
-                    )
-                    add_dashboard_log(
-                        "Cloud-only: golden image (no local LLM hedge)", "INFO"
-                    )
-                else:
-                    # v230.0: Local Prime IS viable — start as parallel hedge
-                    _skip_local_prewarm = False
-                    self._local_prime_is_hedge_for_cloud = True
-                    self._early_prime_skipped_for_cloud = False
-                    self.logger.info(
-                        "[Kernel] PARALLEL HEDGE: Starting local Prime pre-warm "
-                        "alongside GCP golden image"
-                    )
-                    self.logger.info(
-                        "[Kernel]    Strategy: First-to-ready wins. If GCP boots fast "
-                        "→ local killed. If GCP slow → local provides inference."
-                    )
-                    self.logger.info(
-                        f"[Kernel]    GCP: golden image ({_has_static_ip=}), "
-                        f"Local: pre-warm begins NOW"
-                    )
-                    add_dashboard_log(
-                        "Parallel hedge: local LLM + GCP golden image racing", "INFO"
-                    )
-            elif _low_ram and _gcp_enabled and not _hollow_client:
-                if _cloud_only_mode or _total_ram_gb <= 16:
-                    # v233.3: Low RAM + cloud-only → skip local hedge
-                    _skip_local_prewarm = True
-                    _skip_reason = (
-                        f"cloud_only_low_ram ({_total_ram_gb:.0f}GB, "
-                        f"cloud_only={_cloud_only_mode})"
-                    )
-                    self._local_prime_is_hedge_for_cloud = False
-                    self._early_prime_skipped_for_cloud = True
-                    self.logger.info(
-                        f"[Kernel] CLOUD-ONLY: Low RAM ({_total_ram_gb:.0f}GB) — "
-                        f"skipping local hedge, cloud inference only"
-                    )
-                    add_dashboard_log(
-                        f"Cloud-only: low RAM ({_total_ram_gb:.0f}GB), no local hedge",
-                        "INFO",
-                    )
-                else:
-                    # v230.0: Local is slow but viable on >16GB — hedge
-                    _skip_local_prewarm = False
-                    self._local_prime_is_hedge_for_cloud = True
-                    self._early_prime_skipped_for_cloud = False
-                    self.logger.info(
-                        f"[Kernel] PARALLEL HEDGE: Low RAM ({_total_ram_gb:.0f}GB) "
-                        f"with GCP available"
-                    )
-                    self.logger.info(
-                        "[Kernel]    Local loading is slow but viable. "
-                        "Starting as backup for GCP."
-                    )
-                    add_dashboard_log(
-                        f"Parallel hedge: local LLM (slow, {_total_ram_gb:.0f}GB) "
-                        f"+ GCP racing",
-                        "INFO",
-                    )
-            elif _hollow_client and _gcp_enabled:
-                # Explicit hollow client mode — respect user's choice
-                _skip_local_prewarm = True
-                _skip_reason = f"hollow_client_mode (RAM: {_total_ram_gb:.0f}GB, explicit config)"
-            elif _use_gcp_inference or _gcp_prime_endpoint:
-                # Explicit GCP inference endpoint — respect user's choice
-                _skip_local_prewarm = True
-                _skip_reason = f"gcp_inference_configured (endpoint: {bool(_gcp_prime_endpoint)})"
-
-            if _skip_local_prewarm:
-                self.logger.info(
-                    f"[Kernel] ☁️ SKIPPING local LLM pre-warm → Cloud inference only"
-                )
-                self.logger.info(f"[Kernel]    Reason: {_skip_reason}")
-                self.logger.info(
-                    "[Kernel]    GCP Invincible Node will provide inference (~30-60s with golden image)"
-                )
-                self._early_prime_skipped_for_cloud = True
-                add_dashboard_log("Cloud-only inference mode: skipping local LLM loading", "INFO")
+        if _skip_local_prewarm:
+            self.logger.info("[Kernel] Skipping the local J-Prime pre-warm: %s", _skip_reason)
         
         if self.config.trinity_enabled and os.getenv("JARVIS_EARLY_PRIME_PREWARM", "true").lower() == "true" and not _skip_local_prewarm:
             self.logger.info("[Kernel] 🚀 Starting EARLY PRIME PRE-WARM (12-minute LLM load begins NOW)")
@@ -66639,7 +65649,7 @@ class JarvisSystemKernel:
             # v249.0: Phase event emission
             _cid_tr = f"phase-trinity-{uuid.uuid4().hex[:8]}"
             _t0_tr = time.time()
-            self._readiness_phase_start("trinity", "GCP Spot VM + J-Prime + Reactor")
+            self._readiness_phase_start("trinity", "J-Prime + Reactor")
             self._emit_event(SupervisorEventType.PHASE_START, "Phase: Trinity", phase="trinity", correlation_id=_cid_tr)
             if _TRACE_HOOKS_AVAILABLE:
                 _safe_trace(_trace_phase_enter, "trinity", progress=65, metadata={"correlation_id": _cid_tr})
@@ -66655,46 +65665,14 @@ class JarvisSystemKernel:
             # Step 1: Read the explicit JARVIS_TRINITY_TIMEOUT if set (user override)
             explicit_trinity_timeout = os.environ.get("JARVIS_TRINITY_TIMEOUT")
 
-            # Step 2: Calculate dynamic timeout based on GCP/Hollow Client mode
+            # Step 2: the base budget
             trinity_base_timeout = 180.0  # Base: Prime (90s) + Reactor (60s) + buffer (30s)
-            gcp_vm_timeout = float(os.environ.get("GCP_VM_STARTUP_TIMEOUT", "300.0"))
-            fallback_processing_buffer = 120.0  # Time for Claude API fallback signal + coordination
-            orchestration_buffer = 90.0  # v198.2: Buffer for pre-component orchestration steps
-
-            hollow_client_indicators = [
-                os.environ.get("HOLLOW_CLIENT_MODE", "").lower() in ("true", "1", "yes"),
-                os.environ.get("GCP_PRIME_ENDPOINT", "") != "",
-                os.environ.get("USE_GCP_INFERENCE", "").lower() in ("true", "1", "yes"),
-                os.environ.get("JARVIS_GCP_OFFLOAD_ACTIVE", "").lower() in ("true", "1", "yes"),
-            ]
-
-            # Detect if we need extended timeout for GCP operations
-            needs_gcp_timeout = False
-            if any(hollow_client_indicators):
-                needs_gcp_timeout = True
-            else:
-                # Check RAM for auto hollow client detection (16GB RAM triggers GCP offload)
-                try:
-                    import psutil
-                    if psutil.virtual_memory().total / (1024**3) < 32.0:
-                        needs_gcp_timeout = True
-                except Exception:
-                    pass
-
             # Step 3: Compute the effective trinity timeout
             if explicit_trinity_timeout:
                 # User explicitly set a timeout - use it
                 effective_trinity_timeout = float(explicit_trinity_timeout)
                 self.logger.info(
                     f"[Trinity] Using explicit timeout from JARVIS_TRINITY_TIMEOUT: {effective_trinity_timeout:.0f}s"
-                )
-            elif needs_gcp_timeout:
-                # v198.2: GCP mode timeout = GCP_VM + fallback + orchestration buffer
-                # This ensures DMS doesn't timeout before component startup completes
-                effective_trinity_timeout = gcp_vm_timeout + fallback_processing_buffer + orchestration_buffer
-                self.logger.info(
-                    f"[Trinity] GCP mode detected: timeout={effective_trinity_timeout:.0f}s "
-                    f"(GCP:{gcp_vm_timeout:.0f}s + fallback:{fallback_processing_buffer:.0f}s + orchestration:{orchestration_buffer:.0f}s)"
                 )
             else:
                 effective_trinity_timeout = trinity_base_timeout
@@ -69522,198 +68500,6 @@ class JarvisSystemKernel:
             # Start heartbeat task
             heartbeat_task = create_safe_task(resource_heartbeat())
 
-            # =====================================================================
-            # v199.0: INVINCIBLE NODE PARALLEL WAKE-UP
-            # =====================================================================
-            # Start waking the cloud node in parallel with other resource init.
-            # This saves ~30-60s by not waiting sequentially.
-            invincible_node_task: Optional[asyncio.Task] = None
-            _reuse_early = False  # v233.4: Track if reusing early boot task
-            if self.config.invincible_node_enabled and self.config.invincible_node_static_ip_name and not self._invincible_node_ready:
-                self.logger.info("[Kernel] Starting Invincible Node wake-up in parallel...")
-                
-                # v220.1: Update dashboard with GCP starting status
-                # v229.0: Include deployment mode for user transparency
-                _gcp_deploy_mode = "golden-image" if os.getenv("JARVIS_GCP_USE_GOLDEN_IMAGE", "false").lower() == "true" else "standard"
-                update_dashboard_gcp_progress(
-                    phase=1, 
-                    phase_name="Initiating", 
-                    checkpoint=f"Starting GCP VM ({_gcp_deploy_mode})",
-                    progress=5,
-                    status="starting",
-                    deployment_mode=_gcp_deploy_mode,
-                )
-
-                async def _wake_invincible_node() -> Tuple[bool, Optional[str], str]:
-                    """
-                    Wake up the Invincible Node (cloud VM with static IP).
-                    v220.1: Now reports progress to dashboard in real-time via callback.
-                    """
-                    try:
-                        from backend.core.gcp_vm_manager import get_gcp_vm_manager
-                        
-                        # v220.1: Report GCP progress to dashboard
-                        update_dashboard_gcp_progress(
-                            phase=2, phase_name="Connecting", 
-                            checkpoint="Loading GCP manager",
-                            progress=10
-                        )
-                        
-                        manager = await get_gcp_vm_manager()
-                        
-                        update_dashboard_gcp_progress(
-                            phase=2, phase_name="Connecting",
-                            checkpoint="GCP manager loaded",
-                            progress=15
-                        )
-
-                        if manager.is_static_vm_mode:
-                            self.logger.info(f"[InvincibleNode] Waking cloud node...")
-                            
-                            update_dashboard_gcp_progress(
-                                phase=3, phase_name="Waking VM",
-                                checkpoint="Sending wake request",
-                                progress=20
-                            )
-                            
-                            # v220.1: Create progress callback for real-time dashboard updates
-                            # v229.0: Pass source="apars" so synthetic progress defers to real data
-                            # v229.1: Map progress to 40-100% range to avoid anti-regression block.
-                            #   Background monitoring sets baseline at 40%. Health poll progress
-                            #   starts near 0% and maps to <40%, which the "never go backwards"
-                            #   logic blocks. Fix: use 40% floor so even initial polls advance the bar.
-                            def _gcp_progress_callback(pct: int, phase: str, detail: str) -> None:
-                                """Callback from GCP VM manager to update dashboard with real APARS data."""
-                                # v235.3: Detect VM recycle events — reset progress tracking
-                                _detail_lower = detail.lower() if detail else ""
-                                _is_recycle = (
-                                    pct == 0 and
-                                    ("recycl" in _detail_lower or "version_never" in _detail_lower)
-                                )
-                                if _is_recycle:
-                                    update_dashboard_gcp_progress(
-                                        phase=0,
-                                        phase_name="recycling",
-                                        checkpoint=detail[:60],
-                                        progress=0,
-                                        status="recycling",
-                                        source="apars",
-                                    )
-                                    return
-                                # Map: VM reports 0-100% → dashboard shows 40-100%
-                                # This ensures progress ALWAYS advances from the 40% background baseline
-                                dashboard_pct = 40 + int(pct * 0.6)  # 40% floor + 60% range
-                                # v229.0: Detect deployment mode from detail string
-                                _mode = ""
-                                if "golden" in detail.lower():
-                                    _mode = "golden-image"
-                                elif pct > 0:
-                                    _mode = "standard"  # Real progress means VM is running
-                                update_dashboard_gcp_progress(
-                                    phase=4, phase_name=phase.title()[:15],
-                                    checkpoint=detail[:60],
-                                    progress=dashboard_pct,
-                                    source="apars",  # v229.0: Critical — marks as real data
-                                    deployment_mode=_mode if _mode else None,
-                                )
-                                # v290.1: Register GCP verification as startup activity so
-                                # ProgressController can see it. Without this, GCP polling
-                                # is invisible to active_subsystem_reasons -> false TRUE STALL.
-                                try:
-                                    self._mark_startup_activity("gcp_verification", stage=GCP_ACTIVITY_STAGE)
-                                except Exception:
-                                    pass
-
-                            success, ip, status = await manager.ensure_static_vm_ready(
-                                port=self.config.invincible_node_port,
-                                timeout=self.config.invincible_node_health_timeout,
-                                progress_callback=_gcp_progress_callback,  # v220.1: Real-time updates
-                                activity_callback=lambda: self._mark_startup_activity(
-                                    "gcp_verification", stage=GCP_ACTIVITY_STAGE),
-                            )
-                            
-                            if success:
-                                update_dashboard_gcp_progress(
-                                    phase=5, phase_name="Ready",
-                                    checkpoint=f"VM ready at {ip}",
-                                    progress=100,
-                                    status="healthy"
-                                )
-                            else:
-                                update_dashboard_gcp_progress(
-                                    phase=4, phase_name="Pending",
-                                    checkpoint=status[:40] if status else "Waiting...",
-                                    progress=50
-                                )
-                            
-                            return success, ip, status
-                        else:
-                            update_dashboard_gcp_progress(
-                                phase=0, phase_name="Skipped",
-                                checkpoint="Static VM not configured",
-                                progress=0,
-                                status="skipped"
-                            )
-                            return False, None, "STATIC_VM_NOT_CONFIGURED"
-                    except ImportError as e:
-                        self.logger.warning(f"[InvincibleNode] GCP module not available: {e}")
-                        update_dashboard_gcp_progress(
-                            phase=0, phase_name="Error",
-                            checkpoint="GCP module unavailable",
-                            progress=0, status="error"
-                        )
-                        return False, None, f"IMPORT_ERROR: {e}"
-                    except Exception as e:
-                        self.logger.warning(f"[InvincibleNode] Wake-up failed: {e}")
-                        update_dashboard_gcp_progress(
-                            phase=0, phase_name="Error",
-                            checkpoint=str(e)[:40],
-                            progress=0, status="error"
-                        )
-                        return False, None, f"ERROR: {e}"
-
-                # v360.0: GCP VM handoff from pre-warmer
-                _gcp_task = self._prewarm.release_task("gcp_vm_start") if getattr(self, '_prewarm', None) else None
-                _gcp_handoff_consumed = False
-                if _gcp_task is not None:
-                    try:
-                        if _gcp_task.done():
-                            try:
-                                _vm_result = _gcp_task.result()
-                                if _vm_result and _vm_result[0]:
-                                    self.logger.info("[Resources] GCP VM pre-warmed at %s — re-verifying", _vm_result[1])
-                                    _gcp_handoff_consumed = True
-                                else:
-                                    self.logger.warning("[Resources] Pre-warmed GCP returned: %s", _vm_result)
-                            except Exception as _hw_err:
-                                self.logger.warning("[Resources] Pre-warmed GCP raised: %s", _hw_err)
-                        else:
-                            try:
-                                _vm_result = await asyncio.wait_for(asyncio.shield(_gcp_task), timeout=300.0)
-                                if _vm_result and _vm_result[0]:
-                                    self.logger.info("[Resources] GCP VM ready at %s — re-verifying", _vm_result[1])
-                                    _gcp_handoff_consumed = True
-                                else:
-                                    self.logger.warning("[Resources] Pre-warmed GCP: %s", _vm_result)
-                            except asyncio.TimeoutError:
-                                self.logger.warning("[Resources] Pre-warmed GCP timed out — provisioning fresh")
-                                _gcp_task.cancel()
-                    except Exception as _hw_outer:
-                        self.logger.warning("[Resources] GCP handoff error: %s", _hw_outer)
-                    finally:
-                        if _gcp_task and not _gcp_task.done() and not _gcp_handoff_consumed:
-                            _gcp_task.cancel()
-
-                # v266.0: Early boot deduplication removed (eager prewarm deleted).
-                # Phase 2 always creates its own invincible node task now.
-                if not _reuse_early and not _gcp_handoff_consumed:
-                    invincible_node_task = create_safe_task(
-                        _wake_invincible_node(),
-                        name="invincible_node_wakeup"
-                    )
-
-                self.logger.debug("[Kernel] Invincible Node task ready")
-
             # v266.0: Initialize all with per-manager timeout isolation.
             # Root fix: prevent one hung manager from stalling the entire startup.
             resource_manager_timeout = float(
@@ -69789,399 +68575,6 @@ class JarvisSystemKernel:
                         )
                 except Exception as va_err:
                     self.logger.warning("[Kernel] VerdictAuthority submission error: %s", va_err)
-
-            # =====================================================================
-            # v211.0: TRULY NON-BLOCKING INVINCIBLE NODE WAKE-UP
-            # =====================================================================
-            # CRITICAL FIX: Previously this code awaited the node with a 300s timeout,
-            # which blocked the ENTIRE startup even though it was started "in parallel".
-            # 
-            # Now we use a SHORT timeout (15s) for quick startup detection, then let
-            # the task continue in the background. The node will be used when ready.
-            # Local backend starts immediately - cloud node is OPTIONAL enhancement.
-            # =====================================================================
-            if invincible_node_task:
-                # v219.0: Use config-driven timeouts instead of hardcoded values
-                # This allows tuning without code changes via env vars
-                if StartupTimeouts is not None:
-                    try:
-                        _timeouts = StartupTimeouts()
-                        quick_check_timeout = _timeouts.invincible_node_quick_check_timeout
-                    except Exception:
-                        quick_check_timeout = 15.0  # Fallback
-                else:
-                    quick_check_timeout = float(os.environ.get("JARVIS_INVINCIBLE_QUICK_CHECK_TIMEOUT", "15.0"))
-                
-                try:
-                    self.logger.info(f"[InvincibleNode] Quick check (max {quick_check_timeout:.0f}s)...")
-                    
-                    # v220.1: Update dashboard during quick check
-                    update_dashboard_gcp_progress(
-                        phase=3, phase_name="Quick Check",
-                        checkpoint=f"Waiting {int(quick_check_timeout)}s for response",
-                        progress=30
-                    )
-                    
-                    # v236.0: asyncio.shield() prevents wait_for from CANCELLING
-                    # the underlying task when the quick check times out. Previously,
-                    # the task was cancelled after 15s → background monitor awaited
-                    # the same cancelled task → CancelledError → _invincible_node_ready
-                    # never set → Trinity waited 240s+ (9-minute cold boot stall).
-                    node_success, node_ip, node_status = await asyncio.wait_for(
-                        asyncio.shield(invincible_node_task),
-                        timeout=quick_check_timeout
-                    )
-                    if node_success:
-                        self.logger.success(f"[InvincibleNode] Cloud Node READY at {node_ip}")
-                        self._invincible_node_ip = node_ip
-                        self._invincible_node_ready = True
-                        await self._notify_bridge("notify_vm_ready", ip=node_ip)
-
-                        # v219.0: ROOT CAUSE FIX - Propagate URL so all Prime clients
-                        # know where to send requests (hollow client actually works now)
-                        self._propagate_invincible_node_url(node_ip, source="quick_check")
-                        _promotion_confirmed = await self._confirm_prime_router_gcp_promotion(
-                            node_ip,
-                            self.config.invincible_node_port,
-                            source="quick_check",
-                            max_wait_s=float(
-                                os.environ.get(
-                                    "JARVIS_GCP_PROMOTION_CONFIRM_QUICK_WAIT_S",
-                                    "12.0",
-                                )
-                            ),
-                        )
-
-                        # v229.0: CLOUD TAKEOVER — terminate redundant local Early Prime
-                        # only after PrimeRouter promotion is confirmed.
-                        if _promotion_confirmed:
-                            _early_prime_pid_str = os.environ.get("JARVIS_EARLY_PRIME_PID")
-                            if _early_prime_pid_str:
-                                try:
-                                    _early_pid = int(_early_prime_pid_str)
-                                    import signal
-                                    os.kill(_early_pid, signal.SIGTERM)
-                                    self.logger.info(
-                                        f"[InvincibleNode] v229.0 ☁️ Terminated local Early Prime (PID: {_early_pid}) "
-                                        f"— cloud VM ready via quick check"
-                                    )
-                                    if "JARVIS_EARLY_PRIME_PID" in os.environ:
-                                        del os.environ["JARVIS_EARLY_PRIME_PID"]
-                                    if "JARVIS_EARLY_PRIME_PORT" in os.environ:
-                                        del os.environ["JARVIS_EARLY_PRIME_PORT"]
-                                except (ValueError, ProcessLookupError, OSError):
-                                    pass
-                        else:
-                            self.logger.warning(
-                                "[InvincibleNode] Quick check GCP VM ready but promotion is "
-                                "not confirmed yet; keeping local Early Prime alive"
-                            )
-                        
-                        # v229.0: Update Prime dashboard to cloud-ready
-                        try:
-                            _dashboard = get_live_dashboard()
-                            _dashboard.update_component(
-                                "jarvis-prime", status="healthy",
-                                message=f"Cloud inference ready at {node_ip}"
-                            )
-                            update_dashboard_model_loading(
-                                active=True,
-                                model_name="LLM (cloud)",
-                                progress_pct=100,
-                                stage="ready",
-                                stage_detail=f"Pre-loaded on golden image VM ({node_ip})",
-                                reason="Golden image: model pre-cached"
-                            )
-                        except Exception:
-                            pass
-                        
-                        # v220.1: Update dashboard with success
-                        update_dashboard_gcp_progress(
-                            phase=5, phase_name="Ready",
-                            checkpoint=f"VM ready at {node_ip}",
-                            progress=100,
-                            status="healthy"
-                        )
-                        
-                        await self._safe_broadcast(
-                            stage="resources",
-                            message=f"Cloud Node ready: {node_ip}",
-                            progress=end_progress - 1,
-                            metadata={
-                                "icon": "cloud",
-                                "invincible_node": {"status": "ready", "ip": node_ip},
-                                "prime_url": f"http://{node_ip}:{self.config.invincible_node_port}"
-                            }
-                        )
-                    else:
-                        self.logger.info(f"[InvincibleNode] Not ready yet: {node_status}")
-                        self._invincible_node_ready = False
-                        
-                        # v220.1: Update dashboard with pending status
-                        update_dashboard_gcp_progress(
-                            phase=4, phase_name="Pending",
-                            checkpoint=node_status[:40] if node_status else "Waiting...",
-                            progress=50
-                        )
-                except asyncio.TimeoutError:
-                    # v211.0: Node didn't respond in 15s - that's OK, let it continue in background
-                    # We create a NEW background task to monitor it without blocking startup
-                    self.logger.info(f"[InvincibleNode] Still starting (continuing in background)...")
-                    self._invincible_node_ready = False
-                    
-                    # v220.1: Update dashboard - continuing in background
-                    # v229.0: Show deployment mode so user knows what's happening
-                    _bg_deploy_mode = "golden-image" if os.getenv("JARVIS_GCP_USE_GOLDEN_IMAGE", "false").lower() == "true" else "standard"
-                    _bg_msg = f"VM starting ({_bg_deploy_mode})" if _bg_deploy_mode == "golden-image" else "VM starting (standard install ~10min)"
-                    update_dashboard_gcp_progress(
-                        phase=4, phase_name="Background",
-                        checkpoint=_bg_msg,
-                        progress=40,
-                        deployment_mode=_bg_deploy_mode,
-                    )
-                    
-                    # v211.0: Create background monitor task that doesn't block startup
-                    async def _background_node_monitor():
-                        """
-                        Monitor Invincible Node in background, update status when ready.
-                        v220.1: Now reports progress to dashboard in real-time.
-                        """
-                        try:
-                            # v219.0: Use config-driven background timeout
-                            if StartupTimeouts is not None:
-                                try:
-                                    _bg_timeouts = StartupTimeouts()
-                                    background_timeout = _bg_timeouts.invincible_node_background_timeout
-                                except Exception:
-                                    background_timeout = 600.0  # Fallback
-                            else:
-                                background_timeout = float(os.environ.get(
-                                    "JARVIS_INVINCIBLE_BACKGROUND_TIMEOUT", "600.0"
-                                ))
-                            
-                            # v220.1: Report background monitoring progress
-                            _bg_start = time.time()
-                            _last_pct = 40
-                            
-                            # Create a progress updater that runs while waiting
-                            # v226.2: This synthetic progress generator now defers to
-                            # real APARS data. When the APARS health check loop in
-                            # _wait_for_gcp_vm_ready feeds real progress data to the
-                            # dashboard, we skip our synthetic update to avoid
-                            # overwriting accurate phase/progress info with a naive
-                            # time-based estimate. Falls back to synthetic only when
-                            # no real data has arrived in the last 15s.
-                            async def _update_gcp_progress_periodically():
-                                nonlocal _last_pct
-                                while True:
-                                    await asyncio.sleep(5.0)  # Update every 5 seconds
-
-                                    # v233.2: Compute deployment mode early — needed for deferral window
-                                    _is_golden = os.getenv("JARVIS_GCP_USE_GOLDEN_IMAGE", "false").lower() == "true"
-
-                                    # v233.2: Configurable deferral window — 60s for golden image
-                                    # because Phase 0 boot (VM + metadata + Python) takes 30-60s.
-                                    _syn_deferral_default = "60" if _is_golden else "15"
-                                    _syn_deferral_s = float(os.environ.get(
-                                        "JARVIS_SYNTHETIC_DEFERRAL_SECONDS", _syn_deferral_default
-                                    ))
-                                    if _last_real_gcp_progress_update > 0:
-                                        age = time.time() - _last_real_gcp_progress_update
-                                        if age < _syn_deferral_s:
-                                            # Real APARS data is flowing — skip synthetic update
-                                            continue
-
-                                    elapsed = time.time() - _bg_start
-                                    # v235.0: Synthetic progress rate based on actual polling timeout.
-                                    # Previously golden image used hardcoded 90s, causing synthetic
-                                    # to reach 62% at 36s when actual startup takes 200-300s.
-                                    # Now uses background_timeout for both modes — scales correctly.
-                                    _effective_timeout = background_timeout
-
-                                    # v235.0: When real APARS data has arrived, cap synthetic
-                                    # to never exceed the last known APARS value. Prevents
-                                    # synthetic from overriding ground-truth after deferral expires.
-                                    _syn_apars_cap = 95
-                                    if _last_real_gcp_progress_update > 0:
-                                        try:
-                                            _syn_apars_last = float(_live_dashboard._gcp_state.get("progress", 0))
-                                            _syn_source = _live_dashboard._gcp_state.get("source", "none")
-                                            _syn_checkpoint = str(_live_dashboard._gcp_state.get("checkpoint", ""))
-                                            if _syn_source == "apars" and _syn_apars_last > 0:
-                                                # v237.0: When service_start_timeout, cap strictly
-                                                # to APARS value to avoid misleading 97% display
-                                                if "service_start_timeout" in _syn_checkpoint:
-                                                    _syn_apars_cap = int(_syn_apars_last)
-                                                else:
-                                                    # v237.0: Reduced buffer from +5 to +2
-                                                    # (smoother UX without racing ahead of truth)
-                                                    _syn_apars_cap = min(95, int(_syn_apars_last) + 2)
-                                        except Exception:
-                                            pass
-
-                                    _syn_raw = min(95, 40 + int((elapsed / _effective_timeout) * 55))
-                                    new_pct = min(_syn_raw, _syn_apars_cap) if _syn_apars_cap < _syn_raw else _syn_raw
-                                    if new_pct > _last_pct:
-                                        _last_pct = new_pct
-                                        # v229.0: More descriptive checkpoint based on deploy mode
-                                        _syn_mode = "golden-image" if _is_golden else "standard"
-                                        if _syn_mode == "golden-image":
-                                            _syn_msg = f"Golden image VM booting ({int(elapsed)}s)"
-                                        else:
-                                            _syn_msg = f"Standard VM installing ({int(elapsed)}s, ~10min total)"
-                                        update_dashboard_gcp_progress(
-                                            phase=4, phase_name="Waking",
-                                            checkpoint=_syn_msg,
-                                            progress=new_pct,
-                                            source="synthetic",
-                                        )
-                            
-                            progress_task = create_safe_task(_update_gcp_progress_periodically())
-                            
-                            try:
-                                # v236.0: asyncio.shield() — same fix as quick check.
-                                # Protects the underlying task from cancellation if
-                                # background_timeout fires (unlikely at 600s but safe).
-                                node_success, node_ip, node_status = await asyncio.wait_for(
-                                    asyncio.shield(invincible_node_task),
-                                    timeout=background_timeout
-                                )
-                            finally:
-                                progress_task.cancel()
-                                try:
-                                    await progress_task
-                                except asyncio.CancelledError:
-                                    pass
-                            
-                            if node_success and node_ip:
-                                self.logger.success(f"[InvincibleNode] Cloud Node READY (background): {node_ip}")
-                                self._invincible_node_ip = node_ip
-                                self._invincible_node_ready = True
-                                await self._notify_bridge("notify_vm_ready", ip=node_ip)
-
-                                # v220.1: Update dashboard with success
-                                update_dashboard_gcp_progress(
-                                    phase=5, phase_name="Ready",
-                                    checkpoint=f"VM ready at {node_ip}",
-                                    progress=100,
-                                    status="healthy"
-                                )
-
-                                # v219.0: ROOT CAUSE FIX - Propagate URL when background monitor succeeds
-                                # This allows late-ready node to still be used by all Prime clients
-                                self._propagate_invincible_node_url(node_ip, source="background_monitor")
-                                _promotion_confirmed = await self._confirm_prime_router_gcp_promotion(
-                                    node_ip,
-                                    self.config.invincible_node_port,
-                                    source="background_monitor",
-                                    max_wait_s=float(
-                                        os.environ.get(
-                                            "JARVIS_GCP_PROMOTION_CONFIRM_BACKGROUND_WAIT_S",
-                                            "20.0",
-                                        )
-                                    ),
-                                )
-
-                                # v229.0: CLOUD TAKEOVER - Stop local Early Prime if still running
-                                # only after PrimeRouter promotion is confirmed.
-                                if _promotion_confirmed:
-                                    _early_prime_pid_str = os.environ.get("JARVIS_EARLY_PRIME_PID")
-                                    if _early_prime_pid_str:
-                                        try:
-                                            _early_pid = int(_early_prime_pid_str)
-                                            import signal
-                                            os.kill(_early_pid, signal.SIGTERM)
-                                            self.logger.info(
-                                                f"[InvincibleNode] v229.0 ☁️ Terminated local Early Prime (PID: {_early_pid}) "
-                                                f"— cloud VM is ready, local LLM loading no longer needed"
-                                            )
-                                            # Clear env vars so Trinity doesn't adopt the dead process
-                                            if "JARVIS_EARLY_PRIME_PID" in os.environ:
-                                                del os.environ["JARVIS_EARLY_PRIME_PID"]
-                                            if "JARVIS_EARLY_PRIME_PORT" in os.environ:
-                                                del os.environ["JARVIS_EARLY_PRIME_PORT"]
-                                        except (ValueError, ProcessLookupError, OSError) as kill_err:
-                                            self.logger.debug(
-                                                f"[InvincibleNode] Early Prime already stopped: {kill_err}"
-                                            )
-                                else:
-                                    self.logger.warning(
-                                        "[InvincibleNode] Background GCP VM ready but promotion "
-                                        "is not confirmed yet; keeping local Early Prime alive"
-                                    )
-                                
-                                # v229.0: Update Prime component status to reflect cloud readiness
-                                try:
-                                    _dashboard = get_live_dashboard()
-                                    _dashboard.update_component(
-                                        "jarvis-prime", status="healthy",
-                                        message=f"Cloud inference ready at {node_ip}"
-                                    )
-                                    # Update Model LLM to 100% since cloud VM has pre-loaded models
-                                    update_dashboard_model_loading(
-                                        active=True,
-                                        model_name="LLM (cloud)",
-                                        progress_pct=100,
-                                        stage="ready",
-                                        stage_detail=f"Pre-loaded on golden image VM ({node_ip})",
-                                        reason="Golden image: model pre-cached"
-                                    )
-                                except Exception:
-                                    pass  # Dashboard may not be available yet
-                                
-                                # v219.0: Broadcast status update so DMS/health endpoints reflect new state
-                                try:
-                                    await self._broadcast_startup_progress(
-                                        stage="invincible_node",
-                                        message=f"Cloud Node ready (background): {node_ip}",
-                                        progress=99,
-                                        metadata={
-                                            "icon": "cloud",
-                                            "invincible_node": {"status": "ready", "ip": node_ip},
-                                            "prime_url": f"http://{node_ip}:{self.config.invincible_node_port}",
-                                            "hollow_client_active": True
-                                        }
-                                    )
-                                except Exception as broadcast_err:
-                                    self.logger.debug(f"[InvincibleNode] Background broadcast error (non-fatal): {broadcast_err}")
-                            else:
-                                self.logger.info(f"[InvincibleNode] Background wake-up result: {node_status}")
-                                # v220.1: Update dashboard with pending status
-                                update_dashboard_gcp_progress(
-                                    phase=4, phase_name="Pending",
-                                    checkpoint=node_status[:40] if node_status else "Unknown",
-                                    progress=60
-                                )
-                        except asyncio.TimeoutError:
-                            self.logger.warning(f"[InvincibleNode] Background timeout - node may need manual intervention")
-                            # v220.1: Update dashboard with timeout
-                            update_dashboard_gcp_progress(
-                                phase=4, phase_name="Timeout",
-                                checkpoint="Background monitor timed out",
-                                progress=0, status="error"
-                            )
-                        except asyncio.CancelledError:
-                            pass  # Shutdown, ignore
-                        except Exception as e:
-                            self.logger.debug(f"[InvincibleNode] Background monitor error: {e}")
-                            # v220.1: Update dashboard with error
-                            update_dashboard_gcp_progress(
-                                phase=0, phase_name="Error",
-                                checkpoint=str(e)[:40],
-                                progress=0, status="error"
-                            )
-                    
-                    # Fire and forget the background monitor
-                    create_safe_task(
-                        _background_node_monitor(),
-                        name="invincible_node_background_monitor"
-                    )
-                    
-                except asyncio.CancelledError:
-                    self._invincible_node_ready = False
-                except Exception as e:
-                    self.logger.debug(f"[InvincibleNode] Quick check error: {e}")
-                    self._invincible_node_ready = False
 
             # =====================================================================
             # v180.0: PORT-IN-USE FALLBACK STRATEGY
@@ -71600,15 +69993,8 @@ class JarvisSystemKernel:
                             _auto = os.getenv(
                                 "JARVIS_PRIME_AUTO_DOWNLOAD", "auto"
                             ).lower().strip()
-                            # v236.0: Downgrade to INFO when GCP handles inference
-                            _has_gcp = (
-                                self._invincible_node_ready
-                                or self._pending_gcp_endpoint
-                                or bool(os.environ.get("JARVIS_INVINCIBLE_NODE_IP"))
-                            )
-
                             # v266.3: If policy allows, start background provisioning
-                            if _auto in ("auto", "true") and not _has_gcp:
+                            if _auto in ("auto", "true"):
                                 try:
                                     from backend.intelligence.unified_model_serving import (
                                         start_background_model_provision,
@@ -71631,43 +70017,13 @@ class JarvisSystemKernel:
                                         f"setup failed: {_prov_err}"
                                     )
                             else:
-                                _log_fn = self.logger.info if _has_gcp else self.logger.warning
-                                _suffix = (
-                                    " (GCP InvincibleNode active — Tier 1 handles inference)"
-                                    if _has_gcp else ""
-                                )
-                                _log_fn(
+                                self.logger.warning(
                                     "[Kernel] v234.2: Tier 2 local inference "
                                     "unavailable — no GGUF model found. "
                                     f"Auto-download: {_auto}. "
                                     "Set JARVIS_PRIME_AUTO_DOWNLOAD=auto or "
                                     f"place a model in {PRIME_MODELS_DIR}"
-                                    f"{_suffix}"
                                 )
-
-                    # v236.0: Apply deferred GCP endpoint if InvincibleNode
-                    # came up before Phase 4 (common with early boot)
-                    if self._pending_gcp_endpoint and self._model_serving:
-                        try:
-                            from backend.intelligence.unified_model_serving import (
-                                notify_gcp_endpoint_ready as _notify_gcp,
-                            )
-                            _gcp_ok = await _notify_gcp(self._pending_gcp_endpoint)
-                            if _gcp_ok:
-                                self.logger.info(
-                                    f"[Kernel] v236.0: Deferred GCP endpoint applied: "
-                                    f"{self._pending_gcp_endpoint}"
-                                )
-                            else:
-                                self.logger.warning(
-                                    f"[Kernel] v236.0: Deferred GCP endpoint validation "
-                                    f"failed: {self._pending_gcp_endpoint}"
-                                )
-                            self._pending_gcp_endpoint = None
-                        except Exception as _gcp_err:
-                            self.logger.warning(
-                                f"[Kernel] v236.0: Deferred GCP apply failed: {_gcp_err}"
-                            )
 
                     # v261.0: Apply deferred J-Prime API endpoint (same pattern as GCP)
                     if self._pending_jprime_api_url and self._model_serving:
@@ -75077,17 +73433,6 @@ class JarvisSystemKernel:
                     initial_reason, attempt,
                 )
                 # Apply deferred endpoints
-                if self._pending_gcp_endpoint:
-                    try:
-                        from backend.intelligence.unified_model_serving import (
-                            notify_gcp_endpoint_ready as _ngcp,
-                        )
-                        await _ngcp(self._pending_gcp_endpoint)
-                        self._pending_gcp_endpoint = None
-                    except Exception as e:
-                        self.logger.warning(
-                            f"[ModelServing-Recovery] Failed to notify_gcp_endpoint_ready: {e}", exc_info=True
-                        )
                 if self._pending_jprime_api_url:
                     try:
                         from backend.intelligence.unified_model_serving import (
@@ -75212,12 +73557,10 @@ class JarvisSystemKernel:
                             # Try starting just this component
                             try:
                                 _start_timeout = _get_env_float("JARVIS_TRINITY_RECOVERY_START_TIMEOUT", 60.0)
-                                invincible_ready = getattr(self, '_invincible_node_ready', False)
                                 skip_prime = (comp_key != "jarvis-prime")
                                 _result = await asyncio.wait_for(
                                     self._trinity.start_components(
                                         skip_prime=skip_prime,
-                                        invincible_node_ready=invincible_ready,
                                     ),
                                     timeout=_start_timeout,
                                 )
@@ -75756,399 +74099,15 @@ class JarvisSystemKernel:
                     self.logger.error(f"[{integrator_name}] Startup task error: {e}")
                     return {}, False, f"Error: {e}"
 
-                # =============================================================
-                # v265.2: LATE-ARRIVAL GCP VM DETECTION
-                # =============================================================
-                # ROOT CAUSE FIX: The golden image wait budget (90s hedge mode)
-                # can expire before the VM is ready (~120-200s). After that,
-                # start_components() commits to local Prime (slow on 83% RAM).
-                # The VM becomes ready 30-100s later, but nobody reads
-                # _invincible_node_ready during the progress-aware polling loop.
-                #
-                # Fix: Every polling cycle (15s), check if the VM became ready.
-                # If so, set up Hollow Client routing so inference routes to GCP
-                # immediately, even while local Prime is still loading. This
-                # turns a 660s timeout into a ~300s success.
-                # =============================================================
-                _vm_just_became_ready = False
-                _inv_ip = getattr(self, "_invincible_node_ip", None)
-                if not getattr(self, "_gcp_late_arrival_handled", False):
-                    _inv_ready = getattr(self, "_invincible_node_ready", False)
-                    if _inv_ready and _inv_ip:
-                        _promotion_confirmed = await self._confirm_prime_router_gcp_promotion(
-                            _inv_ip,
-                            self.config.invincible_node_port,
-                            source="late_arrival_v265.2",
-                            max_wait_s=float(
-                                os.environ.get(
-                                    "JARVIS_GCP_PROMOTION_CONFIRM_LATE_WAIT_S",
-                                    "8.0",
-                                )
-                            ),
-                        )
-                        if not _promotion_confirmed:
-                            _now = time.monotonic()
-                            _last_log = float(
-                                getattr(self, "_gcp_late_arrival_promotion_pending_log_ts", 0.0) or 0.0
-                            )
-                            if (_now - _last_log) >= 20.0:
-                                self.logger.warning(
-                                    f"[{integrator_name}] v273.0: GCP VM late arrival detected "
-                                    f"({_inv_ip}) but PrimeRouter promotion is not confirmed yet; "
-                                    f"keeping local Prime active"
-                                )
-                                self._gcp_late_arrival_promotion_pending_log_ts = _now
-                        else:
-                            self.logger.info(
-                                f"[{integrator_name}] v265.2: GCP VM LATE ARRIVAL confirmed at {_inv_ip} "
-                                f"— activating Hollow Client routing"
-                            )
-                            self._gcp_late_arrival_handled = True
-                            _vm_just_became_ready = True
-
-                            # Set up Hollow Client routing.
-                            _gcp_url = f"http://{_inv_ip}:{self.config.invincible_node_port}"
-                            os.environ["GCP_PRIME_ENDPOINT"] = _gcp_url
-                            os.environ["JARVIS_GCP_OFFLOAD_ACTIVE"] = "true"
-
-                            # Propagate to PrimeClient + PrimeRouter for hot-swap.
-                            try:
-                                self._propagate_invincible_node_url(
-                                    _inv_ip, source="late_arrival_v265.2"
-                                )
-                            except Exception as _prop_err:
-                                self.logger.debug(
-                                    f"[{integrator_name}] URL propagation error: {_prop_err}"
-                                )
-
-                            # Mark Prime as effectively "done" via Hollow Client.
-                            # The startup task continues (Reactor-Core may still be
-                            # starting) but inference is now routed to GCP.
-                            try:
-                                if hasattr(self, "_trinity") and self._trinity:
-                                    _jprime = getattr(self._trinity, "_jprime", None)
-                                    if _jprime and getattr(_jprime, "state", "") == "starting":
-                                        _jprime.state = "hollow_client"
-                                        self.logger.info(
-                                            f"[{integrator_name}] Local Prime demoted to "
-                                            f"hollow_client — GCP routing active"
-                                        )
-                                        # Kill local Prime process (it's wasting resources)
-                                        # only after routing is confirmed.
-                                        _prime_proc = getattr(_jprime, "process", None)
-                                        if _prime_proc and _prime_proc.returncode is None:
-                                            try:
-                                                _prime_proc.terminate()
-                                                self.logger.info(
-                                                    f"[{integrator_name}] Terminated local Prime "
-                                                    f"process (PID {_prime_proc.pid}) — GCP VM "
-                                                    f"confirmed for inference"
-                                                )
-                                            except Exception:
-                                                pass
-                            except Exception as _kill_err:
-                                self.logger.debug(
-                                    f"[{integrator_name}] Local Prime cleanup: {_kill_err}"
-                                )
-
-                            # Update dashboard
-                            try:
-                                _dashboard = get_live_dashboard()
-                                _dashboard.update_component(
-                                    "jarvis-prime",
-                                    status="healthy",
-                                    detail=f"Hollow Client → GCP {_inv_ip} (late arrival)",
-                                )
-                            except Exception:
-                                pass
-
-                            # v271.1 (Gap 8): Emit structured transition event
-                            self._emit_event(
-                                SupervisorEventType.COMPONENT_STATUS,
-                                f"GCP late-arrival detected: VM {_inv_ip} confirmed, "
-                                f"Hollow Client routing activated",
-                                severity=SupervisorEventSeverity.SUCCESS,
-                                phase="trinity",
-                                component="jarvis-prime",
-                                metadata={
-                                    "transition": "late_arrival_detected",
-                                    "gcp_ip": _inv_ip,
-                                    "local_prime_killed": True,
-                                    "elapsed_s": round(elapsed, 1),
-                                },
-                            )
-
-                # =============================================================
-                # v271.0: EARLY RETURN ON GCP LATE-ARRIVAL
-                # =============================================================
-                # ROOT CAUSE FIX: After killing local Prime and routing to GCP,
-                # the polling loop continued waiting for start_components() to
-                # return. But start_components() blocks on local Prime loading
-                # (which was just killed) and Reactor-Core (which may be stalled
-                # by the same memory thrash that triggered GCP offload).
-                #
-                # With GCP routing confirmed, local component loading is
-                # functionally unnecessary — inference routes to the GCP VM.
-                # Cancel startup_task and return synthetic success so the
-                # supervisor can advance past Trinity immediately.
-                #
-                # Check both: newly detected (_vm_just_became_ready) AND
-                # previously detected (_gcp_late_arrival_handled from a prior
-                # polling cycle). The latter covers the case where GCP was
-                # confirmed before this fix existed or on a prior iteration.
-                # =============================================================
-                _gcp_routing_active = _vm_just_became_ready or getattr(
-                    self, "_gcp_late_arrival_handled", False
-                )
-                if _gcp_routing_active and not startup_task.done():
-                    self.logger.info(
-                        f"[{integrator_name}] v271.0: GCP VM confirmed and routing active "
-                        f"— cancelling local component startup and advancing to next phase "
-                        f"(elapsed={elapsed:.0f}s)"
-                    )
-                    startup_task.cancel()
-                    try:
-                        await startup_task
-                    except (asyncio.CancelledError, Exception):
-                        pass
-
-                    # =============================================================
-                    # v271.1: GCP HEALTH VERIFICATION (Gap 2 fix)
-                    # =============================================================
-                    # Before returning synthetic success, verify the GCP endpoint
-                    # is actually serving. _confirm_prime_router_gcp_promotion()
-                    # already validated routing, but do a quick /health check to
-                    # confirm the endpoint is live right now (not stale state).
-                    # =============================================================
-                    _gcp_verified = False
-                    if _inv_ip:
-                        try:
-                            import aiohttp as _aiohttp_gcp
-                            _gcp_health_url = (
-                                f"http://{_inv_ip}:{self.config.invincible_node_port}/health"
-                            )
-                            async with _aiohttp_gcp.ClientSession() as _gcp_sess:
-                                async with _gcp_sess.get(
-                                    _gcp_health_url,
-                                    timeout=_aiohttp_gcp.ClientTimeout(total=5.0),
-                                ) as _gcp_resp:
-                                    if _gcp_resp.status == 200:
-                                        _gcp_health = await _gcp_resp.json()
-                                        _gcp_ready = _gcp_health.get(
-                                            "ready_for_inference",
-                                            _gcp_health.get("status") == "healthy",
-                                        )
-                                        _gcp_verified = bool(_gcp_ready)
-                                        self.logger.info(
-                                            f"[{integrator_name}] v271.1: GCP health verified: "
-                                            f"ready_for_inference={_gcp_ready}"
-                                        )
-                                    else:
-                                        self.logger.warning(
-                                            f"[{integrator_name}] v271.1: GCP health check "
-                                            f"returned status {_gcp_resp.status}"
-                                        )
-                        except Exception as _gcp_err:
-                            self.logger.warning(
-                                f"[{integrator_name}] v271.1: GCP health check failed: "
-                                f"{_gcp_err} — proceeding anyway (promotion was confirmed)"
-                            )
-
-                    # Even if health check fails, proceed. The promotion was already
-                    # confirmed by _confirm_prime_router_gcp_promotion(). The health
-                    # check is defense-in-depth, not a gate.
-                    if not _gcp_verified:
-                        self.logger.info(
-                            f"[{integrator_name}] v271.1: GCP health not verified "
-                            f"but promotion was confirmed — accepting synthetic success"
-                        )
-
-                    # Build synthetic results: Prime = success (via Hollow Client),
-                    # others = best-effort from whatever completed before cancellation
-                    _synthetic_results = {"jarvis-prime": True}
-                    if startup_task.done() and not startup_task.cancelled():
-                        try:
-                            _real = startup_task.result()
-                            if isinstance(_real, dict):
-                                _synthetic_results.update(_real)
-                        except Exception:
-                            pass
-                    _synthetic_results["jarvis-prime"] = True  # Always true via GCP
-                    _synthetic_results["_gcp_health_verified"] = _gcp_verified
-
-                    # =============================================================
-                    # v302.0: REACTOR HEALTH PROBE AFTER GCP CANCELLATION
-                    # =============================================================
-                    # ROOT CAUSE FIX: GCP late-arrival cancels start_components(),
-                    # which kills the reactor's health-check wait.  The reactor
-                    # process is still running (launched seconds ago), but without
-                    # a result in _synthetic_results, the reconciliation at the end
-                    # of _phase_trinity() sees status="running" and marks it
-                    # "degraded". Probe reactor health here so it gets a proper
-                    # result entry.
-                    # =============================================================
-                    if "reactor-core" not in _synthetic_results:
-                        _trinity_obj = getattr(self, "_trinity", None)
-                        _reactor_comp = (
-                            getattr(_trinity_obj, "_reactor", None)
-                            if _trinity_obj else None
-                        )
-                        _reactor_port = (
-                            getattr(_reactor_comp, "port", None)
-                            or self.config.reactor_api_port
-                        )
-                        _reactor_pid = (
-                            getattr(_reactor_comp, "pid", None)
-                            if _reactor_comp else None
-                        )
-                        if _reactor_port:
-                            try:
-                                _reactor_alive = await self._quick_health_probe(
-                                    _reactor_port, timeout=8.0,
-                                )
-                                if _reactor_alive:
-                                    # Reactor is up — record success
-                                    _synthetic_results["reactor-core"] = True
-                                elif _reactor_pid:
-                                    # v302.1: Reactor process spawned but not
-                                    # healthy yet — do NOT record False.  The
-                                    # health monitor will pick it up once it
-                                    # finishes starting.  Recording False here
-                                    # causes immediate "error" status.
-                                    # Set "starting" so the reconciliation loop
-                                    # (which only targets "running") skips it.
-                                    self._update_component_status(
-                                        "reactor_core", "starting",
-                                        "Reactor-Core starting (health monitor tracking)",
-                                    )
-                                else:
-                                    # No process at all — genuinely dead
-                                    _synthetic_results["reactor-core"] = False
-                                self.logger.info(
-                                    "[%s] v302.0: Reactor health probe after GCP "
-                                    "cancellation: alive=%s (port %s, pid=%s)",
-                                    integrator_name, _reactor_alive,
-                                    _reactor_port, _reactor_pid,
-                                )
-                            except Exception as _rp_err:
-                                self.logger.debug(
-                                    "[%s] v302.0: Reactor probe error: %s",
-                                    integrator_name, _rp_err,
-                                )
-
-                    # =============================================================
-                    # v271.1: CANCELLATION SIDE-EFFECTS FIX (Gap 1)
-                    # =============================================================
-                    # start_components() runs health monitor + NightShift AFTER
-                    # component startup. Cancellation skips these. Explicitly run
-                    # the required finalizers so monitoring/training still work.
-                    # =============================================================
-                    _trinity = getattr(self, "_trinity", None)
-                    if _trinity:
-                        # Start health monitor if not already running
-                        try:
-                            _health_mon = getattr(_trinity, "_health_monitor_task", None)
-                            if _health_mon is None or _health_mon.done():
-                                await _trinity._start_health_monitor()
-                                self.logger.info(
-                                    f"[{integrator_name}] v271.1: Started Trinity health "
-                                    f"monitor after GCP takeover (was skipped by cancellation)"
-                                )
-                        except Exception as _hm_err:
-                            self.logger.debug(
-                                f"[{integrator_name}] v271.1: Health monitor start: {_hm_err}"
-                            )
-
-                        # Start NightShift training monitor if reactor-core was up
-                        try:
-                            _reactor = getattr(_trinity, "_reactor", None)
-                            _ns_task = getattr(_trinity, "_nightshift_task", None)
-                            if _reactor and (_ns_task is None or _ns_task.done()):
-                                _reactor_ok = _synthetic_results.get("reactor-core", False)
-                                if _reactor_ok:
-                                    _trinity._nightshift_task = create_safe_task(
-                                        _trinity._nightshift_training_monitor(),
-                                        name="nightshift-training-monitor",
-                                    )
-                                    self.logger.info(
-                                        f"[{integrator_name}] v271.1: Started NightShift "
-                                        f"training monitor after GCP takeover"
-                                    )
-                        except Exception as _ns_err:
-                            self.logger.debug(
-                                f"[{integrator_name}] v271.1: NightShift start: {_ns_err}"
-                            )
-
-                        # Update component status to reflect GCP routing
-                        try:
-                            _dashboard = get_live_dashboard()
-                            _dashboard.update_component(
-                                "jarvis-prime",
-                                status="healthy",
-                                detail=f"Hollow Client → GCP {_inv_ip}",
-                            )
-                        except Exception:
-                            pass
-
-                    # =============================================================
-                    # v271.1: OBSERVABILITY — STRUCTURED TRANSITION EVENTS (Gap 8)
-                    # =============================================================
-                    self._emit_event(
-                        SupervisorEventType.COMPONENT_STATUS,
-                        f"GCP late-arrival fast-forward: inference via Hollow Client → {_inv_ip}",
-                        severity=SupervisorEventSeverity.SUCCESS,
-                        phase="trinity",
-                        component="jarvis-prime",
-                        metadata={
-                            "transition": "gcp_late_arrival_fast_forward",
-                            "gcp_ip": _inv_ip,
-                            "startup_task_cancelled": True,
-                            "synthetic_results": _synthetic_results,
-                            "elapsed_s": round(elapsed, 1),
-                        },
-                    )
-
-                    self.logger.success(
-                        f"[{integrator_name}] v271.0: GCP late-arrival fast-forward complete. "
-                        f"Inference via Hollow Client → {_inv_ip}"
-                    )
-                    return _synthetic_results, False, None
-
-                # =============================================================
-                # v271.1: PROGRESS REGRESSION GUARD (Gap 4 fix)
-                # =============================================================
-                # After GCP late-arrival kills local Prime, the local health
-                # endpoint (/health on localhost:{prime_port}) is dead. Polling
-                # it returns 0% progress, which corrupts startup state and
-                # triggers false stall detection. Once GCP routing is
-                # authoritative, hold progress at a stable value and skip the
-                # local health poll entirely.
-                # =============================================================
-                _gcp_authoritative = getattr(self, "_gcp_late_arrival_handled", False)
-                if _gcp_authoritative:
-                    # GCP routing is active — local Prime health is irrelevant.
-                    # Hold progress at a high stable value to prevent regression.
-                    current_progress = max(last_progress_pct, 80.0)
-                    model_loading_active = False
-                    eta_seconds = None
-                    current_phase_name = "gcp_hollow_client"
-                    self.logger.info(
-                        f"[{integrator_name}] v271.1: GCP routing authoritative — "
-                        f"holding progress at {current_progress:.1f}% "
-                        f"(skipping local Prime health poll)"
-                    )
-                else:
-                    pass  # Fall through to normal health polling below
 
                 # Check model loading progress
                 # v223.0: Dashboard fallback — ensure progress is observable even
                 # if _live_dashboard was not initialized before this function runs.
                 # v224.0: Phase-aware progress with v2 protocol support.
-                if not _gcp_authoritative:
-                    current_progress = 0.0
-                    model_loading_active = False
-                    eta_seconds = None
-                    current_phase_name = None  # v224.0: Track current init phase for stall thresholds
+                current_progress = 0.0
+                model_loading_active = False
+                eta_seconds = None
+                current_phase_name = None  # v224.0: Track current init phase for stall thresholds
 
                 # v224.0: Always poll Prime's HTTP health endpoint first for v2
                 # protocol data. This provides real milestone-based progress across
@@ -76158,77 +74117,74 @@ class JarvisSystemKernel:
                 # which doesn't exist in Prime's response. Prime returns
                 # model_load_progress_pct at top level, and v224.0+ returns
                 # init_progress with protocol_version 2.
-                #
-                # v271.1 (Gap 4): Skip local health poll when GCP routing is
-                # authoritative — local Prime is dead, polling it returns 0%
-                # which corrupts progress state and triggers false stall detection.
-                _got_v2_data = _gcp_authoritative  # Skip poll when GCP active
-                if not _gcp_authoritative:
+                _got_v2_data = False
+                try:
+                    import aiohttp as _aiohttp
+                    # v224.0: Resolve Prime's actual port from multiple sources.
+                    # Priority: 1) cross-repo state file, 2) TRINITY_JPRIME_PORT env,
+                    # 3) JARVIS_PRIME_PORT env, 4) DEFAULT_PRIME_INFERENCE_PORT (8000)
+                    prime_port = None
                     try:
-                        import aiohttp as _aiohttp
-                        # v224.0: Resolve Prime's actual port from multiple sources.
-                        # Priority: 1) cross-repo state file, 2) TRINITY_JPRIME_PORT env,
-                        # 3) JARVIS_PRIME_PORT env, 4) DEFAULT_PRIME_INFERENCE_PORT (8000)
-                        prime_port = None
-                        try:
-                            import json as _json
-                            _state_path = str(_state_dirs().data_dir / 'cross_repo/jarvis_prime_state.json')
-                            if os.path.exists(_state_path):
-                                with open(_state_path) as _f:
-                                    _state = _json.load(_f)
-                                    _sp = _state.get("port")
-                                    if _sp and isinstance(_sp, int):
-                                        prime_port = _sp
-                        except Exception:
-                            pass
-                        if prime_port is None:
-                            prime_port = int(os.environ.get(
-                                "TRINITY_JPRIME_PORT",
-                                os.environ.get("JARVIS_PRIME_PORT", str(DEFAULT_PRIME_INFERENCE_PORT))
-                            ))
-                        async with _aiohttp.ClientSession() as _sess:
-                            async with _sess.get(
-                                f"http://localhost:{prime_port}/health",
-                                timeout=_aiohttp.ClientTimeout(total=3.0),
-                            ) as resp:
-                                if resp.status == 200:
-                                    health_data = await resp.json()
-
-                                    # v224.0: Try v2 protocol first (phase-based progress)
-                                    init_progress = health_data.get("init_progress")
-                                    if init_progress and init_progress.get("protocol_version", 0) >= 2:
-                                        current_progress = float(init_progress.get("overall_pct", 0))
-                                        cp = init_progress.get("current_phase") or {}
-                                        current_phase_name = cp.get("name")
-                                        # Any in-progress phase means active work
-                                        model_loading_active = cp.get("status") == "in_progress"
-                                        # Calculate ETA from remaining phases
-                                        completed = init_progress.get("completed_phases", 0)
-                                        total = init_progress.get("total_phases", 9)
-                                        if completed > 0 and total > completed:
-                                            avg_phase_time = elapsed / max(completed, 1)
-                                            eta_seconds = avg_phase_time * (total - completed)
-                                        _got_v2_data = True
-                                        # v225.0: Store init_progress for loading server broadcast
-                                        self._prime_init_progress = init_progress
-                                        self.logger.info(
-                                            f"[{integrator_name}] v2 progress: {current_progress:.1f}% "
-                                            f"phase={current_phase_name} ({completed}/{total})"
-                                        )
-                                    else:
-                                        # v1 fallback: read actual Prime response fields
-                                        # BUGFIX: was reading non-existent "model.progress" path
-                                        current_progress = float(health_data.get("model_load_progress_pct", 0))
-                                        model_loading_active = health_data.get("model_loading_in_progress", False)
-                                        # Also check if Prime is actively initializing (status=starting)
-                                        if not model_loading_active and health_data.get("status") == "starting":
-                                            model_loading_active = True
-                                        self.logger.info(
-                                            f"[{integrator_name}] v1 progress: {current_progress:.1f}% "
-                                            f"active={model_loading_active}"
-                                        )
+                        import json as _json
+                        _state_path = str(_state_dirs().data_dir / 'cross_repo/jarvis_prime_state.json')
+                        if os.path.exists(_state_path):
+                            with open(_state_path) as _f:
+                                _state = _json.load(_f)
+                                _sp = _state.get("port")
+                                if _sp and isinstance(_sp, int):
+                                    prime_port = _sp
                     except Exception:
-                        pass  # Health endpoint not available yet
+                        pass
+                    if prime_port is None:
+                        prime_port = int(os.environ.get(
+                            "TRINITY_JPRIME_PORT",
+                            os.environ.get("JARVIS_PRIME_PORT", str(DEFAULT_PRIME_INFERENCE_PORT))
+                        ))
+                    async with _aiohttp.ClientSession() as _sess:
+                        async with _sess.get(
+                            f"http://localhost:{prime_port}/health",
+                            timeout=_aiohttp.ClientTimeout(total=3.0),
+                        ) as resp:
+                            if resp.status == 200:
+                                health_data = await resp.json()
+
+                                # v224.0: Try v2 protocol first (phase-based progress)
+                                init_progress = health_data.get("init_progress")
+                                if init_progress and init_progress.get("protocol_version", 0) >= 2:
+                                    current_progress = float(init_progress.get("overall_pct", 0))
+                                    cp = init_progress.get("current_phase") or {}
+                                    current_phase_name = cp.get("name")
+                                    # Any in-progress phase means active work
+                                    model_loading_active = cp.get("status") == "in_progress"
+                                    # Calculate ETA from remaining phases
+                                    completed = init_progress.get("completed_phases", 0)
+                                    total = init_progress.get("total_phases", 9)
+                                    if completed > 0 and total > completed:
+                                        avg_phase_time = elapsed / max(completed, 1)
+                                        eta_seconds = avg_phase_time * (total - completed)
+                                    _got_v2_data = True
+                                    # v225.0: Store init_progress for loading server broadcast
+                                    self._prime_init_progress = init_progress
+                                    self.logger.info(
+                                        f"[{integrator_name}] v2 progress: {current_progress:.1f}% "
+                                        f"phase={current_phase_name} ({completed}/{total})"
+                                    )
+                                else:
+                                    # v1 fallback: read actual Prime response fields
+                                    # BUGFIX: was reading non-existent "model.progress" path
+                                    current_progress = float(health_data.get("model_load_progress_pct", 0))
+                                    model_loading_active = health_data.get("model_loading_in_progress", False)
+                                    # Also check if Prime is actively initializing (status=starting)
+                                    if not model_loading_active and health_data.get("status") == "starting":
+                                        model_loading_active = True
+                                    self.logger.info(
+                                        f"[{integrator_name}] v1 progress: {current_progress:.1f}% "
+                                        f"active={model_loading_active}"
+                                    )
+                except (OSError, asyncio.TimeoutError, ValueError):
+                    pass  # Health endpoint not available yet
+                except Exception as _poll_err:  # a bug, not an absent endpoint: said and backed off
+                    await _recurring_failure.after(_poll_err)
 
                 # v277.0: Propagate health-polled progress to dashboard so the
                 # ProgressController's subsystem_progress_pct stays current.
@@ -76237,7 +74193,7 @@ class JarvisSystemKernel:
                 # ProgressController reads subsystem_pct from the dashboard —
                 # with no data there, subsystem_pct stays 0.0, and the 300s
                 # hard cap fires at 80% once the heartbeat plateaus at 79.
-                if model_loading_active and not _gcp_authoritative:
+                if model_loading_active:
                     try:
                         update_dashboard_model_loading(
                             active=True,
@@ -77270,14 +75226,6 @@ class JarvisSystemKernel:
                                 trinity_heartbeat_progress["current"] = 68
                                 self._startup_watchdog.update_phase("trinity", 68)
 
-                            # Check if Hollow Client mode was activated by orchestrator
-                            if os.environ.get("JARVIS_GCP_OFFLOAD_ACTIVE", "").lower() == "true":
-                                gcp_endpoint = os.environ.get("GCP_PRIME_ENDPOINT", "")
-                                self.logger.info(
-                                    f"[Trinity] Hollow Client mode ACTIVE - "
-                                    f"routing to GCP at {gcp_endpoint}"
-                                )
-
                             # v198.2: Sync manual progress with heartbeat tracker
                             if self._startup_watchdog:
                                 trinity_heartbeat_progress["current"] = 69
@@ -77370,751 +75318,6 @@ class JarvisSystemKernel:
                                 trinity_timeout = getattr(self, '_effective_trinity_timeout', DEFAULT_TRINITY_TIMEOUT)
                                 self.logger.info(f"[Trinity] Component startup timeout: {trinity_timeout:.0f}s (unified)")
 
-                                # v219.0: Re-read Invincible Node readiness RIGHT BEFORE Trinity starts
-                                # This fixes race where node becomes ready after initial check but before Trinity
-                                invincible_ready = getattr(self, '_invincible_node_ready', False)
-                                invincible_ip = getattr(self, '_invincible_node_ip', None)
-                                
-                                # v230.0: PROGRESS-AWARE GOLDEN IMAGE WAIT
-                                # ROOT CAUSE FIX: Previous v229 used a hardcoded 180s timer with
-                                # zero progress awareness. This caused two problems:
-                                #   1. If VM was making progress but slow, it got killed at 53%
-                                #   2. If VM was stalled, we wasted the full 180s before detecting it
-                                #
-                                # v230.0 applies the same adaptive deadline philosophy used by
-                                # _await_trinity_with_progress_awareness:
-                                #   - Track GCP VM progress (APARS data + dashboard state)
-                                #   - If progress is increasing → extend deadline
-                                #   - If stalled for >60s → stop waiting early (local is loading in parallel)
-                                #   - If local pre-warm is running (v230 hedge), wait is less critical
-                                #     but still valuable for faster inference
-                                _golden_image_active = os.getenv("JARVIS_GCP_USE_GOLDEN_IMAGE", "false").lower() == "true"
-                                _early_prime_was_skipped = getattr(self, '_early_prime_skipped_for_cloud', False)
-                                _local_is_hedge = getattr(self, '_local_prime_is_hedge_for_cloud', False)
-                                
-                                if not invincible_ready and _golden_image_active and self.config.invincible_node_enabled:
-                                    # v233.3: Dynamic base wait — 90s when hedge, 240s when cloud-only
-                                    # Cloud-only needs: VM create ~60s + boot ~30s + model ~60s + buffer
-                                    _gw_base_wait = float(os.environ.get(
-                                        "JARVIS_GOLDEN_WAIT_BASE",
-                                        "90" if _local_is_hedge else "240"
-                                    ))
-                                    _gw_max_wait = float(os.environ.get(
-                                        "JARVIS_GOLDEN_WAIT_MAX",
-                                        "300" if _local_is_hedge else "600"
-                                    ))
-                                    # Keep golden wait inside the remaining Trinity phase budget.
-                                    _gw_phase_cap = _remaining_phase_budget(reserve=_startup_reserve_budget)
-                                    if _gw_phase_cap <= 0:
-                                        raise TimeoutError(
-                                            "Trinity phase budget exhausted before golden image wait"
-                                        )
-                                    _gw_base_wait = min(_gw_base_wait, _gw_phase_cap)
-                                    _gw_max_wait = min(_gw_max_wait, _gw_phase_cap)
-                                    _gw_poll_interval = 5.0
-                                    _gw_stall_threshold = float(os.environ.get(
-                                        "JARVIS_GOLDEN_STALL_THRESHOLD", "60"
-                                    ))
-                                    _gw_max_extensions = 4
-
-                                    # v3.1: Stall recovery tracking
-                                    # v232.1: Increased default from 2→3 to allow 2 actual recovery
-                                    # attempts before final blacklist (stall N with remaining=0)
-                                    _gw_max_stall_retries = int(os.environ.get(
-                                        "JARVIS_GCP_MAX_STALL_RETRIES", "3"
-                                    ))
-                                    _gw_stall_count = 0
-                                    _gw_cooldown_secs = float(os.environ.get(
-                                        "JARVIS_GCP_STALL_COOLDOWN", "60"
-                                    ))
-
-                                    _gw_effective_wait = _gw_base_wait
-                                    _gw_extensions = 0
-                                    _gw_last_progress = 0.0
-                                    _gw_last_progress_time = time.time()
-
-                                    if _local_is_hedge:
-                                        self.logger.info(
-                                            f"[Trinity] ☁️ Golden image VM not ready — waiting up to "
-                                            f"{_gw_base_wait:.0f}s (local Prime loading in parallel as hedge)"
-                                        )
-                                    else:
-                                        self.logger.info(
-                                            f"[Trinity] ☁️ Golden image VM not ready yet — "
-                                            f"waiting up to {_gw_base_wait:.0f}s (progress-aware, max {_gw_max_wait:.0f}s)"
-                                        )
-                                    self.logger.info(
-                                        "[Trinity]    Timeline: VM create ~60s + boot ~30s + startup ~10s = ~100s total"
-                                    )
-                                    
-                                    _golden_wait_start = time.time()
-                                    _last_gcp_status = ""
-
-                                    while (
-                                        time.time() - _golden_wait_start < _gw_effective_wait
-                                        and _remaining_phase_budget(reserve=_startup_reserve_budget) > 0
-                                    ):
-                                        await asyncio.sleep(_gw_poll_interval)
-                                        invincible_ready = getattr(self, '_invincible_node_ready', False)
-                                        invincible_ip = getattr(self, '_invincible_node_ip', None)
-                                        
-                                        if invincible_ready:
-                                            _wait_elapsed = time.time() - _golden_wait_start
-                                            self.logger.info(
-                                                f"[Trinity] ☁️ Golden image VM became ready after "
-                                                f"{_wait_elapsed:.0f}s wait!"
-                                            )
-                                            break
-                                        
-                                        _wait_elapsed = time.time() - _golden_wait_start
-
-                                        # v233.2: Read progress WITH source for accurate stall detection
-                                        _gw_current_progress = 0.0
-                                        _gw_checkpoint = ""
-                                        _gw_progress_source = "none"
-                                        try:
-                                            _gcp = dashboard._gcp_state
-                                            _gw_checkpoint = _gcp.get("checkpoint", "")
-                                            _gw_current_progress = float(_gcp.get("progress", 0))
-                                            _gw_progress_source = _gcp.get("source", "none")
-                                            _status_msg = (
-                                                f"GCP: {_gw_current_progress:.0f}% ({_gw_progress_source}) - {_gw_checkpoint}"
-                                                if _gw_checkpoint
-                                                else f"GCP: {_gw_current_progress:.0f}% ({_gw_progress_source})"
-                                            )
-                                            if _status_msg != _last_gcp_status:
-                                                dashboard.add_log(
-                                                    f"Waiting for golden image VM "
-                                                    f"({_wait_elapsed:.0f}s/{_gw_effective_wait:.0f}s) — {_status_msg}",
-                                                    "DEBUG"
-                                                )
-                                                _last_gcp_status = _status_msg
-                                        except Exception:
-                                            pass
-
-                                        # v233.2: Only APARS (real) progress resets stall timer.
-                                        # Synthetic progress continuously increases and would
-                                        # reset the timer every 5s, defeating stall detection.
-                                        if _gw_progress_source == "apars" and _gw_current_progress > _gw_last_progress:
-                                            _gw_last_progress = _gw_current_progress
-                                            _gw_last_progress_time = time.time()
-
-                                        # v233.2: Phase 0 fast-fail + no-APARS detection
-                                        _gw_effective_stall_threshold = _gw_stall_threshold
-                                        _gw_phase0_timeout = float(os.environ.get(
-                                            "JARVIS_GCP_PHASE0_TIMEOUT", "120"
-                                        ))
-
-                                        # Detect: NO APARS data at all after timeout
-                                        # (port mismatch, health endpoint crash, etc.)
-                                        _gw_no_apars_at_all = (
-                                            _gw_progress_source in ("none", "synthetic")
-                                            and _gw_last_progress == 0
-                                            and _wait_elapsed > _gw_phase0_timeout
-                                        )
-                                        if _gw_no_apars_at_all:
-                                            _gw_effective_stall_threshold = min(
-                                                _gw_stall_threshold,
-                                                float(os.environ.get(
-                                                    "JARVIS_GCP_PHASE0_STALL_THRESHOLD", "30"
-                                                ))
-                                            )
-                                            self.logger.warning(
-                                                f"[Trinity] ⚠️ No APARS data received after "
-                                                f"{_wait_elapsed:.0f}s — possible port mismatch "
-                                                f"or health endpoint failure. Stall threshold "
-                                                f"reduced to {_gw_effective_stall_threshold:.0f}s"
-                                            )
-                                        elif (
-                                            _gw_progress_source == "apars"
-                                            and _gw_current_progress < 5
-                                            and _wait_elapsed > _gw_phase0_timeout
-                                        ):
-                                            # Phase 0 stuck — APARS data but <5%
-                                            _gw_effective_stall_threshold = min(
-                                                _gw_stall_threshold,
-                                                float(os.environ.get(
-                                                    "JARVIS_GCP_PHASE0_STALL_THRESHOLD", "30"
-                                                ))
-                                            )
-                                            if _gw_effective_stall_threshold < _gw_stall_threshold:
-                                                self.logger.info(
-                                                    f"[Trinity] Phase 0 fast-fail: threshold → "
-                                                    f"{_gw_effective_stall_threshold:.0f}s "
-                                                    f"(VM at {_gw_current_progress:.1f}% "
-                                                    f"after {_wait_elapsed:.0f}s)"
-                                                )
-
-                                        # v233.2: Stall detection — decoupled from hedge, source-aware
-                                        _gw_time_since_progress = time.time() - _gw_last_progress_time
-                                        _gw_allow_stall_detection = (
-                                            _local_is_hedge
-                                            or os.environ.get(
-                                                "JARVIS_GCP_STALL_DETECT_ALWAYS", "true"
-                                            ).lower() == "true"
-                                        )
-                                        if (
-                                            _gw_time_since_progress > _gw_effective_stall_threshold
-                                            and (_gw_last_progress > 0 or _gw_no_apars_at_all)
-                                            and _gw_allow_stall_detection
-                                        ):
-                                            _gw_stall_count += 1
-                                            _gw_retries_remaining = _gw_max_stall_retries - _gw_stall_count
-                                            self.logger.warning(
-                                                f"[Trinity] ⚠️ GCP VM stalled for {_gw_time_since_progress:.0f}s "
-                                                f"at {_gw_last_progress:.0f}% — initiating recovery "
-                                                f"(stall #{_gw_stall_count}, {_gw_retries_remaining} retries left)"
-                                            )
-
-                                            # Attempt recovery: terminate stuck VM + optionally retry
-                                            _gw_recovery_succeeded = False
-                                            if _gw_retries_remaining > 0:
-                                                try:
-                                                    from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-                                                    _gw_vm_mgr = await get_gcp_vm_manager_safe()
-                                                    if _gw_vm_mgr:
-                                                        _gw_vm_name = getattr(
-                                                            self.config, 'invincible_node_instance_name',
-                                                            os.environ.get("GCP_VM_INSTANCE_NAME", "jarvis-prime-node")
-                                                        )
-                                                        _gw_recovery = await _gw_vm_mgr.recover_stalled_vm(
-                                                            vm_name=_gw_vm_name,
-                                                            stall_progress=_gw_last_progress,
-                                                            max_retries=_gw_retries_remaining,
-                                                        )
-                                                        if _gw_recovery.get("new_vm_ready"):
-                                                            self.logger.info(
-                                                                f"[Trinity] ✅ GCP VM recovery succeeded! "
-                                                                f"New VM at {_gw_recovery.get('new_vm_ip')} "
-                                                                f"— resuming wait"
-                                                            )
-                                                            # Reset progress tracking for new VM
-                                                            _gw_last_progress_time = time.time()
-                                                            _gw_last_progress = 0.0
-                                                            _gw_recovery_succeeded = True
-                                                            # Don't break — continue the wait loop for new VM
-                                                        elif _gw_recovery.get("terminated"):
-                                                            self.logger.warning(
-                                                                f"[Trinity] ⚠️ Stalled VM terminated but recovery failed: "
-                                                                f"{_gw_recovery.get('error')} — trying next fallback"
-                                                            )
-                                                        else:
-                                                            self.logger.error(
-                                                                f"[Trinity] ❌ VM recovery failed: "
-                                                                f"{_gw_recovery.get('error')}"
-                                                            )
-                                                    else:
-                                                        self.logger.warning(
-                                                            "[Trinity] VM manager not available for recovery"
-                                                        )
-                                                except Exception as _gw_recovery_err:
-                                                    self.logger.error(
-                                                        f"[Trinity] ❌ GCP VM recovery error: {_gw_recovery_err}"
-                                                    )
-
-                                            if _gw_recovery_succeeded:
-                                                continue  # Re-enter wait loop for new VM
-
-                                            # v232.1: Don't permanently blacklist if retries remain.
-                                            # Cooldown, then allow stall detection to trigger next attempt.
-                                            if _gw_retries_remaining > 0:
-                                                self.logger.info(
-                                                    f"[Trinity] ⏳ Recovery attempt {_gw_stall_count}/{_gw_max_stall_retries} "
-                                                    f"failed. Cooling down {_gw_cooldown_secs:.0f}s before retry "
-                                                    f"({_gw_retries_remaining} attempts left)..."
-                                                )
-                                                await asyncio.sleep(_gw_cooldown_secs)
-                                                # Reset progress tracking — set non-zero so stall detector can re-fire
-                                                _gw_last_progress_time = time.time()
-                                                _gw_last_progress = 0.1
-                                                # Extend wait to accommodate retry cycle
-                                                _wait_elapsed = time.time() - _golden_wait_start
-                                                _gw_effective_wait = max(
-                                                    _gw_effective_wait,
-                                                    _wait_elapsed + _gw_stall_threshold + 180,
-                                                )
-                                                _phase_wait_remaining = _remaining_phase_budget(
-                                                    reserve=_startup_reserve_budget
-                                                )
-                                                _gw_effective_wait = min(
-                                                    _gw_effective_wait,
-                                                    _gw_max_wait + 600,
-                                                    _wait_elapsed + _phase_wait_remaining,
-                                                )
-                                                continue  # Re-enter wait loop for next stall-triggered retry
-
-                                            # All retries exhausted — golden is done
-                                            self.logger.warning(
-                                                f"[Trinity] Golden image exhausted after {_gw_stall_count} stalls."
-                                            )
-
-                                            # ── v233.0: Three-tier fallback — try standard GCP before local ──
-                                            _try_standard = os.environ.get(
-                                                "JARVIS_GCP_TRY_STANDARD_ON_GOLDEN_FAIL", "true"
-                                            ).lower() == "true"
-                                            _standard_attempted = False
-
-                                            # v233.2: Removed _local_is_hedge gate — standard GCP
-                                            # fallback must work in cloud-only mode too.
-                                            if _try_standard:
-                                                # Check if local Prime is >70% — if so, skip standard
-                                                # (only relevant in hybrid/hedge mode; always 0 in cloud-only)
-                                                _local_prog = 0.0
-                                                try:
-                                                    _lip = getattr(self, '_prime_init_progress', None)
-                                                    if _lip and isinstance(_lip, dict):
-                                                        _lc = _lip.get("completed_phases", 0)
-                                                        _lt = _lip.get("total_phases", 9)
-                                                        if _lt > 0:
-                                                            _local_prog = (_lc / _lt) * 100.0
-                                                except Exception:
-                                                    pass
-
-                                                if _local_prog > 70:
-                                                    self.logger.info(
-                                                        f"[Trinity] Local Prime at {_local_prog:.0f}% — "
-                                                        f"skipping standard GCP (local will finish first)"
-                                                    )
-                                                else:
-                                                    _standard_timeout = _cap_phase_timeout(
-                                                        float(
-                                                            os.environ.get(
-                                                                "JARVIS_GCP_STANDARD_FALLBACK_TIMEOUT",
-                                                                "900",
-                                                            )
-                                                        ),
-                                                        minimum=30.0,
-                                                        reserve=_startup_reserve_budget,
-                                                        context="standard GCP fallback (stall path)",
-                                                    )
-                                                    self.logger.info(
-                                                        f"[Trinity] ☁️ Attempting standard GCP image as fallback "
-                                                        f"(timeout={_standard_timeout:.0f}s)..."
-                                                    )
-                                                    _standard_attempted = True
-
-                                                    try:
-                                                        from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-                                                        _std_mgr = await get_gcp_vm_manager_safe()
-                                                        if _std_mgr:
-                                                            # Terminate any leftover stuck VM first
-                                                            _std_vm_name = getattr(
-                                                                self.config, 'invincible_node_instance_name',
-                                                                os.environ.get("GCP_VM_INSTANCE_NAME", "jarvis-prime-node")
-                                                            )
-                                                            try:
-                                                                await _std_mgr.terminate_vm(
-                                                                    vm_name=_std_vm_name,
-                                                                    reason="Clearing for standard image fallback",
-                                                                )
-                                                            except Exception:
-                                                                pass
-
-                                                            # Temporarily disable golden image so _create_static_vm uses standard
-                                                            _orig_golden = os.environ.get("JARVIS_GCP_USE_GOLDEN_IMAGE")
-                                                            try:
-                                                                os.environ["JARVIS_GCP_USE_GOLDEN_IMAGE"] = "false"
-
-                                                                try:
-                                                                    update_dashboard_gcp_progress(
-                                                                        checkpoint="Standard GCP install (fallback)",
-                                                                        status="running",
-                                                                        progress=5,
-                                                                        deployment_mode="standard",
-                                                                    )
-                                                                except Exception:
-                                                                    pass
-
-                                                                _std_success, _std_ip, _std_msg = await asyncio.wait_for(
-                                                                    _std_mgr.ensure_static_vm_ready(),
-                                                                    timeout=_standard_timeout,
-                                                                )
-
-                                                                if _std_success and _std_ip:
-                                                                    self.logger.info(
-                                                                        f"[Trinity] ✅ Standard GCP fallback succeeded! "
-                                                                        f"VM ready at {_std_ip}"
-                                                                    )
-                                                                    invincible_ready = True
-                                                                    invincible_ip = _std_ip
-                                                                    self._invincible_node_ready = True
-                                                                    self._invincible_node_ip = _std_ip
-                                                                    await self._notify_bridge("notify_vm_ready", ip=_std_ip)
-                                                                else:
-                                                                    self.logger.warning(
-                                                                        f"[Trinity] Standard GCP fallback did not produce "
-                                                                        f"a ready VM: {_std_msg}"
-                                                                    )
-                                                            finally:
-                                                                # Restore golden image env var
-                                                                if _orig_golden is not None:
-                                                                    os.environ["JARVIS_GCP_USE_GOLDEN_IMAGE"] = _orig_golden
-                                                                else:
-                                                                    os.environ.pop("JARVIS_GCP_USE_GOLDEN_IMAGE", None)
-                                                        else:
-                                                            self.logger.warning(
-                                                                "[Trinity] VM manager not available for standard fallback"
-                                                            )
-                                                    except asyncio.TimeoutError:
-                                                        self.logger.warning(
-                                                            f"[Trinity] Standard GCP fallback timed out after "
-                                                            f"{_standard_timeout:.0f}s — trying Claude API fallback"
-                                                        )
-                                                    except Exception as _std_err:
-                                                        self.logger.error(
-                                                            f"[Trinity] Standard GCP fallback error: {_std_err}"
-                                                        )
-
-                                            if invincible_ready:
-                                                # Standard fallback succeeded — break out of wait loop
-                                                break
-
-                                            # v233.2: Final fallback — trigger Claude API if available
-                                            self.logger.warning(
-                                                f"[Trinity] GCP marked unavailable after {_gw_stall_count} stalls"
-                                                f"{' + standard fallback failed' if _standard_attempted else ''}."
-                                            )
-                                            try:
-                                                from backend.supervisor.cross_repo_startup_orchestrator import (
-                                                    write_claude_api_fallback_signal
-                                                )
-                                                write_claude_api_fallback_signal(
-                                                    reason=(
-                                                        f"Golden image stalled {_gw_stall_count}x "
-                                                        f"at {_gw_current_progress:.0f}%"
-                                                        f"{', standard fallback also failed' if _standard_attempted else ''}"
-                                                    ),
-                                                    gcp_attempts=_gw_stall_count,
-                                                )
-                                                self.logger.warning(
-                                                    f"[Trinity] 📢 Claude API fallback signal written "
-                                                    f"after {_gw_stall_count} golden image failures"
-                                                )
-                                            except Exception as _fallback_err:
-                                                self.logger.error(
-                                                    f"[Trinity] Failed to write Claude API fallback "
-                                                    f"signal: {_fallback_err}"
-                                                )
-
-                                            # v231.0: Clear GCP dashboard state so UI reflects reality
-                                            try:
-                                                update_dashboard_gcp_progress(
-                                                    checkpoint="Recovery failed — Claude API fallback",
-                                                    status="stopped",
-                                                    progress=0,
-                                                    deployment_mode="",
-                                                )
-                                                dashboard.update_component(
-                                                    "gcp-vm", status="error",
-                                                    message=f"Stalled at {_gw_last_progress:.0f}% — recovery exhausted"
-                                                )
-                                            except Exception:
-                                                pass
-
-                                            # v233.2: Terminate any orphaned VMs before final fallback
-                                            try:
-                                                from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-                                                _cleanup_mgr = await get_gcp_vm_manager_safe()
-                                                if _cleanup_mgr:
-                                                    _cleanup_vm = getattr(
-                                                        self.config, 'invincible_node_instance_name',
-                                                        os.environ.get("GCP_VM_INSTANCE_NAME", "jarvis-prime-node")
-                                                    )
-                                                    await _cleanup_mgr.terminate_vm(
-                                                        vm_name=_cleanup_vm,
-                                                        reason="Cleanup after all fallbacks exhausted",
-                                                    )
-                                                    self.logger.info(
-                                                        f"[Trinity] Orphaned VM '{_cleanup_vm}' terminated"
-                                                    )
-                                            except Exception as _cleanup_err:
-                                                self.logger.debug(
-                                                    f"[Trinity] VM cleanup (best-effort): {_cleanup_err}"
-                                                )
-
-                                            # v232.2: Notify DMS of mode change — recalculate all timeouts
-                                            if self._startup_watchdog:
-                                                _dms_stall_mode = (
-                                                    "local_prime" if _local_is_hedge
-                                                    else "claude_api_fallback"
-                                                )
-                                                self._startup_watchdog.notify_mode_change(
-                                                    _dms_stall_mode,
-                                                    is_fallback=True,
-                                                    fallback_reason=f"GCP stalled {_gw_stall_count}x, recovery exhausted",
-                                                )
-                                            break
-
-                                        # Adaptive deadline extension when deadline is near
-                                        _gw_remaining = _gw_effective_wait - _wait_elapsed
-                                        # v233.3: Allow extensions when VM is creating but APARS
-                                        # hasn't started yet (e.g. pre-rebake port mismatch).
-                                        # Stall detection (v233.2) will still fire independently.
-                                        _gw_vm_creating = (
-                                            _gw_checkpoint
-                                            and "starting" in _gw_checkpoint.lower()
-                                        )
-                                        _gw_time_check = (
-                                            _gw_time_since_progress < _gw_stall_threshold
-                                            or (
-                                                _gw_vm_creating
-                                                and _gw_progress_source in ("none", "synthetic")
-                                            )
-                                        )
-                                        if (
-                                            _gw_remaining < 15
-                                            and _gw_extensions < _gw_max_extensions
-                                            and _gw_current_progress > _gw_last_progress * 0.8
-                                            and _gw_time_check
-                                        ):
-                                            # VM is making progress — extend wait
-                                            _gw_extension = min(
-                                                60.0,
-                                                _gw_max_wait - _wait_elapsed
-                                            )
-                                            if _gw_extension > 10:
-                                                _phase_wait_remaining = _remaining_phase_budget(
-                                                    reserve=_startup_reserve_budget
-                                                )
-                                                _gw_effective_wait = min(
-                                                    _gw_effective_wait + _gw_extension,
-                                                    _wait_elapsed + _phase_wait_remaining,
-                                                )
-                                                _gw_extensions += 1
-                                                self.logger.info(
-                                                    f"[Trinity] 🔄 Golden wait EXTENDED by {_gw_extension:.0f}s "
-                                                    f"(VM at {_gw_current_progress:.0f}%, making progress, "
-                                                    f"extension #{_gw_extensions}/{_gw_max_extensions})"
-                                                )
-                                    
-                                    if not invincible_ready:
-                                        _total_waited = time.time() - _golden_wait_start
-                                        self.logger.warning(
-                                            f"[Trinity] ⚠️ Golden image VM not ready after "
-                                            f"{_total_waited:.0f}s."
-                                        )
-                                        # v233.3: Enhanced diagnostic log for post-mortem analysis
-                                        try:
-                                            _gcp_final = dashboard._gcp_state
-                                            self.logger.warning(
-                                                f"[Trinity]    GCP state: "
-                                                f"progress={_gcp_final.get('progress', 0):.0f}%, "
-                                                f"source={_gcp_final.get('source', 'unknown')}, "
-                                                f"checkpoint={_gcp_final.get('checkpoint')}, "
-                                                f"deploy_mode={_gcp_final.get('deployment_mode')}"
-                                            )
-                                        except Exception:
-                                            pass
-                                        self.logger.warning(
-                                            f"[Trinity]    Wait stats: "
-                                            f"extensions={_gw_extensions}/{_gw_max_extensions}, "
-                                            f"stalls={_gw_stall_count}, "
-                                            f"peak_apars={_gw_last_progress:.0f}%, "
-                                            f"hedge={_local_is_hedge}"
-                                        )
-
-                                        # ── v233.0: Three-tier fallback — try standard GCP before local ──
-                                        _try_standard_timeout = os.environ.get(
-                                            "JARVIS_GCP_TRY_STANDARD_ON_GOLDEN_FAIL", "true"
-                                        ).lower() == "true"
-                                        _standard_timeout_attempted = False
-
-                                        # v233.2: Removed _local_is_hedge gate — standard GCP
-                                        # fallback must work in cloud-only mode too.
-                                        if _try_standard_timeout:
-                                            # Check local Prime progress — skip standard if >70%
-                                            # (only relevant in hybrid/hedge mode)
-                                            _local_prog_t = 0.0
-                                            try:
-                                                _lip_t = getattr(self, '_prime_init_progress', None)
-                                                if _lip_t and isinstance(_lip_t, dict):
-                                                    _lc_t = _lip_t.get("completed_phases", 0)
-                                                    _lt_t = _lip_t.get("total_phases", 9)
-                                                    if _lt_t > 0:
-                                                        _local_prog_t = (_lc_t / _lt_t) * 100.0
-                                            except Exception:
-                                                pass
-
-                                            if _local_prog_t > 70:
-                                                self.logger.info(
-                                                    f"[Trinity] Local Prime at {_local_prog_t:.0f}% — "
-                                                    f"skipping standard GCP (local will finish first)"
-                                                )
-                                            else:
-                                                _std_fb_timeout = _cap_phase_timeout(
-                                                    float(
-                                                        os.environ.get(
-                                                            "JARVIS_GCP_STANDARD_FALLBACK_TIMEOUT",
-                                                            "900",
-                                                        )
-                                                    ),
-                                                    minimum=30.0,
-                                                    reserve=_startup_reserve_budget,
-                                                    context="standard GCP fallback (timeout path)",
-                                                )
-                                                self.logger.info(
-                                                    f"[Trinity] ☁️ Attempting standard GCP image as fallback "
-                                                    f"(timeout={_std_fb_timeout:.0f}s)..."
-                                                )
-                                                _standard_timeout_attempted = True
-
-                                                try:
-                                                    from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-                                                    _std_mgr_t = await get_gcp_vm_manager_safe()
-                                                    if _std_mgr_t:
-                                                        # Terminate any leftover stuck VM first
-                                                        _std_vm_t = getattr(
-                                                            self.config, 'invincible_node_instance_name',
-                                                            os.environ.get("GCP_VM_INSTANCE_NAME", "jarvis-prime-node")
-                                                        )
-                                                        try:
-                                                            await _std_mgr_t.terminate_vm(
-                                                                vm_name=_std_vm_t,
-                                                                reason="Clearing for standard image fallback (timeout)",
-                                                            )
-                                                        except Exception:
-                                                            pass
-
-                                                        _orig_golden_t = os.environ.get("JARVIS_GCP_USE_GOLDEN_IMAGE")
-                                                        try:
-                                                            os.environ["JARVIS_GCP_USE_GOLDEN_IMAGE"] = "false"
-
-                                                            try:
-                                                                update_dashboard_gcp_progress(
-                                                                    checkpoint="Standard GCP install (timeout fallback)",
-                                                                    status="running",
-                                                                    progress=5,
-                                                                    deployment_mode="standard",
-                                                                )
-                                                            except Exception:
-                                                                pass
-
-                                                            _std_ok, _std_ip_t, _std_msg_t = await asyncio.wait_for(
-                                                                _std_mgr_t.ensure_static_vm_ready(),
-                                                                timeout=_std_fb_timeout,
-                                                            )
-
-                                                            if _std_ok and _std_ip_t:
-                                                                self.logger.info(
-                                                                    f"[Trinity] ✅ Standard GCP fallback succeeded! "
-                                                                    f"VM ready at {_std_ip_t}"
-                                                                )
-                                                                invincible_ready = True
-                                                                invincible_ip = _std_ip_t
-                                                                self._invincible_node_ready = True
-                                                                self._invincible_node_ip = _std_ip_t
-                                                                await self._notify_bridge("notify_vm_ready", ip=_std_ip_t)
-                                                            else:
-                                                                self.logger.warning(
-                                                                    f"[Trinity] Standard GCP fallback did not produce "
-                                                                    f"a ready VM: {_std_msg_t}"
-                                                                )
-                                                        finally:
-                                                            if _orig_golden_t is not None:
-                                                                os.environ["JARVIS_GCP_USE_GOLDEN_IMAGE"] = _orig_golden_t
-                                                            else:
-                                                                os.environ.pop("JARVIS_GCP_USE_GOLDEN_IMAGE", None)
-                                                    else:
-                                                        self.logger.warning(
-                                                            "[Trinity] VM manager not available for standard fallback"
-                                                        )
-                                                except asyncio.TimeoutError:
-                                                    self.logger.warning(
-                                                        f"[Trinity] Standard GCP fallback timed out after "
-                                                        f"{_std_fb_timeout:.0f}s — trying Claude API fallback"
-                                                    )
-                                                except Exception as _std_err_t:
-                                                    self.logger.error(
-                                                        f"[Trinity] Standard GCP fallback error: {_std_err_t}"
-                                                    )
-
-                                        if not invincible_ready:
-                                            if _local_is_hedge:
-                                                _gw_fallback_msg = (
-                                                    "Continuing with local Prime (already loading in parallel)"
-                                                )
-                                            else:
-                                                _gw_fallback_msg = (
-                                                    "Triggering Claude API fallback"
-                                                )
-                                            self.logger.warning(
-                                                f"[Trinity] {_gw_fallback_msg}"
-                                                + (f" (standard GCP also failed)" if _standard_timeout_attempted else "")
-                                            )
-
-                                            # v233.2: In cloud-only mode, write Claude API fallback signal
-                                            if not _local_is_hedge:
-                                                try:
-                                                    from backend.supervisor.cross_repo_startup_orchestrator import (
-                                                        write_claude_api_fallback_signal
-                                                    )
-                                                    write_claude_api_fallback_signal(
-                                                        reason=(
-                                                            f"Golden image timed out after "
-                                                            f"{_wait_elapsed:.0f}s"
-                                                            f"{', standard fallback also failed' if _standard_timeout_attempted else ''}"
-                                                        ),
-                                                        gcp_attempts=_gw_stall_count if _gw_stall_count > 0 else 1,
-                                                    )
-                                                    self.logger.warning(
-                                                        "[Trinity] Claude API fallback signal written (timeout path)"
-                                                    )
-                                                except Exception as _fb_err:
-                                                    self.logger.error(
-                                                        f"[Trinity] Failed to write Claude API fallback "
-                                                        f"signal: {_fb_err}"
-                                                    )
-
-                                                try:
-                                                    update_dashboard_gcp_progress(
-                                                        checkpoint="Timed out — Claude API fallback",
-                                                        status="stopped",
-                                                        progress=0,
-                                                        deployment_mode="",
-                                                    )
-                                                    dashboard.update_component(
-                                                        "gcp-vm", status="error",
-                                                        message=f"Timed out at {_gw_last_progress:.0f}% — Claude API fallback"
-                                                    )
-                                                except Exception:
-                                                    pass
-
-                                            # v232.2: Notify DMS of mode change
-                                            if self._startup_watchdog:
-                                                _dms_mode = "local_prime" if _local_is_hedge else "claude_api_fallback"
-                                                self._startup_watchdog.notify_mode_change(
-                                                    _dms_mode,
-                                                    is_fallback=True,
-                                                    fallback_reason="GCP golden image VM not ready in time",
-                                                )
-
-                                # v219.0: If ready and URL not yet propagated, do it now
-                                if invincible_ready and invincible_ip:
-                                    hollow_active = os.environ.get("JARVIS_HOLLOW_CLIENT_ACTIVE", "") == "true"
-                                    if not hollow_active:
-                                        self._propagate_invincible_node_url(invincible_ip, source="trinity_prestart")
-                                        self.logger.info(f"[Trinity] v219.0 Late URL propagation before Trinity start: {invincible_ip}")
-                                
-                                if invincible_ready:
-                                    self.logger.info("[Trinity] ☁️ Invincible Node ready - using Hollow Client for Prime")
-                                    
-                                    # v229.0: Update dashboard — Prime is healthy via cloud
-                                    try:
-                                        dashboard.update_component(
-                                            "jarvis-prime", status="healthy",
-                                            message=f"Cloud inference via {invincible_ip}"
-                                        )
-                                        update_dashboard_model_loading(
-                                            active=True,
-                                            model_name="LLM (cloud)",
-                                            progress_pct=100,
-                                            stage="ready",
-                                            stage_detail=f"Golden image VM at {invincible_ip}",
-                                            reason="Cloud inference: pre-loaded model"
-                                        )
-                                    except Exception:
-                                        pass
-
                                 # v222.0: Use progress-aware wrapper instead of fixed timeout
                                 # This enables dynamic deadline extension when Prime model loading shows progress
                                 _remaining_startup_budget = _remaining_phase_budget()
@@ -78128,7 +75331,6 @@ class JarvisSystemKernel:
                                 else:
                                     results, _trinity_timed_out, _timeout_context = await self._await_trinity_with_progress_awareness(
                                         start_coro=trinity_integrator.start_components(
-                                            invincible_node_ready=invincible_ready,
                                         ),
                                         base_timeout=min(trinity_timeout, _remaining_startup_budget),
                                         integrator_name="Trinity/ProcessOrchestrator",
@@ -78338,21 +75540,6 @@ class JarvisSystemKernel:
                     trinity_timeout = getattr(self, '_effective_trinity_timeout', DEFAULT_TRINITY_TIMEOUT)
                     self.logger.info(f"[Trinity] Component startup timeout: {trinity_timeout:.0f}s (unified)")
 
-                    # v219.0: Re-read Invincible Node readiness RIGHT BEFORE Trinity starts
-                    # This fixes race where node becomes ready after initial check but before Trinity
-                    invincible_ready = getattr(self, '_invincible_node_ready', False)
-                    invincible_ip = getattr(self, '_invincible_node_ip', None)
-                    
-                    # v219.0: If ready and URL not yet propagated, do it now
-                    if invincible_ready and invincible_ip:
-                        hollow_active = os.environ.get("JARVIS_HOLLOW_CLIENT_ACTIVE", "") == "true"
-                        if not hollow_active:
-                            self._propagate_invincible_node_url(invincible_ip, source="trinity_prestart_legacy")
-                            self.logger.info(f"[Trinity] v219.0 Late URL propagation before Trinity start: {invincible_ip}")
-                    
-                    if invincible_ready:
-                        self.logger.info("[Trinity] ☁️ Invincible Node ready - using Hollow Client for Prime")
-
                     # v222.0: Use progress-aware wrapper instead of fixed timeout
                     # This enables dynamic deadline extension when Prime model loading shows progress
                     _legacy_timed_out = False
@@ -78368,7 +75555,6 @@ class JarvisSystemKernel:
                     else:
                         results, _legacy_timed_out, _legacy_timeout_context = await self._await_trinity_with_progress_awareness(
                             start_coro=self._trinity.start_components(
-                                invincible_node_ready=invincible_ready,
                             ),
                             base_timeout=min(trinity_timeout, _legacy_remaining_budget),
                             integrator_name="Trinity/Legacy",
@@ -79529,7 +76715,7 @@ class JarvisSystemKernel:
                                         )
 
                                     # Wire RuntimeTaskOrchestrator — universal task dispatch
-                                    # Full E1 Bridge: Registry + Planner + TierRouter + Orchestrator
+                                    # Registry + orchestrator; the Mind plans (agent_bindings is its catalogue)
                                     try:
                                         from backend.core.runtime_task_orchestrator import RuntimeTaskOrchestrator
                                         from backend.neural_mesh.registry.agent_registry import AgentRegistry as _NMRegistry
@@ -79567,34 +76753,9 @@ class JarvisSystemKernel:
                                                 "[Kernel] AgentRegistry start/register failed: %s", _reg_exc
                                             )
 
-                                        # --- Step 2: PredictivePlanningAgent (goal decomposition) ---
-                                        _rto_planner = None
-                                        try:
-                                            from backend.neural_mesh.agents.predictive_planning_agent import PredictivePlanningAgent
-                                            _rto_planner = PredictivePlanningAgent()
-                                            self.logger.info("[Kernel] Zone 6.12 PredictivePlanningAgent: ACTIVE")
-                                        except Exception as _pp_exc:
-                                            self.logger.debug("[Kernel] PredictivePlanningAgent failed: %s", _pp_exc)
-
-                                        # --- Step 3: MultiAgentOrchestrator (parallel workflow execution) ---
-                                        _rto_orchestrator = None
-                                        try:
-                                            from backend.neural_mesh.orchestration.multi_agent_orchestrator import MultiAgentOrchestrator
-                                            from backend.neural_mesh.communication.agent_communication_bus import AgentCommunicationBus
-                                            _rto_bus = AgentCommunicationBus()
-                                            _rto_orchestrator = MultiAgentOrchestrator(
-                                                communication_bus=_rto_bus,
-                                                agent_registry=_rto_registry,
-                                            )
-                                            self.logger.info("[Kernel] Zone 6.12 MultiAgentOrchestrator: ACTIVE")
-                                        except Exception as _orch_exc:
-                                            self.logger.debug("[Kernel] MultiAgentOrchestrator failed: %s", _orch_exc)
-
-                                        # --- Step 4: Assemble the RuntimeTaskOrchestrator ---
+                                        # --- Step 2: Assemble the RuntimeTaskOrchestrator ---
                                         _rto = RuntimeTaskOrchestrator(
                                             registry=_rto_registry,
-                                            orchestrator=_rto_orchestrator,
-                                            planner=_rto_planner,
                                             topology=_pd_topology,
                                             classifier=None,  # lazy-import on first use
                                             consciousness=getattr(self, "_consciousness", None),
@@ -79610,8 +76771,6 @@ class JarvisSystemKernel:
                                         _wired = [
                                             c for c, v in [
                                                 ("registry", _rto_registry),
-                                                ("planner", _rto_planner),
-                                                ("orchestrator", _rto_orchestrator),
                                             ] if v is not None
                                         ]
                                         self.logger.info(
@@ -84193,20 +81352,12 @@ class JarvisSystemKernel:
         v182.0: All three components (JARVIS Body, Prime, Reactor) must be ready
         before the loading page should redirect to the main UI.
 
-        v271.1 (Gap 6): Unified "Trinity ready" condition that recognizes GCP
-        hollow client routing. When GCP late-arrival has been handled and inference
-        is routed via Hollow Client, Prime is definitionally "ready" regardless of
-        local Prime process state.
-
         Returns:
             True if all Trinity components are ready
         """
         # JARVIS Body (backend) is required
         if not self._trinity_ready.get("jarvis_body", False):
             return False
-
-        # v271.1 (Gap 6): GCP hollow client = Prime ready, skip local checks
-        _gcp_routed = getattr(self, "_gcp_late_arrival_handled", False)
 
         # If Trinity is enabled, check Prime and Reactor
         if self.config.trinity_enabled:
@@ -84221,11 +81372,8 @@ class JarvisSystemKernel:
                 getattr(self.config, "reactor_core_optional", os.getenv("TRINITY_REACTOR_OPTIONAL", "true").lower() == "true")
             )
 
-            # v271.1: When GCP routing is active, Prime is always ready
-            # (inference goes to GCP VM, not local process)
-            if not _gcp_routed:
-                if not prime_optional and prime_status.get("status") in {"pending", "running", "error", "failed"}:
-                    return False
+            if not prime_optional and prime_status.get("status") in {"pending", "running", "error", "failed"}:
+                return False
             if not reactor_optional and reactor_status.get("status") in {"pending", "running", "error", "failed"}:
                 return False
 
@@ -84715,21 +81863,13 @@ class JarvisSystemKernel:
                 _already_validated = _rf_comp_status in {
                     "complete", "ready", "operational", "running",
                 }
-                # For jarvis_prime specifically: invincible node ready
-                # means GCP VM was validated via Hollow Client inference.
-                _gcp_validated = (
-                    _rf_name == "jarvis_prime"
-                    and getattr(self, "_invincible_node_ready", False)
-                )
-
-                if _already_validated or _gcp_validated:
+                if _already_validated:
                     self.logger.warning(
                         "[Contract] %s health_timeout graced — component "
                         "already validated as '%s' during this startup "
-                        "(invincible_node=%s). Skipping required failure.",
+                        "Skipping required failure.",
                         _rf_name,
                         _rf_comp_status,
-                        _gcp_validated,
                     )
                     required_failures.remove(_rf_name)
                     _graced.append(_rf_name)
@@ -87012,15 +84152,6 @@ class JarvisSystemKernel:
             "coordinator": self._agi_os_status.get("coordinator", False),
             "voice_communicator": self._agi_os_status.get("voice_communicator", False),
             "approval_manager": self._agi_os_status.get("approval_manager", False),
-        }
-
-        # v201.1: Invincible Node status
-        status["invincible_node"] = {
-            "enabled": self.config.invincible_node_enabled,
-            "instance_name": self.config.invincible_node_instance_name,
-            "port": self.config.invincible_node_port,
-            "static_ip_name": self.config.invincible_node_static_ip_name,
-            "status": self.invincible_node_status,
         }
 
         status["voice_sidecar"] = {
@@ -90183,7 +87314,7 @@ def create_argument_parser() -> argparse.ArgumentParser:
     trinity.add_argument(
         "--monitor-trinity",
         action="store_true",
-        help="Display unified Trinity status dashboard (Prime + Reactor + Invincible)",
+        help="Display unified Trinity status dashboard (Prime + Reactor)",
     )
     # =========================================================================
     # 🛠️  DEVELOPMENT
@@ -90525,7 +87656,6 @@ async def handle_check_only(args: argparse.Namespace) -> int:
     - GCP credentials (if enabled)
     - Trinity repo availability (if enabled)
     - Port availability
-    - Invincible Node reachability (if enabled)
 
     Returns:
         0 if all checks pass, 1 if any checks fail
@@ -90667,63 +87797,6 @@ async def handle_check_only(args: argparse.Namespace) -> int:
     else:
         print(f"{BOLD}{BLUE}║{RESET}    {DIM}○ GCP: disabled{RESET}")
 
-    # 5. Invincible Node (GCP Spot VM with Static IP)
-    # v210.0: Enhanced check with clearer messaging and graceful degradation
-    print(f"{BOLD}{BLUE}║{RESET}")
-    print(f"{BOLD}{BLUE}║{RESET}  {CYAN}Invincible Node (Cloud VM){RESET}")
-    if config.invincible_node_enabled:
-        static_ip_name = config.invincible_node_static_ip_name
-        instance_name = config.invincible_node_instance_name
-        
-        # First check if GCP is authenticated (required for Invincible Node)
-        if not gcp_ok:
-            print(f"{BOLD}{BLUE}║{RESET}    {warn_mark()} Requires GCP authentication")
-            print(f"{BOLD}{BLUE}║{RESET}    {DIM}→ Run: gcloud auth application-default login{RESET}")
-            warnings.append("Invincible Node requires GCP auth")
-        elif not static_ip_name:
-            print(f"{BOLD}{BLUE}║{RESET}    {warn_mark()} Static IP name not configured")
-            print(f"{BOLD}{BLUE}║{RESET}    {DIM}→ Set: GCP_VM_STATIC_IP_NAME environment variable{RESET}")
-            warnings.append("Invincible Node: missing GCP_VM_STATIC_IP_NAME")
-        else:
-            # Try to resolve the static IP
-            try:
-                region = os.getenv("GCP_REGION", "us-central1")
-                proc = await asyncio.create_subprocess_exec(
-                    "gcloud", "compute", "addresses", "describe", static_ip_name,
-                    "--region", region,
-                    "--format=value(address)",
-                    stdout=asyncio.subprocess.PIPE,
-                    stderr=asyncio.subprocess.PIPE,
-                )
-                stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=10.0)
-                
-                if proc.returncode == 0 and stdout:
-                    static_ip = stdout.decode().strip()
-                    print(f"{BOLD}{BLUE}║{RESET}    {check_mark(True)} Static IP: {static_ip}")
-                    print(f"{BOLD}{BLUE}║{RESET}    {DIM}Instance: {instance_name}{RESET}")
-                    print(f"{BOLD}{BLUE}║{RESET}    {DIM}→ VM will be started during resource init{RESET}")
-                else:
-                    # v210.0: Static IP doesn't exist - will be auto-created (not a warning)
-                    print(f"{BOLD}{BLUE}║{RESET}    {CYAN}○{RESET} Static IP '{static_ip_name}' not found")
-                    print(f"{BOLD}{BLUE}║{RESET}    {DIM}→ Will be auto-created during startup{RESET}")
-                    print(f"{BOLD}{BLUE}║{RESET}    {DIM}Instance: {instance_name}{RESET}")
-                    # Not adding to warnings - auto-creation is expected behavior
-                    
-            except asyncio.TimeoutError:
-                print(f"{BOLD}{BLUE}║{RESET}    {warn_mark()} GCP check timed out")
-                print(f"{BOLD}{BLUE}║{RESET}    {DIM}→ Will retry during startup{RESET}")
-                warnings.append("Invincible Node check timed out")
-            except FileNotFoundError:
-                print(f"{BOLD}{BLUE}║{RESET}    {warn_mark()} gcloud CLI not found")
-                print(f"{BOLD}{BLUE}║{RESET}    {DIM}→ Install: brew install google-cloud-sdk{RESET}")
-                warnings.append("Invincible Node: gcloud not installed")
-            except Exception as e:
-                print(f"{BOLD}{BLUE}║{RESET}    {warn_mark()} Check error: {str(e)[:40]}")
-                print(f"{BOLD}{BLUE}║{RESET}    {DIM}→ Will attempt during startup{RESET}")
-                warnings.append("Invincible Node check failed")
-    else:
-        print(f"{BOLD}{BLUE}║{RESET}    {DIM}○ Disabled (set JARVIS_INVINCIBLE_NODE_ENABLED=true to enable){RESET}")
-
     # 6. Trinity (if enabled)
     print(f"{BOLD}{BLUE}║{RESET}")
     print(f"{BOLD}{BLUE}║{RESET}  {CYAN}Trinity{RESET}")
@@ -90838,7 +87911,6 @@ async def handle_check_only(args: argparse.Namespace) -> int:
 # - Pre-flight validation results
 # - Kernel status via IPC
 # - Trinity component health
-# - Invincible Node status (even when kernel down)
 # =============================================================================
 
 # -----------------------------------------------------------------------------
@@ -90910,7 +87982,7 @@ async def _fetch_kernel_status_ipc(timeout: float = 5.0) -> Dict[str, Any]:
 
     Returns:
         Dict with keys: running, state, pid, uptime_seconds, config, readiness,
-                       trinity, invincible_node, error
+                       trinity, error
     """
     result: Dict[str, Any] = {
         "running": False,
@@ -90920,7 +87992,6 @@ async def _fetch_kernel_status_ipc(timeout: float = 5.0) -> Dict[str, Any]:
         "config": {},
         "readiness": {},
         "trinity": {},
-        "invincible_node": {},
         "error": None,
     }
 
@@ -90950,7 +88021,6 @@ async def _fetch_kernel_status_ipc(timeout: float = 5.0) -> Dict[str, Any]:
                 result["config"] = ipc_result.get("config", {})
                 result["readiness"] = ipc_result.get("readiness", {})
                 result["trinity"] = ipc_result.get("trinity", {})
-                result["invincible_node"] = ipc_result.get("invincible_node", {})
             else:
                 result["error"] = response.get("error", "unknown_error")
 
@@ -91102,77 +88172,10 @@ async def _fetch_preflight_status() -> Dict[str, Any]:
 
     return result
 
-async def _fetch_invincible_status_direct(timeout: float = 10.0) -> Dict[str, Any]:
-    """
-    Fetch Invincible Node status directly from GCP.
-
-    Used when kernel is down - bypasses IPC and queries GCP directly.
-
-    Args:
-        timeout: GCP API timeout in seconds (default: 10s per requirement)
-
-    Returns:
-        Dict with keys: enabled, gcp_status, static_ip, health, error
-    """
-    result: Dict[str, Any] = {
-        "enabled": False,
-        "gcp_status": None,
-        "static_ip": None,
-        "health": {},
-        "instance_name": None,
-        "error": None,
-    }
-
-    try:
-        config = SystemKernelConfig()
-
-        if not config.invincible_node_enabled:
-            result["enabled"] = False
-            return result
-
-        result["enabled"] = True
-        result["instance_name"] = config.invincible_node_instance_name
-
-        # Try to get GCP VM manager
-        try:
-            from backend.core.gcp_vm_manager import get_gcp_vm_manager_safe
-            manager = await asyncio.wait_for(
-                get_gcp_vm_manager_safe(),
-                timeout=timeout
-            )
-
-            if not manager:
-                result["error"] = "gcp_manager_unavailable"
-                return result
-
-            status = await asyncio.wait_for(
-                manager.get_invincible_node_status(),
-                timeout=timeout
-            )
-
-            result["gcp_status"] = status.get("gcp_status", "UNKNOWN")
-            result["static_ip"] = status.get("static_ip")
-            result["health"] = status.get("health", {})
-            result["machine_type"] = status.get("machine_type")
-            result["uptime_seconds"] = status.get("uptime_seconds")
-
-        except asyncio.TimeoutError:
-            result["error"] = "gcp_timeout"
-        except ImportError:
-            result["error"] = "gcp_module_not_found"
-        except Exception as e:
-            result["error"] = str(e)
-
-    except Exception as e:
-        result["error"] = str(e)
-
-    return result
-
 def _format_dashboard_output(
     lock_status: Dict[str, Any],
     kernel_status: Dict[str, Any],
     preflight_status: Dict[str, Any],
-    invincible_status: Dict[str, Any],
 ) -> List[str]:
     """
     Format all dashboard data into output lines.
@@ -91361,51 +88364,6 @@ def _format_dashboard_output(
     lines.append(f"{BOLD}{BLUE}" + separator_line() + RESET)
 
     # =========================================================================
-    # Section 5: Invincible Node (fetched even when kernel down)
-    # =========================================================================
-    lines.append(box_line(f"{CYAN}INVINCIBLE NODE{RESET}"))
-
-    if not invincible_status.get("enabled"):
-        lines.append(box_line(f"  {DIM}\u25cb Disabled{RESET}"))
-    elif invincible_status.get("error"):
-        error = invincible_status.get("error")
-        if error == "gcp_timeout":
-            lines.append(box_line(f"  {status_icon(False)} GCP check timed out"))
-        elif error == "gcp_manager_unavailable":
-            lines.append(box_line(f"  {status_icon(False)} GCP manager unavailable"))
-        else:
-            lines.append(box_line(f"  {status_icon(False)} Error: {error}"))
-    else:
-        gcp_status = invincible_status.get("gcp_status", "UNKNOWN")
-        static_ip = invincible_status.get("static_ip", "N/A")
-        health = invincible_status.get("health", {})
-        ready = health.get("ready_for_inference", False)
-
-        if gcp_status == "RUNNING":
-            status_color = GREEN if ready else YELLOW
-        elif gcp_status in ("STOPPED", "TERMINATED"):
-            status_color = YELLOW
-        else:
-            status_color = RED
-
-        lines.append(box_line(f"  Instance: {invincible_status.get('instance_name', '?')}"))
-        lines.append(box_line(f"  GCP: {status_color}{gcp_status}{RESET}  |  IP: {static_ip or 'N/A'}"))
-
-        if gcp_status == "RUNNING":
-            inference_status = f"{GREEN}Ready{RESET}" if ready else f"{YELLOW}Not ready{RESET}"
-            lines.append(box_line(f"  Inference: {inference_status}"))
-
-            model = health.get("active_model") or health.get("model_loaded")
-            if model:
-                lines.append(box_line(f"  Model: {model}"))
-
-        if invincible_status.get("uptime_seconds"):
-            uptime = invincible_status.get("uptime_seconds")
-            hours = int(uptime // 3600)
-            mins = int((uptime % 3600) // 60)
-            lines.append(box_line(f"  Uptime: {hours}h {mins}m"))
-
-    # =========================================================================
     # Footer - Overall Health Summary
     # =========================================================================
     lines.append(f"{BOLD}{BLUE}" + separator_line() + RESET)
@@ -91426,11 +88384,6 @@ def _format_dashboard_output(
         all_ok = False
         issues.append("Reactor unhealthy")
 
-    if invincible_status.get("enabled"):
-        gcp_status = invincible_status.get("gcp_status", "UNKNOWN")
-        if gcp_status not in ("RUNNING",):
-            issues.append(f"Invincible {gcp_status}")
-
     if not preflight_status.get("passed"):
         issues.append("preflight failed")
 
@@ -91447,7 +88400,6 @@ def _format_dashboard_output(
     lines.append(f"  Start kernel:      python unified_supervisor.py")
     lines.append(f"  Check only:        python unified_supervisor.py --check-only")
     lines.append(f"  Trinity monitor:   python unified_supervisor.py --monitor-trinity")
-    lines.append(f"  Invincible detail: python unified_supervisor.py --monitor")
     lines.append("")
 
     return lines
@@ -91456,15 +88408,14 @@ async def handle_dashboard() -> int:
     """
     Handle --dashboard command: Comprehensive system status dashboard.
 
-    v201.2: Unified view combining preflight, kernel, Trinity, and Invincible status.
+    v201.2: Unified view combining preflight, kernel and Trinity status.
 
     Key features (per requirements):
     1. Lock check is READ-ONLY (never acquires startup lock)
     2. Reuses existing helpers with structured data returns
     3. Async parallel execution with deterministic print order
-    4. Explicit timeouts: 5s for IPC/HTTP, 10s for GCP
+    4. Explicit timeouts: 5s for IPC/HTTP
     5. Per-section try/except for fault isolation
-    6. Fetches Invincible status even when kernel is down
     7. Defensive .get() for all data access
     8. Config from SystemKernelConfig/env only, no hardcoding
     9. Handles disabled features gracefully
@@ -91482,14 +88433,12 @@ async def handle_dashboard() -> int:
     lock_task = create_safe_task(_fetch_lock_status_readonly())
     kernel_task = create_safe_task(_fetch_kernel_status_ipc(timeout=5.0))  # 5s timeout
     preflight_task = create_safe_task(_fetch_preflight_status())
-    invincible_task = create_safe_task(_fetch_invincible_status_direct(timeout=10.0))  # 10s timeout
 
     # Gather with per-section error handling (requirement 5)
     results = await asyncio.gather(
         lock_task,
         kernel_task,
         preflight_task,
-        invincible_task,
         return_exceptions=True,
     )
 
@@ -91509,17 +88458,11 @@ async def handle_dashboard() -> int:
         else {"passed": False, "error": str(results[2]), "warnings": [], "checks": {}}
     )
 
-    invincible_status: Dict[str, Any] = (
-        results[3] if isinstance(results[3], dict)
-        else {"enabled": False, "error": str(results[3])}
-    )
-
     # Format output (requirement 2: single print path)
     output_lines = _format_dashboard_output(
         lock_status=lock_status,
         kernel_status=kernel_status,
         preflight_status=preflight_status,
-        invincible_status=invincible_status,
     )
 
     # Print all at once (deterministic order)
@@ -91563,16 +88506,14 @@ async def _show_startup_dashboard() -> None:
     # Fetch data with shorter timeouts for startup (don't block too long)
     lock_task = create_safe_task(_fetch_lock_status_readonly())
     preflight_task = create_safe_task(_fetch_preflight_status())
-    invincible_task = create_safe_task(_fetch_invincible_status_direct(timeout=5.0))  # Shorter timeout
 
     results = await asyncio.gather(
-        lock_task, preflight_task, invincible_task,
+        lock_task, preflight_task,
         return_exceptions=True,
     )
 
     lock_status = results[0] if isinstance(results[0], dict) else {"error": str(results[0])}
     preflight_status = results[1] if isinstance(results[1], dict) else {"passed": False, "checks": {}}
-    invincible_status = results[2] if isinstance(results[2], dict) else {"enabled": False}
 
     # Lock status
     # v220.3: Enhanced lock status with stale lock cleanup reporting
@@ -91626,44 +88567,6 @@ async def _show_startup_dashboard() -> None:
     elif _gws_status == "no_credentials":
         print(f"  {status_opt(None)} Google Workspace: Not configured")
     # else: check didn't run (skip display)
-
-    # v210.0: Invincible Node status with better messaging
-    if invincible_status.get("enabled"):
-        gcp_status = invincible_status.get("gcp_status") or "UNKNOWN"
-        error = invincible_status.get("error")
-        health = invincible_status.get("health", {})
-        ready = health.get("ready_for_inference", False) if health else False
-
-        # v210.0: Better state classification
-        if gcp_status == "RUNNING" and ready:
-            status_str = f"{GREEN}Ready{RESET}"
-            is_ok = True
-        elif gcp_status == "RUNNING":
-            status_str = f"{CYAN}Starting...{RESET}"
-            is_ok = None  # Warning state
-        elif gcp_status in ("STOPPED", "TERMINATED"):
-            status_str = f"{CYAN}Will start{RESET}"
-            is_ok = None  # Warning state - will auto-start
-        elif gcp_status == "NOT_FOUND":
-            # v210.0: NOT_FOUND is no longer an error - we auto-create
-            status_str = f"{CYAN}Will auto-create{RESET}"
-            is_ok = None  # Warning state - will auto-create
-        elif gcp_status == "UNKNOWN":
-            status_str = f"{YELLOW}Checking...{RESET}"
-            is_ok = None
-        elif error:
-            # Only show error if it's a real error (not just missing resources)
-            error_str = str(error)[:30] if error else "unknown"
-            if "not configured" in error_str.lower() or "not set" in error_str.lower():
-                status_str = f"{YELLOW}Not configured{RESET}"
-            else:
-                status_str = f"{YELLOW}Pending ({error_str}){RESET}"
-            is_ok = None
-        else:
-            status_str = f"{YELLOW}{gcp_status}{RESET}"
-            is_ok = None
-
-        print(f"  {status_opt(is_ok)} Invincible Node: {status_str}")
 
     # Warnings summary
     if warnings:
@@ -91941,7 +88844,7 @@ async def handle_monitor_trinity() -> int:
     """
     🔱 Handle --monitor-trinity command: Unified Trinity dashboard.
 
-    v201.1: Shows Prime, Reactor, and Invincible Node status in one view.
+    v201.1: Shows Prime and Reactor status in one view.
     v201.5: Refactored to use centralized CLIBoxDrawing for proper ANSI-aware padding.
     v238.0: Enhanced with emojis, system identity, color-coded health summary.
     """
@@ -91989,7 +88892,6 @@ async def handle_monitor_trinity() -> int:
         print(box.line(f"🔌 Kernel:     {box.yellow('⚠️  Not running')}"))
 
     trinity_status = ipc_result.get("trinity", {}) if ipc_result else {}
-    invincible_status = ipc_result.get("invincible_node", {}) if ipc_result else {}
 
     # 🧠 Prime section
     print(box.section_header("🧠 J-Prime — The Mind"))
@@ -92019,32 +88921,6 @@ async def handle_monitor_trinity() -> int:
     else:
         print(box.line(f"  {box.dim('⚪ Not configured or kernel not running')}"))
 
-    # ☁️  Invincible Node section
-    print(box.section_header("☁️  Invincible Node — GCP Cloud"))
-    config = SystemKernelConfig()
-
-    if config.invincible_node_enabled:
-        inv_status_data = invincible_status.get("status", {})
-        if inv_status_data:
-            gcp_status = inv_status_data.get("gcp_status", "UNKNOWN")
-            static_ip = inv_status_data.get("static_ip", "N/A")
-            health = inv_status_data.get("health", {})
-            ready = health.get("ready_for_inference", False)
-
-            if gcp_status == "RUNNING" and ready:
-                status_icon = "💚"
-            elif gcp_status == "RUNNING":
-                status_icon = "🟡"
-            else:
-                status_icon = "🔴"
-
-            ready_text = box.green('✅ Ready') if ready else box.yellow('⏳ Not ready')
-            print(box.line(f"  {status_icon} GCP: {box.cyan(gcp_status)}  |  🌐 IP: {static_ip}  |  🤖 Inference: {ready_text}"))
-        else:
-            print(box.line(f"  🟡 Enabled but no status data {box.dim('(run --monitor for details)')}"))
-    else:
-        print(box.line(f"  {box.dim('⚪ Disabled')}"))
-
     # 🏥 Overall health summary
     print(box.separator())
     all_healthy = True
@@ -92067,7 +88943,6 @@ async def handle_monitor_trinity() -> int:
     print(f"{box.BOLD}⚡ Component Dashboards:{box.RESET}")
     print(f"  🧠 J-Prime:     {box.CYAN}python unified_supervisor.py --monitor-prime{box.RESET}")
     print(f"  ⚛️  Reactor:     {box.CYAN}python unified_supervisor.py --monitor-reactor{box.RESET}")
-    print(f"  ☁️  Invincible:  {box.CYAN}python unified_supervisor.py --monitor{box.RESET}")
     print(f"  🔍 Full status:  {box.CYAN}python unified_supervisor.py --status{box.RESET}")
     print()
 

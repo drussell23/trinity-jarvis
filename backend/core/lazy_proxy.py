@@ -84,7 +84,7 @@ class LazyProxy:
     Thread-safe: Uses locking to prevent race conditions during loading.
 
     Args:
-        module_name: Full module path (e.g., "backend.neural_mesh.agents.web_search_agent")
+        module_name: Full module path (e.g., "backend.neural_mesh.agents.memory_agent")
         class_name: Optional class to instantiate from the module
         init_args: Optional args to pass to class __init__
         init_kwargs: Optional kwargs to pass to class __init__
@@ -101,11 +101,11 @@ class LazyProxy:
 
         # Lazy class instantiation
         agent = LazyProxy(
-            "backend.neural_mesh.agents.web_search_agent",
-            "WebSearchAgent",
+            "backend.neural_mesh.agents.memory_agent",
+            "MemoryAgent",
             init_kwargs={"config": my_config}
         )
-        # WebSearchAgent is NOT loaded yet
+        # MemoryAgent is NOT loaded yet
 
         # Later when you use it:
         await agent.start()  # NOW the class loads and instantiates

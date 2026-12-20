@@ -127,10 +127,9 @@ def test_supervisor_and_vm_manager_port_defaults_match():
 
     Verifies:
     1. DEFAULT_PRIME_INFERENCE_PORT constant exists and equals 8000
-    2. invincible_node_port references the constant (not a hardcoded literal)
-    3. prime_api_port references the constant (not a hardcoded literal)
-    4. gcp_vm_manager uses "8000" as its fallback default
-    5. No stale hardcoded 8001 remains in JARVIS_PRIME_PORT patterns
+    2. prime_api_port references the constant (not a hardcoded literal)
+    3. gcp_vm_manager uses "8000" as its fallback default
+    4. No stale hardcoded 8001 remains in JARVIS_PRIME_PORT patterns
     """
     import re
     import pathlib
@@ -146,17 +145,12 @@ def test_supervisor_and_vm_manager_port_defaults_match():
         f"DEFAULT_PRIME_INFERENCE_PORT = {const_match.group(1)}, expected 8000"
     )
 
-    # 2. invincible_node_port uses the constant
-    assert re.search(
-        r'invincible_node_port.*DEFAULT_PRIME_INFERENCE_PORT', sup_src
-    ), "invincible_node_port should reference DEFAULT_PRIME_INFERENCE_PORT"
-
-    # 3. prime_api_port uses the constant
+    # 2. prime_api_port uses the constant
     assert re.search(
         r'prime_api_port.*DEFAULT_PRIME_INFERENCE_PORT', sup_src
     ), "prime_api_port should reference DEFAULT_PRIME_INFERENCE_PORT"
 
-    # 4. gcp_vm_manager default matches
+    # 3. gcp_vm_manager default matches
     vm_match = re.search(
         r'os\.getenv\(\s*"JARVIS_PRIME_PORT".*?,\s*"(\d+)"\s*,?\s*\)', vm_src,
     )
@@ -165,7 +159,7 @@ def test_supervisor_and_vm_manager_port_defaults_match():
         f"gcp_vm_manager default = {vm_match.group(1)}, expected 8000"
     )
 
-    # 5. No stale hardcoded 8001 in JARVIS_PRIME_PORT patterns
+    # 4. No stale hardcoded 8001 in JARVIS_PRIME_PORT patterns
     stale = re.findall(r'JARVIS_PRIME_PORT.*?8001', sup_src)
     assert not stale, f"Stale 8001 default found in unified_supervisor.py: {stale}"
 

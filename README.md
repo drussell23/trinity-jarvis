@@ -159,7 +159,7 @@ All figures are measured on the reference host — RTX 5090 (32,607 MiB), Window
 | `backend/core/ouroboros/cli/ov.py` | The `ov` entry point (cockpit, daemon, status, attach, doctor, …) |
 | `unified_supervisor.py` | ~98K-line boot kernel for the full interactive stack |
 | `backend/vision/`, `backend/voice/`, `backend/ghost_hands/` | Screen capture and computer use, voice I/O, focus-preserving UI automation |
-| `backend/core_contexts/` | Five execution contexts (Executor, Architect, Developer, Communicator, Observer) |
+| `backend/core/agent_bindings.py` | What JARVIS can do: tool modules, routes and the remaining agents |
 | `ci/lint_gate.py` | Undefined-name ratchet: whole-package zero for O+V packages, differential elsewhere |
 | `scripts/readme_stats.py` | Regenerates the figures above from git (`--check` fails on drift) |
 

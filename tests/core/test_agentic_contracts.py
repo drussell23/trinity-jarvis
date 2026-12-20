@@ -31,6 +31,7 @@ REPO = Path(__file__).resolve().parents[2]
 if str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
+from backend.core import look_and_act
 from backend.core import action_contract as acm  # noqa: E402
 from backend.core import agent_bindings as ab  # noqa: E402
 from backend.core import desktop_open  # noqa: E402
@@ -62,7 +63,7 @@ def tool_replies(exchange):
 
 # ------------------------------------------------------------------ fixtures
 class Handlers:
-    """The real NativeAppControlAgent, its vision loop replaced by a recorder."""
+    """What ``look_and_act.interact_with_app`` was asked, in place of working by sight."""
 
     def __init__(self):
         self.calls = []
@@ -76,6 +77,14 @@ class Handlers:
                 "final_message": f"worked in {payload.get('app_name')}"}
 
 
+def stand_in_for_sight(monkeypatch, answer):
+    """*answer* carries out ``interact_with_app``, under its real contract."""
+    async def interact_with_app(payload):
+        return await answer(payload)
+    setattr(interact_with_app, acm.ATTR, getattr(look_and_act.interact_with_app, acm.ATTR))
+    monkeypatch.setattr(look_and_act, "interact_with_app", interact_with_app)
+
+
 @pytest.fixture
 def live(world, monkeypatch):
     """The two-brain world with the REAL dispatch and catalogue: the planner
@@ -85,15 +94,11 @@ def live(world, monkeypatch):
     contracts, retries and narration, not about choosing the hands."""
     from backend.core import app_readability
     monkeypatch.setattr(app_readability, "readable", lambda app: False)
-    from backend.neural_mesh.agents.native_app_control_agent import NativeAppControlAgent
-
     monkeypatch.setattr(vdb, "capability_catalogue_text", REAL_CATALOGUE)
     rto = rto_mod.get_runtime_task_orchestrator()
-    rto.__dict__.pop("_dispatch_to_agent", None)          # the real dispatch
-    agent = NativeAppControlAgent()
+    monkeypatch.setattr(rto, "_dispatch_to_agent", type(rto)._dispatch_to_agent.__get__(rto))   # the real dispatch
     handlers = Handlers()
-    agent._interact_with_app = handlers.interact            # the handler dispatch_action calls
-    rto._live_agents["native_app_control_agent"] = agent
+    stand_in_for_sight(monkeypatch, lambda payload: handlers.interact(payload))
     opened = []
 
     async def open_app(name):
@@ -138,12 +143,9 @@ def test_the_catalogue_and_dispatch_are_derived_from_the_same_contracts():
             continue
         payload, _ = rto._agent_payload(agent_id, "g", {"goal": "g", "capability": name})
         assert payload["action"] == contract.name
-        cls = getattr(__import__(resolved.binding.module, fromlist=["x"]), resolved.binding.class_name)
-        declared = acm.declared_actions(cls)
-        if contract.entry:
-            assert contract.name == resolved.binding.entry
-        else:
-            assert contract.name in declared and declared[contract.name].handler
+        binding = resolved.binding
+        owner = binding.tools() if binding.is_tools else getattr(binding.tools(), binding.class_name)
+        assert contract.name == binding.entry if contract.entry else acm.declared_actions(owner)[contract.name].handler
     assert checked_declared >= 10
 
 
@@ -219,23 +221,24 @@ def test_unmet_reports_what_was_asked_and_what_came_back():
 
 
 # ============================================================ the agents run only what they declare
-def test_an_agent_runs_only_its_declared_actions():
+def test_an_agent_and_a_tool_module_run_only_what_they_declare(monkeypatch):
     from backend.neural_mesh.agents.app_inventory_service import AppInventoryService
-    from backend.neural_mesh.agents.native_app_control_agent import NativeAppControlAgent
     from backend.neural_mesh.agents.spatial_awareness_agent import SpatialAwarenessAgent
 
     handlers = Handlers()
-    agent = NativeAppControlAgent()
+
+    async def run(payload):
+        return await acm.dispatch_action(look_and_act, payload)
 
     async def scenario():
         with pytest.raises(ValueError, match=r"Unknown action 'open_app'\. Supported: 'interact_with_app'"):
-            await agent.execute_task({"action": "open_app"})
+            await run({"action": "open_app"})
         with pytest.raises(ValueError, match="requires an 'action'"):
-            await agent.execute_task({"goal": "open Safari"})
-        misfit = await agent.execute_task({"action": "interact_with_app", "goal": "open Safari"})
-        agent._interact_with_app = handlers.interact       # nothing below touches the screen
-        ran = await agent.execute_task({"action": "interact_with_app", "goal": "open it",
-                                        "app_name": "Safari"})
+            await run({"goal": "open Safari"})
+        misfit = await run({"action": "interact_with_app", "goal": "open Safari"})
+        stand_in_for_sight(monkeypatch, handlers.interact)       # nothing below touches the screen
+        ran = await run({"action": "interact_with_app", "goal": "open it",
+                         "app_name": "Safari"})
         with pytest.raises(ValueError, match="Unknown action 'get_active_app'"):
             await SpatialAwarenessAgent().execute_task({"action": "get_active_app"})
         with pytest.raises(ValueError, match="requires 'app_name'"):
@@ -250,7 +253,7 @@ def test_an_agent_runs_only_its_declared_actions():
     assert inventory is None
 
 
-def test_the_fast_path_label_is_dispatched_as_the_declared_action_with_its_fields():
+def test_the_fast_path_label_is_dispatched_as_the_declared_action_with_its_fields(monkeypatch):
     """The Mind's "open_app" with the classifier's target_app reaches
     interact_with_app with app_name; without it nothing runs."""
     rto = rto_mod.RuntimeTaskOrchestrator()
@@ -265,11 +268,10 @@ def test_the_fast_path_label_is_dispatched_as_the_declared_action_with_its_field
 
     calls = []
 
-    class Agent:
-        async def execute_task(self, payload):
-            calls.append(payload)
-            return {"success": True}
-    rto._live_agents["native_app_control_agent"] = Agent()
+    async def ran(payload):
+        calls.append(payload)
+        return {"success": True}
+    stand_in_for_sight(monkeypatch, ran)
     result = asyncio.run(rto._dispatch_to_agent(
         "native_app_control_agent", "open Safari", {"goal": "open Safari", "capability": "open_app"}))
     assert result["success"] is False and "app_name" in result["error"] and calls == []
@@ -413,7 +415,7 @@ def test_a_retried_failure_is_not_narrated_and_the_outcome_is_said_once(live, mo
     async def interact(payload):
         await asyncio.sleep(0.6)
         return await slow(payload)
-    live.rto._live_agents["native_app_control_agent"]._interact_with_app = interact
+    stand_in_for_sight(monkeypatch, interact)
     real_open = desktop_open.open_app
 
     async def open_app(name):

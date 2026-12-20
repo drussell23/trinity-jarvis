@@ -614,8 +614,8 @@ def test_a_role_travels_to_the_mind_and_the_answer_says_who_served(monkeypatch):
     assert answer.usage["prompt_tokens"] == 900
 
 
-def test_the_sight_agent_locates_and_the_screen_question_looks():
-    from backend.neural_mesh.agents import native_app_control_agent as nac
+def test_work_by_sight_locates_and_the_screen_question_looks():
+    from backend.core import look_and_act
     from backend.vision import screen_question as sq
-    assert "role=LOCATE" in inspect.getsource(nac.NativeAppControlAgent._ask_jprime_for_action)
+    assert "role=LOCATE" in inspect.getsource(look_and_act._ask_mind)
     assert "role=LOOK" in inspect.getsource(sq)

@@ -126,11 +126,6 @@ _DEFAULT_GCP_VM_STARTUP_TIMEOUT = 600.0  # 10 min base (APARS can extend this)
 _DEFAULT_GCP_VM_MODEL_LOAD_BUFFER = 300.0  # 5 min extra for model loading
 _DEFAULT_GCP_VM_APARS_HARD_CAP = 1500.0  # 25 min hard cap with APARS extensions
 
-# v219.0: Invincible Node Timeouts - for hollow client GCP Spot VM
-_DEFAULT_INVINCIBLE_NODE_QUICK_CHECK_TIMEOUT = 15.0  # Quick check during startup (non-blocking)
-_DEFAULT_INVINCIBLE_NODE_BACKGROUND_TIMEOUT = 600.0  # Max wait for background wake-up
-_DEFAULT_INVINCIBLE_NODE_HEALTH_POLL_INTERVAL = 5.0  # Health poll interval during wake-up
-
 # Lock timeouts
 _DEFAULT_STARTUP_LOCK_TIMEOUT = 30.0
 _DEFAULT_TAKEOVER_HANDOVER_TIMEOUT = 15.0
@@ -291,25 +286,6 @@ class StartupTimeouts:
         "GCP_VM_APARS_HARD_CAP", _DEFAULT_GCP_VM_APARS_HARD_CAP, min_val=300.0
     ))
     """Hard cap for APARS extended timeouts (prevents unbounded waits)."""
-
-    # -------------------------------------------------------------------------
-    # Invincible Node Timeouts (v219.0)
-    # -------------------------------------------------------------------------
-
-    invincible_node_quick_check_timeout: float = field(default_factory=lambda: get_env_float(
-        "JARVIS_INVINCIBLE_QUICK_CHECK_TIMEOUT", _DEFAULT_INVINCIBLE_NODE_QUICK_CHECK_TIMEOUT, min_val=1.0
-    ))
-    """Quick check timeout during startup - if node responds within this, startup proceeds immediately."""
-
-    invincible_node_background_timeout: float = field(default_factory=lambda: get_env_float(
-        "JARVIS_INVINCIBLE_BACKGROUND_TIMEOUT", _DEFAULT_INVINCIBLE_NODE_BACKGROUND_TIMEOUT, min_val=30.0
-    ))
-    """Max wait time for background Invincible Node wake-up after quick check times out."""
-
-    invincible_node_health_poll_interval: float = field(default_factory=lambda: get_env_float(
-        "JARVIS_INVINCIBLE_HEALTH_POLL_INTERVAL", _DEFAULT_INVINCIBLE_NODE_HEALTH_POLL_INTERVAL, min_val=1.0
-    ))
-    """Interval between health polls during Invincible Node wake-up."""
 
     # -------------------------------------------------------------------------
     # Lock Timeouts
@@ -909,7 +885,6 @@ class StartupTimeoutCalculator:
 # Default values for StartupConfig
 _DEFAULT_TRINITY_ENABLED = True
 _DEFAULT_GCP_ENABLED = False
-_DEFAULT_HOLLOW_RAM_THRESHOLD_GB = 32.0
 
 
 @dataclass
@@ -918,7 +893,7 @@ class StartupConfig:
     Unified startup configuration combining all startup-related settings.
 
     This dataclass composes:
-    - Feature flags (Trinity, GCP, Hollow Client)
+    - Feature flags (Trinity, GCP)
     - All phase budgets from PhaseBudgets
     - All operation timeouts from StartupTimeouts
 
@@ -929,7 +904,6 @@ class StartupConfig:
     ----------------------
     - JARVIS_TRINITY_ENABLED: Enable Trinity components (default: True)
     - JARVIS_GCP_ENABLED: Enable GCP cloud services (default: False)
-    - JARVIS_HOLLOW_RAM_THRESHOLD_GB: RAM threshold for Hollow Client (default: 32.0)
 
     All PhaseBudgets and StartupTimeouts env vars are also supported.
 
@@ -961,11 +935,6 @@ class StartupConfig:
         "JARVIS_GCP_ENABLED", _DEFAULT_GCP_ENABLED
     ))
     """Whether GCP cloud services are enabled."""
-
-    hollow_ram_threshold_gb: float = field(default_factory=lambda: get_env_float(
-        "JARVIS_HOLLOW_RAM_THRESHOLD_GB", _DEFAULT_HOLLOW_RAM_THRESHOLD_GB, min_val=0.0
-    ))
-    """RAM threshold in GB for Hollow Client enforcement."""
 
     # -------------------------------------------------------------------------
     # Composed Configuration Objects
@@ -1010,7 +979,6 @@ class StartupConfig:
         logger.info("[StartupConfig] Configuration loaded:")
         logger.info(f"[StartupConfig]   Trinity enabled: {self.trinity_enabled}")
         logger.info(f"[StartupConfig]   GCP enabled: {self.gcp_enabled}")
-        logger.info(f"[StartupConfig]   Hollow RAM threshold: {self.hollow_ram_threshold_gb} GB")
         logger.info(f"[StartupConfig]   Max timeout: {self.timeouts.max_timeout}s")
         logger.info(f"[StartupConfig]   Phase budgets:")
         for phase, budget in self.get_phase_budgets().items():
@@ -1167,5 +1135,4 @@ __all__ = [
     # StartupConfig defaults
     "_DEFAULT_TRINITY_ENABLED",
     "_DEFAULT_GCP_ENABLED",
-    "_DEFAULT_HOLLOW_RAM_THRESHOLD_GB",
 ]

@@ -167,10 +167,10 @@ def publish_heavy_spawn_admission(
 class StateDeclaration:
     """Declares the authoritative source for a state concept."""
 
-    concept: str               # e.g., "gcp_vm_readiness"
+    concept: str               # e.g., "startup_memory_mode"
     description: str
-    authoritative_source: str  # e.g., "supervisor._invincible_node_ready"
-    secondary_sources: tuple   # e.g., ("env:JARVIS_INVINCIBLE_NODE_IP", ...)
+    authoritative_source: str  # e.g., "env:JARVIS_STARTUP_MEMORY_MODE"
+    secondary_sources: tuple   # e.g., ("env:JARVIS_STARTUP_EFFECTIVE_MODE", ...)
     version: str = "1.0.0"
 
 
@@ -194,16 +194,6 @@ class ConsistencyResult:
 # ===========================================================================
 
 STATE_DECLARATIONS: Dict[str, StateDeclaration] = {
-    "gcp_vm_readiness": StateDeclaration(
-        concept="gcp_vm_readiness",
-        description="Whether the GCP Invincible Node VM is ready and routable",
-        authoritative_source="supervisor._invincible_node_ready",
-        secondary_sources=(
-            "supervisor._invincible_node_ip",
-            "env:JARVIS_INVINCIBLE_NODE_IP",
-            "env:JARVIS_HOLLOW_CLIENT_ACTIVE",
-        ),
-    ),
     "prime_routing_mode": StateDeclaration(
         concept="prime_routing_mode",
         description="Whether PrimeRouter is routing to GCP, local, or cloud",
@@ -247,85 +237,6 @@ def get_state_declaration(concept: str) -> Optional[StateDeclaration]:
 # ===========================================================================
 # Validator Implementations
 # ===========================================================================
-
-def _validate_gcp_vm_readiness(
-    supervisor: Optional[Any] = None,
-    **kwargs: Any,
-) -> ConsistencyResult:
-    """
-    Check consistency of GCP VM readiness across all representations.
-
-    Authoritative: supervisor._invincible_node_ready (bool)
-    Secondary:
-      - supervisor._invincible_node_ip (should be non-None iff ready=True)
-      - env:JARVIS_INVINCIBLE_NODE_IP (should be set iff ready=True)
-      - env:JARVIS_HOLLOW_CLIENT_ACTIVE (should be "true" iff ready=True)
-    """
-    concept = "gcp_vm_readiness"
-    divergences: List[str] = []
-
-    if supervisor is None:
-        return ConsistencyResult(
-            concept=concept,
-            consistent=True,
-            authoritative_value=None,
-            divergences=["skipped: supervisor not provided"],
-        )
-
-    ready = getattr(supervisor, "_invincible_node_ready", None)
-    ip = getattr(supervisor, "_invincible_node_ip", None)
-    env_ip = os.environ.get("JARVIS_INVINCIBLE_NODE_IP", "")
-    env_hollow = os.environ.get("JARVIS_HOLLOW_CLIENT_ACTIVE", "").lower()
-
-    if ready is None:
-        return ConsistencyResult(
-            concept=concept,
-            consistent=True,
-            authoritative_value=None,
-            divergences=["skipped: supervisor._invincible_node_ready not found"],
-        )
-
-    auth_value = str(ready)
-
-    # Check: if ready=True, IP must be set
-    if ready and not ip:
-        divergences.append(
-            f"ready=True but _invincible_node_ip is None/empty"
-        )
-
-    # Check: if ready=False, IP should not be set (stale)
-    if not ready and ip:
-        divergences.append(
-            f"ready=False but _invincible_node_ip='{ip}' (stale)"
-        )
-
-    # Check: env var should agree with in-memory
-    if ready and not env_ip:
-        divergences.append(
-            "ready=True but JARVIS_INVINCIBLE_NODE_IP env var not set"
-        )
-    if not ready and env_ip:
-        divergences.append(
-            f"ready=False but JARVIS_INVINCIBLE_NODE_IP='{env_ip}' (stale env var)"
-        )
-
-    # Check: hollow client active should agree
-    if ready and env_hollow != "true":
-        divergences.append(
-            f"ready=True but JARVIS_HOLLOW_CLIENT_ACTIVE='{env_hollow}' (expected 'true')"
-        )
-    if not ready and env_hollow == "true":
-        divergences.append(
-            "ready=False but JARVIS_HOLLOW_CLIENT_ACTIVE='true' (stale)"
-        )
-
-    return ConsistencyResult(
-        concept=concept,
-        consistent=len(divergences) == 0,
-        authoritative_value=auth_value,
-        divergences=divergences,
-    )
-
 
 def _validate_prime_routing_mode(
     prime_router: Optional[Any] = None,
@@ -474,7 +385,6 @@ def _validate_heavy_spawn_admission(**kwargs: Any) -> ConsistencyResult:
 
 # Map concept → validator function
 _VALIDATORS: Dict[str, Callable[..., ConsistencyResult]] = {
-    "gcp_vm_readiness": _validate_gcp_vm_readiness,
     "prime_routing_mode": _validate_prime_routing_mode,
     "startup_memory_mode": _validate_startup_memory_mode,
     "heavy_spawn_admission": _validate_heavy_spawn_admission,
@@ -496,7 +406,7 @@ def validate_consistency(
 
     Args:
         concept: If provided, check only this concept. If None, check all.
-        supervisor: The UnifiedSupervisor instance (needed for GCP VM readiness).
+        supervisor: The UnifiedSupervisor instance (kept for callers; no check needs it now).
         prime_router: The PrimeRouter instance (needed for routing mode).
 
     Returns:

@@ -538,15 +538,14 @@ def test_a_task_on_jarvis_own_display_goes_on_by_sight_when_the_hands_ask_for_it
     async def operate(app, goal, **kw):
         return h.HandsOutcome(h.NEEDS_SIGHT, app, "the Record button on the canvas", ["looked"])
 
-    class Sight:
-        async def _interact_with_app(self, payload):
-            seen.append(payload["goal"])
-            return {"success": True, "final_message": "Pressed Record."}
+    async def by_sight(payload):
+        seen.append(payload["goal"])
+        return {"success": True, "final_message": "Pressed Record."}
     monkeypatch.setattr(h, "operate", operate)
     monkeypatch.setattr(ghost_task, "_vision_fallback_available", lambda: True)
     runner = next(fn for name, fn in inspect.getmembers(ghost_task, inspect.iscoroutinefunction)
-                  if "sight_agent" in inspect.signature(fn).parameters)
-    out = asyncio.run(runner("Recorder", "start recording", actuator=None, gate=None, brain=None, sight_agent=Sight()))
+                  if "by_sight" in inspect.signature(fn).parameters)
+    out = asyncio.run(runner("Recorder", "start recording", actuator=None, gate=None, brain=None, by_sight=by_sight))
     assert seen == ["start recording"] and out.ended == ghost_task.DONE and out.summary == "Pressed Record."
 
 

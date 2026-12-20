@@ -25,7 +25,7 @@ from backend.core.runtime_task_orchestrator import (
 
 
 def _binding(**kw):
-    base = dict(agent_id="mail_agent", module="json", class_name="", agent_type="workspace",
+    base = dict(agent_id="mail_agent", module="json", class_name="Agent", agent_type="workspace",
                 capabilities={"read_email", "handle_workspace_query"})
     base.update(kw)
     return ab.AgentBinding(**base)

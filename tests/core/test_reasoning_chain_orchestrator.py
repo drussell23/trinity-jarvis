@@ -1,8 +1,8 @@
 """Tests for ReasoningChainOrchestrator."""
 import asyncio
 import pytest
-from typing import List
 from unittest.mock import AsyncMock, MagicMock, patch
+from backend.core.intent_classifier import ClassificationResult, CommandIntent
 from backend.core.reasoning_chain_orchestrator import (
     ChainPhase,
     ChainConfig,
@@ -251,23 +251,9 @@ def _mock_detection_result(is_proactive: bool, confidence: float = 0.9):
     )
 
 
-def _mock_prediction_result(intents: List[str] = None):
-    """Create a mock PredictionResult."""
-    intents = intents or ["check email", "check calendar", "open Slack"]
-    tasks = []
-    for i, intent in enumerate(intents):
-        task = MagicMock()
-        task.goal = intent
-        task.priority = i + 1
-        task.target_app = None
-        task.category = MagicMock(name="WORK_MODE")
-        tasks.append(task)
-    result = MagicMock()
-    result.original_query = "start my day"
-    result.confidence = 0.88
-    result.expanded_tasks = tasks
-    result.reasoning = "Morning workflow detected"
-    return result
+def _the_minds_split(steps=("check email", "check calendar", "open Slack")):
+    """The Mind's reading of a chained command (intent_classifier)."""
+    return ClassificationResult(CommandIntent.ACTION, 0.88, "ai:test", "", steps=tuple(steps))
 
 
 # ---------------------------------------------------------------------------
@@ -284,9 +270,7 @@ class TestOrchestratorShadowPhase:
         mock_detector = AsyncMock()
         mock_detector.detect.return_value = _mock_detection_result(True, 0.92)
         orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result()
-        orch._planner = mock_planner
+        orch._split = AsyncMock(return_value=_the_minds_split())
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result is None
         mock_detector.detect.assert_called_once_with("start my day")
@@ -299,9 +283,7 @@ class TestOrchestratorShadowPhase:
         mock_detector = AsyncMock()
         mock_detector.detect.return_value = _mock_detection_result(True, 0.92)
         orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result()
-        orch._planner = mock_planner
+        orch._split = AsyncMock(return_value=_the_minds_split())
         await orch.process("start my day", context={}, trace_id="t1")
         assert orch._shadow_metrics.total_detections == 1
         assert orch._shadow_metrics.would_expand_count == 1
@@ -337,9 +319,7 @@ class TestOrchestratorSoftEnable:
         mock_detector = AsyncMock()
         mock_detector.detect.return_value = _mock_detection_result(True, 0.92)
         orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result()
-        orch._planner = mock_planner
+        orch._split = AsyncMock(return_value=_the_minds_split())
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result is not None
         assert result.handled is True
@@ -356,9 +336,7 @@ class TestOrchestratorFullEnable:
         mock_detector = AsyncMock()
         mock_detector.detect.return_value = _mock_detection_result(True, 0.92)
         orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result()
-        orch._planner = mock_planner
+        orch._split = AsyncMock(return_value=_the_minds_split())
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result is not None
         assert result.handled is True
@@ -372,9 +350,7 @@ class TestOrchestratorFullEnable:
         mock_detector = AsyncMock()
         mock_detector.detect.return_value = _mock_detection_result(True, 0.88)
         orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result()
-        orch._planner = mock_planner
+        orch._split = AsyncMock(return_value=_the_minds_split())
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result.needs_confirmation is True
 
@@ -391,15 +367,13 @@ class TestOrchestratorErrorHandling:
         assert result is None
 
     @pytest.mark.asyncio
-    async def test_planner_failure_returns_none(self):
+    async def test_a_mind_that_fails_returns_none(self):
         config = ChainConfig(phase=ChainPhase.FULL_ENABLE, proactive_threshold=0.6, active=True)
         orch = ReasoningChainOrchestrator(config=config)
         mock_detector = AsyncMock()
         mock_detector.detect.return_value = _mock_detection_result(True, 0.92)
         orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.side_effect = Exception("planner exploded")
-        orch._planner = mock_planner
+        orch._split = AsyncMock(side_effect=Exception("the Mind is away"))
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result is None
 
@@ -417,6 +391,34 @@ class TestOrchestratorErrorHandling:
         orch._detector = mock_detector
         result = await orch.process("start my day", context={}, trace_id="t1")
         assert result is None
+
+
+class TestTheMindSplits:
+    """The parts are the Mind's own steps, through the real split."""
+
+    @staticmethod
+    def _orchestrator(monkeypatch, steps):
+        import backend.core.intent_classifier as ic
+        classifier = MagicMock(classify_async=AsyncMock(return_value=_the_minds_split(steps)))
+        monkeypatch.setattr(ic, "get_intent_classifier", lambda: classifier)
+        orch = ReasoningChainOrchestrator(config=ChainConfig(
+            phase=ChainPhase.FULL_ENABLE, proactive_threshold=0.6, active=True))
+        orch._detector = AsyncMock()
+        orch._detector.detect.return_value = _mock_detection_result(True, 0.92)
+        return orch, classifier
+
+    @pytest.mark.asyncio
+    async def test_the_parts_are_the_minds_steps_in_order(self, monkeypatch):
+        orch, classifier = self._orchestrator(monkeypatch, ["open Notes", "check my mail"])
+        result = await orch.process("open Notes and check my mail", context={}, trace_id="t1")
+        assert result.expanded_intents == ["open Notes", "check my mail"]
+        assert result.audit_trail["expansion"] == {"confidence": 0.88, "intent_count": 2}
+        classifier.classify_async.assert_awaited_once_with("open Notes and check my mail")
+
+    @pytest.mark.asyncio
+    async def test_one_request_is_left_whole_for_the_caller(self, monkeypatch):
+        orch, _ = self._orchestrator(monkeypatch, [])
+        assert await orch.process("start my day", context={}, trace_id="t1") is None
 
 
 class TestOrchestratorSingleton:
@@ -453,11 +455,7 @@ class TestEndToEndChain:
         mock_detector.detect.return_value = _mock_detection_result(True, 0.95)
         orch._detector = mock_detector
 
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result(
-            ["check email", "check calendar", "open Slack"]
-        )
-        orch._planner = mock_planner
+        orch._split = AsyncMock(return_value=_the_minds_split(["check email", "check calendar", "open Slack"]))
 
         result = await orch.process("start my day", context={}, trace_id="e2e-test")
 
@@ -468,7 +466,7 @@ class TestEndToEndChain:
         assert result.trace_id == "e2e-test"
         assert result.total_ms > 0
         assert mock_detector.detect.call_count == 1
-        assert mock_planner.expand_intent.call_count == 1
+        assert orch._split.await_count == 1
 
         # Verify audit trail
         assert "detection" in result.audit_trail
@@ -496,9 +494,7 @@ class TestEndToEndChain:
         mock_detector = AsyncMock()
         mock_detector.detect.return_value = _mock_detection_result(True, 0.9)
         orch._detector = mock_detector
-        mock_planner = AsyncMock()
-        mock_planner.expand_intent.return_value = _mock_prediction_result()
-        orch._planner = mock_planner
+        orch._split = AsyncMock(return_value=_the_minds_split())
 
         for i in range(5):
             await orch.process(f"command {i}", context={}, trace_id=f"shadow-{i}")

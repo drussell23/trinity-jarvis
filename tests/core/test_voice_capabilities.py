@@ -30,9 +30,9 @@ def allowed():
 # --------------------------------------------------------------- the web agent
 
 def test_the_web_agent_declares_what_it_does_with_its_arguments(allowed):
-    from backend.neural_mesh.agents.web_search_agent import WebSearchAgent
+    from backend.core import web_tools
 
-    declared = declared_actions(WebSearchAgent)
+    declared = declared_actions(web_tools)
     assert {"web_research", "read_web_page"} <= set(declared)
     assert allowed.get("web_research") == "web_search_agent" and allowed.get("read_web_page") == "web_search_agent"
     schemas = ab.action_arg_schemas(allowed)
@@ -53,49 +53,42 @@ class _Service:
         return {"url": url, "title": "T", "text": "page"}
 
 
-def _agent(monkeypatch):
-    from backend.neural_mesh.agents import web_search_agent as wsa
+def _web(monkeypatch):
+    """The web tools over a stand-in service: ``(run, service)``."""
+    from backend.core import web_tools
+    from backend.core.action_contract import dispatch_action
 
-    agent = wsa.WebSearchAgent.__new__(wsa.WebSearchAgent)
-    agent._service = _Service()
-    agent._history, agent._history_limit = [], 10
-    agent.knowledge_graph = None
+    service = _Service()
 
-    async def compose(self, goal, report, sources):
+    async def compose(goal, report, sources):
         return f"answer to {goal} [1]"
-    monkeypatch.setattr(wsa.WebSearchAgent, "_compose_answer", compose)
-    return agent
+    monkeypatch.setattr(web_tools, "_service", lambda: service)
+    monkeypatch.setattr(web_tools, "compose_answer", compose)
+    return (lambda payload: asyncio.run(dispatch_action(web_tools, payload))), service
 
 
 def test_research_answers_from_the_goal_when_no_query_is_given(monkeypatch):
-    agent = _agent(monkeypatch)
-    out = asyncio.run(agent.execute_task({"action": "web_research", "goal": "latest NBA news"}))
-    assert agent._service.queries == ["latest NBA news"]
+    run, service = _web(monkeypatch)
+    out = run({"action": "web_research", "goal": "latest NBA news"})
+    assert service.queries == ["latest NBA news"]
     assert out["answer"] == "answer to latest NBA news [1]" and out["sources"][0]["url"] == "https://example.org/a"
     assert out["result"].startswith("answer to latest NBA news [1]") and "Sources:" in out["result"]
 
 
-def test_a_goal_without_a_verb_means_find_out_and_answer(monkeypatch):
-    agent = _agent(monkeypatch)
-    for action in ("", "execute"):
-        out = asyncio.run(agent.execute_task({"action": action, "goal": "who won"}))
-        assert out["action"] == "web_answer"
-
-
 def test_undeclared_verbs_do_not_exist_and_a_page_needs_its_url(monkeypatch):
-    agent = _agent(monkeypatch)
+    run, service = _web(monkeypatch)
     with pytest.raises(ValueError, match="Unknown action"):
-        asyncio.run(agent.execute_task({"action": "research_report", "goal": "x"}))
+        run({"action": "research_report", "goal": "x"})
     with pytest.raises(ValueError, match="url"):
-        asyncio.run(agent.execute_task({"action": "read_web_page"}))
-    out = asyncio.run(agent.execute_task({"action": "read_web_page", "url": "https://example.org"}))
+        run({"action": "read_web_page"})
+    out = run({"action": "read_web_page", "url": "https://example.org"})
     assert out["result"]["url"] == "https://example.org"
 
 
 def test_research_with_nothing_to_look_up_is_refused(monkeypatch):
-    agent = _agent(monkeypatch)
+    run, service = _web(monkeypatch)
     with pytest.raises(ValueError, match="look up"):
-        asyncio.run(agent.execute_task({"action": "web_research"}))
+        run({"action": "web_research"})
 
 
 # --------------------------------------------------------------- the planner's call

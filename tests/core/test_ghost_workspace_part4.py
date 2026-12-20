@@ -613,26 +613,24 @@ async def test_hands_replays_live_in_their_own_keyspace_and_a_broken_one_is_forg
 
 
 @pytest.mark.asyncio
-async def test_the_sight_fallback_goes_through_the_leased_entry(monkeypatch):
-    from backend.core import app_hands, ghost_task
+async def test_the_sight_fallback_is_the_one_tool(monkeypatch):
+    from backend.core import app_hands, ghost_task, look_and_act
 
-    called: List[str] = []
+    called: List[dict] = []
 
-    class Agent:
-        async def _interact_with_app(self, payload):
-            called.append("leased")
-            return {"success": True, "final_message": "done by sight", "actions": []}
-
-        async def _interact_unleased(self, payload):          # pragma: no cover -- never
-            called.append("unleased")
-            return {"success": True}
+    async def by_sight(payload):
+        called.append(payload)
+        return {"success": True, "final_message": "done by sight", "actions": []}
 
     async def unreadable(app, goal, **k):
         return app_hands.HandsOutcome(app_hands.NO_CONTROLS, app, "no controls")
     monkeypatch.setattr(app_hands, "operate", unreadable)
     monkeypatch.setattr(ghost_task, "_vision_fallback_available", lambda: True)
-    out = await ghost_task.act_on_ghost("Canvas", "draw", sight_agent=Agent())
-    assert out.ok and called == ["leased"]
+    out = await ghost_task.act_on_ghost("Canvas", "draw", by_sight=by_sight)
+    assert out.ok and called == [{"app_name": "Canvas", "goal": "draw"}]
+    # Nothing stands in for it: the tool, which takes the lease itself.
+    monkeypatch.setattr(look_and_act, "interact_with_app", by_sight)
+    assert (await ghost_task.act_on_ghost("Canvas", "draw")).ok and len(called) == 2
 
 
 @pytest.mark.asyncio

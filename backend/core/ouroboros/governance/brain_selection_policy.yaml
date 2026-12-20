@@ -860,7 +860,6 @@ assistant_models:
     # The hands' vision fallbacks (when the Mind cannot see). conserve: the
     # cheaper qualified model a task past its soft cap uses instead.
     hands_vision: {provider: claude, model: claude-sonnet-5-5, conserve: claude-haiku-5-5}
-    native_control_plan: {provider: claude, model: claude-sonnet-5-5, conserve: claude-haiku-5-5}
     native_control_act: {provider: claude, model: claude-sonnet-5-5, conserve: claude-haiku-5-5}
     # Anthropic's computer-use tool, as the loop speaks it: computer_20251124
     # with its beta header. The current Sonnet (5.5) takes computer use only

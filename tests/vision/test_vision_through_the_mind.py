@@ -210,69 +210,35 @@ def test_no_second_vision_server_is_dialled():
 
 # -- the app-control agent ------------------------------------------------------------------------
 
-@pytest.fixture
-def agent():
-    from backend.neural_mesh.agents import native_app_control_agent as naca
-    return naca, naca.NativeAppControlAgent.__new__(naca.NativeAppControlAgent)
+async def _decide():
+    from backend.core import look_and_act
+    return await look_and_act.decide(base64.b64encode(_jpeg()).decode(), "Terminal", "goal", [])
 
 
-async def test_the_agent_asks_the_mind_and_keeps_the_answers_grid(mind, agent):
-    _, a = agent
+async def test_work_by_sight_asks_the_mind_and_keeps_the_answers_grid(mind):
     mind.text = '{"done": false, "action_type": "click", "detail": {"element": "Run", "x": 855, "y": 830}, "message": "m"}'
-    decision = await a._ask_jprime_for_action(base64.b64encode(_jpeg()).decode(), "goal", "Terminal", [])
+    decision = await _decide()
     assert decision["action_type"] == "click" and decision["coordinate_grid"] == 1000
     assert not decision.get("failed")
 
 
 async def test_a_step_that_could_not_see_is_a_failed_step_and_spends_nothing_behind_the_switch(
-        mind, agent, monkeypatch):
-    naca, a = agent
+        mind, monkeypatch):
     mind.status = 503
     # Claude switched off: the seam refuses before any client is touched.
     from backend.core import voice_brain_lane
     touched: List[str] = []
     monkeypatch.setenv("JARVIS_CLAUDE_ENABLED", "false")
     monkeypatch.setattr(voice_brain_lane, "claude_client", lambda: touched.append("client"))
-    decision = await a._ask_jprime_for_action(base64.b64encode(_jpeg()).decode(), "goal", "Terminal", [])
-    assert decision["failed"] is True and decision["done"] is False
+    decision = await _decide()
+    assert decision["failed"] is True and not decision.get("done")
     assert decision["message"].startswith("I could not see the screen")
     assert "DOUBLEWORD_VISION_MODEL" in decision["message"] and touched == []
 
 
-def test_the_agent_starts_no_cloud_machine_to_look_and_asks_the_switch_before_every_paid_call():
+def test_work_by_sight_starts_no_cloud_machine_to_look():
     import inspect
-    from backend.neural_mesh.agents import native_app_control_agent as naca
+    from backend.core import look_and_act
 
-    source = inspect.getsource(naca)
+    source = inspect.getsource(look_and_act)
     assert "ensure_vision_available" not in source and "get_vision_health" not in source
-    # Every paid call goes through the one seam, which asks the switches first
-    # (tests/core/test_seam_batch_0b2.py): no client, key or model of its own.
-    assert "import anthropic" not in source and "AsyncAnthropic" not in source and "ANTHROPIC_API_KEY" not in source
-    assert source.count("voice_brain_lane.claude_message(") == 2
-
-
-def test_a_blind_decision_ends_the_task_as_a_failure():
-    """The loop is one long coroutine over a live screen; what it does with a
-    failed decision is pinned in its source."""
-    import inspect
-    from backend.neural_mesh.agents import native_app_control_agent as naca
-
-    # The loop runs inside the screen lease (core.screen_lease), on the screen
-    # chosen for the goal (the user's, or JARVIS's display): its body is
-    # _steps (run by _run_steps, which stops it with the command), which
-    # _interact_unleased calls with that screen.
-    source = inspect.getsource(naca.NativeAppControlAgent._steps)
-    failed = source.index('if decision.get("failed"):')
-    assert source.index("final_message = msg", failed) < source.index("break", failed) < source.index("if done:")
-
-
-def test_a_position_from_the_model_is_clicked_in_display_points(agent, monkeypatch):
-    _, a = agent
-    from backend.core import native_display
-    monkeypatch.setattr(native_display, "main_display_size", lambda: (1440, 900))
-    shot = base64.b64encode(_jpeg((1536, 960))).decode()
-    assert a._in_screen_points({"element": "Run", "x": 855, "y": 830}, 1000, shot) == {"element": "Run", "x": 1231, "y": 747}
-    assert a._in_screen_points({"x": 768, "y": 480}, None, shot) == {"x": 720, "y": 450}     # pixels of what was sent
-    monkeypatch.setattr(native_display, "main_display_size", lambda: None)                    # no display to ask
-    assert a._in_screen_points({"x": 855, "y": 830}, 1000, shot) == {"x": 855, "y": 830}
-    assert a._in_screen_points({"x": "left", "y": 1}, 1000, shot) == {"x": "left", "y": 1}    # unconvertible: unchanged

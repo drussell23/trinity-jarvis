@@ -39,7 +39,6 @@ if TYPE_CHECKING:
     from .communication.agent_communication_bus import AgentCommunicationBus
     from .knowledge.shared_knowledge_graph import SharedKnowledgeGraph
     from .registry.agent_registry import AgentRegistry
-    from .orchestration.multi_agent_orchestrator import MultiAgentOrchestrator
     from .base.base_neural_mesh_agent import BaseNeuralMeshAgent
     from .config import NeuralMeshConfig
 
@@ -73,7 +72,6 @@ _lazy_modules = {
     "AgentCommunicationBus": (".communication.agent_communication_bus", "AgentCommunicationBus"),
     "SharedKnowledgeGraph": (".knowledge.shared_knowledge_graph", "SharedKnowledgeGraph"),
     "AgentRegistry": (".registry.agent_registry", "AgentRegistry"),
-    "MultiAgentOrchestrator": (".orchestration.multi_agent_orchestrator", "MultiAgentOrchestrator"),
     "BaseNeuralMeshAgent": (".base.base_neural_mesh_agent", "BaseNeuralMeshAgent"),
     "NeuralMeshConfig": (".config", "NeuralMeshConfig"),
 

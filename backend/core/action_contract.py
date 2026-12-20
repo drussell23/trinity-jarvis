@@ -364,24 +364,25 @@ def supported_text(contracts: Dict[str, ActionContract]) -> str:
     return ", ".join(repr(n) for n in sorted(contracts))
 
 
-async def dispatch_action(agent: Any, payload: Dict[str, Any]) -> Any:
-    """An agent's ``execute_task``: run the declared action *payload* names.
+async def dispatch_action(owner: Any, payload: Dict[str, Any]) -> Any:
+    """Run the declared action *payload* names: *owner* is a module of tools
+    (functions taking the payload) or an agent (its ``execute_task``).
 
-    The action must be one the agent declares (else ValueError naming the
+    The action must be one the owner declares (else ValueError naming the
     ones it does). Its arguments are checked against the same contract
     BEFORE dispatch, by the caller that built the payload
     (``RuntimeTaskOrchestrator._agent_payload``, the deep brain's plan
     admission); the handler keeps its own checks and the result shape its
     callers rely on."""
-    contracts = declared_actions(type(agent))
+    contracts = declared_actions(owner)
     action = str((payload or {}).get("action", "")).strip().lower()
     if not action:
-        raise ValueError("execute_task requires an 'action' key in the payload. "
+        raise ValueError("a task requires an 'action' key in the payload. "
                          f"Supported: {supported_text(contracts)}.")
     contract = contracts.get(action)
     if contract is None:
         raise ValueError(f"Unknown action '{action}'. Supported: {supported_text(contracts)}.")
-    return await getattr(agent, contract.handler)(payload)
+    return await getattr(owner, contract.handler)(payload)
 
 
 def canonical_args(args: Any) -> str:

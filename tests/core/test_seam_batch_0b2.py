@@ -261,7 +261,7 @@ def test_a_stream_the_listener_stops_settles_to_what_it_wrote(ledger, monkeypatc
 # ------------------------------------------------------------------ the migrated call sites
 SITES = {
     "backend/vision/lean_loop.py": {"hands_vision", "computer_use"},
-    "backend/neural_mesh/agents/native_app_control_agent.py": {"native_control_plan", "native_control_act"},
+    "backend/core/look_and_act.py": {"native_control_act"},
 }
 
 

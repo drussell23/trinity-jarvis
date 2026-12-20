@@ -268,13 +268,10 @@ class JarvisDashboard(App):
         log.clear()
         log.write(f"[bold]AGENTS ({self.agents_data.initialized}/{self.agents_data.total_agents} initialized)[/]")
         log.write("")
-        critical_names = {"predictive_planner"}
         for name, agent in sorted(self.agents_data.agents.items()):
-            is_critical = name in critical_names
             color = "green" if agent.state == "idle" else "yellow" if agent.state == "busy" else "red"
-            prefix = "[bold]*[/]" if is_critical else " "
             tasks_str = f"  tasks:{agent.tasks_completed}" if agent.tasks_completed else ""
-            log.write(f"  {prefix} [{color}]{name:<25}[/] [{color}]{agent.state}[/]{tasks_str}")
+            log.write(f"    [{color}]{name:<25}[/] [{color}]{agent.state}[/]{tasks_str}")
 
     def _refresh_system(self) -> None:
         if not self._system_log:

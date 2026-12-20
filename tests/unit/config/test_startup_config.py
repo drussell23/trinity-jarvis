@@ -90,17 +90,6 @@ class TestConfigDefaults:
         config = StartupConfig()
         assert config.gcp_enabled is False
 
-    def test_hollow_ram_threshold_default(self, clean_env) -> None:
-        """Test HOLLOW_RAM_THRESHOLD_GB defaults to 32.0."""
-        from backend.config.startup_timeouts import (
-            StartupConfig,
-            _DEFAULT_HOLLOW_RAM_THRESHOLD_GB,
-        )
-
-        config = StartupConfig()
-        assert config.hollow_ram_threshold_gb == _DEFAULT_HOLLOW_RAM_THRESHOLD_GB
-        assert config.hollow_ram_threshold_gb == 32.0
-
     def test_budgets_composed_correctly(self, clean_env) -> None:
         """Test that PhaseBudgets is composed correctly."""
         from backend.config.startup_timeouts import StartupConfig, PhaseBudgets
@@ -126,7 +115,6 @@ class TestConfigDefaults:
         # Feature flags
         assert config.trinity_enabled is True  # Trinity should be on by default
         assert config.gcp_enabled is False  # GCP should be opt-in
-        assert config.hollow_ram_threshold_gb > 0  # Must be positive
 
         # Phase budgets should be positive
         for phase, budget in config.get_phase_budgets().items():
@@ -190,16 +178,6 @@ class TestConfigEnvOverride:
             from backend.config.startup_timeouts import StartupConfig
             config = StartupConfig()
             assert config.trinity_enabled is False
-
-    def test_hollow_ram_threshold_env_override(self, clean_env) -> None:
-        """Test JARVIS_HOLLOW_RAM_THRESHOLD_GB override."""
-        from backend.config.startup_timeouts import reset_startup_config
-        reset_startup_config()
-
-        with patch.dict(os.environ, {"JARVIS_HOLLOW_RAM_THRESHOLD_GB": "64.0"}):
-            from backend.config.startup_timeouts import StartupConfig
-            config = StartupConfig()
-            assert config.hollow_ram_threshold_gb == 64.0
 
     def test_env_override_yes_no_variants(self, clean_env) -> None:
         """Test yes/no boolean variants."""

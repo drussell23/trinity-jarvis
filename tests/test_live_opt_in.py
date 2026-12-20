@@ -21,10 +21,6 @@ REPO = Path(__file__).resolve().parents[1]
 
 #: The tests that reach a real outside service or the operator's own clipboard.
 LIVE = (
-    "tests/integration/test_live_smoke.py::TestLiveSmoke::test_draft_email_live",
-    "tests/integration/test_live_smoke.py::TestLiveSmoke::test_fetch_emails_live",
-    "tests/integration/test_live_smoke.py::TestLiveSmoke::test_check_calendar_live",
-    "tests/integration/test_live_smoke.py::TestLiveSmoke::test_full_pipeline_check_email",
     "tests/battle_test/test_clipboard_write.py::TestRealRoundTrip::test_text_actually_lands_on_the_clipboard",
 )
 

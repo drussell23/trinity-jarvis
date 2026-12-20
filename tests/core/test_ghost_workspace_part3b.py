@@ -271,7 +271,7 @@ def test_after_an_action_the_users_front_is_kept_and_the_next_look_waits_for_a_n
 def test_the_agent_works_by_sight_on_jarviss_display_without_activating_or_capturing_the_users_screen(
         monkeypatch, stream, said):
     from backend.ghost_hands import silent_actuator
-    from backend.neural_mesh.agents import native_app_control_agent as nac
+    from backend.core import look_and_act
 
     worker = Worker()
     monkeypatch.setattr(silent_actuator.SilentActuator, "get_instance", classmethod(lambda cls: worker))
@@ -279,40 +279,21 @@ def test_the_agent_works_by_sight_on_jarviss_display_without_activating_or_captu
     async def workspace_for(actuator, app, *, require=False):
         return WORKSPACE
     monkeypatch.setattr(ghost_mode, "workspace_for", workspace_for)
-    agent = nac.NativeAppControlAgent.__new__(nac.NativeAppControlAgent)
-    agent._app_inventory_service = None
 
-    async def never(*a, **k):
-        raise AssertionError("the user's screen was used")
-    monkeypatch.setattr(agent, "_activate_app", never, raising=False)
-    monkeypatch.setattr(agent, "_take_screenshot", never, raising=False)
-
-    async def plan(goal, app):
-        return ["click the canvas"], False
+    class Never:
+        def __init__(self, *a, **k):
+            raise AssertionError("the user's screen was used")
+    monkeypatch.setattr(look_and_act, "UserScreen", Never)
     decisions = iter([{"action_type": "click", "detail": {"x": 500, "y": 500}, "message": "clicking",
                        "coordinate_grid": 1000},
                       {"done": True, "message": "done", "detail": {}}])
 
     async def ask(*a, **k):
         return next(decisions)
-
-    async def remember(*a, **k):
-        return None
-    monkeypatch.setattr(agent, "_decompose_goal", plan, raising=False)
-    monkeypatch.setattr(agent, "_ask_jprime_for_action", ask, raising=False)
-    monkeypatch.setattr(agent, "_remember_plan", remember, raising=False)
+    monkeypatch.setattr(look_and_act, "decide", ask)
     monkeypatch.setenv("JARVIS_NATIVE_CONTROL_STEP_DELAY", "0.05")
     # The leased entry: a click on JARVIS's display needs the screen lease it holds.
-    out = asyncio.run(agent._interact_with_app({"app_name": "Canvas", "goal": "click the canvas"}))
+    out = asyncio.run(look_and_act.interact_with_app({"app_name": "Canvas", "goal": "click the canvas"}))
     assert out["success"] is True
     assert worker.of("pid_click")[0]["point"] == [2400, 540]             # on JARVIS's display, mapped
     assert Pipeline.made and Pipeline.made[0].display_id == 21
-
-
-def test_a_refused_action_is_said_back_to_the_model():
-    import inspect
-
-    from backend.neural_mesh.agents import native_app_control_agent as nac
-    src = inspect.getsource(nac.NativeAppControlAgent._steps)                 # _run_steps' loop, stoppable (L6)
-    assert 'actions_taken[-1]["worked"] = False' in src and "not done: {acted.why}" in src
-    assert "asyncio.sleep(step_delay)" not in src                        # the screen settles: on evidence there

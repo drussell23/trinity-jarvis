@@ -3,21 +3,21 @@
 The bridge between "user says something" and "agents figure it out."
 Connects three systems that were previously independent:
 
-1. Neural Mesh (runtime task execution) — browser, native apps, web search
+1. The bound tools and agents (``agent_bindings``) — apps, the web, mail, calendar
 2. Ouroboros Governance (code changes) — generate, validate, apply
 3. Topology Package (capability synthesis) — create what doesn't exist
 
 Decision flow for ANY request:
     User: "search YouTube for CS videos and play the first one"
       ↓
-    PredictivePlanningAgent decomposes into steps
+    The Mind's plan becomes the steps (one capability, or an ordered chain)
       ↓
     For each step, check: does an agent with this capability exist?
-      ├─ YES → route to existing Neural Mesh agent
+      ├─ YES → run the tool or agent bound to it
       ├─ NO, but simple tool needed → synthesize EPHEMERAL tool via J-Prime
       └─ NO, and it's a recurring need → synthesize PERSISTENT capability via Ouroboros
       ↓
-    MultiAgentOrchestrator executes the workflow (parallel where possible)
+    The DAG engine runs the steps (parallel where possible)
       ↓
     ConsciousnessMemory records what worked for next time
 
@@ -234,8 +234,6 @@ class RuntimeTaskOrchestrator:
 
     Injected dependencies (all optional, graceful degradation):
         registry:       AgentRegistry for capability discovery
-        orchestrator:   MultiAgentOrchestrator for workflow execution
-        planner:        PredictivePlanningAgent for goal decomposition
         topology:       TopologyMap for capability gap detection
         classifier:     OperationComplexityClassifier for ephemeral/persistent
         consciousness:  ConsciousnessBridge for memory + prediction
@@ -246,8 +244,6 @@ class RuntimeTaskOrchestrator:
     def __init__(
         self,
         registry: Any = None,
-        orchestrator: Any = None,
-        planner: Any = None,
         topology: Any = None,
         classifier: Any = None,
         consciousness: Any = None,
@@ -256,8 +252,6 @@ class RuntimeTaskOrchestrator:
         telemetry_bus: Any = None,
     ) -> None:
         self._registry = registry
-        self._orchestrator = orchestrator
-        self._planner = planner
         self._topology = topology
         self._classifier = classifier
         self._consciousness = consciousness
@@ -441,8 +435,9 @@ class RuntimeTaskOrchestrator:
     ) -> Tuple[List[Dict[str, Any]], str]:
         """Decompose a natural language goal into executable steps.
 
-        Uses PredictivePlanningAgent if available, falls back to
-        single-step execution for simple commands.
+        The Mind already planned it (``intent_classifier``): its capability,
+        or its chain of requests. What it left unnamed runs as one step and
+        is never split here by guessing.
 
         IMPORTANT: Vision/UI tasks are NEVER decomposed. The lean vision
         loop handles multi-step goals internally via its see-think-act
@@ -484,23 +479,6 @@ class RuntimeTaskOrchestrator:
         # that agent; splitting it would also drop the capability.
         if self._named_capability(ctx):
             return self._single_step(query, ctx), f"single-step ({self._named_capability(ctx)})"
-
-        if self._planner is not None:
-            try:
-                prediction = await self._planner.expand_intent(query)
-                steps = []
-                for task in prediction.expanded_tasks:
-                    steps.append({
-                        "goal": task.goal,
-                        "priority": task.priority,
-                        "target_app": getattr(task, "target_app", None),
-                        "workspace_service": getattr(task, "workspace_service", None),
-                        "dependencies": getattr(task, "dependencies", []),
-                        "category": str(getattr(task, "category", "")),
-                    })
-                return steps, prediction.reasoning
-            except Exception as exc:
-                logger.warning("[RuntimeTask] PredictivePlanner failed: %s — using single step", exc)
 
         return self._single_step(query, ctx), "single-step fallback"
 
@@ -834,7 +812,7 @@ class RuntimeTaskOrchestrator:
 
         Primary: DAGPlanner builds a dependency graph → DAGExecutor runs it
         with event-driven concurrency (independent nodes run in parallel).
-        Fallback: MultiAgentOrchestrator or sequential execution.
+        Fallback: sequential execution.
         """
         # Primary: DAG execution engine (event-driven concurrency). What each
         # step does to the desktop orders it (plan_barriers): a look at the
@@ -901,14 +879,7 @@ class RuntimeTaskOrchestrator:
         except Exception as exc:
             logger.warning("[RuntimeTask] DAG execution failed: %s — falling back", exc)
 
-        # Fallback 1: MultiAgentOrchestrator
-        if self._orchestrator is not None and self._planner is not None:
-            try:
-                return await self._execute_via_orchestrator(resolutions, plan_steps)
-            except Exception as exc:
-                logger.warning("[RuntimeTask] Orchestrator fallback failed: %s", exc)
-
-        # Fallback 2: sequential execution
+        # Fallback: sequential execution
         from backend.core.command_cancel import interrupted
 
         executed: List[StepResolution] = []
@@ -1115,75 +1086,6 @@ class RuntimeTaskOrchestrator:
 
         return _executor
 
-    async def _execute_via_orchestrator(
-        self,
-        resolutions: List[StepResolution],
-        plan_steps: List[Dict[str, Any]],
-    ) -> List[StepResolution]:
-        """Execute steps via MultiAgentOrchestrator for parallel scheduling."""
-        try:
-            from backend.neural_mesh.data_models import WorkflowTask, MessagePriority
-        except ImportError:
-            raise RuntimeError("Neural Mesh data_models not available")
-
-        workflow_tasks = []
-        for i, (resolution, step) in enumerate(zip(resolutions, plan_steps)):
-            if resolution.resolution in (TaskResolution.UNRESOLVABLE, TaskResolution.DECLINED):
-                continue
-            task = WorkflowTask(
-                task_id=f"step-{i}",
-                name=step["goal"][:50],
-                description=step["goal"],
-                required_capability=resolution.capability_used or "general",
-                input_data={"goal": step["goal"], **step},
-                dependencies=[f"step-{j}" for j, dep in enumerate(step.get("dependencies", [])) if dep],
-                timeout_seconds=120.0,
-                priority=MessagePriority.HIGH,
-                assigned_agent=resolution.agent_name,
-            )
-            workflow_tasks.append(task)
-
-        if not workflow_tasks:
-            return list(resolutions)
-
-        from backend.neural_mesh.orchestration.multi_agent_orchestrator import ExecutionStrategy
-        workflow_result = await self._orchestrator.execute_workflow(
-            name=f"runtime_task_{int(time.time())}",
-            tasks=workflow_tasks,
-            strategy=ExecutionStrategy.HYBRID,
-        )
-
-        # Map results back to StepResolutions
-        executed = []
-        task_map = {t.task_id: t for t in workflow_result.tasks}
-        for i, (resolution, step) in enumerate(zip(resolutions, plan_steps)):
-            task = task_map.get(f"step-{i}")
-            if task and task.status == "completed":
-                _task_error = self._result_failure(task.result)
-                executed.append(StepResolution(
-                    step_goal=step["goal"],
-                    resolution=resolution.resolution,
-                    agent_name=task.assigned_agent or resolution.agent_name,
-                    capability_used=resolution.capability_used,
-                    synthesized=resolution.synthesized,
-                    result=task.result,
-                    error=_task_error,
-                    elapsed_s=(task.completed_at - task.started_at).total_seconds() if task.completed_at and task.started_at else 0,
-                ))
-            elif task and task.error:
-                executed.append(StepResolution(
-                    step_goal=step["goal"],
-                    resolution=resolution.resolution,
-                    agent_name=resolution.agent_name,
-                    capability_used=resolution.capability_used,
-                    synthesized=resolution.synthesized,
-                    error=task.error,
-                ))
-            else:
-                executed.append(resolution)
-
-        return executed
-
     async def _execute_single(
         self,
         resolution: StepResolution,
@@ -1333,6 +1235,18 @@ class RuntimeTaskOrchestrator:
             logger.warning("[RuntimeTask] Failed to instantiate %s: %s", agent_name, exc)
             return None
 
+    @staticmethod
+    def _not_set_up(agent_name: str, missing: List[str]) -> Dict[str, Any]:
+        """Say what it needs (and list it among the boot's missing extras) --
+        never a guess from elsewhere."""
+        from backend.core.optional_dependencies import note_missing
+
+        for requirement in missing:
+            note_missing(requirement.split(".")[0], agent_name.replace("_", " "))
+        return {"success": False,
+                "result": f"{agent_name.replace('_', ' ')} is not set up on this machine: "
+                          f"it needs {', '.join(missing)} installed"}
+
     async def _dispatch_to_agent(
         self, agent_name: str, goal: str, step: Dict[str, Any],
     ) -> Any:
@@ -1345,17 +1259,9 @@ class RuntimeTaskOrchestrator:
         from backend.core.task_envelope import TaskEnvelope
 
         binding = get_agent_bindings().get(agent_name)
-        if binding is not None:
-            missing = binding.missing_requirements()
-            if missing:
-                # Not set up here: say what it needs (and list it among the
-                # boot's missing extras) -- never a guess from elsewhere.
-                from backend.core.optional_dependencies import note_missing
-                for requirement in missing:
-                    note_missing(requirement.split(".")[0], agent_name.replace("_", " "))
-                return {"success": False,
-                        "result": f"{agent_name.replace('_', ' ')} is not set up on this machine: "
-                                  f"it needs {', '.join(missing)} installed"}
+        missing = binding.missing_requirements() if binding is not None else []
+        if missing:
+            return self._not_set_up(agent_name, missing)
 
         payload, problems = self._agent_payload(agent_name, goal, step)
         if problems:
@@ -1363,6 +1269,10 @@ class RuntimeTaskOrchestrator:
             return {"success": False, "error": "; ".join(
                 p if isinstance(p, str) else str(p.get("problem", p)) for p in problems),
                 "invalid_request": {"problems": problems}}
+
+        if binding is not None and binding.is_tools:
+            from backend.core.action_contract import dispatch_action
+            return await dispatch_action(await asyncio.to_thread(binding.tools), payload)
 
         # --- Primary: Get a live agent instance and call execute_task() ---
         live_agent = await self._get_live_agent(agent_name)

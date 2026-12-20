@@ -6,10 +6,6 @@ Disease 10 -- Startup Sequencing, Task 3.
 from __future__ import annotations
 
 import json
-import os
-import shutil
-import tempfile
-from pathlib import Path
 from typing import Dict
 
 import pytest
@@ -318,13 +314,9 @@ class TestJournalPersistence:
     """Verify journal write and recovery."""
 
     @pytest.fixture()
-    def journal_dir(self):
-        """Create a writable temp directory for journal tests."""
-        base = os.environ.get("TMPDIR", "/private/tmp/claude-501")
-        d = tempfile.mkdtemp(prefix="fsm_journal_", dir=base)
-        p = Path(d)
-        yield p
-        shutil.rmtree(str(p), ignore_errors=True)
+    def journal_dir(self, tmp_path):
+        """A writable temp directory for journal tests (conftest's short tmp_path)."""
+        return tmp_path
 
     def test_journal_write(self, journal_dir):
         journal_file = journal_dir / "fsm_journal.jsonl"

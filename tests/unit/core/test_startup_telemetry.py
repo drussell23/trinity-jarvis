@@ -145,14 +145,9 @@ class TestStartupEventBus:
 
 class TestStructuredLogger:
     @pytest.fixture()
-    def _log_dir(self) -> pathlib.Path:
-        """Create a temp dir under the sandbox-writable private tmp."""
-        import shutil
-        import tempfile
-
-        d = pathlib.Path(tempfile.mkdtemp(prefix="tel_", dir="/private/tmp/claude-501"))
-        yield d
-        shutil.rmtree(str(d), ignore_errors=True)
+    def _log_dir(self, tmp_path) -> pathlib.Path:
+        """A writable temp dir for the logger (conftest's short tmp_path)."""
+        return tmp_path
 
     @pytest.mark.asyncio
     async def test_logs_event_as_json(self, _log_dir: pathlib.Path) -> None:

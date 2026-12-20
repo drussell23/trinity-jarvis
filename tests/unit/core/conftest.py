@@ -22,7 +22,9 @@ def tmp_path(request):
     from pathlib import Path
 
     import os
-    tmp_root = os.environ.get("TMPDIR", "/private/tmp/claude-501")
+    # TMPDIR when set (a sandbox may allow only that), else the OS temp
+    # folder: Linux CI runners and Windows have no TMPDIR.
+    tmp_root = os.environ.get("TMPDIR") or tempfile.gettempdir()
     short_base = tempfile.mkdtemp(prefix="jt_", dir=tmp_root)
     p = Path(short_base)
     # Register cleanup

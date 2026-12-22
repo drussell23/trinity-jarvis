@@ -17,12 +17,6 @@
  "backend/autonomy/unified_data_flywheel.py": {
   "model_id": 1
  },
- "backend/chatbots/claude_chatbot.py": {
-  "key_read": 1
- },
- "backend/chatbots/claude_vision_chatbot.py": {
-  "key_read": 1
- },
  "backend/context_intelligence/managers/api_network_manager.py": {
   "key_read": 1
  },
@@ -68,9 +62,6 @@
  "backend/dynamic_jarvis_activation.py": {
   "key_read": 1
  },
- "backend/fix_vision_import.py": {
-  "key_read": 1
- },
  "backend/intelligence/unified_model_serving.py": {
   "key_read": 1
  },
@@ -105,19 +96,10 @@
  "backend/test_vision_multispace_intelligence.py": {
   "key_read": 1
  },
- "backend/tests/archive/deprecated/test_jarvis_debug.py": {
-  "key_read": 1
- },
- "backend/tests/archive/deprecated/test_jarvis_direct.py": {
-  "key_read": 1
- },
  "backend/tests/archive/deprecated/test_jarvis_monitoring_command.py": {
   "key_read": 2
  },
  "backend/tests/archive/deprecated/test_jarvis_purple.py": {
-  "key_read": 1
- },
- "backend/tests/archive/deprecated/test_multispace_fix.py": {
   "key_read": 1
  },
  "backend/tests/archive/deprecated/test_video_streaming_direct.py": {
@@ -127,9 +109,6 @@
   "key_read": 1
  },
  "backend/tests/archive/legacy/test_api_key_flow.py": {
-  "key_read": 1
- },
- "backend/tests/archive/legacy/test_chatbot_direct.py": {
   "key_read": 1
  },
  "backend/tests/archive/legacy/test_efficient_vision_api.py": {
@@ -147,17 +126,11 @@
  "backend/tests/archive/legacy/test_multispace_final.py": {
   "key_read": 1
  },
- "backend/tests/archive/legacy/test_proactive_cursor_update.py": {
-  "key_read": 2
- },
  "backend/tests/archive/legacy/test_pure_intelligence.py": {
   "key_read": 1
  },
  "backend/tests/archive/legacy/test_real_claude_vision.py": {
   "key_read": 1
- },
- "backend/tests/archive/legacy/test_screen_monitoring.py": {
-  "key_read": 3
  },
  "backend/tests/archive/legacy/test_video_api.py": {
   "key_read": 1
@@ -273,28 +246,7 @@
  "backend/vision/yabai_space_detector.py": {
   "key_read": 1
  },
- "backend/voice/example_with_picovoice.py": {
-  "key_read": 1
- },
  "backend/voice/intelligent_command_handler.py": {
-  "key_read": 1
- },
- "backend/voice/jarvis_agent_voice.py": {
-  "key_read": 1
- },
- "backend/voice/jarvis_voice.py": {
-  "key_read": 1
- },
- "backend/voice/ml_enhanced_voice_system.py": {
-  "key_read": 1
- },
- "backend/voice/optimized_voice_system.py": {
-  "key_read": 1
- },
- "backend/voice/setup_picovoice.py": {
-  "key_read": 1
- },
- "backend/voice/voice_ml_trainer.py": {
   "key_read": 1
  },
  "backend/voice_unlock/security/visual_context_integration.py": {

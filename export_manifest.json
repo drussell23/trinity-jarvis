@@ -1,7 +1,7 @@
 {
  "allowed_findings": 206,
  "attested_base": null,
- "branch_sha": null,
+ "branch_sha": "ce8f8d0d90a5c0e340357f1dbf001011ef5376ce",
  "dropped": {
   "export.drop *.backup_*": 3,
   "export.drop .claude/*": 2,
@@ -23,8 +23,8 @@
   "workflow not named by the policy": 41
  },
  "dropped_test_files": [],
- "exported_sha": "6cb13aea1b7cf61e720c7076149a66f0b90fd134",
- "files": 11740,
+ "exported_sha": "ce8f8d0d90a5c0e340357f1dbf001011ef5376ce",
+ "files": 11696,
  "first_from": null,
  "main_sha": "6cb13aea1b7cf61e720c7076149a66f0b90fd134",
  "policy_sha256": "41e6975d79efb54426215c313a262c32d89b36a34db60c7c12a91d7e41da31e6",

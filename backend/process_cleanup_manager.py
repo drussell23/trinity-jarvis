@@ -3046,7 +3046,6 @@ class ProcessCleanupManager:
                 "api/jarvis_voice_api.py",
                 "api/unified_command_processor.py",
                 "api/voice_unlock_integration.py",
-                "voice/jarvis_voice.py",
                 "voice/macos_voice.py",
                 "engines/voice_engine.py",
             ],

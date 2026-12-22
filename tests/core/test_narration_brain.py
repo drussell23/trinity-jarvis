@@ -7,7 +7,6 @@ import asyncio
 
 import pytest
 
-from backend.context_intelligence.executors import intelligent_narrator as inar
 from backend.core import voice_brain_lane
 from backend.core.supervisor import unified_voice_orchestrator as uvo
 
@@ -64,44 +63,3 @@ def test_a_six_character_sentence_is_said(monkeypatch, spoken):
     _brain(monkeypatch, "Ready.")
     asyncio.run(uvo.speak_intelligent("ctx", "training", "Training done."))
     assert spoken == ["Ready."]
-
-
-# -- the document narrator ----------------------------------------------------------
-
-def test_the_narrator_finds_the_least_cost_brain(monkeypatch):
-    _brain(monkeypatch, "x")
-    narrator = inar.IntelligentNarrator()
-    asyncio.run(narrator._detect_available_backends())
-    assert narrator._jarvis_prime is voice_brain_lane.background_text
-    assert narrator._backend_available[inar.NarratorBackend.JARVIS_PRIME] is True
-    assert narrator._preferred_backend is inar.NarratorBackend.JARVIS_PRIME
-
-
-def test_an_injected_brain_is_kept(monkeypatch):
-    async def mine(messages, *, caller_id, max_tokens=None):
-        return "mine", "test"
-
-    narrator = inar.IntelligentNarrator(narration_brain=mine)
-    asyncio.run(narrator._detect_available_backends())
-    assert narrator._jarvis_prime is mine
-
-
-def test_the_narration_is_the_brains_words_unquoted(monkeypatch):
-    calls = []
-
-    async def brain(messages, *, caller_id, max_tokens=None):
-        calls.append((messages, caller_id, max_tokens))
-        return ' "Drafting the introduction now." ', "local"
-
-    narrator = inar.IntelligentNarrator(narration_brain=brain)
-    assert asyncio.run(narrator._generate_with_jarvis_prime("say it")) == "Drafting the introduction now."
-    assert calls == [([{"role": "user", "content": "say it"}], "intelligent_narrator", 80)]
-
-
-def test_an_empty_narration_is_a_failure(monkeypatch):
-    async def brain(messages, *, caller_id, max_tokens=None):
-        return ' "" ', "local"
-
-    narrator = inar.IntelligentNarrator(narration_brain=brain)
-    with pytest.raises(RuntimeError, match="empty"):
-        asyncio.run(narrator._generate_with_jarvis_prime("say it"))

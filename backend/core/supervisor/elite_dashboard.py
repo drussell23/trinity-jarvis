@@ -905,9 +905,6 @@ def _process_envelope(state: DashboardState, envelope: Any) -> None:
     elif schema.startswith("reasoning.decision"):
         ticker("reasoning", f"Decision: {payload.get('command', '')[:60]}")
 
-    elif schema.startswith("reasoning.activation"):
-        ticker("reasoning", f"Gate: {payload.get('from_state', '')} -> {payload.get('to_state', '')}")
-
     elif schema.startswith("reasoning.proactive_drive"):
         drive_state = payload.get("state", "")
         if drive_state in ("ELIGIBLE", "EXPLORING"):

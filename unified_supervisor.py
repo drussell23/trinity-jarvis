@@ -66358,26 +66358,6 @@ class JarvisSystemKernel:
             await _reevaluate_startup_mode("pre-agi-os")
 
             # =================================================================
-            # v300.2: Zone 6.56 — Reasoning Activation Gate
-            # Background polling — does not block boot.
-            # =================================================================
-            try:
-                from backend.core.reasoning_activation_gate import (
-                    get_reasoning_activation_gate,
-                )
-                _reasoning_gate = get_reasoning_activation_gate()
-                await _reasoning_gate.start()
-                self.logger.info(
-                    "[Kernel] Zone 6.56: Reasoning activation gate started (state=%s)",
-                    _reasoning_gate.state.value,
-                )
-            except Exception as exc:
-                self.logger.warning(
-                    "[Kernel] Zone 6.56: Reasoning gate start failed (non-critical): %s",
-                    exc,
-                )
-
-            # =================================================================
             # Zone 6.57 — Telemetry feed for the Live Agent Dashboard
             # The kernel runs headless: the dashboard is its own process
             # (`unified_supervisor.py --live-dashboard`) following this feed, so

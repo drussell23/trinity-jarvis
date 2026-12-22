@@ -185,7 +185,6 @@ class _FakeConfig:
 class _FakeOrchestrator:
     _stack: _FakeStack
     _config: _FakeConfig
-    _reasoning_bridge: Any = None
     _reasoning_narrator: Optional[_FakeNarrator] = None
     _dialogue_store: Optional[_FakeDialogueStore] = None
     ledger_records: List[Tuple[Any, OperationState, Dict[str, Any]]] = field(default_factory=list)

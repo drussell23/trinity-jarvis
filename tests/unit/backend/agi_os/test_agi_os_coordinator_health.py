@@ -54,7 +54,6 @@ async def test_start_resets_status_maps_and_tracks_phase_results(monkeypatch):
     monkeypatch.setattr(coordinator, "_init_agi_os_components", _init_components)
     monkeypatch.setattr(coordinator, "_init_intelligence_systems", _noop)
     monkeypatch.setattr(coordinator, "_init_hybrid_orchestrator", _noop)
-    monkeypatch.setattr(coordinator, "_init_screen_analyzer", _noop)
     monkeypatch.setattr(coordinator, "_connect_components", _noop)
 
     await coordinator.start()
@@ -92,7 +91,6 @@ async def test_start_adjusts_components_phase_timeout_for_sequential_mode(monkey
     monkeypatch.setattr(coordinator, "_init_agi_os_components", _noop)
     monkeypatch.setattr(coordinator, "_init_intelligence_systems", _noop)
     monkeypatch.setattr(coordinator, "_init_hybrid_orchestrator", _noop)
-    monkeypatch.setattr(coordinator, "_init_screen_analyzer", _noop)
     monkeypatch.setattr(coordinator, "_connect_components", _noop)
 
     await coordinator.start(memory_mode="sequential")

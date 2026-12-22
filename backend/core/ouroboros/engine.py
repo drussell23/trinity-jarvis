@@ -2510,15 +2510,6 @@ async def improve_with_goal(goal: str, repo: str = "jarvis") -> Any:
     except Exception:
         pass
 
-    reasoning_chain = None
-    try:
-        from backend.core.reasoning_chain_orchestrator import (
-            get_reasoning_chain_orchestrator,
-        )
-        reasoning_chain = get_reasoning_chain_orchestrator()
-    except Exception:
-        pass
-
     if intake_router is None:
         raise RuntimeError(
             "Goal-based improvement requires an active intake router. "
@@ -2529,7 +2520,6 @@ async def improve_with_goal(goal: str, repo: str = "jarvis") -> Any:
     decomposer = GoalDecomposer(
         oracle=oracle,
         intake_router=intake_router,
-        reasoning_chain=reasoning_chain,
     )
     return await decomposer.decompose(goal, repo=repo)
 

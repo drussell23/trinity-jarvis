@@ -62,27 +62,6 @@ from .intelligent_action_orchestrator import (
     IntelligentActionOrchestrator,
     get_action_orchestrator,
 )
-from .jarvis_integration import (
-    # Bridges
-    ScreenAnalyzerBridge,
-    DecisionEngineBridge,
-    VoiceSystemBridge,
-    PermissionSystemBridge,
-    # Vision types
-    VisionEventType,
-    ScreenAnalysisResult,
-    ProactiveDetectionPattern,
-    UnifiedVisionInterface,
-    # Connection functions
-    connect_screen_analyzer,
-    connect_decision_engine,
-    integrate_voice_systems,
-    integrate_approval_systems,
-    integrate_all,
-    # New functions
-    get_screen_bridge,
-    get_unified_vision,
-)
 from .voice_authentication_narrator import (
     VoiceAuthNarrator,
     AuthenticationContext,
@@ -140,23 +119,6 @@ __all__ = [
     # Action orchestration
     "IntelligentActionOrchestrator",
     "get_action_orchestrator",
-    # Integration bridges
-    "ScreenAnalyzerBridge",
-    "DecisionEngineBridge",
-    "VoiceSystemBridge",
-    "PermissionSystemBridge",
-    "connect_screen_analyzer",
-    "connect_decision_engine",
-    "integrate_voice_systems",
-    "integrate_approval_systems",
-    "integrate_all",
-    "get_screen_bridge",
-    "get_unified_vision",
-    # Vision types and interface
-    "VisionEventType",
-    "ScreenAnalysisResult",
-    "ProactiveDetectionPattern",
-    "UnifiedVisionInterface",
     # Voice authentication narrator
     "VoiceAuthNarrator",
     "AuthenticationContext",

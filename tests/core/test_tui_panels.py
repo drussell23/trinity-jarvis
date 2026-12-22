@@ -111,16 +111,6 @@ class TestSystemData:
         }, source="jprime_lifecycle_controller"))
         assert data.lifecycle_state == "READY"
 
-    def test_gate_activation(self):
-        data = SystemData()
-        data.update(_make_envelope("reasoning.activation@1.0.0", {
-            "from_state": "READY", "to_state": "ACTIVE", "trigger": "dwell",
-            "cause_code": "ARMED", "critical_deps": {"jprime": "HEALTHY"},
-            "gate_sequence": 3, "dwell_ms": 5000, "in_flight_preempted": 0,
-            "degraded_overrides": {},
-        }))
-        assert data.gate_state == "ACTIVE"
-
     def test_transitions_bounded(self):
         data = SystemData()
         for i in range(25):
@@ -214,27 +204,12 @@ class TestBusConsumer:
         }))
         assert len(faults.active_faults) == 1
 
-    def test_gate_activation_routed_to_system(self):
-        pipeline, agents, system, faults, status = PipelineData(), AgentsData(), SystemData(), FaultsData(), StatusBarData()
-        consumer = TelemetryBusConsumer(pipeline, agents, system, faults, status)
-        consumer.handle_sync(_make_envelope("reasoning.activation@1.0.0", {
-            "from_state": "READY", "to_state": "ACTIVE", "trigger": "dwell",
-            "cause_code": "ARMED", "critical_deps": {}, "gate_sequence": 1,
-            "dwell_ms": 5000, "in_flight_preempted": 0, "degraded_overrides": {},
-        }))
-        assert system.gate_state == "ACTIVE"
-
 
 class TestStatusBarData:
     def test_lifecycle_updates(self):
         s = StatusBarData()
         s.update(_make_envelope("lifecycle.transition@1.0.0", {"to_state": "READY"}))
         assert s.lifecycle_state == "READY"
-
-    def test_gate_updates(self):
-        s = StatusBarData()
-        s.update(_make_envelope("reasoning.activation@1.0.0", {"to_state": "ACTIVE"}))
-        assert s.gate_state == "ACTIVE"
 
     def test_command_count(self):
         s = StatusBarData()
@@ -252,7 +227,6 @@ class TestStatusBarData:
         s = StatusBarData()
         text = s.to_string()
         assert "J-Prime:" in text
-        assert "Gate:" in text
         assert "Agents:" in text
 
     def test_bus_emitted_counter(self):

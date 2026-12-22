@@ -306,21 +306,3 @@ def test_a_capture_is_checked_off_the_loop(monkeypatch):
     got, loop_thread = asyncio.run(go())
     assert got is frame
     assert threads and all(t != loop_thread for t in threads), threads
-
-
-def test_the_agi_os_monitor_asks_the_policy_before_building_or_probing(monkeypatch):
-    """Under "context" the AGI OS screen monitor builds no vision analyzer
-    and takes no probe screenshot -- it asked the policy first."""
-    import sys
-    from backend.agi_os.agi_os_coordinator import AGIOSCoordinator
-
-    monkeypatch.setenv("JARVIS_AMBIENT_MODE", "context")
-    for name in ("vision.claude_vision_analyzer_main", "vision.continuous_screen_analyzer"):
-        monkeypatch.setitem(sys.modules, name, None)            # building either would raise ImportError
-
-    coordinator = AGIOSCoordinator()
-    coordinator._config["enable_proactive_monitoring"] = True
-    asyncio.run(coordinator._init_screen_analyzer())
-    status = coordinator._component_status["screen_analyzer"]
-    assert status.available is False and "ambient policy" in (status.error or "")
-    assert coordinator._screen_analyzer is None

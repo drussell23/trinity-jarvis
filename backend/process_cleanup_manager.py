@@ -2919,7 +2919,6 @@ class ProcessCleanupManager:
                 "unified_command_processor",
                 "resource_manager",
                 "wake_word_api",
-                "document_writer",
                 "neural_trinity",
                 "jarvis_optimized",
                 "backend.main",
@@ -4119,7 +4118,6 @@ class ProcessCleanupManager:
         killed = []
         non_essential_patterns = [
             "vision_websocket",
-            "document_writer",
             "wake_word_api",
             "jarvis_reload_manager",
         ]

@@ -33,10 +33,6 @@ import pytest
 class TestAllModulesImport:
     """Every new module must be importable without side effects."""
 
-    def test_p1_reasoning_chain_bridge(self):
-        from backend.core.ouroboros.governance.reasoning_chain_bridge import ReasoningChainBridge
-        assert ReasoningChainBridge is not None
-
     def test_p2_goal_decomposer(self):
         from backend.core.ouroboros.governance.goal_decomposer import GoalDecomposer, GoalDecompositionResult
         assert GoalDecomposer is not None
@@ -137,13 +133,6 @@ class TestConfigResolution:
         # No JARVIS_MCP_CONFIG set → disabled
         assert isinstance(config.enabled, bool)
 
-    def test_reasoning_chain_config(self):
-        from backend.core.reasoning_chain_orchestrator import ChainConfig
-        config = ChainConfig.from_env()
-        assert hasattr(config, "phase")
-        assert hasattr(config, "active")
-
-
 # =========================================================================
 # 4. Integration Wiring — CommProtocol transport stack
 # =========================================================================
@@ -172,33 +161,6 @@ class TestCommProtocolWiring:
 
 
 # =========================================================================
-# 5. Reasoning Chain Bridge — wiring test
-# =========================================================================
-
-class TestReasoningChainBridge:
-    """Bridge is a no-op when chain is inactive (default)."""
-
-    def test_bridge_inactive_by_default(self):
-        from backend.core.ouroboros.governance.reasoning_chain_bridge import ReasoningChainBridge
-        from backend.core.ouroboros.governance.comm_protocol import CommProtocol
-        comm = CommProtocol()
-        bridge = ReasoningChainBridge(comm=comm)
-        # Chain is not active by default (env flags not set)
-        # is_active depends on whether the orchestrator module exists
-        # Either way, classify_with_reasoning should be safe to call
-
-    @pytest.mark.asyncio
-    async def test_bridge_returns_none_when_inactive(self):
-        from backend.core.ouroboros.governance.reasoning_chain_bridge import ReasoningChainBridge
-        from backend.core.ouroboros.governance.comm_protocol import CommProtocol
-        comm = CommProtocol()
-        bridge = ReasoningChainBridge(comm=comm)
-        if not bridge.is_active:
-            result = await bridge.classify_with_reasoning("test command", "op-123")
-            assert result is None
-
-
-# =========================================================================
 # 6. Goal Decomposer — unit wiring test
 # =========================================================================
 
@@ -220,7 +182,6 @@ class TestGoalDecomposerWiring:
         decomposer = GoalDecomposer(
             oracle=mock_oracle,
             intake_router=mock_router,
-            reasoning_chain=None,
         )
         result = await decomposer.decompose("improve authentication")
 
@@ -390,11 +351,7 @@ class TestMultiAgentSystem:
 class TestOrchestratorAcceptsNewComponents:
     """GovernedOrchestrator has the integration hooks for all new modules."""
 
-    def test_orchestrator_has_reasoning_bridge_setter(self):
-        from backend.core.ouroboros.governance.orchestrator import GovernedOrchestrator
-        assert hasattr(GovernedOrchestrator, "set_reasoning_bridge")
-
-    def test_orchestrator_has_reasoning_bridge_attribute(self):
+    def test_orchestrator_has_infra_applicator_attribute(self):
         from backend.core.ouroboros.governance.orchestrator import GovernedOrchestrator
         # Create minimal orchestrator to check attribute
         mock_stack = MagicMock()
@@ -419,13 +376,5 @@ class TestOrchestratorAcceptsNewComponents:
             approval_provider=None,
             config=mock_config,
         )
-        assert hasattr(orch, "_reasoning_bridge")
+        assert hasattr(orch, "_infra_applicator")
 
-    def test_op_context_has_reasoning_field(self):
-        from backend.core.ouroboros.governance.op_context import OperationContext
-        ctx = OperationContext.create(
-            target_files=("test.py",),
-            description="test",
-        )
-        assert hasattr(ctx, "reasoning_chain_result")
-        assert ctx.reasoning_chain_result is None

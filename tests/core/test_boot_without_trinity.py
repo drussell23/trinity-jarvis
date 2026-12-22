@@ -172,15 +172,12 @@ def test_each_complexity_is_answered_by_its_own_policy_job() -> None:
 #: shrinks: each entry is either deleted (the 16 GB Mac cleanup) or sent
 #: through the seam. Measured 2026-12-16 after prime_router left it.
 UNHELD_CLIENT_BUILDERS = frozenset({
-    "backend/agi_os/jarvis_integration.py",
     "backend/autonomy/autonomous_agent.py",
     "backend/autonomy/hardware_control.py",
     "backend/chatbots/claude_chatbot.py",
     "backend/chatbots/claude_vision_chatbot.py",
-    "backend/context_intelligence/automation/claude_streamer.py",
     "backend/context_intelligence/handlers/predictive_query_handler.py",
     "backend/context_intelligence/managers/ocr_strategy_manager.py",
-    "backend/core/proactive_command_detector.py",
     "backend/intelligence/unified_model_serving.py",
     "backend/system_control/claude_command_interpreter.py",
     "backend/vision/claude_vision_analyzer_main.py",

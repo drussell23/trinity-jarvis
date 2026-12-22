@@ -281,32 +281,11 @@ def test_the_workspace_agent_reads_googles_availability_and_refresh_error_throug
     assert client._is_permanent_auth_failure(Refresh("invalid_grant: Token has been expired or revoked."))
 
 
-def test_the_docs_client_imports_googles_libraries_off_the_loop_and_refuses_without_them(monkeypatch, tmp_path):
-    from backend.context_intelligence.automation import google_docs_api as gda
-    built = []
-    lib = types.SimpleNamespace(
-        credentials=types.SimpleNamespace(Credentials=types.SimpleNamespace(
-            from_authorized_user_file=lambda path, scopes: types.SimpleNamespace(valid=True))),
-        discovery=types.SimpleNamespace(build=lambda name, version, credentials: built.append(name) or name))
-    threads = []
-    monkeypatch.setattr(gda.asyncio, "to_thread", lambda fn, *a: asyncio.sleep(0, threads.append(fn) or fn(*a)))
-    monkeypatch.setattr(gda.google_api, "libs", lambda: lib)
-    monkeypatch.setattr(gda, "GOOGLE_API_AVAILABLE", True)
-    token = tmp_path / "token.json"
-    token.write_text("{}")
-    client = gda.GoogleDocsClient(credentials_path=str(tmp_path / "c.json"), token_path=str(token))
-    assert asyncio.run(client.authenticate()) is True
-    assert built == ["docs", "drive"] and threads == [gda.google_api.libs]
-    monkeypatch.setattr(gda, "GOOGLE_API_AVAILABLE", False)
-    assert asyncio.run(gda.GoogleDocsClient(token_path=str(token)).authenticate()) is False
-
-
 def test_every_google_call_site_goes_through_the_seam():
     """No module-scope import of Google's client libraries is left in the two
     callers: a new one would be paid by every reader of the catalogue."""
     import ast
     for path in ("backend/system/google_workspace.py",
-                 "backend/context_intelligence/automation/google_docs_api.py",
                  "backend/neural_mesh/knowledge/shared_knowledge_graph.py",
                  "backend/neural_mesh/knowledge/semantic_memory.py"):
         tree = ast.parse((ROOT / path).read_text())
@@ -437,8 +416,7 @@ def _reload_with(monkeypatch, module_name, *, api):
 
 
 @pytest.mark.parametrize("module_name, feature", [
-    ("backend.system.google_workspace", "Gmail / Google Calendar"),
-    ("backend.context_intelligence.automation.google_docs_api", "Google Docs")])
+    ("backend.system.google_workspace", "Gmail / Google Calendar")])
 def test_a_missing_google_library_is_said_once_with_what_to_install(monkeypatch, module_name, feature):
     try:
         module, said = _reload_with(monkeypatch, module_name, api=False)
@@ -449,26 +427,6 @@ def test_a_missing_google_library_is_said_once_with_what_to_install(monkeypatch,
     finally:
         monkeypatch.undo()
         importlib.reload(importlib.import_module(module_name))
-
-
-def test_the_docs_client_refreshes_or_runs_the_oauth_flow_and_builds_docs_v1_and_drive_v3(monkeypatch, tmp_path):
-    from backend.context_intelligence.automation import google_docs_api as gda
-    for token_creds, flow in ((Creds(valid=False, expired=True), None), (None, Creds())):
-        lib, seen = fake_google(token_creds, flow_creds=flow)
-        monkeypatch.setattr(gda.google_api, "libs", lambda lib=lib: lib)
-        monkeypatch.setattr(gda, "GOOGLE_API_AVAILABLE", True)
-        monkeypatch.setattr(gda.asyncio, "to_thread", lambda fn, *a: asyncio.sleep(0, fn(*a)))
-        token = tmp_path / ("t.json" if token_creds is not None else "absent" / Path("t.json"))
-        if token_creds is not None:
-            token.write_text("{}")
-        (tmp_path / "c.json").write_text("{}")
-        client = gda.GoogleDocsClient(credentials_path=str(tmp_path / "c.json"), token_path=str(token))
-        assert asyncio.run(client.authenticate()) is True
-        assert seen["built"] == [("docs", "v1"), ("drive", "v3")]
-        if token_creds is not None:
-            assert token_creds.refreshed == ["request"] and seen["flows"] == []
-        else:
-            assert seen["flows"] == [str(tmp_path / "c.json")]
 
 
 # ------------------------------------------------------------------ the names are the real ones

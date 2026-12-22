@@ -18,15 +18,6 @@ class TestStatusBarData:
         status.update(envelope)
         assert status.lifecycle_state == "RUNNING"
 
-    def test_update_with_reasoning_activation(self):
-        status = StatusBarData()
-        envelope = MagicMock(spec=TelemetryEnvelope)
-        envelope.event_schema = "reasoning.activation@1.0.0"
-        envelope.payload = {"to_state": "ACTIVE"}
-        
-        status.update(envelope)
-        assert status.gate_state == "ACTIVE"
-
     def test_update_with_scheduler_graph_state(self):
         status = StatusBarData()
         envelope = MagicMock(spec=TelemetryEnvelope)
@@ -42,14 +33,13 @@ class TestStatusBarData:
     def test_to_string(self):
         status = StatusBarData()
         status.lifecycle_state = "RUNNING"
-        status.gate_state = "ACTIVE"
         status.agent_count = "5/10"
         status.fault_count = 3
         status.command_count = 7
         status.bus_emitted = 100
         
         result = status.to_string()
-        expected = "J-Prime:RUNNING | Gate:ACTIVE | Agents:5/10 | Faults:3 | Cmds:7 | Bus:100"
+        expected = "J-Prime:RUNNING | Agents:5/10 | Faults:3 | Cmds:7 | Bus:100"
         assert result == expected
 
 class TestTelemetryBusConsumer:

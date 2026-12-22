@@ -1440,9 +1440,6 @@ class OperationContext:
     # or dispatch failed). Consumers must handle the None case.
     execution_graph: Optional[Any] = None
 
-    # ---- Reasoning chain result (stamped at CLASSIFY if chain is active) ----
-    reasoning_chain_result: Optional[Dict[str, Any]] = None
-
     # ---- Read-only intent (stamped pre-CLASSIFY by orchestrator) ----
     # When True, the op is a cartography/analysis task — no mutating tool
     # calls permitted and the APPLY phase is short-circuited. The flag is
@@ -1594,7 +1591,6 @@ class OperationContext:
             "telemetry": None,
             "previous_op_hash_by_scope": previous_op_hash_by_scope,
             "frozen_autonomy_tier": "governed",
-            "reasoning_chain_result": None,
             "signal_urgency": signal_urgency,
             "signal_source": signal_source,
             "intake_evidence_json": intake_evidence_json,

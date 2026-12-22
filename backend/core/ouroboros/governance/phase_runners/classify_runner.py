@@ -63,7 +63,7 @@ The orchestrator delegation hook pulls it back into a local
       ``_stack.policy_engine``
     - ``_config.project_root``
     - ``_build_profile``, ``_record_ledger``
-    - ``_reasoning_bridge``, ``_reasoning_narrator`` (opt),
+    - ``_reasoning_narrator`` (opt),
       ``_dialogue_store`` (opt)
 * ``serpent`` — the pipeline-wide serpent handle (``None`` in headless).
 
@@ -1253,17 +1253,6 @@ class CLASSIFYRunner(PhaseRunner):
         except Exception:
             logger.debug("emit_intent failed for op=%s", ctx.op_id, exc_info=True)
 
-        # ---- Reasoning chain classification (optional, pre-routing) ----
-        reasoning_result = None
-        if orch._reasoning_bridge and orch._reasoning_bridge.is_active:
-            try:
-                reasoning_result = await orch._reasoning_bridge.classify_with_reasoning(
-                    command=ctx.description,
-                    op_id=ctx.op_id,
-                )
-            except Exception:
-                logger.debug("Reasoning chain bridge error", exc_info=True)
-
         # P3.1: Emit intent chain heartbeat — full reasoning chain for the
         # SerpentFlow display.  Deterministic: all data already computed.
         try:
@@ -1290,7 +1279,7 @@ class CLASSIFYRunner(PhaseRunner):
         except Exception:
             pass  # Intent chain visibility is best-effort
 
-        # Advance to ROUTE with risk_tier set (and optional reasoning result)
+        # Advance to ROUTE with risk_tier set
         if _serpent: _serpent.update_phase("ROUTE")
         ctx = ctx.advance(
             OperationPhase.ROUTE,
@@ -1300,7 +1289,6 @@ class CLASSIFYRunner(PhaseRunner):
                 ctx.review_demands,
                 getattr(classification, "review_demands", ()),
             ),
-            reasoning_chain_result=reasoning_result,
         )
 
         # ── P0 Wiring: Start ReasoningNarrator + OperationDialogue ──────

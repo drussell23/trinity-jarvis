@@ -21,7 +21,6 @@ class StatusBarData:
     """
 
     lifecycle_state: str = "UNKNOWN"
-    gate_state: str = "DISABLED"
     agent_count: str = "?/?"
     fault_count: int = 0
     command_count: int = 0
@@ -32,8 +31,6 @@ class StatusBarData:
         p = envelope.payload
         if envelope.event_schema.startswith("lifecycle.transition"):
             self.lifecycle_state = p.get("to_state", self.lifecycle_state)
-        elif envelope.event_schema.startswith("reasoning.activation"):
-            self.gate_state = p.get("to_state", self.gate_state)
         elif envelope.event_schema.startswith("scheduler.graph_state"):
             self.agent_count = f"{p.get('initialized', 0)}/{p.get('total_agents', 0)}"
         elif envelope.event_schema.startswith("reasoning.decision"):
@@ -47,7 +44,7 @@ class StatusBarData:
     def to_string(self) -> str:
         """Render a single-line summary suitable for the TUI footer."""
         return (
-            f"J-Prime:{self.lifecycle_state} | Gate:{self.gate_state} | "
+            f"J-Prime:{self.lifecycle_state} | "
             f"Agents:{self.agent_count} | Faults:{self.fault_count} | "
             f"Cmds:{self.command_count} | Bus:{self.bus_emitted}"
         )
@@ -58,8 +55,7 @@ class TelemetryBusConsumer:
 
     Domain prefixes are extracted from the ``event_schema`` field
     (everything before the first ``'.'``).  A single envelope may reach
-    multiple panels when its domain maps to more than one target
-    (e.g. ``reasoning`` feeds both the pipeline *and* system panels).
+    multiple panels when its domain maps to more than one target.
 
     The ``StatusBarData`` instance is always updated for every envelope,
     regardless of domain.
@@ -81,7 +77,7 @@ class TelemetryBusConsumer:
         self._status = status
         self._ouroboros = ouroboros
         self._routing: Dict[str, List[Any]] = {
-            "reasoning": [self._pipeline, self._system],
+            "reasoning": [self._pipeline],
             "lifecycle": [self._system],
             "scheduler": [self._agents],
             "fault": [self._faults],

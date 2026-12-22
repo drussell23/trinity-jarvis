@@ -1,10 +1,4 @@
 {
- "backend/agi_os/agi_os_coordinator.py": {
-  "key_read": 1
- },
- "backend/agi_os/jarvis_integration.py": {
-  "key_read": 1
- },
  "backend/api/jarvis_voice_api.py": {
   "key_read": 3
  },
@@ -29,9 +23,6 @@
  "backend/chatbots/claude_vision_chatbot.py": {
   "key_read": 1
  },
- "backend/context_intelligence/automation/claude_streamer.py": {
-  "key_read": 2
- },
  "backend/context_intelligence/managers/api_network_manager.py": {
   "key_read": 1
  },
@@ -55,9 +46,6 @@
  },
  "backend/core/parallel_initializer.py": {
   "key_read": 2
- },
- "backend/core/proactive_command_detector.py": {
-  "key_read": 1
  },
  "backend/core/secret_manager.py": {
   "key_read": 1
@@ -168,9 +156,6 @@
  "backend/tests/archive/legacy/test_real_claude_vision.py": {
   "key_read": 1
  },
- "backend/tests/archive/legacy/test_real_doc_generation.py": {
-  "key_read": 1
- },
  "backend/tests/archive/legacy/test_screen_monitoring.py": {
   "key_read": 3
  },
@@ -187,9 +172,6 @@
   "key_read": 1
  },
  "backend/utils/centralized_model_manager.py": {
-  "key_read": 1
- },
- "backend/verify_michael_jackson_essay.py": {
   "key_read": 1
  },
  "backend/vision/claude_vision_analyzer_main.py": {

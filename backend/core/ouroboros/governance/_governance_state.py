@@ -389,12 +389,12 @@ class DoubleWordProviderState:
 # subscription would silently die on ``importlib.reload(orchestrator)`` and
 # take the entire G2G3 event-driven reload loop with it.
 #
-# Seven additional fields arrive by *setter* rather than constructor:
-# ``reasoning_bridge``, ``infra_applicator``, ``reasoning_narrator``,
+# Six additional fields arrive by *setter* rather than constructor:
+# ``infra_applicator``, ``reasoning_narrator``,
 # ``dialogue_store``, ``pre_action_narrator``, ``exploration_fleet``, and
 # ``critique_engine``. Each is stamped on once at harness boot via
 # ``set_*()`` and never rebound afterwards — but if the orchestrator class
-# reloads, the new instance starts with all seven at ``None`` and nobody
+# reloads, the new instance starts with all six at ``None`` and nobody
 # calls the setters a second time. Hoisting them here is exactly the §4
 # "don't let harness attach rot" fix: the :class:`OrchestratorState`
 # instance outlives the class, so the new orchestrator rebinds into the
@@ -520,11 +520,10 @@ class OrchestratorState:
     hot_reloader: Optional[Any] = None
 
     # § 4 attached refs — stamped on by the harness at boot via the
-    # seven ``set_*()`` methods. Every one needs a property/setter in
-    # the consumer so ``self._reasoning_bridge = bridge`` flows through
+    # six ``set_*()`` methods. Every one needs a property/setter in
+    # the consumer so ``self._infra_applicator = applicator`` flows through
     # to the state singleton instead of planting an instance attribute
     # that shadows the class descriptor on the next reload.
-    reasoning_bridge: Optional[Any] = None
     infra_applicator: Optional[Any] = None
     reasoning_narrator: Optional[Any] = None
     dialogue_store: Optional[Any] = None

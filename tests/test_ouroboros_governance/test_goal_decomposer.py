@@ -1,7 +1,7 @@
 """Tests for GoalDecomposer — goal-based improvement decomposition."""
 
 import asyncio
-from unittest.mock import AsyncMock, MagicMock, patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
@@ -39,42 +39,25 @@ class FakeRouter:
         return self._status
 
 
-class FakeChain:
-    """Minimal reasoning chain stub."""
-
-    def __init__(self, expanded=None, active=True):
-        self._config = MagicMock()
-        self._config.is_active.return_value = active
-        self._expanded = expanded
-
-    async def process(self, command, context, trace_id, deadline):
-        if self._expanded is None:
-            return None
-        result = MagicMock()
-        result.handled = True
-        result.expanded_intents = self._expanded
-        return result
-
-
 # ---------------------------------------------------------------------------
 # Tests
 # ---------------------------------------------------------------------------
 
 
 class TestGoalDecomposerBasic:
-    """Basic decomposition without reasoning chain."""
+    """Basic decomposition of one goal."""
 
     @pytest.mark.asyncio
-    async def test_single_intent_no_chain(self):
-        """Without reasoning chain, goal becomes a single sub-task."""
+    async def test_a_goal_is_one_sub_task(self):
+        """A goal becomes a single sub-task."""
         oracle = FakeOracle([("jarvis:backend/auth.py", 0.8)])
         router = FakeRouter()
         decomposer = GoalDecomposer(oracle=oracle, intake_router=router)
 
         result = await decomposer.decompose("improve auth security")
 
-        assert result.total >= 1
-        assert result.submitted_count >= 1
+        assert result.total == 1
+        assert result.submitted_count == 1
         assert result.correlation_id.startswith("op-")
         assert len(router.ingested) >= 1
 
@@ -118,71 +101,6 @@ class TestGoalDecomposerBasic:
         assert result.sub_tasks[0].target_files == ("backend/auth.py",)
 
 
-class TestGoalDecomposerWithChain:
-    """Decomposition with reasoning chain expansion."""
-
-    @pytest.mark.asyncio
-    async def test_chain_expands_intents(self):
-        """Reasoning chain expands goal into multiple sub-intents."""
-        oracle = FakeOracle([("jarvis:backend/auth.py", 0.8)])
-        router = FakeRouter()
-        chain = FakeChain(expanded=["check passwords", "add 2FA", "audit logs"])
-
-        decomposer = GoalDecomposer(
-            oracle=oracle, intake_router=router, reasoning_chain=chain
-        )
-        result = await decomposer.decompose("improve security")
-
-        assert result.total == 3
-        assert result.submitted_count == 3
-        assert len(router.ingested) == 3
-
-    @pytest.mark.asyncio
-    async def test_chain_inactive_falls_back(self):
-        """When chain is inactive, goal is treated as single intent."""
-        oracle = FakeOracle([("jarvis:backend/auth.py", 0.8)])
-        router = FakeRouter()
-        chain = FakeChain(active=False)
-
-        decomposer = GoalDecomposer(
-            oracle=oracle, intake_router=router, reasoning_chain=chain
-        )
-        result = await decomposer.decompose("improve security")
-
-        assert result.total == 1
-
-    @pytest.mark.asyncio
-    async def test_chain_failure_falls_back(self):
-        """When chain raises, goal is treated as single intent."""
-        oracle = FakeOracle([("jarvis:backend/auth.py", 0.8)])
-        router = FakeRouter()
-        chain = FakeChain()
-        chain.process = AsyncMock(side_effect=RuntimeError("boom"))
-
-        decomposer = GoalDecomposer(
-            oracle=oracle, intake_router=router, reasoning_chain=chain
-        )
-        result = await decomposer.decompose("improve security")
-
-        assert result.total == 1
-        assert result.submitted_count == 1
-
-    @pytest.mark.asyncio
-    async def test_max_subtasks_honored(self):
-        """Expansion is capped at JARVIS_GOAL_MAX_SUBTASKS."""
-        oracle = FakeOracle([("jarvis:backend/auth.py", 0.8)])
-        router = FakeRouter()
-        chain = FakeChain(expanded=[f"task_{i}" for i in range(20)])
-
-        decomposer = GoalDecomposer(
-            oracle=oracle, intake_router=router, reasoning_chain=chain
-        )
-        # Default max is 8
-        result = await decomposer.decompose("big goal")
-
-        assert result.total <= 8
-
-
 class TestGoalDecomposerSubmission:
     """Tests for envelope submission behavior."""
 
@@ -215,10 +133,9 @@ class TestGoalDecomposerSubmission:
         """All envelopes from same goal share a correlation_id via causal_id."""
         oracle = FakeOracle([("jarvis:backend/auth.py", 0.8)])
         router = FakeRouter()
-        chain = FakeChain(expanded=["task1", "task2"])
 
         decomposer = GoalDecomposer(
-            oracle=oracle, intake_router=router, reasoning_chain=chain
+            oracle=oracle, intake_router=router
         )
         result = await decomposer.decompose("multi-task goal")
 

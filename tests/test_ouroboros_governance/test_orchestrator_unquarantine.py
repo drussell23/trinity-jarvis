@@ -116,7 +116,7 @@ class TestOrchestratorUnquarantine:
     ):
         """§ 4 attached refs flow through the singleton.
 
-        Calling ``set_reasoning_bridge`` / ``set_critique_engine`` /
+        Calling ``set_infra_applicator`` / ``set_critique_engine`` /
         etc. on one instance must be visible on the next instance
         without re-running the harness wiring pass — that is the
         whole point of the § 4 "don't let harness attach rot" fix.
@@ -125,16 +125,16 @@ class TestOrchestratorUnquarantine:
         self._reset_singleton()
 
         orch_a = _make_orchestrator(tmp_path)
-        _bridge = MagicMock(name="bridge")
+        _applicator = MagicMock(name="applicator")
         _narrator = MagicMock(name="narrator")
         _engine = MagicMock(name="critique")
-        orch_a.set_reasoning_bridge(_bridge)
+        orch_a.set_infra_applicator(_applicator)
         orch_a.set_reasoning_narrator(_narrator)
         orch_a.set_critique_engine(_engine)
 
         orch_b = _make_orchestrator(tmp_path)
 
-        assert orch_b._reasoning_bridge is _bridge
+        assert orch_b._infra_applicator is _applicator
         assert orch_b._reasoning_narrator is _narrator
         assert orch_b._critique_engine is _engine
 
@@ -211,8 +211,8 @@ class TestOrchestratorUnquarantine:
         orch_before._ops_before_lesson = 9
         orch_before._ops_after_lesson_success = 3
         orch_before._session_lessons.append(("hint", "keep-going"))
-        _bridge = MagicMock(name="bridge")
-        orch_before.set_reasoning_bridge(_bridge)
+        _applicator = MagicMock(name="applicator")
+        orch_before.set_infra_applicator(_applicator)
 
         # Capture the actual state identity so we can confirm it's
         # the *same* object after reload, not a lookalike.
@@ -232,7 +232,7 @@ class TestOrchestratorUnquarantine:
         assert orch_after._ops_before_lesson == 9
         assert orch_after._ops_after_lesson_success == 3
         assert orch_after._session_lessons == [("hint", "keep-going")]
-        assert orch_after._reasoning_bridge is _bridge
+        assert orch_after._infra_applicator is _applicator
 
     def test_bind_contract_atomic_swap(self, monkeypatch, tmp_path):
         """§ 4 ``bind_orchestrator`` routes through ``_bound_orchestrator``.

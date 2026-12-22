@@ -288,15 +288,6 @@ class JarvisDashboard(App):
         log.write(f"  State:    [{lc_color}]{lc}[/]")
         log.write(f"  Restarts: {self.system_data.lifecycle_restarts}")
         log.write("")
-        gs = self.system_data.gate_state
-        gs_color = "green" if gs == "ACTIVE" else "yellow" if gs == "DEGRADED" else "red" if gs in ("BLOCKED", "TERMINAL") else "dim"
-        log.write("[bold]REASONING GATE[/]")
-        log.write(f"  State:    [{gs_color}]{gs}[/]")
-        log.write(f"  Sequence: {self.system_data.gate_sequence}")
-        if self.system_data.gate_deps:
-            deps_str = "  ".join(f"{k}={v}" for k, v in self.system_data.gate_deps.items())
-            log.write(f"  Deps:     {deps_str}")
-        log.write("")
         # --- TELEMETRY BUS: the KERNEL's bus, as its heartbeats report it ---
         m = self.link.bus
         if m:

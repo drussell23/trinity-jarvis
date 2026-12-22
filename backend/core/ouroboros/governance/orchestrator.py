@@ -2160,18 +2160,10 @@ class GovernedOrchestrator:
     def _hot_reloader(self, value: Optional[Any]) -> None:
         self._state.hot_reloader = value
 
-    # § 4 attached refs — all seven flow through ``self._state``.
+    # § 4 attached refs — all six flow through ``self._state``.
     # Harness ``set_*()`` methods below assign through these setters,
     # so rebinding the orchestrator class does not require re-running
     # the harness wiring pass.
-
-    @property
-    def _reasoning_bridge(self) -> Optional[Any]:
-        return self._state.reasoning_bridge
-
-    @_reasoning_bridge.setter
-    def _reasoning_bridge(self, value: Optional[Any]) -> None:
-        self._state.reasoning_bridge = value
 
     @property
     def _infra_applicator(self) -> Optional[Any]:
@@ -2220,17 +2212,6 @@ class GovernedOrchestrator:
     @_critique_engine.setter
     def _critique_engine(self, value: Optional[Any]) -> None:
         self._state.critique_engine = value
-
-    def set_reasoning_bridge(self, bridge: Any) -> None:
-        """Attach a ReasoningChainBridge for pre-CLASSIFY reasoning.
-
-        Writes through the :attr:`_reasoning_bridge` setter, which
-        routes into ``self._state.reasoning_bridge``. When the
-        orchestrator class reloads, the new instance inherits the
-        already-populated state and the harness does *not* need to
-        re-run this setter.
-        """
-        self._reasoning_bridge = bridge
 
     def set_infra_applicator(self, applicator: Any) -> None:
         """Attach an InfrastructureApplicator for deterministic post-APPLY hooks."""
@@ -4818,17 +4799,6 @@ class GovernedOrchestrator:
                     exc_info=True,
                 )
 
-            # ---- Reasoning chain classification (optional, pre-routing) ----
-            reasoning_result = None
-            if self._reasoning_bridge and self._reasoning_bridge.is_active:
-                try:
-                    reasoning_result = await self._reasoning_bridge.classify_with_reasoning(
-                        command=ctx.description,
-                        op_id=ctx.op_id,
-                    )
-                except Exception:
-                    logger.debug("Reasoning chain bridge error", exc_info=True)
-
             # P3.1: Emit intent chain heartbeat — full reasoning chain for the
             # SerpentFlow display.  Deterministic: all data already computed.
             try:
@@ -4855,7 +4825,7 @@ class GovernedOrchestrator:
             except Exception:
                 pass  # Intent chain visibility is best-effort
 
-            # Advance to ROUTE with risk_tier set (and optional reasoning result)
+            # Advance to ROUTE with risk_tier set
             if _serpent: _serpent.update_phase("ROUTE")
             ctx = ctx.advance(
                 OperationPhase.ROUTE,
@@ -4865,7 +4835,6 @@ class GovernedOrchestrator:
                     ctx.review_demands,
                     getattr(classification, "review_demands", ()),
                 ),
-                reasoning_chain_result=reasoning_result,
             )
 
             # ── P0 Wiring: Start ReasoningNarrator + OperationDialogue ──────

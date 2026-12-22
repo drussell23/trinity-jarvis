@@ -32,7 +32,6 @@ KINDS = {"image", "image_url", "input_image"}
 #   not_a_send    -- reads a picture from a reply, or hands blocks to a caller's transport
 #   the_check     -- the exits' check itself (it names the forms it looks for)
 BUILDERS: Dict[str, str] = {
-    "backend/agi_os/jarvis_integration.py": "seam_refused",
     "backend/api/unified_command_processor.py": "paid_call",
     "backend/autonomy/langchain_tools.py": "not_a_send",
     "backend/chatbots/claude_vision_chatbot.py": "seam_refused",

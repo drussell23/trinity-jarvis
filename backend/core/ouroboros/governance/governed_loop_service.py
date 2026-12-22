@@ -6646,19 +6646,6 @@ class GovernedLoopService:
         except Exception as _attach_exc:  # noqa: BLE001 — best-effort
             logger.debug("[GLS] Class E cancel surface attach skipped: %s", _attach_exc)
 
-        # ---- Wire ReasoningChainBridge (P1) ----
-        try:
-            from backend.core.ouroboros.governance.reasoning_chain_bridge import ReasoningChainBridge
-            _reasoning_bridge = ReasoningChainBridge(comm=self._stack.comm)
-            if _reasoning_bridge.is_active:
-                self._orchestrator.set_reasoning_bridge(_reasoning_bridge)
-                logger.info("[GLS] ReasoningChainBridge wired (phase=%s)",
-                            getattr(getattr(_reasoning_bridge, '_orchestrator', None), '_config', None))
-            else:
-                logger.debug("[GLS] ReasoningChainBridge: chain not active (env flags not set)")
-        except Exception as exc:
-            logger.debug("[GLS] ReasoningChainBridge skipped: %s", exc)
-
         # ---- Wire InfrastructureApplicator (Boundary Principle: deterministic post-APPLY) ----
         try:
             from backend.core.ouroboros.governance.infrastructure_applicator import (

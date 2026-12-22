@@ -175,7 +175,6 @@ class IntelligentActionOrchestrator:
         self._decision_engine: Optional[Any] = None
         self._intervention_engine: Optional[Any] = None
         self._action_executor: Optional[Any] = None
-        self._screen_analyzer: Optional[Any] = None
         self._permission_manager: Optional[Any] = None
 
         # State
@@ -546,7 +545,7 @@ class IntelligentActionOrchestrator:
             self._handle_detection_event
         ))
 
-        # v241.0: Subscribe to contextual events from ScreenAnalyzerBridge
+        # v241.0: Subscribe to contextual events
         self._subscription_ids.add(self._event_stream.subscribe(
             [
                 EventType.CONTENT_CHANGED,

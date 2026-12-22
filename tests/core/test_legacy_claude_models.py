@@ -20,18 +20,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 #: The modules this change moved onto the policy (all reachable from boot).
 REPOINTED = (
-    "backend/agi_os/jarvis_integration.py",
     "backend/autonomy/autonomous_agent.py",
     "backend/autonomy/hardware_control.py",
     "backend/chatbots/claude_chatbot.py",
     "backend/chatbots/claude_vision_chatbot.py",
-    "backend/context_intelligence/automation/claude_streamer.py",
-    "backend/context_intelligence/executors/document_writer.py",
-    "backend/context_intelligence/executors/intelligent_narrator.py",
     "backend/context_intelligence/handlers/predictive_query_handler.py",
     "backend/context_intelligence/managers/ocr_strategy_manager.py",
     "backend/core/ouroboros/engine.py",
-    "backend/core/proactive_command_detector.py",
     "backend/system_control/claude_command_interpreter.py",
     "backend/vision/claude_vision_analyzer_main.py",
     "backend/vision/intelligent_query_classifier.py",
@@ -69,25 +64,6 @@ def test_every_model_the_legacy_modules_ask_for_is_priced() -> None:
         assert router.claude_model_for(complexity) in priced, complexity
     for job in ("screen_observation", "hands_vision"):
         assert router.policy_model(job) in priced, job
-
-
-def test_streamer_fallback_chain_comes_from_the_policy(monkeypatch) -> None:
-    monkeypatch.delenv("JARVIS_INTERACTIVE_CLAUDE_MODEL", raising=False)
-    from backend.context_intelligence.automation.claude_streamer import ClaudeContentStreamer
-
-    chain = ClaudeContentStreamer.MODELS.fget(None)
-    assert chain == {
-        "primary": router.claude_model_for("light"),
-        "fallback": router.claude_model_for("heavy"),
-        "budget": router.claude_model_for("trivial"),
-    }
-
-
-def test_operator_model_wins_over_the_policy(monkeypatch) -> None:
-    monkeypatch.setenv("JARVIS_INTERACTIVE_CLAUDE_MODEL", "claude-test-pinned")
-    from backend.context_intelligence.executors.document_writer import DocumentRequest
-
-    assert DocumentRequest.__dataclass_fields__["claude_model"].default_factory() == "claude-test-pinned"
 
 
 def test_vision_chatbot_accepts_priced_models_only() -> None:

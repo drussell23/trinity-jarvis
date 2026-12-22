@@ -21,7 +21,6 @@ import logging
 import os
 import re
 import time
-import uuid
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime
@@ -205,7 +204,6 @@ class CommandType(Enum):
     META = "meta"
     VOICE_UNLOCK = "voice_unlock"  # Unlock screen (requires voice verification)
     SCREEN_LOCK = "screen_lock"    # Lock screen (no verification needed, but owner recognition)
-    DOCUMENT = "document"
     DISPLAY = "display"
     UNKNOWN = "unknown"
 
@@ -2168,16 +2166,6 @@ class UnifiedCommandProcessor:
         except Exception:
             pass  # Capability index failure never blocks command processing
 
-        # A multi-task command is split by the reasoning chain and each part runs
-        # through this same pipeline, in order. A part never re-enters the chain.
-        if not source_context.get("expanded_from_chain"):
-            _chain_result = await self._try_reasoning_chain(
-                command_text, _answer_ctx or {}, deadline=deadline, websocket=websocket,
-                speaker_name=speaker_name, source_context=source_context,
-            )
-            if _chain_result is not None:
-                return _chain_result
-
         # (A second, keyword-classified pre-route used to run here. The one
         # Mind classification above already dispatched every action; this
         # path could only re-decide by keyword and override the Mind's
@@ -3713,7 +3701,6 @@ class UnifiedCommandProcessor:
         if not handler and command_type not in [
             CommandType.SYSTEM,
             CommandType.META,
-            CommandType.DOCUMENT,
             CommandType.DISPLAY,  # Display has dedicated handler below
         ]:
             return {
@@ -4372,95 +4359,6 @@ class UnifiedCommandProcessor:
                     "command_type": command_type.value,
                     **result,
                 }
-            elif command_type == CommandType.DOCUMENT:
-                # Handle document creation commands WITH CONTEXT AWARENESS
-                logger.info(
-                    f"[DOCUMENT] Routing to context-aware document handler: '{command_text}'"
-                )
-                try:
-                    from context_intelligence.executors import (
-                        get_document_writer,
-                        parse_document_request,
-                    )
-                    from context_intelligence.handlers.context_aware_handler import (
-                        get_context_aware_handler,
-                    )
-
-                    # Get the context-aware handler
-                    context_handler = get_context_aware_handler()
-
-                    # Define the document creation callback
-                    async def create_document_callback(
-                        command: str, context: Dict[str, Any] = None
-                    ):
-                        logger.info(f"[DOCUMENT] Creating document within context-aware flow")
-
-                        # Parse the document request
-                        doc_request = parse_document_request(command, {})
-
-                        # Get document writer
-                        writer = get_document_writer()
-
-                        # Start document creation as a background task (non-blocking)
-                        # This allows us to return immediately with feedback
-                        logger.info(f"[DOCUMENT] Starting background document creation task")
-                        asyncio.create_task(
-                            writer.create_document(request=doc_request, websocket=websocket)
-                        )
-
-                        # Return immediate feedback to user
-                        return {
-                            "success": True,
-                            "task_started": True,
-                            "topic": doc_request.topic,
-                            "message": f"I'm creating an essay about {doc_request.topic} for you, Sir.",
-                        }
-
-                    # Use context-aware handler to check screen lock FIRST with voice authentication
-                    logger.info(
-                        f"[DOCUMENT] Checking context (including screen lock) before document creation..."
-                    )
-                    result = await context_handler.handle_command_with_context(
-                        command_text,
-                        execute_callback=create_document_callback,
-                        audio_data=self.current_audio_data,
-                        speaker_name=self.current_speaker_name,
-                    )
-
-                    # The context handler will handle all messaging including screen lock notifications
-                    if result.get("success"):
-                        return {
-                            "success": True,
-                            "response": result.get(
-                                "summary",
-                                result.get("messages", ["Document created"])[0],
-                            ),
-                            "command_type": command_type.value,
-                            "speak": False,  # Context handler already spoke if needed
-                            **result,
-                        }
-                    else:
-                        return {
-                            "success": False,
-                            "response": result.get(
-                                "summary",
-                                result.get("messages", ["Failed to create document"])[0],
-                            ),
-                            "command_type": command_type.value,
-                            **result,
-                        }
-
-                except Exception as e:
-                    logger.error(
-                        f"[DOCUMENT] Error in context-aware document creation: {e}",
-                        exc_info=True,
-                    )
-                    return {
-                        "success": False,
-                        "response": f"I encountered an error creating the document: {str(e)}",
-                        "command_type": command_type.value,
-                        "error": str(e),
-                    }
             elif command_type == CommandType.VOICE_UNLOCK:
                 # Handle voice unlock commands with quick response
                 command_lower = command_text.lower()
@@ -6488,84 +6386,6 @@ class UnifiedCommandProcessor:
             "response": msg,
             "command_type": "proactive_vision",
             "action": "start" if activating else "stop",
-        }
-
-    # ------------------------------------------------------------------
-    # v300.0: Reasoning chain pre-routing
-    # ------------------------------------------------------------------
-
-    async def _try_reasoning_chain(
-        self, command_text: str, context: Dict[str, Any],
-        deadline: Optional[float] = None, websocket=None,
-        speaker_name: Optional[str] = None,
-        source_context: Optional[Dict[str, Any]] = None,
-    ) -> Optional[Dict[str, Any]]:
-        """Split a multi-task command and run its parts; None = run it whole.
-
-        None when the chain is off, the command is not multi-task, the chain
-        fails, or the split would need the user's yes (no later turn listens
-        for that yes). Parts run outside the chain's error guard, so a failure
-        there is never retried as the whole command.
-        """
-        try:
-            from backend.core.reasoning_chain_orchestrator import (
-                ChainConfig,
-                get_reasoning_chain_orchestrator,
-            )
-
-            if not ChainConfig.from_env().is_active():
-                return None
-            chain_result = await get_reasoning_chain_orchestrator().process(
-                command=command_text, context=context,
-                trace_id=str(uuid.uuid4())[:12], deadline=deadline,
-            )
-        except Exception as exc:
-            logger.debug("[v300] Reasoning chain failed (non-fatal): %s", exc)
-            return None
-        if chain_result is None or chain_result.needs_confirmation or not chain_result.handled:
-            return None
-        return await self._run_chain_parts(
-            chain_result, command_text, websocket=websocket, deadline=deadline,
-            speaker_name=speaker_name, source_context=source_context or {},
-        )
-
-    async def _run_chain_parts(
-        self, chain_result: Any, command_text: str, websocket=None,
-        deadline: Optional[float] = None, speaker_name: Optional[str] = None,
-        source_context: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
-        """Run each part of a split command through this pipeline, in order.
-
-        Each part passes the voice gate on its own classification, against the
-        same spoken turn. A part that did not run is reported as failed: the
-        whole command succeeds only when every part did.
-        """
-        from backend.core.command_cancel import CommandInterrupted
-
-        ctx = {**(source_context or {}), "expanded_from_chain": True,
-               "parent_command": command_text}
-        parts = []
-        for intent in chain_result.expanded_intents:
-            try:
-                result = await self._execute_command_pipeline(
-                    intent, websocket=websocket, speaker_name=speaker_name,
-                    deadline=deadline, source_context=ctx)
-            except CommandInterrupted:
-                raise
-            except Exception as exc:
-                logger.warning("[ReasoningChain] part failed: %s: %s", intent[:60], exc)
-                result = {"success": False, "error": str(exc)}
-            parts.append({"intent": intent, "success": bool(result.get("success")),
-                          "response": result.get("response", "")})
-        return {
-            "success": bool(parts) and all(p["success"] for p in parts),
-            "response": " ".join(p["response"] for p in parts if p["response"]),
-            "command_type": "reasoning_chain",
-            "chain_phase": chain_result.phase.value,
-            "trace_id": chain_result.trace_id,
-            "parts": parts,
-            "total_ms": chain_result.total_ms,
-            "audit_trail": chain_result.audit_trail,
         }
 
 

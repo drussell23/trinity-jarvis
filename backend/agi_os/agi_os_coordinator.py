@@ -65,7 +65,6 @@ Usage:
 
 from __future__ import annotations
 
-from backend.core import capture_gate
 import asyncio
 import contextlib
 import inspect
@@ -195,7 +194,6 @@ class AGIOSCoordinator:
         self._hybrid_orchestrator: Optional[Any] = None
 
         # Screen Analyzer
-        self._screen_analyzer: Optional[Any] = None
 
         # Owner Identity Service (dynamic voice biometric identification)
         self._owner_identity: Optional[OwnerIdentityService] = None
@@ -213,14 +211,8 @@ class AGIOSCoordinator:
         self._phase_status: Dict[str, ComponentStatus] = {}
 
         # Configuration
-        # v307.0: proactive monitoring disabled by default — the Lean Vision
-        # Loop (Path A) handles vision tasks on-demand.  The old continuous
-        # screen analyzer competes for Claude API calls and wastes RAM.
-        # Set JARVIS_PROACTIVE_MONITORING=true to re-enable.
-        _proactive = os.getenv("JARVIS_PROACTIVE_MONITORING", "false").lower() in ("true", "1", "yes")
         self._config = {
             'enable_voice': True,
-            'enable_proactive_monitoring': _proactive,
             'enable_autonomous_actions': True,
             'voice_greeting': True,
             'health_check_interval': 30,
@@ -343,10 +335,9 @@ class AGIOSCoordinator:
         #                ghost display ~13s → needs 25-30s. Set 35s.
         #   intelligence: 45 (kept — speaker verification loads ECAPA-TDNN)
         #   hybrid: 5 (just object construction, <1s typical)
-        #   screen_analyzer: 25 (fixed Py3.9 threading, faster now)
         #   components_connected: 15 (lightweight wiring + callback setup; bulk
         #     tool registration moved to background task in v265.6)
-        # Total: 35+45+5+25+15 = 125s (the neural mesh phase was removed 2026-12-16)
+        # Total: 35+45+5+15 = 100s (the neural mesh phase was removed 2026-12-16)
         phase_timeouts = {
             "agi_os_components": _env_float(
                 "JARVIS_AGI_OS_PHASE_COMPONENTS_TIMEOUT", 35.0
@@ -356,9 +347,6 @@ class AGIOSCoordinator:
             ),
             "hybrid_orchestrator": _env_float(
                 "JARVIS_AGI_OS_PHASE_HYBRID_TIMEOUT", 5.0
-            ),
-            "screen_analyzer": _env_float(
-                "JARVIS_AGI_OS_PHASE_SCREEN_TIMEOUT", 25.0
             ),
             "components_connected": _env_float(
                 "JARVIS_AGI_OS_PHASE_CONNECT_TIMEOUT", 15.0
@@ -553,11 +541,6 @@ class AGIOSCoordinator:
             self._init_hybrid_orchestrator,
         )
         await _run_phase(
-            "screen_analyzer",
-            "Screen analyzer initialized",
-            self._init_screen_analyzer,
-        )
-        await _run_phase(
             "components_connected",
             "All components connected",
             self._connect_components,
@@ -735,8 +718,8 @@ class AGIOSCoordinator:
             # up to 64s worst case (8 × 8s timeout). Now independent monitors
             # stop in parallel: time = max(individual) instead of sum(individual).
             #
-            # Group 1 (fully independent): notification_monitor, system_event_monitor,
-            #   screen_analyzer — no ordering constraints between them.
+            # Group 1 (fully independent): notification_monitor, system_event_monitor
+            #   — no ordering constraints between them.
             # Group 2 (ordered): Ghost Display THEN Ghost Hands (v237.4 dependency).
             _parallel_stops = []
 
@@ -748,11 +731,6 @@ class AGIOSCoordinator:
             if self._system_event_monitor:
                 _parallel_stops.append(
                     _run_stop_step("SystemEventMonitor", self._system_event_monitor.stop)
-                )
-
-            if self._screen_analyzer and hasattr(self._screen_analyzer, 'stop_monitoring'):
-                _parallel_stops.append(
-                    _run_stop_step("screen analyzer", self._screen_analyzer.stop_monitoring)
                 )
 
             # Ghost Display → Ghost Hands (ordered) wrapped as a single coroutine
@@ -824,7 +802,6 @@ class AGIOSCoordinator:
         finally:
             self._hybrid_orchestrator = None
             self._event_bridge = None
-            self._screen_analyzer = None
             self._ghost_hands = None
             self._ghost_display = None
             # v253.4: Clear callback refs (defensive — should be None already)
@@ -1496,275 +1473,6 @@ class AGIOSCoordinator:
                 error=str(e)
             )
 
-    def _screen_analyzer_not_allowed(self) -> None:
-        self._component_status['screen_analyzer'] = ComponentStatus(
-            name='screen_analyzer',
-            available=False,
-            error='continuous screen capture is off (ambient policy)'
-        )
-
-    async def _init_screen_analyzer(self) -> None:
-        """Initialize screen analyzer for proactive monitoring.
-
-        v237.3: Fully wired. Uses ClaudeVisionAnalyzer as the vision handler
-        (provides both capture_screen() and describe_screen(params) that
-        MemoryAwareScreenAnalyzer requires). Connected to EventStream via
-        ScreenAnalyzerBridge for proactive detection.
-        """
-        if not self._config['enable_proactive_monitoring']:
-            return
-        # A monitor that captures the screen unasked -- and its capture probe
-        # below -- is the operator's ambient policy to allow, asked before
-        # anything is built (backend.core.ambient_context).
-        from backend.core.ambient_context import continuous_vision_allowed
-        if not continuous_vision_allowed():
-            self._screen_analyzer_not_allowed()
-            return
-
-        try:
-            from vision.claude_vision_analyzer_main import (
-                ClaudeVisionAnalyzer,
-                VisionConfig,
-            )
-            from vision.continuous_screen_analyzer import MemoryAwareScreenAnalyzer
-            from .jarvis_integration import connect_screen_analyzer
-
-            # ClaudeVisionAnalyzer provides both capture_screen() and
-            # describe_screen(params) — the exact interface MemoryAwareScreenAnalyzer needs
-            api_key = os.environ.get('ANTHROPIC_API_KEY', '')
-            if not api_key:
-                logger.warning("Screen analyzer disabled: ANTHROPIC_API_KEY not set")
-                self._component_status['screen_analyzer'] = ComponentStatus(
-                    name='screen_analyzer',
-                    available=False,
-                    error='ANTHROPIC_API_KEY not set'
-                )
-                return
-
-            await self._report_init_progress("screen_analyzer", "Screen analyzer preflight")
-
-            # Startup pressure guard: avoid initializing heavy continuous vision
-            # when system resources are already under stress.
-            # v254: MCP-aware — prefer MemoryQuantizer.snapshot() for typed
-            # PressureTier decisions; fall back to raw psutil when the
-            # quantizer has not been instantiated yet.
-            degraded_mode = False
-            try:
-                # --- MCP-aware pressure guard (replaces raw psutil.virtual_memory) ---
-                _snap = None
-                try:
-                    from backend.core.memory_quantizer import get_memory_quantizer_instance
-                    _mq = get_memory_quantizer_instance()
-                    if _mq is not None:
-                        _snap = await _mq.snapshot()
-                except Exception:
-                    pass
-
-                if _snap is not None:
-                    from backend.core.memory_types import PressureTier
-                    available_mb = _snap.available_budget_bytes / (1024 * 1024)
-                    _tier = _snap.pressure_tier
-
-                    critical_available_mb = _env_float(
-                        "JARVIS_AGI_OS_SCREEN_GUARD_CRITICAL_AVAILABLE_MB", 1400.0
-                    )
-                    min_available_mb = _env_float(
-                        "JARVIS_AGI_OS_SCREEN_GUARD_MIN_AVAILABLE_MB", 2200.0
-                    )
-
-                    if _tier >= PressureTier.EMERGENCY or available_mb <= critical_available_mb:
-                        self._component_status['screen_analyzer'] = ComponentStatus(
-                            name='screen_analyzer',
-                            available=False,
-                            error=(
-                                f"Deferred: memory pressure tier {_tier.name} "
-                                f"({available_mb:.0f}MB available)"
-                            ),
-                        )
-                        return
-
-                    degraded_mode = _tier >= PressureTier.CONSTRAINED or available_mb < min_available_mb
-                    if degraded_mode:
-                        logger.warning(
-                            "Screen analyzer starting in degraded mode: tier=%s available=%.0fMB",
-                            _tier.name, available_mb,
-                        )
-                else:
-                    # Fallback: quantizer not available yet — use psutil
-                    import psutil
-                    vm = psutil.virtual_memory()
-                    available_mb = vm.available / (1024 * 1024)
-                    critical_available_mb = _env_float(
-                        "JARVIS_AGI_OS_SCREEN_GUARD_CRITICAL_AVAILABLE_MB", 1400.0
-                    )
-                    if available_mb <= critical_available_mb:
-                        self._component_status['screen_analyzer'] = ComponentStatus(
-                            name='screen_analyzer',
-                            available=False,
-                            error=(
-                                f"Deferred: critical startup memory pressure "
-                                f"({available_mb:.0f}MB available)"
-                            ),
-                        )
-                        return
-                    min_available_mb = _env_float(
-                        "JARVIS_AGI_OS_SCREEN_GUARD_MIN_AVAILABLE_MB", 2200.0
-                    )
-                    degraded_mode = available_mb < min_available_mb
-            except Exception as pressure_err:
-                logger.debug("Screen analyzer pressure preflight unavailable: %s", pressure_err)
-
-            await self._report_init_progress("screen_analyzer", "Building vision handler")
-
-            # v253.3: Sub-timeouts must respect the scaled phase budget.
-            # Default sub-totals (20+12+15+15=62s) exceed the phase budget
-            # when scaling reduces screen_analyzer from 45s to ~10s.
-            # Use time-budget pattern with proportional allocation.
-            _sa_phase = getattr(self, '_phase_budgets', {}).get(
-                "screen_analyzer", 25.0,
-            )
-            _sa_budget = max(5.0, _sa_phase - 3.0)  # 3s margin for overhead
-            _sa_start = time.monotonic()
-
-            def _sa_remaining() -> float:
-                return max(1.0, _sa_budget - (time.monotonic() - _sa_start))
-
-            # Proportional allocation: construct 35%, capture 20%, monitor 25%, bridge 20%
-            construct_timeout = min(
-                _env_float("JARVIS_AGI_OS_SCREEN_CONSTRUCT_TIMEOUT", 20.0),
-                max(3.0, _sa_budget * 0.35),
-            )
-
-            # v253.6: Run constructor directly on event loop — NOT in executor.
-            # ClaudeVisionAnalyzer.__init__() creates asyncio.Semaphore() which
-            # calls asyncio.get_event_loop() internally (Python 3.9). Running in
-            # a ThreadPoolExecutor thread causes "no current event loop in thread
-            # 'asyncio_2'" RuntimeError. The constructor is pure object setup with
-            # no blocking I/O, so threading is unnecessary.
-            if degraded_mode:
-                degraded_cfg = VisionConfig(
-                    enable_video_streaming=False,
-                    prefer_video_over_screenshots=False,
-                    max_concurrent_requests=int(
-                        _env_float(
-                            "JARVIS_AGI_OS_SCREEN_DEGRADED_MAX_CONCURRENCY", 2.0
-                        )
-                    ),
-                )
-                vision_handler = ClaudeVisionAnalyzer(api_key=api_key, config=degraded_cfg)
-            else:
-                vision_handler = ClaudeVisionAnalyzer(api_key=api_key)
-
-            # v300.0: Permission pre-check — lightweight screencapture probe.
-            # Only purpose is to verify Screen Recording permission. Uses a
-            # direct subprocess screencapture call instead of the full vision
-            # pipeline (which involves multi-space detection, CG window enum,
-            # Yabai queries, etc. and can hang during startup).
-            try:
-                await self._report_init_progress("screen_analyzer", "Capture probe")
-                capture_probe_timeout = min(
-                    _env_float("JARVIS_AGI_OS_SCREEN_CAPTURE_PROBE_TIMEOUT", 8.0),
-                    max(2.0, _sa_remaining() * 0.3),
-                )
-
-                async def _lightweight_capture_probe():
-                    """Direct screencapture — bypasses full vision pipeline."""
-                    import subprocess
-                    import tempfile
-                    _fd, _path = tempfile.mkstemp(suffix=".png", prefix="jarvis_probe_")
-                    os.close(_fd)
-                    try:
-                        proc = await asyncio.create_subprocess_exec(
-                            capture_gate.screencapture(), "-x", _path,
-                            stdout=asyncio.subprocess.DEVNULL,
-                            stderr=asyncio.subprocess.PIPE,
-                        )
-                        _, stderr = await asyncio.wait_for(
-                            proc.communicate(), timeout=capture_probe_timeout - 0.5,
-                        )
-                        if proc.returncode != 0:
-                            return None
-                        from PIL import Image
-                        img = Image.open(_path)
-                        return img
-                    finally:
-                        try:
-                            os.unlink(_path)
-                        except OSError:
-                            pass
-
-                test_capture = await asyncio.wait_for(
-                    _lightweight_capture_probe(),
-                    timeout=capture_probe_timeout,
-                )
-                capture_ok = test_capture is not None
-                if capture_ok and hasattr(test_capture, 'size'):
-                    w, h = test_capture.size
-                    if w < 100 or h < 100:
-                        capture_ok = False
-            except Exception:
-                capture_ok = False
-
-            if not capture_ok:
-                logger.warning(
-                    "Screen capture permission not granted. "
-                    "Grant Screen Recording permission in System Settings > "
-                    "Privacy & Security > Screen Recording, then restart JARVIS."
-                )
-                self._component_status['screen_analyzer'] = ComponentStatus(
-                    name='screen_analyzer',
-                    available=False,
-                    error='Screen Recording permission not granted'
-                )
-                return
-
-            await self._report_init_progress("screen_analyzer", "Starting monitor loop")
-            self._screen_analyzer = MemoryAwareScreenAnalyzer(vision_handler)
-            monitor_start_timeout = min(
-                _env_float("JARVIS_AGI_OS_SCREEN_MONITOR_START_TIMEOUT", 15.0),
-                max(2.0, _sa_remaining() * 0.55),  # v253.3: budget-aware
-            )
-            started = await asyncio.wait_for(
-                self._screen_analyzer.start_monitoring(),
-                timeout=monitor_start_timeout,
-            )
-            if not started:
-                # The ambient policy does not allow watching the screen
-                # unasked: no monitor, and no bridge to act on one.
-                self._screen_analyzer = None
-                self._screen_analyzer_not_allowed()
-                return
-
-            # Bridge to event stream for proactive detection
-            await self._report_init_progress("screen_analyzer", "Connecting AGI bridge")
-            bridge_timeout = min(
-                _env_float("JARVIS_AGI_OS_SCREEN_BRIDGE_TIMEOUT", 15.0),
-                max(2.0, _sa_remaining()),  # v253.3: all remaining budget
-            )
-            await asyncio.wait_for(
-                connect_screen_analyzer(
-                    self._screen_analyzer,
-                    enable_claude_vision=True,
-                ),
-                timeout=bridge_timeout,
-            )
-
-            self._component_status['screen_analyzer'] = ComponentStatus(
-                name='screen_analyzer',
-                available=True,
-                healthy=True
-            )
-            logger.info("Screen analyzer initialized and monitoring")
-        except Exception as e:
-            # Keep full traceback for startup diagnostics; this path is critical
-            # and abbreviated messages hide root causes (e.g., local var shadows).
-            logger.exception("Screen analyzer not available: %s", e)
-            self._component_status['screen_analyzer'] = ComponentStatus(
-                name='screen_analyzer',
-                available=False,
-                error=str(e)
-            )
-
     async def _connect_components(self) -> None:
         """Connect components together."""
 
@@ -2142,7 +1850,7 @@ class AGIOSCoordinator:
         _optional_recoverable = [
             "ghost_hands", "ghost_display",
             "notification_monitor", "system_event_monitor",
-            "hybrid_orchestrator", "screen_analyzer",
+            "hybrid_orchestrator",
         ]
         for name in _optional_recoverable:
             if name not in failed:
@@ -2260,11 +1968,6 @@ class AGIOSCoordinator:
                 from core.hybrid_orchestrator import HybridOrchestrator
                 self._hybrid_orchestrator = HybridOrchestrator()
                 return self._hybrid_orchestrator
-
-            elif name == "screen_analyzer":
-                # Screen analyzer requires permission check + heavyweight init
-                # — defer to next restart
-                return None
 
             else:
                 logger.debug("[AGI-OS Recovery] No recovery handler for: %s", name)
@@ -2548,7 +2251,6 @@ class AGIOSCoordinator:
 
         Args:
             enable_voice: Enable/disable voice output
-            enable_proactive_monitoring: Enable/disable screen monitoring
             enable_autonomous_actions: Enable/disable autonomous execution
             voice_greeting: Enable/disable startup greeting
             health_check_interval: Seconds between health checks

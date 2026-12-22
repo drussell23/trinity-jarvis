@@ -6,16 +6,14 @@ Decomposes high-level goals into actionable sub-operations submitted
 via the intake router.
 
 Algorithm:
-  1. If reasoning chain is active, expand the goal into sub-intents
-  2. For each sub-intent, query TheOracle semantic search for target files
-  3. Build IntentEnvelopes with shared correlation_id (saga)
-  4. Submit to intake router with causal ordering
+  1. Query TheOracle semantic search for the goal's target files
+  2. Build its IntentEnvelope with a correlation_id (saga)
+  3. Submit it to the intake router
 
 All goal-decomposed operations default to ``requires_human_ack=True`` —
 only the AUTONOMOUS trust tier may auto-approve them.
 
 Environment:
-  JARVIS_GOAL_MAX_SUBTASKS  -- max sub-tasks per goal (default: 8)
   JARVIS_GOAL_MIN_CONFIDENCE -- min Oracle similarity to include file (default: 0.3)
 """
 
@@ -30,13 +28,6 @@ from backend.core.ouroboros.governance.intake.intent_envelope import make_envelo
 from backend.core.ouroboros.governance.operation_id import generate_operation_id
 
 logger = logging.getLogger("Ouroboros.GoalDecomposer")
-
-
-def _env_int(key: str, default: int) -> int:
-    try:
-        return int(os.getenv(key, str(default)))
-    except ValueError:
-        return default
 
 
 def _env_float(key: str, default: float) -> float:
@@ -83,7 +74,7 @@ class GoalDecompositionResult:
 
 
 class GoalDecomposer:
-    """Decomposes high-level goals into IntentEnvelopes via Oracle + reasoning chain.
+    """Decomposes high-level goals into IntentEnvelopes via Oracle.
 
     Parameters
     ----------
@@ -91,20 +82,15 @@ class GoalDecomposer:
         TheOracle instance for semantic file search.
     intake_router:
         UnifiedIntakeRouter for submitting envelopes.
-    reasoning_chain:
-        Optional ReasoningChainOrchestrator for intent expansion.
     """
 
     def __init__(
         self,
         oracle: Any,
         intake_router: Any,
-        reasoning_chain: Any = None,
     ):
         self._oracle = oracle
         self._router = intake_router
-        self._chain = reasoning_chain
-        self._max_subtasks = _env_int("JARVIS_GOAL_MAX_SUBTASKS", 8)
         self._min_confidence = _env_float("JARVIS_GOAL_MIN_CONFIDENCE", 0.3)
 
     async def decompose(
@@ -131,22 +117,13 @@ class GoalDecomposer:
         """
         correlation_id = generate_operation_id("goal")
 
-        # Step 1: Expand goal into sub-intents
-        sub_intents = await self._expand_intents(goal)
-
-        # Step 2: For each sub-intent, find target files via Oracle
+        # Step 1: Find the goal's target files via Oracle
         sub_tasks: List[SubTask] = []
-        for intent_text in sub_intents[: self._max_subtasks]:
-            files, confidence = await self._find_target_files(intent_text, repo)
-            if files:
-                sub_tasks.append(
-                    SubTask(
-                        intent=intent_text,
-                        target_files=files,
-                        confidence=confidence,
-                        repo=repo,
-                    )
-                )
+        files, confidence = await self._find_target_files(goal, repo)
+        if files:
+            sub_tasks.append(
+                SubTask(intent=goal, target_files=files, confidence=confidence, repo=repo)
+            )
 
         result = GoalDecompositionResult(
             original_goal=goal,
@@ -166,7 +143,7 @@ class GoalDecomposer:
             )
             result.sub_tasks = sub_tasks
 
-        # Step 3: Submit envelopes
+        # Step 2: Submit envelopes
         for task in sub_tasks:
             try:
                 envelope = make_envelope(
@@ -201,39 +178,6 @@ class GoalDecomposer:
             result.skipped_count,
         )
         return result
-
-    async def _expand_intents(self, goal: str) -> List[str]:
-        """Use reasoning chain to expand goal into sub-intents.
-
-        Falls back to the original goal as a single intent if the chain
-        is unavailable or fails.
-        """
-        if self._chain is None:
-            return [goal]
-
-        try:
-            config = getattr(self._chain, "_config", None)
-            if config and not config.is_active():
-                return [goal]
-
-            result = await self._chain.process(
-                command=goal,
-                context={"mode": "goal_decomposition"},
-                trace_id=generate_operation_id("chain"),
-                deadline=None,
-            )
-
-            if result and result.handled and result.expanded_intents:
-                logger.debug(
-                    "Reasoning chain expanded goal into %d intents",
-                    len(result.expanded_intents),
-                )
-                return result.expanded_intents
-
-        except Exception as exc:
-            logger.warning("Reasoning chain expansion failed: %s", exc)
-
-        return [goal]
 
     async def _find_target_files(
         self, intent: str, repo: str

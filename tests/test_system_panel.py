@@ -27,9 +27,6 @@ class TestSystemData:
         system_data = SystemData()
         assert system_data.lifecycle_state == "UNKNOWN"
         assert system_data.lifecycle_restarts == 0
-        assert system_data.gate_state == "DISABLED"
-        assert system_data.gate_sequence == 0
-        assert system_data.gate_deps == {}
         assert isinstance(system_data.recent_transitions, deque)
         assert system_data.recent_transitions.maxlen == 20
 
@@ -59,34 +56,6 @@ class TestSystemData:
         assert entry.to_state == "RUNNING"
         assert entry.trigger == "user_initiated"
 
-    def test_update_reasoning_activation(self) -> None:
-        """Test updating with a reasoning.activation envelope."""
-        system_data = SystemData()
-        envelope = TelemetryEnvelope.create(
-            event_schema="reasoning.activation@1.0.0",
-            source="test",
-            trace_id="trace-2",
-            span_id="span-2",
-            partition_key="test-key",
-            payload={
-                "from_state": "DISABLED",
-                "to_state": "ENABLED",
-                "trigger": "system_initiated",
-                "gate_sequence": 5,
-                "critical_deps": {"dep1": "active", "dep2": "inactive"},
-            }
-        )
-        system_data.update(envelope)
-        assert system_data.gate_state == "ENABLED"
-        assert system_data.gate_sequence == 5
-        assert system_data.gate_deps == {"dep1": "active", "dep2": "inactive"}
-        assert len(system_data.recent_transitions) == 1
-        entry = system_data.recent_transitions[0]
-        assert entry.domain == "gate"
-        assert entry.from_state == "DISABLED"
-        assert entry.to_state == "ENABLED"
-        assert entry.trigger == "system_initiated"
-
     def test_update_unrelated_schema(self) -> None:
         """Test that unrelated schemas are ignored."""
         system_data = SystemData()
@@ -104,7 +73,6 @@ class TestSystemData:
         system_data.update(envelope)
         # State should remain unchanged
         assert system_data.lifecycle_state == "UNKNOWN"
-        assert system_data.gate_state == "DISABLED"
         assert len(system_data.recent_transitions) == 0
 
     def test_update_with_missing_payload_fields(self) -> None:

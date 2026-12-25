@@ -1,0 +1,131 @@
+<!-- CHECKPOINT before: ### §120.4 The Cockpit: All 81 Original Items -->
+<aside class="checkpoint" id="cp-s120-1">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">The recheck comes two weeks after the snapshot, and nearly all the cockpit work that was sitting in worktrees has landed. Before reading the table, predict whether most of the cockpit's newly merged items were built after 9 December or were already built that day, and what the operator now sees on the screen.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Most were already built. Of the 19 cockpit items that became merged, 15 were built and waiting on 9 December and 4 were partly done. The operator still sees the old cockpit, because <code>cockpit.mode</code> is <code>shadow</code>: the new one is built and drawn off the screen. See Table 120-2 and §120.19.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §120.7 L4: What It Means, Who Is Asked, and What It Still Needs -->
+<aside class="checkpoint" id="cp-s120-2">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">L4 means O+V lands its own work and asks a person only for a closed list of critical classes. Predict whether <code>main</code> holds such a list today, and whether every step on the path to L4 has been approved.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Neither. Seven of the eight classes have some enforcement, each in its own place, but no single closed list exists in policy. Three of the nine steps on the path are proposals the operator has not approved. See Tables 120-5 and 120-7.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §120.17 Judgement Calls and Stricter Totals -->
+<aside class="checkpoint" id="cp-s120-3">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">Two careful readers look at the same code and give an item different statuses. Predict what kind of item causes that, and whether the disagreement is likely to touch the merged count.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>Items where older or neighbouring code does part of what the words ask and the designed mechanism is absent. Seven of the 212 are like that. The disagreement is between partly done and not started or design only, so the merged count stays at 64 either way. See §120.17.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- ENDBLOCK s120 -->
+#### Check your understanding: §120 — Where the Design Documents Stand: The O+V Cockpit, the North Star and the Memory Sovereign, Rechecked
+
+<div class="engage" id="engage-s120">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why does §120 print the 9 December status beside the verified one instead of replacing it?</summary>
+<p>The snapshot is a dated record, and most of its rows were right that day. Replacing them would hide what two weeks of work changed. It would also hide the rows where the snapshot misjudged code that already existed, such as the todo list and the <code>/rewind</code> verb. With both columns a reader can tell movement from correction, because the note says which one a difference is. It is the same rule the addendum policy applies to the paper itself: earlier words stay readable and a later section answers them. See §120.1 and §120.18.</p>
+</details>
+<details class="cq"><summary>2. "Merged" is the strongest status in these tables. What three things does it still not tell the reader, and where does each matter most?</summary>
+<p>It does not say the feature is switched on, seen working, or measured. Switched on matters most for the cockpit: slices 2 to 4 are merged and <code>cockpit.mode</code> is <code>shadow</code>, so the operator does not see them. Seen working matters for the senses' effect check, which is merged and has nothing to judge while the senses only observe. Measured matters for memory: leases, capture rates and the garbage-collection governor are on <code>main</code>, and no capture has been recorded after them. See §120.1 and §120.19.</p>
+</details>
+<details class="cq"><summary>3. All three documents show the same shape: the parts that see are merged and the parts that decide alone are not. Why is that order the designed one, and what would go wrong in the reverse order?</summary>
+<p>The North Star's build order puts effect claims and the trust ledger after the view model, and signed approval last, and says that only then can a trust record reach <code>act</code>. Authority has to rest on evidence, and the evidence comes from the parts that see. In the reverse order O+V could act before anything could say whether its last action helped, before a failed boot could be quarantined, and before a limit outside its reach held its money. The operator would also have no screen on which to notice. See §120.9, §120.21 and §120.22.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s120">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. Of the 212 original items, how many are merged at <code>6cb13aea1b</code>?</p>
+<ol class="mcq-options" type="A">
+<li>33</li>
+<li>49</li>
+<li>64</li>
+<li>70</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> 33 was the 9 December count, 49 is the number not started, and 70 includes the 27 cockpit items added later. See Table 120-20.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. Why does cockpit item 4, slice 3, count as partly done although its pull request merged?</p>
+<ol class="mcq-options" type="A">
+<li>Its tool calls and diffs are drawn only from test fixtures, because no event carries them</li>
+<li>Its tests fail at 60 columns</li>
+<li>Its branch was reverted on 12 December</li>
+<li>It waits for a check on a Windows machine</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> <code>op.tool</code> and <code>op.diff</code> are not declared event kinds, so nothing can publish them. The snake and the operation blocks are live. See Table 120-2 and §120.19.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. What is the status of the 49 light-bulb proposals?</p>
+<ol class="mcq-options" type="A">
+<li>Approved, and waiting for an owner</li>
+<li>Partly done, because seeds exist for many of them</li>
+<li>Design only, since the specification lists them</li>
+<li>Proposed, not approved</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> No record of approval was found, and a seed is related code, not progress on the proposal. See §120.8, §120.11 and §120.14.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. Correction AH27 is marked wrong, not superseded. Why?</p>
+<ol class="mcq-options" type="A">
+<li>The code changed twice after §115 was published</li>
+<li>Approval in line belongs to slice 5, which was not started on 8 December either</li>
+<li>§115 quoted the wrong pull request number</li>
+<li>The old cockpit had no approval at all</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> The row said built, not merged, but the worktrees held slices 2 to 4 only. Superseded is kept for statements that were right at <code>aeeea84852</code>. See §120.20.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s120">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> Use the ten steps of §120.21 and what each waits for. Treat waiting for a review, for the operator, or for the operator's key as an outside condition, not as a step. Write the steps in layers, so that every step in a layer can start once the layers before it are finished. Then give the longest chain that ends at step 10, and say which steps are not on any path to L4.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Start with the steps that wait for no other step. Then ask which steps have all their predecessors placed.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Dependencies between steps: 3 waits for 1 and 2; 8 waits for 4 and 7; 9 waits for 5, 6, 7 and 8; 10 waits for 9. The rest wait for no step.</p>
+<p>Layer 1 is steps 1, 2, 4, 5, 6 and 7. Layer 2 is steps 3 and 8. Layer 3 is step 9, and layer 4 is step 10. The longest chain has four steps: 4 or 7, then 8, then 9, then 10.</p>
+<p>Steps 1, 2 and 3 are on no path to step 9 as the list is written. That does not make them optional. They carry the memory work and the measurements, and the North Star wants money and memory admitted by one gate (§120.9), so O+V acting alone on a Mac that is paging would meet the letter of the list and fail its purpose. A dependency list shows what must come first, not everything that matters. See §120.21.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (analysis).</strong> Start from the 9 December counts for all 212 items in Table 120-21: 33 merged, 30 built, not merged, 48 partly done, 27 design only, 73 not started, 1 unverified. Apply the changes in Table 120-22 and check that you reach the verified counts. Then apply the stricter reading of §120.17 and check Table 120-23.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>For each status, subtract the rows that leave it and add the rows that enter it.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Merged: 33 + 21 + 6 + 4 = 64. Built, not merged: 30 − 21 − 7 + 3 + 1 = 6. Partly done: 48 − 4 + 15 + 7 + 3 = 69. Design only: 27 − 3 − 1 = 23. Not started: 73 − 15 − 6 − 3 = 49. Unverified stays at 1. The sum is 64 + 6 + 69 + 23 + 49 + 1 = 212, and 60 items moved.</p>
+<p>The stricter reading takes seven items out of partly done, which leaves 62. North Star 9, 20 and 21 and Memory Sovereign 2, 55 and 57 return to not started: 49 + 6 = 55. Memory Sovereign 71 returns to design only: 23 + 1 = 24. The sum is 64 + 6 + 62 + 24 + 55 + 1 = 212.</p>
+<p>The merged count is the same in both. A headline built on it does not depend on the seven judgements. One built on "partly done or better" does: 139 items against 132.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (design).</strong> The operator considers setting <code>senses.mode: propose</code> today, at <code>6cb13aea1b</code>, before any other step of §120.21. Using the tables, say which senses could then propose, what already limits the damage, which missing pieces matter most, and whether you would do it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Look up the sense items in Table 120-10, the row on quarantine, and what a landing needs before it is applied.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Only hands and body would propose. Hearing is off by its own setting. Sight and promise have intake sources now, and their classes propose nothing (AH20, AH21).</p>
+<p>What limits the damage is real. The proposal needs a person's acknowledgement. O+V rests at <code>approval_required</code>, so nothing lands unreviewed. Protected zones are refused. Paid work is held to a pool of 2.00 US dollars a day that keeps 2.00 free for live use. A landing is held until a restart, and a boot that breaks is rolled back.</p>
+<p>Three gaps matter most. A landing that breaks the boot is undone and not quarantined, so the next restart applies it again. There is no correlation window, so one fault seen by body and hands can become two proposals. There is no trust ledger, so good and bad outcomes would leave no record that raises or lowers a sense. The event spine carries no finding either, so only <code>/senses</code> would show what led to a proposal.</p>
+<p>A defensible answer is not yet, and for a cheap reason: the checklist's own gate asks for a live session first, and quarantine is small next to the harm of a repeated failed boot. Doing it for body alone, for one supervised session, is a fair alternative if the operator reads each proposal. Either way the cost of waiting is low, because the findings keep accumulating while the senses observe. See §120.19 and §120.21.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

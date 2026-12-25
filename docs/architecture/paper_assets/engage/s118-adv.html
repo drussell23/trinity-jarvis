@@ -1,0 +1,52 @@
+<!-- ADVBLOCK s118 -->
+<p class="engage-kicker engage-kicker-adv">Advanced conceptual questions</p>
+<details class="cq-adv"><summary>A1. Speculator promises that speculative state is never externally visible. Which part of that promise can Prepared Futures keep, and which can it not?</summary>
+<p>It can keep the part about files. A clone in a private folder is invisible to other programs that do not look for it, and a discard removes it. It cannot keep the promise for requests that leave the Mac, because the observer is outside its control. That is why class C is not prepared at all.</p>
+<p>There is a grey band between the two: recent-item lists, search indexes, the clipboard and typing indicators are on or near the Mac but outside the clone. The discard test of §118.8 exists for that band. It is PROPOSED and has not been run.</p>
+</details>
+<details class="cq-adv"><summary>A2. Suppose Stage 3 shows that 85% of offers are accepted. Give three explanations, and say what separates them.</summary>
+<p>The predictions may be good. The list may be steering: defaults alone have an average effect of <em>d</em> = 0.68 in one meta-analysis. Or offers may be made only when the answer is obvious, so that acceptance is high and the seconds saved are few.</p>
+<p>Withheld offers separate the first from the second: on those occasions the wanted step is known without the list having been seen. Undos and later edits show whether accepted futures were kept. Seconds saved over all commands, and not only those offered, expose the third.</p>
+</details>
+<details class="cq-adv"><summary>A3. The gates of Experiment 1 were fixed before logging began. Name two ways a run could still mislead.</summary>
+<p>The choice of what counts as an actionable command is made in code. If chit-chat or corrections are excluded generously, the rate rises. The rule must therefore be fixed before the log starts, like the gates.</p>
+<p>The predictors could also be adjusted after looking at the log. Hashing each prediction before the next command arrives stops the record from being improved, but not a second attempt with a better model. A changed predictor needs a new registered run.</p>
+</details>
+<p class="engage-kicker engage-kicker-adv">Challenge problems</p>
+<div class="pset pset-adv">
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 1 (systems design).</strong> ★★★ Assume 4 GB for held futures, 45 s of lead time and one unit of value per second. The candidates, as chance, task seconds, cost and GB, are A (0.30, 40, 3, 1.0), B (0.22, 90, 4, 3.0), C (0.20, 15, 0.5, 0.3), D (0.15, 60, 3, 2.0) and E (0.08, 30, 0.5, 1.5). <strong>(a)</strong> Which set is best? <strong>(b)</strong> B's inputs change at random 0.2 times a minute. What is its chance after 5 minutes, and should it be prepared again? <strong>(c)</strong> What must happen if B is chosen after its inputs changed?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>A hit saves only the part finished in time. There are 32 subsets, few enough to try them all.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(a)</strong> The value is the chance times the smaller of the task time and 45, less the cost: 9.0, 5.9, 2.5, 3.75 and 1.9. Taking the largest first gives A and B, worth 14.9, and fills the budget. Trying all subsets gives A, C and D, worth 15.25, in 3.3 GB. Ranking by value per GB (9.0, 1.97, 8.33, 1.88 and 1.27) finds it too, once B does not fit.</p>
+<p><strong>(b)</strong> 0.22 × e to the power −1 is 0.081. Prepared afresh it would be worth 0.081 × 45 − 4 = −0.36, so no.</p>
+<p><strong>(c)</strong> The digest check fails and nothing is committed. JARVIS says what changed and offers to redo the work.</p>
+</details>
+</div>
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 2 (quantitative).</strong> ★★ When does a jumpy signal make the list worthless? The formula is PROPOSED and the inputs are assumed: benefit 20, annoyance 1.5, a 0.05 chance of accepting a wrong offer, harm 40 and glance cost 2. A card is open for 10 s, accidents come at random at a steady hourly rate, and any accident while the card is open costs the full harm. Find the showing threshold for 0.1, 9.42 and 245 accidents an hour.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The chance of an accident on one card is 1 − exp(−10 × rate / 3,600). Charge it on every display.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The chances are 0.00028, 0.0258 and 0.494.</p>
+<p>The threshold is (1.5 + 2 + 2 + 40<em>f</em>) / (20 + 1.5 + 2) = (5.5 + 40<em>f</em>) / 23.5, which gives 0.235, 0.278 and 1.07. At 245 an hour it is above 1, so the list should never be shown.</p>
+<p>The last two rates are borrowed only to show the scale: 9.42 is the simulated rate of a click detector (Candrea et al., 2024) and 245 is a daytime decoder applied to recorded nights (Leinders et al., 2026). Each involved one participant with an implant. Neither describes a key.</p>
+</details>
+</div>
+<div class="problem problem-adv">
+<p class="problem-q"><strong>Challenge 3 (research).</strong> ★★ Can one week show that a belief card steers the operator? Shared mind-state is PROPOSED, and these numbers are assumed. The next act matches the belief 70% of the time when the card is shown and 55% when it is hidden, on 60 independent occasions each. <strong>(a)</strong> Is that convincing? <strong>(b)</strong> How many occasions in each arm give 80% power at a two-sided 5%? <strong>(c)</strong> How many for a gap of 5 points, 60% against 55%? <strong>(d)</strong> What would even a clear result fail to show?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The standard error of a difference adds the two variances.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(a)</strong> The gap is 0.15 with a standard error of 0.087, so the 95% interval runs from −0.02 to 0.32. It is not convincing.</p>
+<p><strong>(b)</strong> The usual two-proportion formula gives 163 in each arm.</p>
+<p><strong>(c)</strong> About 1,534 in each arm.</p>
+<p><strong>(d)</strong> A gap mixes steering with honest help: the card may remind the operator of what they wanted. Only the occasions on which the operator writes the intent first can separate the two.</p>
+</details>
+</div>
+</div>
+<!-- END -->

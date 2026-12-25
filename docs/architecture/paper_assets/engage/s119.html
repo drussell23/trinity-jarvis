@@ -1,0 +1,101 @@
+<!-- ENDBLOCK s119 -->
+#### Check your understanding: §119 — Skydive After Eight Days: Updates and Corrections to §116
+
+<div class="engage" id="engage-s119">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why does §119 separate statements that went out of date from statements that were wrong when written?</summary>
+<p>They call for different remedies. "Windows is promised soon" was true on 15 December and was overtaken by events, so all it needed was a date. "Every reader that sends a picture onward asks the gate" was false at the commit §116 named, so the fault lay in how the claim was checked. Mixing the two would hide the second kind behind the first. It would also hide the lesson of §119.4, that a mechanism was taken for the whole system. See §119.3 and §119.4.</p>
+</details>
+<details class="cq"><summary>2. An allowlist on streams and a gate on exits are different protections. What does each do, and why is one not a substitute for the other?</summary>
+<p>The allowlist decides what a stream may capture, so an unlisted app is never in the frame at all. The gate decides whether a picture that already exists may go on to a model. The first cannot help with a single picture that does not come from a stream. The second acts only after the capture, and for ordinary tasks it runs a single check. Together they still leave a case open: a whole-display picture, taken for a task, that shows an app nobody listed. See AG8 and AG12 in §119.4.</p>
+</details>
+<details class="cq"><summary>3. §119.8 says a probe can raise an alarm but should never clear an action. Why?</summary>
+<p>The published probes miss many cases at a strict false-positive rate: the best in one study found 43% of high-stakes cases at 1%. A missed alarm costs little if other checks still run, because the action is judged as it would have been without the probe. If silence from the probe were taken as permission, each miss would become an unchecked action. Probes can also score well by learning the format of a test rather than the attack. See §119.8, idea 2.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s119">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. Which part of the claim in §116.7 was already too broad on the day it was written?</p>
+<ol class="mcq-options" type="A">
+<li>That the senses run in observe mode</li>
+<li>That the senses have not yet landed a change</li>
+<li>That JARVIS differs among shipped desktop agents by working without the user's cursor</li>
+<li>That "differs" reflects the pages read and not a survey</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> A review of April 2026 already described background computer use on a Mac without bringing apps forward, and §116.1 mentioned it. See AG16 in §119.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. What did #71356 change on the day after §116 was written?</p>
+<ol class="mcq-options" type="A">
+<li>A picture needs an approval for its exact bytes at the exits it covers</li>
+<li>The allowlist was extended to browsers</li>
+<li>Single pictures were made subject to the allowlist</li>
+<li>Every caller was moved to the strict profile</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> Before it, the paid seam checked a payload's words and not its pictures. Ordinary tasks still get one check, and the allowlist still covers streams only. See AG7, AG8 and AG12 in §119.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. What does a posted click do in a background app, according to the measurements of 21 November?</p>
+<ol class="mcq-options" type="A">
+<li>It works in every app that has a window</li>
+<li>It works in Safari and Electron pages but not in Chrome</li>
+<li>It has never been measured outside AppKit</li>
+<li>It works on AppKit buttons and Chrome pages, and is dropped by Electron and Safari pages</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The docstring of <code>pid_click.py</code> records it, which makes "not yet measured" out of date even at §116's own commit. See AG11 in §119.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. In the oversight study cited in §119.8, what helped most against problematic actions?</p>
+<ol class="mcq-options" type="A">
+<li>Watching the agent closely once it had started</li>
+<li>Approving a plan before the agent acted</li>
+<li>Reading a longer trace afterwards</li>
+<li>Showing the agent's display in a separate window</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Problem actions were carried out in 58% of sessions with plan-based oversight against 85% without. Once such an action was under way, users blocked about one in five. See §119.8, idea 3.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s119">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> The operator asks JARVIS to do something in an app whose controls cannot be read, without asking for the background. A browser window showing a mailbox is visible beside it. Using §119.4, follow one picture from capture to model. Say which protections apply and which do not.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Decide first whether this is a stream or a single picture, then which profile the caller has.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The step did not ask for the background, so the work happens on the user's screen (AG9). The app has no readable controls, so JARVIS works by sight and takes a single picture of the display (AG12).</p>
+<p>The stop control applies: if the operator has stopped sight, the picture is refused. The allowlist does not apply, because it covers streams, so the mailbox can be in the picture. The rules for protected web pages do not apply either, because nothing calls them (AG13).</p>
+<p>Before the picture goes to a model, the gate runs the profile of an ordinary task, <code>tainted_fields</code>. It refuses only if a field into which a turn typed a secret may be showing. A mailbox is not such a field, so the picture can go (AG8). The case shows why §119.6 says "capture streams" and not "sight".</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> A weekly chore costs 1 unit each time the agent does it with a model. Compiling it costs the equivalent of either 3.1 or 26.8 runs, the two ends of the range in §119.8. Treat a compiled run as free. How many weeks until compiling pays in each case, and what should the design do when a check fails during a compiled run?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>One run a week. For the second part, compare the cost of handing back to the model with the cost of a wrong action.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>At one run a week, compiling pays from the 4th week at the low end and from the 27th week at the high end. A chore done once or twice should not be compiled. The figures come from one study's tasks, so they show the scale and do not predict JARVIS's cost.</p>
+<p>On a failed check, the compiled run should stop before the action and hand back to the model or the operator. Handing back costs one ordinary run. Acting on a mismatch can send, delete or overwrite the wrong thing. The checks should be fixed ones, such as the control's kind, name and container, because a small checker model let 6 or 17 of 24 wrong actions through in the same study. JARVIS's replay already refuses a control that does not match exactly once (§119.8, idea 1).</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> A reviewer saw five of five small tasks succeed, each run once. Suppose the tasks were independent draws with one true success rate. What is the lowest rate at which five successes in a row would still happen at least 5% of the time? What does this say about calling the result a success rate?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>If the rate is p, five successes in a row have probability p multiplied by itself five times.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Solve p to the fifth power = 0.05. The fifth root of 0.05 is about 0.55. A system that succeeds only 55% of the time would still produce this result about once in twenty tries.</p>
+<p>So the result is consistent with anything from about 55% to 100%, even under generous assumptions. The tasks were small, chosen by the reviewer and not random, so the assumptions do not really hold. That is why §119.1 calls the report one person's experience, and why §119.8 asks for a benchmark with checked graders and repeated runs.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

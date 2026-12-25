@@ -1,0 +1,100 @@
+<!-- ENDBLOCK s117 -->
+#### Check your understanding: §117 — N-120: the Trinity in a Simulated Flight Suit
+
+<div class="engage" id="engage-s117">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why must the pilot and the language model reach the suit through the same seam?</summary>
+<p>At the envelope's 3 rad/s the suit turns 1.7° in one 10 ms tick and passes the tilt limit in 0.2 s, faster than a person reacts and far faster than a model answers. Neither can be what keeps the suit inside its envelope, so both are sources of goals and the compiled limiter alone stands between goal and thrust. Putting both at one seam means one set of checks covers every source of intent, and the PRD rules out a language model in any fast control loop. See §117.3 and §117.6.</p>
+</details>
+<details class="cq"><summary>2. The helmet case involved no AI optimiser. Why is it still relevant to O+V?</summary>
+<p>It shows the gap O+V's gates exist for: a measurable target improved in every view while the thing it stood for, the look, got worse. If people choosing by score can be misled, an optimiser pursuing a score harder can be too, as Gao et al. measured for learned rewards. The case supports keeping the operator's approval on proposals whose target a person judges. See §117.9.</p>
+</details>
+<details class="cq"><summary>3. Why does §117.11 refuse to turn 648 clean landings into a failure-rate bound?</summary>
+<p>The rule of three assumes independent trials drawn from the conditions of interest. The 648 landings are a fixed grid a person chose, so they show the limiter handles those cases, not how often it would fail in general. A bound needs randomised scenarios from a stated distribution, which is why a randomised search is O+V's proposed first job. See §117.11.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s117">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. What does the brain seam accept from a brain?</p>
+<ol class="mcq-options" type="A">
+<li>Thrust commands, clamped by the limiter</li>
+<li>Any goal a language model can phrase</li>
+<li>One of four typed intents: hover, waypoint, land, abort</li>
+<li>Changes to the safety envelope, with the operator's approval</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> <code>intents.py</code> accepts four kinds and refuses anything else with a reason; no thrust command is possible from a brain. See §117.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. Where does §117 place N-120 on §97.2's autonomy scale?</p>
+<ol class="mcq-options" type="A">
+<li>Split: its deterministic layer has a Level 3 property in simulation, and the Trinity layer is not connected</li>
+<li>Level 5, because no human flies it</li>
+<li>Level 2, because a person approves each flight</li>
+<li>Level 4, because the envelope is set beforehand</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The loop handles brain silence, low battery and fast descents without a person, but only a scripted test brain proposes goals. See §117.6.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Which requirement must be built first before O+V gets a job on the suit?</p>
+<ol class="mcq-options" type="A">
+<li>C5, multi-thruster flight</li>
+<li>D5, Reactor training on recorded runs</li>
+<li>C7, the shared-control display</li>
+<li>D2, refusing edits to protected paths</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> The protected list is only checked for form today; nothing refuses an edit to the judge, so D2 comes before any O+V job, as milestone M5 orders it. See §117.10.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. What did the helmet's IoU do when the operator rejected the Block 4D helmet?</p>
+<ol class="mcq-options" type="A">
+<li>It was lower than Block 4C in every view</li>
+<li>It was higher than Block 4C in every view</li>
+<li>It was higher only in the side view</li>
+<li>It was not measured</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> 0.952, 0.954 and 0.924 against 0.910, 0.913 and 0.798. The metric passed and the look did not. See §117.9.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s117">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> JARVIS is connected as N-120's brain and the operator says "climb to 600 metres". Then the network to the model drops for half a second. Trace what happens at each layer.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Check the envelope's ceiling and its watchdog period.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Under C3 JARVIS reads the goal back before sending it. If it sends a waypoint at 600 m, the intent gate refuses it, because the altitude is outside the envelope's 500 m ceiling, and the reason goes back to JARVIS, which can say why (C7 would show it; it is not built). See §117.3.</p>
+<p>If the brain then falls silent for more than the 250 ms watchdog period, the limiter enters failsafe and the suit descends at 2 m/s. Silence does not latch: when JARVIS's commands resume, the limiter returns to nominal. A low battery or high temperature would latch instead, and then the brain's commands are ignored from then on. No step needed a language model to keep the suit inside its envelope. See §117.3 and §117.6.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (design).</strong> Someone proposes letting O+V tune the limiter's <code>brake_authority_fraction</code> directly, because a higher value would shorten stops and improve the landing score. Critique the proposal using §117.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Where does that value live, and who is judged by it?</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The value is in <code>config/safety_envelope.yaml</code>, a protected path: it is part of the judge. Letting O+V change it means O+V edits the limits it is scored against, which the PRD's third principle forbids, and which §117.10 contrasts with reward-writing loops such as Eureka.</p>
+<p>The score would rise for the wrong reason: stops get shorter because the margin shrank, not because flight improved, the pattern §117.9 measured on the helmet. The acceptable form is a proposal to the operator, with the derivation (Eq. 117.6: the 0.8 fraction gives 8.15 m/s² of braking) and the margin it gives up, decided outside O+V's reach. See §117.2, §117.9 and §117.10.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> Using Table 117-1 and Eq. 117.6, compute the thrust-to-weight ratio and the hardest planned braking deceleration, and say why the second uses 2,000 N rather than 2,200 N.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The limiter enforces the envelope, not the sum of the thrusters, and plans braking with a fraction of it.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Weight is 100 × 9.80665 = 980.7 N, so thrust-to-weight is 2,200 / 980.7 = 2.24.</p>
+<p>The limiter enforces the envelope's 2,000 N. Its net upward authority is 2,000 / 100 − 9.807 = 10.19 m/s², and it plans with 80 % of that: b = 8.15 m/s². The 2,200 N is what the four thrusters could give; the 2,000 N is what the judge allows, and plans must use the judge's number. See §117.2 and §117.4.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

@@ -38,8 +38,9 @@ One stream of typed events, for the kernel and for O+V's engine alike:
 * **Independent readers.** A reader holds a number: "everything after seq N"
   (:func:`read`). Readers share no state with the writer or with each other,
   so a slow, stopped or detached one costs the organism nothing. What a
-  reader missed because the ring let it go is said as a count (``lost``),
-  never passed over silently. :class:`Follower` is a reader with a saved
+  reader missed because the ring let it go, even while it was reading, or
+  because a line is damaged, is said as a count (``lost``), never passed over
+  silently. :class:`Follower` is a reader with a saved
   position (``cursors/<name>.json``) that waits on evidence: woken at once by
   this process's writer, and otherwise polling the file's size at an interval
   that backs off while nothing changes.
@@ -205,8 +206,9 @@ def directory() -> Path:
 
 @dataclass(frozen=True)
 class Batch:
-    """What a reader is given: *events* (oldest first), how many before them
-    are no longer kept (*lost*), and the number to read after next (*after*)."""
+    """What a reader is given: *events* (oldest first), the number to read
+    after next (*after*), and how many numbers up to it could not be given
+    (*lost*): no longer kept, or on a line that is damaged."""
     events: Tuple[Dict[str, Any], ...]
     lost: int
     after: int
@@ -345,7 +347,10 @@ class Ring:
             events.extend(_events_of(path, start, limit - len(events)))
             if len(events) >= limit:
                 break
-        return Batch(tuple(events), start - after, events[-1]["seq"] if events else start)
+        # Counted from what was given, not from the listing: a segment retired since it was
+        # listed, or a damaged line, leaves numbers that are neither.
+        reached = events[-1]["seq"] if events else start
+        return Batch(tuple(events), max(0, reached - after - len(events)), reached)
 
     def last_seq(self) -> int:
         """The newest number written; 0 for an empty ring."""

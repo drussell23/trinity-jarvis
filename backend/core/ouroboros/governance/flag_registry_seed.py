@@ -6252,7 +6252,7 @@ SEED_SPECS: list = [
         ),
         category=Category.ROUTING,
         source_file="backend/core/voice_brain_lane.py",
-        example='deepseek-ai/DeepSeek-V4.1-Flash',
+        example='deepseek-ai/DeepSeek-V4.1-Flash-1017',
         since="voice step 3 (2026-11-08)",
     ),
     FlagSpec(

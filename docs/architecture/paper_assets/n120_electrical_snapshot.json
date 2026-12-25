@@ -1,0 +1,1105 @@
+{
+ "_source": "trinity-exosuit main ec0a853: backend/electrical (analysis.py, layout.py) over config/suit_electrical.yaml; exported by the command in Appendix F",
+ "commit": "ec0a853",
+ "rules": {
+  "max_voltage_drop_fraction": 0.03,
+  "fuse_over_peak": 1.25,
+  "slack_factor": 1.5,
+  "min_loop_m": 0.02,
+  "termination_m": 0.05,
+  "reserve_margin": 1.25,
+  "holdup_s": 300.0,
+  "coil_pickup_fraction": 0.75,
+  "min_clearance_m": 0.002,
+  "route_tolerance_m": 0.005
+ },
+ "packs": {
+  "main_pack": {
+   "nominal_v": 21.6,
+   "min_v": 18.0,
+   "max_v": 25.2,
+   "capacity_ah": 9.0,
+   "energy_wh": 194.4,
+   "max_current_a": 60.0,
+   "mass_kg": 1.14
+  },
+  "backup_pack": {
+   "nominal_v": 7.2,
+   "min_v": 6.0,
+   "max_v": 8.4,
+   "capacity_ah": 4.5,
+   "energy_wh": 32.4,
+   "max_current_a": 30.0,
+   "mass_kg": 0.19
+  }
+ },
+ "budget": {
+  "pdu": {
+   "nominal_w": 2.27,
+   "peak_w": 2.84
+  },
+  "limiter": {
+   "nominal_w": 2.27,
+   "peak_w": 3.41
+  },
+  "brain": {
+   "nominal_w": 21.74,
+   "peak_w": 38.04
+  },
+  "radio": {
+   "nominal_w": 2.17,
+   "peak_w": 6.52
+  },
+  "bms": {
+   "nominal_w": 0.5,
+   "peak_w": 0.5
+  },
+  "imu_a": {
+   "nominal_w": 0.57,
+   "peak_w": 0.57
+  },
+  "imu_b": {
+   "nominal_w": 0.57,
+   "peak_w": 0.57
+  },
+  "estop_chest": {
+   "nominal_w": 0,
+   "peak_w": 0
+  },
+  "estop_wrist_l": {
+   "nominal_w": 0,
+   "peak_w": 0
+  },
+  "node_boot_l": {
+   "nominal_w": 56.74,
+   "peak_w": 199.13
+  },
+  "node_palm_l": {
+   "nominal_w": 35.39,
+   "peak_w": 136.52
+  },
+  "estop_wrist_r": {
+   "nominal_w": 0,
+   "peak_w": 0
+  },
+  "node_boot_r": {
+   "nominal_w": 56.74,
+   "peak_w": 199.13
+  },
+  "node_palm_r": {
+   "nominal_w": 35.39,
+   "peak_w": 136.52
+  },
+  "total": {
+   "nominal_w": 214.36,
+   "peak_w": 723.76
+  }
+ },
+ "circuits": [
+  {
+   "cable": "pack_feed",
+   "feeds": "all",
+   "awg": "awg_10",
+   "length_m": 0.3102,
+   "peak_a": 40.2087,
+   "drop_v": 0.0409,
+   "drop_fraction": 0.0023,
+   "fuse_a": 60.0,
+   "ampacity_a": 66.0
+  },
+  {
+   "cable": "backup_feed",
+   "feeds": "safety",
+   "awg": "awg_20",
+   "length_m": 0.3201,
+   "peak_a": 0.7576,
+   "drop_v": 0.0161,
+   "drop_fraction": 0.0027,
+   "fuse_a": 1.0,
+   "ampacity_a": 7.5
+  },
+  {
+   "cable": "brain_feed",
+   "feeds": "brain",
+   "awg": "awg_20",
+   "length_m": 0.51,
+   "peak_a": 2.1135,
+   "drop_v": 0.0718,
+   "drop_fraction": 0.004,
+   "fuse_a": 3.0,
+   "ampacity_a": 7.5
+  },
+  {
+   "cable": "radio_link",
+   "feeds": "radio",
+   "awg": "awg_22",
+   "length_m": 0.1922,
+   "peak_a": 0.3623,
+   "drop_v": 0.0074,
+   "drop_fraction": 0.0004,
+   "fuse_a": 1.0,
+   "ampacity_a": 5.0
+  },
+  {
+   "cable": "limiter_bus",
+   "feeds": "limiter",
+   "awg": "awg_22",
+   "length_m": 0.211,
+   "peak_a": 0.1894,
+   "drop_v": 0.0042,
+   "drop_fraction": 0.0002,
+   "fuse_a": 1.0,
+   "ampacity_a": 5.0
+  },
+  {
+   "cable": "imu_a_link",
+   "feeds": "imu_a",
+   "awg": "awg_24",
+   "length_m": 0.4326,
+   "peak_a": 0.0316,
+   "drop_v": 0.0023,
+   "drop_fraction": 0.0001,
+   "fuse_a": 1.0,
+   "ampacity_a": 3.5
+  },
+  {
+   "cable": "imu_b_link",
+   "feeds": "imu_b",
+   "awg": "awg_24",
+   "length_m": 0.4581,
+   "peak_a": 0.0316,
+   "drop_v": 0.0024,
+   "drop_fraction": 0.0001,
+   "fuse_a": 1.0,
+   "ampacity_a": 3.5
+  },
+  {
+   "cable": "leg_l",
+   "feeds": "node_boot_l",
+   "awg": "awg_14",
+   "length_m": 1.3599,
+   "peak_a": 11.0628,
+   "drop_v": 0.2491,
+   "drop_fraction": 0.0138,
+   "fuse_a": 15.0,
+   "ampacity_a": 17.0
+  },
+  {
+   "cable": "arm_l",
+   "feeds": "node_palm_l",
+   "awg": "awg_18",
+   "length_m": 1.6535,
+   "peak_a": 7.5845,
+   "drop_v": 0.5242,
+   "drop_fraction": 0.0291,
+   "fuse_a": 10.0,
+   "ampacity_a": 10.0
+  },
+  {
+   "cable": "leg_r",
+   "feeds": "node_boot_r",
+   "awg": "awg_14",
+   "length_m": 1.3599,
+   "peak_a": 11.0628,
+   "drop_v": 0.2491,
+   "drop_fraction": 0.0138,
+   "fuse_a": 15.0,
+   "ampacity_a": 17.0
+  },
+  {
+   "cable": "arm_r",
+   "feeds": "node_palm_r",
+   "awg": "awg_18",
+   "length_m": 1.6535,
+   "peak_a": 7.5845,
+   "drop_v": 0.5242,
+   "drop_fraction": 0.0291,
+   "fuse_a": 10.0,
+   "ampacity_a": 10.0
+  }
+ ],
+ "buses": [
+  {
+   "name": "can_brain",
+   "members": [
+    "brain",
+    "limiter",
+    "bms"
+   ],
+   "bps": 2000000.0,
+   "max_m": 20.0,
+   "length_m": 1.332
+  },
+  {
+   "name": "can_legs",
+   "members": [
+    "limiter",
+    "node_boot_l",
+    "node_boot_r"
+   ],
+   "bps": 5000000.0,
+   "max_m": 8.0,
+   "length_m": 4.291
+  },
+  {
+   "name": "can_arms",
+   "members": [
+    "limiter",
+    "node_palm_l",
+    "node_palm_r"
+   ],
+   "bps": 5000000.0,
+   "max_m": 8.0,
+   "length_m": 5.171
+  },
+  {
+   "name": "spi_imu_a",
+   "members": [
+    "limiter",
+    "imu_a"
+   ],
+   "bps": 8000000.0,
+   "max_m": 0.5,
+   "length_m": 0.433
+  },
+  {
+   "name": "spi_imu_b",
+   "members": [
+    "limiter",
+    "imu_b"
+   ],
+   "bps": 8000000.0,
+   "max_m": 0.5,
+   "length_m": 0.458
+  },
+  {
+   "name": "eth_radio",
+   "members": [
+    "brain",
+    "radio"
+   ],
+   "bps": 100000000.0,
+   "max_m": 2.0,
+   "length_m": 0.192
+  }
+ ],
+ "estop": {
+  "length_m": 9.0437,
+  "rail_v": 12.0,
+  "coil_v": 11.9282,
+  "members": [
+   "pdu",
+   "estop_chest",
+   "estop_wrist_l",
+   "estop_wrist_r"
+  ],
+  "awg": "awg_22",
+  "coil_a": 0.15
+ },
+ "reserve": {
+  "descent_s": 250.0,
+  "need_wh": 18.6073,
+  "have_wh": 29.16
+ },
+ "holdup": {
+  "draw_w": 4.5455,
+  "need_wh": 0.3788,
+  "have_wh": 32.4
+ },
+ "mass_kg": {
+  "packs": 1.33,
+  "parts": 1.62,
+  "harness": 0.313,
+  "total": 3.263
+ },
+ "brain_reaches_thrust": [],
+ "envelope": {
+  "min_battery_soc": 0.15
+ },
+ "part_clearance_min_m": 0.0071,
+ "route_clearance_min_m": 0.0041,
+ "segments": [
+  {
+   "name": "torso",
+   "head": [
+    0.0,
+    0.84,
+    -0.004
+   ],
+   "tail": [
+    0.0,
+    1.52,
+    -0.008
+   ],
+   "r": 0.16
+  },
+  {
+   "name": "head",
+   "head": [
+    0.0,
+    1.538,
+    0.0
+   ],
+   "tail": [
+    0.0,
+    1.791,
+    0.0
+   ],
+   "r": 0.11
+  },
+  {
+   "name": "upper_arm_l",
+   "head": [
+    0.2058,
+    1.4593,
+    0.0
+   ],
+   "tail": [
+    0.2723,
+    1.1463,
+    0.0
+   ],
+   "r": 0.055
+  },
+  {
+   "name": "upper_arm_r",
+   "head": [
+    -0.2058,
+    1.4593,
+    0.0
+   ],
+   "tail": [
+    -0.2723,
+    1.1463,
+    0.0
+   ],
+   "r": 0.055
+  },
+  {
+   "name": "forearm_l",
+   "head": [
+    0.2723,
+    1.1463,
+    0.0
+   ],
+   "tail": [
+    0.3627,
+    0.7208,
+    0.0
+   ],
+   "r": 0.05
+  },
+  {
+   "name": "forearm_r",
+   "head": [
+    -0.2723,
+    1.1463,
+    0.0
+   ],
+   "tail": [
+    -0.3627,
+    0.7208,
+    0.0
+   ],
+   "r": 0.05
+  },
+  {
+   "name": "thigh_l",
+   "head": [
+    0.122,
+    0.94,
+    -0.006
+   ],
+   "tail": [
+    0.15,
+    0.505,
+    0.0
+   ],
+   "r": 0.08
+  },
+  {
+   "name": "thigh_r",
+   "head": [
+    -0.122,
+    0.94,
+    -0.006
+   ],
+   "tail": [
+    -0.15,
+    0.505,
+    0.0
+   ],
+   "r": 0.08
+  },
+  {
+   "name": "shin_l",
+   "head": [
+    0.15,
+    0.505,
+    0.0
+   ],
+   "tail": [
+    0.18,
+    0.07,
+    -0.004
+   ],
+   "r": 0.06
+  },
+  {
+   "name": "shin_r",
+   "head": [
+    -0.15,
+    0.505,
+    0.0
+   ],
+   "tail": [
+    -0.18,
+    0.07,
+    -0.004
+   ],
+   "r": 0.06
+  },
+  {
+   "name": "boot_l",
+   "head": [
+    0.18,
+    0.07,
+    -0.004
+   ],
+   "tail": [
+    0.18,
+    0.0,
+    -0.004
+   ],
+   "r": 0.04
+  },
+  {
+   "name": "boot_r",
+   "head": [
+    -0.18,
+    0.07,
+    -0.004
+   ],
+   "tail": [
+    -0.18,
+    0.0,
+    -0.004
+   ],
+   "r": 0.04
+  }
+ ],
+ "parts": [
+  {
+   "name": "pdu",
+   "kind": "power",
+   "segment": "torso",
+   "at": [
+    0.0,
+    0.99,
+    -0.215
+   ],
+   "size_m": [
+    0.12,
+    0.08,
+    0.06
+   ]
+  },
+  {
+   "name": "limiter",
+   "kind": "safety",
+   "segment": "torso",
+   "at": [
+    0.11,
+    0.99,
+    -0.2
+   ],
+   "size_m": [
+    0.08,
+    0.08,
+    0.04
+   ]
+  },
+  {
+   "name": "brain",
+   "kind": "compute",
+   "segment": "torso",
+   "at": [
+    0.0,
+    1.4,
+    -0.21
+   ],
+   "size_m": [
+    0.16,
+    0.1,
+    0.05
+   ]
+  },
+  {
+   "name": "radio",
+   "kind": "radio",
+   "segment": "torso",
+   "at": [
+    0.0,
+    1.49,
+    -0.19
+   ],
+   "size_m": [
+    0.06,
+    0.04,
+    0.03
+   ]
+  },
+  {
+   "name": "bms",
+   "kind": "power",
+   "segment": "torso",
+   "at": [
+    0.0,
+    1.29,
+    -0.215
+   ],
+   "size_m": [
+    0.08,
+    0.02,
+    0.04
+   ]
+  },
+  {
+   "name": "imu_a",
+   "kind": "sensor",
+   "segment": "torso",
+   "at": [
+    0.04,
+    1.315,
+    -0.19
+   ],
+   "size_m": [
+    0.03,
+    0.03,
+    0.02
+   ]
+  },
+  {
+   "name": "imu_b",
+   "kind": "sensor",
+   "segment": "torso",
+   "at": [
+    -0.04,
+    1.315,
+    -0.19
+   ],
+   "size_m": [
+    0.03,
+    0.03,
+    0.02
+   ]
+  },
+  {
+   "name": "estop_chest",
+   "kind": "estop",
+   "segment": "torso",
+   "at": [
+    0.0,
+    1.33,
+    0.185
+   ],
+   "size_m": [
+    0.04,
+    0.04,
+    0.02
+   ]
+  },
+  {
+   "name": "estop_wrist_l",
+   "kind": "estop",
+   "segment": "forearm_l",
+   "at": [
+    0.392,
+    0.91,
+    0.0
+   ],
+   "size_m": [
+    0.02,
+    0.03,
+    0.03
+   ]
+  },
+  {
+   "name": "node_boot_l",
+   "kind": "node",
+   "segment": "shin_l",
+   "at": [
+    0.25,
+    0.2,
+    -0.01
+   ],
+   "size_m": [
+    0.02,
+    0.07,
+    0.04
+   ]
+  },
+  {
+   "name": "node_palm_l",
+   "kind": "node",
+   "segment": "forearm_l",
+   "at": [
+    0.372,
+    1.0,
+    0.0
+   ],
+   "size_m": [
+    0.02,
+    0.06,
+    0.035
+   ]
+  },
+  {
+   "name": "estop_wrist_r",
+   "kind": "estop",
+   "segment": "forearm_r",
+   "at": [
+    -0.392,
+    0.91,
+    0.0
+   ],
+   "size_m": [
+    0.02,
+    0.03,
+    0.03
+   ]
+  },
+  {
+   "name": "node_boot_r",
+   "kind": "node",
+   "segment": "shin_r",
+   "at": [
+    -0.25,
+    0.2,
+    -0.01
+   ],
+   "size_m": [
+    0.02,
+    0.07,
+    0.04
+   ]
+  },
+  {
+   "name": "node_palm_r",
+   "kind": "node",
+   "segment": "forearm_r",
+   "at": [
+    -0.372,
+    1.0,
+    0.0
+   ],
+   "size_m": [
+    0.02,
+    0.06,
+    0.035
+   ]
+  },
+  {
+   "name": "main_pack",
+   "kind": "pack",
+   "segment": "torso",
+   "at": [
+    0.0,
+    1.2,
+    -0.225
+   ],
+   "size_m": [
+    0.2,
+    0.16,
+    0.07
+   ]
+  },
+  {
+   "name": "backup_pack",
+   "kind": "pack",
+   "segment": "torso",
+   "at": [
+    -0.11,
+    0.99,
+    -0.205
+   ],
+   "size_m": [
+    0.07,
+    0.08,
+    0.05
+   ]
+  }
+ ],
+ "cables": [
+  {
+   "name": "pack_feed",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     1.2,
+     -0.225
+    ],
+    [
+     0.0,
+     0.99,
+     -0.215
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.3102
+  },
+  {
+   "name": "backup_feed",
+   "class": "holdup",
+   "points": [
+    [
+     -0.11,
+     0.99,
+     -0.205
+    ],
+    [
+     0.11,
+     0.99,
+     -0.2
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.3201
+  },
+  {
+   "name": "brain_feed",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     0.0,
+     1.4,
+     -0.21
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.51
+  },
+  {
+   "name": "radio_link",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     1.4,
+     -0.21
+    ],
+    [
+     0.0,
+     1.49,
+     -0.19
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.1922
+  },
+  {
+   "name": "limiter_bus",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     0.11,
+     0.99,
+     -0.2
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.211
+  },
+  {
+   "name": "bms_link",
+   "class": "data",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     0.0,
+     1.29,
+     -0.215
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.4
+  },
+  {
+   "name": "imu_a_link",
+   "class": "power",
+   "points": [
+    [
+     0.11,
+     0.99,
+     -0.2
+    ],
+    [
+     0.04,
+     1.315,
+     -0.19
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.4326
+  },
+  {
+   "name": "imu_b_link",
+   "class": "power",
+   "points": [
+    [
+     0.11,
+     0.99,
+     -0.2
+    ],
+    [
+     -0.04,
+     1.315,
+     -0.19
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.4581
+  },
+  {
+   "name": "estop_chest_link",
+   "class": "estop",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     0.15,
+     1.0,
+     -0.16
+    ],
+    [
+     0.17,
+     1.05,
+     -0.1
+    ],
+    [
+     0.18,
+     1.12,
+     0.06
+    ],
+    [
+     0.12,
+     1.2,
+     0.15
+    ],
+    [
+     0.0,
+     1.33,
+     0.185
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.8305
+  },
+  {
+   "name": "leg_l",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     0.15,
+     1.0,
+     -0.16
+    ],
+    [
+     0.212,
+     0.94,
+     -0.006
+    ],
+    [
+     0.24,
+     0.505,
+     0.0
+    ],
+    [
+     0.25,
+     0.2,
+     -0.01
+    ]
+   ],
+   "awg": null,
+   "length_m": 1.3599
+  },
+  {
+   "name": "arm_l",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     0.15,
+     1.0,
+     -0.16
+    ],
+    [
+     0.12,
+     1.42,
+     -0.18
+    ],
+    [
+     0.24,
+     1.47,
+     -0.07
+    ],
+    [
+     0.27080000000000004,
+     1.4593,
+     0.0
+    ],
+    [
+     0.3373,
+     1.1463,
+     0.0
+    ],
+    [
+     0.372,
+     1.0,
+     0.0
+    ]
+   ],
+   "awg": null,
+   "length_m": 1.6535
+  },
+  {
+   "name": "wrist_l",
+   "class": "estop",
+   "points": [
+    [
+     0.372,
+     1.0,
+     0.0
+    ],
+    [
+     0.392,
+     0.91,
+     0.0
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.1922
+  },
+  {
+   "name": "leg_r",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     -0.15,
+     1.0,
+     -0.16
+    ],
+    [
+     -0.212,
+     0.94,
+     -0.006
+    ],
+    [
+     -0.24,
+     0.505,
+     0.0
+    ],
+    [
+     -0.25,
+     0.2,
+     -0.01
+    ]
+   ],
+   "awg": null,
+   "length_m": 1.3599
+  },
+  {
+   "name": "arm_r",
+   "class": "power",
+   "points": [
+    [
+     0.0,
+     0.99,
+     -0.215
+    ],
+    [
+     -0.15,
+     1.0,
+     -0.16
+    ],
+    [
+     -0.12,
+     1.42,
+     -0.18
+    ],
+    [
+     -0.24,
+     1.47,
+     -0.07
+    ],
+    [
+     -0.27080000000000004,
+     1.4593,
+     0.0
+    ],
+    [
+     -0.3373,
+     1.1463,
+     0.0
+    ],
+    [
+     -0.372,
+     1.0,
+     0.0
+    ]
+   ],
+   "awg": null,
+   "length_m": 1.6535
+  },
+  {
+   "name": "wrist_r",
+   "class": "estop",
+   "points": [
+    [
+     -0.372,
+     1.0,
+     0.0
+    ],
+    [
+     -0.392,
+     0.91,
+     0.0
+    ]
+   ],
+   "awg": null,
+   "length_m": 0.1922
+  }
+ ]
+}

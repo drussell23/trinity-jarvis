@@ -29,7 +29,7 @@ if os.environ.get("OV_EX_KEEP_HOME") != "1":
     _home = tempfile.mkdtemp(prefix="ov-exercises-home-")
     os.environ["HOME"] = _home
     atexit.register(shutil.rmtree, _home, True)
-REPO = Path(os.environ.get("OV_EX_REPO") or HERE.parents[2])
+REPO = Path(os.environ.get("OV_EX_REPO") or HERE.parents[3])
 for p in (REPO,
           Path(os.environ.get("OV_EX_PRIME_REPO") or REPO.parent / "jarvis-prime"),
           Path(os.environ.get("OV_EX_REACTOR_REPO") or REPO.parent / "reactor-core")):

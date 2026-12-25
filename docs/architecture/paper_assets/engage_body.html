@@ -1,4 +1,16 @@
 <script>
+// The published end blocks of §99-§103 each leave one <div> open, so every later section would sit
+// inside five nested .engage boxes. Published reader blocks are frozen (Appendix F), so the page is
+// repaired here instead: a section heading, and all that follows it, moves out of the box.
+document.querySelectorAll("div.engage").forEach(function (box) {
+  var h = Array.prototype.find.call(box.children, function (c) { return /^H[12]$/.test(c.tagName); });
+  if (!h) return;
+  var rest = document.createDocumentFragment();
+  while (h) { var next = h.nextSibling; rest.appendChild(h); h = next; }
+  box.after(rest);
+});
+</script>
+<script>
 /* Reader engagement: clickable quizzes and pop-up checkpoints.
    Without this script every question still works as a native <details>
    disclosure, which is also how the Markdown renders on GitHub. */

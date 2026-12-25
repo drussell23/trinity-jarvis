@@ -1,0 +1,37 @@
+<!-- XBLOCK s121 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Physics: heat in a wire).</strong> The pack feed carries 40.2 A at peak over 0.310 m, on two parallel pairs of AWG 10 at 3.28 mΩ/m. (1) How much power does the feed dissipate? (2) How much would it dissipate on a single pair? (3) Why does the ampacity table, not this figure, decide the gauge?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>P = I²R. Two pairs in parallel halve the resistance of the loop and halve the current in each conductor.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> The loop is 2 × 0.310 m = 0.620 m, so one pair is 0.620 × 3.28 = 2.03 mΩ, and two in parallel 1.02 mΩ. P = 40.2² × 0.00102 = 1.65 W.</p>
+<p><strong>(2)</strong> On one pair the resistance doubles and P = 40.2² × 0.00203 = 3.28 W, twice as much, and the drop doubles too.</p>
+<p><strong>(3)</strong> A watt or two over 30 cm is small; what limits a conductor is its temperature, which depends on the current density, the insulation and how many conductors share a bundle. The ampacity table encodes that, so it decides the gauge, and the drop check decides the length. See §121.4.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Chemistry: what the pack holds).</strong> The main pack is twelve 21700 cells, 194.4 Wh and 0.84 kg of cells. (1) What is the cells' specific energy? (2) Kerosene holds about 43 MJ/kg. How much kerosene holds the same energy? (3) What does this say about which store limits a flight?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>1 Wh is 3,600 J.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 194.4 Wh / 0.84 kg = 231 Wh/kg, which is 0.83 MJ/kg.</p>
+<p><strong>(2)</strong> 194.4 × 3,600 = 0.70 MJ, so 0.70 / 43 = 16 g of kerosene.</p>
+<p><strong>(3)</strong> The battery runs the avionics, pumps and valves, about 214 W nominal, for about 46 minutes down to the 15 % floor. The turbines burn fuel at a rate set by thrust, and a jet suit's fuel lasts minutes. The fuel, not the battery, limits a flight, and the battery's job is to outlast it with a reserve for the descent. See §121.7, F1.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 3 (Aerospace: the cost of a margin).</strong> §121.5 found the arm at 2.91 % drop on AWG 18. (1) How much would moving both arms to AWG 16 cost in mass, and what drop would it give? (2) Why might a flight-hardware designer pay it?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>AWG 16 is 13.2 mΩ/m and 11.0 g/m; AWG 18 is 20.9 mΩ/m and 7.5 g/m. Each arm carries one pair for power.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> Each arm's power pair is 2 × 1.653 = 3.31 m of conductor. The mass rises by 3.31 × (11.0 − 7.5) = 11.6 g per arm, 23 g for both. The drop falls to 2.91 × 13.2 / 20.9 = 1.84 %.</p>
+<p><strong>(2)</strong> A margin of 0.09 percentage points is spent by a few centimetres of reroute or a few watts of load, as §121.5 showed. 23 g on a suit that carries 3.26 kg of electrical parts buys a margin that survives the first change to the design. It also moves the fuse below AWG 16's 13 A ampacity, so the fuse has headroom too. See §121.5.</p>
+</details>
+</div>
+</div>
+<!-- END -->

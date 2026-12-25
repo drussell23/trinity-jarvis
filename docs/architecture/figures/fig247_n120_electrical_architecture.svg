@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 690" width="1180" height="690" font-family="Helvetica Neue, Helvetica, Arial, sans-serif" role="img" aria-label="Figure 247 — N-120's electrical system: power, data and the e-stop">
+<title>Figure 247 — N-120's electrical system: power, data and the e-stop</title>
+<defs><marker id="aha8650a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a8650a"/></marker><marker id="ah5b3fa0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b3fa0"/></marker><marker id="ah2f5a9e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5a9e"/></marker><marker id="ahb3261e" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b3261e"/></marker></defs>
+<rect x="0" y="0" width="1180" height="690" fill="#ffffff"/>
+<text x="590" y="30.0" font-size="19" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Figure 247 — N-120's electrical system: power, data and the e-stop</text>
+<rect x="40" y="90" width="210" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="145" y="112.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Main pack 6S2P</text>
+<text x="145" y="133.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">21.6 V · 194.4 Wh · 60 A</text>
+<rect x="40" y="420" width="210" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="145" y="442.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Backup pack 2S1P</text>
+<text x="145" y="463.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">7.2 V · 32.4 Wh</text>
+<rect x="330" y="90" width="210" height="64" rx="7" fill="#fff4e0" stroke="#a8650a" stroke-width="1.6"/>
+<text x="435" y="112.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">PDU</text>
+<text x="435" y="133.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">contactor · fuses · r12, r5</text>
+<rect x="330" y="420" width="210" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="435" y="442.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Safety rail 5 V</text>
+<text x="435" y="463.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">ideal-diode OR: main or backup</text>
+<rect x="330" y="250" width="210" height="64" rx="7" fill="#e8f0fa" stroke="#2f5a9e" stroke-width="1.6"/>
+<text x="435" y="272.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Brain</text>
+<text x="435" y="293.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">flight computer · Trinity on board</text>
+<rect x="620" y="250" width="210" height="64" rx="7" fill="#e6f4ea" stroke="#2e7d4f" stroke-width="1.6"/>
+<text x="725" y="272.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Limiter</text>
+<text x="725" y="293.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">safety computer · IMU A and B (SPI)</text>
+<rect x="910" y="160" width="210" height="64" rx="7" fill="#fde9d9" stroke="#c2410c" stroke-width="1.6"/>
+<text x="1015" y="182.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Boot nodes ×2</text>
+<text x="1015" y="203.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pump · valve · igniter · servos</text>
+<rect x="910" y="340" width="210" height="64" rx="7" fill="#fde9d9" stroke="#c2410c" stroke-width="1.6"/>
+<text x="1015" y="362.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Palm nodes ×2</text>
+<text x="1015" y="383.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">pump · valve · igniter · servos</text>
+<rect x="620" y="520" width="210" height="56" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="725" y="538.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">E-stop loop</text>
+<text x="725" y="559.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">chest · left wrist · right wrist</text>
+<rect x="910" y="520" width="210" height="56" rx="7" fill="#fdecea" stroke="#b3261e" stroke-width="1.6"/>
+<text x="1015" y="538.2" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="#1f2430" font-weight="700">Fuel-valve relay</text>
+<text x="1015" y="559.1" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372">held only while the loop is closed</text><path d="M250,122 L328,122" fill="none" stroke="#a8650a" stroke-width="3" marker-end="url(#aha8650a)"/>
+<path d="M250,466 L328,466" fill="none" stroke="#5b3fa0" stroke-width="2.5" marker-end="url(#ah5b3fa0)"/>
+<path d="M410,154 L410,248" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M510,154 L510,200 L725,200 L725,248" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M540,122 L1150,122 L1150,372 L1122,372" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M1015,122 L1015,158" fill="none" stroke="#a8650a" stroke-width="1.7" marker-end="url(#aha8650a)"/>
+<path d="M330,140 L312,140 L312,436 L328,436" fill="none" stroke="#a8650a" stroke-width="1.7" stroke-dasharray="5 4" marker-end="url(#aha8650a)"/>
+<path d="M540,452 L700,452 L700,316" fill="none" stroke="#5b3fa0" stroke-width="2.5" marker-end="url(#ah5b3fa0)"/>
+<path d="M540,282 L618,282" fill="none" stroke="#2f5a9e" stroke-width="2.4" marker-end="url(#ah2f5a9e)" marker-start="url(#ah2f5a9e)"/>
+<path d="M830,270 L908,200" fill="none" stroke="#2f5a9e" stroke-width="2.4" marker-end="url(#ah2f5a9e)" marker-start="url(#ah2f5a9e)"/>
+<path d="M830,296 L908,366" fill="none" stroke="#2f5a9e" stroke-width="2.4" marker-end="url(#ah2f5a9e)" marker-start="url(#ah2f5a9e)"/>
+<path d="M830,548 L908,548" fill="none" stroke="#b3261e" stroke-width="2.4" marker-end="url(#ahb3261e)"/>
+<path d="M365,154 L365,190 L290,190 L290,600 L725,600 L725,578" fill="none" stroke="#b3261e" stroke-width="2"/>
+<path d="M1015,518 L1015,406" fill="none" stroke="#b3261e" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#ahb3261e)"/><text x="579" y="268.0" font-size="11" text-anchor="middle" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">can_brain</text><text x="842" y="214.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">can_legs</text><text x="842" y="356.0" font-size="11" text-anchor="end" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">can_arms</text><text x="545" y="612.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b6372">r12 feeds the loop</text><text x="318" y="380.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#a8650a">r5</text><text x="1022" y="466.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#b3261e">valves open only while held</text><text x="725" y="360.3" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">no bus joins the brain</text>
+<text x="725" y="375.7" font-size="12" text-anchor="middle" dominant-baseline="middle" fill="#2e7d4f" font-weight="700">to a thruster node</text><path d="M120,646 L154,646" fill="none" stroke="#a8650a" stroke-width="3"/><text x="162" y="646.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#a8650a" font-weight="700">power</text><path d="M270,646 L304,646" fill="none" stroke="#2f5a9e" stroke-width="3"/><text x="312" y="646.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#2f5a9e" font-weight="700">data</text><path d="M420,646 L454,646" fill="none" stroke="#b3261e" stroke-width="3"/><text x="462" y="646.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#b3261e" font-weight="700">estop</text><path d="M570,646 L604,646" fill="none" stroke="#5b3fa0" stroke-width="3"/><text x="612" y="646.0" font-size="11" text-anchor="start" dominant-baseline="middle" fill="#5b3fa0" font-weight="700">backup (hold-up)</text><rect x="860" y="636" width="270" height="20" rx="10" fill="#f3f4f6" stroke="#6b7280" stroke-width="1.2"/>
+<text x="995" y="646.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#6b7280" font-weight="700">PROPOSED · computed at trinity-exosuit ec0a853</text><text x="590" y="674.0" font-size="10.5" text-anchor="middle" dominant-baseline="middle" fill="#5b6372" font-style="italic">Thrust is commanded only by the limiter; the brain's one bus ends there. Pressing any e-stop, or a broken loop wire, drops the valve relay.</text>
+</svg>

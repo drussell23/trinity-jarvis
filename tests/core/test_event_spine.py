@@ -15,6 +15,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import subprocess
 import sys
 import threading
@@ -169,6 +170,65 @@ def test_exactly_the_bound_keeps_everything(folder):
     ring = es.Ring(folder, S)
     fill(ring, S.max_events)
     assert ring.read(0).lost == 0 and len(ring.read(0).events) == S.max_events
+
+
+def _segments_seen_before(monkeypatch, ring, then):
+    """The reader lists the segments, *then* happens, and only then are they opened."""
+    real = es._segments
+
+    def listing(folder):
+        found = real(folder)
+        monkeypatch.setattr(es, "_segments", real)
+        then()
+        return found
+    monkeypatch.setattr(es, "_segments", listing)
+
+
+def test_a_segment_retired_while_it_is_being_read_is_counted_as_lost(folder, monkeypatch):
+    """The reader takes no lock, so a writer may delete a segment between its listing and its reading."""
+    ring = es.Ring(folder, settings(segment_events=2, max_events=4))
+    fill(ring, 4)
+    _segments_seen_before(monkeypatch, ring, lambda: ring.append([said(5), said(6)]))
+    batch = ring.read(1)
+    assert (seqs(batch), batch.lost, batch.after) == ([3, 4], 1, 4)     # 2 went with its segment
+    assert (seqs(ring.read(4)), ring.read(4).lost) == ([5, 6], 0)       # and is counted once
+
+
+def test_a_reader_whose_segment_was_retired_mid_read_says_so_in_the_log(folder, monkeypatch, caplog):
+    ring = es.Ring(folder, settings(segment_events=2, max_events=4))
+    fill(ring, 4)
+    es.save_position(folder, es.LOG_READER, 1)
+    reader = es.Follower(es.LOG_READER, es._into_log, ring.s, folder)
+    _segments_seen_before(monkeypatch, ring, lambda: ring.append([said(5), said(6)]))
+    caplog.set_level("WARNING", logger="jarvis.spine")
+    assert reader.step() == 3 and es.saved_position(folder, es.LOG_READER) == 4
+    assert [r.getMessage() for r in caplog.records] == ["spine   1 event(s) were not kept before this reader saw them"]
+
+
+def test_a_damaged_line_between_events_is_counted_as_lost_once(folder):
+    ring = es.Ring(folder, S)
+    fill(ring, 5)
+    path = folder / "events-000000000001.jsonl"
+    lines = path.read_bytes().splitlines(keepends=True)
+    path.write_bytes(b"".join([*lines[:2], b"not json at all\n", *lines[3:]]))
+    assert (seqs(ring.read()), ring.read().lost, ring.read().after) == ([1, 2, 4, 5], 1, 5)
+    first, rest = ring.read(0, limit=2), ring.read(2)
+    assert (first.lost, seqs(rest), rest.lost) == (0, [4, 5], 1)        # by the read that passes over it
+
+
+def test_every_number_is_given_or_counted_whatever_a_writer_does_meanwhile(folder, monkeypatch):
+    rng = random.Random(1204)
+    ring = es.Ring(folder, settings(segment_events=3, max_events=7))
+    fill(ring, 7)
+    after, given, lost = 0, [], 0
+    for _ in range(300):
+        if rng.random() < 0.6:
+            more = [said(n) for n in range(rng.randint(1, 5))]
+            _segments_seen_before(monkeypatch, ring, lambda: ring.append(more))
+        batch = ring.read(after, limit=rng.randint(1, 6))
+        assert len(batch.events) + batch.lost == batch.after - after
+        given, lost, after = given + seqs(batch), lost + batch.lost, batch.after
+    assert given == sorted(set(given)) and len(given) + lost == after and lost > 0
 
 
 def test_segments_older_than_the_age_go_but_never_the_newest(folder):

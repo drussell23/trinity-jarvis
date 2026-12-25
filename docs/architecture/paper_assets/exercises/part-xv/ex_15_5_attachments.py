@@ -13,9 +13,11 @@ applies on receipt (jarvis-prime/vision_server.py:159-176).
 
 Left out: reading the policy file (and its fail-closed checks), the protection authority itself
 (``tool_executor._is_protected_path``: a small stand-in is given, and every function that asks
-takes the check as ``is_protected``), the per-operation byte bound and ``admit_attachments``, the
+takes the check as ``is_protected``), the folder list and the screen gate behind a picture's approval
+(``approve_picture`` takes both as callables), the per-operation byte bound and ``admit_attachments``, the
 operation's record of what was refused or withheld, the context hash, logging and HTTP.
-Code references are to jarvis ``228c008665``. Run the tests with
+Code references are to jarvis ``228c008665``, except ``approve_picture``, which follows
+``_operator_approval`` (providers.py:1882 at ``6cb13aea1b``). Run the tests with
     pytest docs/architecture/paper_assets/exercises/part-xv -k ex_15_5
 Use only the standard library.
 """
@@ -46,6 +48,7 @@ PURPOSES_ALLOWED = frozenset({"visual_verify", "generate"})
 STRIPPED_ROUTES = frozenset({"background", "speculative"})
 PROVIDER_KINDS = frozenset({"claude", "doubleword", "jprime"})
 GENERATE_ENV = "JARVIS_GENERATE_ATTACHMENTS_ENABLED"
+SCREEN_KINDS = frozenset({"pre_apply", "post_apply"})     # O+V's own captures of the screen
 
 # The policy's ``attachments`` section (brain_selection_policy.yaml), already checked.
 SIGNATURES: Dict[str, Tuple[Tuple[int, bytes], ...]] = {
@@ -236,10 +239,25 @@ def gate_open(kind: str, purpose: str, route: Optional[str], env: Mapping[str, s
     raise NotImplementedError
 
 
-def attachment_block(att: Attachment, rules: SendRules, spent: int) -> Tuple[Dict[str, Any], int]:
+def approve_nothing_asked(att: Attachment, data: bytes) -> None:
+    """The default for ``approve``: no approval step. The real serializer always has one."""
+
+
+def approve_picture(att: Attachment, data: bytes, *, is_own_file: Callable[[str], bool],
+                    screen_refusal: Callable[[bytes], str]) -> None:
+    """A picture's approval for the bytes read; returns None, or raises ValueError (withheld). A mime that
+    does not start with ``image/`` needs none. A kind in SCREEN_KINDS is O+V's own capture: refuse when
+    ``screen_refusal(data)`` answers a non-empty reason. Any other kind but ``user_provided`` is
+    refused. The operator's file is refused when ``is_own_file(att.image_path)``: it lies in one of
+    JARVIS's own folders, so it is not the operator's."""
+    raise NotImplementedError
+
+
+def attachment_block(att: Attachment, rules: SendRules, spent: int,
+                     approve: Callable[[Attachment, bytes], None] = approve_nothing_asked) -> Tuple[Dict[str, Any], int]:
     """One attachment's block and its weight, or ValueError / OSError when it is withheld. In order:
     a mime not in ``rules.types`` (ValueError); ``read_bytes_verified(max_bytes=rules.max_file_bytes)``;
-    ``check_type`` on those bytes; weight = base64 length ``4 * ceil(len / 3)``, and ValueError when
+    ``check_type`` on those bytes; ``approve(att, data)``, which raises to withhold; weight = base64 length ``4 * ceil(len / 3)``, and ValueError when
     ``spent + weight > rules.request_bytes``. Claude: a PDF becomes ``{"type": "document", "source":
     {"type": "base64", "media_type": "application/pdf", "data": b64}}``, an image ``{"type": "image",
     "source": {...same...}}``. DoubleWord and J-Prime: ``{"type": "image_url", "image_url": {"url":
@@ -249,10 +267,11 @@ def attachment_block(att: Attachment, rules: SendRules, spent: int) -> Tuple[Dic
 
 def serialize(attachments: Iterable[Attachment], *, provider_kind: str, purpose: str = "generate",
               route: Optional[str] = "", env: Optional[Mapping[str, str]] = None,
-              policy: Policy = POLICY) -> List[Dict[str, Any]]:
+              policy: Policy = POLICY,
+              approve: Callable[[Attachment, bytes], None] = approve_nothing_asked) -> List[Dict[str, Any]]:
     """``_serialize_attachments``. [] for no attachments; normalise the provider kind (strip,
     lower-case); [] unless ``gate_open`` (``env`` None means {}); [] when ``send_rules`` raises.
-    Then each attachment in order through ``attachment_block``: a withheld one (FileNotFoundError,
+    Then each attachment in order through ``attachment_block``, with *approve*: a withheld one (FileNotFoundError,
     ValueError, OSError) is skipped alone and adds nothing to the media spent; the rest are
     returned in order. O(total bytes)."""
     raise NotImplementedError

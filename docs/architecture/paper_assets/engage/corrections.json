@@ -339,7 +339,31 @@
     "### §90.2 Interactive SerpentFlow Session",
     "### §90.3 Grep Rollup",
     "## §91. Summary",
-    "### §92.11 Updated Topline & §89 Limitations Revisited"
+    "### §92.11 Updated Topline & §89 Limitations Revisited",
+    "## §116. Related Work: OpenAI's Skydive and JARVIS's Desktop Senses",
+    "### §116.1 What Skydive Is, From Its Sources",
+    "### §116.2 What Was Not Read",
+    "### §116.4 Where the Designs Agree",
+    "### §116.5 Where the Designs Differ",
+    "### §116.7 What This Changes",
+    "### §113.6 Money: One Way Out for Paid Calls (PR 5)",
+    "### §113.10 Engineering Rules on Main: The Function-Length Ratchet and the Event Spine",
+    "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+    "### §113.12 Three Tiers, Item by Item",
+    "### §113.14 What This Does Not Show",
+    "### §113.15 What Comes Next",
+    "### §114.8 Code Defects Found and Open",
+    "### §115.3 From Aspiration to Checkable Criteria",
+    "### §115.4 What Is Enforced Today, and What Is Not",
+    "### §115.5 The Five Senses: One Engine, Five Declarations",
+    "### §115.6 Sense by Sense",
+    "### §115.7 What O+V May Do With a Sense",
+    "### §115.9 One Interaction, in Real Time",
+    "### §115.11 Under Memory Pressure",
+    "### §115.13 Failure Modes",
+    "### §115.15 What Would Make the Standard True",
+    "### §115.17 Summary",
+    "### §117.4 The Limiter, Equation by Equation"
   ],
   "corrections": [
     {
@@ -6697,6 +6721,524 @@
         {
           "heading": "### §92.11 Updated Topline & §89 Limitations Revisited",
           "quote": "is now partially addressed by the multi-modal ingest convergence"
+        }
+      ]
+    },
+    {
+      "id": "AG1",
+      "target": "### §119.3 Corrections to §116.1 and §116.2",
+      "anchors": [
+        {
+          "heading": "### §116.1 What Skydive Is, From Its Sources",
+          "quote": "Windows is promised \"soon\""
+        }
+      ]
+    },
+    {
+      "id": "AG2",
+      "target": "### §119.3 Corrections to §116.1 and §116.2",
+      "anchors": [
+        {
+          "heading": "### §116.1 What Skydive Is, From Its Sources",
+          "quote": "Pro users \"outside of the European Economic Area, Switzerland, and the United Kingdom\", and \"all Business Premium users globally\""
+        }
+      ]
+    },
+    {
+      "id": "AG3",
+      "target": "### §119.3 Corrections to §116.1 and §116.2",
+      "anchors": [
+        {
+          "heading": "### §116.1 What Skydive Is, From Its Sources",
+          "quote": "\"Skydive will always prioritize user inputs over agent inputs, so you can take control at any time by moving your mouse\""
+        }
+      ]
+    },
+    {
+      "id": "AG4",
+      "target": "### §119.3 Corrections to §116.1 and §116.2",
+      "anchors": [
+        {
+          "heading": "### §116.1 What Skydive Is, From Its Sources",
+          "quote": "on OSWorld, \"around 2 minutes per task compared to 11 minutes before\""
+        }
+      ]
+    },
+    {
+      "id": "AG5",
+      "target": "### §119.3 Corrections to §116.1 and §116.2",
+      "anchors": [
+        {
+          "heading": "### §116.1 What Skydive Is, From Its Sources",
+          "quote": "This section therefore treats background work as not described for Skydive, not as absent."
+        }
+      ]
+    },
+    {
+      "id": "AG6",
+      "target": "### §119.3 Corrections to §116.1 and §116.2",
+      "anchors": [
+        {
+          "heading": "### §116.2 What Was Not Read",
+          "quote": "None of these was found in any page read."
+        }
+      ]
+    },
+    {
+      "id": "AG7",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.4 Where the Designs Agree",
+          "quote": "every reader that sends a picture onward asks `backend/core/frame_gate.py`"
+        }
+      ]
+    },
+    {
+      "id": "AG8",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.4 Where the Designs Agree",
+          "quote": "refuse on a password field, secure keyboard entry, a protected app, controls that could not be read, or a frame that changed while it was checked"
+        }
+      ]
+    },
+    {
+      "id": "AG9",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "On JARVIS's own virtual display, the Ghost Workspace"
+        },
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "the work happens on a display the user is not looking at, with nothing taken from them"
+        }
+      ]
+    },
+    {
+      "id": "AG10",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "Never used: clicks are posted to the app's process, addressed to one window"
+        }
+      ]
+    },
+    {
+      "id": "AG11",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "Chromium-family apps not yet measured"
+        }
+      ]
+    },
+    {
+      "id": "AG12",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "Only windows of apps named in an allowlist"
+        }
+      ]
+    },
+    {
+      "id": "AG13",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "protected-page rules merged (#71314)"
+        }
+      ]
+    },
+    {
+      "id": "AG14",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "A frame goes on to OCR, disk or a model only through `frame_gate`"
+        }
+      ]
+    },
+    {
+      "id": "AG15",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.5 Where the Designs Differ",
+          "quote": "a per-OS seam for Windows has not been run on Windows"
+        }
+      ]
+    },
+    {
+      "id": "AG16",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.7 What This Changes",
+          "quote": "among shipped desktop agents, JARVIS differs in acting on its own display without the user's cursor"
+        }
+      ]
+    },
+    {
+      "id": "AG17",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "### §116.7 What This Changes",
+          "quote": "in fixing what it may see by an allowlist before a frame is kept"
+        }
+      ]
+    },
+    {
+      "id": "AG18",
+      "target": "### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7",
+      "anchors": [
+        {
+          "heading": "## §116. Related Work: OpenAI's Skydive and JARVIS's Desktop Senses",
+          "quote": "What remains distinctive is where JARVIS acts (on its own display, without the user's cursor), what may leave the machine (an allowlist enforced before a frame is kept)"
+        }
+      ]
+    },
+    {
+      "id": "AH1",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.6 Money: One Way Out for Paid Calls (PR 5)",
+          "quote": "The provider cap is \\$6.00 a day"
+        }
+      ]
+    },
+    {
+      "id": "AH2",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.10 Engineering Rules on Main: The Function-Length Ratchet and the Event Spine",
+          "quote": "The kernel attaches but publishes no event kinds of its own yet"
+        }
+      ]
+    },
+    {
+      "id": "AH3",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+          "quote": "None of it is merged, and on `main` O+V's autonomy switch is off."
+        }
+      ]
+    },
+    {
+      "id": "AH4",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+          "quote": "has no caller on `main`, so the saved position is never written"
+        }
+      ]
+    },
+    {
+      "id": "AH5",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+          "quote": "recorded in the operator's working notes, not in a repository file"
+        }
+      ]
+    },
+    {
+      "id": "AH6",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+          "quote": "That last one is still true at `aeeea84852`"
+        },
+        {
+          "heading": "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+          "quote": "No Item 6 code exists on `main` or in any worktree."
+        }
+      ]
+    },
+    {
+      "id": "AH7",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+          "quote": "existed only as staged, uncommitted changes in local worktrees"
+        }
+      ]
+    },
+    {
+      "id": "AH8",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.11 Autonomy and the Cockpit: Decided, Built, Merged",
+          "quote": "its six L5 features, and its structural locks L1–L6 of 2026-12-07"
+        }
+      ]
+    },
+    {
+      "id": "AH9",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.12 Three Tiers, Item by Item",
+          "quote": "Memory Sovereign governor, tiers, standby, verdict file, shared embedder"
+        }
+      ]
+    },
+    {
+      "id": "AH10",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.12 Three Tiers, Item by Item",
+          "quote": "Cockpit slices 2–4, waveform (PR W)"
+        }
+      ]
+    },
+    {
+      "id": "AH11",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.12 Three Tiers, Item by Item",
+          "quote": "Cockpit slices 5–7, L5 features"
+        }
+      ]
+    },
+    {
+      "id": "AH12",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.12 Three Tiers, Item by Item",
+          "quote": "Autonomy Stage 1 and its follow-up"
+        }
+      ]
+    },
+    {
+      "id": "AH13",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.12 Three Tiers, Item by Item",
+          "quote": "Item 6 direction layer, fail-closed plan gate"
+        }
+      ]
+    },
+    {
+      "id": "AH14",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.12 Three Tiers, Item by Item",
+          "quote": "Linux and Windows memory recorders"
+        }
+      ]
+    },
+    {
+      "id": "AH15",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.14 What This Does Not Show",
+          "quote": "The plan gate on an infrastructure failure"
+        }
+      ]
+    },
+    {
+      "id": "AH16",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §113.15 What Comes Next",
+          "quote": "Stage 1 and its follow-up, the fixes in `c56-3a2`, `c56-imm` and `c56-oracle`, cockpit slices 2–4 and the waveform, then PR R"
+        }
+      ]
+    },
+    {
+      "id": "AH17",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §114.8 Code Defects Found and Open",
+          "quote": "**A context-expansion step can send a full-screen capture to Claude past every screen-privacy gate.**"
+        }
+      ]
+    },
+    {
+      "id": "AH18",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.3 From Aspiration to Checkable Criteria",
+          "quote": "The C/C++ choice (2026-12-06) is recorded in operator notes, not in the repository."
+        }
+      ]
+    },
+    {
+      "id": "AH19",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.4 What Is Enforced Today, and What Is Not",
+          "quote": "not in a repository document, and the distribution document still describes a Rust path for shared logic"
+        }
+      ]
+    },
+    {
+      "id": "AH20",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.5 The Five Senses: One Engine, Five Declarations",
+          "quote": "Sight and promise can never propose today: their sources are not intake sources."
+        }
+      ]
+    },
+    {
+      "id": "AH21",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.6 Sense by Sense",
+          "quote": "**Only three senses can ever reach intake.**"
+        }
+      ]
+    },
+    {
+      "id": "AH22",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.7 What O+V May Do With a Sense",
+          "quote": "The source is an intake source (hearing, body, hands only)"
+        }
+      ]
+    },
+    {
+      "id": "AH23",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.7 What O+V May Do With a Sense",
+          "quote": "view-model Slices 2–4 **built, not merged**"
+        }
+      ]
+    },
+    {
+      "id": "AH24",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.7 What O+V May Do With a Sense",
+          "quote": "the worktree `c56-autonomy-stage1` stages an `autonomy_defaults` block in the policy"
+        }
+      ]
+    },
+    {
+      "id": "AH25",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.7 What O+V May Do With a Sense",
+          "quote": "recorded in the operator's decisions and not yet in a repository document"
+        }
+      ]
+    },
+    {
+      "id": "AH26",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.9 One Interaction, in Real Time",
+          "quote": "the view model of Slices 2–4 is built, not merged; the per-sense turn block is Slice 4's"
+        }
+      ]
+    },
+    {
+      "id": "AH27",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.9 One Interaction, in Real Time",
+          "quote": "Approval in line in the new cockpit."
+        }
+      ]
+    },
+    {
+      "id": "AH28",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.11 Under Memory Pressure",
+          "quote": "None of that is built."
+        }
+      ]
+    },
+    {
+      "id": "AH29",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.13 Failure Modes",
+          "quote": "Refused at intake (not an intake source)"
+        }
+      ]
+    },
+    {
+      "id": "AH30",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.15 What Would Make the Standard True",
+          "quote": "the two missing intake sources"
+        }
+      ]
+    },
+    {
+      "id": "AH31",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.15 What Would Make the Standard True",
+          "quote": "The staged worktrees at this commit, none with an open pull request"
+        }
+      ]
+    },
+    {
+      "id": "AH32",
+      "target": "### §120.20 Corrections and Changes to Front Matter",
+      "anchors": [
+        {
+          "heading": "### §115.17 Summary",
+          "quote": "sight and promise cannot reach intake"
+        }
+      ]
+    },
+    {
+      "id": "AI1",
+      "target": "### §121.10 Corrections to §117",
+      "anchors": [
+        {
+          "heading": "### §117.4 The Limiter, Equation by Equation",
+          "quote": "acts in every mode, so silence never suspends it"
         }
       ]
     }

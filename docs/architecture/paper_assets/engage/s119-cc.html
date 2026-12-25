@@ -1,0 +1,112 @@
+<!-- QUICKCHECK after: ### §119.1 What Changed Since 15 December -->
+<div class="quick-check" id="qc-119-1">
+<p class="qc-label">Quick check · §119.1</p>
+<details class="qc"><summary>1. How does OpenAI's help page qualify the promise that the user can take control at any time?</summary>
+<p>It says moving the mouse or typing can pause Skydive, but some actions may continue, and that Skydive may take control of the pointer again once the user stops moving the mouse.</p>
+</details>
+<details class="qc"><summary>2. The system card gives recall for the first-tier monitors. What does that leave out?</summary>
+<p>How often they raise a false alarm, and how much the two tiers catch together. The Skydive appendix gives no false-positive rate, and the tiers were evaluated separately.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.2 Other Agents That Work in the Background -->
+<div class="quick-check" id="qc-119-2">
+<p class="qc-label">Quick check · §119.2</p>
+<details class="qc"><summary>1. Which two products are described as working in the background on a Mac without taking the user's pointer or the foreground?</summary>
+<p>Claude's computer use and ChatGPT's Computer Use. Computer Use is a different feature from Skydive, so this says nothing about what Skydive can do.</p>
+</details>
+<details class="qc"><summary>2. What was not found in any page read?</summary>
+<p>Another macOS agent that works on its own virtual display. Windows previews a separate agent workspace, so the general idea of a separate place to work is not unique to JARVIS.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.3 Corrections to §116.1 and §116.2 -->
+<div class="quick-check" id="qc-119-3">
+<p class="qc-label">Quick check · §119.3</p>
+<details class="qc"><summary>1. Which of the three claims listed in §116.2 still has no source?</summary>
+<p>That Skydive keeps flagged records for a fixed number of days. The pointer claim and the unasked publishing now have sources (AG6).</p>
+</details>
+<details class="qc"><summary>2. Why should 17×, 26× and 5× not be read as one speed-up?</summary>
+<p>They measure different things. 17× and 26× are response time to what is on the screen, and about 5× is the time for whole tasks on OSWorld 2.1 (AG4).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.4 Corrections to §116's Big Picture, §116.4, §116.5 and §116.7 -->
+<div class="quick-check" id="qc-119-4">
+<p class="qc-label">Quick check · §119.4</p>
+<details class="qc"><summary>1. What does the capture allowlist govern, and what does it not govern?</summary>
+<p>It governs capture streams. It does not govern single pictures taken for a task, which can show a whole display with whatever is visible on it (AG12).</p>
+</details>
+<details class="qc"><summary>2. Which checks does a picture get when it is sent for one of the operator's own tasks?</summary>
+<p>One, <code>tainted_fields</code>, for a field into which a turn typed a secret. The full <code>strict</code> set applies to the vision sensor, ghost watches, the sight engine and callers the policy does not name (AG8).</p>
+</details>
+<details class="qc"><summary>3. What do AG7, AG10, AG12 and AG13 have in common?</summary>
+<p>In each, §116 described the whole system by one sound mechanism. A claim such as "never" or "only through" needs the list of callers and exceptions.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.5 What Still Stands in §116 -->
+<div class="quick-check" id="qc-119-5">
+<p class="qc-label">Quick check · §119.5</p>
+<details class="qc"><summary>1. How many of §116.6's five gaps have closed?</summary>
+<p>None. Visibility is slightly narrower, because the menu bar and cockpit can now say that JARVIS is watching or sending, but no surface shows its display.</p>
+</details>
+<details class="qc"><summary>2. Which senses could not route a proposal even if the mode changed?</summary>
+<p>Sight and promise, whose classes set <code>proposes = False</code>. The hearing sense's section is switched off as well.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.6 The Narrowed Claim -->
+<div class="quick-check" id="qc-119-6">
+<p class="qc-label">Quick check · §119.6</p>
+<details class="qc"><summary>1. Why does the new claim say "capture streams" where §116.7 said "what it may see"?</summary>
+<p>Because the allowlist is applied to streams only. A single picture taken for a task is not held to it, so the wider wording was not true.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.7 Reader Exercises Whose Answers Have Changed -->
+<div class="quick-check" id="qc-119-7">
+<p class="qc-label">Quick check · §119.7</p>
+<details class="qc"><summary>1. Why is the key to §116's quiz question 4 still right although two of its options now have sources?</summary>
+<p>The question asks which statement §116 used, and that has not changed. Only the explanation, which calls the others not found, is out of date.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.8 The Evidence on Five Design Ideas -->
+<div class="quick-check" id="qc-119-8">
+<p class="qc-label">Quick check · §119.8</p>
+<details class="qc"><summary>1. For what kind of task is the evidence for compiled scripts strong, and where does it turn?</summary>
+<p>Strong for short tasks that recur. On long, varied tasks the compiled policies in the same study scored below the base agent, 45.37 against 72.79 in partial credit.</p>
+</details>
+<details class="qc"><summary>2. Why is an overlay of the agent's display not a safety control?</summary>
+<p>People who watch still miss problems. In one study users blocked 29 of 138 problematic actions that reached execution, about 21%.</p>
+</details>
+<details class="qc"><summary>3. Why not treat every interruption as a sign that the action was wrong?</summary>
+<p>People also interrupt because they have what they need or have changed their mind. Labelling all of them as errors would teach the wrong lesson.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.9 Source Audit -->
+<div class="quick-check" id="qc-119-9">
+<p class="qc-label">Quick check · §119.9</p>
+<details class="qc"><summary>1. Why is the report of a spoken command played over a call left out?</summary>
+<p>It is second-hand, its page refused a direct fetch, and the original post was not read, so it fails the rule of §99.12. Nothing in the section depends on it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.10 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-119-10">
+<p class="qc-label">Quick check · §119.10</p>
+<details class="qc"><summary>1. Is §116 edited to match these corrections?</summary>
+<p>No. It is frozen. The corrections AG1 to AG18 quote its words here, and the original text is preserved.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §119.11 Summary -->
+<div class="quick-check" id="qc-119-11">
+<p class="qc-label">Quick check · §119.11</p>
+<details class="qc"><summary>1. What may JARVIS still say about itself that was not found described for another macOS agent?</summary>
+<p>That it can work on its own virtual display, and that its capture streams leave out apps not on an allowlist. This reflects the pages read, not a survey.</p>
+</details>
+</div>
+<!-- END -->

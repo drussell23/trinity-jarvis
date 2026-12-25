@@ -1,0 +1,100 @@
+<!-- ENDBLOCK s121 -->
+#### Check your understanding: §121 — N-120's Electrical System: a Proposed Harness, Checked in Code
+
+<div class="engage" id="engage-s121">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. The software already refuses any thrust command from the brain. Why does the wiring need to keep the same separation?</summary>
+<p>Software separation holds only while the software is right and running. If the brain had a conductor to a thruster node, a fault in the brain's software or a compromised brain could command thrust directly, and the limiter's checks would be bypassed rather than broken. With no such conductor, the limiter is not just the only code path but the only electrical path, which is the kind of partition Rushby holds up as the standard. See §121.3.</p>
+</details>
+<details class="cq"><summary>2. Every check passes, yet §121.7 lists six weaknesses. Is the design unsafe, or the checks wrong?</summary>
+<p>Neither, quite. Each check computes what it says it computes: the reserve against the nominal draw, the backup against the safety rail, the isolation on the bus graph. The weaknesses are questions the checks do not ask: the peak draw, propulsion after a main-pack loss, conductors in one bundle, shorts in the e-stop loop, two-way disagreement between IMUs, and who may command the BMS. A passing check is evidence about its own question only, which is why each weakness is written as something a test can be written against. See §121.7.</p>
+</details>
+<details class="cq"><summary>3. Why does §121.8 want the rules block protected but the design values left editable?</summary>
+<p>The design values are what an engineer, or O+V, should be free to change to make the design pass. The rules (the 3 % drop, the 1.25 fuse factor, the reserve margin) are the score. If the score is editable by whoever is being scored, passing it says nothing, which is §117.9's metric-versus-judgement lesson in electrical form.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s121">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. At what voltage does the design compute each branch's peak current?</p>
+<ol class="mcq-options" type="A">
+<li>The pack's full voltage, 25.2 V</li>
+<li>The pack's empty voltage, 18.0 V</li>
+<li>The pack's nominal voltage, 21.6 V</li>
+<li>The rail's voltage, 12 V or 5 V</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> For a given power the current is highest when the pack is nearly empty, so the drop and the fuse are checked there (Eq. 121.3). See §121.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. Which branch has the least margin, and on what?</p>
+<ol class="mcq-options" type="A">
+<li>The pack feed, on ampacity</li>
+<li>The leg, on voltage drop</li>
+<li>The arm, on voltage drop and on fuse headroom</li>
+<li>The brain, on fuse rating</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> 2.91 % drop against 3 %, and a 10 A fuse equal to AWG 18's 10 A ampacity. See §121.5.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">3. What does the hold-up check prove?</p>
+<ol class="mcq-options" type="A">
+<li>That the limiter and IMUs stay powered for 300 s after the main bus is lost</li>
+<li>That the suit can fly its failsafe descent on the backup pack</li>
+<li>That the e-stop relay stays held during a brownout</li>
+<li>That the backup pack can relight an engine</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The backup feeds only the safety rail. The valve relay, node converters and pumps hang on the main pack, so losing it starves the engines (F2). See §121.7.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">4. Which single fault defeats one e-stop button while leaving the other two working?</p>
+<ol class="mcq-options" type="A">
+<li>A broken wire between the chest and the left wrist</li>
+<li>Loss of the 12 V rail</li>
+<li>Pressing the right-wrist button</li>
+<li>A short across the chest button's terminals</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> A short keeps the loop closed through that button; a break, a lost rail or a press all open the loop and stop the engines. See §121.7, F4.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s121">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> In flight, the main pack's contactor opens. Trace what happens to the brain, the limiter, the IMUs, the valve relay and the engines, using the design as written.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Ask which rail each one hangs on, and which of those rails the backup holds.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The PDU's r12 and r5 rails lose their source, so the brain and the radio go dark. The safety rail switches to the backup through the ideal-diode OR without a gap, so the limiter and both IMUs keep running, for 300 s with 85 times the energy needed (Eq. 121.10).</p>
+<p>The e-stop loop is fed from r12, so it loses its voltage, and the valve relay drops as if a button had been pressed. The node converters and the pumps also hang on the main bus. The engines starve whatever the limiter commands. The limiter survives to log the event and see the fall; it cannot slow it. That is F2, and Exercise 121.7 designs the fix. See §121.3 and §121.7.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (calculate).</strong> The palm turbines are replaced by larger ones whose pump peaks at 45 W instead of 30 W. Everything else stays. Does the arm branch still pass on AWG 18? If not, which gauge passes?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Recompute the peak, the current at 18.0 V, the fuse, and the drop over 1.653 m out and back.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>The peak becomes 106.5 + 45 = 151.5 W, so 151.5 / 18.0 = 8.42 A. The fuse must be at least 1.25 × 8.42 = 10.5 A, so 15 A, which is over AWG 18's 10 A: the fuse check fails. The drop would be 8.42 × 2 × 1.653 × 0.0209 / 18.0 = 3.23 %, which fails too.</p>
+<p>AWG 16 carries 13 A, still under the 15 A fuse. AWG 14 carries 17 A, so the 15 A fuse fits, and the drop is 8.42 × 2 × 1.653 × 0.00828 / 18.0 = 1.28 %. AWG 14 passes, at 16.5 g/m instead of 7.5: over the 3.31 m of the arm's power pair that adds about 30 g per arm. See §121.4 and §121.5.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (design).</strong> Propose one change that closes F3, the bundling of the brain's bus with the thruster buses in the limiter's cable, and say how you would change the checks so that the next design cannot reintroduce it.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The check reasons about buses. It needs to reason about cables.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>Carry can_brain to the limiter in its own cable and connector, separate from the cable that carries can_legs and can_arms. Galvanically isolated transceivers in the limiter for the brain's bus would also hold the separation in the presence of a short.</p>
+<p>The check: for every cable, collect the buses it carries, and refuse a cable that carries both a bus with the brain on it and a bus with a thruster node on it. That is a few lines over <code>cables[].circuits[].bus</code>, and it turns F3 from a sentence into a test. See §121.7.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

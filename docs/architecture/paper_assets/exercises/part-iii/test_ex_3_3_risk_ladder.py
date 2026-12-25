@@ -29,6 +29,21 @@ def test_build_profile_matches_the_live_heuristics():
     assert m.build_profile([]).blast_radius == 0
 
 
+def test_a_dependency_manifest_reaches_a_person():
+    """The live builder asks whether an op edits a dependency manifest (since 2026-12-11)."""
+    asked = []
+
+    def manifest(paths):
+        asked.append(tuple(paths))
+        return "requirements.txt" in paths
+
+    v = m.classify(m.build_profile(["requirements.txt"], manifest))
+    assert (v.tier, v.reason_code, v.requires_human) == ("APPROVAL_REQUIRED", "dependency_change", True)
+    assert v.review_demands == ("dependency_change",)
+    assert not m.build_profile(["docs/guide.md"], manifest).is_dependency_change
+    assert asked == [("requirements.txt",), ("docs/guide.md",)]
+
+
 @pytest.mark.parametrize("paths, tier, reason", [
     (["docs/guide.md"], "SAFE_AUTO", "all_checks_passed"),
     (["a.py", "b.py"], "NOTIFY_APPLY", "multi_file_change"),
@@ -101,6 +116,7 @@ POOL = ["docs/a.md", "backend/x.py", "backend/core/router.py", "unified_supervis
         "backend/core/ouroboros/governance/op_context.py", "backend/core/ouroboros/cli/main.py",
         ".jarvis/order2_manifest.yaml", "tests/governance/test_cage.py", "tests/test_new.py",
         "conftest.py", "foo/.git/config", "src/engine_x.py", "a.py", "b.py", "c.py"]
+MANIFESTS = {"requirements.txt", "web/package.json", "pyproject.toml"}
 CAGE = {"tests/governance/test_cage.py", "conftest.py"}
 SOURCES = ["", "architecture", "exploration", "roadmap", "test_failure", " backlog "]
 
@@ -164,14 +180,20 @@ def test_agrees_with_the_real_risk_engine(monkeypatch):
         a = [rng.choice("abc") for _ in range(rng.randint(0, 4))]
         b = [rng.choice("abcd ") .strip() for _ in range(rng.randint(0, 4))]
         assert m.merge_review_demands(a, b) == oc.merge_review_demands(a, b)
+
+
+@pytest.mark.oracle
+def test_build_profile_agrees_with_the_live_builder(monkeypatch, tmp_path):
+    rng = random.Random(331)
     orch = pytest.importorskip("backend.core.ouroboros.governance.orchestrator")
     monkeypatch.delenv("JARVIS_DELEGATED_PROVENANCE_ENABLED", raising=False)
     from types import SimpleNamespace
-    for _ in range(50):
-        paths = rng.sample(POOL, rng.randint(0, 5))
-        rp = orch.Orchestrator._build_profile(None, SimpleNamespace(target_files=tuple(paths)))
-        mp = m.build_profile(paths)
+    live_self = SimpleNamespace(_config=SimpleNamespace(project_root=str(tmp_path)))
+    for _ in range(100):
+        paths = rng.sample(POOL + sorted(MANIFESTS), rng.randint(0, 5))
+        rp = orch.Orchestrator._build_profile(live_self, SimpleNamespace(target_files=tuple(paths)))
+        mp = m.build_profile(paths, lambda ps: any(p in MANIFESTS for p in ps))
         assert (mp.blast_radius, mp.touches_security_surface, mp.touches_supervisor, mp.is_core_orchestration_path,
-                mp.test_scope_confidence, mp.change_type, mp.source) == (
+                mp.test_scope_confidence, mp.is_dependency_change, mp.change_type, mp.source) == (
             rp.blast_radius, rp.touches_security_surface, rp.touches_supervisor, rp.is_core_orchestration_path,
-            rp.test_scope_confidence, rp.change_type.name, rp.source)
+            rp.test_scope_confidence, rp.is_dependency_change, rp.change_type.name, rp.source)

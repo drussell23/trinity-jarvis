@@ -1,0 +1,164 @@
+<!-- QUICKCHECK after: ### §117.1 The Claim, Stated Narrowly -->
+<div class="quick-check" id="qc-117-1">
+<p class="qc-label">Quick check · §117.1</p>
+<details class="qc"><summary>1. Does JARVIS fly N-120 today?</summary>
+<p>No. The adapter that would let JARVIS join the stream as the one brain is not built (requirement C2, milestone M2). A scripted test brain flies it.</p>
+</details>
+<details class="qc"><summary>2. What does §117 say is specific to N-120, if none of its parts is new?</summary>
+<p>The composition: a compiled limiter, a typed brain seam and a protected judge in one suit, together with the record of where that composition failed.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.2 What N-120 Is -->
+<div class="quick-check" id="qc-117-2">
+<p class="qc-label">Quick check · §117.2</p>
+<details class="qc"><summary>1. Why is the joint servo 800 N m/rad rather than a calculated value?</summary>
+<p>The value was measured. With no thrust the body folded below about 320 N m/rad in the simulator, so the spec uses about 2.5 times that threshold.</p>
+</details>
+<details class="qc"><summary>2. What share of each thruster's maximum holds a hover, and why?</summary>
+<p>44.6 %, because the weight of 980.7 N divided by the 2,200 N of all four thrusters is 0.446.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.3 The Architecture -->
+<div class="quick-check" id="qc-117-3">
+<p class="qc-label">Quick check · §117.3</p>
+<details class="qc"><summary>1. Name the four intents a brain may send.</summary>
+<p>Hover, waypoint, land and abort (<code>intents.py:21</code>). Anything else is refused with a reason.</p>
+</details>
+<details class="qc"><summary>2. In what order does the limiter apply its checks?</summary>
+<p>Braking first, then the envelope, then the slew limit (<code>safety_limiter.cpp:225</code>).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.4 The Limiter, Equation by Equation -->
+<div class="quick-check" id="qc-117-4">
+<p class="qc-label">Quick check · §117.4</p>
+<details class="qc"><summary>1. Why does the limiter plan braking from the thrust one slew step away, rather than from the thrust it wants?</summary>
+<p>Because that is the thrust this tick can actually reach. Planning from it guarantees that whatever this tick applies, the next tick can still brake in time (Eq. 117.8, <code>reachable_thrust</code>).</p>
+</details>
+<details class="qc"><summary>2. At hover, how much thrust may point sideways, and what limits it?</summary>
+<p>670.9 N, set by the tilt limit: 980.7 × tan 0.6. The magnitude limit, √(2000² − 980.7²) = 1,743 N, is looser (Eq. 117.13).</p>
+</details>
+<details class="qc"><summary>3. Does the floor barrier still act while the brain is silent?</summary>
+<p>Yes. The barrier runs after the target is chosen, so it shapes the failsafe's thrust as much as the brain's (Eq. 117.17).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.5 A Worked Calculation: Stopping from 10 m/s -->
+<div class="quick-check" id="qc-117-5">
+<p class="qc-label">Quick check · §117.5</p>
+<details class="qc"><summary>1. How much of the 7.33 m stop do the held tick and the slew ramp cost?</summary>
+<p>1.21 m: the ideal stop at 8.15 m/s² is 6.12 m. About a fifth of the stop is lag.</p>
+</details>
+<details class="qc"><summary>2. What discrepancy did the calculation find in the exosuit handbook, and what became of it?</summary>
+<p>The handbook took 80 % of gross thrust (6.19 m/s², 8.05 m); the limiter takes 80 % of net authority (8.15 m/s², 6.12 m). The handbook was more conservative but did not describe the code, and was corrected to it the same day (exosuit <code>e66b2a9</code>).</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.6 Why the Gate Must Be Compiled -->
+<div class="quick-check" id="qc-117-6">
+<p class="qc-label">Quick check · §117.6</p>
+<details class="qc"><summary>1. How far does the suit turn in one limiter tick at 3 rad/s, and in 0.25 s?</summary>
+<p>0.03 rad (1.7°) in one 10 ms tick, and 0.75 rad (43°) in 0.25 s, which is past the 34.4° tilt limit.</p>
+</details>
+<details class="qc"><summary>2. Why does §117.6 give N-120 a split placement on §97.2's scale?</summary>
+<p>The deterministic loop handles contingencies without a person, a Level 3 property in simulation. But no Trinity part proposes goals yet, so the Trinity layer is not connected.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.7 Language Can Only Shrink Authority -->
+<div class="quick-check" id="qc-117-7">
+<p class="qc-label">Quick check · §117.7</p>
+<details class="qc"><summary>1. Why can no message from a brain raise a limit?</summary>
+<p>The limits are in a protected file read by a compiled process, and the wire protocol has no message that names one. A brain can only choose a goal inside them.</p>
+</details>
+<details class="qc"><summary>2. How does N-120's limiter differ from a synthesised shield?</summary>
+<p>It is hand-written and has no formal specification, only tests, mutants and fuzzing. A shield in the sense of Alshiekh et al. is synthesised from a temporal-logic specification.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.8 The Human in the Loop, and Above It -->
+<div class="quick-check" id="qc-117-8">
+<p class="qc-label">Quick check · §117.8</p>
+<details class="qc"><summary>1. Which of Parasuraman's four functions is fully automatic in N-120?</summary>
+<p>Action implementation inside the envelope: the limiter acts every tick and asks no one.</p>
+</details>
+<details class="qc"><summary>2. Which requirement answers Bainbridge's warning, and is it built?</summary>
+<p>C7, a shared-control display saying who is flying and why a request was refused. It is P1 and not built.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.9 A Measured Case: the Metric Passed and the Look Did Not -->
+<div class="quick-check" id="qc-117-9">
+<p class="qc-label">Quick check · §117.9</p>
+<details class="qc"><summary>1. In which view did the traced helmet's IoU rise most?</summary>
+<p>The side view, from 0.798 to 0.924.</p>
+</details>
+<details class="qc"><summary>2. What rule does the helmet case support for O+V?</summary>
+<p>Where the target is something a person judges, a higher score is a reason to look, not a reason to land: the operator's approval in D3 is not a formality.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.10 O+V's Ground Lab: a Score It Cannot Reach -->
+<div class="quick-check" id="qc-117-10">
+<p class="qc-label">Quick check · §117.10</p>
+<details class="qc"><summary>1. How does Eureka's arrangement differ from the one N-120 requires?</summary>
+<p>In Eureka the model writes the reward it is scored by. In N-120 O+V may read the limiter and envelope but not edit them, and cannot read the held-out tests at all.</p>
+</details>
+<details class="qc"><summary>2. What gap did this section find in the exosuit repository?</summary>
+<p>The protected list is checked for form but nothing refuses an edit to a listed path. D2 is not built, so connecting O+V starts there.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.11 Simulation Compares; It Does Not Certify -->
+<div class="quick-check" id="qc-117-11">
+<p class="qc-label">Quick check · §117.11</p>
+<details class="qc"><summary>1. Why does the rule of three not apply to the 648 landings?</summary>
+<p>They are a fixed grid chosen by a person, not independent random draws from the conditions a suit would meet.</p>
+</details>
+<details class="qc"><summary>2. Roughly how many failure-free random landings bound the failure rate below 1 in 1,000 at 95 %?</summary>
+<p>About 3,000, from 3/n.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.12 The Wearer as Part of the Envelope -->
+<div class="quick-check" id="qc-117-12">
+<p class="qc-label">Quick check · §117.12</p>
+<details class="qc"><summary>1. What does §117.12 propose to add to the envelope, and under what rule?</summary>
+<p>The wearer's physiological limits, as protected entries read by the same compiled limiter, which language may only shrink.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.13 Roadmap -->
+<div class="quick-check" id="qc-117-13">
+<p class="qc-label">Quick check · §117.13</p>
+<details class="qc"><summary>1. Why is M2 first?</summary>
+<p>It is the step that makes the Trinity's part real, and it tests the rule that language can only shrink authority with a real model at the seam.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.14 Limits -->
+<div class="quick-check" id="qc-117-14">
+<p class="qc-label">Quick check · §117.14</p>
+<details class="qc"><summary>1. Why can a reader outside the project not check §117's file citations?</summary>
+<p>The exosuit repository is private.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.15 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-117-15">
+<p class="qc-label">Quick check · §117.15</p>
+<details class="qc"><summary>1. Does §117 change §97.3?</summary>
+<p>No. It extends it: the condition §97.3 stated is met in N-120 in simulation, and §97.3 is left as written.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §117.16 Summary -->
+<div class="quick-check" id="qc-117-16">
+<p class="qc-label">Quick check · §117.16</p>
+<details class="qc"><summary>1. In one sentence, what is N-120 and what is still missing?</summary>
+<p>A simulated suit whose thrust passes a compiled limiter behind a four-intent brain seam; JARVIS, J-Prime, Reactor and O+V are not yet connected to it.</p>
+</details>
+</div>
+<!-- END -->

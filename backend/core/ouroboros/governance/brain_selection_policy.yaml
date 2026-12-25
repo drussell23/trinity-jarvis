@@ -518,7 +518,7 @@ doubleword_topology:
       dw_model: "google/gemma-4-31B-it"
       reason: "One-shot repair of malformed JSON. Same structured-output model as semantic_triage; JARVIS_JSON_HEAL_MODEL overrides."
     hive_rem:
-      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash"
+      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       reason: "Hive REM (light reasoning). The fast model voice_fast already uses; JARVIS_HIVE_REM_MODEL overrides."
     hive_flow:
       dw_model: *dw_generation_model
@@ -530,7 +530,7 @@ doubleword_topology:
       dw_model: "google/gemma-4-31B-it"
       reason: "Basal ganglia — native function-calling for triage JSON. Replaces Qwen 3.5 35B."
     messaging_router:
-      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash"
+      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       reason: "Which messaging app an ambiguous contact uses: one short classification. The cheapest priced chat model; DOUBLEWORD_ROUTER_MODEL overrides."
     ouroboros_plan:
       dw_model: "google/gemma-4-31B-it"
@@ -550,7 +550,7 @@ doubleword_topology:
       # swap is observation-only until the caller flag flips.
       # 2026-12-02: Qwen3-14B-FP8 is no longer in DoubleWord's catalog; the
       # cheapest priced chat model now serves the bounded summary.
-      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash"
+      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       reason: "Functions-not-Agents Phase 0. Structured summary over ToolLoop memory entries — fully-bounded input, short output (<1KB), trivial anti-hallucination check (subset of entry-keys). First non-streaming complete_sync() caller. SHADOW mode by default (JARVIS_COMPACTION_CALLER_ENABLED). Migrated from google/gemma-4-31B-it on 2026-04-27 (PRD §3.7) — Qwen3-14B-FP8 is catalog-tuned for summarization at $0.05 in / $0.20 out per M (~75× cheaper output than Claude Sonnet 4.6, ~2× cheaper than gemma-4-31B-it)."
     # Voice step 3 (2026-11-08): JARVIS's two-brain conversational loop
     # (backend/core/voice_two_brain.py). Chosen from the measured probe
@@ -558,10 +558,13 @@ doubleword_topology:
     # dw_voice_probe_20261108T120520Z/summary.json. Env overrides:
     # JARVIS_VOICE_FAST_MODEL / JARVIS_VOICE_DEEP_MODEL /
     # JARVIS_VOICE_FAST_REASONING_EFFORT / JARVIS_VOICE_DEEP_REASONING_EFFORT.
+    # 2026-12-23: DoubleWord retires DeepSeek-V4.1-Flash (dated 2026-12-21) and names
+    # DeepSeek-V4.1-Flash-1017 as its replacement, at the same price. The probe figures
+    # below are the old model's; one call to the new one: first word 0.51s, thinking off.
     # A model missing from the live DW catalog makes the loop degrade to the
     # local path, never guess another id.
     voice_fast:
-      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash"
+      dw_model: "deepseek-ai/DeepSeek-V4.1-Flash-1017"
       reasoning_effort: "none"
       reason: "Speaks first on every voice turn. Probe (realtime lane, thinking off): first answer token 0.36s p50, first speakable sentence 0.44s p50 / 0.51s p90, ~390 tok/s. One tool: delegate."
     voice_deep:
@@ -735,6 +738,7 @@ paid_model_prices:
     doubleword:
       cache_write_multiplier: {"5m": 1.25, "1h": 2.0}
       models:
+        # Retired by DoubleWord 2026-12-21; kept so spending already recorded stays priced.
         deepseek-ai/DeepSeek-V4.1-Flash:
           modes:
             realtime: {input: 0.15, cache_read: 0.01, output: 0.60}

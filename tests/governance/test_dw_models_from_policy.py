@@ -26,7 +26,8 @@ from backend.core.ouroboros.governance import provider_topology as pt
 from backend.core.ouroboros.governance import rt_gate
 
 REPO = Path(__file__).resolve().parents[2]
-RETIRED = ("Qwen/Qwen3.5-397B-A17B-FP8", "Qwen/Qwen3.5-35B-A3B-FP8", "Qwen/Qwen3-14B-FP8")
+RETIRED = ("Qwen/Qwen3.5-397B-A17B-FP8", "Qwen/Qwen3.5-35B-A3B-FP8", "Qwen/Qwen3-14B-FP8",
+           "deepseek-ai/DeepSeek-V4.1-Flash")
 CALLERS = ("generation", "json_healer", "hive_rem", "hive_flow", "hive_embedding",
            "compaction", "semantic_triage", "ouroboros_plan",
            "voice_fast", "voice_deep")
@@ -124,7 +125,7 @@ def test_no_production_code_names_a_retired_doubleword_model():
 # ------------------------------------------------------------ the routed sites
 def test_the_sites_ask_the_policy(policy, monkeypatch):
     policy({"generation": "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4",
-            "hive_rem": "deepseek-ai/DeepSeek-V4.1-Flash",
+            "hive_rem": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
             "hive_flow": "zai-org/GLM-5.3", "hive_embedding": "Qwen/Qwen3-Embedding-8B"})
     for name in ("DOUBLEWORD_MODEL", "JARVIS_HIVE_REM_MODEL", "JARVIS_HIVE_FLOW_MODEL",
                  "JARVIS_HIVE_EMBEDDING_MODEL"):
@@ -134,7 +135,7 @@ def test_the_sites_ask_the_policy(policy, monkeypatch):
     assert fleet_evaluator._default_model() == "nvidia/NVIDIA-Nemotron-3-Ultra-550B-A55B-NVFP4"
     router = HiveModelRouter()
     assert (router._rem_model, router._flow_model, router._embedding_model) == (
-        "deepseek-ai/DeepSeek-V4.1-Flash", "zai-org/GLM-5.3", "Qwen/Qwen3-Embedding-8B")
+        "deepseek-ai/DeepSeek-V4.1-Flash-1017", "zai-org/GLM-5.3", "Qwen/Qwen3-Embedding-8B")
     monkeypatch.setenv("DOUBLEWORD_MODEL", "operator/model")
     assert fleet_evaluator._default_model() == "operator/model"
 

@@ -1,0 +1,41 @@
+<!-- XBLOCK s118 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Information theory: a question or a list).</strong> ★★ to ★★★. The best-question engine is PROPOSED, and every input is assumed. Five goals have chances 0.40, 0.25, 0.15, 0.10 and 0.10. A yes or no is misread 5% of the time. <strong>(1)</strong> How uncertain is the goal, and how many answers are needed at least, on average, for near-certainty? <strong>(2)</strong> Compare the opening questions 'is it goal 1 or goal 4?' and 'is it goal 1?'. <strong>(3)</strong> Answering takes 1.5 s for the first, 1.0 s for the second, and 1.8 s to pick from a list of the top three plus 'none', read correctly 95% of the time with errors spread evenly. Which gives most per second? <strong>(4)</strong> After a yes to the first question and then a yes to the second, how likely is goal 1?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>One noisy yes or no carries at most 1 − h(0.05) bits, where h is the entropy of a yes/no event. For (4), multiply matching goals by 0.95 and the others by 0.05, then rescale.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> The entropy is 2.10 bits. One answer carries at most 0.714 bits, so at least 2.95 answers are needed on average.</p>
+<p><strong>(2)</strong> The first splits the probability in half and gains the full 0.714 bits. The second gains 0.690, almost as much, and is far easier to answer.</p>
+<p><strong>(3)</strong> The list yields 1.55 bits. Per second: 0.48 for the first question, 0.69 for the second and 0.86 for the list. The list wins here.</p>
+<p><strong>(4)</strong> 0.76 after the first yes and 0.984 after the second. Whether to act then depends on the harm of being wrong, and not on the number alone.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Probability: what silence proves).</strong> ★ to ★★. Accidental signals are assumed to arrive at random at a steady rate. <strong>(1)</strong> How many clean hours support 'less than one in an 8-hour day' and 'less than one in a 40-hour week' at 95%? <strong>(2)</strong> Take the worst rate that 30 clean hours allow. Compare a signal that is live for 8 hours a day with one that is live only during ten 10-second cards. <strong>(3)</strong> One brain-switch study reports a specificity of 82.28% on 1-second windows (Kim, Ahn and Jun, 2025; abstract only). How many false alarms a minute is that, if every idle second is one window? <strong>(4)</strong> Which assumption must Experiment 2 check?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>No events in t hours rules out rates above 3.00 / t.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 3.00 × 8 = 24 hours, and 3.00 × 40 = 120 hours.</p>
+<p><strong>(2)</strong> At 0.10 an hour, always live gives 0.8 accidents a day. Armed only on cards, it is 0.10 × 100 / 3,600 = 0.0028 a day, or one in about 360 days. That is 288 times fewer with no better detector.</p>
+<p><strong>(3)</strong> (1 − 0.8228) × 60 = 10.6 a minute. A respectable percentage can hide an unusable switch.</p>
+<p><strong>(4)</strong> That accidents are unrelated to the card appearing. A card may startle a hand, and then the 288 is wrong. The held key is LOCKED only as the signal to test, so this check comes before any use.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 3 (Queueing theory: how many futures are held).</strong> ★★ Every input is assumed. Rounds of preparation begin at random, 6 an hour on average. Each round makes 3 futures of 0.5 GB, and a round is held for 10 minutes and then dropped. <strong>(1)</strong> Use Little's law to find the average number of futures held and the memory they take. <strong>(2)</strong> The budget is 4 GB. What fraction of the time would three or more rounds be held at once, if nothing refused them? <strong>(3)</strong> What does halving the lifetime do? <strong>(4)</strong> Why should memory admission still be a hard stop?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>L = λW. With random arrivals and no waiting, the number of rounds held follows a Poisson distribution with mean λW.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> 18 futures an hour, each held for one sixth of an hour, is 3 futures on average, or 1.5 GB.</p>
+<p><strong>(2)</strong> The mean number of rounds held is 1. Two rounds take 3 GB and fit; three take 4.5 GB and do not. The chance of three or more is 1 − e to the power −1 × (1 + 1 + 0.5) = 0.080, about 8% of the time.</p>
+<p><strong>(3)</strong> The mean falls to 0.5 rounds, and the chance to 0.014. A shorter life also means fewer stale futures, at the price of fewer hits.</p>
+<p><strong>(4)</strong> An average within budget says little about the peaks. Rounds are also likely to cluster when work is busy, which is when memory is short. So admission must refuse, and not merely charge a price.</p>
+</details>
+</div>
+</div>
+<!-- END -->

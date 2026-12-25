@@ -1,0 +1,38 @@
+<!-- XBLOCK s117 -->
+<p class="engage-kicker engage-kicker-x">Connections</p>
+<div class="pset pset-x">
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 1 (Kinematics: the stopping height).</strong> §117.4 says a stop from 10 m/s to 0.5 m/s needs 6.12 m with no lag. (1) Derive that figure from Eq. 117.6 and Eq. 117.9. (2) Assume, for illustration only, that the brain rather than the limiter decides to brake, and that it answers 0.5 s late. How much height does that add at 10 m/s? (3) What does the result say about why the limiter, not the brain, must plan the brake?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Constant deceleration: h = v² / (2b). A delay of t at speed v adds v·t.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> b = 0.8 × (2,000 / 100 − 9.807) = 8.15 m/s², so h = (10² − 0.5²) / (2 × 8.15) = 99.75 / 16.31 = 6.12 m.</p>
+<p><strong>(2)</strong> 0.5 s at 10 m/s is 5.0 m, almost a whole extra stop. §117.5 found that one held tick and the slew ramp already cost 1.21 m.</p>
+<p><strong>(3)</strong> Each 10 ms of delay costs 0.1 m at that speed. A brain whose answers take seconds would add metres to tens of metres; only a loop that runs every tick can hold the margin. This is the arithmetic behind §117.6.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 2 (Statistics: zero numerators).</strong> (1) Using the exact form of the rule of three, find the 95 % upper bound on the failure rate after n failure-free independent trials, and evaluate it for n = 648. (2) How many failure-free random trials bound the rate below 1 in 100,000? (3) Why does §117.11 still refuse to apply the bound to the 648 landings?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Solve (1 − p)ⁿ = 0.05 for p.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> p = 1 − 0.05^(1/n). For n = 648, ln 0.05 / 648 = −0.004623, so p = 1 − e^(−0.004623) ≈ 0.0046, which matches 3/648.</p>
+<p><strong>(2)</strong> n ≈ 3 / 0.00001 = 300,000.</p>
+<p><strong>(3)</strong> The bound assumes independent draws from the conditions of interest. The 648 are a fixed grid a person chose, so the arithmetic is right and its premise is false. See §117.11.</p>
+</details>
+</div>
+<div class="problem problem-x">
+<p class="problem-q"><strong>Connection 3 (Control: why damping ratio 4).</strong> A soft contact behaves like a spring and damper with damping ratio ζ. (1) What does ζ = 1 mean, and why could a near-hover suit still lift off after touchdown at ζ = 1? (2) What does ζ = 4 change? (3) What did §117.2 report from the simulation?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Critical damping returns fastest without overshoot for a mass at rest; the suit arrives with thrust still acting on it.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(1)</strong> ζ = 1 is critical damping: the fastest return without oscillation for an unforced mass. A near-hover suit is not unforced; thrust nearly cancels its weight, so the contact can push it back up and release it while it is still moving upward.</p>
+<p><strong>(2)</strong> At ζ = 4 the contact is overdamped. It pushes out more slowly and absorbs the upward motion rather than returning it.</p>
+<p><strong>(3)</strong> At ζ = 1 a near-hover suit lifted 2 cm after touchdown; at ζ = 4, 648 swept landings touched down at no more than 0.500 m/s with no climb after contact. That is a property of the simulation, not a measurement of a boot. See §117.2 and §117.11.</p>
+</details>
+</div>
+</div>
+<!-- END -->

@@ -4,11 +4,13 @@
 and returning on the first that matches. Self-protection comes first
 (``_self_protection_verdict``, risk_engine.py:436), then two source rules, then thirteen
 general rules (risk_engine.py:596-712). The live phase feeds it the profile built by
-``Orchestrator._build_profile`` (orchestrator.py:12901).
+``Orchestrator._build_profile`` (orchestrator.py:12624 at ``6cb13aea1b``; the other lines are
+those of the exercise's first commit).
 
 Left out: the delegated-provenance branch (off by default, and it needs a signed roadmap), env
 knobs that add sentinels or change thresholds, and the disk check ``_guards_the_cage``
-(risk_engine.py:401), which you receive as a callable instead.
+(risk_engine.py:401) and the dependency-manifest check ``_touches_dependency_manifest``
+(orchestrator.py:185), which you receive as callables instead.
 
 Run the tests with
     pytest docs/architecture/paper_assets/exercises/part-iii -k ex_3_3
@@ -71,11 +73,12 @@ class Verdict:
         return (self.reason_code,) if self.requires_human and self.reason_code else ()
 
 
-def build_profile(paths: Sequence[str]) -> Profile:
+def build_profile(paths: Sequence[str],
+                  touches_manifest: Callable[[Sequence[str]], bool] = lambda paths: False) -> Profile:
     """The live profile for an op targeting ``paths`` (``_build_profile`` with provenance off).
 
-    ``change_type="MODIFY"``, ``blast_radius=len(paths)``, no repo crossing, no dependency change,
-    ``test_scope_confidence=0.8``, ``source=""``. ``touches_supervisor``, ``touches_security_surface``
+    ``change_type="MODIFY"``, ``blast_radius=len(paths)``, no repo crossing,
+    ``test_scope_confidence=0.8``, ``source=""``. ``is_dependency_change`` is ``touches_manifest(paths)``. ``touches_supervisor``, ``touches_security_surface``
     and ``is_core_orchestration_path`` are true when any LOWER-CASED path contains the keyword
     (or any of the keywords) above. O(len(paths)).
     """

@@ -233,7 +233,16 @@ _COUNTERS = {
 }
 
 
+@pytest.fixture
+def lent_exemption(monkeypatch):
+    """The retired sensor named no target files; its exemption went with it, so it is lent back here."""
+    ie = pytest.importorskip("backend.core.ouroboros.governance.intake.intent_envelope")
+    monkeypatch.setattr(ie, "_EMPTY_TARGET_FILES_EXEMPT_SOURCES",
+                        ie._EMPTY_TARGET_FILES_EXEMPT_SOURCES | {"vision_sensor"})
+
+
 @pytest.mark.oracle
+@pytest.mark.usefixtures("lent_exemption")
 def test_trace_replay_agrees_with_the_real_ingest_frame(tmp_path, monkeypatch):
     vs = _retired_sensor(tmp_path)
     ft = _FakeTime()

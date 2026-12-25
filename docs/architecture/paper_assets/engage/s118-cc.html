@@ -1,0 +1,258 @@
+<!-- QUICKCHECK after: ### §118.1 The Question, From First Principles -->
+<div class="quick-check" id="qc-118-1">
+<p class="qc-label">Quick check · §118.1</p>
+<details class="qc"><summary>1. Why can a small signal accept a draft but not write one?</summary>
+<p>Choosing among three options or none takes 2 bits. Ten words of English are around 50 bits at about 1 bit a character. The signal can carry the choice, not the text.</p>
+</details>
+<details class="qc"><summary>2. What does §118 say it is not claiming about Skydive?</summary>
+<p>That Prepared Futures is faster. It aims to have undoable work finished before being told, which is a different axis, and nothing was measured against Skydive.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.2 Why Thoughts Are Not Decoded -->
+<div class="quick-check" id="qc-118-2">
+<p class="qc-label">Quick check · §118.2</p>
+<details class="qc"><summary>1. What exactly did the imagined-speech study find near chance?</summary>
+<p>Decoders trained on one person and tested on another. Within one person every reference was above chance, though weakly. The study does not show that nothing can be decoded.</p>
+</details>
+<details class="qc"><summary>2. ★ An information transfer rate is bits per selection times selections a minute. Using the usual formula, what is it for two-choice imagined movement at 71.1% with an assumed 4 s a choice?</summary>
+<p>A two-way choice at 71.1% carries 0.133 bits. Fifteen choices a minute give about 2.0 bits a minute. The accuracy is from Lee et al. (2019); the 4 s is assumed here.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.3 The Short-List Ceiling -->
+<div class="quick-check" id="qc-118-3">
+<p class="qc-label">Quick check · §118.3</p>
+<details class="qc"><summary>1. Why does the list come before the recogniser?</summary>
+<p>Success is roughly the product of the two. Raising a recogniser from 95% to 99% gains about four points. A list that holds the right answer 36% of the time loses 64.</p>
+</details>
+<details class="qc"><summary>2. ★★ A four-way choice every 3 s is read correctly 95% of the time, but the wanted item is on the list only half the time. How many useful choices is that a minute?</summary>
+<p>20 × 0.95 × 0.50 = 9.5. The formula still reports 32.7 bits a minute, because it says nothing about whether the list was any good.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.4 Prepared Futures: What It Is -->
+<div class="quick-check" id="qc-118-4">
+<p class="qc-label">Quick check · §118.4</p>
+<details class="qc"><summary>1. What does the Ghost Workspace isolate, and what does it not?</summary>
+<p>It isolates the operator's screen, pointer and focus. It does not isolate state: the same running app keeps one document, one undo history and one clipboard. That is why version one works on file copies only (LOCKED, 23 December 2026).</p>
+</details>
+<details class="qc"><summary>2. What are the three proposed tests of 'undoable'?</summary>
+<p>The earlier state was captured, restoring it has been tested, and nobody outside has seen the change. The tests are PROPOSED; the rule that only undoable work is prepared is LOCKED.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.5 The Evidence, For and Against -->
+<div class="quick-check" id="qc-118-5">
+<p class="qc-label">Quick check · §118.5</p>
+<details class="qc"><summary>1. Why do results from databases and file systems not settle the question for a person?</summary>
+<p>There a machine checks whether the guess was right. A person can be moved by the offer itself, may accept a wrong one, and may feel less like its author.</p>
+</details>
+<details class="qc"><summary>2. What does a high acceptance rate prove?</summary>
+<p>Very little alone. Defaults and ready-made suggestions raise acceptance even when they are wrong. Withheld offers and later undos are needed to tell help from steering.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.6 The Closest Systems and Patents -->
+<div class="quick-check" id="qc-118-6">
+<p class="qc-label">Quick check · §118.6</p>
+<details class="qc"><summary>1. What is the honest form of 'we found no system that does all of this'?</summary>
+<p>That the search did not find one: about 50 web queries in English on one day, with no direct search of the ACM library and only a sample of patents. It is a statement about the search, not about the world.</p>
+</details>
+<details class="qc"><summary>2. What does the silent condition in the Sensible Agent study warn about?</summary>
+<p>Silence was slower, 28.54 s against 16.43 s, although mental demand fell. Any gain must come from work already finished, not from a faster signal.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.7 Version One, End to End -->
+<div class="quick-check" id="qc-118-7">
+<p class="qc-label">Quick check · §118.7</p>
+<details class="qc"><summary>1. Why is the signal not the commit?</summary>
+<p>Between preparing and choosing, a file may have changed. The signal starts a commit: JARVIS re-checks each digest and swaps only if everything still matches.</p>
+</details>
+<details class="qc"><summary>2. Which part of the pipeline is missing entirely?</summary>
+<p>The predictor, the clone store, the card, the silent modality and the discard. Several patterns they could copy are merged, but as a whole the idea is design only.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.8 What Is Never Prepared Ahead -->
+<div class="quick-check" id="qc-118-8">
+<p class="qc-label">Quick check · §118.8</p>
+<details class="qc"><summary>1. Why is a web search never prepared ahead in version one, although it changes nothing here?</summary>
+<p>Because it tells an outsider what may be about to happen, and dropping the result does not take that back. It is class C. The classes were LOCKED on 23 December 2026.</p>
+</details>
+<details class="qc"><summary>2. Can a silent signal approve a payment that JARVIS has filled in?</summary>
+<p>No. Class E is never prepared ahead and never approved on a silent signal alone. That is LOCKED. The existing approval stays.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.9 Two Thresholds, Because Hiding and Showing Cost Different Things -->
+<div class="quick-check" id="qc-118-9">
+<p class="qc-label">Quick check · §118.9</p>
+<details class="qc"><summary>1. Three futures have chances 0.35, 0.21 and 0.126. Why is their coverage 0.686 and not 1 minus the product of the misses?</summary>
+<p>At most one can be the next step, so the chances add: 0.35 + 0.21 + 0.126 = 0.686. The other formula is for independent tries.</p>
+</details>
+<details class="qc"><summary>2. Why does the cost of preparing not appear in the threshold for showing?</summary>
+<p>It is already spent, and is lost whether or not the list is shown. Only costs that showing can still cause belong there: annoyance, wrong acceptance and attention. Both formulas are PROPOSED.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.10 Owner Proof and the Stop Control -->
+<div class="quick-check" id="qc-118-10">
+<p class="qc-label">Quick check · §118.10</p>
+<details class="qc"><summary>1. Why can a silent turn not simply be marked as spoken, or left unmarked?</summary>
+<p>Unmarked, it is treated as typed and not checked at all. Marked spoken without audio, it is judged an uncertain voice, which may never act. It needs its own modality and branch.</p>
+</details>
+<details class="qc"><summary>2. What does a key press prove?</summary>
+<p>That someone is at the keyboard, not who. So the PROPOSED owner proof adds a session, real local input, binding to what was shown, and capped authority.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.11 The Stages, and the Project's Own Bar -->
+<div class="quick-check" id="qc-118-11">
+<p class="qc-label">Quick check · §118.11</p>
+<details class="qc"><summary>1. What is the locked order of the stages?</summary>
+<p>Private log, hidden preparation, shown list, silent signal. LOCKED on 23 December 2026. The gates between the later stages are still PROPOSED.</p>
+</details>
+<details class="qc"><summary>2. Why withhold some offers at random in Stage 3?</summary>
+<p>Without a comparison, choices caused by the list look like good predictions. The 20% figure is PROPOSED.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.12 Signals With No Purchase -->
+<div class="quick-check" id="qc-118-12">
+<p class="qc-label">Quick check · §118.12</p>
+<details class="qc"><summary>1. What exactly is LOCKED about the held key?</summary>
+<p>Only that it is the signal to test. The operator has not picked the key and has not adopted it for use. The webcam is excluded from version one.</p>
+</details>
+<details class="qc"><summary>2. Why not hold a key and press a number to choose?</summary>
+<p>A program that watches keys sent to other apps cannot block them, so the number could be typed into the front app. The PROPOSED alternative is to release the key when the wanted option is lit.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.13 Experiment 1: Would the Next Command Have Been on the List? -->
+<div class="quick-check" id="qc-118-13">
+<p class="qc-label">Quick check · §118.13</p>
+<details class="qc"><summary>1. Why does it matter that G1 to G7 were locked before any logging began?</summary>
+<p>A bar chosen after seeing the data can always be passed. The gates and the length were LOCKED on 23 December 2026, before the first record.</p>
+</details>
+<details class="qc"><summary>2. Does an operator whose true rate is 40% usually pass G1?</summary>
+<p>No. About 5% of such runs pass, under the assumed clustering. A true rate near 46% is needed to pass four times in five.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.14 Experiment 2: Does the Signal Stay Quiet When Nobody Means It? -->
+<div class="quick-check" id="qc-118-14">
+<p class="qc-label">Quick check · §118.14</p>
+<details class="qc"><summary>1. ★ No accident is seen in 30 hours. What is the 95% upper limit on the rate, and what does one accident give?</summary>
+<p>None gives 3.00 / 30 = 0.10 an hour. One gives 4.74 / 30 = 0.16 an hour. Accidents are assumed to arrive at random at a steady rate.</p>
+</details>
+<details class="qc"><summary>2. Are these gates locked?</summary>
+<p>No. All of Experiment 2's gates are PROPOSED. Only the signal to be tested is LOCKED.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.15 Shared Mind-State (PROPOSED) -->
+<div class="quick-check" id="qc-118-15">
+<p class="qc-label">Quick check · §118.15</p>
+<details class="qc"><summary>1. ★ Three independent beliefs are each right 76% of the time. How often is the whole card right?</summary>
+<p>0.76 cubed is 0.44, with 0.72 wrong items expected on each card. Most cards need a correction, so correcting must cost one act.</p>
+</details>
+<details class="qc"><summary>2. Does correcting a belief approve an action?</summary>
+<p>No. It changes what JARVIS believes. Approval stays separate.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.16 Best-Question Engine (PROPOSED) -->
+<div class="quick-check" id="qc-118-16">
+<p class="qc-label">Quick check · §118.16</p>
+<details class="qc"><summary>1. When is a list likely to beat a question?</summary>
+<p>When one option already leads. A question earns its place when nothing does, and only if it can be answered at a glance.</p>
+</details>
+<details class="qc"><summary>2. What failure is shared by lists and questions?</summary>
+<p>The true goal may not be among the options. 'None of these' must therefore always be available.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.17 Private Language (PROPOSED) -->
+<div class="quick-check" id="qc-118-17">
+<p class="qc-label">Quick check · §118.17</p>
+<details class="qc"><summary>1. ★ How many flawless uses support 'at least 90% reliable' at 95% confidence?</summary>
+<p>29, because 0.9 to the power 29 is just under 0.05. With one error allowed it is 46. After 9 right of 10, from no prior opinion, the chance that the true rate exceeds 90% is only 0.30.</p>
+</details>
+<details class="qc"><summary>2. ★★ Bits per sign are 0.86 for 2 signs at 98%, 1.63 for 4 at 95%, 1.97 for 8 at 85% and 1.47 for 16 at 60%. Why might four still be the best choice?</summary>
+<p>Eight signs carry the most bits but make 15 errors in a hundred, three times as many as four signs. Bits do not price mistakes. The accuracies are assumed for practice.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.18 Silent Reply (PROPOSED) -->
+<div class="quick-check" id="qc-118-18">
+<p class="qc-label">Quick check · §118.18</p>
+<details class="qc"><summary>1. ★ 5% of signals are misread. What catch rate keeps wrong actions at 0.5%?</summary>
+<p>1 − 0.005 / 0.05 = 90%. Catching 85% leaves 0.75% wrong; catching only 40%, because attention lapsed at the same moment, leaves 3.0%.</p>
+</details>
+<details class="qc"><summary>2. ★★ A wrist device with eight cues reached 85% correct and a measured 2.28 bits a cue. How many perfect cues is that, and why does the standard formula say less?</summary>
+<p>2 to the power 2.28 is about 4.9 perfect cues. The formula gives 1.97 bits, because it spreads errors evenly over the wrong cues. Real errors cluster, which leaves more information. The figures are from Chase et al. (2021), a vendor study.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.19 Claude and DoubleWord: Roles and Worked Costs -->
+<div class="quick-check" id="qc-118-19">
+<p class="qc-label">Quick check · §118.19</p>
+<details class="qc"><summary>1. If cloud drafting on Haiku costs about 0.071 US dollars a day, why is it not allowed in Stages 1 and 2?</summary>
+<p>Because the cost is disclosure, not money. Most drafts would be sent out and thrown away. No cloud call for prediction or preparation in those stages is LOCKED.</p>
+</details>
+<details class="qc"><summary>2. Why is a second model not a safety gate?</summary>
+<p>In one study two models agreed 60% of the time when both were wrong. A second model is one vote. Fixed local rules come first and the operator last.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.20 How the Research Was Done -->
+<div class="quick-check" id="qc-118-20">
+<p class="qc-label">Quick check · §118.20</p>
+<details class="qc"><summary>1. Why can a reader not open the twelve notes files?</summary>
+<p>They are kept outside this repository. Everything this section relies on is therefore cited directly.</p>
+</details>
+<details class="qc"><summary>2. Where did two tracks disagree about the starting signal, and what was done?</summary>
+<p>One ranked AirPods motion first, the other a held key. The section follows the held key, which the operator has since LOCKED for testing only.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.21 Source Audit -->
+<div class="quick-check" id="qc-118-21">
+<p class="qc-label">Quick check · §118.21</p>
+<details class="qc"><summary>1. What does an exact string match prove?</summary>
+<p>That the words are in the source. It does not show that the finding is right, and it does not repeat the experiment.</p>
+</details>
+<details class="qc"><summary>2. Name one source the synthesis had read too broadly.</summary>
+<p>The imagined-speech study. Its near-chance result is for decoding across people, not within one person.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.22 What Would Settle It -->
+<div class="quick-check" id="qc-118-22">
+<p class="qc-label">Quick check · §118.22</p>
+<details class="qc"><summary>1. Which questions can be answered with nothing shown to the operator?</summary>
+<p>The first four: whether commands repeat, whether the probabilities are honest, whether there is time and preparable work, and whether a discarded copy leaves a trace.</p>
+</details>
+<details class="qc"><summary>2. If every gate passed, what would still be unknown?</summary>
+<p>Whether it works for anyone else, on another Mac or with other habits, and how it compares with any other product.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.23 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-118-23">
+<p class="qc-label">Quick check · §118.23</p>
+<details class="qc"><summary>1. Where are the changes in Skydive since §116 handled?</summary>
+<p>In §119. This section corrects no earlier section.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §118.24 Summary -->
+<div class="quick-check" id="qc-118-24">
+<p class="qc-label">Quick check · §118.24</p>
+<details class="qc"><summary>1. State the argument of §118 in three sentences.</summary>
+<p>A silent signal can choose but cannot compose, so the work must be ready before the signal comes. Prepared Futures would hold a few undoable next steps as file copies and make one real on one deliberate signal. Whether the right step is on the list often enough is unknown, and a private log with gates fixed in advance is the first test.</p>
+</details>
+</div>
+<!-- END -->

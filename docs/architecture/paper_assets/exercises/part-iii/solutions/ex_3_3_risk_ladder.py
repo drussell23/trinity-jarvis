@@ -48,7 +48,8 @@ class Verdict:
         return (self.reason_code,) if self.requires_human and self.reason_code else ()
 
 
-def build_profile(paths: Sequence[str]) -> Profile:
+def build_profile(paths: Sequence[str],
+                  touches_manifest: Callable[[Sequence[str]], bool] = lambda paths: False) -> Profile:
     low = [str(p).lower() for p in paths]
     return Profile(
         files=tuple(str(p) for p in paths),
@@ -58,7 +59,7 @@ def build_profile(paths: Sequence[str]) -> Profile:
         touches_security_surface=any(k in p for p in low for k in PROFILE_SECURITY_KEYWORDS),
         touches_supervisor=any(PROFILE_SUPERVISOR_KEYWORD in p for p in low),
         test_scope_confidence=0.8,
-        is_dependency_change=False,
+        is_dependency_change=bool(touches_manifest(paths)),
         is_core_orchestration_path=any(k in p for p in low for k in PROFILE_CORE_KEYWORDS),
         source="",
     )

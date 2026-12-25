@@ -208,6 +208,8 @@
 
 /* §95.3 catalogue: long paths and flag names may break so the tables fit the page */
 .catalogue td code { overflow-wrap: anywhere; }
+/* §120's item tables have 5-9 columns; without this they are wider than the page and Chrome cannot print the paper */
+.catalogue.wide { overflow-x: auto; }
 
 /* Answer key (Appendix G) */
 .answer-key-unit { margin: 0.6em 0 1.2em; }
@@ -223,6 +225,10 @@
      paths and node ids), so in print they wrap instead. */
   pre { white-space: pre-wrap; overflow-wrap: anywhere; }
   p code, li code, td code, th code { overflow-wrap: anywhere; }
+  .catalogue.wide { overflow: visible; }
+  .catalogue.wide table { font-size: 0.66em; page-break-inside: auto; }
+  .catalogue.wide th, .catalogue.wide td { padding: 0.35em 0.4em; overflow-wrap: break-word; }
+  .catalogue.wide td code { padding: 0; font-size: 0.95em; }
 }
 .print-build .mcq-why, .print-build .problem-hint, .print-build .problem-sol,
 .print-build .cp-a, .print-build .cq > p, .print-build .cq-adv > p,

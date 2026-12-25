@@ -421,25 +421,28 @@ def _random_file(rng):
 
 
 def _random_files(tmp_path, rng):
+    """Twenty files; every fourth lies in ``own/``, which stands for JARVIS's own folders."""
     paths = []
+    (tmp_path / "own").mkdir()
     for i in range(20):
         ext, data = _random_file(rng)
-        p = tmp_path / f"g{i}{ext}"
+        p = (tmp_path / "own" if i % 4 == 3 else tmp_path) / f"g{i}{ext}"
         p.write_bytes(data)
         paths.append(str(p))
     return paths
 
 
-def _admit_both(oc, te, paths, mine_pol):
+def _admit_both(oc, te, paths, mine_pol, kind_of=lambda i: "user_provided"):
     real_atts, mine_atts = [], []
-    for p in paths:
-        want = _outcome(lambda: oc.Attachment.from_file(p, kind="user_provided", ts=0.0))
-        got = _outcome(lambda: m.Attachment.from_file(p, kind="user_provided", ts=0.0, policy=mine_pol,
+    for i, p in enumerate(paths):
+        kind = kind_of(i)
+        want = _outcome(lambda: oc.Attachment.from_file(p, kind=kind, ts=0.0))
+        got = _outcome(lambda: m.Attachment.from_file(p, kind=kind, ts=0.0, policy=mine_pol,
                                                       is_protected=te._is_protected_path))
         assert got == want, p
         if want[0] == "admitted":
-            real_atts.append(oc.Attachment.from_file(p, kind="user_provided", ts=0.0))
-            mine_atts.append(m.Attachment.from_file(p, kind="user_provided", ts=0.0, policy=mine_pol))
+            real_atts.append(oc.Attachment.from_file(p, kind=kind, ts=0.0))
+            mine_atts.append(m.Attachment.from_file(p, kind=kind, ts=0.0, policy=mine_pol))
     return real_atts, mine_atts
 
 
@@ -471,6 +474,50 @@ def _pinned_to_the_policy(aa, pr):
     return real
 
 
+def _screen_refusal(data):
+    """A stand-in screen gate: some captures are refused, by a fact of their bytes."""
+    return "window_unproven" if hashlib.sha256(data).digest()[0] % 2 else ""
+
+
+def _paired_approval(tmp_path, monkeypatch, pr):
+    """The real approval step with one own folder and the stand-in gate; and the solution's, the same."""
+    image_egress = pytest.importorskip("backend.core.image_egress")
+    frame_gate = pytest.importorskip("backend.core.frame_gate")
+    assert m.SCREEN_KINDS == pr._SCREEN_KINDS
+    own = Path(os.path.realpath(tmp_path / "own"))
+    monkeypatch.setattr(image_egress, "_roots", lambda own_roots: [own])   # pytest's folder is a temp folder
+
+    def gate(caller, facts):
+        why = _screen_refusal(facts.images[0])
+        return SimpleNamespace(allowed=not why, reason=SimpleNamespace(value=why))
+    monkeypatch.setattr(frame_gate, "evaluate_frame_egress", gate)
+    return lambda att, data: m.approve_picture(
+        att, data, is_own_file=lambda p: own in Path(os.path.realpath(p)).parents, screen_refusal=_screen_refusal)
+
+
+def test_a_picture_needs_an_approval(files):
+    """The operator's file goes unless JARVIS owns it; O+V's own capture goes only past the screen gate."""
+    said = []
+
+    def approve(att, data, own=False, why=""):
+        said.append(data)
+        m.approve_picture(att, data, is_own_file=lambda p: own, screen_refusal=lambda d: why)
+    png = m.Attachment.from_file(files["shot.png"], kind="user_provided")
+    pdf = m.Attachment.from_file(files["doc.pdf"], kind="user_provided")
+    shot = m.Attachment.from_file(files["shot.png"], kind="post_apply")
+    send = lambda atts, **kw: len(m.serialize(atts, provider_kind="claude",
+                                              approve=lambda a, d: approve(a, d, **kw)))
+    assert send((png, pdf, shot)) == 3
+    assert said[0] == raw("shot.png")                     # asked about the bytes that were read
+    assert send((png, pdf, shot), own=True) == 2          # a capture is not judged by its folder
+    assert send((png, pdf, shot), why="denied") == 2      # nor the operator's file by the screen gate
+    assert send((pdf,), own=True, why="denied") == 1      # a document is not a picture
+    pol = small_policy(request_media_bytes={"claude": b64len(len(raw("shot.png")))})
+    out = m.serialize((shot, png), provider_kind="claude", policy=pol,
+                      approve=lambda a, d: approve(a, d, why="denied"))
+    assert len(out) == 1                                  # a refused picture spends none of the bound
+
+
 @pytest.mark.oracle
 def test_serializer_agrees_with_providers(tmp_path, monkeypatch):
     oc, aa, te = _real_modules()
@@ -479,7 +526,10 @@ def test_serializer_agrees_with_providers(tmp_path, monkeypatch):
     mine_pol, real_pol = _paired_policies(aa, real)
     monkeypatch.setattr(aa, "policy", lambda: real_pol)
     rng = random.Random(1552)
-    real_atts, mine_atts = _admit_both(oc, te, _random_files(tmp_path, rng), mine_pol)
+    real_atts, mine_atts = _admit_both(oc, te, _random_files(tmp_path, rng), mine_pol,
+                                       kind_of=lambda i: ("user_provided", "post_apply", "pre_apply")[i % 3])
+    approve = _paired_approval(tmp_path, monkeypatch, pr)
+    sent = 0
     assert len(real_atts) >= 4, "too few admitted files to compare the serializer"
     _spoil(tmp_path, oc, real_atts, mine_atts)
     for _ in range(300):
@@ -495,8 +545,10 @@ def test_serializer_agrees_with_providers(tmp_path, monkeypatch):
         ctx = SimpleNamespace(attachments=tuple(real_atts[i] for i in picks), provider_route=route, op_id="ex155")
         want = pr._serialize_attachments(ctx, provider_kind=kind, purpose=purpose)
         got = m.serialize(tuple(mine_atts[i] for i in picks), provider_kind=kind, purpose=purpose, route=route,
-                          env={} if raw_env is None else {m.GENERATE_ENV: raw_env}, policy=mine_pol)
+                          env={} if raw_env is None else {m.GENERATE_ENV: raw_env}, policy=mine_pol, approve=approve)
         assert got == want, (kind, purpose, route, raw_env, picks)
+        sent += len(want)
+    assert sent > 20, "almost nothing was sent: the comparison would pass on two empty lists"
 
 
 def _load_vision_server():

@@ -26,7 +26,7 @@ def test_coalesce_key():
     assert m.coalesce_key(env(files=("b.py", "a.py"))) == "a.py|b.py"
     assert m.coalesce_key(env(src="security_advisory", files=("a.py",))) == "src:security_advisory:a.py"
     assert m.coalesce_key(env(src="swe_bench_pro", files=(), sig="  django-16255 ")) == "sig:swe_bench_pro:django-16255"
-    e = env(src="vision_sensor", files=(), sig="   ")
+    e = env(src="operator_chat", files=(), sig="   ")
     assert m.coalesce_key(e) == f"uniq:{e.idempotency_key}"
 
 
@@ -140,8 +140,8 @@ def _to_real(ie, e):
 
 
 def _rand_env(rng):
-    src = rng.choice(["backlog", "ai_miner", "security_advisory", "swe_bench_pro", "vision_sensor"])
-    files = () if src in ("swe_bench_pro", "vision_sensor") else tuple(rng.sample(["a.py", "b.py", "c.py"],
+    src = rng.choice(["backlog", "ai_miner", "security_advisory", "swe_bench_pro", "operator_chat"])
+    files = () if src in ("swe_bench_pro", "operator_chat") else tuple(rng.sample(["a.py", "b.py", "c.py"],
                                                                                 rng.randint(1, 2)))
     return env(src=src, files=files, urgency=rng.choice(["critical", "high", "normal", "low"]),
                conf=rng.choice([0.1, 0.5, 0.9]), sig=rng.choice(["", "s", " s "]), ack=rng.random() < 0.2,

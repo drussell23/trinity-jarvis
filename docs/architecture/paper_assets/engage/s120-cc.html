@@ -1,0 +1,233 @@
+<!-- QUICKCHECK after: ### §120.1 What Was Checked, and How -->
+<div class="quick-check" id="qc-120-1">
+<p class="qc-label">Quick check · §120.1</p>
+<details class="qc"><summary>1. Which commit were the items checked against, and what was run?</summary>
+<p><code>6cb13aea1b</code>. Nothing was run: every status is a reading of the source.</p>
+</details>
+<details class="qc"><summary>2. A feature is written and tested, but only its tests call it. Which status does it get?</summary>
+<p>Partly done. Merged needs production code that reaches the behaviour.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.2 How to Read the Tables -->
+<div class="quick-check" id="qc-120-2">
+<p class="qc-label">Quick check · §120.2</p>
+<details class="qc"><summary>1. What does a bold status mean in these tables?</summary>
+<p>It differs from the status to its left.</p>
+</details>
+<details class="qc"><summary>2. How strong is a "Searched …" entry?</summary>
+<p>It says the named words were not found. Code under another name could have been missed.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.3 The Cockpit Specification: What It Designs -->
+<div class="quick-check" id="qc-120-3">
+<p class="qc-label">Quick check · §120.3</p>
+<details class="qc"><summary>1. What are the only sources <code>CockpitViewModel</code> may be built from, and what does that buy?</summary>
+<p>The event stream. The daemon's own prompt and <code>ov attach</code> then draw the same facts and cannot differ.</p>
+</details>
+<details class="qc"><summary>2. What may the standing budget grant never do?</summary>
+<p>Buy credit or change its own ceiling. It covers priority 0 and 1 work only, up to 20 US dollars in a calendar month.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.4 The Cockpit: All 81 Original Items -->
+<div class="quick-check" id="qc-120-4">
+<p class="qc-label">Quick check · §120.4</p>
+<details class="qc"><summary>1. Which slices moved from built to merged after 9 December, and which was never started?</summary>
+<p>Slices 2 and 3 and the hint and agent parts of slice 4 landed, though slice 3 still lacks live tool calls and slice 4 the turn block. Slice 5, talk and steer, is not started.</p>
+</details>
+<details class="qc"><summary>2. Why is item 36, no raw audio or pixels, still unverified?</summary>
+<p>No test was found for it, and reading the code cannot settle that such data never reaches the screen.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.5 The 27 Cockpit Items Added Later -->
+<div class="quick-check" id="qc-120-5">
+<p class="qc-label">Quick check · §120.5</p>
+<details class="qc"><summary>1. How many of the 27 added items are merged, and what are most of them about?</summary>
+<p>Six. They name a spoken turn once and put its events on the spine.</p>
+</details>
+<details class="qc"><summary>2. Sense lines are published, yet no turn block appears. What is missing?</summary>
+<p>A field in the view model and a renderer that read <code>sense.turn</code>.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.6 Claude Code and O+V, Feature by Feature -->
+<div class="quick-check" id="qc-120-6">
+<p class="qc-label">Quick check · §120.6</p>
+<details class="qc"><summary>1. What four things must a Claude Code feature have in O+V at L4?</summary>
+<p>O+V uses it on its own, the operator can override it, every use is an event on the spine, and a policy bound limits it.</p>
+</details>
+<details class="qc"><summary>2. Why does counting only the first symbol of a cell overstate O+V?</summary>
+<p>Four rows carried two symbols, one for the finished half and one for the unfinished half. The first alone hides the second.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.7 L4: What It Means, Who Is Asked, and What It Still Needs -->
+<div class="quick-check" id="qc-120-7">
+<p class="qc-label">Quick check · §120.7</p>
+<details class="qc"><summary>1. How is L4 different from asking less often?</summary>
+<p>The list of cases that need a person is closed and declared in policy. Everything outside it O+V decides alone, inside a signed domain.</p>
+</details>
+<details class="qc"><summary>2. Which rule about unanswered requests already holds?</summary>
+<p>No answer is recorded as a rejection, so the default is not to act.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.8 Cockpit Proposals: 17 Edge Cases and 14 Ideas, Not Approved -->
+<div class="quick-check" id="qc-120-8">
+<p class="qc-label">Quick check · §120.8</p>
+<details class="qc"><summary>1. What is a seed, and why is it not a status?</summary>
+<p>Related code that already exists. It was written for something else and does not mean the proposal was accepted or begun.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.9 The North Star: What It Designs -->
+<div class="quick-check" id="qc-120-9">
+<p class="qc-label">Quick check · §120.9</p>
+<details class="qc"><summary>1. What two questions does the allocator keep apart, and what went wrong when they were mixed?</summary>
+<p>Whether a lane can answer, and whether a call may be paid for. Mixed, a budget refusal was reported as "all providers exhausted".</p>
+</details>
+<details class="qc"><summary>2. Why can a sense not go straight to <code>act</code> on raw counts?</summary>
+<p>It also needs a confidence bound above the bar and a signed scope, which is locked behind Item 6.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.10 The North Star: All 54 Items -->
+<div class="quick-check" id="qc-120-10">
+<p class="qc-label">Quick check · §120.10</p>
+<details class="qc"><summary>1. Why does the checklist have 52 lines for 54 items?</summary>
+<p>One line holds three items: the waveform, the web research and the other staged fixes.</p>
+</details>
+<details class="qc"><summary>2. The same-sense effect check is merged. Has it judged anything?</summary>
+<p>Nothing reaches it while the senses only observe.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.11 North Star Proposals, Not Approved -->
+<div class="quick-check" id="qc-120-11">
+<p class="qc-label">Quick check · §120.11</p>
+<details class="qc"><summary>1. Which proposal has a narrower relative the operator approved, and what limits that approval?</summary>
+<p>Taint from every sense. The approved sight design marks screen text as tainted, but the approval does not name taint and no code does it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.12 The Memory Sovereign: What It Designs -->
+<div class="quick-check" id="qc-120-12">
+<p class="qc-label">Quick check · §120.12</p>
+<details class="qc"><summary>1. Why does the design shed memory by ending a process instead of emptying a cache?</summary>
+<p>Python rarely gives freed memory back to macOS, so an emptied cache may not shrink the process.</p>
+</details>
+<details class="qc"><summary>2. Why must the governor be native?</summary>
+<p>Python is what freezes in a paging storm, and a frozen process cannot obey a verdict file.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.13 The Memory Sovereign: All 77 Items -->
+<div class="quick-check" id="qc-120-13">
+<p class="qc-label">Quick check · §120.13</p>
+<details class="qc"><summary>1. Four rows are built, not merged. What do they have in common?</summary>
+<p>They all sit on one open branch, #71326: the verdict file, the dwell rule, the rate rule and the per-system recorders.</p>
+</details>
+<details class="qc"><summary>2. Can the reader conclude that JARVIS now uses less memory?</summary>
+<p>No. The changes are merged and no capture has measured them.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.14 Memory Sovereign Proposals, Not Approved -->
+<div class="quick-check" id="qc-120-14">
+<p class="qc-label">Quick check · §120.14</p>
+<details class="qc"><summary>1. P9, a fourth capture, is first on the critical path. Is it approved?</summary>
+<p>No. A place in a work order and a comment in the policy are not an approval.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.15 The Other Sets in the Newer Checklist -->
+<div class="quick-check" id="qc-120-15">
+<p class="qc-label">Quick check · §120.15</p>
+<details class="qc"><summary>1. Why must these sets not be added to the 212?</summary>
+<p>They overlap the main tables and each other. One pull request can appear in three places.</p>
+</details>
+<details class="qc"><summary>2. Which live-sight gaps closed on 16 December?</summary>
+<p>G1, G2, G3 and G7: the nested policy key, the picture check, the send record and the indicators.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.16 Totals -->
+<div class="quick-check" id="qc-120-16">
+<p class="qc-label">Quick check · §120.16</p>
+<details class="qc"><summary>1. How many items changed status, and how many moved backwards?</summary>
+<p>60 changed. None moved backwards.</p>
+</details>
+<details class="qc"><summary>2. How many of the newly merged items were already built on 9 December?</summary>
+<p>21 of 31.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.17 Judgement Calls and Stricter Totals -->
+<div class="quick-check" id="qc-120-17">
+<p class="qc-label">Quick check · §120.17</p>
+<details class="qc"><summary>1. What do the seven judgement calls share?</summary>
+<p>Older or neighbouring code does part of what the words say, and the designed mechanism is absent.</p>
+</details>
+<details class="qc"><summary>2. How does the strict reading change the merged count?</summary>
+<p>It does not. It stays at 64.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.18 Where the Checklists Were Wrong or Out of Date -->
+<div class="quick-check" id="qc-120-18">
+<p class="qc-label">Quick check · §120.18</p>
+<details class="qc"><summary>1. Did the later checklist err more by claiming too much or too little?</summary>
+<p>Too little: 29 items understated against 5 overstated, with one that is neither.</p>
+</details>
+<details class="qc"><summary>2. What do the five overstated items have in common?</summary>
+<p>The code that draws them is merged, and nothing in production supplies part of what they draw.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.19 What This Does Not Show -->
+<div class="quick-check" id="qc-120-19">
+<p class="qc-label">Quick check · §120.19</p>
+<details class="qc"><summary>1. What would the operator have to do to see the new cockpit?</summary>
+<p>Start it with <code>ov --cockpit=v2</code>. The default, <code>shadow</code>, draws it off the screen.</p>
+</details>
+<details class="qc"><summary>2. Why is 64 of 212 not "30 percent of the work"?</summary>
+<p>Items differ in size. One may be a line of code and another a daemon.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.20 Corrections and Changes to Front Matter -->
+<div class="quick-check" id="qc-120-20">
+<p class="qc-label">Quick check · §120.20</p>
+<details class="qc"><summary>1. What is the difference between superseded and wrong in Table 120-24?</summary>
+<p>Superseded was right at <code>aeeea84852</code> and is no longer true. Wrong was not right at that commit either.</p>
+</details>
+<details class="qc"><summary>2. Why are the published quizzes not edited when their answers change?</summary>
+<p>Published blocks are part of the record. §120.20 lists the affected exercises instead.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.21 What Comes Next, in Dependency Order -->
+<div class="quick-check" id="qc-120-21">
+<p class="qc-label">Quick check · §120.21</p>
+<details class="qc"><summary>1. Which steps can start without waiting for another step?</summary>
+<p>Landing what is built, measuring, the cockpit's missing events, the envelopes, Item 6 and the trust work.</p>
+</details>
+<details class="qc"><summary>2. Which two decisions belong to the operator alone?</summary>
+<p>What to do with the 49 proposals, and the Item 6 key.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §120.22 Summary -->
+<div class="quick-check" id="qc-120-22">
+<p class="qc-label">Quick check · §120.22</p>
+<details class="qc"><summary>1. Name one merged part that sees and one missing part that decides.</summary>
+<p>Any pair such as the event spine, view model or recorders against the envelopes, trust ledger, signatures or tiers.</p>
+</details>
+<details class="qc"><summary>2. What evidence does the section ask for next?</summary>
+<p>A live session and a memory capture.</p>
+</details>
+</div>
+<!-- END -->

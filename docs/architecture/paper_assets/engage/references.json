@@ -1232,5 +1232,1205 @@
   "year": 2026,
   "title": "OpenAI's Skydive Redefines Computer Use, Again",
   "venue": "14 December 2026. Launch report from a vendor demonstration"
+ },
+ {
+  "key": "sha-2001",
+  "url": "https://doi.org/10.1109/MS.2001.936213",
+  "authors": "Sha, L.",
+  "year": 2001,
+  "title": "Using Simplicity to Control Complexity",
+  "venue": "IEEE Software 18(4):20–28"
+ },
+ {
+  "key": "ames-cbf-2017",
+  "arxiv": "1609.06408",
+  "authors": "Ames, A. D.; Xu, X.; Grizzle, J. W.; Tabuada, P.",
+  "year": 2017,
+  "title": "Control Barrier Function Based Quadratic Programs for Safety Critical Systems",
+  "venue": "IEEE Transactions on Automatic Control 62(8):3861–3876"
+ },
+ {
+  "key": "alshiekh-shield-2018",
+  "arxiv": "1708.08611",
+  "authors": "Alshiekh, M.; Bloem, R.; Ehlers, R.; Könighofer, B.; Niekum, S.; Topcu, U.",
+  "year": 2018,
+  "title": "Safe Reinforcement Learning via Shielding",
+  "venue": "AAAI 2018, pp. 2669–2678"
+ },
+ {
+  "key": "saycan-2022",
+  "arxiv": "2204.01691",
+  "authors": "Ahn, M. et al.",
+  "year": 2022,
+  "title": "Do As I Can, Not As I Say: Grounding Language in Robotic Affordances",
+  "venue": "CoRL 2022 (PMLR 205:287–318)"
+ },
+ {
+  "key": "parasuraman-2000",
+  "url": "https://doi.org/10.1109/3468.844354",
+  "authors": "Parasuraman, R.; Sheridan, T. B.; Wickens, C. D.",
+  "year": 2000,
+  "title": "A Model for Types and Levels of Human Interaction with Automation",
+  "venue": "IEEE Transactions on Systems, Man, and Cybernetics, Part A 30(3):286–297"
+ },
+ {
+  "key": "bainbridge-1983",
+  "url": "https://doi.org/10.1016/0005-1098(83)90046-8",
+  "authors": "Bainbridge, L.",
+  "year": 1983,
+  "title": "Ironies of Automation",
+  "venue": "Automatica 19(6):775–779"
+ },
+ {
+  "key": "skalse-reward-2022",
+  "arxiv": "2209.13085",
+  "authors": "Skalse, J.; Howe, N. H. R.; Krasheninnikov, D.; Krueger, D.",
+  "year": 2022,
+  "title": "Defining and Characterizing Reward Gaming",
+  "venue": "NeurIPS 2022 (arXiv title: Defining and Characterizing Reward Hacking)"
+ },
+ {
+  "key": "gao-overopt-2023",
+  "arxiv": "2210.10760",
+  "authors": "Gao, L.; Schulman, J.; Hilton, J.",
+  "year": 2023,
+  "title": "Scaling Laws for Reward Model Overoptimization",
+  "venue": "ICML 2023, PMLR 202:10835–10866"
+ },
+ {
+  "key": "amodei-concrete-2016",
+  "arxiv": "1606.06565",
+  "authors": "Amodei, D.; Olah, C.; Steinhardt, J.; Christiano, P.; Schulman, J.; Mané, D.",
+  "year": 2016,
+  "title": "Concrete Problems in AI Safety",
+  "venue": ""
+ },
+ {
+  "key": "eureka-2024",
+  "arxiv": "2310.12931",
+  "authors": "Ma, Y. J. et al.",
+  "year": 2024,
+  "title": "Eureka: Human-Level Reward Design via Coding Large Language Models",
+  "venue": "ICLR 2024"
+ },
+ {
+  "key": "todorov-mujoco-2012",
+  "url": "https://doi.org/10.1109/IROS.2012.6386109",
+  "authors": "Todorov, E.; Erez, T.; Tassa, Y.",
+  "year": 2012,
+  "title": "MuJoCo: A Physics Engine for Model-Based Control",
+  "venue": "IROS 2012, pp. 5026–5033"
+ },
+ {
+  "key": "tobin-domrand-2017",
+  "arxiv": "1703.06907",
+  "authors": "Tobin, J.; Fong, R.; Ray, A.; Schneider, J.; Zaremba, W.; Abbeel, P.",
+  "year": 2017,
+  "title": "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World",
+  "venue": "IROS 2017"
+ },
+ {
+  "key": "peng-dynrand-2018",
+  "arxiv": "1710.06537",
+  "authors": "Peng, X. B.; Andrychowicz, M.; Zaremba, W.; Abbeel, P.",
+  "year": 2018,
+  "title": "Sim-to-Real Transfer of Robotic Control with Dynamics Randomization",
+  "venue": "ICRA 2018"
+ },
+ {
+  "key": "hanley-1983",
+  "url": "https://doi.org/10.1001/jama.1983.03330370053031",
+  "authors": "Hanley, J. A.; Lippman-Hand, A.",
+  "year": 1983,
+  "title": "If Nothing Goes Wrong, Is Everything All Right? Interpreting Zero Numerators",
+  "venue": "JAMA 249(13):1743–1745"
+ },
+ {
+  "key": "kalra-paddock-2016",
+  "url": "https://doi.org/10.1016/j.tra.2016.09.010",
+  "authors": "Kalra, N.; Paddock, S. M.",
+  "year": 2016,
+  "title": "Driving to Safety: How Many Miles of Driving Would It Take to Demonstrate Autonomous Vehicle Reliability?",
+  "venue": "Transportation Research Part A 94:182–193"
+ },
+ {
+  "key": "dollar-herr-2008",
+  "url": "https://doi.org/10.1109/TRO.2008.915453",
+  "authors": "Dollar, A. M.; Herr, H.",
+  "year": 2008,
+  "title": "Lower Extremity Exoskeletons and Active Orthoses: Challenges and State-of-the-Art",
+  "venue": "IEEE Transactions on Robotics 24(1):144–158"
+ },
+ {
+  "key": "zoss-bleex-2006",
+  "url": "https://doi.org/10.1109/TMECH.2006.871087",
+  "authors": "Zoss, A. B.; Kazerooni, H.; Chu, A.",
+  "year": 2006,
+  "title": "Biomechanical Design of the Berkeley Lower Extremity Exoskeleton (BLEEX)",
+  "venue": "IEEE/ASME Transactions on Mechatronics 11(2)"
+ },
+ {
+  "key": "stienen-2009",
+  "url": "https://doi.org/10.1109/TRO.2009.2019147",
+  "authors": "Stienen, A. H. A.; Hekman, E. E. G.; van der Helm, F. C. T.; van der Kooij, H.",
+  "year": 2009,
+  "title": "Self-Aligning Exoskeleton Axes Through Decoupling of Joint Rotations and Translations",
+  "venue": "IEEE Transactions on Robotics 25(3):628–633"
+ },
+ {
+  "key": "lee-se3-2010",
+  "url": "https://doi.org/10.1109/CDC.2010.5717652",
+  "authors": "Lee, T.; Leok, M.; McClamroch, N. H.",
+  "year": 2010,
+  "title": "Geometric Tracking Control of a Quadrotor UAV on SE(3)",
+  "venue": "IEEE CDC 2010, pp. 5420–5425"
+ },
+ {
+  "key": "johansen-fossen-2013",
+  "url": "https://doi.org/10.1016/j.automatica.2013.01.035",
+  "authors": "Johansen, T. A.; Fossen, T. I.",
+  "year": 2013,
+  "title": "Control Allocation — A Survey",
+  "venue": "Automatica 49(5):1087–1103"
+ },
+ {
+  "key": "zheng-meister-2024",
+  "arxiv": "2408.10234",
+  "authors": "Zheng, J.; Meister, M.",
+  "year": 2024,
+  "title": "The Unbearable Slowness of Being: Why do we live at 10 bits/s?",
+  "venue": "Accepted at Neuron, per arXiv's record"
+ },
+ {
+  "key": "kaifosh-emg-2025",
+  "url": "https://doi.org/10.1038/s41586-025-09255-w",
+  "authors": "Kaifosh, P.; Reardon, T. R. et al.",
+  "year": 2025,
+  "title": "A generic non-invasive neuromotor interface for human-computer interaction",
+  "venue": "Nature 645(8081):702–711. Vendor study (Meta)"
+ },
+ {
+  "key": "lee-openbmi-2019",
+  "url": "https://doi.org/10.1093/gigascience/giz002",
+  "authors": "Lee, M.-H. et al.",
+  "year": 2019,
+  "title": "EEG dataset and OpenBMI toolbox for three BCI paradigms: an investigation into BCI illiteracy",
+  "venue": "GigaScience 8"
+ },
+ {
+  "key": "adeika-imagined-2026",
+  "arxiv": "2610.20954",
+  "authors": "Adeika, B. I.; Osuagwu, O.",
+  "year": 2026,
+  "title": "Cross-subject decoding of imagined speech from scalp EEG: a leakage-controlled evaluation on three public corpora",
+  "venue": "Preprint"
+ },
+ {
+  "key": "leinders-night-2026",
+  "url": "https://doi.org/10.1038/s41598-026-44228-7",
+  "authors": "Leinders, S. et al.",
+  "year": 2026,
+  "title": "Implanted brain-computer interface functionality during nighttime in late-stage amyotrophic lateral sclerosis",
+  "venue": "Scientific Reports 16. One participant"
+ },
+ {
+  "key": "stap-2026",
+  "arxiv": "2605.29863",
+  "authors": "Fan, C.; Liu, H.",
+  "year": 2026,
+  "title": "STAP: A Shuffle-Tokenized App Predictor with Ultra Long Context for Vocabulary-Free Mobile App Prediction",
+  "venue": "Preprint"
+ },
+ {
+  "key": "davison-hirsh-1998",
+  "url": "https://cdn.aaai.org/Workshops/1998/WS-98-07/WS98-07-002.pdf",
+  "authors": "Davison, B. D.; Hirsh, H.",
+  "year": 1998,
+  "title": "Predicting Sequences of User Actions",
+  "venue": "AAAI Workshop WS-98-07"
+ },
+ {
+  "key": "nambhi-2019",
+  "arxiv": "1906.08973",
+  "authors": "Nambhi, A. M. et al.",
+  "year": 2019,
+  "title": "Stuck? No worries!: Task-aware Command Recommendation and Proactive Help for Analysts",
+  "venue": "UMAP 2019, per arXiv's record"
+ },
+ {
+  "key": "longnap-2026",
+  "arxiv": "2603.05923",
+  "authors": "Shaikh, O. et al.",
+  "year": 2026,
+  "title": "Learning Next Action Predictors from Human-Computer Interaction",
+  "venue": "Preprint"
+ },
+ {
+  "key": "apple-autosave",
+  "url": "https://developer.apple.com/library/archive/documentation/DataManagement/Conceptual/DocBasedAppProgrammingGuideForOSX/StandardBehaviors/StandardBehaviors.html",
+  "authors": "Apple",
+  "year": 2012,
+  "title": "Document-Based App Programming Guide for Mac: Core App Behaviors",
+  "venue": "Archived developer documentation. Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "apple-apfs",
+  "url": "https://developer.apple.com/documentation/foundation/about-apple-file-system",
+  "authors": "Apple",
+  "year": 2026,
+  "title": "About Apple File System",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "kung-robinson-1981",
+  "url": "https://doi.org/10.1145/319566.319567",
+  "authors": "Kung, H. T.; Robinson, J. T.",
+  "year": 1981,
+  "title": "On Optimistic Methods for Concurrency Control",
+  "venue": "ACM Transactions on Database Systems 6(2):213–226"
+ },
+ {
+  "key": "nightingale-2005",
+  "url": "https://doi.org/10.1145/1095810.1095829",
+  "authors": "Nightingale, E. B.; Chen, P. M.; Flinn, J.",
+  "year": 2005,
+  "title": "Speculative Execution in a Distributed File System",
+  "venue": "SOSP 2005, pp. 191–205"
+ },
+ {
+  "key": "chrome-prerender",
+  "url": "https://developer.chrome.com/docs/web-platform/prerender-pages",
+  "authors": "Google Chrome",
+  "year": 2026,
+  "title": "Prerender pages in Chrome for instant page navigations",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "falcon-2012",
+  "url": "https://doi.org/10.1145/2307636.2307648",
+  "authors": "Yan, T. et al.",
+  "year": 2012,
+  "title": "Fast App Launching for Mobile Devices Using Predictive User Context",
+  "venue": "MobiSys 2012, pp. 113–126"
+ },
+ {
+  "key": "speculative-actions-2025",
+  "arxiv": "2510.04371",
+  "authors": "Ye, N. et al.",
+  "year": 2025,
+  "title": "Speculative Actions: A Lossless Framework for Faster Agentic Systems",
+  "venue": "Preprint"
+ },
+ {
+  "key": "eidolon-2026",
+  "arxiv": "2612.21689",
+  "authors": "Wang, Z. et al.",
+  "year": 2026,
+  "title": "Eidolon: Accelerating OS Agent Serving with Speculative Action Execution",
+  "venue": "Preprint"
+ },
+ {
+  "key": "tomasullm-2026",
+  "arxiv": "2609.38201",
+  "authors": "Yu, J. et al.",
+  "year": 2026,
+  "title": "TomasuLLM: Out-of-Order Speculative Execution for LLM Agents",
+  "venue": "Preprint"
+ },
+ {
+  "key": "prepp-2013",
+  "url": "https://doi.org/10.1145/2493432.2493490",
+  "authors": "Parate, A. et al.",
+  "year": 2013,
+  "title": "Practical Prediction and Prefetch for Faster Access to Applications on Mobile Phones",
+  "venue": "UbiComp 2013, pp. 275–284"
+ },
+ {
+  "key": "ghost-calls-2026",
+  "arxiv": "2606.02483",
+  "authors": "Mohammadi, B. et al.",
+  "year": 2026,
+  "title": "Ghost Tool Calls: Issue-Time Privacy for Speculative Agent Tools",
+  "venue": "Preprint"
+ },
+ {
+  "key": "spectre-2018",
+  "arxiv": "1801.01203",
+  "authors": "Kocher, P. et al.",
+  "year": 2018,
+  "title": "Spectre Attacks: Exploiting Speculative Execution",
+  "venue": ""
+ },
+ {
+  "key": "jachimowicz-2019",
+  "url": "https://doi.org/10.1017/bpp.2018.43",
+  "authors": "Jachimowicz, J. M.; Duncan, S.; Weber, E. U.; Johnson, E. J.",
+  "year": 2019,
+  "title": "When and why defaults influence decisions: a meta-analysis of default effects",
+  "venue": "Behavioural Public Policy 3(2):159–186"
+ },
+ {
+  "key": "bucinca-2021",
+  "arxiv": "2102.09692",
+  "authors": "Buçinca, Z.; Malaya, M. B.; Gajos, K. Z.",
+  "year": 2021,
+  "title": "To Trust or to Think: Cognitive Forcing Functions Can Reduce Overreliance on AI in AI-assisted Decision-making",
+  "venue": ""
+ },
+ {
+  "key": "berberian-2012",
+  "url": "https://doi.org/10.1371/journal.pone.0034075",
+  "authors": "Berberian, B.; Sarrazin, J.-C.; Le Blaye, P.; Haggard, P.",
+  "year": 2012,
+  "title": "Automation Technology and Sense of Control: A Window on Human Agency",
+  "venue": "PLoS ONE 7(3):e34075"
+ },
+ {
+  "key": "kuo-proactive-2026",
+  "arxiv": "2601.10253",
+  "authors": "Kuo, N. et al.",
+  "year": 2026,
+  "title": "Developer Interaction Patterns with Proactive AI: A Five-Day Field Study",
+  "venue": "Accepted to IUI 2026, per arXiv's record"
+ },
+ {
+  "key": "qwen-ui-agent-2026",
+  "arxiv": "2607.28227",
+  "authors": "Zhou, H. et al.",
+  "year": 2026,
+  "title": "Qwen-UI-Agent Technical Report: Toward Next-Generation Real-World Centric Foundation GUI Agents",
+  "venue": "Vendor preprint; its statements are vendor claims"
+ },
+ {
+  "key": "tclone-2026",
+  "arxiv": "2605.17320",
+  "authors": "Huang, Y. et al.",
+  "year": 2026,
+  "title": "TClone: Low-Latency Forking of Live GUI Environments for Computer-Use Agents",
+  "venue": "Preprint"
+ },
+ {
+  "key": "us11664028",
+  "url": "https://patents.google.com/patent/US11664028B2/en",
+  "authors": "Mirelmann, L. et al. (Google)",
+  "year": 2023,
+  "title": "US 11,664,028 B2: Performing subtask(s) for a predicted action in response to a separate user interaction with an automated assistant prior to performance of the predicted action",
+  "venue": "Patent, issued 30 May 2023. Searched by keyword; claims not analysed"
+ },
+ {
+  "key": "us5621903",
+  "url": "https://patents.google.com/patent/US5621903A/en",
+  "authors": "Luciw, W. W.; Capps, S. P.; Tesler, L. G. (Apple Computer)",
+  "year": 1997,
+  "title": "US 5,621,903 A: Method and apparatus for deducing user intent and providing computer implemented services",
+  "venue": "Patent, issued 15 April 1997. Abstract read only"
+ },
+ {
+  "key": "speql-2025",
+  "arxiv": "2503.00714",
+  "authors": "Li, H. et al.",
+  "year": 2025,
+  "title": "Speculative Ad-hoc Querying",
+  "venue": "Preprint"
+ },
+ {
+  "key": "sensible-agent-2025",
+  "url": "https://doi.org/10.1145/3746059.3747748",
+  "authors": "Lee, G. et al.",
+  "year": 2025,
+  "title": "Sensible Agent: A Framework for Unobtrusive Interaction with Proactive AR Agents",
+  "venue": "UIST 2025"
+ },
+ {
+  "key": "reversibility-2026",
+  "arxiv": "2611.22075",
+  "authors": "Waghmare, D.; Sufi, S.",
+  "year": 2026,
+  "title": "Can You Undo It? Reversibility Classes for AI Agent Actions",
+  "venue": "Preprint"
+ },
+ {
+  "key": "horvitz-1999",
+  "url": "https://doi.org/10.1145/302979.303030",
+  "authors": "Horvitz, E.",
+  "year": 1999,
+  "title": "Principles of Mixed-Initiative User Interfaces",
+  "venue": "CHI 1999, pp. 159–166"
+ },
+ {
+  "key": "aospec-2026",
+  "arxiv": "2608.00881",
+  "authors": "Chen, H. M.; Guo, J.; Luk, W.; Fan, H.",
+  "year": 2026,
+  "title": "AOSpec: Action and Observation Co-Speculation for Low-Latency Agent Serving",
+  "venue": "Preprint"
+ },
+ {
+  "key": "sellen-1992",
+  "url": "https://doi.org/10.1207/s15327051hci0702_1",
+  "authors": "Sellen, A.; Kurtenbach, G.; Buxton, W.",
+  "year": 1992,
+  "title": "The Prevention of Mode Errors Through Sensory Feedback",
+  "venue": "Human–Computer Interaction 7(2):141–164. Abstract read only"
+ },
+ {
+  "key": "apple-modifierflags",
+  "url": "https://developer.apple.com/documentation/appkit/nsevent/modifierflags-swift.type.property",
+  "authors": "Apple",
+  "year": 2026,
+  "title": "NSEvent.modifierFlags (type property)",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "yeh-keypress-2026",
+  "url": "https://doi.org/10.1145/3831423.3831447",
+  "authors": "Yeh, Y.-T.; Kuo, M.; Gutwin, C.",
+  "year": 2026,
+  "title": "Multi-level Keypresses with Hall Effect Keyboards",
+  "venue": "Graphics Interface 2026, pp. 1–11"
+ },
+ {
+  "key": "apple-headphone-motion",
+  "url": "https://developer.apple.com/documentation/coremotion/cmheadphonemotionmanager",
+  "authors": "Apple",
+  "year": 2026,
+  "title": "CMHeadphoneMotionManager",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "headtext-2022",
+  "arxiv": "2205.09978",
+  "authors": "Xu, S. et al.",
+  "year": 2022,
+  "title": "HeadText: Exploring Hands-free Text Entry using Head Gestures by Motion Sensing on a Smart Earpiece",
+  "venue": "Preprint. Abstract read only"
+ },
+ {
+  "key": "kapoor-nod-2001",
+  "url": "https://doi.org/10.1145/971478.971509",
+  "authors": "Kapoor, A.; Picard, R. W.",
+  "year": 2001,
+  "title": "A Real-Time Head Nod and Shake Detector",
+  "venue": "PUI 2001. Abstract read only"
+ },
+ {
+  "key": "morency-2005",
+  "url": "https://doi.org/10.1145/1088463.1088470",
+  "authors": "Morency, L.-P.; Sidner, C.; Lee, C.; Darrell, T.",
+  "year": 2005,
+  "title": "Contextual Recognition of Head Gestures",
+  "venue": "ICMI 2005, pp. 18–24. Read as MERL TR2005-107"
+ },
+ {
+  "key": "emc-gaze-2026",
+  "arxiv": "2603.12388",
+  "authors": "Zhang, C.",
+  "year": 2026,
+  "title": "Deployment-Oriented Session-wise Meta-Calibration for Landmark-Based Webcam Gaze Tracking",
+  "venue": "Preprint. Abstract read only"
+ },
+ {
+  "key": "bentivoglio-1997",
+  "url": "https://doi.org/10.1002/mds.870120629",
+  "authors": "Bentivoglio, A. R. et al.",
+  "year": 1997,
+  "title": "Analysis of Blink Rate Patterns in Normal Subjects",
+  "venue": "Movement Disorders 12(6):1028–1034. Abstract read only"
+ },
+ {
+  "key": "hou-winker-2026",
+  "url": "https://eprints.lancs.ac.uk/id/eprint/237853/",
+  "authors": "Hou, B. J.; Manakhov, P.; Hu, J.; Wang, H.; Gellersen, H.",
+  "year": 2026,
+  "title": "Aligner, Nodder, and Winker: Creating Complete, Hands-Free Interaction Techniques that Unify Precise, UI-Independent Selection and Dragging",
+  "venue": "Lancaster University record. Abstract read only"
+ },
+ {
+  "key": "apple-global-monitor",
+  "url": "https://developer.apple.com/documentation/appkit/nsevent/addglobalmonitorforevents%28matching:handler:%29",
+  "authors": "Apple",
+  "year": 2026,
+  "title": "NSEvent.addGlobalMonitorForEvents(matching:handler:)",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "nomon-2022",
+  "arxiv": "2204.01619",
+  "authors": "Bonaker, N.; Nel, E.-M.; Vertanen, K.; Broderick, T.",
+  "year": 2022,
+  "title": "A Performance Evaluation of Nomon: A Flexible Interface for Noisy Single-Switch Users",
+  "venue": "CHI 2022, per arXiv's record"
+ },
+ {
+  "key": "lace-2023",
+  "arxiv": "2304.04250",
+  "authors": "Mysore, S. et al.",
+  "year": 2023,
+  "title": "Editable User Profiles for Controllable Text Recommendation",
+  "venue": "SIGIR 2023, per arXiv's record"
+ },
+ {
+  "key": "gum-2025",
+  "arxiv": "2505.10831",
+  "authors": "Shaikh, O. et al.",
+  "year": 2025,
+  "title": "Creating General User Models from Computer Use",
+  "venue": "Preprint"
+ },
+ {
+  "key": "tatasciore-2024",
+  "url": "https://doi.org/10.1186/s41235-024-00599-x",
+  "authors": "Tatasciore, M.; Strickland, L.; Loft, S.",
+  "year": 2024,
+  "title": "Transparency improves the accuracy of automation use, but automation confidence information does not",
+  "venue": "Cognitive Research: Principles and Implications 9"
+ },
+ {
+  "key": "bajcsy-2018",
+  "url": "https://doi.org/10.1145/3171221.3171267",
+  "authors": "Bajcsy, A.; Losey, D. P.; O'Malley, M. K.; Dragan, A. D.",
+  "year": 2018,
+  "title": "Learning from Physical Human Corrections, One Feature at a Time",
+  "venue": "HRI 2018, pp. 141–149. Abstract read only"
+ },
+ {
+  "key": "he-plan-2025",
+  "arxiv": "2502.01390",
+  "authors": "He, G.; Demartini, G.; Gadiraju, U.",
+  "year": 2025,
+  "title": "Plan-Then-Execute: An Empirical Study of User Trust and Team Performance When Using LLM Agents As A Daily Assistant",
+  "venue": "Conditionally accepted to CHI 2025, per arXiv's record"
+ },
+ {
+  "key": "bansal-2021",
+  "arxiv": "2006.14779",
+  "authors": "Bansal, G. et al.",
+  "year": 2021,
+  "title": "Does the Whole Exceed its Parts? The Effect of AI Explanations on Complementary Team Performance",
+  "venue": "CHI 2021, per arXiv's record. Abstract read only"
+ },
+ {
+  "key": "cosley-2003",
+  "url": "https://doi.org/10.1145/642611.642713",
+  "authors": "Cosley, D. et al.",
+  "year": 2003,
+  "title": "Is Seeing Believing? How Recommender System Interfaces Affect Users' Opinions",
+  "venue": "CHI 2003, pp. 585–592. Abstract read only"
+ },
+ {
+  "key": "mirage-2026",
+  "arxiv": "2608.04570",
+  "authors": "Sun, Y.; Zhang, Y.; Sheng, R.",
+  "year": 2026,
+  "title": "The Personalization Mirage: How LLMs Fabricate User Profiles, and Why Self-Monitoring Misleads",
+  "venue": "Accepted by AAAI 2027, per arXiv's record"
+ },
+ {
+  "key": "shayevitz-feder-2010",
+  "arxiv": "0909.4828",
+  "authors": "Shayevitz, O.; Feder, M.",
+  "year": 2010,
+  "title": "Optimal Feedback Communication via Posterior Matching",
+  "venue": "IEEE Transactions on Information Theory, per arXiv's record"
+ },
+ {
+  "key": "bigfile-2018",
+  "url": "https://doi.org/10.1145/3173574.3173959",
+  "authors": "Liu, W. et al.",
+  "year": 2018,
+  "title": "BIGFile: Bayesian Information Gain for Fast File Retrieval",
+  "venue": "CHI 2018. Abstract read only"
+ },
+ {
+  "key": "deng-clarify-2026",
+  "arxiv": "2606.03135",
+  "authors": "Deng, M. et al.",
+  "year": 2026,
+  "title": "Uncertainty-Aware Clarification in LLM Agents with Information Gain",
+  "venue": "ICML 2026, per arXiv's record"
+ },
+ {
+  "key": "ask-less-2026",
+  "arxiv": "2610.24411",
+  "authors": "Zhang, X. et al.",
+  "year": 2026,
+  "title": "Ask Less, Ask Better: Allocating User Attention in Proactive LLM Agents with Interruption Budgets",
+  "venue": "Preprint. Abstract read only"
+ },
+ {
+  "key": "bignav-2017",
+  "url": "https://doi.org/10.1145/3025453.3025524",
+  "authors": "Liu, W.; D'Oliveira, R. L.; Beaudouin-Lafon, M.; Rioul, O.",
+  "year": 2017,
+  "title": "BIGnav: Bayesian Information Gain for Guiding Multiscale Navigation",
+  "venue": "CHI 2017, pp. 5869–5880. Abstract read only"
+ },
+ {
+  "key": "bobu-2020",
+  "arxiv": "2002.00941",
+  "authors": "Bobu, A. et al.",
+  "year": 2020,
+  "title": "Quantifying Hypothesis Space Misspecification in Learning from Human-Robot Demonstrations and Physical Corrections",
+  "venue": "IEEE Transactions on Robotics, 2020, per arXiv's record. Abstract read only"
+ },
+ {
+  "key": "galantucci-2005",
+  "url": "https://doi.org/10.1207/s15516709cog0000_34",
+  "authors": "Galantucci, B.",
+  "year": 2005,
+  "title": "An Experimental Study of the Emergence of Human Communication Systems",
+  "venue": "Cognitive Science 29(5):737–767"
+ },
+ {
+  "key": "hawkins-2020",
+  "arxiv": "1912.07199",
+  "authors": "Hawkins, R. D.; Frank, M. C.; Goodman, N. D.",
+  "year": 2020,
+  "title": "Characterizing the dynamics of learning in repeated reference games",
+  "venue": "Accepted at Cognitive Science, per arXiv's record"
+ },
+ {
+  "key": "reddy-mimi-2022",
+  "arxiv": "2205.12381",
+  "authors": "Reddy, S.; Levine, S.; Dragan, A. D.",
+  "year": 2022,
+  "title": "First Contact: Unsupervised Human-Machine Co-Adaptation via Mutual Information Maximization",
+  "venue": "NeurIPS 2022, per arXiv's record"
+ },
+ {
+  "key": "kouwenhoven-2025",
+  "arxiv": "2503.04395",
+  "authors": "Kouwenhoven, T. et al.",
+  "year": 2025,
+  "title": "Shaping Shared Languages: Human and Large Language Models' Inductive Biases in Emergent Communication",
+  "venue": "IJCAI 2025 (Human-centred AI track), per arXiv's record"
+ },
+ {
+  "key": "scott-phillips-2010",
+  "url": "https://doi.org/10.1016/j.tics.2010.06.006",
+  "authors": "Scott-Phillips, T. C.; Kirby, S.",
+  "year": 2010,
+  "title": "Language evolution in the laboratory",
+  "venue": "Trends in Cognitive Sciences 14(9):411–417"
+ },
+ {
+  "key": "just-between-us-2026",
+  "arxiv": "2611.04692",
+  "authors": "Nilgar, A. F.; Dietrich, M.; Van Laerhoven, K.",
+  "year": 2026,
+  "title": "Just Between Us? Exploring a Wearable-Mediated Channel for Discreet Human-Agent Interaction in a Shared Game Setting",
+  "venue": "Accepted at MUM 2026, per arXiv's record"
+ },
+ {
+  "key": "blascheck-2019",
+  "url": "https://doi.org/10.1109/TVCG.2018.2865142",
+  "authors": "Blascheck, T. et al.",
+  "year": 2019,
+  "title": "Glanceable Visualization: Studies of Data Comparison Performance on Smartwatches",
+  "venue": "IEEE Transactions on Visualization and Computer Graphics 25(1):630–640. Abstract read only"
+ },
+ {
+  "key": "apple-haptic-perform",
+  "url": "https://developer.apple.com/documentation/appkit/nshapticfeedbackperformer/perform%28_:performancetime:%29",
+  "authors": "Apple",
+  "year": 2026,
+  "title": "NSHapticFeedbackPerformer.perform(_:performanceTime:)",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "apple-haptic-performer",
+  "url": "https://developer.apple.com/documentation/appkit/nshapticfeedbackperformer",
+  "authors": "Apple",
+  "year": 2026,
+  "title": "NSHapticFeedbackPerformer",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "apple-menu-bar",
+  "url": "https://developer.apple.com/design/human-interface-guidelines/the-menu-bar",
+  "authors": "Apple",
+  "year": 2026,
+  "title": "Human Interface Guidelines: The menu bar",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "doubleword-models",
+  "url": "https://docs.doubleword.ai/inference-api/models",
+  "authors": "DoubleWord",
+  "year": 2026,
+  "title": "Models",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "doubleword-llms",
+  "url": "https://doubleword.ai/llms.txt",
+  "authors": "DoubleWord",
+  "year": 2026,
+  "title": "llms.txt (summary of the service)",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "doubleword-data-policy",
+  "url": "https://doubleword.ai/data-usage-policy",
+  "authors": "DoubleWord",
+  "year": 2026,
+  "title": "Data Usage Policy",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "doubleword-openapi",
+  "url": "https://docs.doubleword.ai/api/openapi",
+  "authors": "DoubleWord",
+  "year": 2026,
+  "title": "API schema (OpenAPI)",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "claude-pricing",
+  "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Pricing",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "claude-embeddings",
+  "url": "https://platform.claude.com/docs/en/build-with-claude/embeddings",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Embeddings",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "claude-openai-compat",
+  "url": "https://platform.claude.com/docs/en/cli-sdks-libraries/libraries/openai-sdk",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "OpenAI SDK compatibility",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "claude-structured-outputs",
+  "url": "https://platform.claude.com/docs/en/build-with-claude/structured-outputs",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Structured outputs",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "claude-retention",
+  "url": "https://platform.claude.com/docs/en/manage-claude/api-and-data-retention",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "API and data retention",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "anthropic-privacy-retention",
+  "url": "https://privacy.claude.com/en/articles/7996866-how-long-do-you-store-my-organization-s-data",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "How long do you store my organization's data?",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "anthropic-covered-models",
+  "url": "https://support.claude.com/en/articles/15425695-covered-models",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Covered Models",
+  "venue": "Read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "mona-lisa-2024",
+  "arxiv": "2403.05583",
+  "authors": "Benster, T. et al.",
+  "year": 2024,
+  "title": "A Cross-Modal Approach to Silent Speech with LLM-Enhanced Recognition",
+  "venue": "Preprint"
+ },
+ {
+  "key": "correlated-errors-2025",
+  "arxiv": "2506.07962",
+  "authors": "Kim, E.; Garg, A.; Peng, K.; Garg, N.",
+  "year": 2025,
+  "title": "Correlated Errors in Large Language Models",
+  "venue": "ICML 2025, per arXiv's record"
+ },
+ {
+  "key": "xiong-confidence-2024",
+  "arxiv": "2306.13063",
+  "authors": "Xiong, M. et al.",
+  "year": 2024,
+  "title": "Can LLMs Express Their Uncertainty? An Empirical Evaluation of Confidence Elicitation in LLMs",
+  "venue": "ICLR 2024, per arXiv's record. Abstract read only"
+ },
+ {
+  "key": "llmrouterbench-2026",
+  "arxiv": "2601.07206",
+  "authors": "Li, H. et al.",
+  "year": 2026,
+  "title": "LLMRouterBench: A Massive Benchmark and Unified Framework for LLM Routing",
+  "venue": "Preprint"
+ },
+ {
+  "key": "kim-brain-switch-2025",
+  "url": "https://doi.org/10.1109/embc58623.2025.11252734",
+  "authors": "Kim, H.; Ahn, M.; Jun, S. C.",
+  "year": 2025,
+  "title": "A Brain Switch for SSVEP-Based BCI Speller Using an RNN-Based Detection Approach",
+  "venue": "EMBC 2025, pp. 1–5. Abstract read only"
+ },
+ {
+  "key": "chase-vibes-2021",
+  "url": "https://doi.org/10.1109/whc49131.2021.9517208",
+  "authors": "Chase, E. D. Z. et al.",
+  "year": 2021,
+  "title": "Learning Vibes: Communication Bandwidth of a Single Wrist-Worn Vibrotactile Actuator",
+  "venue": "IEEE World Haptics Conference 2021, pp. 421–426. Vendor study (Meta)"
+ },
+ {
+  "key": "candrea-2024",
+  "url": "https://doi.org/10.1038/s43856-024-00635-3",
+  "authors": "Candrea, D. N. et al.",
+  "year": 2024,
+  "title": "A click-based electrocorticographic brain-computer interface enables long-term high-performance switch scan spelling",
+  "venue": "Communications Medicine 4. One participant"
+ },
+ {
+  "key": "zhu-ssvep-2021",
+  "url": "https://doi.org/10.3390/s21041256",
+  "authors": "Zhu, F. et al.",
+  "year": 2021,
+  "title": "An Open Dataset for Wearable SSVEP-Based Brain-Computer Interfaces",
+  "venue": "Sensors 21(4):1256"
+ },
+ {
+  "key": "openai-skydive-help-2026",
+  "url": "https://help.openai.com/en/articles/20001745-using-skydive-on-mac-and-windows",
+  "authors": "OpenAI",
+  "year": 2026,
+  "title": "Using Skydive on Mac and Windows",
+  "venue": "OpenAI Help Center, read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "openai-skydive-card-2026",
+  "url": "https://deploymentsafety.openai.com/gpt-6-1-terra/skydive",
+  "authors": "OpenAI",
+  "year": 2026,
+  "title": "Addendum to GPT-6 Astra System Card: GPT-6.1 Terra, section 10 (Skydive)",
+  "venue": "OpenAI Deployment Safety Hub, read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "openai-computer-use-2026",
+  "url": "https://learn.chatgpt.com/docs/computer-use",
+  "authors": "OpenAI",
+  "year": 2026,
+  "title": "Computer Use",
+  "venue": "ChatGPT Learn, read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "techradar-skydive-2026",
+  "url": "https://www.techradar.com/ai-platforms-assistants/chatgpt/i-gave-chatgpt-skydive-control-of-my-mac-and-used-photoshop-without-touching-my-keyboard-it-was-as-wild-as-it-sounds",
+  "authors": "TechRadar",
+  "year": 2026,
+  "title": "I gave ChatGPT Skydive control of my Mac and used Photoshop without touching my keyboard — it was as wild as it sounds",
+  "venue": "15 December 2026. One reviewer's hands-on report"
+ },
+ {
+  "key": "zdnet-skydive-2026",
+  "url": "https://www.zdnet.com/innovation/openai-skydive-computer-use-agent-hands-on/",
+  "authors": "Gewirtz, D.",
+  "year": 2026,
+  "title": "I tried OpenAI's stunning Skydive agent - it's fast, dangerously eager, and expensive",
+  "venue": "ZDNET, 15 December 2026. One reviewer's hands-on report"
+ },
+ {
+  "key": "zieminski-skydive-2026",
+  "url": "https://karozieminski.substack.com/p/openai-skydive-for-mac-review",
+  "authors": "Zieminski, K.",
+  "year": 2026,
+  "title": "OpenAI Skydive for Mac Review: Hands-On Tests, Pricing & Weekly Limits",
+  "venue": "Product with Attitude, 19 December 2026. Personal newsletter"
+ },
+ {
+  "key": "aleinikov-skydive-2026",
+  "url": "https://dev.to/aleksei_aleinikov/chatgpt-skydive-review-i-gave-it-my-mac-five-tasks-and-a-trap-26hc",
+  "authors": "Aleinikov, A.",
+  "year": 2026,
+  "title": "ChatGPT Skydive Review: I Gave It My Mac, Five Tasks and a Trap",
+  "venue": "DEV Community, 22 December 2026. Personal blog"
+ },
+ {
+  "key": "grankin-skydive-2026",
+  "url": "https://theaibridges.substack.com/p/chatgpt-skydive-tested-on-mac",
+  "authors": "Grankin, A.",
+  "year": 2026,
+  "title": "ChatGPT Skydive Tested on a Mac: Is It Worth It?",
+  "venue": "The AI Bridges, 15 December 2026. Personal newsletter"
+ },
+ {
+  "key": "claude-computer-use-help-2026",
+  "url": "https://support.claude.com/en/articles/14128542-let-claude-use-your-computer-in-cowork",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "Let Claude use your computer in Cowork",
+  "venue": "Claude Help Center, read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "claude-opus56-card-2026",
+  "url": "https://www.anthropic.com/claude-opus-5-6-system-card",
+  "authors": "Anthropic",
+  "year": 2026,
+  "title": "System Card: Claude Opus 5.6 and Sonnet 5.6",
+  "venue": "21 December 2026. Vendor document; its figures are vendor claims"
+ },
+ {
+  "key": "macstories-codex-2026",
+  "url": "https://www.macstories.net/notes/openais-new-codex-app-has-the-best-computer-use-feature-ive-ever-tested/",
+  "authors": "MacStories",
+  "year": 2026,
+  "title": "OpenAI's New Codex App Has the Best 'Computer Use' Feature I've Ever Tested",
+  "venue": "17 April 2026. One reviewer's report"
+ },
+ {
+  "key": "microsoft-agent-workspace",
+  "url": "https://support.microsoft.com/en-us/windows/ai/ai-features/experimental-agentic-features",
+  "authors": "Microsoft",
+  "year": 2026,
+  "title": "Experimental Agentic Features",
+  "venue": "Microsoft Support, undated, read 23 December 2026. Vendor page; its statements are vendor claims"
+ },
+ {
+  "key": "epoch-osworld21-2026",
+  "url": "https://epoch.ai/benchmarks/osworld-2-1/review",
+  "authors": "Epoch AI",
+  "year": 2026,
+  "title": "OSWorld 2.1 – Benchmark review",
+  "venue": "Reviewed 28 September 2026"
+ },
+ {
+  "key": "nspi-2026",
+  "arxiv": "2609.36927",
+  "authors": "Suh, H. et al.",
+  "year": 2026,
+  "title": "Neuro-Symbolic Computer Use: Learning Reusable Policies for Reliable and Efficient Execution",
+  "venue": ""
+ },
+ {
+  "key": "asi-skills-2025",
+  "arxiv": "2504.06821",
+  "authors": "Wang, Z. Z. et al.",
+  "year": 2025,
+  "title": "Inducing Programmatic Skills for Agentic Tasks",
+  "venue": ""
+ },
+ {
+  "key": "macagentbench-2026",
+  "arxiv": "2606.22557",
+  "authors": "Fu, Y. et al.",
+  "year": 2026,
+  "title": "MacAgentBench: Benchmarking AI Agents on Real-World macOS Desktop",
+  "venue": ""
+ },
+ {
+  "key": "contractskill-2026",
+  "arxiv": "2603.20340",
+  "authors": "Lu, Z. et al.",
+  "year": 2026,
+  "title": "ContractSkill: Repairable Contract-Based Skills for Multimodal Web Agents",
+  "venue": ""
+ },
+ {
+  "key": "screenshots-state-2026",
+  "arxiv": "2611.39728",
+  "authors": "Abrich, R.",
+  "year": 2026,
+  "title": "Screenshots Are Not State: Transactional Verification and Compilation for GUI Agents",
+  "venue": "Version 3, which withdraws some results of version 2"
+ },
+ {
+  "key": "highstakes-probes-2025",
+  "arxiv": "2506.10805",
+  "authors": "McKenzie, A. et al.",
+  "year": 2025,
+  "title": "Detecting High-Stakes Interactions with Activation Probes",
+  "venue": "NeurIPS 2025, per arXiv's record"
+ },
+ {
+  "key": "injection-probes-2026",
+  "arxiv": "2610.18408",
+  "authors": "Kale, K.; Vishwanath, S.",
+  "year": 2026,
+  "title": "Prompt-Injection Probes Learn the Conversation, Not Just the Injection",
+  "venue": ""
+ },
+ {
+  "key": "auc-not-enough-2026",
+  "arxiv": "2606.22864",
+  "authors": "Li, Y. et al.",
+  "year": 2026,
+  "title": "When AUC 0.998 Is Not Enough: A Candidate Evaluation Protocol for Hidden-State Probes of Indirect Prompt Injection in Multimodal Computer-Use Agents",
+  "venue": "EvalMG workshop at SIGIR 2026, per arXiv's record"
+ },
+ {
+  "key": "cura-2026",
+  "arxiv": "2608.27808",
+  "authors": "Kumar, D. et al.",
+  "year": 2026,
+  "title": "CURA: Certified Runtime Alarms for Computer-Use Agents",
+  "venue": ""
+ },
+ {
+  "key": "sidekick-2026",
+  "arxiv": "2607.17527",
+  "authors": "Chang, R.-C. et al.",
+  "year": 2026,
+  "title": "Sidekick: Designing Communication for Effective Multitasking with Computer Use Agents",
+  "venue": ""
+ },
+ {
+  "key": "oversight-strategies-2026",
+  "arxiv": "2604.04918",
+  "authors": "Chen, C. et al.",
+  "year": 2026,
+  "title": "Comparing Human Oversight Strategies for Computer-Use Agents",
+  "venue": "CHI 2027, per arXiv's record"
+ },
+ {
+  "key": "oversight-constant-2026",
+  "arxiv": "2602.16844",
+  "authors": "Grunde-McLaughlin, M. et al.",
+  "year": 2026,
+  "title": "Overseeing Agents Without Constant Oversight: Challenges and Opportunities",
+  "venue": ""
+ },
+ {
+  "key": "rlif-2023",
+  "arxiv": "2311.12996",
+  "authors": "Luo, J. et al.",
+  "year": 2023,
+  "title": "RLIF: Interactive Imitation Learning as Reinforcement Learning",
+  "venue": "ICLR 2024, per arXiv's record"
+ },
+ {
+  "key": "tellonce-2026",
+  "arxiv": "2606.13174",
+  "authors": "Zhou, Y. et al.",
+  "year": 2026,
+  "title": "TellOnce: Correcting Coding Agents Once, Improving Their Future Actions",
+  "venue": ""
+ },
+ {
+  "key": "rogue-2026",
+  "arxiv": "2606.00341",
+  "authors": "Tien, J. et al.",
+  "year": 2026,
+  "title": "ROGUE: Evaluating Corrigibility Failures in Frontier Computer-Use Agents",
+  "venue": ""
+ },
+ {
+  "key": "os-omni-2026",
+  "arxiv": "2611.34232",
+  "authors": "Shen, H. et al.",
+  "year": 2026,
+  "title": "OS-Omni: Benchmarking Generalist Computer-Using Agents on Long-Horizon Workflows Across Platforms",
+  "venue": "NeurIPS 2026, per arXiv's record"
+ },
+ {
+  "key": "macarena-2026",
+  "arxiv": "2606.06560",
+  "authors": "Muryn, V. et al.",
+  "year": 2026,
+  "title": "MacArena: Benchmarking Computer Use Agents on an Online macOS Environment",
+  "venue": "ICML 2026 workshop (AIWILD), per arXiv's record"
+ },
+ {
+  "key": "rushby-1999",
+  "url": "https://ntrs.nasa.gov/citations/19990052867",
+  "authors": "Rushby, J.",
+  "year": 1999,
+  "title": "Partitioning in Avionics Architectures: Requirements, Mechanisms, and Assurance",
+  "venue": "NASA/CR-1999-209347, NASA Langley Research Center; also FAA report DOT/FAA/AR-99/58"
+ },
+ {
+  "key": "iec-60204-1",
+  "url": "https://webstore.iec.ch/en/publication/71256",
+  "authors": "IEC",
+  "year": 2021,
+  "title": "IEC 60204-1:2016+AMD1:2021 CSV, Safety of machinery — Electrical equipment of machines — Part 1: General requirements",
+  "venue": "Consolidated edition 6.1; read at summary level"
+ },
+ {
+  "key": "iso-13850-2015",
+  "url": "https://www.iso.org/standard/59970.html",
+  "authors": "ISO",
+  "year": 2015,
+  "title": "ISO 13850:2015, Safety of machinery — Emergency stop function — Principles for design",
+  "venue": "3rd edition, confirmed 2020; read at summary level"
+ },
+ {
+  "key": "iso-13849-1-2023",
+  "url": "https://www.iso.org/standard/73481.html",
+  "authors": "ISO",
+  "year": 2023,
+  "title": "ISO 13849-1:2023, Safety of machinery — Safety-related parts of control systems — Part 1: General principles for design",
+  "venue": "4th edition; read at summary level"
+ },
+ {
+  "key": "lamport-1982",
+  "url": "https://doi.org/10.1145/357172.357176",
+  "authors": "Lamport, L.; Shostak, R.; Pease, M.",
+  "year": 1982,
+  "title": "The Byzantine Generals Problem",
+  "venue": "ACM Transactions on Programming Languages and Systems 4(3):382–401"
+ },
+ {
+  "key": "dijkstra-1959",
+  "url": "https://doi.org/10.1007/BF01386390",
+  "authors": "Dijkstra, E. W.",
+  "year": 1959,
+  "title": "A note on two problems in connexion with graphs",
+  "venue": "Numerische Mathematik 1(1):269–271"
+ },
+ {
+  "key": "tarjan-1972",
+  "url": "https://doi.org/10.1137/0201010",
+  "authors": "Tarjan, R.",
+  "year": 1972,
+  "title": "Depth-First Search and Linear Graph Algorithms",
+  "venue": "SIAM Journal on Computing 1(2):146–160"
+ },
+ {
+  "key": "plett-2015",
+  "url": "https://library.usi.edu/record/942342",
+  "authors": "Plett, G. L.",
+  "year": 2015,
+  "title": "Battery Management Systems, Volume I: Battery Modeling",
+  "venue": "Artech House; ISBN 978-1-63081-023-8"
+ },
+ {
+  "key": "waag-2014",
+  "url": "https://doi.org/10.1016/j.jpowsour.2014.02.064",
+  "authors": "Waag, W.; Fleischer, C.; Sauer, D. U.",
+  "year": 2014,
+  "title": "Critical review of the methods for monitoring of lithium-ion batteries in electric and hybrid vehicles",
+  "venue": "Journal of Power Sources 258:321–339"
+ },
+ {
+  "key": "feng-2018",
+  "url": "https://doi.org/10.1016/j.ensm.2017.05.013",
+  "authors": "Feng, X.; Ouyang, M.; Liu, X.; Lu, L.; Xia, Y.; He, X.",
+  "year": 2018,
+  "title": "Thermal runaway mechanism of lithium ion battery for electric vehicles: A review",
+  "venue": "Energy Storage Materials 10:246–267"
+ },
+ {
+  "key": "hartwich-2012",
+  "url": "https://www2.can-cia.org/fileadmin/resources/documents/proceedings/2012_hartwich.pdf",
+  "authors": "Hartwich, F.",
+  "year": 2012,
+  "title": "CAN with Flexible Data-Rate",
+  "venue": "Proceedings of the 13th international CAN Conference (iCC 2012), CAN in Automation; the CiA link was dead on 2026-12-23 and the paper was read through the Internet Archive"
  }
 ]

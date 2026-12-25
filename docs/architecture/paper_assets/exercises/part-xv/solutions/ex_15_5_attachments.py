@@ -13,9 +13,11 @@ applies on receipt (jarvis-prime/vision_server.py:159-176).
 
 Left out: reading the policy file (and its fail-closed checks), the protection authority itself
 (``tool_executor._is_protected_path``: a small stand-in is given, and every function that asks
-takes the check as ``is_protected``), the per-operation byte bound and ``admit_attachments``, the
+takes the check as ``is_protected``), the folder list and the screen gate behind a picture's approval
+(``approve_picture`` takes both as callables), the per-operation byte bound and ``admit_attachments``, the
 operation's record of what was refused or withheld, the context hash, logging and HTTP.
-Code references are to jarvis ``228c008665``. Run the tests with
+Code references are to jarvis ``228c008665``, except ``approve_picture``, which follows
+``_operator_approval`` (providers.py:1882 at ``6cb13aea1b``). Run the tests with
     pytest docs/architecture/paper_assets/exercises/part-xv -k ex_15_5
 Use only the standard library.
 """
@@ -46,6 +48,7 @@ PURPOSES_ALLOWED = frozenset({"visual_verify", "generate"})
 STRIPPED_ROUTES = frozenset({"background", "speculative"})
 PROVIDER_KINDS = frozenset({"claude", "doubleword", "jprime"})
 GENERATE_ENV = "JARVIS_GENERATE_ATTACHMENTS_ENABLED"
+SCREEN_KINDS = frozenset({"pre_apply", "post_apply"})     # O+V's own captures of the screen
 
 # The policy's ``attachments`` section (brain_selection_policy.yaml), already checked.
 SIGNATURES: Dict[str, Tuple[Tuple[int, bytes], ...]] = {
@@ -319,12 +322,34 @@ def gate_open(kind: str, purpose: str, route: Optional[str], env: Mapping[str, s
     return kind in PROVIDER_KINDS
 
 
-def attachment_block(att: Attachment, rules: SendRules, spent: int) -> Tuple[Dict[str, Any], int]:
+def approve_nothing_asked(att: Attachment, data: bytes) -> None:
+    """The default for ``approve``: no approval step. The real serializer always has one."""
+
+
+def approve_picture(att: Attachment, data: bytes, *, is_own_file: Callable[[str], bool],
+                    screen_refusal: Callable[[bytes], str]) -> None:
+    """A picture's approval for the bytes read, or ValueError saying why it stays here."""
+    if not att.mime_type.startswith("image/"):
+        return                                          # a document: not a picture
+    if att.kind in SCREEN_KINDS:
+        reason = screen_refusal(data)
+        if reason:
+            raise ValueError(f"the screen gate withheld a screen capture: {reason}")
+        return
+    if att.kind != "user_provided":
+        raise ValueError(f"a {att.kind} attachment is neither the operator's file nor a screen capture")
+    if is_own_file(att.image_path):
+        raise ValueError("the file is under one of JARVIS's own folders")
+
+
+def attachment_block(att: Attachment, rules: SendRules, spent: int,
+                     approve: Callable[[Attachment, bytes], None] = approve_nothing_asked) -> Tuple[Dict[str, Any], int]:
     """(the provider-shaped block, its base64 length), or ValueError / OSError saying why it is withheld."""
     if att.mime_type not in rules.types:
         raise ValueError(f"{rules.provider} is not sent {att.mime_type}")
     data = att.read_bytes_verified(max_bytes=rules.max_file_bytes)
     check_type(data, att.mime_type, rules.policy)
+    approve(att, data)
     weight = 4 * ((len(data) + 2) // 3)
     if spent + weight > rules.request_bytes:
         raise ValueError(f"it would take the request's media to {spent + weight} bytes, "
@@ -338,7 +363,8 @@ def attachment_block(att: Attachment, rules: SendRules, spent: int) -> Tuple[Dic
 
 def serialize(attachments: Iterable[Attachment], *, provider_kind: str, purpose: str = "generate",
               route: Optional[str] = "", env: Optional[Mapping[str, str]] = None,
-              policy: Policy = POLICY) -> List[Dict[str, Any]]:
+              policy: Policy = POLICY,
+              approve: Callable[[Attachment, bytes], None] = approve_nothing_asked) -> List[Dict[str, Any]]:
     atts = tuple(attachments or ())
     if not atts:
         return []
@@ -353,7 +379,7 @@ def serialize(attachments: Iterable[Attachment], *, provider_kind: str, purpose:
     spent = 0
     for att in atts:
         try:
-            block, weight = attachment_block(att, rules, spent)
+            block, weight = attachment_block(att, rules, spent, approve)
         except (FileNotFoundError, ValueError, OSError):
             continue                                    # withheld alone; the call goes on
         blocks.append(block)

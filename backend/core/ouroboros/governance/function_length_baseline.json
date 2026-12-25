@@ -8838,7 +8838,7 @@
 "docs/architecture/paper_assets/exercises/part-ii/test_ex_2_2_adapter_registry.py::_lockstep": 32,
 "docs/architecture/paper_assets/exercises/part-ii/test_ex_2_6_landing_ledger.py::_mutate": 36,
 "docs/architecture/paper_assets/exercises/part-iii/solutions/ex_3_1_phase_fsm.py::cyclic_components": 32,
-"docs/architecture/paper_assets/exercises/part-iii/test_ex_3_3_risk_ladder.py::test_agrees_with_the_real_risk_engine": 43,
+"docs/architecture/paper_assets/exercises/part-iii/test_ex_3_3_risk_ladder.py::test_agrees_with_the_real_risk_engine": 32,
 "docs/architecture/paper_assets/exercises/part-iii/test_ex_3_5_timeout_ladder.py::test_agrees_with_the_real_derivation_and_planner": 35,
 "docs/architecture/paper_assets/exercises/part-iv/solutions/ex_4_2_round_budget.py::run_skeleton": 59,
 "docs/architecture/paper_assets/exercises/part-iv/test_ex_4_2_round_budget.py::test_plan_matches_the_real_budget_plan": 32,

@@ -1,0 +1,103 @@
+<!-- QUICKCHECK after: ### §121.1 The Claim, Stated Narrowly -->
+<div class="quick-check" id="qc-121-1">
+<p class="qc-label">Quick check · §121.1</p>
+<details class="qc"><summary>1. Is any part of N-120's electrical system built?</summary>
+<p>No. The design is one YAML file marked <code>status: proposed</code>. What is merged is the code that checks it and draws it, on the exosuit's <code>main</code> at <code>ec0a853</code>.</p>
+</details>
+<details class="qc"><summary>2. Which three properties carry the section's claim?</summary>
+<p>Every wire fused below what it carries and dropping at most 3 %, with a reserve for the worst descent; no bus from the brain to a thruster node; and a hard-wired e-stop loop with no computer inside it.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.2 What Is Specified, and Where -->
+<div class="quick-check" id="qc-121-2">
+<p class="qc-label">Quick check · §121.2</p>
+<details class="qc"><summary>1. How is the right side of the harness written?</summary>
+<p>It is not. Names ending in <code>_l</code> are mirrored to <code>_r</code> on load, with x negated, so the left side is written once.</p>
+</details>
+<details class="qc"><summary>2. What do the clearance checks measure against?</summary>
+<p>The body capsules the physics uses: every part stands at least 2 mm off its segment's capsule, and no cable dips more than 5 mm into one. They do not read the Blender shell.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.3 Three Separations -->
+<div class="quick-check" id="qc-121-3">
+<p class="qc-label">Quick check · §121.3</p>
+<details class="qc"><summary>1. Which bus is the brain on, and where does it end?</summary>
+<p>can_brain, with the limiter and the BMS. It ends at the limiter; only the limiter's can_legs and can_arms reach the thruster nodes.</p>
+</details>
+<details class="qc"><summary>2. Why is the e-stop loop normally closed?</summary>
+<p>So that pressing a button, breaking a wire or losing the 12 V rail all open it, and the valve relay drops. A normally open stop would fail silently on a broken wire.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.4 The Checks, Equation by Equation -->
+<div class="quick-check" id="qc-121-4">
+<p class="qc-label">Quick check · §121.4</p>
+<details class="qc"><summary>1. Why does Eq. 121.3 divide by 18.0 V and not 21.6 V?</summary>
+<p>The current for a given power is highest when the pack is nearly empty, so that is when a wire is hottest and drops most.</p>
+</details>
+<details class="qc"><summary>2. What two limits must a fuse meet?</summary>
+<p>At least 1.25 times the peak current it carries, and no more than its wire's ampacity times the number of parallel pairs, so that the fuse, not the wire, is what fails.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.5 A Worked Calculation: the Arm Branch -->
+<div class="quick-check" id="qc-121-5">
+<p class="qc-label">Quick check · §121.5</p>
+<details class="qc"><summary>1. What is the arm branch's drop, and what spends most of its margin?</summary>
+<p>2.91 % against 3 %. The shoulder's 0.234 m service loop: without it the drop would be 2.50 %.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.6 The Viewer and the Figures Read the Same File -->
+<div class="quick-check" id="qc-121-6">
+<p class="qc-label">Quick check · §121.6</p>
+<details class="qc"><summary>1. How is it shown that drawing the harness cannot change a flight?</summary>
+<p>A test flies the same flight with the harness drawn every tick and without it, and requires the two to be identical; a second test fails if the physics, aerodynamics or safety code names the electrical file.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.7 What the Checks Found, and What They Miss -->
+<div class="quick-check" id="qc-121-7">
+<p class="qc-label">Quick check · §121.7</p>
+<details class="qc"><summary>1. What draw does the reserve check use, and what floor would the all-at-once peak need?</summary>
+<p>The nominal draw, 214.4 W, giving 18.61 Wh against 29.16 Wh. At the 723.8 W peak the same descent needs 62.83 Wh, a 32.3 % floor.</p>
+</details>
+<details class="qc"><summary>2. Why does the backup pack not keep the suit flying?</summary>
+<p>It holds only the safety rail. The valve relay, the node converters and the pumps all hang on the main pack, so losing it starves every engine whatever the limiter decides.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.8 Connections to the Rest of the Paper -->
+<div class="quick-check" id="qc-121-8">
+<p class="qc-label">Quick check · §121.8</p>
+<details class="qc"><summary>1. What must happen before O+V is given an electrical job?</summary>
+<p>The rules block and the checks must go into the exosuit's protected zones, so that an agent asked to make the design pass cannot change the rules instead of the design. This is design only.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.9 Limits -->
+<div class="quick-check" id="qc-121-9">
+<p class="qc-label">Quick check · §121.9</p>
+<details class="qc"><summary>1. Name two things the electrical model leaves out.</summary>
+<p>Any two of: transients and inrush, temperature rise, connector resistance, EMI, CAN stubs and termination, cell imbalance and state estimation, thermal runaway of the pack, the shell's inner faces, and any pose but rest.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.10 Corrections to §117 -->
+<div class="quick-check" id="qc-121-10">
+<p class="qc-label">Quick check · §121.10</p>
+<details class="qc"><summary>1. In which mode does the floor barrier not act, and why does the 117.17 row's point about silence still stand?</summary>
+<p>STOPPED: <code>evaluate()</code> zeroes the output and returns before the barrier. Silence gives FAILSAFE, not STOPPED, so silence never suspends the barrier.</p>
+</details>
+</div>
+<!-- END -->
+<!-- QUICKCHECK after: ### §121.11 Summary -->
+<div class="quick-check" id="qc-121-11">
+<p class="qc-label">Quick check · §121.11</p>
+<details class="qc"><summary>1. Which of the six weaknesses would a test of conductors, not buses, catch?</summary>
+<p>F3: the limiter's cable bundles the brain's bus with the thruster buses, so a short in that cable would join them in the copper.</p>
+</details>
+</div>
+<!-- END -->

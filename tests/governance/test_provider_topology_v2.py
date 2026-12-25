@@ -621,7 +621,7 @@ def test_production_yaml_monitor_block_populated() -> None:
 def test_production_yaml_callers_unchanged_after_slice2() -> None:
     """The compaction-model swap from this same PR is the only
     callers section change today. Pin that the OTHER two callers are
-    still on Gemma 4 31B + that compaction is on DeepSeek-V4.1-Flash
+    still on Gemma 4 31B + that compaction is on DeepSeek-V4.1-Flash-1017
     (Qwen3-14B-FP8 left DoubleWord's catalog; 2026-12-02) — that
     way a future yaml edit can't silently regress without a test
     failure."""
@@ -629,7 +629,7 @@ def test_production_yaml_callers_unchanged_after_slice2() -> None:
     topo = pt.get_topology()
     assert topo.model_for_caller("semantic_triage") == "google/gemma-4-31B-it"
     assert topo.model_for_caller("ouroboros_plan") == "google/gemma-4-31B-it"
-    assert topo.model_for_caller("compaction") == "deepseek-ai/DeepSeek-V4.1-Flash"
+    assert topo.model_for_caller("compaction") == "deepseek-ai/DeepSeek-V4.1-Flash-1017"
 
 
 # ===========================================================================

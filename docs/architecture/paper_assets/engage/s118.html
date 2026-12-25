@@ -1,0 +1,132 @@
+<!-- CHECKPOINT before: ### §118.3 The Short-List Ceiling -->
+<aside class="checkpoint" id="cp-s118-1">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">A recogniser reads the operator's signal correctly 95% of the time, and the wanted step is on the list half the time. Before reading on: which would you improve first, and why?</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>The list. Success is roughly 0.95 × 0.50 = 0.475. A perfect recogniser lifts that only to 0.50. A list that is right 75% of the time lifts it to about 0.71.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §118.9 Two Thresholds, Because Hiding and Showing Cost Different Things -->
+<aside class="checkpoint" id="cp-s118-2">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">JARVIS is only 25% sure of the next step, but the work is free to undo and a hit would save a minute. Should it prepare the step? Should it show it? Predict whether the two answers must agree.</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>They need not agree. Hidden work costs only computing, so a low chance can justify it. Showing also costs attention and can steer a choice, so it needs a higher bar. That is why there are two thresholds.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- CHECKPOINT before: ### §118.13 Experiment 1: Would the Next Command Have Been on the List? -->
+<aside class="checkpoint" id="cp-s118-3">
+<p class="cp-label">Pause and predict</p>
+<p class="cp-q">An operator's true top-3 rate is exactly 40%, and the gate asks for a lower 95% bound of at least 0.40. How often will the run pass?</p>
+<details class="cp-a"><summary>Reveal the answer</summary>
+<p>About one time in twenty. The lower bound sits below the observed rate, so the observed rate must be well above 40%. Under the section's assumptions the true rate must be near 46% to pass four times in five.</p>
+</details>
+</aside>
+<!-- END -->
+<!-- ENDBLOCK s118 -->
+#### Check your understanding: §118 — Prepared Futures and the Silent Loop
+
+<div class="engage" id="engage-s118">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Why does the section call silent command a scheduling problem and not a decoding problem?</summary>
+<p>A deliberate signal can carry a choice but not a sentence. If the work is finished and the right option is on offer, one choice is enough. If it is not, a better signal saves little. The hard part is having the right thing ready at the right time. See §118.1 and §118.3.</p>
+</details>
+<details class="cq"><summary>2. Reading is harmless on a disk. Why is it not harmless on the network?</summary>
+<p>A local read leaves nothing outside. A web search or a cloud call tells an observer what the operator may be about to do, and dropping the result does not take that back. So class A may be prepared and class C may not. The classes are LOCKED. See §118.8.</p>
+</details>
+<details class="cq"><summary>3. Why does hidden preparation come before the shown list?</summary>
+<p>A hidden future can still save time when the operator gives the ordinary command, and it cannot annoy or steer anyone. It also tests whether discarded copies leave traces before the operator is asked to trust anything. The order is LOCKED; the gates between the later stages are PROPOSED. See §118.9 and §118.11.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s118">
+<div class="mcq" data-answer="3">
+<p class="mcq-q">1. Which of these did the operator lock on 23 December 2026?</p>
+<ol class="mcq-options" type="A">
+<li>The formula for the showing threshold</li>
+<li>The gates of Experiment 2</li>
+<li>The gates G1 to G7 of Experiment 1</li>
+<li>The 200 ms target for the stop control</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> G1 to G7 and the length of Experiment 1 were locked before any logging began. The other three are PROPOSED. See §118 and §118.13.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">2. An option on the card was prepared from a file that has since changed. The operator gives the signal. What should happen?</p>
+<ol class="mcq-options" type="A">
+<li>Nothing is committed; JARVIS says what changed and offers to redo the work</li>
+<li>The prepared version is swapped in, because the operator approved it</li>
+<li>The two versions are merged by a model</li>
+<li>The card chooses the next most likely option</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The signal starts a commit and is not the commit. A failed digest check commits nothing. See §118.7.</p>
+</details>
+</div>
+<div class="mcq" data-answer="4">
+<p class="mcq-q">3. Why does the Ghost Workspace not make futures safe inside a running app?</p>
+<ol class="mcq-options" type="A">
+<li>It has no display of its own</li>
+<li>It takes the operator's pointer</li>
+<li>It works only when the screen is locked</li>
+<li>It moves windows of the same app, so documents, undo history and clipboard are shared</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>D.</strong> It isolates the screen and not the state. Version one therefore works on file copies only. See §118.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">4. What does the imagined-speech study cited in §118.2 support?</p>
+<ol class="mcq-options" type="A">
+<li>No brain signal can be read without an implant</li>
+<li>Decoders did not transfer from one person to another on three public sets of recordings</li>
+<li>Imagined speech was decoded within a person at chance</li>
+<li>Scalp recordings are faster than a key press</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> Mean cross-person accuracy lay within 0.006 of chance on every corpus, while within-person references lay above it. See §118.2.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s118">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (trace).</strong> ★ to ★★. Every input is assumed for practice, and the formulas are PROPOSED. <strong>(a)</strong> Five futures have chances 0.35, 0.21, 0.126, 0.0756 and 0.0454. Only one can be right, a hit is worth 20, each costs 2 to prepare, and all are ready in time. How many should be prepared, and what is the plan worth? <strong>(b)</strong> With three different futures in each of 50 rounds a day, each discarded one escapes isolation with probability 0.001. How often does something escape? <strong>(c)</strong> What changes if each future makes one web request?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Prepare while the chance times the benefit exceeds the cost. For (b), at least two of the three are discarded every round.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(a)</strong> Prepare while 20<em>p</em> is more than 2, so while <em>p</em> is above 0.10. Three qualify. Their values are 5.00, 2.20 and 0.52, a total of 7.72. The fourth would add −0.49, for 7.23. Coverage is 0.35 + 0.21 + 0.126 = 0.686.</p>
+<p><strong>(b)</strong> 2 × 50 × 0.001 = 0.1 a day, or one every 10 days.</p>
+<p><strong>(c)</strong> A request always reaches the outside, so the escape is certain: at least 100 unneeded disclosures a day. Better isolation cannot fix that. Only not sending can. This is why class C waits, under the classes LOCKED on 23 December 2026.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (analysis).</strong> ★★★ Gate G1 is LOCKED: the one-sided lower 95% bound on the top-3 rate must be at least 0.40, over 800 scored commands. Assume 24 commands a day and a within-day correlation of 0.05. <strong>(a)</strong> How many independent commands are the 800 worth? <strong>(b)</strong> What observed rate passes? <strong>(c)</strong> How likely is a pass if the true rate is 0.40, 0.45 or 0.50, and what true rate passes four times in five? <strong>(d)</strong> After 7 warm-up days, how long does the run take, and how few commands a day would hit the 60-day stop first?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Clustering divides the information by 1 + (m − 1) × correlation, where m is the number of commands a day. Then solve x − 1.645 √(x(1 − x)/n) = 0.40.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(a)</strong> 1 + 23 × 0.05 = 2.15, and 800 / 2.15 = 372.</p>
+<p><strong>(b)</strong> Solving gives an observed rate of 0.442.</p>
+<p><strong>(c)</strong> With the normal approximation: about 5%, 62% and 99%. A true rate of about 0.464 passes 80% of the time.</p>
+<p><strong>(d)</strong> 800 / 24 is 33.3 days, so about 41 days with the warm-up. In the 53 days between the warm-up and the stop, 800 commands need 15.1 a day.</p>
+<p>The gate is stricter than 40% sounds. It was fixed before any logging began, so the warning is a reason to read the result carefully and not a reason to move the bar.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (analysis).</strong> ★ to ★★★. Prices are the published ones used in §118.19; every volume is assumed. All amounts are in US dollars. <strong>(a)</strong> A day has 300 commands on Haiku 5.5: a stable front of 3,000 tokens (240 cache reads at 0.01 per million, 60 cache writes at 0.125), 600 fresh tokens at 0.10 and 120 out at 0.50. What does it cost, with and without the cache? <strong>(b)</strong> Screen operation on Sonnet 5.6 takes 20 first writes of 8,000 tokens at 2.50, 160 reads of 14,000 at 0.10, 160 additions of 2,000 at 2.50 and 160 outputs of 250 at 10. Turns cost 0.1123, hedges 0.0293 and checks 0.0640. What share of the day is screen operation? <strong>(c)</strong> A night labels 20 million tokens in and 2 million out at 0.05 and 0.27, distils 3 million in and 0.4 million out at 1 and 5, and audits 1 million in and 0.1 million out at the same rates. How many nights does it need under a cap of 2.00, and would labelling in batch, at 0.03 and 0.18, help?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Work in millions of tokens. In (c), divide the total by the cap and round up.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p><strong>(a)</strong> Reads 0.0072, writes 0.0225, fresh 0.0180 and output 0.0180 make 0.0657. Without the cache, 300 × 3,600 tokens at 0.10 per million plus 0.0180 is 0.126. The cache saves 48%, and its writes are the largest single item.</p>
+<p><strong>(b)</strong> 0.400 + 0.224 + 0.800 + 0.400 = 1.824. The day is 2.03, so screen operation is 90%. Halving the new tokens per step would save 0.40, more than turns, hedges and checks cost together.</p>
+<p><strong>(c)</strong> Labels 1.54, distilling 5.00 and audit 1.50 total 8.04, which needs five nights, because four allow only 8.00. Batch labels cost 0.96, for a total of 7.46 and four nights. But the vendor's batch tier is not covered by its zero-retention terms, so that saving suits only traces with no personal data.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

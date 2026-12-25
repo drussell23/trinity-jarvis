@@ -3040,6 +3040,65 @@ body_sense:
 stall_ledger:
   max_records: 400
   max_age_s: 1209600
+# measured_run -- one measured run of a live JARVIS: memory, freezes, voice and sight together
+# (scripts/benchmarks/body; what arms inside JARVIS is backend/core/measured_run.py). The run adds only
+# what no other instrument keeps; it reads the memory observer's capture (memory_sovereign.observer), the
+# turn traces and gc-pauses.jsonl for the rest. Missing or malformed: the run does not start, and says what.
+#   queue: each instrument's rows wait here for their writer thread; past keep the oldest is dropped, counted.
+#   loop: a stall is the gap between two ticks of the loop, less heartbeat_interval_ms. At or over
+#     stall_threshold_ms it is a row; its place is looked at every sample_interval_ms while it lasts.
+#   imports: a module whose import cost at least this much time OR memory is a row.
+#   preflight: what a clean start is. refuse: the run does not start (--allow-dirty starts it, and every
+#     report of it says DIRTY). warn: said in the report. apps_mb: one app over this is named.
+#     beside: a process whose command line matches is named and the run refused.
+#     cpu_ms_per_s: an app using at least this much CPU during sample_s is named.
+#   compressed: how often each process's compressed memory is read (one `top` a reading, outside JARVIS).
+#   profiles: phases in order, seconds each; `say` is shown to the operator, evenly spaced. A phase named
+#     `boot` ends when the kernel marks `complete`, or at its seconds.
+#   growth: the slope of memory over time is fitted from after_boot_s on, over at least min_minutes.
+#   baseline: the run every report is compared with: its capture (memory observer folder) and turn session.
+measured_run:
+  queue: {keep: 4096, flush_every_s: 2, max_bytes: 67108864}
+  loop: {heartbeat_interval_ms: 25, stall_threshold_ms: 75, sample_interval_ms: 10, max_pending: 512}
+  imports: {record_over_ms: 5, record_over_mb: 0.5}
+  preflight:
+    sample_s: 3
+    refuse: {swap_used_mb: 1024, pressure_level: 2, load_per_cpu: 1.0}
+    warn: {uptime_hours: 24, swap_used_mb: 256, load_per_cpu: 0.5, apps_mb: 1500, cpu_ms_per_s: 300}
+    beside:
+      live_jarvis: 'unified_supervisor\.py'
+      comparison_engine: '(^|\s)-m\s+cmp\.engine(\s|$)'
+      mutation_run: 'hand_mut|(^|/)mutants\.py'
+      tests: '(^|\s)-m\s+pytest(\s|$)|(^|/)pytest(\s|$)'
+      renders: 'Blender(\s.*)?--background'
+  compressed: {every_s: 60, top: 12, timeout_s: 15}
+  profiles:
+    benchmark:
+      - {phase: boot, seconds: 180, say: []}
+      - {phase: idle, seconds: 120, say: []}
+      - phase: voice
+        seconds: 150
+        say: ["Hey JARVIS, what time is it?", "Hey JARVIS, tell me a one sentence fact about the moon.",
+              "Hey JARVIS, what is seventeen times six?", "Hey JARVIS, what time is it?",
+              "Hey JARVIS, tell me a one sentence fact about the sea."]
+      - phase: sight_and_action
+        seconds: 120
+        say: ["Hey JARVIS, what's on my screen?", "Hey JARVIS, open the Calculator.",
+              "Hey JARVIS, what's on my screen?"]
+      - phase: apps_open
+        seconds: 150
+        say: ["(open Chrome and VS Code now, and leave them open)", "Hey JARVIS, what time is it?",
+              "Hey JARVIS, what's on my screen?"]
+    soak:
+      - {phase: boot, seconds: 180, say: []}
+      - {phase: work, seconds: 2400, say: []}
+  growth: {after_boot_s: 120, min_minutes: 5}
+  report: {rows: 15}
+  baseline:
+    name: "2026-12-06"
+    capture: sovereign-20261206-190537-58491-1.jsonl
+    session: d0d3742cc6633235
+    stalls: {over_ms: 250, count: 107, worst_ms: 3220, minutes: 40}   # loop_sentinel's count, from that log
 # hands_ledger -- what the kernel keeps of each operation its hands close in an app, for the hands'
 # sense to read in O+V's process (backend/core/hands_ledger.py): structure only (the operation, its
 # outcome, the control's Accessibility role, the app's bundle identifier, whose display, how long

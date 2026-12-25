@@ -1774,7 +1774,7 @@ class VoiceLoop:
             # daemon heard the user begin and when the words arrived.
             async with turn_trace.turn(command_id, text=text, speech_started=heard_at, utterance=uid,
                                        speech_ms=payload.get("speech_ms"), words_at=words_at,
-                                       prelude=prelude,
+                                       prelude=prelude, speaker=check,
                                        speech_ended_ago_ms=payload.get("ended_ago_ms"),
                                        voiced_ms=payload.get("voiced_ms"),
                                        endpoint_wait_ms=payload.get("endpoint_wait_ms"),

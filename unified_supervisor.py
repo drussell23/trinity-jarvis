@@ -543,6 +543,13 @@ if _KERNEL_ENTRYPOINT and not (_ANSWER_AND_EXIT_FLAGS & _argv_options(_sys.argv[
         print(f"[KERNEL] memory observer: {_start_observer()}")
     except Exception as _obs_err:  # start() never raises; a broken import never stops the kernel
         print(f"[KERNEL] memory observer unavailable: {_obs_err}")
+    # What each import below costs, in time and memory: only in a measured run
+    # (backend/core/measured_run.py; scripts/benchmarks/body), else one lookup.
+    try:
+        from backend.core.import_ledger import install as _install_import_ledger
+        print(f"[KERNEL] import ledger: {_install_import_ledger()}")
+    except Exception as _il_err:
+        print(f"[KERNEL] import ledger unavailable: {_il_err}")
     # ...and the root logger gets its handlers now, before the imports below:
     # a module that logs while it is imported is then shown (or withheld) by
     # the terminal's view like any later record, and a stray
@@ -90044,6 +90051,13 @@ async def _run_kernel_with_bounded_teardown(args: argparse.Namespace) -> int:
     asyncio.get_running_loop().set_default_executor(
         _BoundedShutdownExecutor(thread_name_prefix="jarvis-default")
     )
+    # In a measured run, every stall of this loop from here on, with the line
+    # that held it (backend/core/loop_timeline.py); else one lookup.
+    try:
+        from backend.core.loop_timeline import start_if_measured
+        print(f"[KERNEL] loop timeline: {start_if_measured('kernel')}")
+    except Exception as _lt_err:  # noqa: BLE001 — a witness never blocks a boot
+        print(f"[KERNEL] loop timeline unavailable: {_lt_err}")
     return await async_main(args)
 
 

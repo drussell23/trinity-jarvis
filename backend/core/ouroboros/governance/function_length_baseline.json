@@ -2562,7 +2562,6 @@
 "backend/core/ouroboros/governance/control_plane_watchdog.py::ControlPlaneWatchdog.__init__": 35,
 "backend/core/ouroboros/governance/control_plane_watchdog.py::ControlPlaneWatchdog._maybe_capture_snapshot": 50,
 "backend/core/ouroboros/governance/control_plane_watchdog.py::ControlPlaneWatchdog._run": 87,
-"backend/core/ouroboros/governance/control_plane_watchdog.py::ControlPlaneWatchdog.start": 36,
 "backend/core/ouroboros/governance/control_plane_watchdog.py::_capture_thread_frames": 51,
 "backend/core/ouroboros/governance/convergence_reaper.py::ConvergenceReaper._tick_inner": 35,
 "backend/core/ouroboros/governance/convergence_reaper.py::register_shipped_invariants": 202,

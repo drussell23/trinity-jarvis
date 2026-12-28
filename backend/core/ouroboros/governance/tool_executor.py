@@ -864,16 +864,17 @@ _L1_MANIFESTS: Dict[str, ToolManifest] = {
     ),
     "web_fetch": ToolManifest(
         name="web_fetch", version="1.0",
-        description="Fetch a URL and return text content (HTML stripped)",
+        description="Fetch an https URL on the research allowlist and return its text (scripts and tags stripped)",
         arg_schema={"url": {"type": "string"}},
         capabilities=frozenset({"network"}),
     ),
     "web_search": ToolManifest(
-        name="web_search", version="1.0",
-        description="Search the web via DuckDuckGo, return titles/URLs/snippets from developer docs",
+        name="web_search", version="1.1",
+        description=("Search developer documentation on the web (policy-ordered backends, allowlisted hosts). "
+                     "Name a PyPI package in `package` to read its own records and GitHub release notes first."),
         arg_schema={
-            "query":       {"type": "string"},
-            "max_results": {"type": "integer", "default": 5},
+            "query":   {"type": "string"},
+            "package": {"type": "string", "default": ""},
         },
         capabilities=frozenset({"network"}),
     ),
@@ -4428,55 +4429,34 @@ class AsyncProcessToolBackend:
                 status=ToolExecStatus.EXEC_ERROR,
             )
 
-    async def _run_web_tool(self, call: ToolCall, timeout: float, cap: int) -> ToolResult:
-        """web_search / web_fetch through their circuit breakers.
-
-        The client is always closed (it leaked on a timeout before), and a
-        fetch that fails says WHY: an empty string let the model read a
-        refused domain as an empty page. A domain refused by the allowlist is
-        policy, not a broken server, and does not count against the breaker.
-        """
+    async def _run_web_tool(self, call: ToolCall, timeout: float, cap: int, op_id: str = "") -> ToolResult:
+        """web_search / web_fetch through governed web research
+        (``governance/web_research``: policy budget, Tier 0 first, the guard
+        on every request, scrubbed text, the op tainted ``external_web``)
+        and their circuit breakers. A refusal says WHY -- an empty string
+        would read as an empty web -- and, being policy rather than a broken
+        server, does not count against the breaker."""
         from urllib.parse import urlparse
         from backend.core.ouroboros.governance.external_breaker import guard
+        from backend.core.ouroboros.governance.web_research import research
+        args = call.arguments or {}
         if call.name == "web_search":
-            from backend.core.ouroboros.governance.web_search import WebSearchCapability
-            ws = WebSearchCapability()
-            try:
-                outcome = await guard(
-                    "web:search", lambda: ws.search(call.arguments.get("query", "")),
-                    timeout=timeout)
-                output = ws.format_for_prompt(outcome.value) if outcome.ok else ""
-            finally:
-                await ws.close()
+            key = "web:search"
+            work = lambda: research.web_search(op_id, str(args.get("query", "") or ""),  # noqa: E731
+                                               package=str(args.get("package", "") or ""))
         else:
-            from backend.core.ouroboros.governance.doc_fetcher import DocFetcher
-            url = str(call.arguments.get("url", "") or "")
-            fetcher = DocFetcher()
-            try:
-                outcome = await guard(
-                    f"web:fetch:{urlparse(url).hostname or 'invalid'}",
-                    lambda: fetcher.fetch_urls([url]), timeout=timeout,
-                    valid=lambda r: isinstance(r, (list, tuple)))
-            finally:
-                await fetcher.close()
-            output = ""
-            if outcome.ok:
-                fetched = [r for r in outcome.value if getattr(r, "success", False)]
-                output = "\n".join(r.text for r in fetched)
-                if not fetched:
-                    why = "; ".join(str(getattr(r, "error", "") or "no content")
-                                    for r in outcome.value) or "no content"
-                    return ToolResult(tool_call=call, output="",
-                                      error=f"web_fetch {url!r}: {why}",
-                                      status=ToolExecStatus.EXEC_ERROR)
+            url = str(args.get("url", "") or "")
+            key = f"web:fetch:{urlparse(url).hostname or 'invalid'}"
+            work = lambda: research.web_fetch(op_id, url)  # noqa: E731
+        outcome = await guard(key, lambda: research.refusal_as_value(work()), timeout=timeout)
         if not outcome.ok:
-            return ToolResult(
-                tool_call=call, output="",
-                error=f"{call.name} unavailable: {outcome.reason}",
-                status=(ToolExecStatus.TIMEOUT if outcome.reason == "timeout"
-                        else ToolExecStatus.EXEC_ERROR))
-        return ToolResult(tool_call=call, output=output[:cap],
-                          status=ToolExecStatus.SUCCESS)
+            return ToolResult(tool_call=call, output="", error=f"{call.name} unavailable: {outcome.reason}",
+                              status=(ToolExecStatus.TIMEOUT if outcome.reason == "timeout"
+                                      else ToolExecStatus.EXEC_ERROR))
+        if isinstance(outcome.value, Exception):
+            return ToolResult(tool_call=call, output="", error=f"{call.name} refused: {outcome.value}",
+                              status=ToolExecStatus.EXEC_ERROR)
+        return ToolResult(tool_call=call, output=outcome.value.text[:cap], status=ToolExecStatus.SUCCESS)
 
     async def _run_async_native_tool(
         self, call: ToolCall, policy_ctx: PolicyContext, timeout: float, cap: int,
@@ -4490,7 +4470,7 @@ class AsyncProcessToolBackend:
         try:
             output = ""
             if call.name in ("web_search", "web_fetch"):
-                return await self._run_web_tool(call, timeout, cap)
+                return await self._run_web_tool(call, timeout, cap, policy_ctx.op_id)
 
             elif call.name in ("web_browse", "web_follow", "web_cite"):
                 # §41.5 WebBrowser composer entry point. Routes through

@@ -148,6 +148,21 @@ def _dependency_audit() -> str:
         return f"dependency security audit: unknown ({type(exc).__name__})"
 
 
+def _web_research() -> str:
+    """Each search backend's health from the governed-research canary: a
+    scraper whose page stopped parsing, or that rate-limited, says so here
+    (degraded, and for how long it rests) instead of reading as an empty web."""
+    try:
+        from backend.core.ouroboros.governance.web_research import policy
+        from backend.core.ouroboros.governance.web_research.canary import canary
+        found = policy.settings()
+        if found is None:
+            return "web research: off (policy web_research is off or does not hold)"
+        return "\n".join(canary().lines(list(found.backend_order)))
+    except Exception as exc:  # noqa: BLE001
+        return f"web research: unknown ({type(exc).__name__})"
+
+
 def dispatch_senses_command(
     line: str,
     *,
@@ -170,6 +185,7 @@ def dispatch_senses_command(
         text = render(statuses, sense_sensor.mode(), findings=sub == "findings", now=time.time(),
                       declared=sense_registry.ids(), refused=sense_registry.intake_refuses(),
                       problems=sense_registry.problems())
-        return SensesDispatchResult(True, f"{text}\n{_dependency_audit()}" if text else _dependency_audit())
+        tail = f"{_dependency_audit()}\n{_web_research()}"
+        return SensesDispatchResult(True, f"{text}\n{tail}" if text else tail)
     except Exception as exc:  # noqa: BLE001
         return SensesDispatchResult(False, f"/senses failed: {type(exc).__name__}: {exc}")

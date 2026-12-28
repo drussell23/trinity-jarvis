@@ -427,10 +427,9 @@ _SOURCE_TO_GOVERNOR_SENSOR: Dict[str, str] = {
     "github_issue": "GitHubIssueSensor",
     "performance_regression": "PerformanceRegressionSensor",
     "cross_repo_drift": "CrossRepoDriftSensor",
-    "web_intelligence": "WebIntelligenceSensor",
     "vision_sensor": "VisionSensor",
     # Unmapped (no governor spec): architecture, roadmap,
-    # security_advisory — fall through to "governor.unregistered_sensor"
+    # web_intelligence (its sensor retired 2026-12-08), security_advisory — fall through to "governor.unregistered_sensor"
     # which always allows (safe default).
 }
 

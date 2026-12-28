@@ -3786,6 +3786,57 @@ recurring_failure:
   # Failures in a row after which the loop is reported degraded.
   degraded_after: 3
 
+# Governed web research (O+V, operator spec 2026-12-07; governance/web_research/). Read-only:
+# nothing here can change the repository. Everything fetched is outside text: it is scrubbed,
+# and an op that read it is tainted "external_web" and held for a human at GATE.
+web_research:
+  enabled: true
+  # Searches one op may run; the next is refused with this budget named.
+  max_queries_per_op: 6
+  # Bytes read from one response; the rest is never read.
+  max_fetch_bytes: 524288
+  # One request, connect to last byte.
+  timeout_s: 10
+  # Redirects followed by hand; every hop is checked again (scheme, host, address).
+  max_redirects: 3
+  # A fetched page is reused this long; after it, an ETag/Last-Modified revalidates it.
+  cache_ttl_s: 86400
+  # Search backends, tried in this order; one without its key is skipped, one the canary is
+  # resting is skipped. Each endpoint's host is reachable for that backend's own request only.
+  backend_order: [brave, duckduckgo]
+  backends:
+    brave:
+      endpoint: "https://api.search.brave.com/res/v1/web/search"
+      key_env: BRAVE_SEARCH_API_KEY
+    duckduckgo:
+      endpoint: "https://html.duckduckgo.com/html/"
+  # Results kept from one search (after the allowlist), and the text kept from each.
+  max_results: 3
+  max_snippet_chars: 2000
+  max_page_chars: 6000
+  user_agent: "JARVIS-Trinity/1.0 (governed web research)"
+  # Tier 0: structured sources, asked before any search when the question names a package.
+  tier0:
+    pypi_json: "https://pypi.org/pypi/{package}/json"
+    github_releases: "https://api.github.com/repos/{owner}/{repo}/releases?per_page={count}"
+    releases_count: 5
+  # Hosts (and their subdomains). tier1 is trusted documentation; tier2 is community writing,
+  # tagged as such. Only these are fetched. A search result elsewhere is dropped unless
+  # snippets_from_other_hosts, and even then only its snippet is shown, never fetched.
+  allowlist:
+    tier1: [pypi.org, api.github.com, github.com, raw.githubusercontent.com, gist.github.com,
+            docs.python.org, peps.python.org, readthedocs.io, readthedocs.org, stackoverflow.com,
+            stackexchange.com, fastapi.tiangolo.com, docs.pydantic.dev, docs.aiohttp.org,
+            pytorch.org, numpy.org, scikit-learn.org, redis.io, docs.sqlalchemy.org,
+            flask.palletsprojects.com, click.palletsprojects.com, cloud.google.com,
+            docs.aws.amazon.com, docs.anthropic.com, doc.rust-lang.org, pkg.go.dev, nodejs.org,
+            docs.npmjs.com, developer.mozilla.org]
+    tier2: [dev.to, realpython.com, testdriven.io, blog.rust-lang.org, go.dev, huggingface.co,
+            docs.docker.com, kubernetes.io, www.postgresql.org, wiki.python.org]
+    snippets_from_other_hosts: false
+  # The canary: a backend whose page no longer parses, or that rate-limits, is shown degraded
+  # in /senses and rested by loop_guard's backoff (site web_research.<backend>).
+
 # Recurring-loop pacing (backend/core/loop_guard.py). A loop that works out its wait before sleeping
 # can never spin: a wait that fails to compute, or is not a positive finite number, is said through
 # recurring_failure (K6) and waited out with jittered exponential backoff. Read each tick. Missing or

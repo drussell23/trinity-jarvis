@@ -101,6 +101,25 @@ def _libc() -> Any:
     return lib
 
 
+def _libc_holding_the_lock() -> Any:
+    """The same library through a handle that KEEPS the interpreter lock for
+    the call. For a call of a few microseconds: a ``CDLL`` call offers the
+    lock to any thread waiting for it, so a caller that asks often (the
+    import ledger: twice an import, thousands in a boot) is parked that
+    often behind whoever took it. On 2026-12-27 the event loop's thread was
+    found here 17 times, 0.5 to 1.8 s each, behind threads loading torch and
+    transformers -- for a read that takes 3.5 us.
+
+    This removes the offer, not the wait: a thread that keeps the lock in
+    native code still parks every other thread at its next switch point."""
+    lib = _cache.get("libc_held")
+    if lib is None:
+        lib = ctypes.PyDLL(_SYSTEM_LIBRARY)
+        lib.proc_pid_rusage.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+        _cache["libc_held"] = lib
+    return lib
+
+
 def ns_per_tick() -> float:
     """Nanoseconds per Mach time unit (CPU times are kept in these)."""
     if "ns_per_tick" not in _cache:
@@ -179,7 +198,7 @@ def usage(pid: int) -> Optional[Usage]:
     """Footprint (what Activity Monitor calls Memory), resident size, CPU,
     page-ins, wake-ups and disk; None when the process is gone or not ours."""
     raw = ctypes.create_string_buffer(struct.calcsize(_RUSAGE_FORMAT))
-    if _libc().proc_pid_rusage(pid, _RUSAGE_INFO_V4, raw) != 0:
+    if _libc_holding_the_lock().proc_pid_rusage(pid, _RUSAGE_INFO_V4, raw) != 0:
         return None
     f = dict(zip(_RUSAGE_V4, struct.unpack_from(_RUSAGE_FORMAT, raw.raw)))
     if f["proc_exit_abstime"]:

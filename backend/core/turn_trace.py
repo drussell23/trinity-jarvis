@@ -1140,21 +1140,43 @@ def structure(record: Mapping[str, Any]) -> Dict[str, Any]:
                      if isinstance(a, Mapping)]}
 
 
-def records(path: Optional[Path] = None) -> List[Dict[str, Any]]:
+def records(path: Optional[Path] = None, *, kept: Any = None) -> List[Dict[str, Any]]:
     """The kept turns, oldest first, as :func:`structure` -- the ledger's own
     reader (both files of the ring). A line that cannot be read is skipped;
     no file is no turns. Blocking (file reads): call it off the event loop.
-    NEVER raises."""
-    return [structure(record) for record in ring_records(trace_path() if path is None else Path(path))]
+    NEVER raises.
+
+    *kept* (:func:`kept_turns`): a reader's own memory of the ring. Only what
+    was appended since that reader's last read is read from disk; the turns
+    returned are the same."""
+    live = trace_path() if path is None else Path(path)
+    if kept is not None:
+        return kept.records(ring_parts(live))
+    return [structure(record) for record in ring_records(live)]
+
+
+def kept_turns() -> Any:
+    """A reader's own memory of the kept turns, for :func:`records`
+    (``ledger_cursor.Kept``: each file of the ring by its identity, how far it
+    was read, and its turns as :func:`structure` -- never the words). In
+    memory only, bounded by the ring."""
+    from backend.core import ledger_cursor
+    return ledger_cursor.Kept(structure)
+
+
+def ring_parts(path: Path) -> Tuple[Path, Path]:
+    """The files of the ring *path* (:func:`append_ring`), oldest first: its
+    older file, then itself."""
+    live = Path(path)
+    return live.with_name(live.name + ".1"), live
 
 
 def ring_records(path: Path) -> List[Dict[str, Any]]:
     """Every JSON object kept in the ring *path* (:func:`append_ring`),
     oldest first: its older file, then itself. A line that cannot be read is
     skipped; no file is nothing. Blocking (file reads). NEVER raises."""
-    live = Path(path)
     out: List[Dict[str, Any]] = []
-    for part in (live.with_name(live.name + ".1"), live):
+    for part in ring_parts(path):
         try:
             with open(part, encoding="utf-8") as fh:
                 for line in fh:
@@ -1329,6 +1351,7 @@ def reset_for_tests() -> None:
 
 
 __all__ = ["DONE", "FIRST_SOUND", "Prelude", "ROOT", "annotate", "as_record", "await_chain", "acted", "append_ring", "continues", "current_ref", "expect", "finish", "LOOK_FAILURES", "looked",
-           "interruption", "line_finished", "line_sent", "line_started", "milestone", "parked_at", "reset_for_tests",
-           "records", "ref_of", "ring_records", "set_outcome", "span", "speaker_not_admitted", "words_kept",
+           "interruption", "kept_turns", "line_finished", "line_sent", "line_started", "milestone", "parked_at",
+           "reset_for_tests", "records", "ref_of", "ring_parts", "ring_records", "set_outcome", "span",
+           "speaker_not_admitted", "words_kept",
            "start", "structure", "summary", "trace_path", "turn", "watch_deadlines"]

@@ -26,7 +26,6 @@
 "JarvisSystemKernel._retire_loading_server_after_handoff#1",
 "JarvisSystemKernel._start_backend_in_process#untried",
 "JarvisSystemKernel._start_frontend#1",
-"JarvisSystemKernel._start_reanimation_emitter._pressure_loop#untried",
 "JarvisSystemKernel._stop_loading_server#untried",
 "JarvisSystemKernel._verify_backend_ready#1",
 "JarvisSystemKernel._wait_for_backend_health#1",

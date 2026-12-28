@@ -1422,6 +1422,10 @@ cockpit:
   shadow_width: 120
   # A spend difference up to this many dollars is rounding, not a divergence.
   parity_spend_usd: 0.005
+  # The live region (running ops, spinner, frame, hint line) takes at most this share of the
+  # terminal's rows (spec section 17 L5): above 0, at most 1. The frame is never cut; the running
+  # ops' blocks give way, whole blocks first, then one line each.
+  max_live_region_ratio: 0.5
   # The five-sense snake on the input frame (spec section 15 feature 1, section 17 L3). It is posed
   # from semantic state only and moves only while O+V works; idle, needing you, or under
   # reduced_motion it rests still and no timer is armed.

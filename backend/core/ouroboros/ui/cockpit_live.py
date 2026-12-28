@@ -142,13 +142,16 @@ class CockpitLive:
                  legacy: Optional[Callable[[], Optional[Mapping[str, Any]]]] = None,
                  tally: Any = None, clock: Callable[[], float] = time.monotonic,
                  wall: Callable[[], float] = time.time,
-                 roster: Callable[[], Iterable[Any]] = roster_entries) -> None:
+                 roster: Callable[[], Iterable[Any]] = roster_entries,
+                 backlog: Optional[Callable[[], Optional[int]]] = None) -> None:
         self.mode, self.policy = mode, found
         self._publish, self._local, self._legacy, self._tally, self._clock = publish, local, legacy, tally, clock
+        self._backlog = backlog              # how many goals wait (``cockpit_sources.BacklogCount``)
         self._wall, self._heard, self._urgent = wall, {}, False   # sense -> when it last spoke (event time)
         self._roster = roster
         self._lock = threading.Lock()
-        self.vm = CockpitViewModel(repo_root=os.getcwd(), home=os.path.expanduser("~"))
+        self.vm = CockpitViewModel(repo_root=os.getcwd(), home=os.path.expanduser("~"),
+                                   max_live_ratio=found.max_live_ratio)
         self._changed, self._last_frame = True, None
         self._sent = 0                       # the ``appended`` the last published frame carried
         self._open_divergence: set = set()
@@ -210,11 +213,12 @@ class CockpitLive:
     def refresh(self) -> bool:
         """Read the non-event facts again; True when one changed."""
         spend = self._tally.spend() if self._tally is not None else None
+        waiting = self._backlog() if self._backlog is not None else None
         entries = list(self._roster())
         with self._lock:
             new = with_status(self.vm, mode=cockpit_sources.current_mode(),
-                              resting_mode=cockpit_sources.resting_mode(), spend=spend, **self._motion(self.vm),
-                              **self._agents(self.vm, entries))
+                              resting_mode=cockpit_sources.resting_mode(), spend=spend, backlog=waiting,
+                              **self._motion(self.vm), **self._agents(self.vm, entries))
             if new == self.vm:
                 return False
             self.vm, self._changed = new, True
@@ -341,7 +345,8 @@ async def serve(publish: Optional[Callable[[Dict[str, Any]], Any]] = None,
         logger.info("[cockpit] legacy: the view-model cockpit is not built")
         return
     tally = cockpit_sources.SpendTally(_LateGovernor())
-    live = CockpitLive(mode, found, publish=publish, local=local, legacy=read_legacy, tally=tally)
+    live = CockpitLive(mode, found, publish=publish, local=local, legacy=read_legacy, tally=tally,
+                       backlog=cockpit_sources.BacklogCount().pending)
     follower = None
     try:
         follower = await asyncio.to_thread(_follow, live)

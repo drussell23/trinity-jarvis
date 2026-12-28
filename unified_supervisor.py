@@ -60370,8 +60370,11 @@ class JarvisSystemKernel:
 
         async def _pressure_loop() -> None:
             while True:
-                await emitter.tick()
-                await asyncio.sleep(interval_s)
+                try:
+                    await emitter.tick()
+                except Exception as e:
+                    await _recurring_failure.after(e)
+                await asyncio.sleep(interval_s)  # outside the try: a failed pass keeps the pace
 
         task = create_safe_task(
             _pressure_loop(), name="reanimation-pressure-emitter"

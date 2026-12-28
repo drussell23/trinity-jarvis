@@ -326,17 +326,19 @@ def scope_line(vm: CockpitViewModel, width: int, unicode: bool = True) -> Option
     return scope_segments(vm.audio_scope, width, unicode, vm.reduced_motion)
 
 
-def _frame(vm: CockpitViewModel, width: int, unicode: bool, now: Optional[float]) -> List[Line]:
-    """The spinner line (while O+V works), the top rule with the snake, the
-    input, the bottom rule, the hint line, and the agent list (§6)."""
+def _frame(vm: CockpitViewModel, width: int, unicode: bool,
+           now: Optional[float]) -> Tuple[List[Line], List[Line], List[Line]]:
+    """The frame in three parts: above the input (the spinner line while O+V
+    works, the scope, the top rule with the snake); the input and its closing
+    rule; below it (the hint line and the agent list, §6)."""
     from backend.core.ouroboros.ui import cockpit_blocks  # it builds on this module
+    from backend.core.ouroboros.ui import cockpit_hints  # it builds on this module
     spinner = cockpit_blocks.spinner_line(vm, width, now)
     scope = scope_line(vm, width, unicode)
     bottom: Line = (("rule", _GLYPHS[bool(unicode)][0] * width),)
-    from backend.core.ouroboros.ui import cockpit_hints  # it builds on this module
-    return [line for line in (spinner, scope) if line] + [
-        top_rule(vm, width, unicode), *_input_lines(vm, width), bottom, hint_line(vm, width),
-        *cockpit_hints.agent_lines(vm, width, now)]
+    above = [line for line in (spinner, scope) if line] + [top_rule(vm, width, unicode)]
+    below = [hint_line(vm, width), *cockpit_hints.agent_lines(vm, width, now)]
+    return above, [*_input_lines(vm, width), bottom], below
 
 
 def _tasks(vm: CockpitViewModel, width: int, budget: Optional[int]) -> List[Line]:
@@ -357,15 +359,19 @@ def _tasks(vm: CockpitViewModel, width: int, budget: Optional[int]) -> List[Line
 
 
 def render_live(vm: CockpitViewModel, width: int, unicode: bool = True, *, rows: Optional[int] = None,
-                now: Optional[float] = None) -> Tuple[Line, ...]:
+                now: Optional[float] = None, prompt: bool = True) -> Tuple[Line, ...]:
     """The live region: the running ops' Task blocks above the frame. With
     *rows*, it is at most ``floor(rows * vm.max_live_ratio)`` lines
-    (L5); the frame is never cut, the Task blocks give way."""
-    frame = _frame(vm, width, unicode, now)
+    (L5); the frame is never cut, the Task blocks give way. With *prompt*
+    false the input and its closing rule are left out, for a terminal whose
+    own prompt draws them; their rows stay counted, since that prompt takes
+    them."""
+    above, own, below = _frame(vm, width, unicode, now)
     budget = None
     if rows is not None:
-        budget = max(0, math.floor(max(0, int(rows)) * float(vm.max_live_ratio)) - len(frame))
-    return tuple(_tasks(vm, width, budget) + frame)
+        frame = len(above) + len(own) + len(below)
+        budget = max(0, math.floor(max(0, int(rows)) * float(vm.max_live_ratio)) - frame)
+    return tuple(_tasks(vm, width, budget) + above + (own if prompt else []) + below)
 
 
 def _clipped(line: Line, width: int) -> Line:

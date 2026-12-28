@@ -43,8 +43,6 @@ _MAX_TURNS = int(os.environ.get("VISION_LEAN_MAX_TURNS", "10"))
 _OVERALL_TIMEOUT_S = float(os.environ.get("VISION_LEAN_TIMEOUT_S", "180"))
 _VISION_TIMEOUT_S = float(os.environ.get("VISION_LEAN_TIMEOUT_S", "30"))
 _CAPTURE_TIMEOUT_S = float(os.environ.get("VISION_LEAN_CAPTURE_TIMEOUT_S", "5"))
-_MAX_IMAGE_DIM = int(os.environ.get("VISION_LEAN_MAX_IMAGE_DIM", "1024"))
-_JPEG_QUALITY = int(os.environ.get("VISION_LEAN_JPEG_QUALITY", "70"))
 
 # --- Vision model routing ---
 # 1. The Mind (local_vision_client -> J-Prime): it picks the model that sees
@@ -189,8 +187,6 @@ class LeanVisionLoop:
 
     def __init__(self) -> None:
         self._screen_size: Optional[Tuple[int, int]] = None  # logical px
-        # Track the downscale ratio when image exceeds _MAX_IMAGE_DIM
-        self._last_coord_scale: float = 1.0
         # Computer Use coordinate scale (logical_screen / cu_display)
         self._cu_scale: Optional[Tuple[float, float]] = None
         # Visual Telemetry: monotonic perception counter
@@ -1835,128 +1831,6 @@ class LeanVisionLoop:
                 img_ref.clear()
                 img_ref["type"] = "text"
                 img_ref["text"] = "[earlier screenshot omitted]"
-
-    # ------------------------------------------------------------------
-    # Legacy: Step 1: CAPTURE
-    # ------------------------------------------------------------------
-
-    async def _capture_screen(
-        self,
-    ) -> Tuple[Optional[str], int, int]:
-        """Capture screenshot — tries FramePipeline first, falls back to screencapture.
-
-        Returns (base64_jpeg, width, height) or (None, 0, 0) on failure.
-        Image is downscaled to logical screen resolution so Claude coords
-        map directly to the actuator's coordinate space.
-        """
-        # --- Primary: FramePipeline.latest_frame (sub-10ms if running) ---
-        frame_data = self._try_frame_pipeline()
-        if frame_data is not None:
-            return self._process_frame(frame_data)
-
-        # --- Fallback: screencapture subprocess ---
-        return await self._capture_via_subprocess()
-
-    def _try_frame_pipeline(self):
-        """Try to get latest frame from the existing FramePipeline/VisionCortex."""
-        for import_path in (
-            "backend.vision.realtime.frame_pipeline",
-            "vision.realtime.frame_pipeline",
-        ):
-            try:
-                import importlib
-                mod = importlib.import_module(import_path)
-                # Try VisionCortex singleton
-                try:
-                    cortex_mod = importlib.import_module(import_path.replace("frame_pipeline", "vision_cortex"))
-                    cortex_cls = getattr(cortex_mod, "VisionCortex", None)
-                    if cortex_cls and hasattr(cortex_cls, "get_instance"):
-                        cortex = cortex_cls.get_instance()
-                        if cortex and hasattr(cortex, "_pipeline") and cortex._pipeline:
-                            frame = cortex._pipeline.latest_frame
-                            if frame is not None:
-                                logger.info("[LeanVision] Frame from VisionCortex (sub-10ms)")
-                                return frame
-                except Exception:
-                    pass
-
-                break  # Import succeeded but no frame available
-            except ImportError:
-                continue
-        return None
-
-    def _process_frame(self, frame_data) -> Tuple[Optional[str], int, int]:
-        """Convert a FrameData (numpy RGB array) to base64 JPEG."""
-        try:
-            from PIL import Image
-            img = Image.fromarray(frame_data.data)
-            if img.mode == "RGBA":
-                img = img.convert("RGB")
-            return self._downscale_and_encode(img)
-        except Exception as exc:
-            logger.warning("[LeanVision] FramePipeline frame processing failed: %s", exc)
-            return None, 0, 0
-
-    async def _capture_via_subprocess(self) -> Tuple[Optional[str], int, int]:
-        """Fallback: capture via screencapture subprocess."""
-        os.makedirs(_TMP_DIR, exist_ok=True)
-        tmp_path = os.path.join(_TMP_DIR, f"lean_{uuid.uuid4().hex[:8]}.png")
-
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                capture_gate.screencapture(), "-x", "-m", "-C", tmp_path,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            returncode = await asyncio.wait_for(
-                proc.wait(), timeout=_CAPTURE_TIMEOUT_S,
-            )
-            if returncode != 0:
-                logger.error("[LeanVision] screencapture exit code %d", returncode)
-                return None, 0, 0
-
-            from PIL import Image
-            img = Image.open(tmp_path)
-            if img.mode == "RGBA":
-                img = img.convert("RGB")
-            return self._downscale_and_encode(img)
-
-        except asyncio.TimeoutError:
-            logger.error("[LeanVision] screencapture timed out (%.1fs)", _CAPTURE_TIMEOUT_S)
-            return None, 0, 0
-        except Exception as exc:
-            logger.error("[LeanVision] capture error: %s", exc)
-            return None, 0, 0
-        finally:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-
-    def _downscale_and_encode(self, img) -> Tuple[Optional[str], int, int]:
-        """Downscale PIL image to logical screen coords and encode as base64 JPEG."""
-        from PIL import Image as _Image
-        capture_w, capture_h = img.size
-
-        # Downscale to logical screen resolution so Claude coords = actuator coords
-        logical_w, logical_h = self._get_logical_screen_size()
-        if logical_w > 0 and logical_h > 0 and (capture_w, capture_h) != (logical_w, logical_h):
-            img = img.resize((logical_w, logical_h), _Image.Resampling.LANCZOS)
-
-        # If still over max dimension, downscale further
-        cur_w, cur_h = img.size
-        if max(cur_w, cur_h) > _MAX_IMAGE_DIM:
-            ratio = _MAX_IMAGE_DIM / max(cur_w, cur_h)
-            img = img.resize((int(cur_w * ratio), int(cur_h * ratio)), _Image.Resampling.LANCZOS)
-            self._last_coord_scale = 1.0 / ratio
-        else:
-            self._last_coord_scale = 1.0
-
-        buf = io.BytesIO()
-        img.save(buf, format="JPEG", quality=_JPEG_QUALITY)
-        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-        final_w, final_h = img.size
-        return b64, final_w, final_h
 
     def _get_logical_screen_size(self) -> Tuple[int, int]:
         """Get the logical (non-Retina) screen dimensions.

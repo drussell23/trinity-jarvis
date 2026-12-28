@@ -10,6 +10,9 @@
   finished ops spent, and every reader -- this cockpit, the predictive
   budget, the soak breaker -- reads the same growing total.
 
+* **Backlog** (§9): ``backlog_store.view`` of the file intake reads -- the
+  count ``/backlog`` lists. Read again only when the file changed.
+
 Every reader here NEVER raises: a fact it cannot read is left as None, and
 the view model keeps the value it had.
 """
@@ -17,6 +20,7 @@ the view model keeps the value it had.
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any, Optional, Tuple
 
 from backend.core.ouroboros.ui.cockpit_view_model import HintPriority, Spend
@@ -120,4 +124,29 @@ class SpendTally:
             return None
 
 
-__all__ = ["SpendTally", "agent_tree_min_ops", "current_mode", "hint_priority", "resting_mode"]
+class BacklogCount:
+    """How many goals wait in the backlog, as ``/backlog`` lists them. The
+    file is read again only when it changed (its time and size)."""
+
+    def __init__(self, path: Optional[os.PathLike] = None) -> None:
+        self._path, self._seen, self._count = path, None, None
+
+    def pending(self) -> Optional[int]:
+        """The count now, or None if it cannot be read. BLOCKS."""
+        try:
+            from backend.core.ouroboros.governance import backlog_store
+            path = self._path if self._path is not None else backlog_store.default_path()
+            try:
+                found = os.stat(path)
+                seen: Tuple[int, ...] = (found.st_mtime_ns, found.st_size)
+            except OSError:
+                seen = ()                           # no file: an empty backlog
+            if seen != self._seen:
+                self._count, self._seen = int(backlog_store.view(path)["pending"]), seen
+            return self._count
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("[cockpit_sources] backlog not read: %s", exc)
+            return None
+
+
+__all__ = ["BacklogCount", "SpendTally", "agent_tree_min_ops", "current_mode", "hint_priority", "resting_mode"]

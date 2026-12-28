@@ -115,9 +115,26 @@ def attachment(op_id: Any, said: str, data: Dict[str, Any]) -> bool:
     return _publish("op.attachment", op_id, said, data)
 
 
+def plan_waiting(ctx: Any, plan_sha256: str) -> bool:
+    """The operation *ctx*'s plan (digest *plan_sha256*) waits for a person."""
+    return _publish("plan.waiting", getattr(ctx, "op_id", ""), "its plan waits for a person's approval",
+                    {"plan_sha256": str(plan_sha256 or "")})
+
+
+def plan_resolved(ctx: Any, decision: Any) -> bool:
+    """How the operation *ctx*'s plan was decided (a ``plan_gate.Decision``):
+    its verdict, what was said with it, and the digest it was about."""
+    verdict = str(getattr(getattr(decision, "verdict", None), "value", "") or "")
+    return _publish("plan.resolved", getattr(ctx, "op_id", ""), f"plan: {verdict}",
+                    {"verdict": verdict, "detail": str(getattr(decision, "detail", "") or "")[:200],
+                     "approver": str(getattr(decision, "approver", "") or ""),
+                     "plan_sha256": str(getattr(decision, "plan_sha256", "") or "")})
+
+
 def reset_for_tests() -> None:
     with _lock:
         _refs.clear()
 
 
-__all__ = ["attachment", "ended", "known_ref", "phase", "ref_for", "reset_for_tests", "started"]
+__all__ = ["attachment", "ended", "known_ref", "phase", "plan_resolved", "plan_waiting", "ref_for",
+           "reset_for_tests", "started"]

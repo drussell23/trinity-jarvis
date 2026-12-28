@@ -788,7 +788,9 @@ _NONRETRYABLE_TERMINAL_REASONS: "frozenset[str]" = frozenset({
     "plan_rejected",                 # human/plan-review rejected the plan
     "plan_required_unavailable",     # plan mandatory but generator unavailable
     "plan_review_unavailable",       # plan-review mandatory but unavailable
+    "plan_policy_unreadable",        # plan-review policy does not hold (fail closed)
     "plan_approval_expired",         # approval window elapsed
+    "deferred_approval_channel",     # nobody there to ask: put off, never generated
     "swebp_repo_root_rejected",      # repo-root boundary rejection
     "validation_infra_failure",      # infra-class VALIDATE failure (non-retry)
     "validation_budget_exhausted",   # VALIDATE budget gone

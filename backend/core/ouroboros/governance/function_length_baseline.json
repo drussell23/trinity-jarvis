@@ -4117,7 +4117,7 @@
 "backend/core/ouroboros/governance/pipeline_progress.py::register_shipped_invariants._validate_forward_flow_subset_of_op_context": 62,
 "backend/core/ouroboros/governance/pipeline_progress.py::register_shipped_invariants._validate_master_default_false": 39,
 "backend/core/ouroboros/governance/plan_approval.py::PlanApprovalController._resolve": 50,
-"backend/core/ouroboros/governance/plan_approval.py::PlanApprovalController.request_approval": 42,
+"backend/core/ouroboros/governance/plan_approval.py::PlanApprovalController.request_approval": 38,
 "backend/core/ouroboros/governance/plan_approval_repl.py::_cmd_history": 34,
 "backend/core/ouroboros/governance/plan_approval_repl.py::_cmd_mode": 34,
 "backend/core/ouroboros/governance/plan_approval_repl.py::_cmd_pending": 31,

@@ -521,6 +521,14 @@ def test_a_published_event_is_written_with_its_role_and_its_words(spine):
                      "refs": ["f-3"], "say": "fix the flaky test", "data": {"n": 1}}
 
 
+def test_a_plans_wait_is_told_under_its_operations_identifier(spine):
+    assert spine.publish("plan.waiting", "its plan waits", id="o-3", data={"plan_sha256": "a" * 64})
+    assert spine.publish("plan.resolved", "plan: plan_approved", id="o-3") and spine.flush(5)
+    assert [(e["kind"], e["id"]) for e in spine.ring.read().events] == [("plan.waiting", "o-3"),
+                                                                        ("plan.resolved", "o-3")]
+    assert es.CARRIES == {"plan": "op"}
+
+
 def test_who_can_be_named_by_the_publisher(spine):
     assert spine.publish("finding.opened", "the mic went quiet", id="f-1", who="hearing") and spine.flush(5)
     assert spine.ring.read().events[0]["who"] == "hearing"
@@ -534,6 +542,8 @@ def test_who_can_be_named_by_the_publisher(spine):
     ("op.phase", {"id": "o-0"}),
     ("op.phase", {"id": 7}),
     ("backlog.filed", {"id": "o-1"}),                   # a family that carries none
+    ("plan.waiting", {}),                               # a plan's events carry its op's identifier
+    ("plan.resolved", {"id": "f-1"}),                   # ... and no other family's
     ("op.phase", {"id": "o-1", "refs": ["nope"]}),
     ("op.phase", {"id": "o-1", "refs": ["o-2", 5]}),
 ])

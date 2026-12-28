@@ -2058,6 +2058,16 @@ allocator:
   # preemptible (sight's hedge leg, a look cancelled by a newer change), and a leg cut off before
   # its provider reports usage is settled at its hold.
   hold_at_ceiling: [sight_understand]
+  # A lane that fails one operation the same way again (governance/identical_failure.py; North
+  # Star design 2.5). A failed attempt is known by the validator's verdict, the error class and
+  # the failing tests. Once that signature has recurred `recurrences` times on one operation and
+  # lane -- the design's "recurs twice" -- no further attempt on that lane is admitted for it
+  # (no retry, micro-fix or L2), and the operation ends `identical_failure`: the escalation to
+  # the next lane (2.3) is not built. With this block absent or unsound nothing is refused.
+  identical_failure:
+    recurrences: 2
+    # Seconds an operation's counts are kept after its last failed attempt.
+    ttl_s: 3600
 
 task_budget:
   task_soft_cap_usd: 0.50

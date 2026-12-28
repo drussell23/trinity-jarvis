@@ -16,6 +16,9 @@ Usage:
     await VisionActivator.get_instance().ensure_vision()   # held until this task ends
     # then backend.vision.lean_loop.LeanVisionLoop carries out the goal
 
+    pipeline = await VisionActivator.get_instance().stream()   # the same hold, given the stream:
+    # a standing reader (VisionCortex's perception loop) reads it and starts none of its own
+
 A stream that failed is started again by the next task that asks -- unless
 the user stopped the capture or it is not authorised (said, never retried).
 The kernel's shutdown stops it (``leases.stop_every``).
@@ -76,12 +79,20 @@ class VisionActivator:
     def is_active(self) -> bool:
         return MAIN in self._leases.held
 
+    async def stream(self) -> Any:
+        """The main display's stream, running and held by the calling task
+        until it ends. A task holds it once, so a loop that asks each turn is
+        one reader, given the new stream when the old one failed or was
+        stopped. Raises, saying why, when it cannot start
+        (``leases.SightPaused``: the operator stopped sight)."""
+        return (await self._leases.acquire(MAIN)).resource
+
     async def ensure_vision(self) -> bool:
         """The main display's stream, running and held by the calling task
         until it ends. Idempotent within a task. False (said) when it cannot
         start."""
         try:
-            await self._leases.acquire(MAIN)
+            await self.stream()
             return True
         except Exception as exc:  # noqa: BLE001 -- every caller has another capture tier
             logger.error("[VisionActivator] Activation failed: %s", exc)

@@ -72403,7 +72403,10 @@ class JarvisSystemKernel:
         """Start, each on its own (one that fails is logged, the rest go on):
         the HUD face (backend.ui.hud_face), and the operator's global hotkeys --
         "stop looking" / "look again" (backend.core.global_hotkey, which says
-        loudly itself when a hotkey cannot be had)."""
+        loudly itself when a hotkey cannot be had). Then every native part
+        that is not built is said, once, with what its absence costs
+        (backend.core.native_presence): here and in the startup health report.
+        The boot goes on."""
         async def hud_face() -> None:
             from backend.ui.hud_face import supervisor_boot as _hud_face_boot
             self._hud_face = await _hud_face_boot(lambda: self.config.backend_port)
@@ -72412,7 +72415,14 @@ class JarvisSystemKernel:
             from backend.core.global_hotkey import supervisor_boot as _hotkey_boot
             await _hotkey_boot()
 
-        for what, start in (("HUD face", hud_face), ("global hotkeys", hotkeys)):
+        async def native_parts() -> None:
+            from backend.core import native_presence
+            issues = get_startup_issue_collector()
+            await native_presence.said_at_boot(
+                self.logger.warning,
+                lambda what, why: issues.add_warning(what, IssueCategory.SYSTEM, suggestion=why))
+
+        for what, start in (("HUD face", hud_face), ("global hotkeys", hotkeys), ("native parts", native_parts)):
             try:
                 await start()
             except Exception as err:  # noqa: BLE001 -- one start never blocks the next

@@ -14572,10 +14572,8 @@ class GovernedOrchestrator:
             failed_tests=_failed_tests,
             test_total=_test_total,
             test_failed=_test_failed,
-            failed_node_ids=tuple(dict.fromkeys(
-                str(t) for r in multi.adapter_results
-                for t in (getattr(r.test_result, "failed_tests", ()) or ()) if str(t)
-            )),
+            failed_node_ids=ValidationResult.reported_failures(multi.adapter_results),
+            error_class=str(getattr(_digest, "error_class", "") or ""),
             timed_out=any(
                 bool(getattr(r.test_result, "timed_out", False)) for r in multi.adapter_results
             ),

@@ -1418,10 +1418,20 @@ cockpit:
   status_poll_max_s: 8
   # The newest transcript blocks a cockpit gets when it attaches or asks for the whole model.
   snapshot_entries: 200
+  # A spoken turn's block (spec section 18.1) leaves the live region for the transcript once the
+  # turn has settled and every sense line it has is there (each line says how many: `of`). Lines
+  # that never come (sense_turns off, O+V's reader behind, events lost) must not hold it there:
+  # this many seconds after the turn settled, its block is shown as it stands. A starting value,
+  # not yet measured on a live run.
+  turn_commit_s: 5
   # The width the shadow cockpit renders at, off-screen.
   shadow_width: 120
   # A spend difference up to this many dollars is rounding, not a divergence.
   parity_spend_usd: 0.005
+  # The live region (running ops, spinner, frame, hint line) takes at most this share of the
+  # terminal's rows (spec section 17 L5): above 0, at most 1. The frame is never cut; the running
+  # ops' blocks give way, whole blocks first, then one line each.
+  max_live_region_ratio: 0.5
   # The five-sense snake on the input frame (spec section 15 feature 1, section 17 L3). It is posed
   # from semantic state only and moves only while O+V works; idle, needing you, or under
   # reduced_motion it rests still and no timer is armed.

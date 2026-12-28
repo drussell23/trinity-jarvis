@@ -12295,6 +12295,7 @@ class GovernedOrchestrator:
             OperationPhase.COMPLETE, generation=generation,
             terminal_reason_code="no_op_mode_veto",
         )
+        _op_events.vetoed(ctx.op_id, veto.position)
         await self._record_mode_veto(done, {
             "reason": "no_op_mode_veto", "position": veto.position,
             "before": phase, "candidates": n_cands,
@@ -12470,6 +12471,7 @@ class GovernedOrchestrator:
                 COMMIT_KEY,
             )
             durable = self._terminal_durability(committed_hash, promo)
+            _op_events.landed(op_id, committed_hash if durable else "", getattr(promo, "shas", ()))
             await self._stack.comm.emit_decision(
                 op_id=op_id,
                 outcome="applied",

@@ -459,8 +459,6 @@ Additionally:
 | `VISION_LEAN_MAX_TURNS` | `10` | Legacy max turns |
 | `VISION_LEAN_SETTLE_S` | `0.3` | Legacy settle delay |
 | `VISION_LEAN_TIMEOUT_S` | `180` | Legacy overall timeout |
-| `VISION_LEAN_MAX_IMAGE_DIM` | `1024` | Legacy max image dimension |
-| `VISION_LEAN_JPEG_QUALITY` | `70` | Legacy JPEG quality |
 
 ### Frame Pipeline
 

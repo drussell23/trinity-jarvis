@@ -67,6 +67,10 @@ logger = logging.getLogger(__name__)
 ROOT = "voice_turn"
 FIRST_SOUND = "first_sound"
 DONE = "done"
+#: The first line of the reply was handed to the voice (its text was ready to be spoken).
+FIRST_LINE = "first_line"
+#: Who spoke was settled (``voice_gate.SpeakerCheck``); below zero: before the words arrived.
+SPEAKER_KNOWN = "speaker_known"
 
 _DEFAULT_WATCH = "first_sound=6,fast_first_token=3,deep_first_token=6,plan_ready=10"
 
@@ -418,9 +422,12 @@ class Prelude:
                                 "attrs": {k: str(v) for k, v in attributes.items() if v is not None}})
 
 
-def _preceded(entry: _Turn, prelude: Optional[Prelude]) -> None:
+def _preceded(entry: _Turn, prelude: Optional[Prelude], speaker: Any = None) -> None:
     """*prelude*'s stages, recorded as the turn's own (their own ids, held by
-    the turn), measured from when its words arrived."""
+    the turn), measured from when its words arrived; and :data:`SPEAKER_KNOWN`,
+    whenever *speaker*'s check -- begun before the turn -- is answered."""
+    if speaker is not None:
+        speaker.when_answered(lambda moment: milestone(SPEAKER_KNOWN, turn_id=entry.turn_id, moment=moment))
     for i, s in enumerate(prelude.stages if prelude is not None else ()):
         entry.spans.append({"name": s["name"], "start_ms": entry.at(s["began"]),
                             "ms": round(max(s["ended"] - s["began"], 0.0) * 1000.0, 1), "status": s["status"],
@@ -433,7 +440,7 @@ def _preceded(entry: _Turn, prelude: Optional[Prelude]) -> None:
 async def turn(turn_id: str, *, text: str = "", speech_started: Optional[float] = None,
                speech_ms: Optional[float] = None, words_at: Optional[float] = None,
                speech_ended_ago_ms: Optional[float] = None, prelude: Optional[Prelude] = None,
-               utterance: str = "", **facts: Any):
+               utterance: str = "", speaker: Any = None, **facts: Any):
     """Trace the spoken turn *turn_id* while the enclosed command runs.
     *speech_started* / *words_at* are monotonic times (when the user began
     speaking, when the words arrived); *speech_ms* how long they spoke.
@@ -444,7 +451,8 @@ async def turn(turn_id: str, *, text: str = "", speech_started: Optional[float] 
     before this was opened (:class:`Prelude`). *utterance*: the id of the
     words this turn answers (the voice loop's ``Utterance.turn_id``) -- what
     another ledger of the same words keys by (``hearing_outcomes``' ``turn``),
-    kept so the two can be joined."""
+    kept so the two can be joined. *speaker*: the check of who spoke them
+    (``voice_gate.SpeakerCheck``); when it is answered is a moment of the turn."""
     if not enabled():
         yield None
         return
@@ -467,7 +475,7 @@ async def turn(turn_id: str, *, text: str = "", speech_started: Optional[float] 
             else:
                 entry.speech["end_of_speech_to_words_unmeasured"] = round(gap, 1)
     entry.speech.update({k: v for k, v in facts.items() if v is not None})
-    _preceded(entry, prelude)
+    _preceded(entry, prelude, speaker)
     try:
         tracer = _tracer()
         entry.span = tracer.start_span(ROOT, attributes={"turn_id": turn_id})
@@ -633,12 +641,13 @@ def annotate(span_obj: Any, **attributes: Any) -> None:
             setter(key, value)
 
 
-def milestone(name: str, *, turn_id: str = "", once: bool = True) -> None:
-    """Record that the current turn (or *turn_id*'s) reached *name* now."""
+def milestone(name: str, *, turn_id: str = "", once: bool = True, moment: Optional[float] = None) -> None:
+    """Record that the current turn (or *turn_id*'s) reached *name* now, or at
+    *moment* (monotonic) for work that began before the turn did."""
     entry = _of(turn_id) if turn_id else _current()
     if entry is None or (once and name in entry.milestones):
         return
-    entry.milestones[name] = entry.at()
+    entry.milestones[name] = entry.at(moment)
     entry.expected.pop(name, None)
     from backend.core import turn_spine
     turn_spine.milestone(entry.ref, name, entry.milestones[name])
@@ -864,6 +873,7 @@ def line_sent(turn_id: str) -> None:
     entry = _of(turn_id)
     if entry is not None:
         entry.lines["sent"] += 1
+        milestone(FIRST_LINE, turn_id=entry.turn_id)
         _sound_changed(entry)
 
 

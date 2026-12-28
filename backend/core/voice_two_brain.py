@@ -1359,11 +1359,12 @@ class VoiceTurn:
                       unsaid=note.unsaid if note and heard is None else "",
                       told=lambda: self.voice.heard)
         turn_trace.continues(turn_id if turn_id is not None else (note.turn_id if note else ""), how=how)
-        logger.info("[TwoBrain] the interrupted task goes on (%s): %s", how, deep.task[:80])
+        logger.info("[TwoBrain] the interrupted task goes on (%s, goal r%d): %s", how, deep.goal.revision,
+                    deep.goal.text[-80:])
         self.deep = deep
         deep.prefetch_identity()
         # In the conversation it reads as what it is: the same delegated task, changed.
-        self.acted = (DELEGATE, {"task": deep.task + (f" -- changed by the user to: {change}" if change else "")})
+        self.acted = (DELEGATE, {"task": deep.goal.text})
         return await self._work(resume=False)
 
     async def _go_on_after_acknowledgement(self) -> Optional[Dict[str, Any]]:
@@ -1696,7 +1697,8 @@ class VoiceTurn:
         return self._result(success=False)
 
     def _result(self, *, success: bool, command_type: str = "", pending: bool = False) -> Dict[str, Any]:
-        facts = self.deep.report.facts() if self.deep is not None else []
+        # What this turn adds: a step an earlier turn of the task reported is not reported again.
+        facts = self.deep.report.turn_facts() if self.deep is not None else []
         acted = self.deep is not None and self.deep.report.any_executed
         result = {"success": success, "response": self.voice.reply, "facts": facts,
                   "command_type": command_type or ("ACTION" if acted else "QUERY"),

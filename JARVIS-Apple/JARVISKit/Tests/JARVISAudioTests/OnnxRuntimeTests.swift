@@ -13,6 +13,7 @@ import Foundation
 import Testing
 import OnnxRuntimeBindings
 
+extension OneAtATime {
 @Suite struct OnnxRuntimeTests {
     /// The release `Package.swift` declares, read from its binary target's URL.
     static func declaredVersion() throws -> String {
@@ -61,4 +62,5 @@ import OnnxRuntimeBindings
         let sum = (try c.tensorData() as Data).withUnsafeBytes { $0.load(as: Float.self) }
         #expect(sum == 3.75)
     }
+}
 }

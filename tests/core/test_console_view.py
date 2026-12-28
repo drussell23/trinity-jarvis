@@ -12,6 +12,7 @@ from __future__ import annotations
 import asyncio
 import io
 import logging
+import os
 import sys
 import time
 
@@ -206,6 +207,174 @@ def test_keys_run_their_binding_and_other_keys_do_nothing():
         keys.handle(ch)
     assert pressed == ["v", "e", "e"]
     assert set(cv.key_bindings()) == {"v", "e"}
+
+
+def _keys_on_a_terminal(monkeypatch, pressed, poll_s=0.25):
+    """A listener on a real pseudo-terminal, already answering keys: (keys,
+    the terminal's far end)."""
+    import os
+    import pty
+    far, near = pty.openpty()
+    monkeypatch.setattr(sys, "stdin", os.fdopen(near, "r", closefd=True))
+    import termios
+    keys = cv.ConsoleKeys({"v": lambda: pressed.append(time.monotonic())}, poll_s=poll_s)
+    assert keys.start()
+    deadline = time.monotonic() + 2                  # a key typed before it listens would be echoed
+    while termios.tcgetattr(near)[3] & termios.ICANON and time.monotonic() < deadline:
+        time.sleep(0.005)
+    os.write(far, b"v")
+    deadline = time.monotonic() + 2
+    while not pressed and time.monotonic() < deadline:
+        time.sleep(0.005)
+    assert pressed, "a live terminal's key was not answered"
+    return keys, far
+
+
+def _ended_within(keys, seconds):
+    thread, t0 = keys._thread, time.monotonic()
+    thread.join(timeout=seconds)
+    return not thread.is_alive(), time.monotonic() - t0
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX terminal")
+def test_a_closed_terminal_ends_the_key_listener_instead_of_spinning(monkeypatch):
+    """2026-12-27, three shutdowns of three: the window JARVIS ran in was
+    closed, every read of it answered "nothing, and there never will be", and
+    the listener asked again at once -- 950 ms of CPU a second until the
+    150 s shutdown deadline ended the process."""
+    import os
+    pressed, reads = [], []
+    keys, far = _keys_on_a_terminal(monkeypatch, pressed)
+    real_read = os.read
+    monkeypatch.setattr(cv.os, "read", lambda fd, n: (reads.append(1), real_read(fd, n))[1])
+    reads.clear()
+    os.close(far)                                   # the window closes
+    ended, took = _ended_within(keys, 2.0)
+    assert ended and took < 0.05, f"the listener outlived its terminal ({took * 1000:.0f} ms)"
+    assert len(reads) <= 3, f"{len(reads)} reads of a terminal that had closed"
+    assert not cv.keys_listening() or keys._bindings is not None
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX terminal")
+def test_stopping_the_key_listener_does_not_wait_out_its_poll(monkeypatch):
+    import os
+    keys, far = _keys_on_a_terminal(monkeypatch, [], poll_s=5.0)   # a stop is not a poll away
+    time.sleep(0.05)                                 # it is waiting for the next key
+    try:
+        t0 = time.monotonic()
+        keys.stop()
+        assert time.monotonic() - t0 < 0.05
+    finally:
+        os.close(far)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX terminal")
+def test_a_terminal_that_cannot_be_restored_does_not_raise_in_the_listener(monkeypatch):
+    """The window is gone when the listener puts the terminal back as it was."""
+    import os
+    import termios
+    keys, far = _keys_on_a_terminal(monkeypatch, [])
+    failed = []
+    monkeypatch.setattr(cv.threading, "excepthook", lambda args: failed.append(args.exc_type))
+
+    def gone(*_a, **_k):
+        raise termios.error(5, "Input/output error")
+    monkeypatch.setattr(termios, "tcsetattr", gone)
+    os.close(far)
+    assert _ended_within(keys, 2.0)[0] and not failed
+
+
+_LISTENER_CHILD = """
+import os, sys, threading, time
+sys.path.insert(0, {repo!r})
+{before}
+from backend.core import console_view as cv
+heard = []
+keys = cv.ConsoleKeys({{"v": lambda: heard.append("v")}})
+assert keys.start()
+deadline = time.monotonic() + 1.5
+while not heard and time.monotonic() < deadline:        # the test types "v" meanwhile
+    time.sleep(0.02)
+t0 = time.monotonic()
+keys.stop()
+print("heard", len(heard), "stopped_in", round(time.monotonic() - t0, 3),
+      "left_behind", threading.active_count() - 1, flush=True)
+os._exit(0)
+"""
+
+#: The listener as it was: the terminal's mode changed "once its output has drained".
+_THE_OLD_WAY = ("import termios, tty\n"
+                "_now = tty.setcbreak\n"
+                "tty.setcbreak = lambda fd, when=termios.TCSAFLUSH: _now(fd, termios.TCSADRAIN)\n")
+
+
+def _let_go(far: int) -> None:
+    """Read what the terminal has to say: whatever waits for that is let go."""
+    os.set_blocking(far, False)
+    try:
+        while os.read(far, 65536):
+            pass
+    except (BlockingIOError, OSError):
+        pass
+
+
+def _listener_on_an_unread_terminal(before: str = "", limit_s: float = 10.0) -> dict:
+    """A key listener in a process of its own, on a terminal whose output
+    nobody reads, while "v" is typed -> what it reports: keys heard, how long
+    its stop took, threads it left behind.
+
+    THIS side holds the terminal's other end, so a child that does not end is
+    let go by reading that end -- the test can never leave a process that
+    cannot be ended (the run that found this, 2026-12-27, held both ends in
+    one process: it is still there)."""
+    import pty
+    import subprocess
+    from pathlib import Path
+    far, near = pty.openpty()
+    os.write(far, b"typed before anything listens\n")             # echoed back: output that is never read
+    script = _LISTENER_CHILD.format(repo=str(Path(__file__).resolve().parents[2]), before=before)
+    child = subprocess.Popen([sys.executable, "-c", script], stdin=near,
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    os.close(near)
+    try:
+        ends = time.monotonic() + limit_s
+        while child.poll() is None and time.monotonic() < ends:
+            os.write(far, b"v")
+            time.sleep(0.1)
+        if child.poll() is None:
+            _let_go(far)
+        try:
+            out, err = child.communicate(timeout=limit_s)
+        except subprocess.TimeoutExpired:
+            child.kill()
+            out, err = child.communicate()
+    finally:
+        os.close(far)
+    words = out.split()
+    assert len(words) == 6, f"the listener did not report: {out!r} {err[-1500:]}"
+    return {"heard": int(words[1]), "stopped_in": float(words[3]), "left_behind": int(words[5])}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX terminal")
+def test_a_terminal_whose_output_is_not_read_still_has_its_keys_and_a_clean_stop():
+    """The listener changed the terminal's mode "once its output has
+    drained". Output nobody reads (a pty left unread; a terminal paused with
+    Ctrl-S) never drains: the listener thread waited there for good -- no key
+    was answered, and its stop waited a second for it and left it behind.
+    The mode is changed NOW, both times."""
+    report = _listener_on_an_unread_terminal()
+    assert report["heard"] >= 1, "no key was answered"
+    assert report["stopped_in"] < 0.5 and report["left_behind"] == 0, report
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="a POSIX terminal")
+def test_the_freeze_is_real_and_the_test_above_would_see_it():
+    """Deliberately the old way, in the same harness: the listener never
+    listens and never ends. (Without this, the test above passing says
+    nothing: the freeze was first met by accident.)"""
+    report = _listener_on_an_unread_terminal(before=_THE_OLD_WAY)
+    assert report["heard"] == 0, "the old way answered a key: this harness does not make the freeze"
+    assert report["stopped_in"] >= 0.9 and report["left_behind"] == 1, report
 
 
 # --------------------------------------------------------------- the transcript

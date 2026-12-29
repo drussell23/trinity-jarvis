@@ -553,6 +553,13 @@ if _KERNEL_ENTRYPOINT and not (_ANSWER_AND_EXIT_FLAGS & _argv_options(_sys.argv[
         _configure_logging()
     except Exception as _lc_err:  # noqa: BLE001 -- main() configures it again
         print(f"[KERNEL] early logging setup failed: {_lc_err}")
+    # What each import below costs, in time and memory: only in a measured run
+    # (backend/core/measured_run.py; scripts/benchmarks/body), else one lookup.
+    try:
+        from backend.core.import_ledger import install as _install_import_ledger
+        print(f"[KERNEL] import ledger: {_install_import_ledger()}")
+    except Exception as _il_err:
+        print(f"[KERNEL] import ledger unavailable: {_il_err}")
 
 # This process declares what it is (backend/core/process_roles): a launch that
 # has yet to become the kernel or a viewer, or a command that answers and
@@ -921,6 +928,7 @@ from backend.core.process_identity import HARD_KILL_SIGNAL, may_signal as _may_s
 from backend.core import recurring_failure as _recurring_failure
 from backend.core import gcp_auth as _gcp_auth  # Google credentials/project without gcloud
 from backend.core import system_telemetry as _system_telemetry  # the one CPU reading
+from backend.core import process_cpu as _process_cpu  # one process's CPU between two looks
 import sqlite3
 import ssl
 import stat
@@ -1614,7 +1622,7 @@ except ImportError as _ie:
 #     └─ supervisor_gcp_controller.py              [VM decision delegate (via routers)]
 #           • Budget, cooldown, effectiveness gates
 #           • Stall recovery tracking
-#           • Used by hybrid_router / gcp_hybrid_prime_router
+#           • Used by hybrid_router
 #
 # DEPRECATED — do NOT import from:
 #   • intelligent_startup_orchestrator.py  (dead code, no active consumers)
@@ -1842,7 +1850,7 @@ try:
         safe_operation as async_safe_operation,
         # v210.0: Safe fire-and-forget task wrapper
         create_safe_task,
-        wait_for_fire_and_forget_tasks,
+        end_fire_and_forget_tasks,
         # v261.0: Shield critical wait_for() calls from task cancellation
         shielded_wait_for,
     )
@@ -1943,25 +1951,17 @@ except ImportError as _ie:
         
         return task
     
-    async def wait_for_fire_and_forget_tasks(timeout=5.0):
-        """Wait for all fire-and-forget tasks to complete."""
-        if not _fallback_fire_and_forget_tasks:
+    async def end_fire_and_forget_tasks(timeout=5.0, *, spare=()):
+        """Cancel the other fire-and-forget tasks, then give them *timeout* to take it
+        (never the calling task, nor one in *spare*); how many still run."""
+        kept = {asyncio.current_task(), *spare}
+        tasks = [t for t in list(_fallback_fire_and_forget_tasks) if t not in kept and not t.done()]
+        if not tasks:
             return 0
-        
-        tasks = list(_fallback_fire_and_forget_tasks)
-        logging.debug(f"[SafeTask] Waiting for {len(tasks)} pending tasks...")
-        
-        try:
-            done, pending = await asyncio.wait(tasks, timeout=timeout)
-            
-            # Cancel any remaining tasks
-            for task in pending:
-                task.cancel()
-            
-            return len(pending)
-        except Exception as e:
-            logging.debug(f"[SafeTask] Wait error: {e}")
-            return len(tasks)
+        for task in tasks:
+            task.cancel()
+        _done, pending = await asyncio.wait(tasks, timeout=timeout)
+        return len(pending)
 
 # =============================================================================
 # ENTERPRISE HARDENING STACK
@@ -3423,6 +3423,16 @@ def _get_env_float(key: str, default: float) -> float:
         return float(os.environ.get(key, default))
     except (ValueError, TypeError):
         return default
+
+
+def _teardown_seconds(key: str, fallback: float) -> float:
+    """How long the step *key* of the kernel's stop may take: the policy's
+    ``teardown.<key>`` (``backend/core/teardown``), else *fallback*."""
+    try:
+        from backend.core import teardown
+        return teardown.seconds(key, fallback)
+    except Exception:  # noqa: BLE001 -- a stop is never refused for want of a number
+        return fallback
 
 # ── v311.0: Organ Persistence Utilities ──────────────────────────────
 # Atomic JSON write/read for organ state persistence.
@@ -5813,7 +5823,18 @@ class KernelProcessInfo:
     repo_origin: str = "unknown"  # jarvis, prime, reactor
     cmdline: Optional[str] = None
     memory_mb: Optional[float] = None
-    cpu_percent: Optional[float] = None
+
+
+#: A kernel whose health request failed, by what its CPU clock showed meanwhile. One that could
+#: not be measured is DEGRADED: it is never called stuck on no evidence.
+_WITHOUT_AN_ANSWER = {
+    _process_cpu.Seen.ACTIVE: KernelHealthStatus.DEGRADED,
+    _process_cpu.Seen.UNKNOWN: KernelHealthStatus.DEGRADED,
+    _process_cpu.Seen.IDLE: KernelHealthStatus.UNRESPONSIVE,
+    _process_cpu.Seen.ZOMBIE: KernelHealthStatus.ZOMBIE,
+    _process_cpu.Seen.GONE: KernelHealthStatus.DEAD,
+}
+
 
 @dataclass
 class TakeoverResult:
@@ -6069,83 +6090,59 @@ class IntelligentKernelTakeover:
         1. Process is not a zombie
         2. Process is the expected type (Python running kernel)
         3. IPC socket is responsive
-        4. HTTP health endpoint responds (if available)
+        4. When it is not: whether the process worked meanwhile (its CPU clock
+           before and after the request -- backend/core/process_cpu.py)
         """
         info = KernelProcessInfo(pid=pid, status=KernelHealthStatus.UNKNOWN)
-
         try:
             import psutil
-
-            # Check if process exists
             if not psutil.pid_exists(pid):
                 info.status = KernelHealthStatus.DEAD
                 return info
-
             proc = psutil.Process(pid)
-
-            # Check for zombie
             if proc.status() == psutil.STATUS_ZOMBIE:
                 info.status = KernelHealthStatus.ZOMBIE
                 return info
-
-            # Get process info (v259.0: move blocking calls to executor)
-            try:
-                info.cmdline = " ".join(
-                    await asyncio.to_thread(proc.cmdline)
-                )
-                mem_info = await asyncio.to_thread(proc.memory_info)
-                info.memory_mb = mem_info.rss / (1024 * 1024)
-                info.cpu_percent = await asyncio.to_thread(proc.cpu_percent, 0.1)
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                pass
-
-            # Determine repo origin from cmdline
-            if info.cmdline:
-                if "prime" in info.cmdline.lower():
-                    info.repo_origin = "prime"
-                elif "reactor" in info.cmdline.lower():
-                    info.repo_origin = "reactor"
-                else:
-                    info.repo_origin = "jarvis"
-
-            # Try IPC health check
-            ipc_healthy = await self._check_ipc_health(pid)
-
-            if ipc_healthy:
+            await self._describe_kernel(proc, info)
+            before = _process_cpu.look(pid)
+            if await self._check_ipc_health(pid):
                 info.status = KernelHealthStatus.HEALTHY
             else:
-                # IPC failed - check if process is still doing something
-                try:
-                    # Give it a moment and check CPU (v259.0: non-blocking)
-                    await asyncio.sleep(0.2)
-                    cpu = await asyncio.to_thread(proc.cpu_percent, 0.2)
-                    if cpu > 0:
-                        # Process is doing something but IPC failed
-                        info.status = KernelHealthStatus.DEGRADED
-                    else:
-                        # Process is idle and IPC failed - likely hung
-                        info.status = KernelHealthStatus.UNRESPONSIVE
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    info.status = KernelHealthStatus.DEAD
-
-            # Load lock file info if available
-            holder = self.startup_lock.get_current_holder()
-            if holder:
-                info.lock_acquired_at = holder.get("acquired_at")
-                info.kernel_version = holder.get("kernel_version")
-                info.hostname = holder.get("hostname")
-
+                info.status = _WITHOUT_AN_ANSWER[await _process_cpu.since(pid, before, _process_cpu.rule())]
+            self._describe_lock_holder(info)
         except ImportError:
             # psutil not available - basic check only
-            if self._is_process_alive_basic(pid):
-                info.status = KernelHealthStatus.UNKNOWN
-            else:
-                info.status = KernelHealthStatus.DEAD
+            alive = self._is_process_alive_basic(pid)
+            info.status = KernelHealthStatus.UNKNOWN if alive else KernelHealthStatus.DEAD
         except Exception as e:
             self.logger.debug(f"[Takeover] Health check error: {e}")
             info.status = KernelHealthStatus.UNKNOWN
-
         return info
+
+    async def _describe_kernel(self, proc: Any, info: KernelProcessInfo) -> None:
+        """Fill in what the process says of itself: command line, memory, which repo it runs."""
+        import psutil
+        try:
+            info.cmdline = " ".join(await asyncio.to_thread(proc.cmdline))
+            mem_info = await asyncio.to_thread(proc.memory_info)
+            info.memory_mb = mem_info.rss / (1024 * 1024)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
+        if info.cmdline:
+            if "prime" in info.cmdline.lower():
+                info.repo_origin = "prime"
+            elif "reactor" in info.cmdline.lower():
+                info.repo_origin = "reactor"
+            else:
+                info.repo_origin = "jarvis"
+
+    def _describe_lock_holder(self, info: KernelProcessInfo) -> None:
+        """Fill in what the startup lock file records of its holder."""
+        holder = self.startup_lock.get_current_holder()
+        if holder:
+            info.lock_acquired_at = holder.get("acquired_at")
+            info.kernel_version = holder.get("kernel_version")
+            info.hostname = holder.get("hostname")
 
     async def _check_ipc_health(self, pid: int) -> bool:
         """
@@ -9551,6 +9548,26 @@ class StartupIssueCollector:
         "critical": "bold bright_magenta",
     }
 
+    #: The report's header for each level of health: its label, the ANSI
+    #: style and border, the Rich tag and border. One table for both
+    #: renderers; the level itself is not worked out here.
+    _HEALTH_HEADERS = {
+        "critical": ("🚨 CRITICAL", "\033[41m\033[37m\033[1m", "\033[31m", "jarvis.critical", "bright_magenta"),
+        "degraded": ("❌ DEGRADED", "\033[31m\033[1m", "\033[31m", "jarvis.error", "red"),
+        "warnings": ("⚠️  WARNINGS", "\033[33m\033[1m", "\033[33m", "jarvis.warning", "yellow"),
+        "healthy": ("✅ HEALTHY", "\033[42m\033[37m\033[1m", "\033[32m", "jarvis.success", "green"),
+    }
+
+    def _health_header(self, critical: int, errors: int, warnings: int) -> Tuple[Any, Tuple[str, ...]]:
+        """The one statement of health (``backend/core/health_snapshot``)
+        with this boot's problem counts in it, and the header row for its
+        level. The level is the worse of those counts and the pre-flight
+        checklist: the box said HEALTHY above a checklist that said the
+        voice did not work (2026-12-27), because each decided alone."""
+        from backend.core import health_snapshot
+        snapshot = health_snapshot.issues(critical, errors, warnings)
+        return snapshot, self._HEALTH_HEADERS[snapshot.level]
+
     def print_health_report(self, show_all: bool = False) -> None:
         """
         Print health report summary. v228.0: Rich-enhanced with Panel and Tree.
@@ -9589,14 +9606,8 @@ class StartupIssueCollector:
         MAGENTA = "\033[35m"; CYAN = "\033[36m"
         WHITE = "\033[37m"; BG_RED = "\033[41m"; BG_GREEN = "\033[42m"
 
-        if critical_count > 0:
-            health_status = f"{BG_RED}{WHITE}{BOLD} 🚨 CRITICAL {RESET}"; border_color = RED
-        elif error_count > 0:
-            health_status = f"{RED}{BOLD} ❌ DEGRADED {RESET}"; border_color = RED
-        elif warning_count > 0:
-            health_status = f"{YELLOW}{BOLD} ⚠️  WARNINGS {RESET}"; border_color = YELLOW
-        else:
-            health_status = f"{BG_GREEN}{WHITE}{BOLD} ✅ HEALTHY {RESET}"; border_color = GREEN
+        snapshot, (label, ansi, border_color, _tag, _edge) = self._health_header(critical_count, error_count, warning_count)
+        health_status = f"{ansi} {label} {RESET}" + (f"  {snapshot.summary()}" if snapshot.not_passed else "")
 
         print()
         print(f"{border_color}{'━' * 78}{RESET}")
@@ -9651,18 +9662,8 @@ class StartupIssueCollector:
     ) -> None:
         """v228.1: Rich-rendered health report with emoji-coded categories and vibrant styling."""
         # Overall status with emoji
-        if critical_count > 0:
-            status_text = "[jarvis.critical]🚨 CRITICAL[/jarvis.critical]"
-            border_style = "bright_magenta"
-        elif error_count > 0:
-            status_text = "[jarvis.error]❌ DEGRADED[/jarvis.error]"
-            border_style = "red"
-        elif warning_count > 0:
-            status_text = "[jarvis.warning]⚠️  WARNINGS[/jarvis.warning]"
-            border_style = "yellow"
-        else:
-            status_text = "[jarvis.success]✅ HEALTHY[/jarvis.success]"
-            border_style = "green"
+        snapshot, (label, _ansi, _edge, tag, border_style) = self._health_header(critical_count, error_count, warning_count)
+        status_text = f"[{tag}]{label}[/{tag}]"
 
         # Summary counts with emoji
         summary_parts = []
@@ -9674,6 +9675,9 @@ class StartupIssueCollector:
             summary_parts.append(f"[jarvis.warning]⚠️  {warning_count} warnings[/jarvis.warning]")
         if show_all and info_count:
             summary_parts.append(f"[jarvis.info]ℹ️  {info_count} info[/jarvis.info]")
+        if snapshot.not_passed:          # the checklist's half of the same statement
+            summary_parts.append(f"[{tag}]checklist {snapshot.checklist.replace('_', ' ')}: "
+                                 f"{', '.join(snapshot.not_passed)}[/{tag}]")
         if not summary_parts:
             summary_parts.append("[jarvis.success]✅ All systems operational[/jarvis.success]")
 
@@ -24557,7 +24561,7 @@ class GracefulDegradationManager(SystemService):
             import psutil
 
             _mem_pct = _mcp_memory_percent()
-            cpu = await asyncio.to_thread(psutil.cpu_percent, 0.1)
+            cpu = _system_telemetry.cpu_percent()
 
             # Determine degradation level
             new_level = 0
@@ -52477,7 +52481,6 @@ class ZombieProcessInfo:
     cmdline: str = ""
     age_seconds: float = 0.0
     memory_mb: float = 0.0
-    cpu_percent: float = 0.0
     status: str = ""
     repo_origin: str = ""
     is_orphaned: bool = False
@@ -52778,7 +52781,6 @@ class ComprehensiveZombieCleanup:
                             cmdline=cmdline[:200],
                             age_seconds=time.time() - proc.create_time(),
                             memory_mb=mem_info.rss / (1024 * 1024),
-                            cpu_percent=proc.cpu_percent(interval=0.05),
                             status=proc.status(),
                             repo_origin=port_to_service.get(conn.laddr.port, "unknown"),
                             detection_source=f"port_{conn.laddr.port}",
@@ -52842,7 +52844,6 @@ class ComprehensiveZombieCleanup:
 
         A process is zombie-like if:
         - Orphaned (PPID=1) AND sleeping AND has stale connections
-        - OR has many stale connections (>5) and <0.1% CPU
         - OR is in zombie/dead state
         """
         try:
@@ -52886,17 +52887,10 @@ class ComprehensiveZombieCleanup:
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         pass
 
-                    # Get CPU percent
-                    try:
-                        cpu_percent = psutil.Process(pid).cpu_percent(interval=0.05)
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        cpu_percent = 0.0
-
                     # Apply zombie heuristics
                     is_zombie_like = (
                         is_zombie_state or
-                        (is_orphaned and is_sleeping and stale_count > 0) or
-                        (stale_count > 5 and cpu_percent < 0.1)
+                        (is_orphaned and is_sleeping and stale_count > 0)
                     )
 
                     if is_zombie_like:
@@ -52911,7 +52905,6 @@ class ComprehensiveZombieCleanup:
                             cmdline=cmdline[:200],
                             age_seconds=time.time() - proc.create_time(),
                             memory_mb=memory_mb,
-                            cpu_percent=cpu_percent,
                             status=status,
                             is_orphaned=is_orphaned,
                             is_zombie_like=True,
@@ -60532,6 +60525,21 @@ class JarvisSystemKernel:
         self._is_shutting_down = True
         self._allow_background_task_registration = False
         self._shutdown_event.set()
+        self._refuse_child_starts(reason)
+
+    def _refuse_child_starts(self, reason: str) -> None:
+        """The shutdown has begun: from here on nothing starts O+V beside this
+        kernel (``ov_sibling.refuse_starts``). On 2026-12-27 a word from the
+        power authority started a new one 20 ms after "Shutdown complete".
+        Only a module already loaded is told: a shutdown imports nothing."""
+        why = getattr(getattr(self, "_signal_handler", None), "shutdown_reason", None) or reason
+        for name in ("backend.core.ov_sibling", "core.ov_sibling"):     # however it was imported
+            try:
+                sibling = sys.modules.get(name)
+                if sibling is not None:
+                    sibling.refuse_starts(str(why))
+            except Exception as exc:  # noqa: BLE001 -- a shutdown goes on
+                self.logger.debug("[Kernel] O+V starts not refused: %s", exc)
 
     def _track_background_task(
         self,
@@ -61177,7 +61185,7 @@ class JarvisSystemKernel:
             try:
                 await asyncio.wait_for(
                     self._display_pressure_controller.shutdown(),
-                    timeout=5.0,
+                    timeout=_teardown_seconds("display_pressure_stop_s", 5.0),
                 )
                 self.logger.info("[Kernel] DisplayPressureController shutdown complete (lease released)")
             except asyncio.TimeoutError:
@@ -61193,7 +61201,7 @@ class JarvisSystemKernel:
             if _gd_task is not None and not _gd_task.done():
                 _gd_task.cancel()
                 try:
-                    await asyncio.wait_for(_gd_task, timeout=2.0)
+                    await asyncio.wait_for(_gd_task, timeout=_teardown_seconds("ghost_display_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError):
                     pass
                 except Exception as _exc:
@@ -61240,7 +61248,7 @@ class JarvisSystemKernel:
                                 vm_manager.terminate_vm(
                                     vm_name, reason="emergency_shutdown", action=VMAction.STOP
                                 ),
-                                timeout=10.0,
+                                timeout=_teardown_seconds("vm_stop_s", 10.0),
                             )
                         except Exception as _exc:
                             self.logger.warning(
@@ -61261,7 +61269,7 @@ class JarvisSystemKernel:
                     shutdown_orchestrator,
                 )
                 try:
-                    await asyncio.wait_for(shutdown_orchestrator(), timeout=10.0)
+                    await asyncio.wait_for(shutdown_orchestrator(), timeout=_teardown_seconds("cross_repo_stop_s", 10.0))
                     self.logger.info("[Kernel] Cross-repo orchestrator shutdown complete")
                 except Exception as e:
                     self.logger.debug(f"[Kernel] Orchestrator shutdown error: {e}")
@@ -61273,7 +61281,7 @@ class JarvisSystemKernel:
         # GCP Lifecycle V2 bridge shutdown
         if self._lifecycle_bridge is not None:
             try:
-                await asyncio.wait_for(self._lifecycle_bridge.shutdown(), timeout=5.0)
+                await asyncio.wait_for(self._lifecycle_bridge.shutdown(), timeout=_teardown_seconds("gcp_bridge_stop_s", 5.0))
                 self.logger.info("[Kernel] GCP lifecycle bridge shutdown complete")
             except Exception as _bridge_err:
                 self.logger.debug(f"[Kernel] Lifecycle bridge shutdown error: {_bridge_err}")
@@ -61281,7 +61289,7 @@ class JarvisSystemKernel:
         # v207.0: Stop startup resilience coordinator (stops background recovery tasks)
         if self._startup_resilience:
             try:
-                await asyncio.wait_for(self._startup_resilience.stop(), timeout=5.0)
+                await asyncio.wait_for(self._startup_resilience.stop(), timeout=_teardown_seconds("startup_resilience_stop_s", 5.0))
                 self.logger.info("[Kernel] Startup resilience coordinator stopped")
             except asyncio.TimeoutError:
                 self.logger.debug("[Kernel] Startup resilience stop timed out")
@@ -61297,7 +61305,7 @@ class JarvisSystemKernel:
             if _recov_task is not None:
                 _recov_task.cancel()
                 try:
-                    await asyncio.wait_for(_recov_task, timeout=2.0)
+                    await asyncio.wait_for(_recov_task, timeout=_teardown_seconds("recovery_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError):
                     pass
                 except Exception as _exc:
@@ -61308,7 +61316,7 @@ class JarvisSystemKernel:
                 setattr(self, _recov_attr, None)
 
         # v237.0/v251.0: Stop AGI OS (prevents dangling tasks)
-        agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", 45.0))
+        agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", _teardown_seconds("agi_os_stop_s", 45.0)))
         try:
             from agi_os import stop_agi_os
             await asyncio.wait_for(stop_agi_os(), timeout=agi_stop_timeout)
@@ -61325,7 +61333,7 @@ class JarvisSystemKernel:
         if self._event_bus_initialized:
             try:
                 from backend.core.trinity_event_bus import shutdown_trinity_event_bus
-                await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=5.0)
+                await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=_teardown_seconds("event_bus_stop_s", 5.0))
                 self.logger.info("[Kernel] v243.1: TrinityEventBus shut down")
             except asyncio.TimeoutError:
                 self.logger.warning("[Kernel] v243.1: TrinityEventBus shutdown timed out (5s)")
@@ -61337,7 +61345,7 @@ class JarvisSystemKernel:
         if self._event_stream_initialized:
             try:
                 from backend.agi_os.proactive_event_stream import stop_event_stream
-                await asyncio.wait_for(stop_event_stream(), timeout=5.0)
+                await asyncio.wait_for(stop_event_stream(), timeout=_teardown_seconds("event_stream_stop_s", 5.0))
                 self.logger.info("[Kernel] v243.1: ProactiveEventStream shut down")
             except asyncio.TimeoutError:
                 self.logger.warning("[Kernel] v243.1: ProactiveEventStream shutdown timed out (5s)")
@@ -61353,7 +61361,7 @@ class JarvisSystemKernel:
         # Stop global hybrid orchestrator singleton if present.
         try:
             from core.hybrid_orchestrator import stop_orchestrator
-            await asyncio.wait_for(stop_orchestrator(), timeout=10.0)
+            await asyncio.wait_for(stop_orchestrator(), timeout=_teardown_seconds("hybrid_orchestrator_stop_s", 10.0))
             self.logger.debug("[Kernel] Hybrid orchestrator stopped")
         except Exception as e:
             self.logger.debug(f"[Kernel] Hybrid orchestrator cleanup error: {e}")
@@ -61365,7 +61373,7 @@ class JarvisSystemKernel:
                 from intelligence.model_lifecycle_manager import shutdown_lifecycle_manager
             except ImportError:
                 from backend.intelligence.model_lifecycle_manager import shutdown_lifecycle_manager
-            await asyncio.wait_for(shutdown_lifecycle_manager(), timeout=10.0)
+            await asyncio.wait_for(shutdown_lifecycle_manager(), timeout=_teardown_seconds("model_lifecycle_stop_s", 10.0))
             self.logger.debug("[Kernel] Model lifecycle manager stopped")
         except Exception as e:
             self.logger.debug(f"[Kernel] Model lifecycle manager cleanup error: {e}")
@@ -61382,7 +61390,7 @@ class JarvisSystemKernel:
         if self._backend_server or self._backend_server_task:
             await self._stop_backend_in_process(
                 reason="emergency-shutdown",
-                timeout=5.0,
+                timeout=_teardown_seconds("backend_stop_s", 5.0),
                 force_cancel_on_timeout=True,
             )
         # v253.2: Guard all .kill() calls against ProcessLookupError
@@ -61407,7 +61415,7 @@ class JarvisSystemKernel:
 
         try:
             if self._permission_manager and getattr(self._permission_manager, '_monitoring', False):
-                await asyncio.wait_for(self._permission_manager.stop_monitoring(), timeout=3.0)
+                await asyncio.wait_for(self._permission_manager.stop_monitoring(), timeout=_teardown_seconds("permission_monitor_stop_s", 3.0))
                 self.logger.info("[Kernel] Permission Manager monitoring stopped")
         except Exception as e:
             self.logger.debug(f"[Kernel] Permission Manager stop error: {e}")
@@ -61420,7 +61428,7 @@ class JarvisSystemKernel:
         # v261.0: Use shielded_wait_for — stop() must complete even if parent times out
         try:
             if self._n_optic_nerve and getattr(self._n_optic_nerve, '_is_running', False):
-                await shielded_wait_for(self._n_optic_nerve.stop(), timeout=5.0, name="n_optic_stop")
+                await shielded_wait_for(self._n_optic_nerve.stop(), timeout=_teardown_seconds("n_optic_stop_s", 5.0), name="n_optic_stop")
                 self.logger.info("[Kernel] N-Optic Nerve stopped")
         except asyncio.CancelledError:
             raise
@@ -61429,7 +61437,7 @@ class JarvisSystemKernel:
 
         try:
             if self._ghost_hands_orchestrator and getattr(self._ghost_hands_orchestrator, '_is_running', False):
-                await shielded_wait_for(self._ghost_hands_orchestrator.stop(), timeout=5.0, name="ghost_hands_stop")
+                await shielded_wait_for(self._ghost_hands_orchestrator.stop(), timeout=_teardown_seconds("ghost_hands_stop_s", 5.0), name="ghost_hands_stop")
                 self.logger.info("[Kernel] Ghost Hands Orchestrator stopped")
         except asyncio.CancelledError:
             raise
@@ -61449,7 +61457,7 @@ class JarvisSystemKernel:
         # Stop Agent Runtime (checkpoint all active goals)
         if hasattr(self, '_agent_runtime') and self._agent_runtime:
             try:
-                await asyncio.wait_for(self._agent_runtime.stop(), timeout=5.0)
+                await asyncio.wait_for(self._agent_runtime.stop(), timeout=_teardown_seconds("agent_runtime_stop_s", 5.0))
                 self.logger.info("[Kernel] Agent Runtime stopped")
             except asyncio.TimeoutError:
                 self.logger.debug("[Kernel] Agent Runtime stop timed out (5s)")
@@ -61458,13 +61466,13 @@ class JarvisSystemKernel:
 
         # v266.0: Cancel startup + loading server heartbeat tasks explicitly.
         try:
-            await self._stop_startup_progress_heartbeat(timeout=1.0)
-            await self._stop_loading_server_heartbeat(timeout=1.0)
+            await self._stop_startup_progress_heartbeat(timeout=_teardown_seconds("heartbeat_stop_s", 1.0))
+            await self._stop_loading_server_heartbeat(timeout=_teardown_seconds("heartbeat_stop_s", 1.0))
         except Exception as e:
             self.logger.debug(f"[Kernel] Heartbeat task cleanup error: {e}")
 
         # v262.0+: Cancel + drain background tasks via one deterministic code path.
-        _bg_cleanup_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", 10.0)
+        _bg_cleanup_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", _teardown_seconds("background_tasks_stop_s", 10.0))
         _, _still_pending = await self._cancel_and_drain_background_tasks(
             timeout_s=_bg_cleanup_timeout,
             reason=f"emergency:{reason}",
@@ -61480,7 +61488,7 @@ class JarvisSystemKernel:
         if hasattr(self, '_ws_router_process') and self._ws_router_process:
             try:
                 self._ws_router_process.terminate()
-                await asyncio.wait_for(self._ws_router_process.wait(), timeout=5.0)
+                await asyncio.wait_for(self._ws_router_process.wait(), timeout=_teardown_seconds("ws_router_stop_s", 5.0))
                 self.logger.info("[Kernel] WebSocket Router stopped")
             except Exception as _exc:
                 self.logger.warning(
@@ -61535,7 +61543,7 @@ class JarvisSystemKernel:
         # - "Task was destroyed but it is pending!"
         # - lingering backend health loops during forced exit paths.
         try:
-            await self._stop_orphan_singleton_health_loops(timeout_s=3.0)
+            await self._stop_orphan_singleton_health_loops(timeout_s=_teardown_seconds("health_loops_stop_s", 3.0))
         except Exception as _exc:
             self.logger.debug(
                 "[Shutdown] singleton health loop stop: %s: %s",
@@ -61546,7 +61554,7 @@ class JarvisSystemKernel:
         # This prevents "Task was destroyed but it is pending" and leaked
         # fire-and-forget tasks from surviving into interpreter shutdown.
         try:
-            pending_safe_tasks = await wait_for_fire_and_forget_tasks(timeout=2.0)
+            pending_safe_tasks = await end_fire_and_forget_tasks(timeout=_teardown_seconds("loose_tasks_stop_s", 2.0), spare=self._tasks_the_shutdown_needs())
             if pending_safe_tasks:
                 self.logger.debug(
                     f"[Kernel] {pending_safe_tasks} fire-and-forget task(s) still pending after drain"
@@ -61561,7 +61569,7 @@ class JarvisSystemKernel:
             # gathering it waited on itself for the cooperative window and
             # then cancelled the very task that finishes the process's exit.
             # Nor the reporter saying where this shutdown is (_report_slow_shutdown).
-            spared = {getattr(self, "_lifecycle_task", None), getattr(self, "_shutdown_reporter", None)}
+            spared = self._tasks_the_shutdown_needs()
             remaining_tasks = [
                 task for task in asyncio.all_tasks()
                 if task is not current_task and task not in spared and not task.done()
@@ -61574,7 +61582,7 @@ class JarvisSystemKernel:
                 try:
                     await asyncio.wait_for(
                         asyncio.gather(*remaining_tasks, return_exceptions=True),
-                        timeout=3.0,
+                        timeout=_teardown_seconds("remaining_tasks_wait_s", 3.0),
                     )
                 except asyncio.TimeoutError:
                     pass
@@ -61588,7 +61596,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             asyncio.gather(*still_alive, return_exceptions=True),
-                            timeout=5.0,
+                            timeout=_teardown_seconds("remaining_tasks_cancel_s", 5.0),
                         )
                     except asyncio.TimeoutError:
                         still_running = [
@@ -61607,7 +61615,7 @@ class JarvisSystemKernel:
         # These must stop BEFORE singleton resets (which clear module-level refs).
         if hasattr(self, '_websocket_coordinator') and self._websocket_coordinator is not None:
             try:
-                await asyncio.wait_for(self._websocket_coordinator.shutdown(), timeout=5.0)
+                await asyncio.wait_for(self._websocket_coordinator.shutdown(), timeout=_teardown_seconds("websocket_stop_s", 5.0))
                 self._websocket_coordinator = None
                 self.logger.debug("[Kernel] v266.2: WebSocketCoordinator shut down")
             except asyncio.TimeoutError:
@@ -61617,7 +61625,7 @@ class JarvisSystemKernel:
 
         try:
             from core.infrastructure_orchestrator import cleanup_infrastructure_on_shutdown
-            await asyncio.wait_for(cleanup_infrastructure_on_shutdown(), timeout=60.0)
+            await asyncio.wait_for(cleanup_infrastructure_on_shutdown(), timeout=_teardown_seconds("infrastructure_cleanup_s", 60.0))
             self.logger.debug("[Kernel] v266.2: InfrastructureOrchestrator cleaned up")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: InfraOrch cleanup timed out (60s)")
@@ -61657,7 +61665,7 @@ class JarvisSystemKernel:
             from backend.core.task_lifecycle_manager import get_task_manager
             _tlm = get_task_manager()
             if _tlm.get_active_count() > 0:
-                _tlm_result = await _tlm.shutdown_all(timeout=15.0)
+                _tlm_result = await _tlm.shutdown_all(timeout=_teardown_seconds("task_manager_stop_s", 15.0))
                 self.logger.info("[Kernel] v270.4: TLM shutdown: %s", _tlm_result)
         except ImportError:
             pass
@@ -61679,7 +61687,7 @@ class JarvisSystemKernel:
         # dead background tasks, and closed aiohttp sessions bleed into the next cycle.
         try:
             from backend.core.distributed_lock_manager import shutdown_lock_manager
-            await asyncio.wait_for(shutdown_lock_manager(), timeout=5.0)
+            await asyncio.wait_for(shutdown_lock_manager(), timeout=_teardown_seconds("lock_manager_stop_s", 5.0))
             self.logger.debug("[Kernel] v266.2: DLM singleton shut down")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: DLM shutdown timed out (5s)")
@@ -61688,7 +61696,7 @@ class JarvisSystemKernel:
 
         try:
             from backend.intelligence.unified_model_serving import shutdown_model_serving
-            await asyncio.wait_for(shutdown_model_serving(), timeout=10.0)
+            await asyncio.wait_for(shutdown_model_serving(), timeout=_teardown_seconds("model_serving_stop_s", 10.0))
             self.logger.debug("[Kernel] v266.2: ModelServing singleton shut down")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: ModelServing shutdown timed out (10s)")
@@ -61697,7 +61705,7 @@ class JarvisSystemKernel:
 
         try:
             from backend.core.prime_router import close_prime_router
-            await asyncio.wait_for(close_prime_router(), timeout=5.0)
+            await asyncio.wait_for(close_prime_router(), timeout=_teardown_seconds("prime_router_stop_s", 5.0))
             self.logger.debug("[Kernel] v266.2: PrimeRouter singleton closed")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: PrimeRouter close timed out (5s)")
@@ -61706,7 +61714,7 @@ class JarvisSystemKernel:
 
         try:
             from backend.core.gcp_vm_manager import shutdown_gcp_vm_manager
-            await asyncio.wait_for(shutdown_gcp_vm_manager(), timeout=10.0)
+            await asyncio.wait_for(shutdown_gcp_vm_manager(), timeout=_teardown_seconds("vm_manager_stop_s", 10.0))
             self.logger.debug("[Kernel] v266.2: GCPVMManager singleton shut down")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: GCPVMManager shutdown timed out (10s)")
@@ -61719,7 +61727,7 @@ class JarvisSystemKernel:
             from backend.core.trinity_event_bus import shutdown_trinity_event_bus
             # Safe to call again — shutdown_trinity_event_bus() is idempotent
             # (checks _bus is not None under lock)
-            await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=3.0)
+            await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=_teardown_seconds("event_bus_stop_s", 3.0))
             self.logger.debug("[Kernel] v266.2: TrinityEventBus singleton reset")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: TrinityEventBus reset timed out (3s)")
@@ -61729,7 +61737,7 @@ class JarvisSystemKernel:
         # v266.2: Close the startup progress reporter's aiohttp session.
         try:
             from loading_server import shutdown_progress_reporter
-            await asyncio.wait_for(shutdown_progress_reporter(), timeout=3.0)
+            await asyncio.wait_for(shutdown_progress_reporter(), timeout=_teardown_seconds("progress_reporter_stop_s", 3.0))
             self.logger.debug("[Kernel] v266.2: ProgressReporter session closed")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: ProgressReporter close timed out (3s)")
@@ -61793,35 +61801,37 @@ class JarvisSystemKernel:
         Provides idempotent access to emergency shutdown for external callers
         (e.g., finally blocks, signal handlers, CLI commands).
         """
-        # v266.1: Atomic shutdown guard — prevent TOCTOU race where two
-        # concurrent callers both pass the existing-task check before either
-        # creates the task. Use _shutting_down flag as fast atomic gate.
-        if self._state in (KernelState.STOPPED, KernelState.SHUTTING_DOWN):
+        # Whoever awaits this shutdown is not one of the tasks it drains.
+        with self._awaiting_the_shutdown():
+            # v266.1: Atomic shutdown guard — prevent TOCTOU race where two
+            # concurrent callers both pass the existing-task check before either
+            # creates the task. Use _shutting_down flag as fast atomic gate.
+            if self._state in (KernelState.STOPPED, KernelState.SHUTTING_DOWN):
+                existing = self._emergency_shutdown_task
+                if existing and not existing.done():
+                    self.logger.debug("[Kernel] Shutdown in progress; awaiting existing task")
+                    await asyncio.shield(existing)
+                return
+
             existing = self._emergency_shutdown_task
             if existing and not existing.done():
-                self.logger.debug("[Kernel] Shutdown in progress; awaiting existing task")
+                self.logger.debug("[Kernel] Emergency shutdown already in progress; awaiting existing task")
                 await asyncio.shield(existing)
-            return
+                return
 
-        existing = self._emergency_shutdown_task
-        if existing and not existing.done():
-            self.logger.debug("[Kernel] Emergency shutdown already in progress; awaiting existing task")
-            await asyncio.shield(existing)
-            return
-
-        self._emergency_shutdown_task = create_safe_task(
-            self._emergency_shutdown(reason=reason, expected=expected),
-            name="kernel-emergency-shutdown",
-        )
-        self._shutdown_reporter = create_safe_task(
-            self._report_slow_shutdown(self._emergency_shutdown_task),
-            name="kernel-shutdown-reporter",
-        )
-        try:
-            await asyncio.shield(self._emergency_shutdown_task)
-        finally:
-            if self._emergency_shutdown_task and self._emergency_shutdown_task.done():
-                self._emergency_shutdown_task = None
+            self._emergency_shutdown_task = create_safe_task(
+                self._emergency_shutdown(reason=reason, expected=expected),
+                name="kernel-emergency-shutdown",
+            )
+            self._shutdown_reporter = create_safe_task(
+                self._report_slow_shutdown(self._emergency_shutdown_task),
+                name="kernel-shutdown-reporter",
+            )
+            try:
+                await asyncio.shield(self._emergency_shutdown_task)
+            finally:
+                if self._emergency_shutdown_task and self._emergency_shutdown_task.done():
+                    self._emergency_shutdown_task = None
 
     async def _report_slow_shutdown(self, task: "asyncio.Task[Any]") -> None:
         """While *task* (the emergency shutdown) runs past a share of the
@@ -62287,7 +62297,6 @@ class JarvisSystemKernel:
                 pass
 
             # v266.0: early_invincible_task tracking removed (eager prewarm deleted).
-            # VM lifecycle is now pressure-driven via GCPHybridPrimeRouter.
 
             subsystem_active = False
             if in_startup_window and active_subsystem_reasons:
@@ -62664,6 +62673,29 @@ class JarvisSystemKernel:
             )
         except Exception:
             pass
+        return report
+
+    def _follow_voice(self, report: Any) -> Any:
+        """*report*, the checklist's, handed back as it came -- after this:
+        a voice that did not pass the checklist is asked again until it
+        does (``backend/core/voice_readiness``: at once when the audio
+        service says its voice changed, else on the policy's waits); the
+        pass is said in the terminal and put in the statement of health.
+        The checklist's line was a verdict for the whole session before
+        (2026-12-27: "not ready" while JARVIS answered aloud)."""
+        try:
+            from backend.core import flight_check, voice_readiness
+            from backend.core.console_view import narrate
+            probe = flight_check.probe_of(voice_readiness.KEY)
+            if probe is None or not voice_readiness.needs_following(report):
+                return report
+            task = create_safe_task(
+                voice_readiness.follow(probe, limit=flight_check.item_timeout_s(),
+                                       said=lambda outcome: narrate(f"Voice -- {outcome.detail}", "done")),
+                name="voice_readiness")
+            self._track_background_task(task, source="voice_readiness")
+        except Exception as exc:  # noqa: BLE001 -- the boot goes on with the checklist it has
+            self.logger.debug(f"[FlightCheck] the voice is not followed: {exc}")
         return report
 
     @staticmethod
@@ -67035,7 +67067,7 @@ class JarvisSystemKernel:
 
             # The pre-flight checklist: what the user relies on, exercised,
             # before anything is declared ready (backend/core/flight_check).
-            flight_report = await self._run_flight_check()
+            flight_report = self._follow_voice(await self._run_flight_check())
 
             self._mark_startup_activity("readiness_evaluation", stage=getattr(self, "_current_startup_phase", ""))  # inline: this phase's own work  # v278.1
             readiness_is_fully_ready = True  # Default to True for fallback
@@ -69171,6 +69203,7 @@ class JarvisSystemKernel:
         if not self._backend_server and not self._backend_server_task:
             return
 
+        self._end_live_streams(reason)
         if self._backend_server:
             self._backend_server.should_exit = True
 
@@ -69185,7 +69218,8 @@ class JarvisSystemKernel:
                 if force_cancel_on_timeout:
                     self._backend_server_task.cancel()
                     try:
-                        await asyncio.wait_for(self._backend_server_task, timeout=2.0)
+                        await asyncio.wait_for(self._backend_server_task,
+                                               timeout=_teardown_seconds("backend_cancel_s", 2.0))
                     except (asyncio.CancelledError, asyncio.TimeoutError):
                         pass
             except asyncio.CancelledError:
@@ -69197,6 +69231,20 @@ class JarvisSystemKernel:
                 self._backend_server_task = None
 
         self._backend_server = None
+
+    def _end_live_streams(self, reason: str) -> None:
+        """Before the in-process server is asked to stop: its live streams
+        end (``device_stream_manager.end_all``). A server waits for its open
+        responses, and a stream with nothing to send ends only when it is
+        told: the stop waited its whole 15 s on the HUD's stream
+        (2026-12-27). Only a module already loaded is told."""
+        for name in ("backend.api.device_stream_manager", "api.device_stream_manager"):   # however imported
+            try:
+                streams = sys.modules.get(name)
+                if streams is not None:
+                    streams.get_device_manager().end_all(reason=f"the server is stopping ({reason})")
+            except Exception as exc:  # noqa: BLE001 -- the stop goes on, bounded as before
+                self.logger.debug("[Kernel] live streams not ended: %s", exc)
 
     async def _start_backend_subprocess(self) -> bool:
         """Start backend as subprocess."""
@@ -78796,13 +78844,9 @@ class JarvisSystemKernel:
         # concurrently with Phase 0+ instead of blocking clean slate.
         # =====================================================================
         try:
-            _gcp_enabled = any([
-                os.getenv("GCP_ENABLED", "false").lower() == "true",
-                os.getenv("GCP_VM_ENABLED", "false").lower() == "true",
-                os.getenv("JARVIS_SPOT_VM_ENABLED", "false").lower() == "true",
-            ])
+            from backend.core.cloud_switch import gcp_enabled as _gcp_enabled   # the ONE switch (cloud.gcp.enabled)
 
-            if _gcp_enabled:
+            if _gcp_enabled():
                 async def _background_gcp_orphan_cleanup():
                     """Background GCP orphan cleanup (v253.0)."""
                     _logger = logging.getLogger("unified_supervisor")
@@ -83171,6 +83215,56 @@ class JarvisSystemKernel:
             except Exception as _exc:  # noqa: BLE001 -- diagnostics never break the lifecycle
                 self.logger.debug("[Kernel] checkpoint %s: %s", name, _exc)
 
+    @contextlib.contextmanager
+    def _awaiting_the_shutdown(self):
+        """While the calling task awaits the shutdown, the shutdown's drains
+        leave it alone (_tasks_the_shutdown_needs)."""
+        task = asyncio.current_task()
+        waiting = self.__dict__.setdefault("_shutdown_awaiters", set())
+        waiting.add(task)
+        try:
+            yield
+        finally:
+            waiting.discard(task)
+
+    def _tasks_the_shutdown_needs(self) -> Set["asyncio.Task[Any]"]:
+        """The tasks a shutdown neither waits for nor cancels while it drains
+        the rest: the lifecycle task (it finishes the process's exit), the
+        emergency shutdown itself, the reporter saying where it is, and every
+        task awaiting the shutdown (emergency_shutdown). The drain used to
+        wait its whole window for the task that was waiting for IT, then
+        cancel it -- and the caller went on as if the shutdown had ended."""
+        named = ("_lifecycle_task", "_emergency_shutdown_task", "_shutdown_reporter")
+        kept = {getattr(self, name, None) for name in named} | set(getattr(self, "_shutdown_awaiters", ()))
+        return {task for task in kept if task is not None}
+
+    def _begin_farewell(self, reason: str) -> None:
+        """Start the spoken farewell and go on stopping: it is said WHILE the
+        kernel stops. It used to be awaited before anything was stopped, and
+        every stop was held for as long as it took to say (1.9 s; the whole
+        5 s bound when the voice was busy -- 2026-12-27)."""
+        self._farewell = None
+        if self._narrator:
+            self._farewell = (time.monotonic(), create_safe_task(
+                self._narrator.narrate_shutdown(reason=reason), name="kernel-farewell"))
+
+    async def _finish_farewell(self, reason: str) -> None:
+        """Just before the voice is stopped: let the farewell end -- until
+        ``teardown.farewell_wait_s`` after it BEGAN, and not at all when
+        nobody is there to hear it (``teardown.unattended_reasons``: a closed
+        terminal). What is still being said then is cut; the voice stops next."""
+        began, task = getattr(self, "_farewell", None) or (0.0, None)
+        self._farewell = None
+        if task is None:
+            return
+        from backend.core import teardown
+        left = began + _teardown_seconds("farewell_wait_s", 5.0) - time.monotonic()
+        if left > 0 and not teardown.unattended(reason):
+            await asyncio.wait({task}, timeout=left)
+        if not task.done():
+            task.cancel()
+            self.logger.info("[Kernel] Farewell cut short (%s)", reason or "no reason given")
+
     def _shutdown_honoured(self) -> bool:
         return self._is_shutting_down or self._state in (
             KernelState.SHUTTING_DOWN, KernelState.STOPPED, KernelState.FAILED,
@@ -83377,20 +83471,10 @@ class JarvisSystemKernel:
             except Exception:
                 pass
 
-        # Voice narrator shutdown announcement
+        # The farewell is said while the kernel stops (_begin_farewell) and is
+        # given its time just before the voice is stopped (_finish_farewell).
+        self._begin_farewell(shutdown_reason)
         if self._narrator:
-            try:
-                # Bounded: narrate_shutdown waits for the speech to finish,
-                # and a wedged voice worker (MCI dead after an RDP reconnect)
-                # held cleanup here before anything was stopped -- past the
-                # point the shutdown enforcer can see, since cleanup has begun.
-                await asyncio.wait_for(
-                    self._narrator.narrate_shutdown(reason=shutdown_reason),
-                    timeout=_get_env_float("JARVIS_SHUTDOWN_NARRATION_TIMEOUT", 5.0),
-                )
-            except Exception as narr_err:
-                self.logger.debug(f"[Narrator] Shutdown announcement failed: {narr_err}")
-            
             # v186.0: Stop queue processor gracefully
             try:
                 if self._narrator._queue_processor_task:
@@ -83398,7 +83482,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             self._narrator._queue_processor_task,
-                            timeout=2.0
+                            timeout=_teardown_seconds("narrator_queue_stop_s", 2.0)
                         )
                     except (asyncio.CancelledError, asyncio.TimeoutError):
                         pass
@@ -83419,7 +83503,7 @@ class JarvisSystemKernel:
             if self._readiness_monitor_task and not self._readiness_monitor_task.done():
                 self._readiness_monitor_task.cancel()
                 try:
-                    await asyncio.wait_for(self._readiness_monitor_task, timeout=2.0)
+                    await asyncio.wait_for(self._readiness_monitor_task, timeout=_teardown_seconds("readiness_monitor_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError):
                     pass
                 self.logger.debug("[Kernel] Readiness monitor stopped")
@@ -83428,8 +83512,8 @@ class JarvisSystemKernel:
             if self._service_registry:
                 try:
                     await asyncio.wait_for(
-                        self._service_registry.shutdown_all(timeout_per=5.0),
-                        timeout=60.0,
+                        self._service_registry.shutdown_all(timeout_per=_teardown_seconds("service_stop_each_s", 5.0)),
+                        timeout=_teardown_seconds("services_stop_s", 60.0),
                     )
                     _ssr_stats = self._service_registry.stats
                     self.logger.info(
@@ -83451,12 +83535,12 @@ class JarvisSystemKernel:
             # v350.0: Stop elite dashboard + lifecycle narrator (last started, first stopped)
             if getattr(self, "_elite_dashboard", None) is not None:
                 try:
-                    await asyncio.wait_for(self._elite_dashboard.stop(), timeout=3.0)
+                    await asyncio.wait_for(self._elite_dashboard.stop(), timeout=_teardown_seconds("elite_dashboard_stop_s", 3.0))
                 except Exception as exc:
                     self.logger.debug("[Kernel] Elite dashboard stop: %s", exc)
             if getattr(self, "_lifecycle_narrator", None) is not None:
                 try:
-                    await asyncio.wait_for(self._lifecycle_narrator.stop(), timeout=3.0)
+                    await asyncio.wait_for(self._lifecycle_narrator.stop(), timeout=_teardown_seconds("lifecycle_narrator_stop_s", 3.0))
                 except Exception as exc:
                     self.logger.debug("[Kernel] Lifecycle narrator stop: %s", exc)
             # The host-topology watch (started with IPC) ends with the kernel.
@@ -83465,21 +83549,21 @@ class JarvisSystemKernel:
             # The dashboard feed (Zone 6.57) reads the bus: detach it first.
             if getattr(self, "_telemetry_feed", None) is not None:
                 try:
-                    await asyncio.wait_for(self._telemetry_feed.stop(), timeout=3.0)
+                    await asyncio.wait_for(self._telemetry_feed.stop(), timeout=_teardown_seconds("telemetry_feed_stop_s", 3.0))
                 except Exception as exc:
                     self.logger.debug("[Kernel] Telemetry feed stop: %s", exc)
                 self._telemetry_feed = None
             # ...then the TelemetryBus they consumed (started in Zone 6.14).
             try:
                 from backend.core.telemetry_contract import get_telemetry_bus
-                await asyncio.wait_for(get_telemetry_bus().stop(), timeout=3.0)
+                await asyncio.wait_for(get_telemetry_bus().stop(), timeout=_teardown_seconds("telemetry_bus_stop_s", 3.0))
             except Exception as exc:
                 self.logger.debug("[Kernel] Telemetry bus stop: %s", exc)
 
             # v305.0: Stop proactive drive first (reverse start order)
             if getattr(self, "_proactive_drive", None) is not None:
                 try:
-                    await asyncio.wait_for(self._proactive_drive.stop(), timeout=5.0)
+                    await asyncio.wait_for(self._proactive_drive.stop(), timeout=_teardown_seconds("proactive_drive_stop_s", 5.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Proactive drive stop failed: %s", exc)
 
@@ -83487,41 +83571,41 @@ class JarvisSystemKernel:
             # must not attach engines to a consciousness that is being stopped.
             if getattr(self, "_awareness_bootstrap", None) is not None:
                 try:
-                    await asyncio.wait_for(self._awareness_bootstrap.stop(), timeout=5.0)
+                    await asyncio.wait_for(self._awareness_bootstrap.stop(), timeout=_teardown_seconds("awareness_stop_s", 5.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Awareness bootstrap stop failed: %s", exc)
 
             # v304.0: Stop consciousness before iteration (reverse start order)
             if getattr(self, "_consciousness", None) is not None:
                 try:
-                    await asyncio.wait_for(self._consciousness.stop(), timeout=10.0)
+                    await asyncio.wait_for(self._consciousness.stop(), timeout=_teardown_seconds("consciousness_stop_s", 10.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Consciousness stop failed: %s", exc)
 
             # v303.0: Stop iteration service before intake layer (reverse start order)
             if getattr(self, "_iteration_service", None) is not None:
                 try:
-                    await asyncio.wait_for(self._iteration_service.stop(), timeout=10.0)
+                    await asyncio.wait_for(self._iteration_service.stop(), timeout=_teardown_seconds("iteration_service_stop_s", 10.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Iteration service stop failed: %s", exc)
 
             # v302.0: Stop intake layer before governed loop (reverse start order)
             if getattr(self, "_intake_layer", None) is not None:
                 try:
-                    await asyncio.wait_for(self._intake_layer.stop(), timeout=30.0)
+                    await asyncio.wait_for(self._intake_layer.stop(), timeout=_teardown_seconds("intake_stop_s", 30.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Intake layer stop failed: %s", exc)
 
             # v301.0: Stop governed loop before governance stack (dependency order)
             if getattr(self, "_governed_loop", None) is not None:
                 try:
-                    await asyncio.wait_for(self._governed_loop.stop(), timeout=30.0)
+                    await asyncio.wait_for(self._governed_loop.stop(), timeout=_teardown_seconds("governed_loop_stop_s", 30.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Governed loop stop failed: %s", exc)
 
             if getattr(self, "_governance_stack", None) is not None:
                 try:
-                    await asyncio.wait_for(self._governance_stack.stop(), timeout=30.0)
+                    await asyncio.wait_for(self._governance_stack.stop(), timeout=_teardown_seconds("governance_stack_stop_s", 30.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Governance stack stop failed: %s", exc)
 
@@ -83530,13 +83614,13 @@ class JarvisSystemKernel:
             if self._backend_server or self._backend_server_task:
                 await self._stop_backend_in_process(
                     reason="cleanup",
-                    timeout=_get_env_float("JARVIS_BACKEND_INPROC_STOP_TIMEOUT", 15.0),
+                    timeout=_get_env_float("JARVIS_BACKEND_INPROC_STOP_TIMEOUT", _teardown_seconds("backend_stop_s", 15.0)),
                     force_cancel_on_timeout=True,
                 )
 
             # Stop AGI OS before broad task cancellation so
             # subsystem-owned loops can unwind in dependency order.
-            agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", 45.0))
+            agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", _teardown_seconds("agi_os_stop_s", 45.0)))
             try:
                 from agi_os import stop_agi_os
                 await asyncio.wait_for(stop_agi_os(), timeout=agi_stop_timeout)
@@ -83553,7 +83637,7 @@ class JarvisSystemKernel:
             if self._event_bus_initialized:
                 try:
                     from backend.core.trinity_event_bus import shutdown_trinity_event_bus
-                    await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=5.0)
+                    await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=_teardown_seconds("event_bus_stop_s", 5.0))
                     self.logger.info("[Kernel] v243.1: TrinityEventBus shut down")
                 except asyncio.TimeoutError:
                     self.logger.warning("[Kernel] v243.1: TrinityEventBus shutdown timed out (5s)")
@@ -83565,7 +83649,7 @@ class JarvisSystemKernel:
             if self._event_stream_initialized:
                 try:
                     from backend.agi_os.proactive_event_stream import stop_event_stream
-                    await asyncio.wait_for(stop_event_stream(), timeout=5.0)
+                    await asyncio.wait_for(stop_event_stream(), timeout=_teardown_seconds("event_stream_stop_s", 5.0))
                     self.logger.info("[Kernel] v243.1: ProactiveEventStream shut down")
                 except asyncio.TimeoutError:
                     self.logger.warning("[Kernel] v243.1: ProactiveEventStream shutdown timed out (5s)")
@@ -83583,7 +83667,7 @@ class JarvisSystemKernel:
                 from core.hybrid_orchestrator import stop_orchestrator
                 await asyncio.wait_for(
                     stop_orchestrator(),
-                    timeout=_get_env_float("JARVIS_HYBRID_ORCH_STOP_TIMEOUT", 10.0),
+                    timeout=_get_env_float("JARVIS_HYBRID_ORCH_STOP_TIMEOUT", _teardown_seconds("hybrid_orchestrator_stop_s", 10.0)),
                 )
                 self.logger.debug("[Kernel] Hybrid orchestrator stopped")
             except Exception as hy_err:
@@ -83598,7 +83682,7 @@ class JarvisSystemKernel:
                     from backend.intelligence.model_lifecycle_manager import shutdown_lifecycle_manager
                 await asyncio.wait_for(
                     shutdown_lifecycle_manager(),
-                    timeout=_get_env_float("JARVIS_MODEL_LIFECYCLE_STOP_TIMEOUT", 10.0),
+                    timeout=_get_env_float("JARVIS_MODEL_LIFECYCLE_STOP_TIMEOUT", _teardown_seconds("model_lifecycle_stop_s", 10.0)),
                 )
                 self.logger.debug("[Kernel] Model lifecycle manager stopped")
             except Exception as ml_err:
@@ -83617,7 +83701,7 @@ class JarvisSystemKernel:
             # Cancel and drain background tasks via the kernel-owned registry.
             # This centralizes cancellation behavior and catches late registrations
             # that slip in near shutdown boundaries.
-            _bg_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", 10.0)
+            _bg_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", _teardown_seconds("background_tasks_stop_s", 10.0))
             _, _still_running = await self._cancel_and_drain_background_tasks(
                 timeout_s=_bg_timeout,
                 reason="cleanup",
@@ -83640,6 +83724,7 @@ class JarvisSystemKernel:
             # - Completes any pending speech queue
             # - Releases file locks
             # =====================================================================
+            await self._finish_farewell(shutdown_reason)
             if self._voice_orchestrator:
                 try:
                     await self._voice_orchestrator.stop()
@@ -83654,7 +83739,7 @@ class JarvisSystemKernel:
             if self._audio_recovery_task is not None:
                 self._audio_recovery_task.cancel()
                 try:
-                    await asyncio.wait_for(self._audio_recovery_task, timeout=2.0)
+                    await asyncio.wait_for(self._audio_recovery_task, timeout=_teardown_seconds("audio_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError, Exception):
                     pass
                 self._audio_recovery_task = None
@@ -83662,7 +83747,7 @@ class JarvisSystemKernel:
             if self._audio_health_task is not None:
                 self._audio_health_task.cancel()
                 try:
-                    await asyncio.wait_for(self._audio_health_task, timeout=2.0)
+                    await asyncio.wait_for(self._audio_health_task, timeout=_teardown_seconds("audio_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError, Exception):
                     pass
                 self._audio_health_task = None
@@ -83679,7 +83764,7 @@ class JarvisSystemKernel:
             if self._audio_bus is not None:
                 try:
                     await asyncio.wait_for(
-                        self._audio_bus.stop(), timeout=5.0,
+                        self._audio_bus.stop(), timeout=_teardown_seconds("audio_bus_stop_s", 5.0),
                     )
                     self.logger.info("[Kernel] AudioBus stopped")
                 except Exception as ab_err:
@@ -83712,7 +83797,7 @@ class JarvisSystemKernel:
                                         reason="session_shutdown",
                                         action=VMAction.STOP,
                                     ),
-                                    timeout=_get_env_float("JARVIS_VM_STOP_TIMEOUT", 15.0),
+                                    timeout=_get_env_float("JARVIS_VM_STOP_TIMEOUT", _teardown_seconds("vm_stop_s", 15.0)),
                                 )
                                 self.logger.info(f"[Kernel] VM '{vm_name}' stopped for session shutdown")
                             except asyncio.TimeoutError:
@@ -83738,7 +83823,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             shutdown_orchestrator(),
-                            timeout=_get_env_float("JARVIS_CROSS_REPO_STOP_TIMEOUT", 15.0),
+                            timeout=_get_env_float("JARVIS_CROSS_REPO_STOP_TIMEOUT", _teardown_seconds("cross_repo_stop_s", 15.0)),
                         )
                         self.logger.info("[Kernel] Cross-repo orchestrator shutdown complete")
                     except asyncio.TimeoutError:
@@ -83770,7 +83855,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             self._backend_process.wait(),
-                            timeout=_get_env_float("JARVIS_BACKEND_PROC_STOP_TIMEOUT", 10.0),
+                            timeout=_get_env_float("JARVIS_BACKEND_PROC_STOP_TIMEOUT", _teardown_seconds("backend_process_stop_s", 10.0)),
                         )
                     except asyncio.TimeoutError:
                         try:
@@ -84248,7 +84333,7 @@ class JarvisSystemKernel:
             import psutil
 
             # v260.1: Quick CPU and memory check (MCP-aware)
-            cpu_percent = await asyncio.to_thread(psutil.cpu_percent, 0.05)
+            cpu_percent = _system_telemetry.cpu_percent()
             _mem_pct = _mcp_memory_percent()
 
             # Calculate load multiplier
@@ -84309,7 +84394,7 @@ class JarvisSystemKernel:
             # v260.1: Use MCP helpers (single broker read) instead of 3 psutil calls
             diagnostics["system"] = {
                 "cpu_count": psutil.cpu_count(),
-                "cpu_percent": await asyncio.to_thread(psutil.cpu_percent, 0.1),
+                "cpu_percent": _system_telemetry.cpu_percent(),
                 "memory_total_gb": _mcp_total_gb() or round(psutil.virtual_memory().total / (1024**3), 2),
                 "memory_available_gb": _mcp_available_gb() or round(psutil.virtual_memory().available / (1024**3), 2),
                 "memory_percent": _mcp_memory_percent() or psutil.virtual_memory().percent,
@@ -84577,7 +84662,7 @@ class JarvisSystemKernel:
 
             # CPU quota (informational)
             cpu_quota_percent = float(os.environ.get("JARVIS_CPU_QUOTA_PERCENT", "90"))
-            cpu_current = await asyncio.to_thread(psutil.cpu_percent, 0.1)
+            cpu_current = _system_telemetry.cpu_percent()
             result["quotas"]["cpu"] = {
                 "current_percent": cpu_current,
                 "quota_percent": cpu_quota_percent,
@@ -86359,7 +86444,7 @@ class JarvisSystemKernel:
 
             # CPU check
             cpu_count = psutil.cpu_count()
-            cpu_percent = await asyncio.to_thread(psutil.cpu_percent, 0.1)
+            cpu_percent = _system_telemetry.cpu_percent()
 
             result["cpu"] = {
                 "count": cpu_count,
@@ -89841,7 +89926,7 @@ async def async_main(args: argparse.Namespace) -> int:
             try:
                 from backend.core.thread_manager import final_thread_cleanup_async
                 cleanup_stats = await final_thread_cleanup_async(
-                    timeout=5.0,
+                    timeout=_teardown_seconds("thread_cleanup_s", 5.0),
                     force_terminate=True,
                     allow_daemon_conversion=False,  # Don't convert to daemon, we're exiting
                 )
@@ -90044,6 +90129,20 @@ async def _run_kernel_with_bounded_teardown(args: argparse.Namespace) -> int:
     asyncio.get_running_loop().set_default_executor(
         _BoundedShutdownExecutor(thread_name_prefix="jarvis-default")
     )
+    # In a measured run, every stall of this loop from here on, with the line
+    # that held it (backend/core/loop_timeline.py); else one lookup.
+    try:
+        from backend.core.loop_timeline import start_if_measured
+        print(f"[KERNEL] loop timeline: {start_if_measured('kernel')}")
+    except Exception as _lt_err:  # noqa: BLE001 — a witness never blocks a boot
+        print(f"[KERNEL] loop timeline unavailable: {_lt_err}")
+    # In a measured run whose profile asks for it, where each turn's memory went
+    # (backend/core/memory_attribution.py); else one lookup.
+    try:
+        from backend.core.memory_attribution import start_if_measured as _attribute_memory
+        print(f"[KERNEL] memory attribution: {_attribute_memory()}")
+    except Exception as _ma_err:  # noqa: BLE001 — a witness never blocks a boot
+        print(f"[KERNEL] memory attribution unavailable: {_ma_err}")
     return await async_main(args)
 
 

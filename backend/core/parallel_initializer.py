@@ -3013,7 +3013,7 @@ class ParallelInitializer:
             main_module = get_main_module(strict=False)
 
             # Import voice system components -- off the event loop: the
-            # voice API's import chain (ml_enhanced_voice_system and on)
+            # voice API's import chain
             # wedged the loop at boot (2026-10-14 20:56:22 stall dump).
             from backend.core.async_offload import import_off_loop
             voice = {}

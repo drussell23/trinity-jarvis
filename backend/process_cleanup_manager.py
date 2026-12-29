@@ -82,6 +82,7 @@ from backend.core.memory_types import (
     PressureTier,
     host_pressure_policy,
 )
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 if TYPE_CHECKING:
     from backend.core.memory_budget_broker import MemoryBudgetBroker
@@ -1034,7 +1035,7 @@ class HealthMonitor:
                 from core.async_system_metrics import get_cpu_percent_cached
                 cpu = get_cpu_percent_cached()
             except ImportError:
-                cpu = psutil.cpu_percent(interval=0.1)
+                cpu = machine_cpu_percent()
             self.metrics.current_cpu_usage_percent = cpu / 100.0
 
             if cpu >= self.cpu_critical_threshold * 100:
@@ -1567,7 +1568,7 @@ class EventDrivenCleanupTrigger:
                 from core.async_system_metrics import get_cpu_percent_cached
                 cpu = get_cpu_percent_cached()
             except ImportError:
-                cpu = psutil.cpu_percent(interval=0.1)
+                cpu = machine_cpu_percent()
 
             threshold_pct = self.cpu_pressure_threshold * 100.0
             recovery_floor = max(
@@ -3046,7 +3047,6 @@ class ProcessCleanupManager:
                 "api/jarvis_voice_api.py",
                 "api/unified_command_processor.py",
                 "api/voice_unlock_integration.py",
-                "voice/jarvis_voice.py",
                 "voice/macos_voice.py",
                 "engines/voice_engine.py",
             ],
@@ -4500,8 +4500,8 @@ class ProcessCleanupManager:
     def _prune_unvalidatable_bytecode(self) -> int:
         """Remove only bytecode the import system cannot check against its
         source -- never a live ``__pycache__`` (backend/core/bytecode_hygiene)."""
-        from backend.core.bytecode_hygiene import prune_unvalidatable_bytecode
-        return prune_unvalidatable_bytecode(Path(self.backend_path)).removed
+        from backend.core.bytecode_hygiene import prune_off_loop
+        return prune_off_loop(Path(self.backend_path))     # never a walk on an event loop's thread
 
     def _detect_code_changes(self) -> bool:
         """Detect if JARVIS code has changed since last run"""
@@ -5589,7 +5589,7 @@ class ProcessCleanupManager:
                 pct = (used / snap.physical_total * 100.0) if snap.physical_total > 0 else 0.0
                 avail_mb = snap.physical_free // (1024 * 1024) if snap.physical_free > 0 else 0
                 return {
-                    "cpu_percent": psutil.cpu_percent(interval=0.1),
+                    "cpu_percent": machine_cpu_percent(),
                     "memory_percent": pct,
                     "memory_available_mb": avail_mb,
                     "timestamp": datetime.now(),
@@ -5597,7 +5597,7 @@ class ProcessCleanupManager:
 
         # Legacy psutil fallback
         return {
-            "cpu_percent": psutil.cpu_percent(interval=0.1),
+            "cpu_percent": machine_cpu_percent(),
             "memory_percent": psutil.virtual_memory().percent,
             "memory_available_mb": psutil.virtual_memory().available // (1024 * 1024),
             "timestamp": datetime.now(),

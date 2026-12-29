@@ -897,6 +897,15 @@ def test_the_shipped_policy_gives_every_bound_and_ships_shut():
     assert profile_of(engine.CALLER)[0] == "strict"
 
 
+def test_sight_is_declared_to_the_screen_gate_by_its_own_name_and_gets_every_check():
+    """An unnamed caller gets the default, which is strict too: the resolved rule alone would
+    still hold with the policy's ``callers`` line deleted. The name itself must be there."""
+    from backend.core import frame_gate
+    gate = frame_gate._gate()
+    assert engine.CALLER == "sight_understand" and engine.CALLER in gate.callers     # never the default
+    assert gate.callers[engine.CALLER] == "strict" and frame_gate.profile_of(engine.CALLER)[0] == "strict"
+
+
 def test_a_path_that_raises_or_hangs_is_an_answer_never_an_exception(monkeypatch):
     async def boom(*a, **k):
         raise RuntimeError("socket closed")

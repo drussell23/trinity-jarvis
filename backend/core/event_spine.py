@@ -74,12 +74,19 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
-#: The identifier each family of events carries, by prefix. A family not named
-#: here carries none. This is the stream's schema, not a setting.
-ID_PREFIX: Dict[str, str] = {"finding": "f", "incident": "i", "op": "o", "turn": "v"}
+#: The identifier each family of events carries, by prefix (the letter before
+#: its "-"; declared, with every other reference prefix, in
+#: ``backend.core.ref_prefixes``). A family not named here carries none. This
+#: is the stream's schema, not a setting.
+ID_PREFIX: Dict[str, str] = {
+    family: prefix.rstrip("-") for family, prefix in (
+        ("finding", ref_prefixes.FINDING), ("incident", ref_prefixes.INCIDENT),
+        ("op", ref_prefixes.OP), ("turn", ref_prefixes.TURN))
+}
 
 #: Every kind of event. Closed: a kind is added here, with the code that publishes it.
 #: (The finding and incident kinds are the cockpit spec's schema, section 9; the
@@ -89,7 +96,7 @@ ID_PREFIX: Dict[str, str] = {"finding": "f", "incident": "i", "op": "o", "turn":
 KINDS: Tuple[str, ...] = (
     "finding.opened", "finding.closed",
     "incident.opened", "incident.closed",
-    "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment",
+    "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment", "op.tool", "op.diff", "op.undone",
     "backlog.filed", "backlog.taken",
     "turn.opened", "turn.milestone", "turn.look", "turn.act", "turn.settled",
     "sense.turn",

@@ -457,6 +457,8 @@ class TestRunnerAuthorityInvariant:
           * Slice 1 (inline_prompt_gate)
           * Controller substrate (inline_permission_prompt)
           * Verdict shapes (inline_permission)
+          * The reference-prefix registry (``backend.core.ref_prefixes``,
+            a stdlib-only leaf), imported by name from ``backend.core``
         Module-owned registration functions (``register_flags`` /
         ``register_shipped_invariants``) are STRUCTURALLY exempt —
         boot-time discovery only. Same exemption as Priority #6
@@ -465,6 +467,7 @@ class TestRunnerAuthorityInvariant:
             "backend.core.ouroboros.governance.inline_permission",
             "backend.core.ouroboros.governance.inline_permission_prompt",
             "backend.core.ouroboros.governance.inline_prompt_gate",
+            "backend.core.ref_prefixes",
         }
         tree = ast.parse(self._runner_source())
         registration_funcs = {"register_flags", "register_shipped_invariants"}
@@ -484,7 +487,8 @@ class TestRunnerAuthorityInvariant:
                     lineno = getattr(node, "lineno", 0)
                     if any(s <= lineno <= e for s, e in exempt_ranges):
                         continue
-                    if module not in allowed:
+                    named = {f"{module}.{a.name}" for a in node.names}
+                    if module not in allowed and not named <= allowed:
                         raise AssertionError(
                             f"Slice 2 imported module outside allowlist: "
                             f"{module!r} at line {lineno}"

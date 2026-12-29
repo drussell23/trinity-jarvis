@@ -35,9 +35,10 @@ returns empty strings.
 """
 from __future__ import annotations
 
+import importlib
 import logging
 import os
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Set, Tuple
 
 logger = logging.getLogger("Ouroboros.OCRAdapter")
 
@@ -47,49 +48,54 @@ _VISION_AVAILABLE: Optional[bool] = None
 _vision_modules: Dict[str, Any] = {}
 
 
+#: The PyObjC names the recogniser uses, by the framework each comes from.
+_NAMES: Dict[str, Tuple[str, ...]] = {
+    "Foundation": ("NSURL", "NSData", "NSDictionary"),
+    "Quartz": ("CGImageSourceCreateWithData", "CGImageSourceCreateWithURL", "CGImageSourceCreateImageAtIndex"),
+    "Vision": ("VNImageRequestHandler", "VNRecognizeTextRequest", "VNRequestTextRecognitionLevelFast",
+               "VNRequestTextRecognitionLevelAccurate"),
+}
+#: The failures already said as a warning: (where, the exception's type).
+_reported: Set[Tuple[str, str]] = set()
+
+
+def _bindings() -> Dict[str, Any]:
+    """Every name in ``_NAMES``, from its framework (ImportError where one is not installed)."""
+    return {name: getattr(importlib.import_module(framework), name)
+            for framework, names in _NAMES.items() for name in names}
+
+
 def _load_vision_framework() -> bool:
     """Import and cache the PyObjC Vision / Quartz / Foundation bindings.
 
-    Returns ``True`` on success, ``False`` on any ImportError (framework
-    not installed, running on Linux, etc.). First-call side effect
-    populates ``_vision_modules``; subsequent calls short-circuit.
+    Returns ``True`` on success, ``False`` where a framework or one of its names is missing
+    (not installed, running on Linux, etc.). First-call side effect populates
+    ``_vision_modules``; subsequent calls short-circuit.
     """
     global _VISION_AVAILABLE
     if _VISION_AVAILABLE is not None:
         return _VISION_AVAILABLE
     try:
-        from Foundation import NSURL, NSData
-        from Quartz import (
-            CGImageSourceCreateWithData,
-            CGImageSourceCreateWithURL,
-            CGImageSourceCreateImageAtIndex,
-        )
-        from Vision import (
-            VNImageRequestHandler,
-            VNRecognizeTextRequest,
-            VNRequestTextRecognitionLevelFast,
-            VNRequestTextRecognitionLevelAccurate,
-        )
-        _vision_modules.update({
-            "NSURL": NSURL,
-            "NSData": NSData,
-            "CGImageSourceCreateWithData": CGImageSourceCreateWithData,
-            "CGImageSourceCreateWithURL": CGImageSourceCreateWithURL,
-            "CGImageSourceCreateImageAtIndex": CGImageSourceCreateImageAtIndex,
-            "VNImageRequestHandler": VNImageRequestHandler,
-            "VNRecognizeTextRequest": VNRecognizeTextRequest,
-            "VNRequestTextRecognitionLevelFast": VNRequestTextRecognitionLevelFast,
-            "VNRequestTextRecognitionLevelAccurate": VNRequestTextRecognitionLevelAccurate,
-        })
+        _vision_modules.update(_bindings())
         _VISION_AVAILABLE = True
-    except ImportError as exc:
-        logger.debug(
-            "[OCRAdapter] macOS Vision framework unavailable "
-            "(install pyobjc-framework-Vision): %s",
-            exc,
-        )
+    except (ImportError, AttributeError) as exc:
+        logger.debug("[OCRAdapter] macOS Vision framework unavailable "
+                     "(install pyobjc-framework-Vision): %s", exc)
         _VISION_AVAILABLE = False
     return _VISION_AVAILABLE
+
+
+def _failed(where: str, exc: BaseException) -> str:
+    """Say that *where* failed, and answer with no text (this layer never raises).
+
+    The first failure of each kind is a warning and the same kind again is a debug line. Every
+    failure used to be a debug line, so a recogniser that failed on every picture -- and so read
+    nothing at all -- said nothing anyone saw (found 2026-12-28)."""
+    kind = (where, type(exc).__name__)
+    level = logging.DEBUG if kind in _reported else logging.WARNING
+    _reported.add(kind)
+    logger.log(level, "[OCRAdapter] %s failed: %s: %s", where, type(exc).__name__, exc)
+    return ""
 
 
 def recognize_text(frame_path: str) -> str:
@@ -115,8 +121,7 @@ def recognize_text(frame_path: str) -> str:
     try:
         source = _vision_modules["CGImageSourceCreateWithURL"](_vision_modules["NSURL"].fileURLWithPath_(frame_path), None)
     except Exception as exc:  # noqa: BLE001
-        logger.debug("[OCRAdapter] recognize_text failed on %s: %s", frame_path, exc)
-        return ""
+        return _failed("opening the picture's file", exc)
     return _recognize_source(source)
 
 
@@ -130,8 +135,7 @@ def recognize_image_bytes(data: bytes) -> str:
         blob = _vision_modules["NSData"].dataWithBytes_length_(bytes(data), len(data))
         source = _vision_modules["CGImageSourceCreateWithData"](blob, None)
     except Exception as exc:  # noqa: BLE001
-        logger.debug("[OCRAdapter] recognize_image_bytes failed: %s", exc)
-        return ""
+        return _failed("opening the picture's bytes", exc)
     return _recognize_source(source)
 
 
@@ -142,8 +146,7 @@ def _recognize_source(source: object) -> str:
             return ""
         image = _vision_modules["CGImageSourceCreateImageAtIndex"](source, 0, None)
     except Exception as exc:  # noqa: BLE001
-        logger.debug("[OCRAdapter] the picture could not be decoded: %s", exc)
-        return ""
+        return _failed("decoding the picture", exc)
     return recognize_cgimage(image)
 
 
@@ -170,7 +173,11 @@ def recognize_cgimage(image: object) -> str:
         return ""
     try:
         request = _text_request()
-        handler = _vision_modules["VNImageRequestHandler"].alloc().initWithCGImage_options_(image, {})
+        # The options are the framework's own empty dictionary, never a Python dict: on macOS
+        # 27.3.1 with PyObjC 12.2.1 a Python dict here makes every request raise "key does not
+        # exist" (measured 2026-12-28), and the header does not allow nil.
+        options = _vision_modules["NSDictionary"].dictionary()
+        handler = _vision_modules["VNImageRequestHandler"].alloc().initWithCGImage_options_(image, options)
         # (performRequests_error_ returns (bool, NSError) in some PyObjC versions and a bool
         # in others: its results are read from the request either way.)
         handler.performRequests_error_([request], None)
@@ -182,5 +189,4 @@ def recognize_cgimage(image: object) -> str:
                 lines.append(str(text))
         return "\n".join(lines)
     except Exception as exc:  # noqa: BLE001
-        logger.debug("[OCRAdapter] recognition failed: %s", exc)
-        return ""
+        return _failed("recognition", exc)

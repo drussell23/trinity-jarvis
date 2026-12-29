@@ -54,6 +54,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence
+from backend.core import ref_prefixes
 
 
 logger = logging.getLogger("Ouroboros.PostmortemRecall")
@@ -380,7 +381,7 @@ def _gather_recent_postmortems(
         return all_records
     # Newest sessions first (lexicographic on bt-YYYY-MM-DD-HHMMSS).
     session_dirs = sorted(
-        [p for p in sessions_dir.iterdir() if p.is_dir() and p.name.startswith("bt-")],
+        [p for p in sessions_dir.iterdir() if p.is_dir() and p.name.startswith(ref_prefixes.BATTLE_SESSION)],
         reverse=True,
     )
     per_session_cap = max(1, max_total // max(1, min(20, len(session_dirs))))

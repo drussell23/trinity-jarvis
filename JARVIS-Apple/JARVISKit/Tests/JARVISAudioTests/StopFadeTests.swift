@@ -50,6 +50,7 @@ private func fadedByDefinition(_ x: [Float], start: Int, total: Int, snap: Int) 
     return (out, end, snapped)
 }
 
+extension OneAtATime {
 @Suite struct StopFadeArithmeticTests {
     private func tone(_ n: Int, hz: Double, amplitude: Float, rate: Double = 48_000) -> [Float] {
         (0..<n).map { amplitude * Float(sin(2 * Double.pi * hz * Double($0) / rate)) }
@@ -247,6 +248,7 @@ private func fadedByDefinition(_ x: [Float], start: Int, total: Int, snap: Int) 
         #expect(load(["JARVIS_AUDIOD_PAUSE_FADE_MS": "-1", "JARVIS_AUDIOD_RESUME_FADE_MS": "x"]) == [15, 5, 15])
     }
 }
+}
 
 /// An offline room whose mouth fades, with everything the engine rendered kept.
 private final class FadeHarness: @unchecked Sendable {
@@ -424,6 +426,7 @@ private final class LateStartSurface: PlaybackSurface, @unchecked Sendable {
     var holdEnded: (startPlayerFrame: Int64, from: Float)? { hideStarts ? nil : inner.holdEnded }
 }
 
+extension OneAtATime {
 @Suite(.serialized) struct PauseResumeFadeTests {
     /// The pause as the daemon always did it, beside the pause through the
     /// stage: the player's own pause leaves the voice's level one sample and
@@ -799,7 +802,9 @@ private final class LateStartSurface: PlaybackSurface, @unchecked Sendable {
         }
     }
 }
+}
 
+extension OneAtATime {
 @Suite(.serialized) struct StopFadeMouthTests {
     @Test func aStoppedVoiceFadesToSilenceWhereACutLeavesAStep() throws {
         // The cut, as the daemon always stopped: the voice's level one sample, nothing the next.
@@ -1140,7 +1145,9 @@ private final class LateStartSurface: PlaybackSurface, @unchecked Sendable {
         #expect(after.suffix(Int(rate)).allSatisfy { $0 == 0 })
     }
 }
+}
 
+extension OneAtATime {
 /// What had silenced Daniel when a stop came is reported with the stop, and
 /// every figure the report carries reaches the voice loop (2026-11-17: the
 /// encoder left `stop_fade_ms` out, so a stop over a soft pause that had
@@ -1201,4 +1208,5 @@ private final class LateStartSurface: PlaybackSurface, @unchecked Sendable {
         #expect(sent["stop_fade_ms"] as? Double == 0 && sent["pause_fade_ms"] as? Double == 15)
         #expect(sent["silenced_by"] as? String == "pause_fade")
     }
+}
 }

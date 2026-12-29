@@ -61,6 +61,7 @@ from __future__ import annotations
 import logging
 import threading
 from typing import Any, Callable, List, Optional
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.DiffOverlay")
 
@@ -358,8 +359,8 @@ class DiffOverlayController:
                 # prefix is display grammar, not something they should have to
                 # remember. Tried only AFTER the literal, so a future ref shape
                 # that happens to be numeric is never shadowed.
-                if not text.startswith("d-"):
-                    return self._archive.lookup(f"d-{text.lstrip('d-')}")
+                if not text.startswith(ref_prefixes.DIFF):
+                    return self._archive.lookup(ref_prefixes.DIFF + text.lstrip(ref_prefixes.DIFF))
                 return None
             recent = list(self._archive.list_recent() or [])
             return recent[0] if recent else None

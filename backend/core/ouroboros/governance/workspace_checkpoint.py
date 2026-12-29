@@ -102,23 +102,40 @@ def create_stash_ref(
         return None
 
 
+def _taken_from_head(project_root: Path, stash_ref: str) -> bool:
+    """Whether *stash_ref* was taken from the commit *project_root* is on. Applied
+    to any other commit it is a merge: stale edits, or conflict markers left behind."""
+    from backend.core.ouroboros.governance.execution_context import _run_git  # noqa: PLC0415
+    said = (_run_git(["rev-parse", "--verify", "%s^1" % stash_ref], project_root),
+            _run_git(["rev-parse", "--verify", "HEAD"], project_root))
+    return said[0] is not None and said[0] == said[1]
+
+
 def apply_stash_ref(
     project_root: "os.PathLike | str", stash_ref: str,
     *, timeout_s: Optional[float] = None,
 ) -> bool:
-    """``git stash apply <sha>`` — re-apply a stash-create snapshot's delta onto
-    the working tree by RAW SHA (survives a reboot; no in-memory stash list
-    needed, per the module docstring). Returns True on a clean apply. NEVER
-    raises. A conflict / already-applied delta returns False (the caller treats
-    that as fail-soft — the op resumes regardless)."""
+    """``git stash apply <sha>`` -- re-apply a stash-create snapshot's delta by
+    RAW SHA (survives a reboot; no in-memory stash list needed), ONLY in a
+    worktree proven to be O+V's own (``execution_context.owned_worktree``) that
+    stands on the commit the snapshot was taken from. The operator's checkout is
+    refused whoever asks and however it is spelled: applying there brought back
+    edits they had since undone. True on a clean apply; False on a refusal or a
+    git failure (the op resumes regardless). NEVER raises."""
     if not stash_ref or not _SHA_RE.fullmatch(str(stash_ref)):
+        return False
+    from backend.core.ouroboros.governance.execution_context import owned_worktree  # noqa: PLC0415
+    root = owned_worktree(project_root)
+    if root is None or not _taken_from_head(root, str(stash_ref)):
+        logger.info("[Checkpoint] snapshot %s not applied in %s: not O+V's own worktree, "
+                    "or not on the snapshot's commit", str(stash_ref)[:12], project_root)
         return False
     import subprocess  # noqa: PLC0415
     to = timeout_s if timeout_s is not None else _env_float("JARVIS_CHECKPOINT_TIMEOUT_S", 8.0)
     try:
         proc = subprocess.run(
             ["git", "stash", "apply", str(stash_ref)],
-            cwd=str(project_root), capture_output=True, text=True, timeout=to,
+            cwd=str(root), capture_output=True, text=True, timeout=to,
         )
         return proc.returncode == 0
     except Exception:  # noqa: BLE001

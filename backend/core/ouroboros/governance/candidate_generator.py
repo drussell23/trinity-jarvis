@@ -8961,29 +8961,31 @@ class CandidateGenerator:
         """True when this IMMEDIATE operation is a person's goal, the policy
         says such goals take the cheapest lane first, both paid lanes are
         allowed and priced, and the primary (DoubleWord) is forecast cheaper
-        than the fallback (Claude) for a call of this class. Anything unknown
-        keeps Claude direct. NEVER raises."""
+        than the fallback (Claude) to complete: one call of this class times the
+        attempts its model is expected to need (``lane_attempts``; one each until
+        both have a track record). Anything unknown keeps Claude direct. NEVER raises."""
         try:
             from backend.core import spend_estimate
-            from backend.core.ouroboros.governance import metered_claude, paid_lanes
+            from backend.core.ouroboros.governance import lane_attempts, metered_claude, paid_lanes
 
             if spend_estimate.policy().immediate_asked_lanes != "cheapest_first":
                 return False
             if self._fallback is None or not metered_claude.asked_by_a_person(context):
                 return False
-            quotes = []
-            for lane, provider in (("doubleword", self._primary), ("claude", self._fallback)):
+            quotes, models = [], [str(getattr(p, "_model", "") or "") for p in (self._primary, self._fallback)]
+            for lane, model in (("doubleword", models[0]), ("claude", models[1])):
                 if not paid_lanes.allowed_verdict(lane).allowed:
                     return False
                 quote = await spend_estimate.forecast(
-                    lane, str(getattr(provider, "_model", "") or ""), job=metered_claude.ledger_job())
+                    lane, model, job=metered_claude.ledger_job())
                 if quote is None:
                     return False
                 quotes.append(quote.usd)
-            cheaper = quotes[0] < quotes[1]
+            tries = await lane_attempts.expected_attempts(models, context)
+            cheaper = quotes[0] * tries[0] < quotes[1] * tries[1]
             logger.info(
-                "[CandidateGenerator] IMMEDIATE asked goal: forecast doubleword=$%.4f "
-                "claude=$%.4f — %s first op=%s", quotes[0], quotes[1],
+                "[CandidateGenerator] IMMEDIATE asked goal: forecast doubleword=$%.4f x%.2f "
+                "claude=$%.4f x%.2f — %s first op=%s", quotes[0], tries[0], quotes[1], tries[1],
                 "doubleword" if cheaper else "claude", getattr(context, "op_id", "?")[:16],
             )
             return cheaper

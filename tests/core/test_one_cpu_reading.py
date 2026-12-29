@@ -10,15 +10,25 @@ the CPU time counters.
 * the view: fresh sample used, stale or foreign capture ignored, own fallback
   that no other caller resets, never raises;
 * the observer: ``system.cpu_pct`` from the machine's tick counters;
-* the guard: direct ``psutil.cpu_percent`` calls only ever go down
-  (``cpu_percent_baseline.json``); the kernel has none left.
+* the guard: references to ``psutil.cpu_percent`` only ever go down
+  (``cpu_percent_baseline.json``), and the kernel has none. A reference is
+  counted whether it is called or not: the kernel's last five were handed to
+  ``asyncio.to_thread`` with an interval of their own, which a count of calls
+  did not see (2026-12-28).
+* one PROCESS's reading (``psutil.Process(pid).cpu_percent``) is not the
+  machine's and stays allowed -- without an interval. With one it sleeps for
+  it where it is called (228 ms inside ``Process.cpu_percent`` in the soak of
+  2026-12-28): in the kernel those only ever go down
+  (``kernel_process_interval_baseline.json``).
 """
 from __future__ import annotations
 
 import ast
+import functools
 import json
 from collections import namedtuple
 from pathlib import Path
+from typing import Iterator, List, Set, Tuple
 
 import pytest
 
@@ -179,32 +189,107 @@ def test_the_darwin_counters_are_cumulative_ticks():
 
 
 # -- the guard ---------------------------------------------------------------------------------------
+# Every way a file's text can get hold of psutil's machine-wide reading is counted, called or not: a
+# call; the function handed to whatever calls it later (to_thread, run_in_executor, partial); ``from
+# psutil import cpu_percent``; ``getattr``; the module's own dict; the module under another name. A
+# name that is only known while running (``getattr(psutil, name)``) is counted too: it cannot be
+# shown not to be the reading. What no reading of the text can see is a module object passed in from
+# another file.
 
-def _psutil_names(tree: ast.AST) -> set:
-    names = set()
+_MODULE, _READING = "psutil", "cpu_percent"
+_IMPORTERS = ("__import__", "import_module")
+_ASSIGNS = (ast.Assign, ast.AnnAssign, ast.NamedExpr)
+
+
+def _called(node: ast.AST) -> str:
+    """The plain name of what a call calls: ``f(...)`` and ``x.f(...)`` are both ``f``."""
+    func = node.func if isinstance(node, ast.Call) else None
+    return func.attr if isinstance(func, ast.Attribute) else getattr(func, "id", "")
+
+
+def _is_module(node: ast.AST, modules: Set[str]) -> bool:
+    """*node* is psutil itself: a name bound to it, or an import of it written as a call."""
+    if isinstance(node, ast.Name):
+        return node.id in modules
+    first = node.args[0] if isinstance(node, ast.Call) and node.args else None
+    return _called(node) in _IMPORTERS and isinstance(first, ast.Constant) and first.value == _MODULE
+
+
+def _imported(tree: ast.AST) -> Tuple[Set[str], Set[str]]:
+    """Names the file's imports bind to psutil, and names they bind to the reading itself."""
+    modules, readings = set(), set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            names.update(a.asname or a.name for a in node.names if a.name == "psutil")
-    return names
+            modules.update(a.asname or _MODULE for a in node.names
+                           if a.name == _MODULE or (a.name.startswith(_MODULE + ".") and not a.asname))
+        elif isinstance(node, ast.ImportFrom) and node.module == _MODULE and not node.level:
+            readings.update(_READING if a.name == "*" else a.asname or a.name
+                            for a in node.names if a.name in (_READING, "*"))
+    return modules, readings
 
 
-def direct_calls(source: str) -> int:
-    tree = ast.parse(source)
-    names = _psutil_names(tree)
-    return sum(1 for node in ast.walk(tree)
-               if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-               and node.func.attr == "cpu_percent" and isinstance(node.func.value, ast.Name)
-               and node.func.value.id in names)
+def _targets(node: ast.AST) -> Set[str]:
+    targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+    return {target.id for target in targets if isinstance(target, ast.Name)}
+
+
+def _aliased(tree: ast.AST, modules: Set[str]) -> Set[str]:
+    """*modules*, with every name assigned from one of them (``ps = psutil``), however long the chain."""
+    assigned = [node for node in ast.walk(tree) if isinstance(node, _ASSIGNS) and node.value is not None]
+    while True:
+        more = {name for node in assigned if _is_module(node.value, modules) for name in _targets(node)} - modules
+        if not more:
+            return modules
+        modules |= more
+
+
+def _names_the_reading(node: ast.AST) -> bool:
+    """A name given as a value: the reading's, or one only known while running."""
+    return not isinstance(node, ast.Constant) or node.value == _READING
+
+
+def _is_dict_of(node: ast.AST, modules: Set[str]) -> bool:
+    """``psutil.__dict__`` or ``vars(psutil)``."""
+    if isinstance(node, ast.Attribute):
+        return node.attr == "__dict__" and _is_module(node.value, modules)
+    return _called(node) == "vars" and len(node.args) == 1 and _is_module(node.args[0], modules)
+
+
+def _is_reference(node: ast.AST, modules: Set[str], readings: Set[str]) -> bool:
+    if isinstance(node, ast.Attribute):                                 # psutil.cpu_percent, called or handed on
+        return node.attr == _READING and _is_module(node.value, modules)
+    if isinstance(node, ast.Name):                                      # the name a from-import gave it
+        return node.id in readings and isinstance(node.ctx, ast.Load)
+    if isinstance(node, ast.ImportFrom):                                # the from-import itself
+        return node.module == _MODULE and not node.level and any(a.name in (_READING, "*") for a in node.names)
+    if isinstance(node, ast.Subscript):                                 # psutil.__dict__["cpu_percent"]
+        return _is_dict_of(node.value, modules) and _names_the_reading(node.slice)
+    if _called(node) == "getattr" and len(node.args) >= 2:              # getattr(psutil, "cpu_percent")
+        return _is_module(node.args[0], modules) and _names_the_reading(node.args[1])
+    return False
+
+
+@functools.lru_cache(maxsize=4)
+def _tree(source: str) -> ast.AST:
+    return ast.parse(source)                                            # the kernel is read by three checks: parsed once
+
+
+def references(source: str) -> int:
+    """How many times *source* gets hold of psutil's machine-wide CPU reading."""
+    tree = _tree(source)
+    modules, readings = _imported(tree)
+    modules = _aliased(tree, modules)
+    return sum(1 for node in ast.walk(tree) if _is_reference(node, modules, readings))
 
 
 def _counts() -> dict:
     found = {}
     for path in [REPO / "unified_supervisor.py", *sorted((REPO / "backend").rglob("*.py"))]:
         text = path.read_text(encoding="utf-8", errors="replace")
-        if "cpu_percent" not in text:
+        if _MODULE not in text:                                         # no psutil, no reading of it
             continue
         try:
-            n = direct_calls(text)
+            n = references(text)
         except SyntaxError:
             continue
         if n:
@@ -212,15 +297,26 @@ def _counts() -> dict:
     return found
 
 
-def test_direct_cpu_percent_calls_only_go_down():
+def test_references_to_psutils_cpu_reading_only_go_down():
     baseline = json.loads(BASELINE.read_text())
     found = _counts()
     grew = {f: (baseline.get(f, 0), n) for f, n in found.items() if n > baseline.get(f, 0)}
     assert grew == {}, "read the machine's CPU with backend.core.system_telemetry.cpu_percent(), " \
                        f"not psutil.cpu_percent: {grew}"
     shrank = {f: (n, found.get(f, 0)) for f, n in baseline.items() if found.get(f, 0) < n}
-    assert shrank == {}, f"fewer direct calls than the baseline: lower {BASELINE.name} to match: {shrank}"
-    assert "unified_supervisor.py" not in found                             # the kernel reads the one view
+    assert shrank == {}, f"fewer references than the baseline: lower {BASELINE.name} to match: {shrank}"
+
+
+def test_the_kernel_has_no_reference_to_psutils_cpu_reading_called_or_not():
+    text = (REPO / "unified_supervisor.py").read_text(encoding="utf-8", errors="replace")
+    assert references(text) == 0, "the kernel reads the one view: _system_telemetry.cpu_percent()"
+    assert "unified_supervisor.py" not in json.loads(BASELINE.read_text())      # and no allowance to come back
+
+
+def test_the_baseline_names_only_files_that_exist_and_never_the_one_reader():
+    baseline = json.loads(BASELINE.read_text())
+    assert all((REPO / name).is_file() and n > 0 for name, n in baseline.items())
+    assert "backend/core/system_telemetry.py" not in baseline               # it reads cpu_times, its own window
 
 
 @pytest.mark.parametrize("source, n", [
@@ -230,6 +326,142 @@ def test_direct_cpu_percent_calls_only_go_down():
     ("import psutil\npsutil.Process(1).cpu_percent()\n", 0),             # one process's own, not the machine's
     ("proc.cpu_percent()\n", 0),
     ("from backend.core import system_telemetry\nsystem_telemetry.cpu_percent()\n", 0),
+    ("import psutil\nx = psutil.virtual_memory().percent  # psutil.cpu_percent is not read here\n", 0),
+    ("cpu_percent = 3\nprint(cpu_percent)\n", 0),                          # a local of that name, no psutil
+    ("from psutil import virtual_memory\nvirtual_memory()\n", 0),
+    ("import psutil\ngetattr(psutil, 'virtual_memory')()\n", 0),
+    ("import psutil._common as c\nc.cpu_percent\n", 0),                    # a submodule under its own name
 ])
 def test_the_guard_counts_only_the_machine_reading(source, n):
-    assert direct_calls(source) == n
+    assert references(source) == n
+
+
+# The kernel's own last five, and every other way round a count of calls.
+_HANDED_ON = "import asyncio, psutil\nasync def f():\n    return await asyncio.to_thread(psutil.cpu_percent, 0.1)\n"
+
+
+@pytest.mark.parametrize("source, n", [
+    (_HANDED_ON, 1),
+    ("import psutil\nasync def f(loop):\n    return await loop.run_in_executor(None, psutil.cpu_percent, 0.1)\n", 1),
+    ("import functools, psutil\nread = functools.partial(psutil.cpu_percent, interval=0.1)\n", 1),
+    ("import psutil\nread = psutil.cpu_percent\nread()\n", 1),             # kept under another name: the keeping counts
+    ("from psutil import cpu_percent\n", 1),
+    ("from psutil import cpu_percent as cp\ncp()\n", 2),                   # the import, and its use
+    ("from psutil import *\ncpu_percent()\n", 2),
+    ("import psutil\ngetattr(psutil, 'cpu_percent')()\n", 1),
+    ("import psutil\ndef f(name):\n    return getattr(psutil, name)()\n", 1),   # not known until it runs: counted
+    ("import psutil\npsutil.__dict__['cpu_percent']()\n", 1),
+    ("import psutil\nvars(psutil)['cpu_percent']()\n", 1),
+    ("import psutil\nps = psutil\nother = ps\nother.cpu_percent()\n", 1),
+    ("import psutil\nif (ps := psutil):\n    ps.cpu_percent()\n", 1),
+    ("__import__('psutil').cpu_percent()\n", 1),
+    ("import importlib\nimportlib.import_module('psutil').cpu_percent()\n", 1),
+    ("import importlib\nps = importlib.import_module('psutil')\nps.cpu_percent()\n", 1),
+    ("import psutil.sensors\npsutil.cpu_percent()\n", 1),                  # importing a submodule binds psutil
+])
+def test_the_guard_sees_the_reading_however_it_is_reached(source, n):
+    assert references(source) == n
+
+
+def test_a_count_of_calls_alone_would_have_missed_the_kernels_five():
+    tree = _tree(_HANDED_ON)
+    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == _READING]
+    assert calls == [] and references(_HANDED_ON) == 1
+
+
+# -- one process's reading never sleeps for an interval in the kernel -----------------------------------
+# ``proc.cpu_percent()`` (or None, or 0) answers at once from the time since it was last asked. Any
+# other interval sleeps that long in the caller. An interval only known while running is counted: it
+# cannot be shown to be none. The one view's own ``cpu_percent(default)`` takes no interval.
+
+_VIEW = "system_telemetry"
+_FUNCTIONS = (ast.FunctionDef, ast.AsyncFunctionDef)
+PROCESS_READS = Path(__file__).with_name("kernel_process_interval_baseline.json")
+
+
+def _view_names(tree: ast.AST) -> Set[str]:
+    """Names the file binds to the one view's module."""
+    names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            names.update(a.asname or a.name for a in node.names if a.name == _VIEW)
+        elif isinstance(node, ast.Import):
+            names.update(a.asname for a in node.names if a.asname and a.name.endswith("." + _VIEW))
+    return names
+
+
+def _sleeps_for_it(node: ast.AST, view: Set[str]) -> bool:
+    """``<a process>.cpu_percent(<an interval>)``: any interval but a written None or 0."""
+    if _called(node) != _READING or not isinstance(node.func, ast.Attribute):
+        return False
+    if isinstance(node.func.value, ast.Name) and node.func.value.id in view:
+        return False
+    given = [word.value for word in node.keywords if word.arg == "interval"] or node.args[:1]
+    return bool(given) and not (isinstance(given[0], ast.Constant) and given[0].value in (None, 0))
+
+
+def _owned(node: ast.AST, prefix: str = "") -> Iterator[Tuple[str, ast.AST]]:
+    """(qualified name, function) of every function under *node*, outermost first."""
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, _FUNCTIONS):
+            yield f"{prefix}{child.name}", child
+            yield from _owned(child, f"{prefix}{child.name}.")
+        elif isinstance(child, ast.ClassDef):
+            yield from _owned(child, f"{prefix}{child.name}.")
+        else:
+            yield from _owned(child, prefix)
+
+
+def sleeping_process_reads(source: str) -> List[str]:
+    """The function each sleeping per-process read of *source* is in, once per read."""
+    tree = _tree(source)
+    view = _view_names(tree)
+    owner = {id(node): "<module>" for node in ast.walk(tree) if _sleeps_for_it(node, view)}
+    for name, function in _owned(tree):                                 # outermost first: the innermost stays
+        owner.update({id(node): name for node in ast.walk(function) if id(node) in owner})
+    return sorted(owner.values())
+
+
+def test_the_kernels_sleeping_per_process_reads_only_go_down():
+    text = (REPO / "unified_supervisor.py").read_text(encoding="utf-8", errors="replace")
+    kept = json.loads(PROCESS_READS.read_text())
+    assert sleeping_process_reads(text) == sorted(kept), \
+        "read a process without an interval (cpu_percent() on a psutil.Process that is kept between looks); " \
+        f"a read that went away lowers {PROCESS_READS.name}"
+
+
+_IN_A_SWEEP = "class Sweep:\n    def look(self, proc):\n        return proc.cpu_percent(interval=0.05)\n"
+
+
+@pytest.mark.parametrize("source, names", [
+    (_IN_A_SWEEP, ["Sweep.look"]),
+    ("import psutil\ndef f(pid):\n    return psutil.Process(pid).cpu_percent(0.1)\n", ["f"]),
+    ("def f(proc, wait):\n    return proc.cpu_percent(interval=wait)\n", ["f"]),          # not known until it runs
+    ("def f(proc, wait):\n    return proc.cpu_percent(wait)\n", ["f"]),
+    ("def f(p):\n    return p.cpu_percent(1) + p.cpu_percent(interval=2)\n", ["f", "f"]),
+    ("async def f(p):\n    def inner():\n        return p.cpu_percent(0.5)\n    return inner\n", ["f.inner"]),
+    ("class A:\n    class B:\n        async def f(self, p):\n            return p.cpu_percent(0.5)\n", ["A.B.f"]),
+    ("x = proc.cpu_percent(0.5)\n", ["<module>"]),
+    ("from somewhere import system_telemetry\nx = other.cpu_percent(0.5)\n", ["<module>"]),
+    ("import somewhere.other as view\nx = view.cpu_percent(0.5)\n", ["<module>"]),      # another module, renamed
+])
+def test_a_per_process_read_with_an_interval_is_named_by_its_function(source, names):
+    assert sleeping_process_reads(source) == names
+
+
+@pytest.mark.parametrize("call", [
+    "proc.cpu_percent()", "proc.cpu_percent(None)", "proc.cpu_percent(0)", "proc.cpu_percent(interval=None)",
+    "proc.cpu_percent(interval=0)", "proc.cpu_percent(interval=0.0)", "proc.cpu_percent(**options)",
+    "proc.cpu_times()", "cpu_percent(0.5)", "proc.cpu_percent",
+])
+def test_a_per_process_read_that_answers_at_once_is_left_alone(call):
+    assert sleeping_process_reads(f"def f(proc, options):\n    return {call}\n") == []
+
+
+@pytest.mark.parametrize("bound", [
+    "from backend.core import system_telemetry", "from backend.core import system_telemetry as view",
+    "import backend.core.system_telemetry as view",
+])
+def test_the_views_own_reading_takes_a_default_and_is_no_interval(bound):
+    name = bound.split()[-1]
+    assert sleeping_process_reads(f"{bound}\nx = {name}.cpu_percent(5.0)\ny = {name}.cpu_percent(default=1.0)\n") == []

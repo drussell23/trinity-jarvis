@@ -1636,9 +1636,14 @@ def _gcp_account_refusal() -> Optional[str]:
     refusal is not reported again as a failure of something else -- a boot
     with billing off logged "Firewall rule not configured", "VM provisioning
     failed: FIREWALL_RULE_MISSING" and "GCP pre-warm failed" (2026-11-16),
-    three wrong causes for the one already stated. NEVER raises."""
+    three wrong causes for the one already stated. NEVER raises.
+
+    The first reason of all is the one switch: while ``cloud.gcp.enabled``
+    is false nothing here asks Google for anything."""
     try:
-        from backend.core import gcp_account_state
+        from backend.core import cloud_switch, gcp_account_state
+        if not cloud_switch.gcp_enabled():
+            return "GCP is switched off (cloud.gcp.enabled is false in the policy file)"
         return gcp_account_state.blocked()
     except Exception:  # noqa: BLE001
         return None
@@ -2058,59 +2063,11 @@ async def ensure_gcp_vm_ready_for_prime(
         logger.info("[v144.0] Active Rescue: no GCP VM is asked for: %s", refusal)
         return False, None
 
-    # =========================================================================
-    # v147.0: Pre-flight check - ensure .env.gcp is loaded
-    # =========================================================================
-    # Check if critical GCP env vars are set; if not, try loading .env.gcp
-    gcp_enabled_vars = [
-        os.environ.get("GCP_ENABLED"),
-        os.environ.get("GCP_VM_ENABLED"),
-        os.environ.get("JARVIS_SPOT_VM_ENABLED"),
-    ]
+    # The environment is configured by ONE loader (backend/core/env_bootstrap), which reads .env.gcp as an
+    # overlay under the operator's .env and under the GCP switch. This function used to load .env.gcp itself,
+    # overriding both, whenever no flag said "on" -- a second road round the switch (removed 2026-12-27).
     gcp_project = os.environ.get("GCP_PROJECT_ID")
-    
-    if not any(v and v.lower() == "true" for v in gcp_enabled_vars):
-        logger.warning(
-            "[v147.0] ⚠️ GCP not enabled in environment. Attempting to load .env.gcp..."
-        )
-        # Try to load .env.gcp
-        try:
-            from pathlib import Path
-            env_gcp_paths = [
-                Path.cwd() / ".env.gcp",
-                Path(__file__).parent.parent.parent / ".env.gcp",
-                Path.home() / "Documents" / "repos" / "JARVIS-AI-Agent" / ".env.gcp",
-            ]
-            
-            for env_path in env_gcp_paths:
-                if env_path.exists():
-                    logger.info(f"[v147.0] Found .env.gcp at {env_path}, loading...")
-                    try:
-                        from dotenv import load_dotenv
-                        load_dotenv(env_path, override=True)
-                        logger.info(f"[v147.0] ✅ Loaded {env_path}")
-                        # Re-check after loading
-                        if os.environ.get("JARVIS_SPOT_VM_ENABLED", "").lower() == "true":
-                            logger.info("[v147.0] ✅ JARVIS_SPOT_VM_ENABLED now set to true")
-                        break
-                    except ImportError:
-                        # dotenv not available, manual parse
-                        with open(env_path, 'r') as f:
-                            for line in f:
-                                line = line.strip()
-                                if line and not line.startswith('#') and '=' in line:
-                                    key, _, value = line.partition('=')
-                                    os.environ[key.strip()] = value.strip()
-                        logger.info(f"[v147.0] ✅ Manually loaded {env_path}")
-                        break
-            else:
-                logger.warning(
-                    "[v147.0] ⚠️ .env.gcp not found. GCP features may not work. "
-                    "Create .env.gcp with GCP_ENABLED=true, GCP_PROJECT_ID, etc."
-                )
-        except Exception as e:
-            logger.debug(f"[v147.0] Failed to auto-load .env.gcp: {e}")
-    
+
     # v147.0: Log current GCP configuration status
     gcp_config_status = {
         "GCP_ENABLED": os.environ.get("GCP_ENABLED", "not set"),

@@ -91,6 +91,15 @@ except ImportError:
     HYBRID_ROUTER_AVAILABLE = False
     logger.debug("HybridRouter not available")
 
+def _gcp_switched_on() -> bool:
+    """The one switch for GCP (``backend/core/cloud_switch``); off when it cannot be asked."""
+    try:
+        from backend.core.cloud_switch import gcp_enabled
+        return gcp_enabled()
+    except Exception:  # noqa: BLE001
+        return False
+
+
 # IntelligentGCPOptimizer - cost-aware VM decisions
 try:
     from core.intelligent_gcp_optimizer import IntelligentGCPOptimizer, PressureScore
@@ -342,8 +351,8 @@ class CloudMLRouter:
             except Exception as e:
                 logger.warning(f"Could not initialize HybridBackendClient: {e}")
 
-        # Initialize IntelligentGCPOptimizer for VM decisions
-        if GCP_OPTIMIZER_AVAILABLE:
+        # Initialize IntelligentGCPOptimizer for VM decisions -- only while GCP is on (cloud.gcp.enabled)
+        if GCP_OPTIMIZER_AVAILABLE and _gcp_switched_on():
             try:
                 from core.intelligent_gcp_optimizer import get_gcp_optimizer
                 self._gcp_optimizer = get_gcp_optimizer()

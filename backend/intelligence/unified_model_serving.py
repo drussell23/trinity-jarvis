@@ -141,20 +141,12 @@ PRIME_CONTEXT_LENGTH = int(os.getenv("JARVIS_PRIME_CONTEXT_LENGTH", "4096"))
 THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS = float(
     os.getenv("JARVIS_THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS", "180.0")
 )
-# v304.0: On machines with <= 16GB RAM, the first emergency event should
-# immediately trigger GCP offload — there's no headroom for a second event.
-# The old default of 2 meant the system transitioned emergency → thrashing
-# before the second event could fire, so GCP offload was never triggered
-# via the emergency path on constrained hardware.
-_default_thrash_events = "2"
-try:
-    import psutil as _psutil_thrash
-    if _psutil_thrash.virtual_memory().total < 20 * 1024 ** 3:  # < 20GB
-        _default_thrash_events = "1"
-except Exception:
-    pass
+# One default on every machine (K1): no RAM literal read here at import makes
+# a small machine quicker to reach for the cloud. Whether there is a cloud to
+# offload to at all is the one switch's (cloud_switch.gcp_enabled), asked at
+# the offload.
 THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD = int(
-    os.getenv("JARVIS_THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD", _default_thrash_events)
+    os.getenv("JARVIS_THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD", "2")
 )
 PRIME_TIMEOUT_SECONDS = float(os.getenv("JARVIS_PRIME_TIMEOUT_SECONDS", "60.0"))
 
@@ -3770,57 +3762,51 @@ class UnifiedModelServing:
         then resets it. The caller (_downgrade_model_one_tier) manages the
         flag independently via its own try/finally.
         """
-        _local = self._clients.get(ModelProvider.PRIME_LOCAL)
-        now = time.time()
-        cooldown_s = max(0.0, THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS)
-        if (
-            cooldown_s > 0
-            and self._thrash_last_gcp_offload_at > 0
-            and (now - self._thrash_last_gcp_offload_at) < cooldown_s
-        ):
-            remaining = cooldown_s - (now - self._thrash_last_gcp_offload_at)
-            self.logger.info(
-                "[ThrashCascade] Offload suppressed by cooldown (reason=%s, remaining=%.1fs)",
-                reason,
-                max(0.0, remaining),
-            )
+        if self._thrash_offload_refused(reason):
             return
-
-        _owns_flag = False
-        if _local and isinstance(_local, PrimeLocalClient) and not _local._model_swapping:
+        _local = self._clients.get(ModelProvider.PRIME_LOCAL)
+        _owns_flag = bool(_local) and isinstance(_local, PrimeLocalClient) and not _local._model_swapping
+        if _owns_flag:
             _local._model_swapping = True
-            _owns_flag = True
         try:
-            from backend.core.gcp_hybrid_prime_router import (
-                get_gcp_hybrid_prime_router,
-                VMLifecycleState,
-            )
-            router = await get_gcp_hybrid_prime_router()
-            if router and hasattr(router, '_transition_vm_lifecycle'):
-                if router._vm_lifecycle_state == VMLifecycleState.IDLE:
-                    router._transition_vm_lifecycle(
-                        VMLifecycleState.TRIGGERING, reason
-                    )
-                    router._transition_vm_lifecycle(
-                        VMLifecycleState.PROVISIONING, "thrash_bypass"
-                    )
-                    await router._trigger_vm_provisioning(reason=reason)
-                    self._thrash_last_gcp_offload_at = time.time()
-                    self._thrash_emergency_event_count = 0
-                else:
-                    self.logger.info(
-                        "[ThrashCascade] Router state=%s; skip duplicate offload trigger (reason=%s)",
-                        router._vm_lifecycle_state,
-                        reason,
-                    )
+            await self._provision_gcp_for_thrash(reason)
         except ImportError:
             self.logger.debug("[ThrashCascade] GCP router not available")
         except Exception as e:
             self.logger.error(f"[ThrashCascade] GCP offload trigger failed: {e}")
         finally:
-            # Reset flag if we own it (not owned by _downgrade_model_one_tier)
-            if _owns_flag and _local and isinstance(_local, PrimeLocalClient):
+            if _owns_flag:                                       # not when _downgrade_model_one_tier owns it
                 _local._model_swapping = False
+
+    def _thrash_offload_refused(self, reason: str) -> bool:
+        """True when no offload may start now: the policy has no GCP, or the last one is too recent."""
+        from backend.core import cloud_switch
+        if not cloud_switch.gcp_enabled():                       # the ONE switch (cloud.gcp.enabled)
+            self.logger.info("[ThrashCascade] No GCP offload (reason=%s): cloud.gcp.enabled is false", reason)
+            return True
+        cooldown_s = max(0.0, THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS)
+        since = time.time() - self._thrash_last_gcp_offload_at
+        if cooldown_s > 0 and self._thrash_last_gcp_offload_at > 0 and since < cooldown_s:
+            self.logger.info("[ThrashCascade] Offload suppressed by cooldown (reason=%s, remaining=%.1fs)",
+                             reason, max(0.0, cooldown_s - since))
+            return True
+        return False
+
+    async def _provision_gcp_for_thrash(self, reason: str) -> None:
+        """Move an idle GCP router to provisioning; one that is already busy is left alone."""
+        from backend.core.gcp_hybrid_prime_router import get_gcp_hybrid_prime_router, VMLifecycleState
+        router = await get_gcp_hybrid_prime_router()
+        if not (router and hasattr(router, '_transition_vm_lifecycle')):
+            return
+        if router._vm_lifecycle_state != VMLifecycleState.IDLE:
+            self.logger.info("[ThrashCascade] Router state=%s; skip duplicate offload trigger (reason=%s)",
+                             router._vm_lifecycle_state, reason)
+            return
+        router._transition_vm_lifecycle(VMLifecycleState.TRIGGERING, reason)
+        router._transition_vm_lifecycle(VMLifecycleState.PROVISIONING, "thrash_bypass")
+        await router._trigger_vm_provisioning(reason=reason)
+        self._thrash_last_gcp_offload_at = time.time()
+        self._thrash_emergency_event_count = 0
 
     # ── End v266.0 Thrash Cascade ────────────────────────────────────
 

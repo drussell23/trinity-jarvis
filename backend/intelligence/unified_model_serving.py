@@ -137,25 +137,6 @@ PRIME_MODELS_DIR = Path(os.getenv("JARVIS_PRIME_MODELS_DIR", str(Path.home() / "
 PRIME_DEFAULT_MODEL = os.getenv("JARVIS_PRIME_DEFAULT_MODEL", "prime-7b-chat-v1.Q4_K_M.gguf")
 PRIME_CONTEXT_LENGTH = int(os.getenv("JARVIS_PRIME_CONTEXT_LENGTH", "4096"))
 
-# Thrash cascade escalation controls (memory_quantizer -> model_serving).
-THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS = float(
-    os.getenv("JARVIS_THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS", "180.0")
-)
-# v304.0: On machines with <= 16GB RAM, the first emergency event should
-# immediately trigger GCP offload — there's no headroom for a second event.
-# The old default of 2 meant the system transitioned emergency → thrashing
-# before the second event could fire, so GCP offload was never triggered
-# via the emergency path on constrained hardware.
-_default_thrash_events = "2"
-try:
-    import psutil as _psutil_thrash
-    if _psutil_thrash.virtual_memory().total < 20 * 1024 ** 3:  # < 20GB
-        _default_thrash_events = "1"
-except Exception:
-    pass
-THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD = int(
-    os.getenv("JARVIS_THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD", _default_thrash_events)
-)
 PRIME_TIMEOUT_SECONDS = float(os.getenv("JARVIS_PRIME_TIMEOUT_SECONDS", "60.0"))
 
 # Claude configuration
@@ -2648,8 +2629,6 @@ class UnifiedModelServing:
         self._local_warmup_tasks: Set[asyncio.Task] = set()
         self._local_warmup_sequence: int = 0
         self._unload_in_progress: bool = False
-        self._thrash_last_gcp_offload_at: float = 0.0
-        self._thrash_emergency_event_count: int = 0
 
         # v310.0: Oscillation guard state
         self._model_lifecycle_cycles: int = 0
@@ -3171,8 +3150,8 @@ class UnifiedModelServing:
     def reset_local_circuit_breaker(self) -> bool:
         """v266.2: Reset PRIME_LOCAL circuit breaker after verified model reload.
 
-        Called by GCPHybridPrimeRouter when post-crisis recovery successfully
-        reloads the local model. Directly closes the breaker so requests
+        Called when post-crisis recovery successfully reloads the local
+        model. Directly closes the breaker so requests
         immediately route to LOCAL instead of waiting for HALF_OPEN timeout.
         """
         _provider = ModelProvider.PRIME_LOCAL.value
@@ -3656,55 +3635,29 @@ class UnifiedModelServing:
     async def _handle_thrash_state_change(self, new_state: str) -> None:
         """Handle mmap thrash state changes from MemoryQuantizer.
 
-        Two-step cascade:
-        Step 1 (thrashing): Downgrade one tier in QUANT_CATALOG.
-        Step 2 (still thrashing or emergency): Trigger GCP offload.
+        One step: thrashing (or emergency) downgrades one tier in QUANT_CATALOG,
+        once, until memory reads healthy again. Nothing follows it.
         """
         _local = self._clients.get(ModelProvider.PRIME_LOCAL)
         if not _local or not isinstance(_local, PrimeLocalClient):
             return
-
         if new_state == "healthy":
             _local._thrash_downgrade_attempted = False
-            self._thrash_emergency_event_count = 0
             return
-
-        if new_state == "emergency":
-            self._thrash_emergency_event_count += 1
-            min_events = max(1, THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD)
-            if self._thrash_emergency_event_count < min_events:
-                self.logger.warning(
-                    "[ThrashCascade] EMERGENCY observed (%s/%s) — waiting for sustained confirmation before GCP offload",
-                    self._thrash_emergency_event_count,
-                    min_events,
-                )
-                return
-            # Skip downgrade, go straight to GCP once emergency is sustained.
-            self.logger.critical(
-                "[ThrashCascade] EMERGENCY sustained (%s/%s) — triggering GCP offload",
-                self._thrash_emergency_event_count,
-                min_events,
-            )
-            await self._trigger_gcp_offload_from_thrash(
-                reason="mmap_thrash_emergency"
-            )
+        if new_state not in ("thrashing", "emergency"):
             return
+        if _local._thrash_downgrade_attempted:
+            self.logger.warning("[ThrashCascade] Still %s after the downgrade: no step is left", new_state)
+            return
+        _local._thrash_downgrade_attempted = True
+        await self._downgrade_model_one_tier()
 
-        if new_state == "thrashing":
-            self._thrash_emergency_event_count = 0
-            if _local._thrash_downgrade_attempted:
-                # Already tried downgrade, still thrashing — go to GCP
-                self.logger.warning(
-                    "[ThrashCascade] Still thrashing after downgrade — triggering GCP offload"
-                )
-                await self._trigger_gcp_offload_from_thrash(
-                    reason="mmap_thrash_post_downgrade"
-                )
-                return
-
-            # Step 1: Downgrade one tier
-            _local._thrash_downgrade_attempted = True
-            await self._downgrade_model_one_tier()
+    @staticmethod
+    def _next_smaller_model(local: "PrimeLocalClient") -> Optional[Dict[str, Any]]:
+        """The QUANT_CATALOG entry one tier below the loaded one (a higher quality_rank is a smaller model)."""
+        rank = local._current_model_entry.get("quality_rank", 0)
+        smaller = [entry for entry in PrimeLocalClient.QUANT_CATALOG if entry["quality_rank"] > rank]
+        return min(smaller, key=lambda entry: entry["quality_rank"], default=None)
 
     async def _downgrade_model_one_tier(self) -> None:
         """Unload current model, load next smaller from QUANT_CATALOG."""
@@ -3712,115 +3665,26 @@ class UnifiedModelServing:
         if not _local or not isinstance(_local, PrimeLocalClient):
             self.logger.warning("[ThrashCascade] No PrimeLocalClient — cannot downgrade")
             return
-
         if not _local._current_model_entry:
             self.logger.debug("[ThrashCascade] No model loaded yet — skipping downgrade")
             return
-
-        current_rank = _local._current_model_entry.get("quality_rank", 0)
-        # Find next tier (higher quality_rank number = smaller model)
-        smaller_entries = [
-            e for e in PrimeLocalClient.QUANT_CATALOG
-            if e["quality_rank"] > current_rank
-        ]
-        smaller_entries.sort(key=lambda e: e["quality_rank"])
-
-        if not smaller_entries:
-            self.logger.warning(
-                "[ThrashCascade] Already on smallest model — cannot downgrade further"
-            )
-            await self._trigger_gcp_offload_from_thrash(
-                reason="mmap_thrash_smallest_model"
-            )
+        next_model = self._next_smaller_model(_local)
+        if next_model is None:
+            self.logger.warning("[ThrashCascade] Already on smallest model — cannot downgrade further")
             return
-
-        next_model = smaller_entries[0]
         self.logger.warning(
             f"[ThrashCascade] Downgrading: {_local._current_model_entry['name']} "
             f"-> {next_model['name']}"
         )
-
         _local._model_swapping = True
         try:
-            # Unload current model via the existing mechanism
-            await self._unload_local_model(
-                reason="thrash_downgrade",
-                arm_recovery=False,
-            )
-
-            # Load smaller model
-            success = await _local.load_model(model_name=next_model["filename"])
-            if not success:
-                self.logger.error("[ThrashCascade] Downgrade load failed — triggering GCP")
-                await self._trigger_gcp_offload_from_thrash(
-                    reason="mmap_thrash_downgrade_load_failed"
-                )
+            await self._unload_local_model(reason="thrash_downgrade", arm_recovery=False)
+            if not await _local.load_model(model_name=next_model["filename"]):
+                self.logger.error("[ThrashCascade] Downgrade load failed")
         except Exception as e:
             self.logger.error(f"[ThrashCascade] Downgrade error: {e}")
-            await self._trigger_gcp_offload_from_thrash(
-                reason="mmap_thrash_downgrade_exception"
-            )
         finally:
             _local._model_swapping = False
-
-    async def _trigger_gcp_offload_from_thrash(self, *, reason: str) -> None:
-        """Signal GCP router to enter VM provisioning for thrash recovery.
-
-        Sets _model_swapping=True for the duration of the provisioning call,
-        then resets it. The caller (_downgrade_model_one_tier) manages the
-        flag independently via its own try/finally.
-        """
-        _local = self._clients.get(ModelProvider.PRIME_LOCAL)
-        now = time.time()
-        cooldown_s = max(0.0, THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS)
-        if (
-            cooldown_s > 0
-            and self._thrash_last_gcp_offload_at > 0
-            and (now - self._thrash_last_gcp_offload_at) < cooldown_s
-        ):
-            remaining = cooldown_s - (now - self._thrash_last_gcp_offload_at)
-            self.logger.info(
-                "[ThrashCascade] Offload suppressed by cooldown (reason=%s, remaining=%.1fs)",
-                reason,
-                max(0.0, remaining),
-            )
-            return
-
-        _owns_flag = False
-        if _local and isinstance(_local, PrimeLocalClient) and not _local._model_swapping:
-            _local._model_swapping = True
-            _owns_flag = True
-        try:
-            from backend.core.gcp_hybrid_prime_router import (
-                get_gcp_hybrid_prime_router,
-                VMLifecycleState,
-            )
-            router = await get_gcp_hybrid_prime_router()
-            if router and hasattr(router, '_transition_vm_lifecycle'):
-                if router._vm_lifecycle_state == VMLifecycleState.IDLE:
-                    router._transition_vm_lifecycle(
-                        VMLifecycleState.TRIGGERING, reason
-                    )
-                    router._transition_vm_lifecycle(
-                        VMLifecycleState.PROVISIONING, "thrash_bypass"
-                    )
-                    await router._trigger_vm_provisioning(reason=reason)
-                    self._thrash_last_gcp_offload_at = time.time()
-                    self._thrash_emergency_event_count = 0
-                else:
-                    self.logger.info(
-                        "[ThrashCascade] Router state=%s; skip duplicate offload trigger (reason=%s)",
-                        router._vm_lifecycle_state,
-                        reason,
-                    )
-        except ImportError:
-            self.logger.debug("[ThrashCascade] GCP router not available")
-        except Exception as e:
-            self.logger.error(f"[ThrashCascade] GCP offload trigger failed: {e}")
-        finally:
-            # Reset flag if we own it (not owned by _downgrade_model_one_tier)
-            if _owns_flag and _local and isinstance(_local, PrimeLocalClient):
-                _local._model_swapping = False
 
     # ── End v266.0 Thrash Cascade ────────────────────────────────────
 

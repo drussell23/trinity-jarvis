@@ -544,6 +544,15 @@ def test_an_event_outside_the_schema_is_refused_and_never_raised(spine, kind, fi
     assert spine.flush(1) and spine.ring.read().events == ()
 
 
+@pytest.mark.parametrize("kind", ["op.tool", "op.diff", "op.undone"])
+def test_what_an_op_did_on_the_way_is_said_under_its_identifier_or_refused(spine, kind):
+    assert kind in es.KINDS and spine.publish(kind, "words", id="o-1", data={"op_id": "op-a"}) and spine.flush(5)
+    (event,) = spine.ring.read().events
+    assert (event["kind"], event["id"], event["data"]) == (kind, "o-1", {"op_id": "op-a"})
+    assert spine.publish(kind, "words") is False and spine.publish(kind, "words", id="f-1") is False
+    assert spine.stats()["refused"] == 2
+
+
 @pytest.mark.parametrize("say", ["", "   \n ", None, 7, b"bytes"])
 def test_an_event_that_says_nothing_in_words_is_refused(spine, say):
     assert spine.publish("backlog.filed", say) is False

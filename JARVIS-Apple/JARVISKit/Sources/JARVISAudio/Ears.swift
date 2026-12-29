@@ -1262,7 +1262,8 @@ public actor Ears {
         let span = slice(searchFrom, Int(trigger - searchFrom))
         var onsetDelay: Double? = nil
         var start = trigger - Int64(preRoll.preRollSeconds * rate)
-        if let tr = OnsetTraceBack.trace(span, sampleRate: rate, snrDb: config.onsetSnrDb) {
+        if let tr = OnsetTraceBack.trace(span, sampleRate: rate, snrDb: config.onsetSnrDb,
+                                         silence: config.noiseFloorBounds.silenceMeanSquare) {
             // The room's energy floor, as the trace read it before the speech
             // (learned as the turn begins). The trace reports only a rise of
             // onsetSnrDb above its oldest quarter, so its floor lies below the

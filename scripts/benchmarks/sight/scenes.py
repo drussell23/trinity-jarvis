@@ -33,7 +33,7 @@ class Item:
     x_pt: float
     y_pt: float                     # of the text's top edge, from the window's top
     size_pt: float
-    font: str = UI                  # UI (the system font) or CODE (the system's fixed-width font)
+    font: str = UI                  # UI (the system font), CODE (its fixed-width font) or a font's own name
     role: str = "text"              # what it is in the scene: text, title, dialog, button, counter
 
 
@@ -147,17 +147,35 @@ def burst(layout: Layout, s: Mapping[str, Any], rng: random.Random) -> List[Step
     return steps
 
 
+def _name_line(number: int) -> str:
+    return f"Report {number:03d} draft.pdf    {number * 37 % 900 + 100} KB    Modified {number % 28 + 1} March"
+
+
+def fixture(layout: Layout, s: Mapping[str, Any], rng: random.Random) -> List[Step]:
+    """One still page set as an app sets its text: the font (``ui``, ``code`` or a font's own
+    name), the size and the kind of lines (``code`` or ``names``) are the scene's settings."""
+    size, font = float(s["size_pt"]), str(s["font"])
+    line = {"code": _code_line, "names": _name_line}[str(s["lines"])]
+    first = rng.randrange(1, 9000)
+    return [Step(0.0, "fixture", tuple(Item(line(first + row), MARGIN_PT, layout.row_y(row, size), size, font)
+                                       for row in range(layout.lines(size))))]
+
+
 SCENES: Dict[str, Callable[[Layout, Mapping[str, Any], random.Random], List[Step]]] = {
     "static": static, "typing": typing, "scroll": scroll, "video": video, "dialog": dialog, "burst": burst,
 }
+#: Scenes a probe sets itself, with settings of its own: not among the policy's ``scenes``, so no
+#: level plays one by default.
+SET_PIECES: Dict[str, Callable[[Layout, Mapping[str, Any], random.Random], List[Step]]] = {"fixture": fixture}
 
 
 def build(name: str, layout: Layout, scene_settings: Mapping[str, Any], seed: int) -> List[Step]:
     """The steps of scene *name*, in order of time: the same for the same seed and settings."""
-    if name not in SCENES:
-        raise Refused(f"there is no scene {name!r} (there are: {', '.join(sorted(SCENES))})")
+    known = {**SCENES, **SET_PIECES}
+    if name not in known:
+        raise Refused(f"there is no scene {name!r} (there are: {', '.join(sorted(known))})")
     try:
-        steps = SCENES[name](layout, scene_settings, random.Random(seed))
+        steps = known[name](layout, scene_settings, random.Random(seed))
     except (KeyError, TypeError, ValueError) as exc:
         raise Refused(f"sight_bench.scenes.{name} is missing or malformed: {exc!r}") from exc
     if not steps or any(b.at_s < a.at_s for a, b in zip(steps, steps[1:])):

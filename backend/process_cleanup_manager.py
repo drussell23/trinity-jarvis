@@ -68,7 +68,7 @@ from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta
 from enum import Enum, auto
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 import psutil
 from dataclasses import dataclass, field
@@ -4500,8 +4500,8 @@ class ProcessCleanupManager:
     def _prune_unvalidatable_bytecode(self) -> int:
         """Remove only bytecode the import system cannot check against its
         source -- never a live ``__pycache__`` (backend/core/bytecode_hygiene)."""
-        from backend.core.bytecode_hygiene import prune_unvalidatable_bytecode
-        return prune_unvalidatable_bytecode(Path(self.backend_path)).removed
+        from backend.core.bytecode_hygiene import prune_off_loop
+        return prune_off_loop(Path(self.backend_path))     # never a walk on an event loop's thread
 
     def _detect_code_changes(self) -> bool:
         """Detect if JARVIS code has changed since last run"""
@@ -5628,14 +5628,33 @@ class ProcessCleanupManager:
 
         return state
 
+    @staticmethod
+    def _cpu_over_one_interval(procs: Iterable[psutil.Process], interval: float = 0.1) -> List[Tuple[psutil.Process, float]]:
+        """Each of *procs* with its CPU use over the SAME short interval. Asked
+        one at a time, each costs the interval: 0.1 s for every process there is."""
+        started = []
+        for proc in procs:
+            try:
+                proc.cpu_percent(None)
+                started.append(proc)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        if started:
+            time.sleep(interval)
+        out = []
+        for proc in started:
+            try:
+                out.append((proc, proc.cpu_percent(None)))
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return out
+
     def _find_high_cpu_processes(self) -> List[Dict]:
         """Find processes using excessive CPU"""
         high_cpu = []
 
-        for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_percent"]):
+        for proc, cpu in self._cpu_over_one_interval(psutil.process_iter(["pid", "name", "memory_percent"])):
             try:
-                # Get CPU usage over a short interval
-                cpu = proc.cpu_percent(interval=0.1)
                 memory_info = proc.memory_info()
                 memory_mb = memory_info.rss / (1024 * 1024)
 
@@ -5781,19 +5800,20 @@ class ProcessCleanupManager:
         """Find all JARVIS-related processes"""
         jarvis_procs = []
 
-        for proc in psutil.process_iter(["pid", "name", "cmdline", "create_time"]):
+        ours = (p for p in psutil.process_iter(["pid", "name", "cmdline", "create_time"])
+                if self._is_jarvis_process(p))
+        for proc, cpu in self._cpu_over_one_interval(ours):
             try:
-                if self._is_jarvis_process(proc):
-                    jarvis_procs.append(
-                        {
-                            "pid": proc.pid,
-                            "name": proc.name(),
-                            "cmdline": " ".join(proc.cmdline()[:3]),
-                            "age_seconds": time.time() - proc.create_time(),
-                            "cpu_percent": proc.cpu_percent(interval=0.1),
-                            "memory_mb": proc.memory_info().rss // (1024 * 1024),
-                        }
-                    )
+                jarvis_procs.append(
+                    {
+                        "pid": proc.pid,
+                        "name": proc.name(),
+                        "cmdline": " ".join(proc.cmdline()[:3]),
+                        "age_seconds": time.time() - proc.create_time(),
+                        "cpu_percent": cpu,
+                        "memory_mb": proc.memory_info().rss // (1024 * 1024),
+                    }
+                )
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
 

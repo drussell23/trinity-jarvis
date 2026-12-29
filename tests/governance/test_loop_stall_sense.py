@@ -259,7 +259,7 @@ def test_stalls_and_turns_are_read_together_and_each_kind_stays_its_own():
 
 
 def test_the_sense_reads_the_stall_ledger_and_wakes_when_it_changes(monkeypatch):
-    monkeypatch.setattr(tt, "records", lambda: [{"session": "t"}])
+    monkeypatch.setattr(tt, "records", lambda **_: [{"session": "t"}])
     monkeypatch.setattr(sl, "records", lambda: [stall("a1")])
     sense = bs.BodySense()
     assert sense.read() == [{"session": "t"}, stall("a1")]

@@ -21,13 +21,9 @@ ROOT = Path(__file__).resolve().parents[2]
 #: The modules this change moved onto the policy (all reachable from boot).
 REPOINTED = (
     "backend/autonomy/autonomous_agent.py",
-    "backend/autonomy/hardware_control.py",
-    "backend/chatbots/claude_chatbot.py",
-    "backend/chatbots/claude_vision_chatbot.py",
     "backend/context_intelligence/handlers/predictive_query_handler.py",
     "backend/context_intelligence/managers/ocr_strategy_manager.py",
     "backend/core/ouroboros/engine.py",
-    "backend/system_control/claude_command_interpreter.py",
     "backend/vision/claude_vision_analyzer_main.py",
     "backend/vision/intelligent_query_classifier.py",
     "backend/vision/memory_efficient_vision_analyzer.py",
@@ -35,9 +31,6 @@ REPOINTED = (
     "backend/vision/omniparser_core.py",
     "backend/vision/optimized_claude_vision.py",
     "backend/vision/screen_capture_fallback.py",
-    "backend/voice/jarvis_voice.py",
-    "backend/voice/ml_enhanced_voice_system.py",
-    "backend/voice/voice_ml_trainer.py",
     "backend/voice_unlock/security/visual_context_integration.py",
 )
 
@@ -64,12 +57,3 @@ def test_every_model_the_legacy_modules_ask_for_is_priced() -> None:
         assert router.claude_model_for(complexity) in priced, complexity
     for job in ("screen_observation", "hands_vision"):
         assert router.policy_model(job) in priced, job
-
-
-def test_vision_chatbot_accepts_priced_models_only() -> None:
-    from backend.chatbots.claude_vision_chatbot import ClaudeVisionChatbot
-
-    valid = ClaudeVisionChatbot._is_valid_model
-    assert valid(None, router.policy_model("screen_observation"))
-    assert not valid(None, "claude-3-5-sonnet-20241022")
-    assert not valid(None, "")

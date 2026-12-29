@@ -89,7 +89,7 @@ ID_PREFIX: Dict[str, str] = {"finding": "f", "incident": "i", "op": "o", "turn":
 KINDS: Tuple[str, ...] = (
     "finding.opened", "finding.closed",
     "incident.opened", "incident.closed",
-    "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment",
+    "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment", "op.tool", "op.diff", "op.undone",
     "backlog.filed", "backlog.taken",
     "turn.opened", "turn.milestone", "turn.look", "turn.act", "turn.settled",
     "sense.turn",

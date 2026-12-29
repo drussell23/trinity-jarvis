@@ -458,6 +458,20 @@ class ValidationResult:
     #: Authored tests removed because the subject refuted them, before this
     #: (re-)validation passed -- see ``test_reality.prune_failing_tests``.
     pruned_tests: Tuple[str, ...] = ()
+    #: The error class the failing run died of, as ``test_failure_digest`` read
+    #: it ("TypeError", "AssertionError"); "" when it read none. With the
+    #: verdict (``failure_class``) and the failing tests it is the failure's
+    #: signature (``identical_failure``).
+    error_class: str = ""
+
+    @staticmethod
+    def reported_failures(adapter_results: Any) -> Tuple[str, ...]:
+        """Every failing node id *adapter_results* reported, each once, in the
+        order reported: what ``failed_node_ids`` holds."""
+        return tuple(dict.fromkeys(
+            str(t) for r in adapter_results
+            for t in (getattr(r.test_result, "failed_tests", ()) or ()) if str(t)
+        ))
 
 
 #: Cap on the summary handed to the re-planner. The field's own comment

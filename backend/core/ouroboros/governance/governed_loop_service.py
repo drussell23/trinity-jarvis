@@ -6,7 +6,7 @@ Thin lifecycle manager for the governed self-programming pipeline.
 Owns provider wiring, orchestrator construction, and health probes.
 No domain logic — just coordination.
 
-The supervisor instantiates this in Zone 6.8 and calls start()/stop().
+`ov` (battle_test/harness.py) instantiates this and calls start()/stop().
 All triggers go through submit(), which delegates to the orchestrator.
 
 Service States
@@ -55,8 +55,8 @@ from backend.core.ouroboros.governance.op_context import (
     TelemetryContext,
 )
 from backend.core.ouroboros.governance.resource_monitor import PressureLevel, ResourceSnapshot
-# IntakeLayerService is started by the supervisor (Zone 6.9); GLS only stores
-# the resolved RepoRegistry on self._repo_registry for Zone 6.9 to reuse.
+# IntakeLayerService is started by `ov`'s harness; GLS only stores
+# the resolved RepoRegistry on self._repo_registry for it to reuse.
 from backend.core.ouroboros.governance.multi_repo.registry import RepoRegistry
 from backend.core.ouroboros.governance.orchestrator import (
     GovernedOrchestrator,
@@ -4512,16 +4512,6 @@ class GovernedLoopService:
             ),
             metadata=_op_registry_metadata(ctx),
         )
-        # --- Proactive Drive telemetry hook (entry) ---
-        # Slice 1: guarded — file locks are already claimed above, so nothing
-        # between the claim and the releasing try/finally may raise (a raise
-        # here would leak the claim for the session).
-        try:
-            _pds = getattr(self, "_proactive_drive_service", None)
-            if _pds is not None:
-                _pds.record_sample("jarvis", depth=len(self._active_ops), latency_ms=0.0)
-        except Exception:  # noqa: BLE001 — best-effort telemetry
-            logger.debug("[GovernedLoop] proactive-drive sample skipped", exc_info=True)
         # (file locks claimed atomically by _try_claim_file_ops above;
         #  _locked_files released in the finally below — legacy discard loop.)
         try:
@@ -5009,11 +4999,6 @@ class GovernedLoopService:
             # never re-converges an op whose natural terminal
             # has fired. Master-gated NEVER-raise.
             _unregister_op_in_flight_safely(ctx.op_id)
-            # --- Proactive Drive telemetry hook (completion) ---
-            _pds = getattr(self, "_proactive_drive_service", None)
-            if _pds is not None:
-                _elapsed_ms = (time.monotonic() - start_time) * 1000.0
-                _pds.record_sample("jarvis", depth=len(self._active_ops), latency_ms=_elapsed_ms)
             for _canonical in _locked_files:
                 self._active_file_ops.discard(_canonical)
             # Release intake router file-overlap locks (re-ingest queued signals)

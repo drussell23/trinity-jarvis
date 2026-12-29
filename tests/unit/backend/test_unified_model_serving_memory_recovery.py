@@ -1,4 +1,6 @@
 import asyncio
+import logging
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -235,46 +237,140 @@ async def test_recovery_emits_background_warmup_hooks(monkeypatch):
     assert "recovery_success" in phases
 
 
-@pytest.mark.asyncio
-async def test_thrash_emergency_requires_multiple_events_before_offload(monkeypatch):
-    serving = UnifiedModelServing()
-    local = PrimeLocalClient()
+# -- the thrash cascade: one downgrade, once, and nothing after it -------------------------------------
+
+def _cascading(monkeypatch, *, rank=None, loads=True, unload_fails=None):
+    """A serving layer whose local model sits at *rank* of a three-tier catalog; and what it was asked."""
+    catalog = [{"name": name, "filename": name + ".gguf", "quality_rank": tier}
+               for name, tier in (("big", 1), ("small-b", 3), ("mid", 2), ("small-a", 3))]
+    monkeypatch.setattr(PrimeLocalClient, "QUANT_CATALOG", catalog)
+    serving, local, asked = UnifiedModelServing(), PrimeLocalClient(), []
+    local._current_model_entry = next((entry for entry in catalog if entry["quality_rank"] == rank), None)
     serving._clients[ModelProvider.PRIME_LOCAL] = local
 
-    reasons = []
+    async def unload(*, reason, arm_recovery):
+        asked.append(("unload", reason, arm_recovery, local._model_swapping))
+        if unload_fails:
+            raise unload_fails
 
-    async def _trigger(*, reason: str):
-        reasons.append(reason)
+    async def load(*, model_name):
+        asked.append(("load", model_name, local._model_swapping))
+        return loads
 
-    monkeypatch.setattr(
-        ums_mod,
-        "THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD",
-        2,
-    )
-    monkeypatch.setattr(serving, "_trigger_gcp_offload_from_thrash", _trigger)
-
-    await serving._handle_thrash_state_change("emergency")
-    assert reasons == []
-    await serving._handle_thrash_state_change("emergency")
-    assert reasons == ["mmap_thrash_emergency"]
+    monkeypatch.setattr(serving, "_unload_local_model", unload)
+    monkeypatch.setattr(local, "load_model", load)
+    return serving, local, asked
 
 
 @pytest.mark.asyncio
-async def test_thrash_offload_respects_cooldown(monkeypatch):
-    serving = UnifiedModelServing()
-    serving._thrash_last_gcp_offload_at = 1000.0
+@pytest.mark.parametrize("state", ["thrashing", "emergency"])
+async def test_thrash_downgrades_one_tier_once_and_holds_the_swap_flag_meanwhile(state, monkeypatch, caplog):
+    serving, local, asked = _cascading(monkeypatch, rank=1)
+    with caplog.at_level(logging.WARNING):
+        await serving._handle_thrash_state_change(state)
+    assert asked == [("unload", "thrash_downgrade", False, True), ("load", "mid.gguf", True)]
+    assert local._thrash_downgrade_attempted is True and local._model_swapping is False
+    assert [r.getMessage() for r in caplog.records if "ThrashCascade" in r.getMessage()] == [
+        "[ThrashCascade] Downgrading: big -> mid"]
 
-    import backend.core.gcp_hybrid_prime_router as router_mod
 
-    calls = {"router_fetch": 0}
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first, again", [("thrashing", "thrashing"), ("thrashing", "emergency"),
+                                          ("emergency", "thrashing"), ("emergency", "emergency")])
+async def test_thrash_that_goes_on_after_the_downgrade_has_no_step_left_and_says_so(first, again, monkeypatch, caplog):
+    serving, local, asked = _cascading(monkeypatch, rank=1)
+    await serving._handle_thrash_state_change(first)
+    del asked[:]
+    caplog.clear()
+    with caplog.at_level(logging.WARNING):
+        await serving._handle_thrash_state_change(again)
+    assert asked == [] and local._thrash_downgrade_attempted is True
+    assert [(r.levelno, r.getMessage()) for r in caplog.records if "ThrashCascade" in r.getMessage()] == [
+        (logging.WARNING, f"[ThrashCascade] Still {again} after the downgrade: no step is left")]
 
-    async def _fake_get_router():
-        calls["router_fetch"] += 1
-        return None
 
-    monkeypatch.setattr(ums_mod, "THRASH_GCP_OFFLOAD_COOLDOWN_SECONDS", 180.0)
-    monkeypatch.setattr(ums_mod.time, "time", lambda: 1050.0)
-    monkeypatch.setattr(router_mod, "get_gcp_hybrid_prime_router", _fake_get_router)
+@pytest.mark.asyncio
+async def test_thrash_downgrades_again_only_after_memory_read_healthy(monkeypatch):
+    serving, local, asked = _cascading(monkeypatch, rank=1)
+    await serving._handle_thrash_state_change("thrashing")
+    await serving._handle_thrash_state_change("healthy")
+    assert local._thrash_downgrade_attempted is False and len(asked) == 2
+    await serving._handle_thrash_state_change("thrashing")
+    assert len(asked) == 4
 
-    await serving._trigger_gcp_offload_from_thrash(reason="unit_test_thrash")
-    assert calls["router_fetch"] == 0
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("state", ["recovering", "", "THRASHING"])
+async def test_a_thrash_state_the_cascade_does_not_know_moves_nothing(state, monkeypatch):
+    serving, local, asked = _cascading(monkeypatch, rank=1)
+    await serving._handle_thrash_state_change(state)
+    assert asked == [] and local._thrash_downgrade_attempted is False
+
+
+@pytest.mark.asyncio
+async def test_thrash_with_no_local_client_does_nothing(monkeypatch, caplog):
+    serving, _, asked = _cascading(monkeypatch, rank=1)
+    serving._clients[ModelProvider.PRIME_LOCAL] = object()
+    with caplog.at_level(logging.DEBUG):
+        for state in ("healthy", "thrashing", "emergency"):
+            await serving._handle_thrash_state_change(state)
+    assert asked == [] and "ThrashCascade" not in caplog.text
+
+
+@pytest.mark.parametrize("rank, name", [(1, "mid"), (2, "small-b"), (3, None), (0, "big")])
+def test_the_next_smaller_model_is_the_nearest_tier_below_and_the_first_listed_of_a_tie(rank, name, monkeypatch):
+    serving, local, _ = _cascading(monkeypatch, rank=1)
+    local._current_model_entry = {"quality_rank": rank}
+    found = serving._next_smaller_model(local)
+    assert (found and found["name"]) == name
+
+
+def test_a_loaded_model_with_no_rank_counts_as_the_largest(monkeypatch):
+    serving, local, _ = _cascading(monkeypatch, rank=1)
+    local._current_model_entry = {"name": "unranked"}
+    assert serving._next_smaller_model(local)["name"] == "big"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("rank, level, said", [
+    (None, logging.DEBUG, "[ThrashCascade] No model loaded yet — skipping downgrade"),
+    (3, logging.WARNING, "[ThrashCascade] Already on smallest model — cannot downgrade further"),
+])
+async def test_a_downgrade_with_nowhere_to_go_touches_nothing_and_says_why(rank, level, said, monkeypatch, caplog):
+    serving, local, asked = _cascading(monkeypatch, rank=rank)
+    with caplog.at_level(logging.DEBUG):
+        await serving._downgrade_model_one_tier()
+    assert asked == [] and local._model_swapping is False
+    assert [(r.levelno, r.getMessage()) for r in caplog.records if "ThrashCascade" in r.getMessage()] == [(level, said)]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("client", [None, object()])
+async def test_a_downgrade_with_no_local_client_says_so(client, monkeypatch, caplog):
+    serving, _, asked = _cascading(monkeypatch, rank=1)
+    serving._clients[ModelProvider.PRIME_LOCAL] = client
+    with caplog.at_level(logging.WARNING):
+        await serving._downgrade_model_one_tier()
+    assert asked == [] and "[ThrashCascade] No PrimeLocalClient — cannot downgrade" in caplog.text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("loads, unload_fails, said, steps", [
+    (False, None, "[ThrashCascade] Downgrade load failed", 2),
+    (True, RuntimeError("busy"), "[ThrashCascade] Downgrade error: busy", 1),
+])
+async def test_a_downgrade_that_fails_gives_the_swap_flag_back_and_says_what_happened(
+        loads, unload_fails, said, steps, monkeypatch, caplog):
+    serving, local, asked = _cascading(monkeypatch, rank=2, loads=loads, unload_fails=unload_fails)
+    with caplog.at_level(logging.ERROR):
+        await serving._downgrade_model_one_tier()
+    assert len(asked) == steps and local._model_swapping is False
+    assert [(r.levelno, r.getMessage()) for r in caplog.records if "ThrashCascade" in r.getMessage()] == [
+        (logging.ERROR, said)]
+
+
+def test_the_cascade_has_no_cloud_step_left():
+    source = Path(ums_mod.__file__).read_text(encoding="utf-8")
+    for gone in ("gcp_hybrid_prime_router", "_trigger_gcp_offload_from_thrash", "THRASH_GCP_OFFLOAD",
+                 "THRASH_EMERGENCY_EVENTS_BEFORE_OFFLOAD"):
+        assert gone not in source

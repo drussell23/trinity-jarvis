@@ -251,7 +251,8 @@ async def app_library_inventory() -> Tuple[List[InstalledApp], List[str]]:
     inventory authority. Its catalog refresh is the authority's own
     (``mdfind``, asynchronous)."""
     try:
-        from backend.system.app_library import get_app_library
+        from backend.core.async_offload import import_off_loop
+        get_app_library = await import_off_loop("backend.system.app_library", "get_app_library")
         lib = get_app_library()
         await lib.refresh_async()
         catalog = dict(getattr(lib, "_app_catalog", {}) or {})

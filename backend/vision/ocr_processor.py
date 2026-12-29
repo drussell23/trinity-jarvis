@@ -5,6 +5,8 @@ Extracts and structures text from screenshots using OCR
 """
 
 import asyncio
+import base64
+import io
 import logging
 import os
 import time as _time
@@ -77,6 +79,19 @@ class OCRResult:
                 matching_regions.append(region)
                 
         return matching_regions
+
+def _jpeg(image: Image.Image) -> bytes:
+    """*image* as JPEG bytes. CPU work (tens of ms for a screenshot, more
+    under memory pressure): a coroutine runs it through ``call_off_loop``."""
+    buf = io.BytesIO()
+    image.save(buf, format='JPEG', quality=85)
+    return buf.getvalue()
+
+
+def _jpeg_base64(image: Image.Image) -> str:
+    """:func:`_jpeg`, as base64 text."""
+    return base64.b64encode(_jpeg(image)).decode('utf-8')
+
 
 class OCRProcessor:
     """Processes images to extract text using OCR.
@@ -216,18 +231,14 @@ class OCRProcessor:
         complex layouts, and multi-language content. Processing is on GCP
         so local memory usage is only base64 encoding (~5MB for 1080p).
         """
-        import io
-        import base64
-
         start_time = datetime.now()
         client = await self._get_jprime_client()
         if client is None:
             return None
 
-        # Encode image as JPEG base64
-        buf = io.BytesIO()
-        image.save(buf, format='JPEG', quality=85)
-        image_base64 = base64.b64encode(buf.getvalue()).decode('utf-8')
+        # Encode image as JPEG base64, off the event loop
+        from backend.core.async_offload import call_off_loop
+        image_base64 = await call_off_loop(_jpeg_base64, image)
 
         # OCR-specific prompt — concise for LLaVA's 4096 token context
         ocr_prompt = (
@@ -409,11 +420,9 @@ class OCRProcessor:
 
     async def _perform_vision_ocr(self, image: Image.Image) -> Optional[OCRResult]:
         """v243.0 (#7): OCR using Apple Vision Framework via SwiftVisionProcessor."""
-        import io
         start_time = datetime.now()
-        buf = io.BytesIO()
-        image.save(buf, format='JPEG', quality=85)
-        jpeg_bytes = buf.getvalue()
+        from backend.core.async_offload import call_off_loop
+        jpeg_bytes = await call_off_loop(_jpeg, image)     # encoded off the event loop
 
         result = await asyncio.get_running_loop().run_in_executor(
             self.executor,

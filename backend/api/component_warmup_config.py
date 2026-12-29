@@ -866,15 +866,6 @@ async def register_manual_components(warmup):
 
     # ☁️ CLOUD CANDIDATES (Low Priority) - Background Processing, Offloadable
     warmup.register_component(
-        name="voice_ml_trainer",
-        loader=load_voice_ml_trainer,
-        priority=ComponentPriority.LOW,
-        timeout=30.0,
-        required=False,
-        category="learning",
-    )
-
-    warmup.register_component(
         name="telemetry_collector",
         loader=load_telemetry_collector,
         priority=ComponentPriority.LOW,
@@ -1490,24 +1481,6 @@ async def load_wav2vec2_engine():
         return None
     except Exception as e:
         logger.debug(f"[WARMUP] Wav2Vec2 engine not available: {e}")
-        return None
-
-
-async def load_voice_ml_trainer():
-    """
-    Load Voice ML Trainer - Background training component.
-    Offloadable to GCP Spot VM for continuous learning without impacting local performance.
-    """
-    try:
-        from voice.voice_ml_trainer import VoiceMLTrainer
-        trainer = VoiceMLTrainer()
-        logger.info("[WARMUP] ✅ Voice ML trainer loaded")
-        return trainer
-    except ImportError as e:
-        logger.debug(f"[WARMUP] Voice ML trainer not available (module not found): {e}")
-        return None
-    except Exception as e:
-        logger.debug(f"[WARMUP] Voice ML trainer not available: {e}")
         return None
 
 

@@ -8,15 +8,20 @@ The live session of 2026-11-30 (18:51-19:25), from its loop-stall dumps:
 * ``operator_session.probe_connections``, ``shutil.which("lsof")`` walking
   PATH on the loop while the disk was busy: 3.87 s.
 
+Memory Sovereign (4), JPEG off the loop: ``ocr_processor`` encoded each
+picture it reads as JPEG (and base64) inside its coroutines.
+
 No real screen, ring or tool is touched.
 """
 from __future__ import annotations
 
 import asyncio
+import base64
 import inspect
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from typing import Any, List
 
 import numpy as np
@@ -244,6 +249,43 @@ def test_both_tiers_read_the_ring_through_the_off_loop_path():
     assert asyncio.run(lean._capture_cu_png()) == "png" and lean._capture_source == "shm_direct"
     source = inspect.getsource(lean_loop.LeanVisionLoop._start_stream_and_read)
     assert "return await self._shm_direct()" in source and "self._try_shm_direct()" not in source
+
+
+# ------------------------------------------------------------------ the OCR processor's JPEG
+
+class Picture:
+    """A picture that says which thread encodes it."""
+
+    def __init__(self) -> None:
+        self.threads: List[str] = []
+
+    def save(self, buf, format=None, quality=None) -> None:
+        self.threads.append(threading.current_thread().name)
+        buf.write(b"jpeg")
+
+
+def _ocr() -> Any:
+    module = pytest.importorskip("backend.vision.ocr_processor")     # pytesseract, OpenCV, pandas
+    return object.__new__(module.OCRProcessor)                        # no __init__: it asks for tesseract
+
+
+def test_the_picture_for_apple_ocr_is_encoded_off_the_loop():
+    ocr, picture, sent = _ocr(), Picture(), []
+    ocr.executor = None                                               # the loop's own pool
+    ocr._vision_processor = SimpleNamespace(process_image=sent.append)    # answers None: nothing read
+    assert asyncio.run(ocr._perform_vision_ocr(picture)) is None
+    assert sent == [b"jpeg"] and picture.threads[0] != "MainThread"
+
+
+def test_the_picture_for_the_minds_ocr_is_encoded_off_the_loop():
+    ocr, picture, sent = _ocr(), Picture(), []
+
+    async def send_vision_request(**asked):
+        sent.append(asked["image_base64"])
+        return SimpleNamespace(content="")                            # nothing read
+    ocr._jprime_client, ocr._jprime_ocr_timeout = SimpleNamespace(send_vision_request=send_vision_request), 1.0
+    assert asyncio.run(ocr._perform_jprime_ocr(picture)) is None
+    assert sent == [base64.b64encode(b"jpeg").decode("ascii")] and picture.threads[0] != "MainThread"
 
 
 # ------------------------------------------------------------------ the remote-session probe

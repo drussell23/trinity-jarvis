@@ -14,6 +14,8 @@ import os
 import stat
 import subprocess
 import sys
+import threading
+import signal
 import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
@@ -66,7 +68,8 @@ def kernel():
 
 @pytest.fixture(autouse=True)
 def restart_policy(monkeypatch):
-    held = {"auto_apply_allowlist": [], "apply_at_restart": True, "boot_settle_window_s": 60}
+    held = {"auto_apply_allowlist": [], "apply_at_restart": True, "boot_settle_window_s": 60,
+            "boot_hold_s": 30}
     real = policy_file.section
     monkeypatch.setattr(policy_file, "section",
                         lambda n, *a, **k: dict(held) if n == "landing_promotion" else real(n, *a, **k))
@@ -108,7 +111,7 @@ def test_the_record_is_private_whole_and_versioned(tmp_path):
 def test_the_code_is_put_back_and_what_was_applied_stays_on_its_commit(repo):
     root, good, tip = repo
     assert watch.roll_back_to(root, target="main", good=good, tip=tip) == (
-        True, f"main is back at its last known good {good[:12]}; what was applied is still on its branch and still waiting")
+        True, f"main is back at its last known good {good[:12]}; what was applied is still on its branch")
     assert git(root, "rev-parse", "main").strip() == good and (root / "a.py").read_text() == "X = 1\n"
     assert git(root, "cat-file", "-t", tip).strip() == "commit"            # the landing itself is not destroyed
     assert watch.roll_back_to(root, target="main", good=good, tip=tip) == (
@@ -257,6 +260,132 @@ def test_a_kernel_that_settles_keeps_its_code(repo, tmp_path, kernel):
     assert watch.read_record(where)["said"] == "the kernel came up on the applied code"
 
 
+# -- it stopped soon after it came up, or because it was asked to --------------------------------------------------
+
+def gone(proc) -> None:
+    proc.kill()
+    proc.wait()
+
+
+def held(where: Path, hold: float, **words) -> Path:
+    watch.amend(where, hold_s=hold, **words)
+    return where
+
+
+def test_a_kernel_that_stops_by_itself_soon_after_settling_has_its_code_put_back(repo, tmp_path, kernel):
+    root, good, tip = repo
+    proc = kernel()
+    where = held(record_for(tmp_path, root, good, tip, proc.pid), 60.0, settled=True)
+    gone(proc)
+    assert watch.judge(where) == watch.ROLLED_BACK and git(root, "rev-parse", "main").strip() == good
+    assert watch.read_record(where)["said"] == (
+        "the kernel stopped by itself within 60 s of coming up on the applied code; main is back at its last known "
+        f"good {good[:12]}; what was applied is still on its branch, set aside until /landings approve")
+
+
+@pytest.mark.parametrize("hold, asked", [(60.0, True), (0.0, False), (None, False)])
+def test_a_settled_kernel_that_was_asked_to_stop_or_is_held_to_nothing_keeps_its_code(repo, tmp_path, kernel, hold, asked):
+    root, good, tip = repo
+    proc = kernel()
+    where = held(record_for(tmp_path, root, good, tip, proc.pid), hold, settled=True, asked=asked)
+    gone(proc)
+    assert watch.judge(where) == watch.SETTLED and git(root, "rev-parse", "main").strip() == tip
+
+
+def test_a_kernel_still_running_when_the_hold_ends_has_settled(repo, tmp_path, kernel):
+    root, good, tip = repo
+    proc = kernel()
+    where = held(record_for(tmp_path, root, good, tip, proc.pid), 0.3, settled=True)
+    began = time.monotonic()
+    assert watch.judge(where) == watch.SETTLED and time.monotonic() - began >= 0.3
+    assert git(root, "rev-parse", "main").strip() == tip and proc.poll() is None
+
+
+def test_a_kernel_asked_to_stop_before_it_came_up_is_put_back_and_not_blamed(repo, tmp_path, kernel):
+    root, good, tip = repo
+    proc = kernel()
+    where = held(record_for(tmp_path, root, good, tip, proc.pid), 60.0, asked=True)
+    gone(proc)
+    assert watch.judge(where) == watch.STOPPED and git(root, "rev-parse", "main").strip() == good
+    said = watch.read_record(where)["said"]
+    assert said.startswith("the kernel was asked to stop before it had come up") and "set aside" not in said
+    assert said.endswith("still on its branch, and is applied again at the next restart")
+
+
+def test_a_stop_that_was_asked_for_and_cannot_be_put_back_says_so(repo, tmp_path, kernel):
+    root, good, tip = repo
+    (root / "a.py").write_text("X = 3  # the operator is editing this\n")
+    proc = kernel()
+    where = held(record_for(tmp_path, root, good, tip, proc.pid), 60.0, asked=True)
+    gone(proc)
+    assert watch.judge(where) == watch.STOPPED
+    assert "it was not put back: git would not move main" in watch.read_record(where)["said"]
+
+
+def test_the_two_words_of_a_kernel_do_not_erase_each_other(tmp_path):
+    where = watch.write_record(tmp_path / rl.NAME, {"pid": os.getpid(), "settled": False})
+    assert rl.asked_to_stop(where) is True and rl.asked_to_stop(where) is False
+    assert rl.settled(where) is True
+    found = watch.read_record(where)
+    assert (found["asked"], found["settled"]) == (True, True)
+    other = watch.write_record(tmp_path / "other.json", {"pid": os.getpid() + 1})
+    judged = watch.write_record(tmp_path / "judged.json", {"pid": os.getpid(), "verdict": watch.SETTLED})
+    assert not any(rl.asked_to_stop(p) for p in (other, judged, tmp_path / "none.json"))
+
+
+@pytest.mark.parametrize("enabled", ["true", "false"])
+def test_a_shutdown_that_begins_tells_the_witness_off_the_calling_thread(monkeypatch, enabled):
+    from backend.core import shutdown_deadline as sd
+    monkeypatch.setenv(sd.ENABLED_ENV, enabled)
+    armed, told, done = [], [], threading.Event()
+    monkeypatch.setattr(sd, "get_deadline", lambda: type("D", (), {"arm": lambda _s, *a: armed.append(a) or True})())
+    monkeypatch.setattr(rl, "asked_to_stop", lambda: (told.append(threading.current_thread()), done.set()))
+    assert sd.arm("SIGINT", 130) is (enabled == "true") and done.wait(10)
+    assert told[0] is not threading.current_thread() and told[0].daemon
+    assert armed == ([("SIGINT", 130)] if enabled == "true" else [])
+
+
+KERNEL = """
+import os, signal, sys, threading
+sys.path.insert(0, sys.argv[1])
+from pathlib import Path
+from backend.core import landing_boot_watch as watch, restart_landings as rl, shutdown_deadline as sd
+where = Path(sys.argv[2])
+rl.record_path = lambda: where
+stop = threading.Event()
+def handler(sig, _frame):
+    sd.arm(signal.Signals(sig).name, 128 + sig)
+    stop.set()
+signal.signal(signal.SIGTERM, handler)
+watch.amend(where, pid=os.getpid())
+rl.settled()
+print("up", flush=True)
+stop.wait()
+for t in threading.enumerate():
+    if t.name == "shutdown-asked":
+        t.join()
+"""
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="signals")
+@pytest.mark.parametrize("sig, verdict", [("SIGTERM", watch.SETTLED), ("SIGKILL", watch.ROLLED_BACK)])
+def test_a_real_process_told_to_stop_keeps_its_code_and_one_that_just_dies_does_not(repo, tmp_path, sig, verdict):
+    root, good, tip = repo
+    where = held(record_for(tmp_path, root, good, tip, 0), 60.0)
+    proc = subprocess.Popen([sys.executable, "-B", "-c", KERNEL, str(ROOT), str(where)], stdout=subprocess.PIPE, text=True)
+    try:
+        assert proc.stdout.readline().strip() == "up"
+        proc.send_signal(getattr(signal, sig))
+        proc.wait(timeout=60)
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        proc.wait()
+        proc.stdout.close()
+    assert watch.judge(where) == verdict
+    assert git(root, "rev-parse", "main").strip() == (tip if verdict == watch.SETTLED else good)
+
+
 def test_no_record_or_a_malformed_one_is_judged_as_nothing(tmp_path):
     assert watch.judge(tmp_path / "none.json") == ""
     where = watch.write_record(tmp_path / rl.NAME, {"pid": "not a pid", "window_s": 1})
@@ -322,7 +451,8 @@ def test_with_landings_applied_it_records_starts_the_witness_and_starts_over_as_
     assert started == [tmp_path / "run" / rl.NAME]
     assert watch.read_record(started[0]) == {
         "v": watch.VERSION, "root": str(tmp_path / "repo"), "target": "main", "good": "g" * 40, "tip": "t" * 40,
-        "applied": ["a" * 40, "b" * 40], "pid": os.getpid(), "window_s": 60.0, "settled": False}
+        "applied": ["a" * 40, "b" * 40], "pid": os.getpid(), "window_s": 60.0, "hold_s": 30.0,
+        "settled": False}
     assert said == ["[Restart] 2 landing(s) applied onto main. Starting over on the new code; a witness will put "
                     "it back if the kernel cannot come up on it."]
 
@@ -350,6 +480,7 @@ def test_with_nothing_applied_the_boot_simply_goes_on(tmp_path, monkeypatch, app
     ({"apply_at_restart": False}, "switched off (landing_promotion.apply_at_restart)"),
     ({"apply_at_restart": "yes"}, "landing_promotion's restart keys are not in the policy"),
     ({"boot_settle_window_s": 0}, "landing_promotion's restart keys are not in the policy"),
+    ({"boot_hold_s": -1}, "landing_promotion's restart keys are not in the policy"),
 ])
 def test_switched_off_or_a_policy_that_does_not_hold_applies_nothing(tmp_path, monkeypatch, restart_policy, change, why):
     applier = Applier(monkeypatch, applied=["a" * 40])
@@ -409,7 +540,8 @@ def test_only_the_kernel_the_record_is_about_says_it_settled_and_only_once(tmp_p
 
 
 @pytest.mark.parametrize("verdict, level", [(watch.SETTLED, "INFO"), (watch.ROLLED_BACK, "WARNING"),
-                                            (watch.REFUSED, "WARNING"), (watch.TIMED_OUT, "WARNING")])
+                                            (watch.REFUSED, "WARNING"), (watch.TIMED_OUT, "WARNING"),
+                                            (watch.STOPPED, "INFO")])
 def test_the_next_boot_says_the_verdict_once_and_a_bad_one_as_a_warning(tmp_path, caplog, verdict, level):
     where = watch.write_record(tmp_path / rl.NAME, {"pid": 1, "verdict": verdict, "said": "what happened"})
     with caplog.at_level("INFO", logger=rl.logger.name):
@@ -430,6 +562,7 @@ def test_the_default_record_is_in_the_runtime_folder_and_the_shipped_policy_hold
     assert rl.record_path() == state_dirs().runtime_dir / rl.NAME
     found = rl.policy()
     assert found is not None and isinstance(found["apply_at_restart"], bool) and found["boot_settle_window_s"] > 0
+    assert found["boot_hold_s"] > 0
 
 
 # -- where it stands in the supervisor ---------------------------------------------------------------------------------

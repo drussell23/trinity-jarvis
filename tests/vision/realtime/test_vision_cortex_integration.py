@@ -1,8 +1,8 @@
 """Integration smoke test: VisionCortex starts with real subsystems.
 
 (It also wired itself to a realtime VisionActionLoop's frame pipeline and
-knowledge fabric. Nothing ever started that loop, and it is gone; the cortex
-owns a pipeline of its own where the host has native capture.)
+knowledge fabric. Nothing ever started that loop, and it is gone; where the
+host has native capture the cortex reads the main display's one stream.)
 """
 from __future__ import annotations
 

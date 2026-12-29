@@ -809,6 +809,33 @@ async def _open_their_conversation(actuator: Any, app: str, run: _Run, steps: Li
                  "in the window)")
 
 
+def _read_or_judged(app: str, view: Dict[str, Any], *, acted: bool) -> Tuple[Dict[str, Any], str]:
+    """What a reading with NO controls means: (the view to go on with, why
+    the app cannot be worked through its controls -- "" when it can).
+
+    Before anything is done it means the app is not readable through
+    Accessibility: said (``NO_CONTROLS``), and remembered -- what sight is
+    for, on JARVIS's display too (``sight_on_ghost``), never the user's
+    screen. AFTER an operation (*acted*) it is what the operation did -- a
+    window going full screen is on its way to its own Space and reads empty
+    -- so the brain is shown that and judges, as it is for a window that
+    closed; and the app, read through its controls a moment ago, is not
+    remembered as unreadable (2026-12-27: a full-screen press that worked
+    was reported failed, and a sight step planned for a thing already done)."""
+    if view.get("gone"):
+        return view, ""
+    readable = bool(view.get("elements"))
+    if readable or not acted:
+        from backend.core import app_readability
+        app_readability.note(app, readable)
+    if readable:
+        return view, ""
+    if not acted:
+        return view, f"{app} shows no controls I can read through Accessibility."
+    return {**view, "elements": [], "gone": f"{app}'s window shows no controls after the last operation "
+                                            "(it may have closed, moved or still be changing)"}, ""
+
+
 async def _turns(app: str, goal: str, actuator: Any, gate: Any, brain: Brain, deadline: float,
                  steps: List[str], ended: Callable[[str, str, str], HandsOutcome],
                  run: Optional[_Run] = None, replay: Optional[Dict[str, Any]] = None,
@@ -861,14 +888,9 @@ async def _turns(app: str, goal: str, actuator: Any, gate: Any, brain: Brain, de
             # After an operation, no window (or no app) can be the goal done --
             # "close Notes" closes it: the brain is shown that and judges.
             view = {"ok": True, "window": "", "elements": [], "gone": str(view.get("error") or "")}
-        if not view.get("gone"):
-            from backend.core import app_readability
-            # What sight is for: an app not readable -- on JARVIS's display too:
-            # there sight looks at that display and acts under the ghost rules
-            # (backend.core.sight_on_ghost), never at the user's screen.
-            app_readability.note(app, bool(view.get("elements")))
-        if not view.get("elements") and not view.get("gone"):
-            return ended(NO_CONTROLS, f"{app} shows no controls I can read through Accessibility.", app)
+        view, unreadable = _read_or_judged(app, view, acted=bool(steps))
+        if unreadable:
+            return ended(NO_CONTROLS, unreadable, app)
         if turn == 0:
             # Before the brain is asked anything: the same goal already failed
             # in this command on this same window (or as often as allowed) --

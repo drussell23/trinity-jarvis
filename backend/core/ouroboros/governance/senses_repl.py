@@ -3,9 +3,11 @@
 Auto-discovered by the REPL dispatch registry (``dispatch_senses_command``),
 so it works in the ``ov`` cockpit and on an attached session alike.
 
-  /senses            the mode (``senses.mode`` in the policy file: observe |
-                     propose | act) and, per sense: declared, enabled, its
-                     last pass, how many systematic findings, what was proposed
+  /senses            the mode IN FORCE (``senses.mode`` in the policy file:
+                     observe | propose | act; a declared act is capped at
+                     propose until an owner scope is verified, and said so)
+                     and, per sense: declared, enabled, its last pass, how
+                     many systematic findings, what was proposed
   /senses findings   each finding of the last pass, as the sense describes it
                      (its shape and counts; never the user's words)
   /senses effects    post-landing sequential proof-of-effect cohorts grouped
@@ -44,14 +46,22 @@ def _ago(at: Any, now: float) -> str:
         f"last pass {minutes} min ago" if minutes else f"last pass {seconds} s ago")
 
 
+def _mode_line(found_mode: str, capped: str) -> str:
+    """The mode in force and, when the declared mode is capped, why."""
+    if capped:
+        return f"senses: mode {found_mode} ({capped})"
+    return f"senses: mode {found_mode}" + (
+        "" if found_mode != "observe" else " (findings are reported; nothing is proposed)")
+
+
 def render(statuses: List[Dict[str, Any]], found_mode: str, *, findings: bool, now: float,
            declared: Sequence[str] = (), refused: Optional[Dict[str, str]] = None,
-           problems: Sequence[str] = ()) -> str:
-    """Every DECLARED sense (``sense_registry``), whether or not its sensor
-    runs in this process, then any running sensor the registry does not
-    declare, then each declaration that does not hold."""
-    lines = [f"senses: mode {found_mode}"
-             + ("" if found_mode != "observe" else " (findings are reported; nothing is proposed)")]
+           problems: Sequence[str] = (), capped: str = "") -> str:
+    """The mode in force (*capped*: why the declared one is not, when it is
+    not), then every DECLARED sense (``sense_registry``), whether or not its
+    sensor runs in this process, then any running sensor the registry does
+    not declare, then each declaration that does not hold."""
+    lines = [_mode_line(found_mode, capped)]
     by_sense = {str(st["sense"]): st for st in statuses}
     order = list(declared) + sorted(name for name in by_sense if name not in declared)
     if not order:
@@ -169,7 +179,7 @@ def dispatch_senses_command(
         statuses = [s.status() for s in sense_sensor.live()]
         text = render(statuses, sense_sensor.mode(), findings=sub == "findings", now=time.time(),
                       declared=sense_registry.ids(), refused=sense_registry.intake_refuses(),
-                      problems=sense_registry.problems())
+                      problems=sense_registry.problems(), capped=sense_sensor.capped())
         return SensesDispatchResult(True, f"{text}\n{_dependency_audit()}" if text else _dependency_audit())
     except Exception as exc:  # noqa: BLE001
         return SensesDispatchResult(False, f"/senses failed: {type(exc).__name__}: {exc}")

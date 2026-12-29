@@ -1463,15 +1463,7 @@ class ChangeEngine:
             # passed (Orchestrator._announce_verified_outcome). Announcing
             # "applied" + POSTMORTEM "none" here ticked a later-rolled-back op
             # as landed on every surface that listens.
-            from backend.core.ouroboros.governance.landed_metrics import (  # noqa: PLC0415
-                WRITTEN_OUTCOME,
-            )
-            await self._comm.emit_decision(
-                op_id=op_id,
-                outcome=WRITTEN_OUTCOME,
-                reason_code="safe_auto_passed",
-                diff_summary=f"Applied change to {target}",
-            )
+            await self._announce_written(request, op_id, target, rollback.original_content, signed_content)
 
             # Atomic Flush & Freeze (2026-07-21) — the SUCCESS seam: the
             # write is durable (2PC VERIFY passed, APPLIED recorded), so
@@ -1534,6 +1526,56 @@ class ChangeEngine:
                 risk_tier=None,
                 error=str(exc),
             )
+
+    async def _announce_written(self, request: ChangeRequest, op_id: str, target: Path, before: str,
+                                after: str) -> None:
+        """The change is WRITTEN: say so to the comm protocol, as before, and
+        on the event spine (:meth:`_say_written`)."""
+        from backend.core.ouroboros.governance.landed_metrics import WRITTEN_OUTCOME  # noqa: PLC0415
+        await self._comm.emit_decision(
+            op_id=op_id,
+            outcome=WRITTEN_OUTCOME,
+            reason_code="safe_auto_passed",
+            diff_summary=f"Applied change to {target}",
+        )
+        self._say_written(request, op_id, target, before, after)
+
+    def _say_written(self, request: ChangeRequest, op_id: str, target: Path, before: str, after: str) -> None:
+        """Say the change just written on the event spine (``op_events.diff``):
+        its path and how many lines it added and removed, never a line of the
+        file. WRITTEN, not landed: the pipeline's VERIFY may still take it
+        back. For an operation the spine knows (a file of a multi-file change
+        is its operation's), counted on a worker thread that nothing waits
+        for: a write is not slowed by its own reporting. NEVER raises."""
+        try:
+            from backend.core.ouroboros.governance import op_events
+            from backend.core.ouroboros.governance.apply_flush_freeze import base_op_id
+            whose = base_op_id(op_id)
+            if op_events.known_ref(whose) is not None:
+                asyncio.get_running_loop().run_in_executor(
+                    None, self._count_and_say, getattr(request, "write_root", None), whose, target, before, after)
+        except Exception:  # noqa: BLE001 -- reporting never fails a write
+            logger.debug("[ChangeEngine] written change not said on the spine", exc_info=True)
+
+    def _count_and_say(self, write_root: Optional[Path], op_id: str, target: Path, before: str, after: str) -> None:
+        """:meth:`_say_written`'s work, on its worker thread: the lines a
+        unified diff of *before* and *after* would mark, and the path under
+        the root the change was written in. NEVER raises."""
+        try:
+            import difflib
+            from backend.core.ouroboros.governance import op_events
+            added = removed = 0
+            matcher = difflib.SequenceMatcher(None, before.splitlines(), after.splitlines())
+            for tag, old_from, old_to, new_from, new_to in matcher.get_opcodes():
+                if tag != "equal":
+                    removed, added = removed + old_to - old_from, added + new_to - new_from
+            try:
+                where = target.resolve().relative_to(Path(self._effective_write_root(write_root)).resolve())
+            except ValueError:
+                where = target
+            op_events.diff(op_id, where.as_posix(), added, removed)
+        except Exception:  # noqa: BLE001
+            logger.debug("[ChangeEngine] written change not counted", exc_info=True)
 
     async def _precompile_fracture(
         self, code: str, file_path: str

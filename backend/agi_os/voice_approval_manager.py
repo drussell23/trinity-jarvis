@@ -495,28 +495,33 @@ class VoiceApprovalManager:
         request: ApprovalRequest,
         voice_prompt: Optional[str] = None
     ) -> ApprovalResponse:
-        """
-        Conduct a voice-based approval dialog.
-
-        Args:
-            request: The approval request
-            voice_prompt: Optional custom prompt
-
-        Returns:
-            ApprovalResponse from the dialog
-        """
+        """Ask aloud and wait for the answer. Silence is never a yes: a request nobody answered
+        is denied, whatever its confidence or urgency."""
         voice = await self._get_voice()
-
-        # Build the voice prompt
         if voice_prompt is None:
             voice_prompt = await self._build_voice_prompt(request)
-
-        # Store pending request
         self._pending_requests[request.request_id] = request
         response_event = asyncio.Event()
         self._request_responses[request.request_id] = response_event
+        await self._ask_aloud(voice, request, voice_prompt)
+        timeout = request.timeout or self._urgency_timeouts.get(request.urgency, 30.0)
+        try:
+            # UnifiedWebSocketManager routes recognized utterances into
+            # process_voice_response(), which resolves this event.
+            await asyncio.wait_for(response_event.wait(), timeout=timeout)
+            response = self._get_pending_response(request.request_id)
+            if response:
+                return response
+        except asyncio.TimeoutError:
+            return await self._unanswered(voice, request)
+        finally:
+            self._pending_requests.pop(request.request_id, None)
+            self._request_responses.pop(request.request_id, None)
+            # Drop stale resolved response on timeout/cancellation paths.
+            self._resolved_responses.pop(request.request_id, None)
 
-        # Speak the request
+    async def _ask_aloud(self, voice: Any, request: ApprovalRequest, voice_prompt: str) -> None:
+        """Say the request and open the listening window for its answer."""
         await voice.speak(
             voice_prompt,
             mode=self._get_voice_mode_for_urgency(request.urgency),
@@ -534,58 +539,21 @@ class VoiceApprovalManager:
             },
         )
 
-        # Get timeout based on urgency
-        timeout = request.timeout or self._urgency_timeouts.get(
-            request.urgency, 30.0
+    async def _unanswered(self, voice: Any, request: ApprovalRequest) -> ApprovalResponse:
+        """Nobody answered in time: the request is denied, and JARVIS says so."""
+        logger.info("Approval request %s timed out: denied", request.request_id)
+        self._stats['timed_out'] += 1
+        await voice.speak(
+            "No response received. Cancelling the action.",
+            mode="notification"  # v3.2: speak() normalizes strings to VoiceMode enum
         )
-
-        try:
-            # Wait for response from voice/WebSocket integration.
-            # UnifiedWebSocketManager routes recognized utterances into
-            # process_voice_response(), which resolves this event.
-
-            await asyncio.wait_for(response_event.wait(), timeout=timeout)
-
-            # Get the response that was stored
-            response = self._get_pending_response(request.request_id)
-            if response:
-                return response
-
-        except asyncio.TimeoutError:
-            logger.info("Approval request %s timed out", request.request_id)
-            self._stats['timed_out'] += 1
-
-            # Check if timeout should approve or deny
-            timeout_decision = self._get_timeout_decision(request)
-
-            response = ApprovalResponse(
-                request_id=request.request_id,
-                status=ApprovalStatus.TIMED_OUT,
-                approved=timeout_decision,
-                response_method="timeout",
-                confidence_used=request.confidence,
-            )
-
-            # Announce timeout result
-            if timeout_decision:
-                await voice.speak(
-                    "No response received. Proceeding with the action.",
-                    mode="notification"  # v3.2: speak() normalizes strings to VoiceMode enum
-                )
-            else:
-                await voice.speak(
-                    "No response received. Cancelling the action.",
-                    mode="notification"  # v3.2: speak() normalizes strings to VoiceMode enum
-                )
-
-            return response
-
-        finally:
-            # Cleanup
-            self._pending_requests.pop(request.request_id, None)
-            self._request_responses.pop(request.request_id, None)
-            # Drop stale resolved response on timeout/cancellation paths.
-            self._resolved_responses.pop(request.request_id, None)
+        return ApprovalResponse(
+            request_id=request.request_id,
+            status=ApprovalStatus.TIMED_OUT,
+            approved=False,
+            response_method="timeout",
+            confidence_used=request.confidence,
+        )
 
     async def _build_voice_prompt(self, request: ApprovalRequest) -> str:
         """Build a natural voice prompt for the request with dynamic owner name."""
@@ -657,17 +625,6 @@ class VoiceApprovalManager:
             return 'fix_error'
 
         return 'general'
-
-    def _get_timeout_decision(self, request: ApprovalRequest) -> bool:
-        """Determine what to do on timeout."""
-        # High confidence + high urgency = approve on timeout
-        if request.confidence >= 0.85 and request.urgency in [
-            ApprovalUrgency.HIGH, ApprovalUrgency.CRITICAL
-        ]:
-            return True
-
-        # Default: deny on timeout for safety
-        return False
 
     def _get_pending_response(self, request_id: str) -> Optional[ApprovalResponse]:
         """Get response for a pending request if available."""

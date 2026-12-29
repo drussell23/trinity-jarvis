@@ -108,7 +108,8 @@ def test_the_record_is_private_whole_and_versioned(tmp_path):
 def test_the_code_is_put_back_and_what_was_applied_stays_on_its_commit(repo):
     root, good, tip = repo
     assert watch.roll_back_to(root, target="main", good=good, tip=tip) == (
-        True, f"main is back at its last known good {good[:12]}; what was applied is still on its branch and still waiting")
+        True, f"main is back at its last known good {good[:12]}; what was applied is still on its branch, set aside until "
+        "/landings approve")
     assert git(root, "rev-parse", "main").strip() == good and (root / "a.py").read_text() == "X = 1\n"
     assert git(root, "cat-file", "-t", tip).strip() == "commit"            # the landing itself is not destroyed
     assert watch.roll_back_to(root, target="main", good=good, tip=tip) == (

@@ -360,7 +360,8 @@ def _sample_cpu_ctx() -> CpuCtxSample:
     import time as _t
     try:
         import psutil
-        cpu = psutil.cpu_percent(interval=None)          # non-blocking
+        from backend.core import system_telemetry
+        cpu = system_telemetry.cpu_percent()             # the one CPU reading, non-blocking
         ctx = int(psutil.cpu_stats().ctx_switches)       # reliable on macOS
         return CpuCtxSample(cpu_pct=float(cpu), ctx_switches=ctx, ts=_t.monotonic())
     except Exception:  # noqa: BLE001 — fail-open, this dim only advises

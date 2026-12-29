@@ -20,6 +20,7 @@ Everything after the verb forwards verbatim to the bootstrap, e.g.
 """
 from __future__ import annotations
 
+import atexit
 import logging
 import functools
 import os
@@ -2997,6 +2998,34 @@ def _maybe_summon_audio_plane(client: Any, cmd: str) -> None:
         pass
 
 
+def _command_list(ui: Any) -> Any:
+    """The slash command list with its descriptions while the operator is
+    completing one, on a surface that draws it in the toolbar; [] otherwise.
+    NEVER raises."""
+    if not getattr(ui, "palette_in_toolbar", False):
+        return []           # a surface that floats the list draws it there, once
+    try:
+        from backend.core.ouroboros.battle_test.palette_render import palette_fragments
+        return list(palette_fragments() or [])
+    except Exception:  # noqa: BLE001 -- the live region is the safe fallback
+        return []
+
+
+def _v2_toolbar(ui: Any, screen: Any) -> Any:
+    """The v2 bottom: the command list directly under the input while one is
+    being completed (spec §5), then the view model's live region, whose Task
+    blocks give way to the list's rows."""
+    from backend.core.ouroboros.ui.markup_ansi import toolbar_fragments
+    listed = _command_list(ui)
+    if not listed:
+        return toolbar_fragments(screen.toolbar())
+    live = screen.toolbar(1 + sum(str(part[1]).count("\n") for part in listed))   # a fragment may carry a handler too
+    if not live:
+        return listed
+    from prompt_toolkit.formatted_text import merge_formatted_text
+    return merge_formatted_text([listed, [("", "\n")], toolbar_fragments(live)])
+
+
 def _toolbar_renderable(ui: Any) -> Any:
     """The bottom toolbar as prompt_toolkit should RENDER it. NEVER raises.
 
@@ -3013,8 +3042,7 @@ def _toolbar_renderable(ui: Any) -> Any:
     """
     screen = getattr(ui, "cockpit_screen", None)
     if screen is not None:              # v2: the view model's live region owns the bottom
-        from backend.core.ouroboros.ui.markup_ansi import toolbar_fragments
-        return toolbar_fragments(screen.toolbar())
+        return _v2_toolbar(ui, screen)
     try:
         bar = ui.toolbar()
     except Exception:  # noqa: BLE001 — a toolbar fault must not kill the prompt
@@ -5456,11 +5484,20 @@ def _v2_screen(console: Any, ui: Any = None) -> Any:
             return None
         from backend.core.ouroboros.ui.cockpit_screen import Screen
         screen = Screen(lambda line: _render_markup_frame(line, console), lambda: console.width,
-                        rows=lambda: console.height, local=_with_cockpit_scope)
+                        rows=lambda: console.height, local=_with_cockpit_scope, title=_tab_title_writer())
         screen.redraw = getattr(ui, "_invalidate", None)
         return screen
     except Exception:  # noqa: BLE001
         return None
+
+
+def _tab_title_writer() -> Callable[[str], Any]:
+    """What writes this terminal's tab title (spec §15 feature 3). The tab
+    gets the shell's own title back when this cockpit's process ends."""
+    from backend.core.ouroboros.battle_test.repl_input_polish import clear_terminal_title, set_terminal_title
+    atexit.unregister(clear_terminal_title)       # once, however often this cockpit attaches again
+    atexit.register(clear_terminal_title)
+    return set_terminal_title
 
 
 def _with_cockpit_scope(vm: Any) -> Any:

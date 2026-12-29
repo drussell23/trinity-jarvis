@@ -25,8 +25,8 @@ commit recorded before anything was applied, and only when all of this
 holds: the target is still exactly where the apply left it (anything
 committed since is not thrown away), and this checkout is on the target.
 ``--keep`` itself refuses, changing nothing, if a file the operator has
-edited would be lost. What was applied stays on its branch, still written
-down as ready. ``landing_apply.roll_back`` uses this same function.
+edited would be lost. What was applied stays on its branch, set aside until
+the operator approves it again (``governance.landing_quarantine``). ``landing_apply.roll_back`` uses this same function.
 
 The record (``VERSION``) is private (0600) and replaced atomically.
 """
@@ -117,7 +117,7 @@ def roll_back_to(root: Any, *, target: str, good: str, tip: str,
         if code != 0:
             return False, f"git would not move {target} ({out[:200]})"
         return True, (f"{target} is back at its last known good {good[:12]}; what was applied is still on its "
-                      "branch and still waiting")
+                      "branch, set aside until /landings approve")
     except Exception as exc:  # noqa: BLE001
         return False, f"{type(exc).__name__}: {exc}"
 

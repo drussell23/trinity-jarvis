@@ -35,6 +35,17 @@ def _resolve_repo_root(override: Optional[Any] = None) -> Path:
     return Path(os.path.realpath(os.getcwd()))
 
 
+def _set_aside_lines(root: Path, reached: Any) -> List[str]:
+    """The landings held because a start failed on them, each with why."""
+    from backend.core.ouroboros.governance import landing_quarantine
+
+    held = landing_quarantine.set_aside(root, reached)
+    if not held:
+        return []
+    return ["  set aside after a failed start (/landings approve <sha> to try one again):"] + [
+        f"    {str(row['sha'])[:12]} -> {row.get('target') or 'main'}  {why}" for row, why in held]
+
+
 def _render_status_sync(
     root: Path,
     *,
@@ -69,7 +80,7 @@ def _render_status_sync(
     ]
     if quarantined:
         header_bits.append(quarantined)
-    lines: List[str] = ["landings: " + "; ".join(header_bits)]
+    lines: List[str] = ["landings: " + "; ".join(header_bits)] + _set_aside_lines(root, reached)
 
     if unstamped_rows:
         lines.append("  awaiting operator stamp (/landings approve <sha>):")

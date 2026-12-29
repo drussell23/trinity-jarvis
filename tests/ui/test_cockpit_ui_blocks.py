@@ -179,7 +179,23 @@ def test_the_finished_block_has_steps_calls_collapsed_and_one_totals_line():
     assert _texts(b.finished_task(op, vm, 100)) == [
         "⏺ Task(o-82 · move redaction off the loop)",
         "  ⎿  plan (12s)", "  ⎿  generate (1m 0s)", "  ⎿  2 tool calls (ctrl+o to expand)",
-        "  ⎿  landed 1a2b3c4d5e · 1m 12s · ↑ 12.1k ↓ 3.4k tokens · $0.014"]
+        "  ⎿  landed 1a2b3c4d5e · 1m 12s · ↑ 12.1k ↓ 3.4k tokens · $0.014",
+        "  ⎿  /undo o-82 · /why o-82"]
+
+
+@pytest.mark.parametrize("kw,want", [
+    (dict(outcome="landed", commit="abc"), "/undo o-82 · /why o-82"),
+    (dict(outcome="landed", commit="abc", held_for_restart=True), "/why o-82"),
+    (dict(outcome="landed"), "/why o-82"),
+    (dict(outcome="vetoed"), "/why o-82"), (dict(outcome="proposed"), "/why o-82"),
+    (dict(outcome="undone", commit="abc"), "/why o-82"), (dict(state="failed"), "/why o-82"),
+    (dict(state="cancelled"), ""), (dict(state="completed"), "")])
+def test_a_block_offers_undo_for_a_landing_and_why_for_a_decision(kw, want):
+    op = _finished(**kw)
+    assert b.next_commands(op) == want
+    last = b.finished_task(op, _vm(op), 80)[-1]
+    assert _texts([last])[0] == (f"  ⎿  {want}" if want else "  ⎿  " + b.totals_text(op, _vm(op)))
+    assert not want or last[-1][0] == b.MUTED
 
 
 @pytest.mark.parametrize("kw,want", [

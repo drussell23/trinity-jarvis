@@ -15,13 +15,11 @@ Cockpit spec section 18.1, steps 1-2:
 """
 from __future__ import annotations
 
-import ast
 import asyncio
 import json
 import os
 import random
 import statistics
-import subprocess
 import threading
 import time
 from pathlib import Path
@@ -138,43 +136,16 @@ def test_what_is_written_as_a_turns_identifier(ref, answer):
     assert ts.is_ref(ref) is answer and (ts.stamp(ref) == ref if answer else ts.stamp(ref) is None)
 
 
-def _cockpit_prefixes() -> Dict[str, str]:
-    """Every ``x-`` the cockpit already names something by: a ``REF_PREFIX``
-    constant, or an f-string that builds ``x-{n}`` (both read from the source)."""
-    found: Dict[str, str] = {}
-    listed = subprocess.run(["git", "grep", "-l", "-E", r"REF_PREFIX|f[\"'][A-Za-z]-\{", "--", "backend/*.py"],
-                            cwd=REPO, capture_output=True, text=True, check=False).stdout.split()
-    assert listed, "git grep found no file: the scan would prove nothing"
-    for path in (REPO / name for name in listed):
-        try:
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-        except (SyntaxError, UnicodeDecodeError):
-            continue
-        for node in ast.walk(tree):
-            targets = node.targets if isinstance(node, ast.Assign) else [node.target] if isinstance(
-                node, ast.AnnAssign) else []
-            value = getattr(node, "value", None)
-            if (any(getattr(t, "id", "") == "REF_PREFIX" for t in targets)
-                    and isinstance(value, ast.Constant) and isinstance(value.value, str)):
-                found[value.value.rstrip("-")] = str(path.relative_to(REPO))
-            if (isinstance(node, ast.JoinedStr) and len(node.values) == 2
-                    and isinstance(node.values[0], ast.Constant) and isinstance(node.values[1], ast.FormattedValue)):
-                head = str(node.values[0].value)
-                if len(head) == 2 and head[1] == "-" and head[0].isalpha():
-                    found.setdefault(head[0], str(path.relative_to(REPO)))
-    return found
-
-
 def test_no_spine_identifier_shares_a_prefix_with_another_cockpit_reference():
-    """``/expand t-3`` is a tool body and ``/cancel t-3`` a background command:
-    a spine family on any prefix the cockpit already uses would give one name
-    to two things. The spine's own families are the ones it allows."""
-    cockpit = _cockpit_prefixes()
-    clashes = {p: where for p, where in cockpit.items() if p in set(es.ID_PREFIX.values())}
-    # Known before turns were named: the op block buffer's o-N (an operation's
-    # collapsed block) beside the spine's o-N (the operation). Nothing more.
-    assert set(clashes) <= {"o"}, clashes
-    assert es.ID_PREFIX["turn"] == "v" and cockpit.get("t", "").endswith(("tool_render_store.py", "command_plane.py"))
+    """``/expand t-3`` is a tool body: a spine family on a prefix another
+    reference uses would give one name to two things. Every family is
+    declared in ``backend.core.ref_prefixes`` as the spine's own (whose
+    uniqueness test has no exceptions), and turns are ``v-``, not ``t-``."""
+    from backend.core import ref_prefixes
+    for family, letter in es.ID_PREFIX.items():
+        declared = ref_prefixes.ref_of(letter + "-")
+        assert declared is not None and declared.owner == "backend.core.event_spine", (family, declared)
+    assert es.ID_PREFIX["turn"] == "v" and ref_prefixes.ref_of("t-").owner.endswith("tool_render_store")
 
 
 # -- the turn on the stream ------------------------------------------------------------------------------

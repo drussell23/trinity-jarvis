@@ -491,6 +491,13 @@ _PAUSE_SAID = {PAUSED_MINIMIZED: "{app}'s window was minimised", PAUSED_HIDDEN: 
 _Desk = _presence.DeskEvents
 
 
+async def _rest(eyes: Any, desk: Any, stop_wait: asyncio.Event, deadline: float) -> None:
+    """Paused: until the desktop changes, a stop or *deadline*. The lease on
+    the display is kept: a watch that is waiting has not stopped reading."""
+    eyes.rest()
+    await _first(desk.changed.wait(), stop_wait.wait(), timeout=max(0.0, deadline - time.monotonic()))
+
+
 async def _first(*waits: "asyncio.Future[Any]", timeout: Optional[float]) -> None:
     """Return when any of *waits* is done or *timeout* passes; the others are
     cancelled (the caller re-reads what it needs)."""
@@ -682,8 +689,7 @@ async def watch(app: str, condition: str, *, acts: bool = False, stop: Optional[
                             await ghost_mode.say(f"{status.why}; I'll keep watching for {condition} when it's back.")
                         # Paused: no frame is read (there is nothing of the window
                         # to see) -- the next desktop event, a stop or the limit.
-                        await _first(desk.changed.wait(), stop_wait.wait(),
-                                     timeout=max(0.0, deadline - time.monotonic()))
+                        await _rest(eyes, desk, stop_wait, deadline)
                         check = True
                         continue
                     if status.state != WATCHING:

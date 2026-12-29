@@ -75,6 +75,47 @@ def is_primary_checkout(repo_root: Optional[Path] = None) -> bool:
         return False
 
 
+def _worktree_facts(path: Path) -> Optional["tuple[Path, Path, Path]"]:
+    """``(git dir, common dir, top level)`` of the tree at *path*, symlinks
+    resolved; None when git cannot say (no such folder, not a repository)."""
+    said = _run_git(["rev-parse", "--path-format=absolute", "--git-dir",
+                     "--git-common-dir", "--show-toplevel"], path)
+    lines = (said or "").splitlines()
+    if len(lines) != 3:
+        return None
+    git_dir, common, top = (Path(os.path.realpath(line)) for line in lines)
+    return git_dir, common, top
+
+
+def owned_worktree(path: "Path | str") -> Optional[Path]:
+    """The real path of *path* when it is PROVEN to be one of O+V's own
+    worktrees, else None. Proof is git's, never the spelling of a path:
+
+    * its git dir is not the repository's common dir (a linked worktree; in
+      the primary checkout they are the same, however it was reached);
+    * it is that worktree's top level -- git walks UP from a folder with no
+      ``.git``, so a half-removed worktree would answer for the checkout
+      around it;
+    * it is inside a folder O+V makes worktrees in
+      (``worktree_manager.worktree_sweep_roots``): the operator's own linked
+      worktrees are not O+V's.
+
+    The opposite default to :func:`is_primary_checkout`: any doubt is None,
+    because the caller is about to change files there. Blocking (one git
+    process). NEVER raises."""
+    try:
+        facts = _worktree_facts(Path(path))
+        if facts is None:
+            return None
+        git_dir, common, top = facts
+        if git_dir == common or common.name != ".git" or top != Path(os.path.realpath(path)):
+            return None
+        from backend.core.ouroboros.governance.worktree_manager import worktree_sweep_roots
+        return top if any(root in top.parents for root in worktree_sweep_roots(common.parent)) else None
+    except Exception:  # noqa: BLE001 -- not proven is not owned
+        return None
+
+
 def is_autonomous(
     repo_root: Optional[Path] = None,
     branch: str = "",
@@ -172,4 +213,5 @@ __all__ = [
     "authoritative_repo_root",
     "is_autonomous",
     "is_primary_checkout",
+    "owned_worktree",
 ]

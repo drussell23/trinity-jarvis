@@ -136,14 +136,29 @@ class RehydrationBuffer:
             return [], True                     # fail toward a clean reset
 
 
+#: Put on a stream's queue to say it is over.
+_STREAM_END = object()
+
+
 class DeviceRegistration:
-    __slots__ = ("device_id", "connected_at", "last_beat", "alive")
+    __slots__ = ("device_id", "connected_at", "last_beat", "alive", "queue")
 
     def __init__(self, device_id: str, now: float) -> None:
         self.device_id = device_id
         self.connected_at = now
         self.last_beat = now
         self.alive = True
+        #: The queue this device's stream waits on (set by the stream), or None.
+        self.queue: Optional["asyncio.Queue"] = None
+
+    def end(self) -> None:
+        """This device's stream is over: wake it so it sees that now."""
+        self.alive = False
+        try:
+            if self.queue is not None:
+                self.queue.put_nowait(_STREAM_END)          # wakes a stream waiting for its next frame
+        except asyncio.QueueFull:
+            pass                                            # it is not waiting: it looks at `alive` next
 
 
 class DeviceStreamManager:
@@ -179,6 +194,7 @@ class DeviceStreamManager:
         if device_id in self._devices:
             self.stats["reconnects"] += 1
         reg = DeviceRegistration(device_id, now)
+        reg.alive = not getattr(self, "_ending", "")      # the server is stopping: a stream is not held open
         self._devices[device_id] = reg
         self.stats["connects"] += 1
         logger.info("[DeviceStream] %s connected (active=%d)",
@@ -193,6 +209,25 @@ class DeviceStreamManager:
             reg.alive = False
             logger.info("[DeviceStream] %s deregistered (%s, active=%d)",
                         device_id, reason, len(self._devices))
+
+    def end_all(self, *, reason: str) -> int:
+        """The server is stopping: every live stream ends now, and a stream
+        that connects from here on ends at once. Returns how many were ended.
+
+        A server asked to stop waits for its open responses, and a live
+        stream with nothing to send looks again only at its next heartbeat:
+        the kernel waited out its whole 15 s stop timeout on the HUD's
+        stream (2026-12-27 13:51:48) and then cancelled it. NEVER raises."""
+        self._ending = str(reason or "ended")
+        live = list(self._devices.values())
+        for reg in live:
+            try:
+                reg.end()
+            except Exception:  # noqa: BLE001 -- a stream already gone
+                pass
+        if live:
+            logger.info("[DeviceStream] %d stream(s) ended (%s)", len(live), self._ending)
+        return len(live)
 
     def beat(self, device_id: str) -> None:
         reg = self._devices.get(device_id)
@@ -244,7 +279,7 @@ class DeviceStreamManager:
         parity with the UDS bridge. These reconciliation frames carry no
         ``id:`` (idempotent in the HUD state machine) so they never perturb
         the Last-Event-ID cursor."""
-        self.register(device_id)
+        reg = self.register(device_id)
         replay_cursor = -1
         need_cold_flush = (last_event_id is None)   # fresh client → full state
         # ---- Seamless Network Handoff: catch-up replay (mandate 2) ----
@@ -286,8 +321,8 @@ class DeviceStreamManager:
         # (cancelling it repeatedly would corrupt it — the root cause
         # of the earlier StopAsyncIteration-instead-of-prune bug). A
         # write fault surfaces through the queue sentinel.
-        _SENTINEL_END = object()
-        queue: "asyncio.Queue" = asyncio.Queue(maxsize=256)
+        _SENTINEL_END = _STREAM_END
+        queue = reg.queue = asyncio.Queue(maxsize=256)
         pump_exc: Dict[str, BaseException] = {}
 
         async def _pump() -> None:

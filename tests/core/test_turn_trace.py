@@ -511,3 +511,39 @@ def test_traces_are_written_in_the_order_their_turns_finish(tmp_path, monkeypatc
     written = [json.loads(line)["turn_id"] for line in (tmp_path / "turn-traces.jsonl").read_text().splitlines()]
     assert written == seen == [f"t{n}" for n in range(5)]
     turn_trace.reset_for_tests()
+
+
+def test_the_first_line_and_who_spoke_are_moments_of_the_turn(tmp_path, monkeypatch):
+    monkeypatch.setenv("JARVIS_TURN_TRACE_PATH", str(tmp_path / "t.jsonl"))
+    tt.reset_for_tests()
+
+    async def one():
+        async with tt.turn("t-line") as entry:
+            tt.milestone(tt.SPEAKER_KNOWN, turn_id="t-line", moment=entry.started - 0.2)
+            tt.line_sent("t-line")
+            first = entry.milestones[tt.FIRST_LINE]
+            tt.line_sent("t-line")
+            return dict(entry.milestones), first
+    found, first = asyncio.run(one())
+    assert found[tt.SPEAKER_KNOWN] == -200.0 and found[tt.FIRST_LINE] == first >= 0.0
+
+
+def test_a_check_answered_before_the_turn_opened_keeps_its_own_moment(tmp_path, monkeypatch):
+    """The real SpeakerCheck: begun while the user speaks, answered before or after the words arrive."""
+    from backend.core import voice_gate
+
+    monkeypatch.setenv("JARVIS_TURN_TRACE_PATH", str(tmp_path / "t.jsonl"))
+    tt.reset_for_tests()
+
+    async def one(answered_first: bool):
+        go = asyncio.Event()
+        flight = voice_gate._Flight(asyncio.ensure_future(go.wait()), None)
+        check = voice_gate.SpeakerCheck(None, None, flight=flight)
+        if answered_first:
+            go.set()
+            await asyncio.sleep(0.05)
+        async with tt.turn("t-who", speaker=check) as entry:
+            go.set()
+            await asyncio.sleep(0.05)
+            return entry.milestones[tt.SPEAKER_KNOWN]
+    assert asyncio.run(one(True)) < 0.0 <= asyncio.run(one(False))

@@ -7,6 +7,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 /// The mixer → output connection is made with a FRESH standard format built
 /// from the hardware's rate and channel count: under voice processing the
 /// implicit connection (which uses the output node's reported format object)
@@ -48,7 +49,9 @@ import Testing
         q.sync { g.stopPump() }
     }
 }
+}
 
+extension OneAtATime {
 /// The input device is reported by its Core Audio UID and transport (the
 /// acoustic domain voiceprint evidence is keyed by), not only its name.
 @Suite struct CaptureDeviceTests {
@@ -78,7 +81,9 @@ import Testing
         }
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct WordTimelineTests {
     func fmt() -> AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 22_050, channels: 1)! }
 
@@ -110,6 +115,7 @@ import Testing
         #expect(t.heard(atUtteranceFrame: -1).heardText.isEmpty)
         #expect(t.heard(atUtteranceFrame: 9_999).completeWordIndex == 3)
     }
+}
 }
 
 /// Drives an OfflineGraph by hand with a simulated host clock.
@@ -174,6 +180,7 @@ final class Harness: @unchecked Sendable {
     }
 }
 
+extension OneAtATime {
 @Suite(.serialized) struct MouthTests {
     /// "Was he audible since t?" -- answered from his own playback, in O(1):
     /// yes over what he played, no once he has been silent since t.
@@ -450,7 +457,9 @@ final class Harness: @unchecked Sendable {
         #expect(h.q.sync { m.currentRequestId } == nil)
     }
 }
+}
 
+extension OneAtATime {
 @Suite(.serialized) struct EarsTests {
     /// A user who starts speaking 1.000 s into the run and talks for 1.2 s.
     static let onsetFrame: Int64 = 48_000
@@ -974,6 +983,25 @@ final class Harness: @unchecked Sendable {
         #expect(sample.raw16k.count > 16_000)
         let snap = await ears.preRoll
         #expect(snap.observations == 1)
+    }
+
+    /// The room a turn learns is the SOUND before the speech -- not the digital
+    /// silence before that sound. Ears hands the trace its silence bound
+    /// (`noise_floor.digital_silence_dbfs`): without it the oldest quarter of
+    /// the span is the near-silence, the reading is no room, and nothing is
+    /// learned (2026-12-27: readings down to -379 dBFS dragged a floor to -150).
+    @Test func theRoomIsLearnedFromTheSoundBeforeTheSpeechNotTheSilenceBeforeThat() async throws {
+        let h = try Harness(voice: StagedRoom())
+        let cfg = AudioDaemonConfig.load(environment: ["HOME": "/tmp", "JARVIS_AUDIOD_TURN_MAX_SILENCE_MS": "600"])
+        let ears = Ears(config: cfg, vad: EnergyVAD(), turn: FixedTurn(probability: 0.1), stt: CountingTranscriber(),
+                        processed: h.g.processed.ring, raw: h.g.raw.ring, echo: MouthReference(mouth: h.mouth))
+        let (task, box) = collect(ears)
+        await drive(h, ears, seconds: 4)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        task.cancel()
+        #expect(box.all.contains { if case .turnEnd = $0 { return true }; return false })
+        let learned = try #require(await ears.frontEndState.energyFloorDb)
+        #expect(abs(learned - StagedRoom.roomDb) < 4, "learned \(learned) dBFS, the room is \(StagedRoom.roomDb)")
     }
 
     /// The turn's events in order: the sample (or why it is missing) and the turn end.
@@ -1628,5 +1656,27 @@ final class Harness: @unchecked Sendable {
                         turn: FixedTurn(), stt: SaidTranscriber("and"), processed: h.g.processed.ring,
                         raw: h.g.raw.ring, echo: MouthReference(mouth: h.mouth))
         #expect(await ears.setClauseLexicon(other) == false)
+    }
+}
+}
+
+/// What a microphone hands over before a turn, in three stretches: a tone far
+/// below anything a room makes (the near-digital-silence a device emits while
+/// it starts), then the room's own hum, then a voice.
+struct StagedRoom: RoomVoice {
+    static let roomFrom: Int64 = 33_600                  // 0.7 s at 48 kHz
+    static let amplitude: (hush: Float, room: Float) = (3e-9, 2e-4)
+    /// The room's level: a sine of amplitude a has mean square a^2 / 2.
+    static let roomDb = 10 * log10(Double(amplitude.room * amplitude.room) / 2)
+    /// The voice starts 1.000 s into the run and talks for 1.2 s (EarsTests.onsetFrame).
+    let voice = BurstVoice(startFrame: 48_000, endFrame: 48_000 + 57_600, amplitude: 0.1)
+
+    func fill(_ dst: UnsafeMutablePointer<Float>, frame: Int64, count: Int, rate: Double) {
+        voice.fill(dst, frame: frame, count: count, rate: rate)
+        for i in 0..<count {
+            let f = frame + Int64(i)
+            let level = f < Self.roomFrom ? Self.amplitude.hush : Self.amplitude.room
+            dst[i] += level * Float(sin(2 * .pi * 220 * Double(f) / rate))
+        }
     }
 }

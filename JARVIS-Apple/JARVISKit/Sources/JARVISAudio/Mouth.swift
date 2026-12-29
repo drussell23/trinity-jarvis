@@ -776,6 +776,28 @@ public final class Mouth: @unchecked Sendable {
     public func finishRender(_ t: UtteranceTrack) {
         dispatchPrecondition(condition: .onQueue(queue))
         t.renderDone = true
+        // Audio held back behind a stop's fade is added when the player has
+        // stopped: whether the line has any is asked after that.
+        if stopping != nil {
+            afterStop.append { [weak self] in self?.dropIfSilent(t) }
+        } else {
+            dropIfSilent(t)
+        }
+    }
+
+    /// A line whose render ended without audio has no last frame to be heard:
+    /// left at the front, it held back every later line's end.
+    private func dropIfSilent(_ t: UtteranceTrack) {
+        if t.segments.isEmpty { drop(t, reason: "no_audio") }
+    }
+
+    /// Give up a line that will not be rendered, and say so (once: one already
+    /// stopped, dropped or heard is not reported again).
+    public func drop(_ t: UtteranceTrack, reason: String) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard tracks.contains(where: { $0 === t }) else { return }
+        tracks.removeAll { $0 === t }
+        events?.yield(.dropped(requestId: t.requestId, reason: reason))
     }
 
     /// The cushion now, in frames at *rate*.

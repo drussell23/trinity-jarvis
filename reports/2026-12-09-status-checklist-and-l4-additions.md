@@ -1,10 +1,10 @@
-# Design-doc checklist, with proposed additions (2026-12-09, updated 2026-12-10, 2026-12-11, 2026-12-12, 2026-12-14, 2026-12-15 and 2026-12-16)
+# Design-doc checklist, with proposed additions (2026-12-09, updated 2026-12-10, 2026-12-11, 2026-12-12, 2026-12-14, 2026-12-15, 2026-12-16, 2026-12-27 and 2026-12-28)
 
-The operator · December 9th, 2026 · updated December 10th, 11th, 12th, 14th, 15th and 16th, 2026
+The operator · December 9th, 2026 · updated December 10th, 11th, 12th, 14th, 15th, 16th, 27th and 28th, 2026
 
 **🔷 Names (12-11):** L4 and L5 are rungs of one autonomy ladder; L5 is reached through L4, sense by sense. The cockpit spec's §0 maps them to the North Star tiers and separates them from autonomy stages (capability gates), the §17 locks (now Lock 1–6) and memory tiers.
 
-**Key:** ✅ merged on main · 🟡 built, not merged · 🟠 partly done · 📝 decided, design only · ❌ not started · ❔ unverified · 🆕 changed since 12-08 · 🔄 changed 12-10 · 🔷 changed 12-11 · 🔶 changed 12-12 · 🟢 changed 12-14 · 🔵 changed 12-15 · 🟣 changed 12-16 · 💡 PROPOSED, not yet in any doc: needs your OK before it counts
+**Key:** ✅ merged on main · 🟡 built, not merged · 🟠 partly done · 📝 decided, design only · ❌ not started · ❔ unverified · 🆕 changed since 12-08 · 🔄 changed 12-10 · 🔷 changed 12-11 · 🔶 changed 12-12 · 🟢 changed 12-14 · 🔵 changed 12-15 · 🟣 changed 12-16 · 🟤 changed 12-27 · ⚫ re-checked against the code 12-28 · 💡 PROPOSED, not yet in any doc: needs your OK before it counts
 
 Totals below count only items already in the docs. 💡 items are listed separately in each section and counted at the end.
 
@@ -60,21 +60,21 @@ nothing is kept twice.
 
 **Sight**
 - ✅ S1 capture at the display's refresh; a still screen nearly free (#71353)
-- 🟠 S2 the fourth-round targets (2 of 7 met, per the sight spec's progress)
+- 🟠 S2 the fourth-round targets (2 of 7 met, per the sight spec's progress) 🟤 #71355 removed the burst livelock, but target 6 (burst freshness) stays unmet at `flow.max_in_flight: 1`; no measured run since 12-15. Targets 3, 4 and 7 are unmeasured; target 4 also needs the 2c reader, which is not built.
 - 📝 S3 live sight only under the five controls (live-sight note)
 - ❌ S4 data terms verified before continuous cloud sight (live-sight G5)
 
 **Hands**
-- 🟠 K1 never take the cursor: cursor-free clicks measured for AppKit windows; Chromium and others not yet measured
+- 🟠 K1 never take the cursor: cursor-free clicks measured for AppKit windows; 🟤 Chrome pages (take a background click), Electron and Safari pages (drop it, so the Accessibility press goes first) were measured 2026-11-21 (`backend/ghost_hands/pid_click.py`). Catalyst and SwiftUI are not measured, and seven cursor-taking files are still fenced in `tests/core/test_nothing_takes_the_cursor.py`
 - ✅ K2 risky steps need approval, and silence is a no (`agentic_safety_gate`)
 - 📝 K3 the Accessibility reflex without a model (live-sight Tier 0)
 - ❌ K4 one hands helper holding only Accessibility (Memory Sovereign (9)/B4)
 
 **Body**
-- 🟠 B1 one memory authority in tiers (Phase A: A1, A2 merged; tiers and the ladder not built)
+- 🟠 B1 one memory authority in tiers (Phase A: A1, A2 merged; tiers and the ladder not built) 🟤 the one truth file and the four judges are built in #71326 (🟡 open, conflicting with main; waits on the Windows check).
 - ❌ B2 a JARVIS + O+V footprint budget set from the baseline, as a merge bar
-- 🟠 B3 no steady-state loop freeze (K1–K3, K6 merged; 107 stalls in the third capture)
-- 🟠 B4 the user's apps observed and suggested, never touched
+- 🟠 B3 no steady-state loop freeze (K1–K3, K6 merged; 107 stalls in the third capture) 🟤 the last capture is still 12-06; no steady-state lag bound is in policy yet.
+- 🟠 B4 the user's apps observed and suggested, never touched 🟤 "never touched" is now enforced at every kill site (#71386); "suggest" is not built.
 
 **Promise**
 - 🟠 P1 said-versus-running mismatches reported (`promise_sense` declared; senses run in `observe` mode)
@@ -89,45 +89,54 @@ nothing is kept twice.
 
 ## 🧠 Memory Sovereign (2026-12-03): 77 items (+ 💡 9 proposed)
 
-✅ 23 · 🟡 0 · 🟠 18 · 📝 8 · ❌ 28 (unchanged 12-11; 🔄 was ✅ 17 · 🟡 0 · 🟠 16 · 📝 8 · ❌ 36)
+✅ 22 · 🟡 6 · 🟠 20 · 📝 8 · ❌ 21 (⚫ re-checked against the code on 12-28; 🟤 was ✅ 23 · 🟡 3 · 🟠 18 · 📝 8 · ❌ 25 on 12-27; ✅ 23 · 🟡 0 · 🟠 18 · 📝 8 · ❌ 28 on 12-16; 🔄 before that ✅ 17 · 🟡 0 · 🟠 16 · 📝 8 · ❌ 36)
+
+**⚫ Re-check of 2026-12-28.** Every item below was looked for in the code on `main` (820ac33ad7) and on the local branch `feat/body-bench`. A ⚫ note says what was found; for an item with no ⚫ note, nothing in the code or in the merges since 12-16 changes its mark. Not traced line by line: the Docker, gcloud and swift spawn fixes, O+V money and state, and the counted-work tests.
+- **Moved:** K1 ✅ → 🟠 (four loaders outside the kernel still use the 20 GB constant). Changes (8) and (10) and Tier 0 ❌ → 🟡 (built in a local commit, untested). Organic acknowledgements ❌ → 🟠 (half, local).
+- **Not on `main`, so nothing here counts it as merged:**
+  - `feat/body-bench`, 13 commits: the measured-run harness, per-turn memory attribution, Wave 1 and 1.5 (loop freezes, a stop under 5 s), the microphone fix, no stock spoken lines, the lexicon leak fix.
+  - the checklist pass of 12-27, three commits (b525beba1f, 733ecaab10, f8049ff465): committed, never tested, never pushed.
+  - the two-tier attribution tracer: uncommitted, in its last mutant run.
+  - #71326 (the one memory verdict): open, conflicting with `main`, last updated 12-17, waiting on the Windows check.
+- **Nothing under `.github` runs the function-length check or a footprint bar.** Both are local only.
 
 **Nine root causes**
-- 🟠 🔄 RC1 leases: nothing runs without a reader. Sight's streams merged (#71285); the event bus, intake and pools are built on leases in Fix 2 (not merged)
-- ❌ RC2 facts cross, bytes stay
-- 🟠 RC3 three planes; the loop only decides
-- 🟠 RC4 declared budgets, enforced twice
+- 🟠 🔄 RC1 leases: nothing runs without a reader. Sight's streams merged (#71285); the event bus, intake and pools are on leases since Fix 2 merged (🟤 #71309, 12-12); the speaker model, the embedders and the hands helpers are not leased yet ⚫ confirmed: `trinity_event_bus`, the intake service and O+V's pools hold leases through `core/shared_resources.py`. The speaker model is still touched every 20 s (`voice_unlock/model_pinning.py`).
+- ❌ RC2 facts cross, bytes stay ⚫ one fact crosses today: what changed, without a pixel (`ShmFrameReader.changes_since`, counted under A2). Recognition and encode from the ring, and the audio copies, are untouched.
+- 🟠 RC3 three planes; the loop only decides ⚫ `tests/governance/test_event_loop_purity.py` does not cover the kernel yet. Wave 1 and 1.5 (loop freezes) are local, on `feat/body-bench`.
+- 🟠 RC4 declared budgets, enforced twice ⚫ what exists: heavy loads declare a measured cost (`memory_sovereign.loads.measured_mb`, read by `core/load_costs.py`). Nothing holds a component to a budget at runtime, and no test does at merge.
 - 📝 RC5 small stoppable services
-- 🟠 RC6 one owner each, with a one-loader test
-- ❌ RC7 QoS classes per component (the native thread-class call now exists in #71275, but no component uses it yet)
-- 🟠 RC8 events first, timers that stretch
+- 🟠 RC6 one owner each, with a one-loader test 🟤 the four-judges half is built in #71326 (🟡 open); no "exactly one loader" test exists yet for the embedder, speaker model, capture or desktop watcher.
+- ❌ RC7 QoS classes per component (the native thread-class call now exists in #71275, but no component uses it yet) ⚫ confirmed: no component declares a class in policy.
+- 🟠 RC8 events first, timers that stretch ⚫ `adaptive_poll` has 31 callers and K3's polling walk is gone; the 20 s model touch remains.
 - ✅ RC9 the collector walks the heap
 
 **Kernel defects**
-- ✅ K1 one boot memory rule (#71249)
+- 🟠 K1 one boot memory rule (#71249) ⚫ the kernel and prewarm obey it (pinned by `tests/core/test_one_boot_memory_rule.py`). Four loaders outside the kernel still decide by `20 * 1024 ** 3`: `core/gcp_hybrid_prime_router.py`, `intelligence/unified_model_serving.py`, `voice/speaker_verification_service.py`, `voice_unlock/ml_engine_registry.py`.
 - ✅ K2 the idle gate reads facts (#71244)
 - ✅ K3 hot reload only on request (#71247)
 - 📝 K4 backend app out of the kernel
-- 🟠 K5 step 1: load on first use (still during boot)
+- 🟠 K5 step 1: load on first use (still during boot) 🟤 most of the named targets were deleted, not converted (neural mesh runtime #71360, GCP and cloud managers #71369/#71389/#71392, Reactor paths #71384, UAE #71357). Still built at boot with no lease: AGI OS, the visual pipeline, `MetaCognitiveEngine`, the in-kernel governed loop and intake, `OuroborosDaemon`.
 - 📝 K5 step 2: move it out
 - ✅ K6 recurring failures visible (#71245)
-- 🟠 K7 one CPU reading (kernel done; 84 calls remain elsewhere)
-- 🟠 K8 hygiene (3 of 4)
-- ❌ K8 remove the ~29,000 default-off lines
+- 🟠 K7 one CPU reading (kernel done; 🟤 78 calls in 57 files remain elsewhere, down from 84 in 62) ⚫ the kernel is not fully clean: five sites hand `psutil.cpu_percent` to `asyncio.to_thread` with their own interval, and the guard counts calls, so it does not see them. Four more callers are moved in a local commit (b525beba1f, untested): 74 calls in 53 files.
+- 🟠 K8 hygiene (3 of 4) ⚫ the three small ones are merged and tested (`tests/core/test_kernel_hygiene.py`); the fourth is the line below.
+- ❌ K8 remove the ~29,000 default-off lines ⚫ measured: zones 4.9–4.20 are still lines 24,041–51,495 of `unified_supervisor.py`, about 27,450 lines. The kernel went from 98,618 to 90,398 lines, but what left was GCP, the providers and the mesh, not these zones.
 
 **Five-senses changes**
 - ✅ 🔄 (1) release the main-display stream (#71285: a lease, 30 s linger)
 - ✅ 🔄 (2) stop per-frame copies (#71285: copied only when the frame changed; the unread queue is gone)
-- ❌ (3) ECAPA to Core ML inside audiod
-- 🟠 🔄 (4) JPEG encode off the loop (#71285: `GhostEyes.look` and the local vision client)
-- ❌ (5) OCR natively from the ring
+- ❌ (3) ECAPA to Core ML inside audiod ⚫ confirmed: no speaker-model code in Swift or native. The Wave 2 spec was drafted on 12-27; no code.
+- 🟠 🔄 (4) JPEG encode off the loop (#71285: `GhostEyes.look` and the local vision client) ⚫ `ocr_processor`'s encode is moved in a local commit (b525beba1f, untested).
+- ❌ (5) OCR natively from the ring ⚫ confirmed: text recognition is only in the Swift bridge and the pyobjc paths, not in the capture extension.
 - ✅ 🔄 🟣 (6) capture rate from policy: #71285 set 15 fps; 🟣 #71353 replaced it with one envelope (the display's refresh up to 60 fps, 30 only under sustained motion on battery, Low Power Mode or heat; unchanged frames skipped, so a still screen costs next to nothing)
 - ✅ 🔄 (7) log subscriber failures (#71285: said once, then debug)
-- ❌ (8) fail loudly without the Rust DSP
-- ❌ (9) one Swift hands helper
-- ❌ (10) fix VisionCortex before enabling it
+- 🟡 (8) fail loudly without the Rust DSP ⚫ built in a local commit (f8049ff465: `core/native_presence.py`, one warning at boot for each native part that is not built), untested, not pushed. On `main` a missing DSP core is still a debug or info line (`audio/dsp_core.py`).
+- ❌ (9) one Swift hands helper ⚫ confirmed: only `AppWatcher.swift` exists.
+- 🟡 (10) fix VisionCortex before enabling it ⚫ built in a local commit (f8049ff465), untested: on Windows its loop holds the owner's stream as a lease and starts no second pipeline; on macOS and Linux it opened none. Never run on Windows.
 
 **Measurement and the 12-06 orders**
-- 🟠 baseline and capture list
+- 🟠 baseline and capture list ⚫ the measured-run harness and its runs (baseline, 40-minute soak, attribution) exist locally on `feat/body-bench`; not on `main`.
 - ✅ memory recorder
 - ✅ GC timing
 - ✅ per-thread CPU (#71268)
@@ -137,38 +146,38 @@ nothing is kept twice.
 - ✅ O+V money and state (veto before paying, `samefile`)
 - ✅ 🆕 cheap lane for light goals (#71273, Step 3A)
 - ✅ 🆕 Oracle re-index budget (#71274, Step 3B)
-- ❌ organic acknowledgements and a Tier-0 reflex path
-- 🟠 embedder out of boot
+- 🟠 organic acknowledgements and a Tier-0 reflex path ⚫ half, local only: the stock lines are gone and the model writes its own (c0d385f194, not heard live yet). The Tier-0 reflex path is not built.
+- 🟠 embedder out of boot 🟤 possibly done: UAE is gone (#71357) and the kernel names no embedder. One capture at boot-complete would settle it. ⚫ `shared_embedder` loads one copy per process on first use (`tests/core/test_one_embedder_on_first_use.py`). That is not the shared service on a socket, which is its own line below.
 
 **Phase A**
 - ✅ 🔄 A1 lease primitive (`backend/core/leases.py`, #71285)
 - ✅ 🔄 A2 no per-frame copies; capture rate in policy (#71285)
-- 🟠 A3 the loop only decides
-- ❌ A4 budgets and QoS in policy
+- 🟠 A3 the loop only decides ⚫ see RC3: the purity test does not cover the kernel yet.
+- ❌ A4 budgets and QoS in policy ⚫ confirmed: `memory_sovereign` in policy holds `loads` and `observer` only.
 - 🟠 A5 one owner each
 - 🟠 A6 events, stretching timers, the collector
-- ❌ A7 O+V standby at safe points
+- ❌ A7 O+V standby at safe points ⚫ spec approved 12-26, no code. The fix that goes first (a resume must never touch the checkout) is written and untested.
 
 **Phases B and C**
-- ❌ B1 Swift governor daemon
+- ❌ B1 Swift governor daemon ⚫ confirmed: nothing in the Swift tree.
 - ❌ B2 speaker check in Core ML
 - ❌ B3 OCR and JPEG from the frame ring
 - ❌ B4 one Swift hands helper
 - ❌ C prediction and learning
 
 **Tiers and governor**
-- ❌ Tier 0 declared in `protected_zones.yaml`
-- ❌ Tier 1 shed
-- 🟠 Tier 2 pause on the governor's word
+- 🟡 Tier 0 declared in `protected_zones.yaml` ⚫ built in a local commit (f8049ff465: a `tier0` zone with its components), untested, not pushed. How wide the active turn, `ov` control and the watchdog should be is yours to decide before it merges.
+- ❌ Tier 1 shed ⚫ confirmed: no `madvise` call anywhere.
+- 🟠 Tier 2 pause on the governor's word ⚫ what exists: `core/ov_sibling.py` stops O+V at the authority's pressure and brings it back below `resume_below`, without yo-yo. There is no governor to give the word.
 - ❌ Tier 3 true 0 MB standby
-- ❌ `memory_sovereign.ladder` in policy
-- ❌ one truth file, `sovereign_state.json`
-- ❌ one shared embedder service
-- ❌ hysteresis and minimum dwell for tiers
-- 🟠 your apps: observe and suggest, never touch
-- ❌ rate-of-change trigger
+- ❌ `memory_sovereign.ladder` in policy ⚫ confirmed: no ladder; the section holds `loads` and `observer`.
+- 🟡 one truth file, `sovereign_state.json` 🟤 built in #71326 (open, conflicting with main; waits on the Windows check). ⚫ still open and conflicting on 12-28.
+- ❌ one shared embedder service ⚫ confirmed: no socket service and no `embedder_idle_unload_s`.
+- 🟡 hysteresis and minimum dwell for tiers 🟤 built in #71326 (open, conflicting with main; waits on the Windows check).
+- 🟠 your apps: observe and suggest, never touch 🟤 "never touch" is enforced (#71386); "suggest" is not built.
+- 🟡 rate-of-change trigger 🟤 built in #71326 (open, conflicting with main; waits on the Windows check).
 - ❌ standby, wake forecast, owner goal during standby
-- ❌ kernel footprint budget
+- ❌ kernel footprint budget ⚫ confirmed: none in policy.
 
 **Decisions, languages, standards**
 - 📝 Decision 1: governor stops non-Tier-0 children
@@ -177,18 +186,18 @@ nothing is kept twice.
 - ✅ 🆕 C/C++ for portable hot paths (now recorded in `native/README.md` and the distribution spec §4.4)
 - ✅ 🆕 C++ guardrails: `-Werror`, clang-tidy, sanitizers, fuzzing, pre-push gate, `native_cpp` zone (#71275). Only the `native_cpp` trust category is left, and it waits for TrustLedgerCore.
 - 📝 Swift for the macOS boundary
-- ❌ per-component budgets asserted at merge
-- ❌ merge bars and targets
-- 🟠 30-line rule (Python only, local hooks only; clang-tidy now applies the same limit to C++)
+- ❌ per-component budgets asserted at merge ⚫ confirmed: none.
+- ❌ merge bars and targets ⚫ `footprint_watch.py` lives in `~/.jarvis/tools`, outside the repo, and nothing under `.github` runs a bar.
+- 🟠 30-line rule (Python only, local hooks only; clang-tidy now applies the same limit to C++) ⚫ confirmed: the ratchet runs in `scripts/hooks/pre-commit.project`; nothing under `.github` runs it.
 - 🟠 counted-work tests, mutants, strict comparison (🔄 test sessions start in half the time, #71281; comparison sizing, #71284; reusing main's results across merges, #71289)
 - ✅ 12-03 order: receipt, North Star doc, fixes
-- 📝 per-OS observer backends
+- 📝 per-OS observer backends ⚫ only `darwin.py` is on `main`; Linux and Windows are in #71326.
 
 ### 💡 Proposed: what the doc doesn't cover yet (9)
 The doc already covers swap, the compressor, true footprint, memory held by system processes, and recording thermal state. These are the gaps.
 
 - 💡 **Sleep, wake and display off.** Capture streams are released when the lid closes or the display sleeps, and rebuilt on wake, with a wake forecast so the first frame isn't late.
-- 💡 **Leak watch per component.** Each component's footprint slope over time is tracked; a sustained climb files a finding with a heap snapshot attached. It comes from the same derivatives the governor already reads, so nothing is computed twice.
+- 💡 **Leak watch per component.** Each component's footprint slope over time is tracked; a sustained climb files a finding with a heap snapshot attached. It comes from the same derivatives the governor already reads, so nothing is computed twice. ⚫ a first form exists locally for the kernel: per-turn attribution (8b8aefa239) and the two-tier tracer (uncommitted). It found one leak, since fixed locally (the lexicon cache: 24.5 → 0.7 MB a turn, 4fe41c14e3).
 - 💡 **GPU and Neural Engine share.** Unified-memory GPU and ANE use is counted per component (Core ML, Metal and capture), so the governor isn't blind to the memory it can't see in RSS.
 - 💡 **Thermal and battery as inputs, not just records.** Under thermal pressure or on battery, the ladder lowers capture fps and pauses background work first.
   - 🟣 seed: #71353's cadence governor drops capture to 30 fps under sustained motion on battery, Low Power Mode or serious heat (below 30 only under critical heat or memory pressure, said through K6). Pausing background work first is not built.
@@ -196,7 +205,7 @@ The doc already covers swap, the compressor, true footprint, memory held by syst
 - 💡 **Shared-memory rings between processes.** The SPSC queue from #71275 extended across processes (`shm_open` and IOSurface), so frames and audio cross without a copy. That's rule 3's zero-copy ring, and RC2's "bytes stay".
 - 💡 **The `native_cpp` trust category.** Once TrustLedgerCore exists: O+V earns `act` on C++ only through a run of clean landings, and loses it instantly on any sanitizer finding or crash.
 - 💡 **Fuzzing that grows.** The fuzz corpus is kept between runs, coverage is tracked, and the sanitizer presets also run on the Linux and Windows hosts, not only this Mac.
-- 💡 **Capture 4.** A live measurement after the GC changes, so the next round of work is ranked by data rather than by the 12-03 numbers.
+- 💡 **Capture 4.** A live measurement after the GC changes, so the next round of work is ranked by data rather than by the 12-03 numbers. ⚫ taken locally on 12-27 and 12-28 (baseline, 40-minute soak, attribution run); the harness is not on `main`.
 
 ---
 
@@ -224,7 +233,7 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 
 ### 🟣 Live-sight design note (2026-12-15): 27 items, 📝 proposed, for you to lock
 
-✅ 9 · 🟡 0 · 🟠 2 · 📝 9 · ❌ 7
+✅ 13 · 🟡 0 · 🟠 2 · 📝 9 · ❌ 3 (🟤 was ✅ 9 · ❌ 7 on 12-16: G1, G2, G3 and G7 merged)
 
 **On main today (the egress audit, §1)**
 - ✅ the screen gate: policy profiles, fail-closed, closed reasons, TOCTOU check (`frame_gate.evaluate_frame_egress`)
@@ -236,17 +245,17 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 - ✅ exact region masking of fields JARVIS typed a secret into (`capture_mask`)
 - ✅ every paid call held and settled per job in the spend ledger
 - ✅ approval of risky steps through one live provider, never automatic (`agentic_safety_gate.confirm`)
-- 🟠 the narrator core (`backend/vision/understand/`) exists, but only the benchmark calls it
+- 🟠 the narrator core (`backend/vision/understand/`) exists; 🟤 its ask path, lanes and hedge are live since #71358 (`vision_brain.ask`), while the continuous stage is still built only by the benchmark
 - 🟠 screen text is marked untrusted only in the prompt, not in code
 
 **Gaps before the narrator goes live (§1)**
-- ❌ G1 `sight_understand` is mis-nested in the policy (outside `callers:`): strict today only by the default
-- ❌ G2 the paid seam checks words, not pictures: it should refuse an image without the screen gate's verdict, with a coverage test
-- ❌ G3 which pictures left: crop structure added to the spend ledger's record (never pixels or text)
+- ✅ G1 `sight_understand` is mis-nested in the policy (outside `callers:`): strict today only by the default 🟤 fixed (#71355): named under `callers` as strict. The test only checks "strict", which the default also gives; a stronger test is in flight.
+- ✅ G2 the paid seam checks words, not pictures: it should refuse an image without the screen gate's verdict, with a coverage test 🟤 fixed (#71356): `backend/core/image_egress.py`, enforced in the voice lane and held by `tests/core/test_image_egress_ratchet.py`.
+- ✅ G3 which pictures left: crop structure added to the spend ledger's record (never pixels or text) 🟤 fixed (#71356): spend ledger schema 5, `image_sends`.
 - ❌ G4 region masking beyond secret fields: password fields, sensitive windows, banners (extend `capture_mask`)
 - ❌ G5 Anthropic data terms verified (your action), then the flag set
 - ❌ G6 provenance in code: a screen-derived recipient or goal is not marked anywhere
-- ❌ G7 "watching" and "sending" indicators
+- ✅ G7 "watching" and "sending" indicators 🟤 fixed (#71356): `sight_indicator.py`, shown in the HUD and the cockpit's truth header.
 
 **The pipeline (§2)**
 - 📝 Tier 0: a model-free reflex from the Accessibility tree, completion confirmed by the event layer
@@ -269,7 +278,7 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 
 ## 🧭 North Star autonomy and cockpit (2026-12-03): 54 items (+ 💡 9 proposed)
 
-✅ 18 · 🟡 2 · 🟠 12 · 📝 8 · ❌ 14 (🔷 was ✅ 12 · 🟡 8 · 🟠 12 · 📝 8 · ❌ 14 on 12-10, and ✅ 12 · 🟡 8 · 🟠 11 · 📝 9 · ❌ 14 before that)
+✅ 19 · 🟡 1 · 🟠 12 · 📝 8 · ❌ 14 (🟤 was ✅ 18 · 🟡 2 on 12-16; 🔷 was ✅ 12 · 🟡 8 · 🟠 12 · 📝 8 · ❌ 14 on 12-10, and ✅ 12 · 🟡 8 · 🟠 11 · 📝 9 · ❌ 14 before that)
 
 **Fix series and baseline**
 - ✅ F1 hermetic test guard (#71240)
@@ -322,12 +331,12 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 - ❌ hearing back on
 
 **Decisions**
-- 🟠 🔄 Item 6a–6e: 6e, the plan gate fails closed, merged (#71283); plan-digest binding open (#71288); 🔶 6a-0, the owner-authority zone (signer, build, gates and pin protected), merged (#71310); 6a–6d design only
+- 🟠 🔄 Item 6a–6e: 6e, the plan gate fails closed, merged (#71283); plan-digest binding open (#71288); 🔶 6a-0, the owner-authority zone (signer, build, gates and pin protected), merged (#71310); 6a–6d design only 🟤 #71288 is merged with today's main in its worktree (two keep-both conflicts), not yet tested or committed.
 - 📝 roadmap scopes widen toward L5
 - 📝 §6.1 envelope values ($5 / $1.50 / $1 / $50–75)
 - 📝 §6.2 ask only when nothing fits
 - 📝 §6.3 trust bars
-- 🟡 §6.4 signed-off cockpit mockup (partial)
+- ✅ §6.4 signed-off cockpit mockup (partial) 🟤 the mockup is signed off in the North Star report and nothing of it is unmerged; building it is the "After" cockpit line above.
 - ✅ §6.5 dormant admits `OWNER_DIRECT` only
 - 📝 §6.6 owner's reserve of $2
 
@@ -338,7 +347,7 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 - 📝 standing budget grant
 - ✅ 🔷 cockpit wiring switch (#71299)
 - ✅ 🔷 PR W waveform (#71302)
-- 🟡 PR R web research
+- 🟡 PR R web research 🟤 ported onto today's main in a new worktree (42 files), checked by reading only; not yet tested or committed.
 - ✅ 🔷 the other staged fixes (#71292–#71298)
 
 ### 💡 Proposed: edge cases and the alien-technology layer (9)
@@ -357,14 +366,14 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 
 ## 🖥️ O+V Cockpit spec (2026-12-07): 108 items (+ 💡 31 proposed + 🔁 32-row Claude Code table)
 
-✅ 30 · 🟡 1 · 🟠 25 · 📝 28 · ❌ 23 · ❔ 1 (🆕 27 items from §18, added 12-09; 🔷 was ✅ 8 · 🟡 23 · 🟠 24 · 📝 28 · ❌ 24 · ❔ 1 on 12-10, and ✅ 4 · 🟡 22 · 🟠 22 · 📝 32 · ❌ 27 · ❔ 1 before that)
+✅ 33 · 🟡 1 · 🟠 22 · 📝 28 · ❌ 23 · ❔ 1 (🟤 was ✅ 30 · 🟠 25 on 12-16; 🆕 27 items from §18, added 12-09; 🔷 was ✅ 8 · 🟡 23 · 🟠 24 · 📝 28 · ❌ 24 · ❔ 1 on 12-10, and ✅ 4 · 🟡 22 · 🟠 22 · 📝 32 · ❌ 27 · ❔ 1 before that)
 
 **Slices**
 - ✅ Slice 1: event stream with shared IDs; the supervisor log writes from it
 - ✅ 🔷 Slice 2: `CockpitViewModel`, pure `render()`, golden tests (#71299)
 - ✅ 🔷 Option 1 seam: `cockpit.mode: legacy|shadow|v2` and `ov --cockpit=` (#71299)
 - ✅ 🔷 Slice 3: op blocks, `Task(…)` blocks, tool calls, spinner, snake (#71300)
-- 🟠 Slice 4: agent list and hint states are built; five-senses turn blocks are not (🆕 designed in §18.1 as slice 4b; 🔄 §18.1 build steps 1–2, turn names and turn events on the spine, merged in #71286; 🔷 the agent list and hint states merged in #71301)
+- 🟠 Slice 4: agent list and hint states are built; five-senses turn blocks are not (🆕 designed in §18.1 as slice 4b; 🔄 §18.1 build steps 1–2, turn names and turn events on the spine, merged in #71286; 🔷 the agent list and hint states merged in #71301) 🟤 4b part 1 merged (#71320); part 2, the turn block in the view model and the renderer, is not built.
 - ❌ Slice 5: talk and steer, inline decisions, away summary, undo, budget states
 - 🟠 Slice 6: attach `view` frame, then removing the old frames
 - ❌ Slice 7: commands at L5
@@ -375,6 +384,7 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 - 12-11, on the operator's decision: the nine remaining branches were compared once, together, as one stacked tree against main (2,906 test files: 0 branch-only, 0 changed failures), then merged in order as #71294–#71302. Main is `228c008665`, and its tree is the one that was compared.
 - 🔶 Since: Fix 2 (hermetic intake) merged as #71309. The comparison slot ledger's policy is #71311, open: it waits on your answer about `max_stale_merges`. PR R (web research) is a local branch (`feat/ov-governed-web-research`), not yet a PR.
 - 🔶 No cockpit PR merged on 12-12, so the cockpit items below are as they were on 12-11.
+- 🟤 Cockpit PRs merged since: #71320 (slice 4b part 1: one `sense.turn` per sense), #71327 (fixes 1, 2 and 4, one shift+tab binder, `session_risk_floor` removed), #71328, #71356 (the sight indicators) and #71399 (the spine counts lost events). The operator still sees the legacy cockpit: `cockpit.mode` is `shadow`.
 
 **Layout and theme (§2–§3)**
 - ✅ 🔷 §2 grid contract (columns, wrapping, one dim echo) (#71299)
@@ -396,7 +406,7 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 **Hint line and agents (§5–§6)**
 - ✅ 🔷 hint-line states, priority and truncation (#71301; only "needs you" has a live source so far)
 - 🟠 typing `/` opens the command list
-- 🟠 shift+tab cycles autonomy (two different shift+tab bindings on main)
+- ✅ shift+tab cycles autonomy (two different shift+tab bindings on main) 🟤 one binder on both surfaces sends `/trust cycle` (#71327). The dial is clamped toward stricter and does not wrap, while spec §5 shows a loop: the spec text needs reconciling.
 - ✅ 🔷 agent list under the prompt (#71301)
 - ❌ arrow into the list, Enter for transcript, steer/pause/stop, Esc back
 
@@ -413,22 +423,22 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 - ❌ five-senses turn block (one `⎿` per sense); 🆕 design in §18.1
 - 🟠 `/senses` full table
 - ❔ the cockpit never shows or stores raw audio or pixels (no test found)
-- 🟠 senses, findings, incidents, ops, landings, undos and budget as typed events (op and backlog events, and 🔄 turn events since #71286; findings are not published yet)
+- 🟠 senses, findings, incidents, ops, landings, undos and budget as typed events (op and backlog events, and 🔄 turn events since #71286; findings are not published yet) 🟤 the view model already folds `op.tool`, `op.diff`, `op.undone` and an op's outcome, commit and tokens, but nothing publishes them: they are not among the spine's kinds.
 - ✅ the supervisor log writes the same events, searchable by ID
 - 🟠 the backlog is one queue
 - ❌ one supervisor line at attach; boot detail behind `/organism`
 - 🟠 view-model fields (missing conversation, decisions, sense_turns, budget)
-- 🟠 one `render()` for both the in-process REPL and `ov attach` (the REPL doesn't use v2 yet)
+- 🟠 one `render()` for both the in-process REPL and `ov attach` (the REPL doesn't use v2 yet) 🟤 `ov attach` v2 draws its transcript and live region from the renderer; the in-process REPL draws only the transcript from it.
 - ✅ 🔷 prompt_toolkit plus Rich, no full-screen app (#71299)
 
 **The seven fixes (§11)**
-- 🟠 fix 1: one mode, cycled with shift+tab
-- 🟠 🔷 fix 2: one spend source (`SpendTally` merged in #71299; `s2_predictive_budget` and `soak_circuit_breaker` still read the open-only total)
+- 🟠 fix 1: one mode, cycled with shift+tab 🟤 done in v2 and for the key (#71327); the legacy surface still shows other mode words until slice 6.
+- ✅ 🔷 fix 2: one spend source (`SpendTally` merged in #71299; `s2_predictive_budget` and `soak_circuit_breaker` still read the open-only total) 🟤 #71327: the governor keeps settled spend, and `s2_predictive_budget` and `soak_circuit_breaker` read the growing total.
 - ✅ 🔷 fix 3: op count never 0 while an op runs (#71299)
-- 🟠 fix 4: no false stale-binary warning (it still tells you to `pip install -e`)
+- ✅ fix 4: no false stale-binary warning (it still tells you to `pip install -e`) 🟤 #71327: compared with `samefile`, one line, no install advice.
 - ❌ fix 5: typed input echoed once
 - ✅ 🔷 fix 6: raw op id replaced by the totals line (#71300)
-- 🟠 fix 7: grid, no boxes, width-aware hint line, relative paths
+- 🟠 fix 7: grid, no boxes, width-aware hint line, relative paths 🟤 done in v2 with golden tests; the legacy surface goes with slice 6.
 
 **Decisions, budget, features (§12–§15)**
 - ✅ 🔷 golden tests at 60/80/120/200 columns (#71299)
@@ -471,7 +481,7 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 
 ### 🆕 §18: turn blocks, the improvement loop, L4/L5 (27, added 12-09)
 **Why the turn blocks aren't built (§18.1, found in the code)**
-- 🟠 🔄 no sense or turn event reaches the cockpit. Turn events now do (#71286); sense findings (step 3) still don't
+- 🟠 🔄 no sense or turn event reaches the cockpit. Turn events now do (#71286); sense findings (step 3) still don't 🟤 `sense.turn` events are on the spine since #71320 and light the snake; no block is drawn for them yet.
 - ✅ 🔷 the snake's five segments never light (Slice 3 bug): every event's `who` is `JARVIS` or `O+V`, never a sense. Fixed in #71300: a segment lights for an event whose speaker is that sense
 - ✅ 🔄 one turn has three IDs; the hands and Sight ledgers have none. Fixed in #71286: one `v-N` name per turn, stamped by the hands, observation and hearing ledgers
 - ✅ 🔷 the senses are listed twice: `cockpit.senses` beside `senses.declared`. Fixed in #71300: the cockpit's copy is deleted, a second list is refused, and a guard test fails if a cockpit module spells a sense name
@@ -481,12 +491,12 @@ The sight spec (`reports/2026-12-11-sight-benchmark-spec.md`) keeps its own prog
 - ✅ 🔄 turn IDs on the spine; ledger writers stamp the ambient turn from the contextvar (#71286; named `v-N` because `t-N` was already taken by `/expand` and `/cancel`)
 - ✅ 🔄 kernel publishes `turn.opened/milestone/look/act/settled`, structure only (#71286)
 - 📝 `Sense.turn_line()`: each sense writes its own line; snake segments from `sense_registry`, `cockpit.senses` deleted
-- 🟠 🔄 one learned-baseline service per (sense, stage, context); "usually" only when surprising. The service exists and two senses use it (#71286); context keys and "only when surprising" are not built
+- 🟠 🔄 one learned-baseline service per (sense, stage, context); "usually" only when surprising. The service exists and two senses use it (#71286); context keys and "only when surprising" are not built 🟤 context keys and "usually only when surprising" merged in #71320; the baseline covers a sense's whole span, not each stage, and nothing draws it until 4b part 2.
 - 📝 `SenseSensor` publishes `finding.opened` with its turn IDs; each sense publishes under its own name; reading block joins t → f → o
 - 📝 adaptive commit: a block leaves the live region once its senses settle or their learned p95 passes
 - 📝 ctrl+o stage timeline per sense (the only view with clock times)
 - 📝 edge cases: interrupted turn, unverified speaker, attach mid-turn with lost count, turns among ops, kernel restart → `unfinished`
-- 🟠 🔄 privacy: words never on the spine or supervisor log (✅ #71286, tested); only the owner's cockpit reads them, when `words_kept` (not built)
+- 🟠 🔄 privacy: words never on the spine or supervisor log (✅ #71286, tested); only the owner's cockpit reads them, when `words_kept` (not built) 🟤 the second half looks retired by the 12-12 decision that the quote line is derived and never the words: your confirmation needed.
 
 **The improvement loop (§18.2)**
 - 📝 one chain, one block per step: finding → announce → plan → code → test → shadow → land at restart → prove → keep or undo
@@ -518,29 +528,29 @@ Status for O+V today: ✅ exists and on · 🟠 exists but off, partly done, or 
 
 | # | Claude Code | O+V today | L4 conversion | Human stays for |
 |---|---|---|---|---|
-| 1 | Checkpoints, `/rewind` | 🟠 `checkpoint_rewind.py` (git refs, files only; used by the loop, no `/rewind` verb, no conversation rewind) | Every landing is checkpointed. O+V rewinds itself when the same-sense check says a landing made things worse. A rewind that a later landing depends on is refused, and that landing is named | rewinding anything already published or written by a person |
-| 2 | Plan mode | 🟠 `plan_mode.py` dry run, `/plan` approval, `/show_plan` | O+V puts itself in plan mode when the value-of-information allocator says uncertainty is high or the blast radius is large | plans that touch a critical class (L4 boundary below) |
+| 1 | Checkpoints, `/rewind` | 🟠 🟤 `/rewind` and an Esc-Esc menu exist and end in `/undo N` (files only); `checkpoint_rewind.py` is built but nothing calls it; no conversation rewind | Every landing is checkpointed. O+V rewinds itself when the same-sense check says a landing made things worse. A rewind that a later landing depends on is refused, and that landing is named | rewinding anything already published or written by a person |
+| 2 | Plan mode | 🟠 🟤 the policy plan gate (on for complex ops), `/plan` approval, `/show_plan`; the `plan_mode.py` dry run is built but never called | O+V puts itself in plan mode when the value-of-information allocator says uncertainty is high or the blast radius is large | plans that touch a critical class (L4 boundary below) |
 | 3 | Auto-compaction, `/compact` | ✅ Gap #8 and `/compact` | A context meter in the cockpit. Compaction can never drop evidence an approval relies on | — |
 | 4 | Todo list | ❌ (plan.1 already holds the ordered changes) | The task list is derived from plan.1 and ticked by landing events | — |
 | 5 | `@` mentions | ✅ `@filepath` · ❌ `@o-N`, `@f-N`, `@sight` | One reference resolver for files, ops, findings and senses | — |
-| 6 | `!` shell mode | ❔ | Goes through Venom's `bash` sandbox and the protected zones | commands in a critical class |
+| 6 | `!` shell mode | ✅ 🟤 exists and on in `ov attach`: a client-side subprocess with a 30 s limit, not yet through Venom's sandbox | Goes through Venom's `bash` sandbox and the protected zones | commands in a critical class |
 | 7 | Queue or interrupt while working | ✅ `/btw`, esc cancels · ❌ steer | Talk that names an op becomes a steer; anything else queues visibly | — |
 | 8 | ctrl+r history | ✅ FileHistory | Extend to `/search` over the event spine | — |
-| 9 | `/resume`, continue, fork | 🟠 `/session`, `session_browser`, `session_continuity` (behind a flag) | The organism never stops, so a session is just a view of it. A fork runs a what-if in a worktree | — |
+| 9 | `/resume`, continue, fork | 🟠 🟤 `/session` is the foreground conversation (resumable while the daemon lives), `/resume` replays orphaned ops, `session_continuity` is behind a flag; the session browser's verb is not routed; no fork | The organism never stops, so a session is just a view of it. A fork runs a what-if in a worktree | — |
 | 10 | `/export` | ❌ | Redacted markdown generated from the event spine | — |
 | 11 | Hooks | 🟠 lifecycle hooks on phase boundaries (on); Venom tool hooks (off by default) | Hooks only watch or veto, never approve. After repeated rejections of the same kind, O+V proposes a hook | adding or changing a hook (it is a guard on O+V itself) |
 | 12 | Skills | ✅ skill registry and the Venom bridge | O+V drafts a skill from patterns that worked repeatedly | adopting a new skill (Order-2) |
-| 13 | Plugins | 🟠 `plugin_manifest.py` | Signed manifests only | installing a plugin |
+| 13 | Plugins | 🟠 🟤 `backend/core/ouroboros/plugins/` with `/plugins` (off by default, unsigned); `plugin_manifest.py` is imported by nothing | Signed manifests only | installing a plugin |
 | 14 | Custom commands | 🟠 auto-discovered `*_repl.py` (code only, no markdown commands) | Markdown commands in the same palette | — |
-| 15 | Permission modes, `/permissions` | ✅ risk tiers and Sentinel · 🟠 `inline_permission` (off), `tool_permissions`, `permission_classifier` | Remembered permissions mean fewer questions but never widen into a critical class. The mode is the autonomy stage | widening any permission |
+| 15 | Permission modes, `/permissions` | ✅ risk tiers and Sentinel · 🟠 `inline_permission` (off), `tool_permissions` (off), `permission_classifier` (🟤 built, never consulted) | Remembered permissions mean fewer questions but never widen into a critical class. The mode is the autonomy stage | widening any permission |
 | 16 | `/model`, effort | ✅ `/model`, route-based | Chosen by the budget envelope and value of information; refused outside the envelope | going above the envelope |
 | 17 | Subagents, `/agents` | ✅ EXPLORE/REVIEW/PLAN/GENERAL and L3 worktrees (the fan-out layer, not a level) | An agent list in the cockpit with steer, pause and stop | — |
 | 18 | MCP | ✅ sterile sandbox, telemetry guard | Taint follows MCP output into plans | ops that read untrusted telemetry (already enforced) |
 | 19 | Web fetch and search | ✅ tools · 🟡 PR R governed research | Structured research first; each hop is checked for SSRF | — |
-| 20 | Memory (CLAUDE.md, `/memory`) | 🟠 `UserPreferenceMemory` and extraction after rejections; no verb to view or edit | O+V shows each memory it writes; you can edit it or say "forget this" | memories that change the rules O+V follows |
-| 21 | Status line | 🟠 live status line, not configurable | Fields come from the view model, set in policy | — |
-| 22 | Output styles | 🟠 `/narrate` levels | Detail adapts to what you expand | — |
-| 23 | Vim mode, keybindings file, multiline input | ❔ | prompt_toolkit already supports them; needs a policy file | — |
+| 20 | Memory (CLAUDE.md, `/memory`) | ✅ 🟤 `UserPreferenceMemory`, extraction after rejections, and `/memory list|add|rm|show|search`, `/remember`, `/forget` | O+V shows each memory it writes; you can edit it or say "forget this" | memories that change the rules O+V follows |
+| 21 | Status line | ✅ 🟤 live status line; `JARVIS_STATUSLINE_CMD` adds an operator segment (legacy line only), and the v2 hint order is in policy | Fields come from the view model, set in policy | — |
+| 22 | Output styles | ✅ 🟤 `/narrate` with four levels (the v2 renderer does not honour it yet) | Detail adapts to what you expand | — |
+| 23 | Vim mode, keybindings file, multiline input | ✅ 🟤 all three exist and are on: `JARVIS_EDITOR_MODE=vim`, `.jarvis/keybindings.json` with hot reload and `/keys`, alt+enter | prompt_toolkit already supports them; needs a policy file | — |
 | 24 | Headless `-p`, stream-json | 🟠 `--headless`, SSE `/observability/stream` | Stream the view model as JSON | — |
 | 25 | Background tasks (ctrl+b) | ✅ (the organism always runs in the background) | Shown in the agent list | — |
 | 26 | IDE integration | ✅ ReviewBranch, VS Code and JetBrains extensions (read-only) | Approve from the IDE, bound to the diff hash | the approval itself |
@@ -626,6 +636,23 @@ Claude Code has none of these.
 
 ## Appendix: merged outside the docs, in flight, testing, follow-ups
 
+### 🟤 Merged 12-16 to 12-23 outside the docs
+- ✅ 🟤 **Boot:** #71359 the kernel reaches READY with Trinity off, and the cloud fallback goes through the paid-call seam; #71360 the neural mesh runtime removed (the agents and their core stay)
+- ✅ 🟤 **Clean-out to Claude + DoubleWord only** (operator decision 12-18):
+  - #71357 the UAE family retired;
+  - #71361, #71362 the reach guard, baseline synchronizer and import audit that measure each deletion;
+  - #71363 unreached Trinity strays (-16.9K lines) and #71364 40 unreached root scripts (-7.8K lines);
+  - #71365 MindClient removed (multi-task commands run each part), #71367 one J-Prime client, #71371 `jarvis_prime_client` deleted, #71384 the old JARVIS-side Reactor paths;
+  - #71385 Wave A (OpenAI, Gemini and LangChain code), #71387 Wave B part 1 (local-LLM and stray J-Prime/Ollama paths), #71393 Wave C-1 (reasoning chain, document writer, screen watcher);
+  - #71388 Wave D-1 and #71391 Wave D-2: thin tools replace the hardcoded agents
+- ✅ 🟤 **GCP removed:** #71366 Cloud SQL (the learning database is local SQLite only); #71369 the cloud ECAPA service, the GCP inference image and Whisper on GCP; #71383 the local memory check moved out of the GCP OOM bridge; #71389 the cloud startup modes and the GCP CLI; #71392 the invincible node, golden image, GCP promotion and Hollow Client
+- ✅ 🟤 #71386 JARVIS stops only what it owns: every kill site is guarded
+- ✅ 🟤 #71370 typed commands are answered through one seam that never acts
+- ✅ 🟤 #71397 four DoubleWord callers moved to DeepSeek-V4.1-Flash-1017
+- ✅ 🟤 #71399 the event spine counts every event a reader could not be given
+- ✅ 🟤 #71390 unit/core temp folders no longer assume this Mac's sandbox path
+- ✅ 🟤 the research paper: #71395 §117, #71396 §118–§120, #71398 problem sets, #71400 §121, #71401 exercise 121.3
+
 ### 🟣 Merged 12-15 outside the docs
 - ✅ 🟣 #71351 the research paper's §116 (related work: OpenAI's Skydive)
 - ✅ 🟣 #71352 docs: JARVIS and the Industry, a timeline rendered from sourced facts
@@ -658,12 +685,20 @@ Claude Code has none of these.
 - ✅ 🔶 #71316 comparisons sized by what a test reaches, not by package or file name
 - ✅ 🔶 #71317 the O+V work follower ends with its O+V and never answers its own answer
 
-**In flight (not counted)**
-- 🟡 #71288 an approval binds to one plan, and every wait is on the spine (open)
-- 🟡 🔶 #71311 the comparison slot ledger's policy (open; waits on your `max_stale_merges` answer). The ledger code itself is reviewed (173 of 173 mutants killed) and not installed
-- 🟡 🔶 #71318 every input a native build needs is declared and fetchable: the ONNX Runtime archive from a checksum-pinned mirror (Microsoft's host serves the wrong certificate), pybind11 declared. Proven on a clean GitHub Mac: all three native parts built (open; its comparison is next)
-- 🟡 PR R, governed web research: a local branch, rebased after Wave 2, not yet a PR
-- 🟡 🔶 the comparison tool's next version (follows child processes, carries unchanged branch results): its suite passes; its 75 mutants run on GitHub (`trinity-cmp-tools`) before it is installed
+**In flight (not counted; 🟤 brought to 12-27)**
+- 🟡 #71288 an approval binds to one plan, and every wait is on the spine (open). 🟤 Main is merged into it in a worktree (two keep-both conflicts in the spine's kinds and publishers); not yet tested or committed
+- 🟡 🔶 #71311 the comparison slot ledger's policy (open; waits on your `max_stale_merges` answer). The ledger code itself is reviewed (173 of 173 mutants killed) and not installed. 🟤 Since 12-14 GitHub is the gate and the Mac no longer runs whole comparisons, so the ledger may never be installed: closing #71311 as superseded is the other answer
+- 🟡 🟤 #71326 Memory Sovereign's one truth file, dwell and rate-of-change (open; waits on your Windows check)
+- 🟡 PR R, governed web research: 🟤 ported onto today's main in a worktree (42 files; the WebIntelligence sensor retired); not yet tested, committed or a PR
+- 🟡 🟤 Written 12-27 in worktrees, not yet tested or committed (the Mac was held for the microphone fix and the body baseline):
+  - cockpit v2: the `/` command list drawn under the input; the agent tree keeps its last row under the terminal's own prompt; the live region's share is policy (`cockpit.max_live_region_ratio`); "N in backlog" on the hint line and a `/backlog` verb; the terminal tab names the repo, the live ops and what needs you (feature 3; the notification is not built)
+  - K7: four more callers on the one CPU reading (74 direct calls in 53 files, from 78 in 57)
+  - K8: the kernel's pressure loop survives a failed pass; `ocr_processor` encodes JPEG off the event loop; the unreached capture chain in `lean_loop` deleted
+  - the spine: `op.tool`, `op.diff` and `op.undone` published, and an op's end carries its outcome
+  - senses: the `act` cap fails closed; a stronger G1 test; an append-only ledger cursor
+  - the five-senses turn block (4b part 2): view model, renderer and tests
+- ✅ 🟤 #71318 every input a native build needs is declared and fetchable: merged 12-12
+- ✅ 🟤 the comparison tool's next version (follows child processes, carries unchanged branch results): installed 12-12
 - 🔷 Withdrawn: the `JARVIS_PROJECT_ROOT` scan fix. #71296 fixes the same pin, with an identical scan over all 3,939 backend files
 
 **🔶 Testing moved to GitHub (12-12; not counted)**
@@ -693,7 +728,7 @@ Claude Code has none of these.
 
 | Doc | In the doc | 💡 Proposed | Total if all accepted |
 |---|---|---|---|
-| 🖥️ Cockpit | 108 | 31 (17 edge cases · 14 alien layer) + 🔁 32 Claude Code rows (✅ 16 · 🟠 12 · ❌ 2 · ❔ 2 in O+V today) | 139 + table |
+| 🖥️ Cockpit | 108 | 31 (17 edge cases · 14 alien layer) + 🔁 32 Claude Code rows (🟤 ✅ 21 · 🟠 9 · ❌ 2 in O+V today) | 139 + table |
 | 🧭 North Star | 54 | 9 | 63 |
 | 🧠 Memory Sovereign | 77 | 9 | 86 |
 | 👁️ Live-sight note | 27 | 0 | 27 |

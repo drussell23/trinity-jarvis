@@ -275,10 +275,15 @@ def test_no_env_file_overrides_the_real_environment(monkeypatch, tmp_path):
 
 # ------------------------------------------ 8. the spoken goodbye is bounded
 def test_shutdown_narration_cannot_hold_cleanup():
+    """It is no longer awaited before the stop at all: it is started
+    (_begin_farewell) and given a bounded time just before the voice stops
+    (_finish_farewell) -- behaviour in tests/core/test_stop_steps.py."""
     src = _src()
-    start = src.index("self._narrator.narrate_shutdown(reason=shutdown_reason)")
-    assert 'JARVIS_SHUTDOWN_NARRATION_TIMEOUT' in src[start:start + 200]
-    assert "await asyncio.wait_for(" in src[start - 200:start]
+    start = src.index("async def _finish_farewell(")
+    body = src[start:src.index("def _shutdown_honoured", start)]
+    assert '_teardown_seconds("farewell_wait_s"' in body
+    assert "await asyncio.wait({task}, timeout=left)" in body and "task.cancel()" in body
+    assert "await self._narrator.narrate_shutdown" not in src
 
 
 # --------------------------------------- breadcrumbs reach a real directory

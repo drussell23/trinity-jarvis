@@ -1590,8 +1590,19 @@ async def _resolve_voice(preferred: str) -> str:
         logger.info("[safe_say] Voice '%s' renders as '%s'", preferred, resolved)
     elif not resolved:
         logger.info("[safe_say] No installed voice renders %s; not speaking it", who.describe())
-    _validated_voices[preferred] = resolved
+    if resolved or _voice_list_known():      # "not installed" is remembered only of a list that was read
+        _validated_voices[preferred] = resolved
     return resolved
+
+
+def _voice_list_known() -> bool:
+    """Was the system's voice list read (``system_voices``)? One that timed
+    out is asked for again; until then no voice is remembered as missing."""
+    try:
+        from backend.core.system_voices import catalog_known
+        return catalog_known()
+    except Exception:  # noqa: BLE001 -- nothing to ask: as before
+        return True
 
 
 def _voice_muted() -> bool:

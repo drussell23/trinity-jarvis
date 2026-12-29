@@ -37,6 +37,90 @@ A read-only re-audit of today's code found four facts that break the 12-02 plan 
   - WAL replay rebuilds envelopes (`unified_intake_router.py:2007`, `:3110`), so a nonce cache would refuse honest crash replays.
   - #71288's `approve()` takes only `op_id` and a free-form `reviewer`. Only rejections record the approver (`plan_gate.py:368-370`).
 
+## Operator decisions and locks (2026-12-11)
+**Decisions.**
+1. **Two new Secure Enclave keys.** The voiceprint anchor is untouched.
+   - A silent key for `owner_voice`.
+   - A key whose access control requires `biometryCurrentSet` / `userPresence`, for `owner_cockpit` sessions. The enclave itself then enforces Touch ID, and voice turns never prompt.
+2. **Cockpit presence proof:** Touch ID once per attach. A policy-gated pairing code is the fallback only where Touch ID hardware is unavailable: headless, SSH, or clamshell.
+3. **Signer callers:** only the minting authority (see the boundary finding below).
+4. **The new protected zone** covers:
+   - `JARVIS-Apple/**`, `code_signing.py`, `native_build.py`;
+   - the `SignerPort`, every minting and verifier file, `sovereign_keys.py`, and the authority gates.
+
+   The release signer binary is pinned, and `native_build` may not rebuild it.
+5. **The inherited-FD bootstrap token is dropped.** Decision 2 replaces it.
+
+**Locks.**
+1. **Caller identity by audit token, not pid.**
+   - The helper reads `LOCAL_PEERTOKEN`, then checks Team ID, designated requirement or CDHash, hardened runtime and no `DYLD_INSERT_LIBRARIES`, through `SecCodeCopyGuestWithAttributes(kSecGuestAttributeAudit)`.
+   - The helper's socket lives in a 0700 directory.
+   - When O+V fetches the public key at boot, it checks the helper's identity against a fingerprint pinned in a protected file.
+2. **Sender-constrained cockpit sessions.**
+   - On attach, `ov attach` makes an ephemeral Ed25519 keypair in RAM. It is never written to disk and never sent to O+V.
+   - One Touch ID makes the helper sign a short-lived session certificate over (`ov` public key, `session_epoch`, TTL).
+   - Each approval is signed by `ov attach` over (`plan_sha256` from #71288, `op_id`, `session_epoch`, `approval_nonce`). A token copied through the bridge is useless.
+   - `session_epoch` advances on display sleep and screen lock.
+3. **A pairing code Sight cannot read.**
+   - It is shown in a window with `sharingType = .none`, or Sight's main-display lease is paused during the challenge.
+   - It is rate-limited by policy, with a lockout after 3 attempts.
+4. **WAL replay is always re-verified.**
+   - The signature is checked again on every replay.
+   - A repeated nonce is accepted only when its (`nonce`, `payload_sha256`) matches an attested pre-crash intake record younger than `policy.auth.max_wal_replay_age_s`.
+   - `issued_at` and `expires_at` are checked within `policy.auth.max_clock_skew_s`.
+5. **Transitive closure.** Slice 6a-0 adds a test that walks the imports of every protected minting and verifier module. Each may import only protected modules, the standard library or third-party packages.
+   - **Measured:** the existing gate files (`intent_envelope`, `owner_first`, `plan_gate`, `cockpit_attach`, `voice_gate`) each reach about 2,500 modules, counting function-level imports, because `backend/__init__.py` and `intake/__init__.py` pull in most of the backend.
+   - **So the closure rule holds only for new leaf modules** (`backend/core/owner_authority/**`). The existing gates call into the leaf for every decision.
+   - **A no-override ratchet covers what the closure cannot:** an open module that rebinds or patches a protected function at runtime.
+
+## Boundary finding (read-only, 2026-12-11): the kernel is not yet a minting boundary
+- **They are separate processes by default.**
+  - The kernel is `unified_supervisor.py`.
+  - O+V is a detached `scripts/ouroboros_battle_test.py --headless` started by `ov` (`cli/thin_client.py:488-495`).
+  - The kernel's cockpit window runs only an attach client, `ov attach --reconnect` (`ov_cockpit.py:165`).
+- **One environment variable merges them.** `JARVIS_GOVERNANCE_OWNER=supervisor` runs O+V's governed loop inside the kernel (`governance/lifecycle_ownership.py:66-105`, `unified_supervisor.py:78640`).
+- **Lock 1 cannot tell them apart.** The kernel, O+V and `ov attach` all run the same `~/.jarvis/venv/bin/python`, which is ad-hoc, linker-signed `python.exe`: no Team ID and no hardened runtime. Its code identity is the same for all three.
+- **O+V can put its own code in the kernel.** It lands changes into modules the kernel imports, and they run at the next restart. A protected zone around the minting files does not cover the hundreds of other files the kernel imports.
+
+**What follows:**
+- **`owner_cockpit` stays sound.** The enclave enforces Touch ID on the biometric key whoever asks, so the caller's identity is not what protects it.
+  - The `ov attach` client, which holds the ephemeral key, is the same Python binary. Whether a same-uid process can read its memory (`task_for_pid` against an ad-hoc, non-hardened binary) must be measured before 6b. If it can, the ephemeral key moves into the helper, which then signs approvals for the session after the Touch ID.
+- **`owner_voice` signed for the kernel's Python is only as strong as the kernel's code.** The open choice is below (decision 6).
+- **Minting refuses to run while the supervisor owns governance.** It fails closed, and the owner switch moves from the env var into the protected policy.
+
+**Decision 6 (decided 2026-12-11: option a): how `owner_voice` is made unforgeable.**
+- **(a) Native speaker check (recommended).** The speaker check runs in `jarvis-audiod`: Memory Sovereign B2, speaker check in Core ML. The daemon then holds the voice key and mints `owner_voice` itself, from its own audio, with the addressee verdict passed in. Until B2 lands, voice can *request* owner actions, and the cockpit approves them with Touch ID.
+- **(b) Interim kernel-minted voice.** Allowed now, but marked `owner_voice_unattested` and refused for every critical class.
+- **(c) Kernel-minted voice as full owner proof.** This accepts the risk above.
+
+## Second finding (read-only, 2026-12-11): the team signing identity is not a boundary either
+- **The signing step.** `code_signing.ensure_signed` runs `codesign --sign <team identity> --identifier <name>` (`code_signing.py:215-240`). Nothing else stands between the organism and the team's signature.
+- **Where the key is.** The team identity's private key is in the login Keychain and works for any process running as the user.
+- **O+V can run as the user.** Its candidate tests and tools do, so it can build *any* helper, give it the signer's identifier, and sign it with the team identity. It does not need `native_build` to do so.
+- **What the Keychain checks.** It trusts identifier + team (`code_signing.py:14-17`), so a rebuilt signer reads the signer's items.
+- **Consequences:**
+  - A refusal in `native_build` or `code_signing` is only a speed bump.
+  - The silent `owner_voice` key, and anything `jarvis-audiod` holds today (the voiceprint anchor included), can be used by an organism-built binary.
+  - The biometric `owner_cockpit` key is still sound: every use needs Touch ID, whoever holds its blob.
+- **What holds instead:**
+  1. **The signer has its own signing identity.** It is not the team identity used for development builds, and its private key requires the operator for every use (a Keychain item with "confirm each use", a separate locked keychain, or a hardware token).
+  2. **O+V pins the signer.** It pins the signer's designated requirement and CDHash in a protected file and checks both through the audit token (Lock 1) before trusting a public key or a signature.
+  3. **Keys answer only to the signer.** The signer's keys sit in Keychain items whose access names only that operator-held identity.
+
+  Development builds keep the team identity and are never trusted for authority.
+
+**Decision 7 (decided 2026-12-11: option a): where the signer's identity lives.**
+- **(a) A Developer ID or self-signed code-signing certificate, in a keychain the operator unlocks only to sign a release (recommended).** No new hardware.
+- **(b) A hardware token** (YubiKey PIV) holding the signing key.
+- **(c) The login keychain with "confirm each use".** This is weaker, because a dialog the operator always clicks protects nothing.
+
+6a-0 is re-scoped to match (operator, 2026-12-11: build it now). It is the protected zone plus three other pieces:
+- the pinned-signer file (a designated requirement and CDHash, which the operator writes at release);
+- the closure test for the new leaf modules;
+- a no-override ratchet: no open module may rebind, `setattr`, wrap or patch an attribute of a protected authority module.
+
+The `native_build` refusal stays, for clear errors, but it is not what the security rests on.
+
 ## The design, corrected
 **One rule:** only a process O+V cannot drive or rewrite may say "the owner asked" or "the owner approved". O+V verifies and never signs.
 

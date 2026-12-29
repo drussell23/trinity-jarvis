@@ -39,6 +39,8 @@ try:
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
 import asyncio
+import contextvars
+import functools
 import logging
 import os
 import time
@@ -52,6 +54,7 @@ import uuid
 from backend.core.async_offload import call_off_loop, import_off_loop
 from backend.core.async_safety import LazyAsyncLock
 from backend.core.module_identity import unify as _unify_module_identity
+from backend.core.task_memory import get_task_memory
 
 # One module object under both import names (core.* / backend.core.*): the
 # kernel imports it as core.agentic_task_runner and the visual monitor as
@@ -113,9 +116,6 @@ class AgenticRunnerConfig:
     )
     tool_registry_enabled: bool = field(
         default_factory=lambda: os.getenv("JARVIS_TOOL_REGISTRY_ENABLED", "true").lower() == "true"
-    )
-    memory_manager_enabled: bool = field(
-        default_factory=lambda: os.getenv("JARVIS_MEMORY_MANAGER_ENABLED", "true").lower() == "true"
     )
     error_recovery_enabled: bool = field(
         default_factory=lambda: os.getenv("JARVIS_ERROR_RECOVERY_ENABLED", "true").lower() == "true"
@@ -221,7 +221,7 @@ class AgenticRunnerConfig:
         default_factory=lambda: os.getenv("JARVIS_REPO_INTEL_CROSS_REPO", "true").lower() == "true"
     )
 
-    # Memory System (v6.0 - "MemGPT-Inspired Archival Memory")
+    # What tasks keep, in JARVIS's one memory file (backend.core.task_memory)
     memory_system_enabled: bool = field(
         default_factory=lambda: os.getenv("JARVIS_MEMORY_SYSTEM_ENABLED", "true").lower() == "true"
     )
@@ -342,7 +342,6 @@ _COMPONENTS: Tuple[Tuple[str, Tuple[Tuple[str, Tuple[str, ...]], ...]], ...] = (
     # Autonomy components (v6.0)
     ("phase_manager", (("autonomy.langgraph_phase_manager", ("LangGraphPhaseManager",)),)),
     ("tool_registry", (("autonomy.unified_tool_registry", ("UnifiedToolRegistry",)),)),
-    ("memory_manager", (("autonomy.unified_memory_manager", ("UnifiedMemoryManager",)),)),
     ("error_recovery", (("autonomy.error_recovery_orchestrator", ("ErrorRecoveryOrchestrator",)),)),
     ("intervention", (("autonomy.intervention_orchestrator", ("InterventionOrchestrator",)),)),
     # Vision cognitive loop (v10.2)
@@ -403,6 +402,25 @@ async def check_component_availability() -> Dict[str, bool]:
 # Agentic Task Runner
 # =============================================================================
 
+_TASK_ID: "contextvars.ContextVar[str]" = contextvars.ContextVar("agentic_task_id", default="")
+
+
+def _remembered(run: Callable[..., Awaitable[Any]]) -> Callable[..., Awaitable[Any]]:
+    """Give each run a task id of its own (two at once never share a
+    scratchpad), and end its memory however it ended -- cancelled included."""
+    @functools.wraps(run)
+    async def remembered(self: Any, goal: str, *args: Any, **kwargs: Any) -> Any:
+        task_id, result = uuid.uuid4().hex, None
+        token = _TASK_ID.set(task_id)
+        try:
+            result = await run(self, goal, *args, **kwargs)
+            return result
+        finally:
+            _TASK_ID.reset(token)
+            await self._end_task_memory(task_id, goal, result)
+    return remembered
+
+
 class AgenticTaskRunner:
     """
     Main orchestrator for agentic task execution.
@@ -449,7 +467,6 @@ class AgenticTaskRunner:
         # Autonomy Components (v6.0)
         self._phase_manager = None
         self._tool_registry = None
-        self._memory_manager = None
         self._error_recovery = None
         self._intervention = None
         self._jarvis_prime_client = None
@@ -489,7 +506,6 @@ class AgenticTaskRunner:
         self._phase_execution_active: bool = False
         self._current_phase: Optional[str] = None
         self._phase_checkpoints: List[Dict[str, Any]] = []
-        self._experience_replay_cache: List[Dict[str, Any]] = []
         self._active_interventions: int = 0
 
         # Safe Code Execution (v6.0 - "Open Interpreter-Inspired Sandbox")
@@ -714,22 +730,6 @@ class AgenticTaskRunner:
                 except Exception as e:
                     self.logger.debug(f"[AgenticRunner] ✗ Tool Registry: {e}")
 
-            async def _init_memory_manager():
-                if not (self._availability.get("memory_manager") and self.config.memory_manager_enabled):
-                    return
-                try:
-                    from autonomy.unified_memory_manager import start_memory_manager
-                    self._memory_manager = await self._init_component_with_timeout(
-                        "Memory Manager",
-                        start_memory_manager(),
-                        timeout=COMPONENT_TIMEOUT,
-                        critical=False,
-                    )
-                    if self._memory_manager:
-                        self.logger.info("[AgenticRunner] ✓ Memory Manager")
-                except Exception as e:
-                    self.logger.debug(f"[AgenticRunner] ✗ Memory Manager: {e}")
-
             async def _init_phase_manager():
                 if not (self._availability.get("phase_manager") and self.config.phase_manager_enabled):
                     return
@@ -950,7 +950,6 @@ class AgenticTaskRunner:
                 _bounded(_init_watchdog_internal()),
                 _bounded(_init_voice_auth()),
                 _bounded(_init_tool_registry()),
-                _bounded(_init_memory_manager()),
                 _bounded(_init_phase_manager()),
                 _bounded(_init_error_recovery()),
                 _bounded(_init_intervention()),
@@ -1067,19 +1066,9 @@ class AgenticTaskRunner:
                     return True
                 return False
 
-            # Memory Manager cache flush handler
-            async def flush_memory_cache():
-                if self._memory_manager:
-                    self.logger.info("[ErrorRecovery] Flushing Memory Manager cache")
-                    if hasattr(self._memory_manager, 'flush_working_memory'):
-                        await self._memory_manager.flush_working_memory()
-                    return True
-                return False
-
             # Register all handlers
             self._error_recovery.register_reset_handler("computer_use", reset_computer_use)
             self._error_recovery.register_reset_handler("phase_manager", reset_phase_manager)
-            self._error_recovery.register_reset_handler("memory_cache", flush_memory_cache)
 
             self.logger.debug("[AgenticRunner] Error recovery handlers registered")
 
@@ -1756,97 +1745,18 @@ class AgenticTaskRunner:
         return submitted
 
     # =========================================================================
-    # Memory System Integration (v6.0 - "MemGPT-Inspired Archival Memory")
+    # Task memory: JARVIS's one memory file (backend.core.task_memory)
     # =========================================================================
 
-    async def _store_task_outcome_in_memory(
-        self,
-        goal: str,
-        result: "AgenticTaskResult",
-    ) -> None:
-        """
-        Store task outcome in the Unified Memory System for future reference.
-
-        This enables JARVIS to:
-        1. Remember past successful approaches for similar tasks
-        2. Recall failed attempts to avoid repeating mistakes
-        3. Build up expertise over time through experience accumulation
-        4. Provide context-aware assistance based on historical patterns
-
-        Args:
-            goal: The task goal that was executed
-            result: The task execution result with details
-        """
-        try:
-            from backend.intelligence.unified_memory_system import (
-                get_memory_system,
-                MemoryPriority,
-            )
-
-            memory_system = await get_memory_system()
-            if not memory_system:
-                return
-
-            # Determine memory priority based on outcome
-            if result.success:
-                priority = MemoryPriority.HIGH if result.learning_insights else MemoryPriority.NORMAL
-                outcome_type = "successful_task"
-            else:
-                # Failed tasks with clear errors are valuable learnings
-                priority = MemoryPriority.HIGH
-                outcome_type = "failed_task"
-
-            # Construct memory content
-            memory_content_parts = [
-                f"Task Goal: {goal}",
-                f"Outcome: {'SUCCESS' if result.success else 'FAILED'}",
-                f"Mode: {result.mode}",
-                f"Execution Time: {result.execution_time_ms:.0f}ms",
-                f"Actions Taken: {result.actions_count}",
-            ]
-
-            if result.final_message:
-                memory_content_parts.append(f"Final Message: {result.final_message[:500]}")
-
-            if result.error:
-                memory_content_parts.append(f"Error: {result.error[:300]}")
-
-            if result.learning_insights:
-                memory_content_parts.append(f"Learning Insights: {', '.join(result.learning_insights[:5])}")
-
-            if result.reasoning_steps > 0:
-                memory_content_parts.append(f"Reasoning Depth: {result.reasoning_steps} steps")
-
-            memory_content = "\n".join(memory_content_parts)
-
-            # Store in archival memory for long-term retention
-            metadata = {
-                "type": outcome_type,
-                "success": result.success,
-                "mode": result.mode,
-                "execution_time_ms": result.execution_time_ms,
-                "actions_count": result.actions_count,
-                "reasoning_steps": result.reasoning_steps,
-                "has_error": bool(result.error),
-                "has_insights": bool(result.learning_insights),
-                "timestamp": datetime.now().isoformat(),
-            }
-
-            await memory_system.archival.store(
-                content=memory_content,
-                metadata=metadata,
-            )
-
-            self.logger.debug(
-                f"[Memory] Stored {outcome_type} in archival memory: "
-                f"goal='{goal[:50]}...', success={result.success}"
-            )
-
-        except ImportError:
-            self.logger.debug("[Memory] Unified Memory System not available")
-        except Exception as e:
-            # Never crash JARVIS for memory storage issues
-            self.logger.debug(f"[Memory] Failed to store task outcome: {e}")
+    async def _end_task_memory(self, task_id: str, goal: str, result: Optional["AgenticTaskResult"]) -> None:
+        """The run ended: its scratchpad goes; what it came to is kept (nothing
+        of a cancelled one: *result* None)."""
+        if not self.config.memory_system_enabled:
+            return
+        ended = None
+        if result is not None and self.config.memory_store_outcomes:
+            ended = (goal, result.success, result.actions_count)
+        await get_task_memory().ended(task_id, ended)
 
     # =========================================================================
     # Safe Code Execution (v6.0 - "Open Interpreter-Inspired Sandbox")
@@ -2044,8 +1954,6 @@ class AgenticTaskRunner:
             autonomy_components.append("PhaseManager")
         if self._tool_registry:
             autonomy_components.append("ToolRegistry")
-        if self._memory_manager:
-            autonomy_components.append("MemoryManager")
         if self._error_recovery:
             autonomy_components.append("ErrorRecovery")
         if self._intervention:
@@ -2170,6 +2078,7 @@ class AgenticTaskRunner:
     # Task Execution
     # =========================================================================
 
+    @_remembered
     async def run(
         self,
         goal: str,
@@ -2378,10 +2287,6 @@ class AgenticTaskRunner:
             # Learning Goal Auto-Discovery: Extract learning topics from failures (v10.1)
             if not result.success and result.error:
                 await self._extract_and_submit_learning_goals(goal, result)
-
-            # Memory System Integration: Store task outcome for future reference (v6.0)
-            if self.config.memory_system_enabled and self.config.memory_store_outcomes:
-                await self._store_task_outcome_in_memory(goal, result)
 
             # Cognitive Architecture: Post-task learning (v12.0)
             if self._cognitive_system and self.config.cognitive_post_task_learning:
@@ -2868,19 +2773,6 @@ class AgenticTaskRunner:
             self._phase_execution_active = False
             self._current_phase = None
 
-            # Record failure to memory for future learning
-            if self._memory_manager:
-                try:
-                    await self._memory_manager.record_episode(
-                        goal=goal,
-                        success=False,
-                        error=str(e),
-                        phases_completed=list(phase_results.keys()),
-                        timestamp=time.time(),
-                    )
-                except Exception:
-                    pass
-
             return AgenticTaskResult(
                 success=False,
                 goal=goal,
@@ -3151,7 +3043,6 @@ class AgenticTaskRunner:
         """
         ANALYZING phase: Understand the goal and gather context.
 
-        - Query memory for similar past executions
         - Analyze goal complexity and requirements
         - Identify required tools and capabilities
         """
@@ -3162,22 +3053,6 @@ class AgenticTaskRunner:
             "complexity": "medium",
             "required_tools": [],
         }
-
-        # Query episodic memory for similar goals
-        if self._memory_manager:
-            try:
-                similar = await self._memory_manager.find_similar_goals(goal, limit=3)
-                if similar:
-                    result["enriched_context"]["similar_executions"] = similar
-                    # Extract successful patterns
-                    successful = [s for s in similar if s.get("success")]
-                    if successful:
-                        result["enriched_context"]["successful_patterns"] = [
-                            s.get("execution_pattern", {}) for s in successful
-                        ]
-                    result["reasoning_steps"] += 1
-            except Exception as e:
-                self.logger.debug(f"[Phase-ANALYZE] Memory query failed: {e}")
 
         # Use autonomous agent for deeper analysis if available
         if self._autonomous_agent:
@@ -3359,33 +3234,11 @@ class AgenticTaskRunner:
         """
         self.logger.debug("[Phase-LEARN] Starting learning consolidation")
         result = {
-            "memory_recorded": False,
             "patterns_updated": 0,
         }
 
         if not execute_result:
             return result
-
-        # Record to episodic memory
-        if self._memory_manager:
-            try:
-                episode = {
-                    "goal": goal,
-                    "success": execute_result.success,
-                    "actions_count": execute_result.actions_count,
-                    "execution_time_ms": execute_result.execution_time_ms,
-                    "error": execute_result.error,
-                    "insights": phase_results.get("reflect", {}).get("insights", []),
-                    "plan_used": context.get("execution_plan", []),
-                    "timestamp": time.time(),
-                }
-                await self._memory_manager.record_episode(
-                    category="task_execution",
-                    data=episode,
-                )
-                result["memory_recorded"] = True
-            except Exception as e:
-                self.logger.debug(f"[Phase-LEARN] Memory recording failed: {e}")
 
         # Update tool usage patterns
         if self._tool_registry and execute_result.success:
@@ -3466,15 +3319,6 @@ class AgenticTaskRunner:
             enriched["screen_state"] = {"active_app": state.app, "active_window": state.window}
             enriched["active_application"] = state.app or "unknown"
 
-        # Add experience replay context
-        if self._experience_replay_cache:
-            relevant = [
-                exp for exp in self._experience_replay_cache
-                if exp.get("goal_similarity", 0) > 0.7
-            ][:3]
-            if relevant:
-                enriched["similar_experiences"] = relevant
-
         # Repository Intelligence enrichment (v11.0)
         if self.config.repo_intelligence_enabled and self.config.repo_intelligence_auto_context:
             try:
@@ -3511,35 +3355,11 @@ class AgenticTaskRunner:
             except Exception as e:
                 self.logger.debug(f"[Context] Repository Intelligence enrichment failed: {e}")
 
-        # Memory System enrichment (v6.0 - MemGPT-inspired)
+        # What earlier tasks came to
         if self.config.memory_system_enabled and self.config.memory_auto_retrieve:
-            try:
-                # Lazy import to avoid circular dependencies
-                from backend.intelligence.unified_memory_system import get_memory_system
-
-                memory_system = await get_memory_system()
-                if memory_system:
-                    # Search archival memory for relevant past experiences
-                    memories = await memory_system.archival.search(
-                        query=goal,
-                        limit=self.config.memory_max_results,
-                    )
-
-                    if memories:
-                        enriched["archival_memories"] = memories
-                        enriched["archival_memory_count"] = len(memories)
-                        self.logger.debug(f"[Context] Added {len(memories)} archival memories")
-
-                        # Extract key insights from memories
-                        insights = []
-                        for mem in memories[:3]:  # Top 3 most relevant
-                            if isinstance(mem, dict) and "content" in mem:
-                                insights.append(mem["content"][:200])
-                        if insights:
-                            enriched["memory_insights"] = insights
-
-            except Exception as e:
-                self.logger.debug(f"[Context] Memory System enrichment failed: {e}")
+            notes = await get_task_memory().notes_for(goal, self.config.memory_max_results)
+            if notes:
+                enriched["earlier_tasks"] = notes
 
         return enriched
 
@@ -3581,7 +3401,7 @@ class AgenticTaskRunner:
         return None
 
     async def _checkpoint_phase(self, checkpoint_name: str, data: Any):
-        """Save a phase checkpoint to memory."""
+        """Note a phase checkpoint; the task's scratchpad keeps its name only, never its data."""
         checkpoint = {
             "name": checkpoint_name,
             "phase": self._current_phase,
@@ -3590,15 +3410,9 @@ class AgenticTaskRunner:
         }
         self._phase_checkpoints.append(checkpoint)
 
-        # Also persist to memory manager if available
-        if self._memory_manager:
-            try:
-                await self._memory_manager.save_checkpoint(
-                    task_id=self._current_task_id or "unknown",
-                    checkpoint=checkpoint,
-                )
-            except Exception:
-                pass
+        task_id = _TASK_ID.get()
+        if task_id and self.config.memory_system_enabled:
+            await get_task_memory().reached(task_id, checkpoint_name)
 
     async def _execute_with_error_recovery(
         self,
@@ -4021,16 +3835,6 @@ class AgenticTaskRunner:
             except Exception as e:
                 self.logger.debug(f"Tool Registry shutdown error: {e}")
 
-        # Persist and stop Memory Manager
-        if self._memory_manager:
-            try:
-                if hasattr(self._memory_manager, 'persist'):
-                    await self._memory_manager.persist()
-                if hasattr(self._memory_manager, 'stop'):
-                    await self._memory_manager.stop()
-            except Exception as e:
-                self.logger.debug(f"Memory Manager shutdown error: {e}")
-
         # Stop Error Recovery Orchestrator
         if self._error_recovery:
             try:
@@ -4091,18 +3895,6 @@ class AgenticTaskRunner:
                 tool_registry_stats = {"enabled": True, "status": "available"}
 
         # Memory Manager stats
-        memory_manager_stats = None
-        if self._memory_manager:
-            try:
-                memory_manager_stats = {
-                    "enabled": True,
-                    "experience_cache_size": len(self._experience_replay_cache),
-                }
-                if hasattr(self._memory_manager, 'get_metrics'):
-                    memory_manager_stats.update(self._memory_manager.get_metrics())
-            except Exception:
-                memory_manager_stats = {"enabled": True, "status": "available"}
-
         # Error Recovery stats
         error_recovery_stats = None
         if self._error_recovery:
@@ -4160,7 +3952,6 @@ class AgenticTaskRunner:
             # Autonomy Components (v6.0)
             "phase_manager": phase_manager_stats,
             "tool_registry": tool_registry_stats,
-            "memory_manager": memory_manager_stats,
             "error_recovery": error_recovery_stats,
             "intervention": intervention_stats,
             "jarvis_prime": jarvis_prime_stats,
@@ -4173,7 +3964,6 @@ class AgenticTaskRunner:
                 # Autonomy Components
                 "phase_manager": self._phase_manager is not None,
                 "tool_registry": self._tool_registry is not None,
-                "memory_manager": self._memory_manager is not None,
                 "error_recovery": self._error_recovery is not None,
                 "intervention": self._intervention is not None,
                 "jarvis_prime": self._jarvis_prime_client is not None and self._jarvis_prime_client.get("connected", False),

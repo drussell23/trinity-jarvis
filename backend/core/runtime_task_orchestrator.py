@@ -274,7 +274,9 @@ class RuntimeTaskOrchestrator:
         start = time.monotonic()
         ctx = context or {}
 
-        logger.info("[RuntimeTask] %s: %s", task_id, query)
+        # The goal its steps are judged under, and which revision of it (``voice_deep_brain.Goal``: the user
+        # changed the task that many times) -- a judgement is read against the goal it was made under.
+        logger.info("[RuntimeTask] %s (goal r%s): %s", task_id, ctx.get("goal_revision", 0), query)
 
         from backend.core.command_cancel import checkpoint, interrupted
 
@@ -1756,8 +1758,8 @@ class RuntimeTaskOrchestrator:
                         "forgotten": ""}
             return {"success": True, "result": f"Forgotten: {gone}", "forgotten": gone}
         if action == "recall_memory":
-            from backend.core.voice_memory import ACTIVITY, FACT, TURN
-            found = await memory.recall(str(args.get("query") or goal or ""), kinds=(FACT, TURN, ACTIVITY),
+            from backend.core.voice_memory import ACTIVITY, FACT, TASK, TURN
+            found = await memory.recall(str(args.get("query") or goal or ""), kinds=(FACT, TURN, ACTIVITY, TASK),
                                         since=parse_when(args.get("since")), until=parse_when(args.get("until")))
             if not found:
                 return {"success": True, "result": "I don't remember anything about that.", "memories": []}
@@ -1874,9 +1876,11 @@ class RuntimeTaskOrchestrator:
             "target_app": "the application to open -- or, with url, the browser to show it in",
             "url": ("the web page to open, a full https:// address -- for a search, the "
                     "results page's address with the query in it"),
-            "path": "the file or folder to open (~ for the user's home)",
+            "path": ("the file or folder to open (~ for the user's home) -- never an application's "
+                     "name, and never together with url"),
         },
         one_of=("target_app", "url", "path"),
+        exclusive=(("url", "path"),),
         returns=("success, result, opened_kind (app | url | path), opened_app (the application "
                  "now showing it), opened_url, opened_path"),
         confirms={"target_app": "opened_app", "url": "opened_url", "path": "opened_path"},

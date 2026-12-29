@@ -81,15 +81,22 @@ logger = logging.getLogger(__name__)
 #: here carries none. This is the stream's schema, not a setting.
 ID_PREFIX: Dict[str, str] = {"finding": "f", "incident": "i", "op": "o", "turn": "v"}
 
+#: Event families that carry ANOTHER family's identifier: a plan's wait is
+#: its operation's (``o-N``), so ``/replay o-N`` shows it with the rest.
+CARRIES: Dict[str, str] = {"plan": "op"}
+
 #: Every kind of event. Closed: a kind is added here, with the code that publishes it.
 #: (The finding and incident kinds are the cockpit spec's schema, section 9; the
 #: senses publish them from the slice that brings their findings onto this stream,
 #: spec section 18.1 step 3.) The turn kinds are a spoken turn's STRUCTURE, said by
 #: ``turn_trace`` in the kernel (spec section 18.1): never its words or audio.
+#: The plan kinds are a plan's wait for a person (``plan_gate``, via ``op_events``):
+#: every ``plan.waiting`` is followed by one ``plan.resolved``.
 KINDS: Tuple[str, ...] = (
     "finding.opened", "finding.closed",
     "incident.opened", "incident.closed",
-    "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment",
+    "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment", "op.tool", "op.diff", "op.undone",
+    "plan.waiting", "plan.resolved",
     "backlog.filed", "backlog.taken",
     "turn.opened", "turn.milestone", "turn.look", "turn.act", "turn.settled",
     "sense.turn",
@@ -512,7 +519,8 @@ def _one_line(text: Any, limit: int) -> str:
 def _checked_id(kind: str, ident: Any) -> Optional[str]:
     """*ident* when it is what *kind*'s family carries (None for a family that
     carries none); :class:`ValueError` otherwise."""
-    prefix = ID_PREFIX.get(kind.split(".", 1)[0])
+    family = kind.split(".", 1)[0]
+    prefix = ID_PREFIX.get(CARRIES.get(family, family))
     if prefix is None:
         if ident is not None:
             raise ValueError(f"{kind} carries no identifier")

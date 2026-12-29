@@ -413,7 +413,7 @@ def test_the_component_table_is_the_one_the_runner_always_checked() -> None:
 
     assert [key for key, _ in atr._COMPONENTS] == [
         "computer_use_tool", "autonomous_agent", "watchdog", "voice_auth_layer",
-        "phase_manager", "tool_registry", "memory_manager", "error_recovery",
+        "phase_manager", "tool_registry", "error_recovery",
         "intervention", "vision_cognitive_loop", "vision_bridge", "yabai_detector", "safety_gate",
         "cognitive_architecture"]
     needs = dict(atr._COMPONENTS)

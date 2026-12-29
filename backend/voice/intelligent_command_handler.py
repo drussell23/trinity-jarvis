@@ -40,26 +40,6 @@ except ImportError as e:
     SWIFT_ROUTER_AVAILABLE = False
     IntelligentCommandRouter = None
 
-# Import existing components with robust fallbacks
-ClaudeCommandInterpreter = None
-CommandCategory = None
-try:
-    from system_control import ClaudeCommandInterpreter, CommandCategory
-except ImportError:
-    try:
-        from backend.system_control import ClaudeCommandInterpreter, CommandCategory
-    except ImportError as e:
-        logger.warning(f"ClaudeCommandInterpreter not available: {e}")
-
-ClaudeVisionChatbot = None
-try:
-    from chatbots.claude_vision_chatbot import ClaudeVisionChatbot
-except ImportError:
-    try:
-        from backend.chatbots.claude_vision_chatbot import ClaudeVisionChatbot
-    except ImportError as e:
-        logger.warning(f"ClaudeVisionChatbot not available: {e}")
-
 # v32.6: Import GhostPersistenceManager for "bring back windows" command
 GhostPersistenceManager = None
 GHOST_PERSISTENCE_AVAILABLE = False
@@ -184,9 +164,8 @@ class IntelligentCommandHandler:
     - Components initialized on first use with timeout protection
     """
 
-    def __init__(self, user_name: str = "Sir", vision_analyzer: Optional[Any] = None):
+    def __init__(self, user_name: str = "Sir"):
         self.user_name = user_name
-        self._vision_analyzer = vision_analyzer
 
         # ===========================================================
         # FAST CONSTRUCTOR - No heavy initialization here
@@ -212,12 +191,6 @@ class IntelligentCommandHandler:
         # ===========================================================
         # LAZY-LOADED COMPONENTS - Initialized on first use
         # ===========================================================
-        self._command_interpreter = None
-        self._command_interpreter_initialized = False
-
-        self._claude_chatbot = None
-        self._claude_chatbot_initialized = False
-
         # Enabled with an API key, or where a command needs none: watching an
         # app on JARVIS's own display (ghost_watch), which runs on macOS -- the
         # platform the retired visual monitor agent's binding declared, so this
@@ -262,34 +235,6 @@ class IntelligentCommandHandler:
         # Response style tracking
         self.last_response_style = None
         self.style_switch_count = 0
-
-    @property
-    def command_interpreter(self):
-        """Lazy-loaded command interpreter with timeout protection"""
-        if not self._command_interpreter_initialized:
-            self._command_interpreter_initialized = True
-            if self.api_key and ClaudeCommandInterpreter is not None:
-                try:
-                    self._command_interpreter = ClaudeCommandInterpreter(self.api_key)
-                    logger.info("ClaudeCommandInterpreter initialized (lazy)")
-                except Exception as e:
-                    logger.warning(f"Failed to initialize ClaudeCommandInterpreter: {e}")
-        return self._command_interpreter
-
-    @property
-    def claude_chatbot(self):
-        """Lazy-loaded Claude chatbot with timeout protection"""
-        if not self._claude_chatbot_initialized:
-            self._claude_chatbot_initialized = True
-            if self.api_key and ClaudeVisionChatbot is not None:
-                try:
-                    self._claude_chatbot = ClaudeVisionChatbot(
-                        self.api_key, vision_analyzer=self._vision_analyzer
-                    )
-                    logger.info("ClaudeVisionChatbot initialized (lazy)")
-                except Exception as e:
-                    logger.warning(f"Failed to initialize ClaudeVisionChatbot: {e}")
-        return self._claude_chatbot
 
     def _parse_watch_command(self, text: str) -> Optional[Dict[str, Any]]:
         """
@@ -2149,16 +2094,9 @@ class IntelligentCommandHandler:
                        f"(confidence: {classification.get('confidence', 0):.2f})")
             
             
-            if handler_type == 'system':
-                response = await self._handle_system_command(text, classification)
-            elif handler_type == 'vision':
-                response = await self._handle_vision_command(text, classification)
-            elif handler_type == 'conversation':
-                response = await self._handle_conversation(text, classification)
-            else:
-                # Fallback
-                response = await self._handle_fallback(text, classification)
-                handler_type = 'fallback'
+            # Only watches, window returns and code changes are handled here; the
+            # unified command processor sends nothing else (its surveillance route).
+            response = self._not_a_watch_reply()
             
             # Record for learning (original method)
             self._record_command(text, handler_type, classification, response)
@@ -2199,245 +2137,11 @@ class IntelligentCommandHandler:
             error_response = self._format_encouraging_error("command_failed", str(e))
             return error_response, "error"
     
-    async def _handle_system_command(self, text: str, classification: Dict[str, Any]) -> str:
-        """Handle system control commands"""
-        try:
-            # Build context with classification insights
-            context = {
-                "classification": classification,
-                "entities": classification.get('entities', {}),
-                "intent": classification.get('intent', 'unknown'),
-                "user": self.user_name,
-                "timestamp": datetime.now().isoformat()
-            }
-            
-            # Use command interpreter
-            intent = await self.command_interpreter.interpret_command(text, context)
-            
-            # Execute if confident
-            if intent.confidence >= 0.6:
-                result = await self.command_interpreter.execute_intent(intent)
+    def _not_a_watch_reply(self) -> str:
+        """What a command this handler cannot start as a watch is told."""
+        return (f"I couldn't read that as a watch, {self.user_name}. "
+                "Name the app and what to watch for.")
 
-                if result.success:
-                    # Learn from successful execution
-                    await self.router.provide_feedback(text, 'system', True)
-
-                    # Phase 2: Use style-aware success celebration
-                    return self._format_success_celebration(
-                        action=text,
-                        result=result,
-                        response_style=self.last_response_style or ResponseStyle.PROFESSIONAL
-                    )
-                else:
-                    # Phase 2: Use encouraging error format
-                    return self._format_encouraging_error("command_failed", result.message)
-            else:
-                # Phase 2: More encouraging low-confidence response
-                return (f"I'm not quite sure about that command, {self.user_name}. "
-                       f"Could you rephrase or give me a bit more detail?")
-
-        except Exception as e:
-            logger.error(f"System command error: {e}")
-            # Phase 2: Use encouraging error format
-            return self._format_encouraging_error("command_failed", str(e))
-    
-    async def _handle_vision_command(self, text: str, classification: Dict[str, Any]) -> str:
-        """Handle vision analysis commands"""
-        try:
-            # Build context with classification insights
-            context = {
-                "classification": classification,
-                "entities": classification.get('entities', {}),
-                "intent": classification.get('intent', 'unknown'),
-                "user": self.user_name,
-                "timestamp": datetime.now().isoformat()
-            }
-
-            # ===================================================================
-            # PRIORITY 0: Check for "bring back windows" commands FIRST
-            # v32.6: Return windows from Ghost Display to main display
-            # ===================================================================
-            bring_back_params = self._parse_bring_back_command(text)
-            if bring_back_params:
-                logger.info(f"📥 Bring back windows command detected: {bring_back_params}")
-                return await self._execute_bring_back_command(bring_back_params)
-
-            # ===================================================================
-            # PRIORITY 1: Check for God Mode surveillance commands
-            # ===================================================================
-            watch_params = self._parse_watch_command(text)
-            if watch_params:
-                logger.info(f"🎯 God Mode surveillance command detected: {watch_params}")
-                return await self._execute_surveillance_command(watch_params)
-
-            # ===================================================================
-            # PRIORITY 2: Check for screen monitoring commands
-            # ===================================================================
-            monitoring_keywords = [
-                'monitor', 'monitoring', 'watch', 'watching', 'track', 'tracking',
-                'continuous', 'continuously', 'real-time', 'realtime', 'actively',
-                'surveillance', 'observe', 'observing', 'stream', 'streaming'
-            ]
-
-            screen_keywords = ['screen', 'display', 'desktop', 'workspace', 'monitor']
-
-            # Check if this is a monitoring command
-            text_lower = text.lower()
-            has_monitoring = any(keyword in text_lower for keyword in monitoring_keywords)
-            has_screen = any(keyword in text_lower for keyword in screen_keywords)
-            
-            if has_monitoring and has_screen:
-                # This is a screen monitoring command - delegate to chatbot
-                if self.claude_chatbot:
-                    try:
-                        response = await self.claude_chatbot.generate_response(text)
-                        # Learn from successful monitoring command
-                        await self.router.provide_feedback(text, 'vision', True)
-                        return response
-                    except Exception as e:
-                        logger.error(f"Error handling monitoring command: {e}")
-                        return f"I encountered an error setting up monitoring, {self.user_name}."
-                else:
-                    return f"I need my vision capabilities to monitor your screen, {self.user_name}."
-            
-            # Use command interpreter for other vision commands
-            intent = await self.command_interpreter.interpret_command(text, context)
-            
-            # For "can you see my screen?" type questions, ensure we get a proper response
-            if any(phrase in text.lower() for phrase in ['can you see', 'do you see', 'are you able to see']):
-                # This is a yes/no question about vision capability
-                # Add confirmation flag to context
-                context['is_vision_confirmation'] = True
-                
-                # Re-interpret with the updated context
-                intent = await self.command_interpreter.interpret_command(text, context)
-                
-                # Execute the vision command to get screen content with timeout
-                try:
-                    result = await asyncio.wait_for(
-                        self.command_interpreter.execute_intent(intent),
-                        timeout=30.0
-                    )
-                except asyncio.TimeoutError:
-                    logger.error("Vision command timed out after 30 seconds")
-                    return f"I'm sorry {self.user_name}, the vision analysis is taking too long. Please try again."
-                
-                if result.success and result.message:
-                    # Check if we got the unwanted "options" response
-                    if "I'm not quite sure what you'd like me to do" in result.message:
-                        # Force a direct screen analysis instead
-                        direct_intent = await self.command_interpreter.interpret_command("describe my screen", context)
-                        direct_result = await self.command_interpreter.execute_intent(direct_intent)
-                        if direct_result.success and direct_result.message:
-                            return f"Yes {self.user_name}, I can see your screen. {direct_result.message}"
-                    else:
-                        # Format as a confirmation with description
-                        return f"Yes {self.user_name}, I can see your screen. {result.message}"
-                else:
-                    return f"I'm having trouble accessing the screen right now, {self.user_name}."
-            
-            # For other vision commands, execute normally
-            if intent.confidence >= 0.6:
-                try:
-                    result = await asyncio.wait_for(
-                        self.command_interpreter.execute_intent(intent),
-                        timeout=30.0
-                    )
-                except asyncio.TimeoutError:
-                    logger.error("Vision command timed out after 30 seconds")
-                    return f"I'm sorry {self.user_name}, the vision analysis is taking too long. Please try again."
-                
-                if result.success:
-                    # Learn from successful execution
-                    await self.router.provide_feedback(text, 'vision', True)
-                    return result.message  # Return the actual vision analysis
-                else:
-                    # Phase 2: Use encouraging error format
-                    return self._format_encouraging_error("command_failed", result.message)
-            else:
-                # Phase 2: More encouraging low-confidence response
-                return (f"I'm not quite sure about that vision command, {self.user_name}. "
-                       f"Could you describe what you'd like me to look at?")
-
-        except Exception as e:
-            logger.error(f"Vision command error: {e}")
-            error_msg = str(e).lower()
-
-            # Phase 2: Provide specific encouraging error messages based on the error type
-            if "503" in error_msg or "service unavailable" in error_msg:
-                return self._format_encouraging_error("network_error",
-                    "The vision system is temporarily unavailable. I'll retry in a moment...")
-            elif "timeout" in error_msg:
-                return self._format_encouraging_error("timeout",
-                    "Vision analysis is taking too long...")
-            elif "connection" in error_msg or "connect" in error_msg:
-                return self._format_encouraging_error("network_error",
-                    "Can't connect to the vision system...")
-            elif "permission" in error_msg or "denied" in error_msg:
-                return self._format_encouraging_error("permission_denied",
-                    "Need screen access permission...")
-            else:
-                return self._format_encouraging_error("command_failed", str(e)[:100])
-    
-    async def _handle_conversation(self, text: str, classification: Dict[str, Any]) -> str:
-        """Handle conversational queries with Phase 2 enhancements"""
-        if self.claude_chatbot:
-            try:
-                response = await self.claude_chatbot.generate_response(text)
-
-                # Phase 2: Enhance response based on style
-                # (chatbot already has the response, just return it)
-                return response
-
-            except Exception as e:
-                logger.error(f"Conversation error: {e}")
-
-                # Phase 2: Use encouraging error format
-                return self._format_encouraging_error("network_error",
-                    "Having trouble with Claude API...")
-        else:
-            return (f"I need my Claude API to have conversations, {self.user_name}. "
-                   f"Would you like me to help you set it up?")
-    
-    async def _handle_fallback(self, text: str, classification: Dict[str, Any]) -> str:
-        """Fallback handler for uncertain classifications with Phase 2 enhancements"""
-        confidence = classification.get('confidence', 0)
-
-        if confidence < 0.3:
-            # Phase 2: More encouraging uncertainty response
-            return (f"I'm not quite sure how to help with that, {self.user_name}. "
-                   f"Could you rephrase or give me a bit more detail about what you'd like me to do?")
-        else:
-            # Try conversation as fallback
-            return await self._handle_conversation(text, classification)
-    
-    def _format_success_response(self, intent: Any, result: Any) -> str:
-        """Format successful command execution response"""
-        if intent.action == "close_app":
-            return f"{intent.target} has been closed, {self.user_name}."
-        elif intent.action == "open_app":
-            return f"I've opened {intent.target} for you, {self.user_name}."
-        elif intent.action == "switch_app":
-            return f"Switched to {intent.target}, {self.user_name}."
-        elif intent.action in ["describe_screen", "analyze_window", "check_screen"]:
-            # For vision commands, return the actual analysis result
-            if hasattr(result, 'message') and result.message:
-                return result.message
-            else:
-                return f"I've analyzed your screen, {self.user_name}."
-        elif intent.action == "check_weather_app" or (hasattr(intent, 'raw_command') and 'weather' in intent.raw_command.lower()):
-            # For weather commands, return the actual weather information
-            if hasattr(result, 'message') and result.message:
-                return result.message
-            else:
-                return f"I've checked the weather for you, {self.user_name}."
-        else:
-            # For any other command with a message, return it
-            if hasattr(result, 'message') and result.message and not result.message.startswith("Command executed"):
-                return result.message
-            else:
-                return f"Command executed successfully, {self.user_name}."
-    
     def _record_command(self, text: str, handler: str, 
                        classification: Dict[str, Any], response: str):
         """Record command for learning and analysis"""

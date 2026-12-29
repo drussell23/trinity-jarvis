@@ -4500,8 +4500,8 @@ class ProcessCleanupManager:
     def _prune_unvalidatable_bytecode(self) -> int:
         """Remove only bytecode the import system cannot check against its
         source -- never a live ``__pycache__`` (backend/core/bytecode_hygiene)."""
-        from backend.core.bytecode_hygiene import prune_unvalidatable_bytecode
-        return prune_unvalidatable_bytecode(Path(self.backend_path)).removed
+        from backend.core.bytecode_hygiene import prune_off_loop
+        return prune_off_loop(Path(self.backend_path))     # never a walk on an event loop's thread
 
     def _detect_code_changes(self) -> bool:
         """Detect if JARVIS code has changed since last run"""

@@ -59,6 +59,11 @@ class Zone:
     paths: Tuple[str, ...] = ()
     #: (path, symbol) pairs: one function or class of an otherwise open file.
     symbols: Tuple[Tuple[str, str], ...] = ()
+    #: What the zone holds, by name, for a reader that asks by name and not by
+    #: path (``tier0``: the Memory Sovereign's ladder). A name protects
+    #: nothing. A manifest that cannot be read names none, so such a reader
+    #: asks ``Manifest.unreadable`` before it takes "not named" for an answer.
+    components: Tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -126,7 +131,7 @@ def _read(path: str, stamp: float) -> Manifest:
             if file and symbol:
                 symbols.append((file.strip(), symbol.strip()))
         zones.append(Zone(str(name), str(spec.get("why") or ""), tuple(str(p) for p in spec.get("paths") or ()),
-                          tuple(symbols)))
+                          tuple(symbols), tuple(str(c) for c in spec.get("components") or ())))
     if not zones:
         raise ValueError("the manifest declares no zone")
     return Manifest(tuple(zones), tuple(str(t) for t in raw.get("ratchet_tests") or ()),

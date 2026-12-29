@@ -225,7 +225,8 @@ def test_a_branch_that_does_not_ask_whether_the_name_is_set_ties_nothing(branch)
 
 
 @pytest.mark.parametrize("join", [
-    'Path(root) / ".ouroboros" / "c.jsonl"', 'os.path.join(root, ".ouroboros")', 'root / "c.jsonl"',
+    'Path(root) / ".ouroboros" / "c.jsonl"', 'os.path.join(root, ".ouroboros")', 'root / "other.jsonl"',
+    'os.path.join(root, ".ouroboros", "c.jsonl")', 'Path(root) / ".ouroboros/c.jsonl"',
 ])
 def test_a_root_the_default_is_built_under_is_not_the_default(join):
     """local_trajectory_sink.corpus_path: JARVIS_PROJECT_ROOT, when set, is
@@ -236,6 +237,64 @@ def test_a_root_the_default_is_built_under_is_not_the_default(join):
               f'    if root:\n        return {join}\n'
               '    return state_dirs.checkout_path(Path(".ouroboros") / "c.jsonl")\n')
     assert hs.declared_state_paths(source) == {}
+
+
+_FOLDER_READ = 'def path():\n    d = (os.environ.get("JARVIS_T_DIR", "") or "").strip()\n'
+
+
+@pytest.mark.parametrize("branch, want", [
+    ('    if d:\n        return Path(d) / "f.json"\n    return Path(".jarvis") / "x" / "f.json"\n', ".jarvis/x"),
+    ('    if d:\n        return os.path.join(d, "a", "f.db")\n    return Path(".jarvis/x/a/f.db")\n', ".jarvis/x"),
+    ('    if not d:\n        return Path(".ouroboros/s/f")\n    return d / "f"\n', ".ouroboros/s"),
+    ('    return Path(d) / "a/f.json" if d else Path(".jarvis") / "a" / "f.json"\n', ".jarvis"),
+    ('    if d:\n        return Path(d) / "x/"\n    return Path(".jarvis/d/x")\n', ".jarvis/d"),
+])
+def test_a_variable_the_code_joins_the_paths_end_onto_names_the_folder_above_it(branch, want):
+    """``Path(d) / "f.json"`` beside ``.jarvis/x/f.json``: the variable is the
+    folder, and it is redirected as one (left unpaired, a test that does not
+    set it would write the live ``.jarvis/x``)."""
+    assert hs.declared_state_paths(_FOLDER_READ + branch) == {"JARVIS_T_DIR": want}
+
+
+@pytest.mark.parametrize("branch", [
+    '    if d:\n        return Path(d) / "other.json"\n    return Path(".jarvis/x/f.json")\n',          # not its end
+    '    if d:\n        return Path(d) / "x" / "f.json" / "deeper"\n    return Path(".jarvis/x/f.json")\n',
+    '    if d:\n        return Path(d) / leaf\n    return Path(".jarvis/x/f.json")\n',                   # not a literal
+    '    if d:\n        return Path(d) / "f.json" / leaf\n    return Path(".jarvis/x/f.json")\n',        # more follows
+    '    if d:\n        return os.path.join(d, "f.json", leaf)\n    return Path(".jarvis/x/f.json")\n',
+    '    if d:\n        return Path(d) / ".jarvis" / "x" / "f.json"\n    return Path(".jarvis/x/f.json")\n',   # nothing is left
+])
+def test_a_join_that_does_not_end_the_fallback_or_leaves_nothing_pairs_nothing(branch):
+    assert hs.declared_state_paths(_FOLDER_READ + branch) == {}
+
+
+def test_a_name_passed_on_but_never_joined_onto_keeps_the_whole_fallback():
+    source = _FOLDER_READ + '    if d:\n        return open(d, "r")\n    return Path(".jarvis/x/f.json")\n'
+    assert hs.declared_state_paths(source) == {"JARVIS_T_DIR": ".jarvis/x/f.json"}
+
+
+def test_a_folder_fallback_written_with_a_closing_slash_loses_only_the_joined_part():
+    source = _FOLDER_READ + '    if d:\n        return Path(d) / "cache"\n    return Path(".jarvis/x/cache/")\n'
+    assert hs.declared_state_paths(source) == {"JARVIS_T_DIR": ".jarvis/x"}
+
+
+def test_only_the_lines_after_the_read_are_looked_at():
+    """A read on the file's last line has nothing after it: what came BEFORE it is not its fallback."""
+    source = 'earlier = raw or ".jarvis/before"\nraw = os.environ.get("JARVIS_X_PATH")'
+    assert hs.declared_state_paths(source) == {}
+
+
+def test_the_folder_above_is_redirected_under_its_own_state_folder():
+    assert hs.kept_tail(".jarvis/x") == Path(".jarvis/x")
+
+
+def test_the_real_tree_pairs_the_same_variables_as_before_the_folder_rule():
+    """No variable in the tree is of the folder-above shape today: the rule
+    changes nothing there, and the checkout's root is still left alone."""
+    root = Path(__file__).resolve().parents[1]
+    found = hs.scanned_state_defaults(root, ("backend/core/ouroboros",), {})
+    assert "JARVIS_PROJECT_ROOT" not in found
+    assert all(any(step in hs.REPO_STATE for step in Path(default).parts) for default in found.values())
 
 
 def test_a_switch_read_beside_a_path_is_never_taken_for_one():

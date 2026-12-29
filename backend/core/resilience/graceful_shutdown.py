@@ -2697,7 +2697,7 @@ def _register_thread_cleanup_atexit():
             shutdown_all_threads(timeout=5.0)
 
             # Third-party cleanup
-            third_party_stats = shutdown_third_party_threads(timeout=3.0)
+            third_party_stats = shutdown_third_party_threads()
 
             remaining = third_party_stats.get("remaining_non_daemon", 0)
             if remaining > 0:

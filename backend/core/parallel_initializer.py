@@ -2150,7 +2150,9 @@ class ParallelInitializer:
                     "category": "vision",
                     "prefer_speed": True,
                 },
-                quantize=False,  # API-based, no quantization needed
+                # API-based, so nothing to quantize. Loaded on first use: boot built it in
+                # every session and none used it (audit of 2026-12-29).
+                quantize=False, lazy=True,
             )
 
             self.app.state.vision_analyzer = vision_proxy

@@ -30,14 +30,14 @@ logger = logging.getLogger("smoke_test")
 async def test_capture():
     """Test Step 1: Can we capture a screenshot?"""
     logger.info("=" * 60)
-    logger.info("TEST 1: CAPTURE -- taking screenshot via async subprocess")
+    logger.info("TEST 1: CAPTURE -- taking a picture through the loop's own capture")
     logger.info("=" * 60)
 
     from vision.lean_loop import LeanVisionLoop
     loop = LeanVisionLoop()
 
     start = time.monotonic()
-    b64, w, h = await loop._capture_screen()
+    b64 = await loop.capture_screen()
     elapsed = time.monotonic() - start
 
     if b64 is None:
@@ -45,11 +45,12 @@ async def test_capture():
         return False
 
     kb = len(b64) * 3 / 4 / 1024  # base64 to raw bytes to KB
-    logger.info("PASS: Captured %dx%d image (%.0f KB JPEG, %.2fs)", w, h, kb, elapsed)
+    w, h = loop.cu_display
+    logger.info("PASS: Captured %dx%d image (%.0f KB PNG, %.2fs)", w, h, kb, elapsed)
     return True
 
 
-async def test_think(screenshot_b64=None, width=1024, height=640):
+async def test_think(screenshot_b64=None):
     """Test Step 2: Does a vision model (the Mind, else Claude) respond?"""
     logger.info("=" * 60)
     logger.info("TEST 2: THINK -- sending screenshot through the vision cascade")
@@ -60,7 +61,7 @@ async def test_think(screenshot_b64=None, width=1024, height=640):
 
     # Capture if not provided
     if screenshot_b64 is None:
-        screenshot_b64, width, height = await loop._capture_screen()
+        screenshot_b64 = await loop.capture_screen()
         if screenshot_b64 is None:
             logger.error("FAIL: Cannot test THINK without a screenshot")
             return False

@@ -7692,8 +7692,6 @@
 "backend/vision/intelligence/vision_intelligence_bridge.py::VisionIntelligenceBridge._determine_final_state": 64,
 "backend/vision/intelligence/vision_intelligence_bridge.py::VisionIntelligenceBridge.analyze_visual_state": 45,
 "backend/vision/intelligence/vision_intelligence_bridge.py::VisionIntelligenceBridge.get_system_insights": 34,
-"backend/vision/intelligence/vision_intelligence_hub.py::IntelligenceModuleAdapter.on_frame": 31,
-"backend/vision/intelligence/vision_intelligence_hub.py::VisionIntelligenceHub.__init__": 31,
 "backend/vision/intelligence/vsms_core.py::VisualStateManager.__init__": 31,
 "backend/vision/intelligence/vsms_core.py::VisualStateManager.get_application_insights": 37,
 "backend/vision/intelligence/vsms_core.py::VisualStateManager.process_visual_observation": 267,

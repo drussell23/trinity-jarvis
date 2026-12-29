@@ -2,9 +2,9 @@
 Vision Activator -- the main display's capture stream, held while a task needs it.
 
 Starts the capture pipeline (ScreenCaptureKit into shared memory, the
-vision loop's first capture tier) and the intelligence hub when a command
-that acts on the screen asks for them, and lets them go when no task holds
-them any more (Memory Sovereign A1): the stream is a lease
+vision loop's first capture tier) when a command that acts on the screen
+asks for it, and lets it go when no task holds it any more (Memory
+Sovereign A1): the stream is a lease
 (``backend.core.leases``) tied to the task that asked -- released when that
 task ends, however it ends -- and it outlives its last holder by the
 policy's ``vision_loop.main_display.linger_s`` (task after task, one
@@ -56,7 +56,6 @@ class VisionActivator:
     def __init__(self) -> None:
         from backend.core.leases import Leases
 
-        self._intel_hub: Any = None
         self._frame_pipeline: Any = None
         self._leases = Leases("VisionActivator", start=self._start, stop=self._stop, linger_s=_linger_s,
                               failed=lambda pipeline: bool(getattr(pipeline, "failure", None)),
@@ -96,27 +95,8 @@ class VisionActivator:
         # Its cadence is the policy's, said by the pipeline itself (vision_loop.capture).
         logger.info("[VisionActivator] FramePipeline: STARTED (SHM)")
         self._frame_pipeline = pipeline
-        await self._wire_hub(pipeline)
         logger.info("[VisionActivator] Vision pipeline ACTIVE")
         return pipeline
-
-    async def _wire_hub(self, pipeline: Any) -> None:
-        """The intelligence hub, fed the stream's changed frames. Non-fatal:
-        CU works fine without the intelligence modules."""
-        try:
-            # Imported and built off the loop (async_offload): the hub's
-            # constructor imports its five modules. 2026-11-28, live: done
-            # here it held the loop 0.56 s on the first "what's on my screen".
-            from backend.core.async_offload import call_off_loop, import_off_loop
-            hub_class = await import_off_loop(
-                "backend.vision.intelligence.vision_intelligence_hub", "VisionIntelligenceHub")
-            if self._intel_hub is None:
-                self._intel_hub = await call_off_loop(hub_class)
-            # VisionIntelligenceHub uses __new__ singleton (no set_instance)
-            pipeline.subscribe(self._intel_hub.on_frame)
-            logger.info("[VisionActivator] Intelligence Hub: WIRED (5 modules)")
-        except Exception as hub_exc:  # noqa: BLE001
-            logger.warning("[VisionActivator] Intelligence Hub unavailable (non-fatal): %s", hub_exc)
 
     async def _stop(self, pipeline: Any) -> None:
         if self._frame_pipeline is pipeline:

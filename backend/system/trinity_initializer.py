@@ -435,33 +435,6 @@ async def _shutdown_cross_repo_neural_mesh():
     await shutdown_cross_repo_neural_mesh()
 
 
-async def _get_gcp_hybrid_prime_router():
-    """Lazy import and initialization of GCPHybridPrimeRouter."""
-    try:
-        from backend.core.gcp_hybrid_prime_router import get_gcp_hybrid_prime_router
-        return await get_gcp_hybrid_prime_router()
-    except ImportError:
-        try:
-            from core.gcp_hybrid_prime_router import get_gcp_hybrid_prime_router
-            return await get_gcp_hybrid_prime_router()
-        except ImportError:
-            logger.warning("[Trinity] GCPHybridPrimeRouter not available")
-            return None
-
-
-async def _shutdown_gcp_hybrid_prime_router():
-    """Shutdown GCPHybridPrimeRouter."""
-    try:
-        from backend.core.gcp_hybrid_prime_router import shutdown_gcp_hybrid_prime_router
-    except ImportError:
-        try:
-            from core.gcp_hybrid_prime_router import shutdown_gcp_hybrid_prime_router
-        except ImportError:
-            return
-
-    await shutdown_gcp_hybrid_prime_router()
-
-
 # =============================================================================
 # INITIALIZATION
 # =============================================================================
@@ -570,25 +543,13 @@ async def initialize_trinity(app=None) -> bool:
         except Exception as e:
             logger.warning(f"[Trinity] CrossRepoNeuralMeshBridge failed to start: {e}")
 
-        # Step 9: Start GCPHybridPrimeRouter (intelligent routing)
-        try:
-            hybrid_router = await _get_gcp_hybrid_prime_router()
-            if hybrid_router:
-                logger.info("[Trinity] ✓ GCPHybridPrimeRouter started (cost-aware routing)")
-                if app is not None:
-                    app.state.gcp_hybrid_router = hybrid_router
-            else:
-                logger.warning("[Trinity] GCPHybridPrimeRouter not available")
-        except Exception as e:
-            logger.warning(f"[Trinity] GCPHybridPrimeRouter failed to start: {e}")
-
-        # Step 10: Attach to app state if available
+        # Step 9: Attach to app state if available
         if app is not None:
             app.state.trinity_bridge = bridge
             app.state.trinity_instance_id = JARVIS_INSTANCE_ID
             logger.info("[Trinity] ✓ Attached to FastAPI app.state")
 
-        # Step 11: Register Ghost Display → WebSocket observer (v129.0)
+        # Step 10: Register Ghost Display → WebSocket observer (v129.0)
         register_ghost_display_observer()
 
         _trinity_initialized = True
@@ -653,13 +614,6 @@ async def shutdown_trinity() -> None:
         logger.info("[Trinity] ✓ CrossRepoNeuralMeshBridge stopped")
     except Exception as e:
         logger.warning(f"[Trinity] CrossRepoNeuralMeshBridge shutdown error: {e}")
-
-    # Stop GCPHybridPrimeRouter
-    try:
-        await _shutdown_gcp_hybrid_prime_router()
-        logger.info("[Trinity] ✓ GCPHybridPrimeRouter stopped")
-    except Exception as e:
-        logger.warning(f"[Trinity] GCPHybridPrimeRouter shutdown error: {e}")
 
     # Disconnect bridge
     bridge = _get_reactor_bridge()

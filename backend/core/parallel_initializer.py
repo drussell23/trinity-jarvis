@@ -1902,13 +1902,12 @@ class ParallelInitializer:
             # `register_model` triggers it lazily.
             #
             # `OptimizationRouter.discover_engines` imports
-            # `voice_unlock.ml.quantized_models` and `safetensors.torch`
-            # (which pulls torch). It is correctly memoised — so it runs
-            # exactly once — but that once was happening inside
-            # `register_model` -> `select_engine`, ON the event loop:
-            # StallSampler caught `_probe_rust_engine` and `_probe_safetensors`
-            # on the wedged main thread. Paying it here, off-loop, leaves
-            # every later call hitting the cache.
+            # `safetensors.torch` (which pulls torch). It is correctly
+            # memoised — so it runs exactly once — but that once was
+            # happening inside `register_model` -> `select_engine`, ON the
+            # event loop: StallSampler caught `_probe_safetensors` on the
+            # wedged main thread. Paying it here, off-loop, leaves every
+            # later call hitting the cache.
             try:
                 from backend.core.async_offload import call_off_loop
                 _router = getattr(ai_manager, "_router", None)
@@ -2150,7 +2149,9 @@ class ParallelInitializer:
                     "category": "vision",
                     "prefer_speed": True,
                 },
-                quantize=False,  # API-based, no quantization needed
+                # API-based, so nothing to quantize. Loaded on first use: boot built it in
+                # every session and none used it (audit of 2026-12-29).
+                quantize=False, lazy=True,
             )
 
             self.app.state.vision_analyzer = vision_proxy

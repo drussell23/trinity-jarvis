@@ -582,7 +582,7 @@ class SpatialAwarenessManager:
 
         try:
             # Import Yabai detector
-            from vision.yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
             self._yabai_detector = get_yabai_detector()
 
             # The detector's availability check is a blocking probe (a CLI on

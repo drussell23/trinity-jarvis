@@ -64,20 +64,13 @@ except ImportError:
 GhostPersistenceManager = None
 GHOST_PERSISTENCE_AVAILABLE = False
 try:
-    from vision.ghost_persistence_manager import (
+    from backend.vision.ghost_persistence_manager import (
         GhostPersistenceManager,
         get_persistence_manager,
     )
     GHOST_PERSISTENCE_AVAILABLE = True
-except ImportError:
-    try:
-        from backend.vision.ghost_persistence_manager import (
-            GhostPersistenceManager,
-            get_persistence_manager,
-        )
-        GHOST_PERSISTENCE_AVAILABLE = True
-    except ImportError as e:
-        logger.warning(f"GhostPersistenceManager not available: {e}")
+except ImportError as e:
+    logger.warning(f"GhostPersistenceManager not available: {e}")
 
 # v66.0: Import rapidfuzz for intelligent app name matching
 # Allows "Chrome" to match "Google Chrome", "Terminal" to match "Terminal.app", etc.

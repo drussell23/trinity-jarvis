@@ -136,7 +136,7 @@ except ImportError as e:
 
 # Import Yabai-based multi-space intelligence system
 try:
-    from vision.yabai_space_detector import YabaiSpaceDetector, YabaiStatus
+    from backend.vision.yabai_space_detector import YabaiSpaceDetector, YabaiStatus
     from vision.workspace_analyzer import WorkspaceAnalyzer
     from vision.space_response_generator import SpaceResponseGenerator
 

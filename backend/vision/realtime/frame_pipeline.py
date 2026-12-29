@@ -300,7 +300,7 @@ class FramePipeline:
 
         Callback signature: callback(frame: np.ndarray, frame_number: int, timestamp: float)
         Async callbacks (coroutines) are awaited; sync callbacks are called directly.
-        Used by VisionIntelligenceHub to feed frames to intelligence modules.
+        Used by sight's understand stage (backend/vision/understand/engine.py).
         """
         self._frame_subscribers.append(callback)
 
@@ -953,7 +953,7 @@ class FramePipeline:
                     if frame is None:
                         break
                     if keep:
-                        # Kept, and handed to its subscribers (intelligence hub, etc.)
+                        # Kept, and handed to its subscribers (sight's understand stage)
                         await self._deliver(frame)
                 if not alive:
                     self.failure = f"the capture stream of {self._ring.decode()} ended"

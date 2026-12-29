@@ -53,6 +53,7 @@ func fluidReference(_ audio: [Float], root: URL) async throws -> String {
     return try await m.finish()
 }
 
+extension OneAtATime {
 @Suite(.serialized, .enabled(if: Weights.installed && Weights.config.sttChunkMs == 160,
                              "the verified 160 ms Parakeet store is not installed"))
 struct ParakeetParityTests {
@@ -81,4 +82,5 @@ struct ParakeetParityTests {
             }
         }
     }
+}
 }

@@ -3835,7 +3835,9 @@ class BattleTestHarness:
             # process's memory (core.ov_work_state: the work burst).
             try:
                 from backend.core import ov_work_state
-                ov_work_state.install()
+                # And how long this process's own teardown may take: the
+                # kernel waits that long when it stops it (core.ov_stop).
+                ov_work_state.install(teardown_s=self._teardown_budget_s())
             except Exception as exc:  # noqa: BLE001 -- never a reason the organism does not boot
                 logger.debug("work state not installed: %s", exc)
 

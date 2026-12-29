@@ -22,7 +22,8 @@ from backend.core import policy_file
 from backend.core.memory_types import PressureTier
 from backend.core.ouroboros.cli import thin_client
 
-POLICY = {"start": True, "memory_mb": 800, "grant_ttl_s": 30, "stop_grace_s": 5,
+POLICY = {"start": True, "memory_mb": 800, "grant_ttl_s": 30,
+          "standby": {"teardown_fallback_s": 5, "ipc_slack_s": 5},
           "yield_at": "CRITICAL", "resume_below": "CONSTRAINED",
           "autonomy": {"sentinel": True, "idle_stop_s": 0, "boot_recovery_quarantine": True,
                        "oracle_isolation": False, "oracle_lifecycle": "on_demand", "oracle_idle_evict_s": 600},
@@ -30,6 +31,7 @@ POLICY = {"start": True, "memory_mb": 800, "grant_ttl_s": 30, "stop_grace_s": 5,
           "footprint": {"headroom": 1.25, "quantile": 0.95, "samples": 8},
           "retry": {"first_s": 0, "backoff": 2.0, "max_s": 0},
           "power": {"low_power_mode": "stop", "low_battery": "stop", "hot": "stop"},
+          "power_change_debounce_s": 0,
           "burst": {"phases": ["GENERATE", "VERIFY"], "seed_mb": 300, "release_after_s": 0}}
 
 
@@ -129,7 +131,8 @@ def test_the_shipped_policy_holds_and_starts_o_v_with_jarvis(world):
     assert found is not None and found["start"] is True and found["resume_below"] <= found["yield_at"]
 
 
-@pytest.mark.parametrize("change", [{"memory_mb": 0}, {"grant_ttl_s": 0}, {"stop_grace_s": 0}, {"yield_at": "LOUD"},
+@pytest.mark.parametrize("change", [{"memory_mb": 0}, {"grant_ttl_s": 0}, {"standby": {"teardown_fallback_s": 0, "ipc_slack_s": 5}},
+                                    {"standby": {"teardown_fallback_s": 5, "ipc_slack_s": 0}}, {"yield_at": "LOUD"},
                                     {"yield_at": "ELEVATED", "resume_below": "CRITICAL"}])
 def test_a_policy_that_does_not_hold_starts_nothing(world, started, change, caplog):
     world["policy"].update(change)
@@ -1062,3 +1065,168 @@ def test_a_power_yield_counts_toward_the_cooldown(world, started):
         await sibling.stop()
         return state, waiting is not None, spawned
     assert asyncio.run(go()) == (ovs.YIELDED, True, 1)
+
+
+# -- once the kernel is shutting down, nothing starts O+V ---------------------------------------------------------
+# 2026-12-27 12:57 run: 20 ms after the kernel's "Shutdown complete" a new O+V was started (a word from the
+# power authority arrived after the stop), and it lived until its tether ended it, 25 s after the kernel.
+
+def test_once_the_kernel_stopped_it_nothing_starts_it_again(world, started):
+    sibling = ovs.OvSibling(spawner=started)
+
+    async def go():
+        await sibling.bring_up()
+        await sibling.stop()
+        await sibling.on_power("Low Power Mode is on", "low_power_mode")
+        await sibling.on_power("")
+        await sibling.on_admission("a grant was returned")
+        await sibling.on_pressure(PressureTier.ELEVATED)
+        return await sibling.bring_up()
+    after = asyncio.run(go())
+    assert len(started.procs) == 1, "an O+V was started after the kernel stopped it"
+    assert after.state == ovs.NOT_STARTED and after.detail == "not started: the kernel is shutting down (stopped)"
+
+
+def test_a_shutdown_that_begins_vetoes_every_later_start(world, started):
+    """The barrier is raised when the shutdown BEGINS (the kernel's gate), before O+V's own stop is reached."""
+    sibling = ovs.OvSibling(spawner=started)
+    ovs.refuse_starts("SIGHUP")
+    refused = asyncio.run(sibling.bring_up())
+    born_later = asyncio.run(ovs.OvSibling(spawner=started).bring_up())
+    assert started.procs == [] and world["broker"].asked == []
+    assert refused.detail == born_later.detail == "not started: the kernel is shutting down (SIGHUP)"
+
+
+def test_a_start_under_way_when_the_shutdown_begins_is_undone(world, started):
+    """The memory authority is being asked when the shutdown begins: the grant goes back, nothing is spawned."""
+    gates: Dict[str, asyncio.Event] = {}
+
+    class SlowBroker(Broker):
+        async def request(self, *a, **k):
+            grant = await super().request(*a, **k)
+            gates["reached"].set()
+            await gates["release"].wait()
+            return grant
+
+    async def go():
+        gates["reached"], gates["release"] = asyncio.Event(), asyncio.Event()
+        reached, release = gates["reached"], gates["release"]
+        world["broker"] = SlowBroker()
+        sibling = ovs.OvSibling(spawner=started)
+        task = asyncio.ensure_future(sibling.bring_up())
+        await reached.wait()
+        ovs.refuse_starts("SIGTERM")
+        release.set()
+        return await task
+    status = asyncio.run(go())
+    assert started.procs == [], "an O+V was spawned after the shutdown began"
+    assert status.state == ovs.NOT_STARTED and "shutting down (SIGTERM)" in status.detail
+    assert world["broker"].given[0].events == [("rollback", "the kernel is shutting down")]
+
+
+def test_the_process_wide_shutdown_token_vetoes_a_start_too(world, started):
+    from backend.core.app_lifecycle import LIFECYCLE
+    LIFECYCLE.request_shutdown("lifespan shutdown")
+    try:
+        status = asyncio.run(ovs.OvSibling(spawner=started).bring_up())
+    finally:
+        LIFECYCLE.reset()
+    assert started.procs == [] and status.detail == "not started: the kernel is shutting down (lifespan shutdown)"
+
+
+# -- a charger that goes in and out does not restart it -------------------------------------------------------------
+# 2026-12-27 12:57 run: restarted "for the power" at 13:05:15, 13:06:15 and 13:09:13 as the charger went in and out
+# (Low Power Mode is on for battery only), each a full stop and a fresh 2.4-3.0 GB start.
+
+def _observing(world, debounce_s):
+    world["policy"]["power"] = {"low_power_mode": "observe", "low_battery": "stop", "hot": "stop"}
+    world["policy"]["power_change_debounce_s"] = debounce_s
+
+
+def test_a_power_change_that_does_not_last_restarts_nothing(world, started):
+    _observing(world, 0.3)
+    sibling = ovs.OvSibling(spawner=started)
+
+    async def go():
+        await sibling.bring_up()
+        for _ in range(3):                                                  # out, in, out, in ...
+            await sibling.on_power("Low Power Mode is on", "low_power_mode")
+            await asyncio.sleep(0.05)
+            await sibling.on_power("")
+            await asyncio.sleep(0.05)
+        await asyncio.sleep(0.6)                                            # well past the debounce
+        return sibling.status
+    status = asyncio.run(go())
+    assert len(started.procs) == 1 and started.procs[0].poll() is None, "a charger flip restarted O+V"
+    assert status.state == ovs.STARTING
+    asyncio.run(sibling.stop())
+
+
+def test_a_power_change_that_lasts_is_acted_on_once_it_has_held(world, started):
+    _observing(world, 0.2)
+    sibling = ovs.OvSibling(spawner=started)
+
+    async def go():
+        await sibling.bring_up()
+        await sibling.on_power("Low Power Mode is on", "low_power_mode")
+        at_once = len(started.procs)
+        await asyncio.sleep(0.2)
+        for _ in range(100):
+            if len(started.procs) == 2:
+                break
+            await asyncio.sleep(0.05)
+        return at_once
+    at_once = asyncio.run(go())
+    assert at_once == 1 and len(started.procs) == 2, "the change that held was not acted on"
+    assert "sentinel dormant while the Mac is spared" in sibling.status.detail
+    asyncio.run(sibling.stop())
+
+
+def test_sparing_the_mac_by_stopping_is_never_delayed(world, started):
+    _observing(world, 30)
+    sibling = ovs.OvSibling(spawner=started)
+
+    async def go():
+        await sibling.bring_up()
+        await sibling.on_power("the battery is at 9%", "low_battery")
+        return sibling.status, started.procs[0].wait(timeout=10) is not None
+    status, gone = asyncio.run(go())
+    assert gone and status.state == ovs.YIELDED
+    asyncio.run(sibling.stop())
+
+
+def test_switched_off_it_stays_off_whatever_the_power_does(world, started):
+    _observing(world, 0)
+    world["policy"]["start"] = False
+    sibling = ovs.OvSibling(spawner=started)
+
+    async def go():
+        first = await sibling.bring_up()
+        for word, kind in (("Low Power Mode is on", "low_power_mode"), ("", ""), ("the battery is at 9%", "low_battery"),
+                           ("", "")):
+            await sibling.on_power(word, kind)
+        return first
+    first = asyncio.run(go())
+    assert started.procs == [] and world["broker"].asked == []
+    assert first.detail == "switched off (ov_sibling.start)"
+
+
+def test_a_pending_power_change_dies_with_the_kernel(world, started):
+    _observing(world, 0.2)
+    sibling = ovs.OvSibling(spawner=started)
+
+    async def go():
+        await sibling.bring_up()
+        await sibling.on_power("Low Power Mode is on", "low_power_mode")
+        await sibling.stop()
+        await asyncio.sleep(0.5)
+    asyncio.run(go())
+    assert len(started.procs) == 1, "a debounced restart ran after the kernel stopped O+V"
+
+
+def test_the_debounce_is_declared_and_not_negative(world):
+    world["policy"]["power_change_debounce_s"] = -1
+    assert ovs.policy() is None
+    del world["policy"]["power_change_debounce_s"]
+    assert ovs.policy() is None
+

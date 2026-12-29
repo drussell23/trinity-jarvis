@@ -38,6 +38,7 @@ def test_the_shipped_policy_holds():
     lambda s: s["collision"].update(inflections=["s", "3d"]),
     lambda s: s["collision"].update(short_letters=0), lambda s: s["collision"].update(short_letters=2.5),
     lambda s: s["collision"].update(dense_neighbours=True), lambda s: s["collision"].update(damp_at=1.5),
+    lambda s: s["collision"].update(dense_neighbours=2.5),
     lambda s: s["collision"].update(damp_at=0),
 ])
 def test_a_policy_that_does_not_hold_gives_no_tiers_and_says_so_once(bias_policy, caplog, change):
@@ -544,19 +545,41 @@ def test_sightings_are_counted_against_what_the_recogniser_holds_now(lexicon, le
     assert {"notes", "xcode"} <= set(seen[1])                          # untiered: the whole vocabulary
 
 
+def test_a_phrase_may_be_damped_only_at_a_score_of_exactly_one(bias_policy):
+    bias_policy["collision"].update(damp_at=1.0)
+    assert tiers.policy()["damp_at"] == 1.0
+
+
+def test_spelling_is_learned_from_words_of_three_letters_or_more_made_of_letters_alone():
+    assert tiers._spelling(frozenset({"abc", "de", "f-gh"})) == (("ab",), {"ab": ("c",), "bc": ("",)})
+
+
+def test_a_made_up_word_may_end_once_it_is_as_long_as_its_floor():
+    words = frozenset({"abcd", "abcde"})
+    assert {tiers._made_up_word(f"seed-{i}", words, 4, 6) for i in range(60)} == {"abcd", "abcde"}
+
+
+def test_names_are_tried_for_a_bounded_number_of_times_and_one_name_can_be_asked_for(monkeypatch):
+    words, tried = frozenset({"abcd", "bcde", "cdef", "defa"}), []
+    monkeypatch.setattr(tiers, "_made_up_word", lambda seed, words, least, most: tried.append(seed) or "ab")
+    assert tiers.synthetic_names(1, words) == [] and len(tried) == 64 * 2      # 64 tries a name, and a round more
+    made = iter(["ab", "abce", "bcdf"])
+    monkeypatch.setattr(tiers, "_made_up_word", lambda seed, words, least, most: next(made))
+    assert tiers.synthetic_names(1, words) == ["abce"]
+
+
 def test_an_inflection_must_end_the_word():
     assert tiers.base_form("notes", frozenset({"not"}), ("ed",)) == ""        # "not" is a word, but "notes" is not "not"+"ed"
 
 
 def test_a_made_up_word_is_never_shorter_than_its_floor_nor_longer_than_its_ceiling():
     words = frozenset({"abab", "ababab", "ababzz", "babazz"})
-    tiers._LEXICONS.setdefault(id(words), words)
-    made = [tiers._made_up_word(f"seed-{i}", id(words), 4, 6) for i in range(60)]
+    made = [tiers._made_up_word(f"seed-{i}", words, 4, 6) for i in range(60)]
     assert all(4 <= len(w) <= 6 for w in made if w), made
 
 
 def test_a_name_shorter_than_the_floor_is_never_offered(monkeypatch):
     words = frozenset({"abcd", "bcde", "cdef", "defa"})
     made = iter(["ab", "abce", "bcdf", "cdea", "deab", "eabc"])
-    monkeypatch.setattr(tiers, "_made_up_word", lambda seed, lexicon_id, least, most: next(made))
+    monkeypatch.setattr(tiers, "_made_up_word", lambda seed, words, least, most: next(made))
     assert tiers.synthetic_names(2, words) == ["abce", "bcdf"]

@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sys
 import threading
 import types
 from typing import Any, List, Optional
@@ -64,7 +63,6 @@ class Pipe:
         self.kw = kw
         self.failure: Optional[str] = None
         self.failure_terminal = False
-        self.subscribers: List[Any] = []
         self.started = self.stopped = 0
         Pipe.made.append(self)
 
@@ -74,26 +72,10 @@ class Pipe:
     async def stop(self) -> None:
         self.stopped += 1
 
-    def subscribe(self, fn: Any) -> None:
-        self.subscribers.append(fn)
-
-
-class Hub:
-    built = 0
-
-    def __init__(self) -> None:
-        Hub.built += 1
-
-    def on_frame(self, *a: Any) -> None:
-        pass
-
 
 @pytest.fixture
 def activator(monkeypatch, vision_loop):
-    Pipe.made, Hub.built = [], 0
-    hub_module = types.ModuleType("backend.vision.intelligence.vision_intelligence_hub")
-    hub_module.VisionIntelligenceHub = Hub
-    monkeypatch.setitem(sys.modules, "backend.vision.intelligence.vision_intelligence_hub", hub_module)
+    Pipe.made = []
     monkeypatch.setattr(fp, "FramePipeline", Pipe)
     return va.VisionActivator()
 
@@ -190,7 +172,7 @@ def test_a_failed_stream_is_started_again_by_the_next_task(activator, vision_loo
         await activator.shutdown()
     asyncio.run(go())
     assert len(Pipe.made) == 2 and Pipe.made[0].stopped == 1
-    assert Pipe.made[1].subscribers == [activator._intel_hub.on_frame] and Hub.built == 1   # hub built once
+    assert Pipe.made[1].started == 1 and Pipe.made[1].stopped == 1
 
 
 def test_a_stream_the_user_stopped_is_never_started_again(activator, vision_loop, caplog):

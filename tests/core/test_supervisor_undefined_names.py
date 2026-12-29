@@ -12,6 +12,7 @@ This reads the module the way the interpreter resolves names -- its symbol
 tables -- and fails on a global that nothing defines."""
 from __future__ import annotations
 
+import ast
 import builtins
 import symtable
 from pathlib import Path
@@ -70,6 +71,8 @@ def test_the_names_that_were_missing() -> None:
     # The bootstrap's `_os` alias is deleted once it has run: service mode sets its flag through `os`.
     assert '_os.environ["JARVIS_SUPERVISOR_LOADING"]' not in SOURCE
     assert 'os.environ["JARVIS_SUPERVISOR_LOADING"] = "0"' in SOURCE
-    # The governance commands answer without a kernel: the name is bound before them.
-    main = SOURCE[SOURCE.index("async def async_main("):]
-    assert main.index('kernel: Optional["JarvisSystemKernel"] = None') < main.index("handle_break_glass_command")
+    # The governance commands answer and exit before `async_main` has a kernel, so none may read one.
+    main = next(n for n in ast.walk(ast.parse(SOURCE)) if isinstance(n, ast.AsyncFunctionDef) and n.name == "async_main")
+    seen = sorted((n.lineno, isinstance(n.ctx, ast.Store)) for n in ast.walk(main)
+                  if isinstance(n, ast.Name) and n.id == "kernel")
+    assert seen and seen[0][1], "`kernel` is read before it is bound"

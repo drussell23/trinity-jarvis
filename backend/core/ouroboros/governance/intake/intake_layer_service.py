@@ -1,5 +1,5 @@
 """
-IntakeLayerService — Supervisor Zone 6.9 lifecycle manager.
+IntakeLayerService — the intake's lifecycle manager, run by `ov`.
 
 Owns UnifiedIntakeRouter, all 4 sensors, and the A-narrator (salience-gated
 preflight awareness). Mirrors GovernedLoopService pattern: no side effects in
@@ -279,7 +279,7 @@ class IntakeNarrator:
 
 
 class IntakeLayerService:
-    """Lifecycle manager for router + sensors + A-narrator (Zone 6.9).
+    """Lifecycle manager for router + sensors + A-narrator.
 
     Constructor is side-effect free. All async setup in start().
     """

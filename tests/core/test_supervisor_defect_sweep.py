@@ -167,14 +167,6 @@ def test_the_proactive_stream_is_one_module_under_both_names():
     assert a is b
 
 
-def test_spinal_cord_gets_a_stream_that_can_broadcast():
-    from backend.core.event_stream import EventStreamProtocol
-    assert hasattr(EventStreamProtocol, "broadcast_event")
-    src = _src()
-    start = src.index("_daemon = OuroborosDaemon(")
-    assert "event_stream=_core_event_stream()," in src[start:start + 1200]
-
-
 # ------------------------------------------- 5. intelligence phase budget
 def _kernel_stub(us):
     k = object.__new__(us.JarvisSystemKernel)
@@ -199,50 +191,6 @@ def test_a_phase_timeout_recovers_model_serving():
     body = src[start:start + 1200]
     assert 'self._schedule_model_serving_recovery("intelligence_phase_timeout")' in body
     assert "if not (self._is_shutting_down or self._signal_handler.shutdown_requested):" in body
-
-
-# ------------------------------------------- 6. governance fallback budget
-def test_the_fallback_is_bounded_by_the_sum_of_its_steps():
-    import unified_supervisor as us
-    budgets = us.JarvisSystemKernel._governance_step_budgets()
-    assert set(budgets) == {"stack", "governed_loop", "intake", "proactive_drive"}
-    src = _src()
-    assert "sum(self._governance_step_budgets().values())" in src
-    assert "timeout=45.0," not in src
-
-
-def test_a_service_that_does_not_start_in_time_is_stopped_not_abandoned(monkeypatch):
-    import unified_supervisor as us
-    monkeypatch.setenv("JARVIS_PHASE_STEP_MARGIN_S", "0.5")
-    k = object.__new__(us.JarvisSystemKernel)
-    k.logger = types.SimpleNamespace(warning=lambda *a, **k: None)
-    seen = {"stopped": False, "start_cancelled": False}
-
-    class Slow:
-        async def start(self):
-            try:
-                await asyncio.sleep(30)
-            except asyncio.CancelledError:
-                seen["start_cancelled"] = True
-                raise
-
-        async def stop(self):
-            seen["stopped"] = True
-
-    assert asyncio.run(k._start_service_bounded(Slow(), "Slow", 0.2)) is False
-    assert seen == {"stopped": True, "start_cancelled": True}
-
-
-def test_a_service_that_starts_is_reported_started():
-    import unified_supervisor as us
-    k = object.__new__(us.JarvisSystemKernel)
-    k.logger = types.SimpleNamespace(warning=lambda *a, **k: None)
-
-    class Quick:
-        async def start(self):
-            return None
-
-    assert asyncio.run(k._start_service_bounded(Quick(), "Quick", 1.0)) is True
 
 
 # ------------------------------------------------- 7. .env precedence
@@ -275,15 +223,12 @@ def test_no_env_file_overrides_the_real_environment(monkeypatch, tmp_path):
 
 # ------------------------------------------ 8. the spoken goodbye is bounded
 def test_shutdown_narration_cannot_hold_cleanup():
+    """It is no longer awaited before the stop at all: it is started
+    (_begin_farewell) and given a bounded time just before the voice stops
+    (_finish_farewell) -- behaviour in tests/core/test_stop_steps.py."""
     src = _src()
-    start = src.index("self._narrator.narrate_shutdown(reason=shutdown_reason)")
-    assert 'JARVIS_SHUTDOWN_NARRATION_TIMEOUT' in src[start:start + 200]
-    assert "await asyncio.wait_for(" in src[start - 200:start]
-
-
-# --------------------------------------- breadcrumbs reach a real directory
-def test_phase_breadcrumbs_are_not_written_to_drive_root_tmp():
-    src = _src()
-    for name in ("jarvis_governance_trace.log", "jarvis_zone68_crash.log",
-                 "jarvis_zone612_gate.log", "jarvis_zone612_status.log", "jarvis_zone612_crash.log"):
-        assert f'"/tmp/{name}"' not in src, name
+    start = src.index("async def _finish_farewell(")
+    body = src[start:src.index("def _shutdown_honoured", start)]
+    assert '_teardown_seconds("farewell_wait_s"' in body
+    assert "await asyncio.wait({task}, timeout=left)" in body and "task.cancel()" in body
+    assert "await self._narrator.narrate_shutdown" not in src

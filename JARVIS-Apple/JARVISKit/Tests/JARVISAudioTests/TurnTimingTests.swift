@@ -21,6 +21,7 @@ struct ScriptedVoice: RoomVoice {
     }
 }
 
+extension OneAtATime {
 @Suite struct TurnTimingUnitTests {
     @Test func nothingLearnedIsTheConfiguredBehaviour() {
         let t = TurnTiming(k: 4, minObservations: 4)
@@ -138,7 +139,9 @@ struct ScriptedVoice: RoomVoice {
         #expect(bad.turnMinObservations == 4 && bad.rejected.contains("JARVIS_AUDIOD_TURN_MIN_OBSERVATIONS=1"))
     }
 }
+}
 
+extension OneAtATime {
 @Suite(.serialized) struct TurnTimingEarsTests {
     final class Box: @unchecked Sendable {
         private let l = NSLock()
@@ -267,6 +270,7 @@ struct ScriptedVoice: RoomVoice {
         #expect(bar > 0.1 && bar < 0.4)
     }
 }
+}
 
 /// Answers by how much was said: one burst (the speaker is mid-request) low,
 /// two bursts (the request is whole) middling.
@@ -291,6 +295,7 @@ struct BurstCountingTurn: TurnCompletionModel {
 
 // MARK: - a line withdrawn before it began (AudioDaemon.withdraw)
 
+extension OneAtATime {
 struct WithdrawnLineTests {
     typealias R = AudioDaemon.SpeakRequest
 
@@ -321,4 +326,5 @@ struct WithdrawnLineTests {
         #expect(AudioDaemon.withdraw("a#1", from: &q, reason: "r").isEmpty)
         #expect(q.count == 1)
     }
+}
 }

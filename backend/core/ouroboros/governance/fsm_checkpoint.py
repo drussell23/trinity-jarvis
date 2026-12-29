@@ -211,6 +211,10 @@ class FSMCheckpoint:
     # the tree was cleaned across the boundary (rollback / worktree teardown /
     # a cloud node's fresh checkout). Empty = the tree was clean at suspend.
     workspace_stash_ref: str = ""
+    # The worktree of O+V's own that snapshot was taken in. Empty beside a ref =
+    # written before this was recorded, when the operator's checkout was what got
+    # snapshotted: such a ref is never applied (restore_workspace_stash).
+    workspace_tree: str = ""
     schema_version: int = _SCHEMA_VERSION
 
     def to_json(self) -> str:
@@ -632,50 +636,76 @@ def workspace_root() -> str:
         return "."
 
 
-def restore_workspace_stash(stash_ref: str) -> bool:
-    """HYDRATE: re-apply a suspended op's dirty working-tree delta by its raw
-    ``git stash`` SHA (from the checkpoint payload) via the shared sync helper
-    (DRY). Returns True on a clean apply; False (fail-soft) if stashing is
-    disabled, the ref is empty/invalid, or the apply conflicts (e.g. the delta
-    is already present because the tree was never cleaned) — the op resumes
-    regardless. NEVER raises."""
-    if not workspace_stash_enabled() or not stash_ref:
+def own_workspace() -> "Optional[Any]":
+    """O+V's own worktree, where its operations change files
+    (``autonomous_workspace.effective_execution_root``), when git proves it is
+    one (``execution_context.owned_worktree``); else None. The process's working
+    folder is the operator's checkout -- O+V never changes folder -- so it is
+    never taken for the workspace. Blocking. NEVER raises."""
+    try:
+        from backend.core.ouroboros.governance.autonomous_workspace import (  # noqa: PLC0415
+            effective_execution_root,
+        )
+        from backend.core.ouroboros.governance.execution_context import owned_worktree  # noqa: PLC0415
+        return owned_worktree(effective_execution_root(workspace_root()))
+    except Exception:  # noqa: BLE001 -- an unusable workspace is no workspace
+        return None
+
+
+def restore_workspace_stash(cp: FSMCheckpoint) -> bool:
+    """HYDRATE: re-apply a suspended op's uncommitted delta in O+V's own
+    worktree. True on a clean apply.
+
+    False, and the op resumes without it, when stashing is off, there is no
+    snapshot, O+V has no worktree of its own now, or the checkpoint does not say
+    which worktree the snapshot was taken in: those written before that was
+    recorded hold the OPERATOR's edits, and are applied nowhere. NEVER raises."""
+    ref = str(getattr(cp, "workspace_stash_ref", "") or "")
+    if not workspace_stash_enabled() or not ref:
         return False
     try:
+        root = own_workspace() if getattr(cp, "workspace_tree", "") else None
+        if root is None:
+            logger.info("[fsm_checkpoint] snapshot %s of op=%s not restored: no worktree of O+V's own "
+                        "to restore it from or to; the op resumes without it", ref[:12], cp.op_id)
+            return False
         from backend.core.ouroboros.governance.workspace_checkpoint import (  # noqa: PLC0415
             apply_stash_ref,
         )
-        ok = apply_stash_ref(workspace_root(), stash_ref)
+        ok = apply_stash_ref(root, ref)
         if ok:
-            logger.warning(
-                "[fsm_checkpoint] atomic workspace RESTORED stash=%s "
-                "(dirty-tree delta re-applied — op resumes mid-mutation)",
-                str(stash_ref)[:12],
-            )
+            logger.warning("[fsm_checkpoint] atomic workspace RESTORED stash=%s in %s", ref[:12], root)
         return ok
     except Exception:  # noqa: BLE001
         return False
 
 
-def _capture_workspace_stash() -> str:
-    """Snapshot the dirty working tree ONCE per suspend via the shared sync
-    stash helper (DRY — no VC logic here). Returns the raw SHA, or "" when the
-    tree is clean / stashing disabled / git fails. NEVER raises."""
+def restore_workspace_stashes(pending: List[FSMCheckpoint]) -> int:
+    """Restore each distinct snapshot of *pending* once (ops suspended together
+    share one). Returns how many were applied. Blocking. NEVER raises."""
+    distinct = {cp.workspace_stash_ref: cp for cp in reversed(pending)}
+    return sum(restore_workspace_stash(cp) for cp in distinct.values())
+
+
+def _capture_workspace() -> "Tuple[str, str]":
+    """Snapshot O+V's own worktree ONCE per suspend: ``(raw stash SHA, the
+    worktree it was taken in)``, or two empty strings when the tree is clean,
+    stashing is off, git fails, or O+V has no worktree of its own. The
+    operator's checkout is never snapshotted. NEVER raises."""
     if not workspace_stash_enabled():
-        return ""
+        return "", ""
     try:
         from backend.core.ouroboros.governance.workspace_checkpoint import (  # noqa: PLC0415
             create_stash_ref,
         )
-        ref = create_stash_ref(workspace_root()) or ""
-        if ref:
-            logger.info(
-                "[fsm_checkpoint] atomic workspace stash created sha=%s "
-                "(dirty working-tree delta snapshotted for resume)", ref[:12],
-            )
-        return ref
+        root = own_workspace()
+        ref = (create_stash_ref(root) or "") if root is not None else ""
+        if not ref:
+            return "", ""
+        logger.info("[fsm_checkpoint] atomic workspace stash created sha=%s in %s", ref[:12], root)
+        return ref, str(root)
     except Exception:  # noqa: BLE001
-        return ""
+        return "", ""
 
 
 def capture_inflight(*, base_dir: "Optional[str]" = None, reason: str = "wall_clock_cap") -> int:
@@ -690,10 +720,10 @@ def capture_inflight(*, base_dir: "Optional[str]" = None, reason: str = "wall_cl
             get_default_registry,
         )
         _records = list(get_default_registry().snapshot())
-        # Atomic Workspace Checkpoint: snapshot the dirty tree ONCE (session-wide,
+        # Atomic Workspace Checkpoint: snapshot O+V's own worktree ONCE (session-wide,
         # not per-op) and stamp the same ref on every in-flight checkpoint. Only
         # bother if there IS something to suspend.
-        _workspace_stash = _capture_workspace_stash() if _records else ""
+        _workspace = _capture_workspace() if _records else ("", "")
         for rec in _records:
             try:
                 ctx = getattr(rec, "ctx_ref", None)
@@ -704,7 +734,7 @@ def capture_inflight(*, base_dir: "Optional[str]" = None, reason: str = "wall_cl
                     resume_reason=reason,
                 )
                 if cp is not None:
-                    cp.workspace_stash_ref = _workspace_stash
+                    cp.workspace_stash_ref, cp.workspace_tree = _workspace
                 if cp is not None and write_checkpoint(cp, base_dir=base_dir):
                     n += 1
                     logger.info(
@@ -733,7 +763,7 @@ def capture_single_op(
     base_dir: "Optional[str]" = None,
 ) -> "Optional[str]":
     """PREDICTIVE PER-OP SUSPEND (mid-session): serialize exactly ONE op's ctx to
-    a signed checkpoint + snapshot the current dirty working-tree stash, WITHOUT
+    a signed checkpoint + a snapshot of O+V's own worktree, WITHOUT
     the session-wide registry sweep of :func:`capture_inflight`.
 
     Used by the pre-phase runway gate (``phase_runway_gate``) to checkpoint an op
@@ -744,7 +774,7 @@ def capture_single_op(
     running, and does not depend on that op having registered.
 
     DRY: composes the same three primitives ``capture_inflight`` uses —
-    :func:`capture_from_context`, :func:`_capture_workspace_stash` (atomic
+    :func:`capture_from_context`, :func:`_capture_workspace` (atomic
     ``git stash create -u``), :func:`write_checkpoint` (HMAC-signed atomic write).
     Returns the checkpoint path on success, or None (fail-soft — the caller MUST
     then proceed into the phase rather than strand the op). NEVER raises."""
@@ -755,7 +785,7 @@ def capture_single_op(
         cp = capture_from_context(context, phase=_phase, resume_reason=reason)
         if cp is None:
             return None
-        cp.workspace_stash_ref = _capture_workspace_stash()
+        cp.workspace_stash_ref, cp.workspace_tree = _capture_workspace()
         path = write_checkpoint(cp, base_dir=base_dir)
         if path:
             logger.info(

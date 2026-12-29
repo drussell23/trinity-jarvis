@@ -5503,6 +5503,13 @@ class TrinityEntryPointDetector:
 # Resource-Aware Startup Checker v86.0 (Enhanced with Auto Cloud Offloading)
 # =============================================================================
 
+def _switch_spot_vm_on() -> None:
+    """Spot VMs on -- only while GCP is on (the one switch: ``cloud.gcp.enabled``)."""
+    from backend.core import cloud_switch
+    if cloud_switch.may_switch_on("JARVIS_SPOT_VM_ENABLED"):
+        os.environ["JARVIS_SPOT_VM_ENABLED"] = "true"
+
+
 class ResourceChecker:
     """
     v86.0: Pre-flight resource checks with automatic GCP cloud offloading.
@@ -5546,10 +5553,9 @@ class ResourceChecker:
 
         try:
             # Set environment variables to enable cloud offloading
-            os.environ["JARVIS_PREFER_CLOUD_RUN"] = "true"
-            os.environ["JARVIS_USE_CLOUD_ML"] = "true"
-            os.environ["JARVIS_SPOT_VM_ENABLED"] = "true"
-            os.environ["JARVIS_CLOUD_OFFLOAD_REASON"] = reason
+            os.environ.update(JARVIS_PREFER_CLOUD_RUN="true", JARVIS_USE_CLOUD_ML="true",
+                              JARVIS_CLOUD_OFFLOAD_REASON=reason)
+            _switch_spot_vm_on()
 
             # Try to activate the cloud ML backend
             try:
@@ -6231,22 +6237,21 @@ class ResourceAwareLaunchSequencer:
 
     async def release_reservation(self, component: str) -> None:
         """Release resource reservation after launch complete."""
-        if component not in self._components:
-            return
-
-        config = self._components[component]
-
         async with self._lock:
-            self._reserved_memory_gb = max(
-                0, self._reserved_memory_gb - config.estimated_memory_usage_gb
-            )
-            self._reserved_cpu_percent = max(
-                0, self._reserved_cpu_percent - config.min_cpu_headroom / 2
-            )
+            self._release_held(component)
 
-            logger.debug(
-                f"[LaunchSequencer] Released reservation for {component}"
-            )
+    def _release_held(self, component: str) -> None:
+        """Give back a component's reservation. The caller holds the lock, which cannot be taken twice."""
+        config = self._components.get(component)
+        if config is None:
+            return
+        self._reserved_memory_gb = max(
+            0, self._reserved_memory_gb - config.estimated_memory_usage_gb
+        )
+        self._reserved_cpu_percent = max(
+            0, self._reserved_cpu_percent - config.min_cpu_headroom / 2
+        )
+        logger.debug(f"[LaunchSequencer] Released reservation for {component}")
 
     async def mark_launched(self, component: str) -> None:
         """Mark a component as launched (but not necessarily ready)."""
@@ -6269,7 +6274,7 @@ class ResourceAwareLaunchSequencer:
                 await self._save_history()
 
             # Release reservation
-            await self.release_reservation(component)
+            self._release_held(component)
 
             # Publish ready event
             if self._state_coord:
@@ -6291,7 +6296,7 @@ class ResourceAwareLaunchSequencer:
         """Mark a component as failed to start."""
         async with self._lock:
             # Release resources
-            await self.release_reservation(component)
+            self._release_held(component)
             self._launched_components.discard(component)
 
             # Publish failure event

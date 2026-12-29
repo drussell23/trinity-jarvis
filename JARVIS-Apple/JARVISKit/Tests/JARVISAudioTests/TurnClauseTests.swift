@@ -8,6 +8,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite struct TurnClauseTests {
     static let lexicon = ClauseLexicon(
         schema: ClauseLexicon.schemaName,
@@ -65,4 +66,5 @@ import Testing
         other.schema = "turn_lexicon.9"
         #expect(ClauseJudge(other) == nil)
     }
+}
 }

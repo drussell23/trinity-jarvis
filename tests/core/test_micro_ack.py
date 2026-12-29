@@ -195,9 +195,29 @@ def test_with_no_evidence_it_waits_the_longest_it_may(monkeypatch):
 
 
 # ------------------------------------------------------------------ the policy, and the turn that owns it
+def test_with_no_phrase_it_arms_nothing(world, monkeypatch):
+    """No stock line is set (operator decision 2026-12-28): nothing is judged, timed or said."""
+    monkeypatch.setattr(micro_ack, "policy", lambda: Policy(enabled=True, phrase="", min_delay_s=0.06, max_delay_s=0.09))
+
+    async def go():
+        ack = world.ack()
+        ack.arm()
+        await past_the_window()
+        return ack
+    ack = run(go())
+    assert world.said == [] and world.asked == [] and ack.why == "no phrase is set" and ack._task is None
+
+
+def test_a_phrase_the_policy_does_not_give_is_not_made_up(monkeypatch):
+    """The module holds no line of its own: a section without a phrase says nothing."""
+    from backend.core import policy_file
+    monkeypatch.setattr(policy_file, "section", lambda name: {"enabled": True})
+    assert micro_ack.policy().phrase == "" and Policy().phrase == ""
+
+
 def test_the_policy_file_declares_it_within_the_window_asked_for():
     found = micro_ack.policy()
-    assert found.phrase and 0.45 <= found.min_delay_s <= found.max_delay_s <= 0.6
+    assert found.phrase == "" and 0.45 <= found.min_delay_s <= found.max_delay_s <= 0.6
     assert not hasattr(found, "min_score") and not hasattr(found, "min_margin")     # no threshold somebody chose
 
 

@@ -41,9 +41,6 @@
  "backend/core/doubleword_ucp_adapter.py": {
   "client": 1
  },
- "backend/core/gcp_hybrid_prime_router.py": {
-  "key_read": 1
- },
  "backend/core/parallel_initializer.py": {
   "key_read": 2
  },

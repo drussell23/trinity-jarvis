@@ -8,6 +8,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite struct VoiceStreamTests {
     let voice = VoiceCatalog.Variant(identifier: "com.apple.voice.test", name: "Test", language: "en-GB",
                                      quality: "default")
@@ -54,4 +55,5 @@ import Testing
         #expect(all == all.sorted { ($0.name, $0.language, $0.identifier) < ($1.name, $1.language, $1.identifier) })
         #expect(all.allSatisfy { !$0.identifier.isEmpty })
     }
+}
 }

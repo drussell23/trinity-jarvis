@@ -1882,35 +1882,36 @@ def get_pending_fire_and_forget_count() -> int:
     return len(_fire_and_forget_tasks)
 
 
-async def wait_for_fire_and_forget_tasks(timeout: float = 5.0) -> int:
+def _other_loose_tasks(spare: Iterable[Optional[asyncio.Task]] = ()) -> List[asyncio.Task]:
+    """Every pending fire-and-forget task but the one asking and those it
+    names in *spare*: a task cannot end while it waits for itself, and does
+    not go on once it has cancelled itself."""
+    kept = {asyncio.current_task(), *spare}
+    return [task for task in list(_fire_and_forget_tasks) if task not in kept and not task.done()]
+
+
+async def end_fire_and_forget_tasks(timeout: float = 5.0, *, spare: Iterable[Optional[asyncio.Task]] = ()) -> int:
+    """End the other fire-and-forget tasks: cancel them, then give them
+    *timeout* seconds to take the cancellation. Returns how many are still
+    running. Never the calling task, nor a task in *spare*.
+
+    It replaces ``wait_for_fire_and_forget_tasks``, which WAITED for them
+    first. The kernel's shutdown called that from a fire-and-forget task of
+    its own: it waited the whole window for itself (and for every worker
+    loop, which never ends), then cancelled itself with the rest -- so the
+    steps after it never ran, in any stop (2026-12-27: 0 of 17 logs).
     """
-    Wait for all fire-and-forget tasks to complete.
-    
-    Useful during shutdown to ensure all background tasks complete.
-    
-    Args:
-        timeout: Maximum time to wait in seconds
-    
-    Returns:
-        Number of tasks that were still pending after timeout
-    """
-    if not _fire_and_forget_tasks:
+    tasks = _other_loose_tasks(spare)
+    if not tasks:
         return 0
-    
-    tasks = list(_fire_and_forget_tasks)
-    logger.debug(f"[FireAndForget] Waiting for {len(tasks)} pending tasks...")
-    
+    for task in tasks:
+        task.cancel()
     try:
-        done, pending = await asyncio.wait(tasks, timeout=timeout)
-        
-        # Cancel any remaining tasks
-        for task in pending:
-            task.cancel()
-        
-        return len(pending)
-    except Exception as e:
-        logger.debug(f"[FireAndForget] Wait error: {e}")
-        return len(tasks)
+        _done, pending = await asyncio.wait(tasks, timeout=timeout)
+    except Exception as e:  # noqa: BLE001
+        logger.debug(f"[FireAndForget] End error: {e}")
+        return sum(1 for task in tasks if not task.done())
+    return len(pending)
 
 
 # =============================================================================
@@ -2791,7 +2792,7 @@ __all__ = [
     "create_safe_task",
     "fire_and_forget",
     "get_pending_fire_and_forget_count",
-    "wait_for_fire_and_forget_tasks",
+    "end_fire_and_forget_tasks",
 
     # Shielded wait_for
     "shielded_wait_for",

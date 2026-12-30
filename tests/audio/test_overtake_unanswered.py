@@ -330,7 +330,7 @@ def test_install_wires_the_line_stop_to_the_link() -> None:
         def on(self, k: str, h: Any) -> None:
             pass
 
-        async def _send(self, p: Dict[str, Any]) -> bool:
+        async def send(self, p: Dict[str, Any]) -> bool:
             return True
 
         async def stop(self, request_id: Optional[str] = None, reason: str = "backend_stop") -> bool:

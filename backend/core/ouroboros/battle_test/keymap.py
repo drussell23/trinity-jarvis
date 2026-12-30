@@ -51,6 +51,7 @@ NEVER raises into an input path: every public function degrades to the
 defaults it was given.
 """
 from __future__ import annotations
+from backend.core import ref_prefixes
 
 try:
     from backend.core.state_dirs import get as _state_dirs
@@ -252,11 +253,11 @@ def _parse_single(token: str) -> Tuple[str, ...]:
         key = base
         if base in _PREFIXABLE:
             if "ctrl" in mods and "shift" in mods:
-                key = f"c-s-{base}"
+                key = f"{ref_prefixes.KEY_CTRL}{ref_prefixes.KEY_SHIFT}{base}"
             elif "ctrl" in mods:
-                key = f"c-{base}"
+                key = f"{ref_prefixes.KEY_CTRL}{base}"
             elif "shift" in mods:
-                key = f"s-{base}"
+                key = f"{ref_prefixes.KEY_SHIFT}{base}"
         elif mods - {"alt"}:
             raise KeystrokeError(
                 f"{token!r}: {base_raw} does not combine with "
@@ -268,7 +269,7 @@ def _parse_single(token: str) -> Tuple[str, ...]:
         if "ctrl" in mods:
             # ctrl+K == ctrl+k per Claude Code semantics (stylistic caps).
             ch = ch.lower()
-            key = f"c-{ch}"
+            key = f"{ref_prefixes.KEY_CTRL}{ch}"
         elif "shift" in mods:
             key = ch.upper()
         else:

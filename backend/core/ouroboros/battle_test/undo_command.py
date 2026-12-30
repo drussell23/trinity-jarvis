@@ -35,7 +35,8 @@ Authority invariant: this module runs ``git`` subprocess calls only.
 It never touches governance surfaces (Iron Gate, UrgencyRouter, risk
 tier, policy engine, FORBIDDEN_PATH, ToolExecutor protected-path).
 Operator-triggered only — no autonomous code path invokes
-``UndoExecutor.execute()``.
+``UndoExecutor.execute()``. An undo that has happened is said on the event
+spine for the operation that landed each commit (``op.undone``).
 """
 from __future__ import annotations
 
@@ -188,6 +189,22 @@ def _git(repo_root: Path, args: List[str], check: bool = False) -> subprocess.Co
 
 def _trim(s: str) -> str:
     return s.strip() if s else ""
+
+
+def _say_undone(plan: "UndoPlan", result: "UndoResult") -> None:
+    """Say on the event spine that each landing this ``/undo`` took back was
+    undone (``op_events.undone``) -- once it HAS been: a plan that was
+    previewed, refused or failed says nothing. A commit that no operation of
+    this process landed is passed over there. NEVER raises."""
+    if not result.executed:
+        return
+    try:
+        from backend.core.ouroboros.governance import op_events
+        why = f"taken back by the operator (/undo {len(plan.targets)})"
+        for target in plan.targets:
+            op_events.undone(target.sha, why)
+    except Exception:  # noqa: BLE001 -- reporting never fails an undo
+        logger.debug("[Undo] not said on the event spine", exc_info=True)
 
 
 # ---------------------------------------------------------------------------
@@ -497,8 +514,11 @@ class UndoExecutor:
             )
 
         if plan.mode == "hard":
-            return await self._execute_hard(plan)
-        return await self._execute_revert(plan)
+            result = await self._execute_hard(plan)
+        else:
+            result = await self._execute_revert(plan)
+        _say_undone(plan, result)
+        return result
 
     # ------------------------------------------------------------------
     # Revert mode (default) — preserves history with new revert commits

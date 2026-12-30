@@ -47,6 +47,14 @@ def test_roots_and_their_descendants_are_jarvis_and_named_by_owner():
                      200: "audiod", os.getpid(): SAMPLER}
 
 
+def test_the_sight_helper_is_counted_as_jarvis_with_the_policys_own_roles(tmp_path):
+    """It is started detached, so it is nobody's child: only its role makes its memory JARVIS's."""
+    b = _world()
+    b.add(201, 1, ["/r/native/jarvis-sightd", "run", "--parent", "100"], footprint_mb=40)
+    table = Table(b)
+    assert Roles(policy_settings(tmp_path).roles).assign(table.refresh(), table.added, os.getpid())[201] == "sight"
+
+
 def test_a_process_is_described_once_and_judged_once():
     b = _world()
     table, roles = Table(b), Roles(ROLES)

@@ -10,6 +10,9 @@
   finished ops spent, and every reader -- this cockpit, the predictive
   budget, the soak breaker -- reads the same growing total.
 
+* **Backlog** (§9): ``backlog_store.view`` of the file intake reads -- the
+  count ``/backlog`` lists. Read again only when the file changed.
+
 Every reader here NEVER raises: a fact it cannot read is left as None, and
 the view model keeps the value it had.
 """
@@ -17,7 +20,8 @@ the view model keeps the value it had.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional, Tuple
+import os
+from typing import Any, Dict, Optional, Tuple
 
 from backend.core.ouroboros.ui.cockpit_view_model import HintPriority, Spend
 
@@ -75,6 +79,23 @@ def agent_tree_min_ops() -> Optional[int]:
         return None
 
 
+def sense_stages() -> Optional[Dict[str, Tuple[str, ...]]]:
+    """Each sense's own stages of a spoken turn, as ``sense_turns.senses``
+    declares them (through its reader): what the timeline under a sense's
+    line in a turn block is drawn from. A sense that reads a milestone has
+    none. None when the section does not hold (its reader says so once):
+    the view model keeps what it had."""
+    try:
+        from backend.core.ouroboros.governance import sense_turns
+        found = sense_turns.policy()
+        if found is None:
+            return None
+        return {sense: tuple(declared.stages) for sense, declared in found.senses.items() if declared.stages}
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("[cockpit_sources] sense stages not read: %s", exc)
+        return None
+
+
 def current_mode() -> Optional[str]:
     """The effective rung's name, or None if it cannot be read."""
     try:
@@ -120,4 +141,30 @@ class SpendTally:
             return None
 
 
-__all__ = ["SpendTally", "agent_tree_min_ops", "current_mode", "hint_priority", "resting_mode"]
+class BacklogCount:
+    """How many goals wait in the backlog, as ``/backlog`` lists them. The
+    file is read again only when it changed (its time and size)."""
+
+    def __init__(self, path: Optional[os.PathLike] = None) -> None:
+        self._path, self._seen, self._count = path, None, None
+
+    def pending(self) -> Optional[int]:
+        """The count now, or None if it cannot be read. BLOCKS."""
+        try:
+            from backend.core.ouroboros.governance import backlog_store
+            path = self._path if self._path is not None else backlog_store.default_path()
+            try:
+                found = os.stat(path)
+                seen: Tuple[int, ...] = (found.st_mtime_ns, found.st_size)
+            except OSError:
+                seen = ()                           # no file: an empty backlog
+            if seen != self._seen:
+                self._count, self._seen = int(backlog_store.view(path)["pending"]), seen
+            return self._count
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("[cockpit_sources] backlog not read: %s", exc)
+            return None
+
+
+__all__ = ["BacklogCount", "SpendTally", "agent_tree_min_ops", "current_mode", "hint_priority", "resting_mode",
+           "sense_stages"]

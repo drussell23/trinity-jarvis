@@ -27,10 +27,11 @@ directory walk): call it off the event loop.
 from __future__ import annotations
 
 import logging
+import asyncio
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import List
+from typing import Any, Dict, List
 
 logger = logging.getLogger(__name__)
 
@@ -88,4 +89,28 @@ def prune_unvalidatable_bytecode(root: Path) -> PruneResult:
     return result
 
 
-__all__ = ["PruneResult", "prune_unvalidatable_bytecode"]
+#: The walks under way, by root: one at a time for each.
+_WALKING: Dict[str, Any] = {}
+
+
+def prune_off_loop(root: Path) -> int:
+    """Prune *root* without holding an event loop: asked on a loop's thread
+    (the boot's clean-up was, and the walk held the loop 2.8 s on
+    2026-12-27), the walk goes to the bounded off-loop pool -- one at a time
+    for a root -- and 0 is returned now; asked anywhere else it is done here
+    and its count returned. Stale bytecode is never imported (its source is
+    gone), so nothing waits for the walk. NEVER raises."""
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        return prune_unvalidatable_bytecode(root).removed
+    key = str(root)
+    if key not in _WALKING:
+        from backend.core.async_offload import call_off_loop
+        task = _WALKING[key] = loop.create_task(call_off_loop(prune_unvalidatable_bytecode, root),
+                                                 name="prune_stale_bytecode")
+        task.add_done_callback(lambda done: (_WALKING.pop(key, None), done.cancelled() or done.exception()))
+    return 0
+
+
+__all__ = ["PruneResult", "prune_off_loop", "prune_unvalidatable_bytecode"]

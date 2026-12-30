@@ -3228,16 +3228,10 @@ class GCPVMManager:
                 logger.debug("[GCPVMManager] Skipping init - shutdown detected after lock")
                 return
 
-            if not COMPUTE_AVAILABLE:
-                self._initialization_error = RuntimeError(
-                    "google-cloud-compute package not installed. "
-                    "Install with: pip install google-cloud-compute"
-                )
-                logger.warning(
-                    "ℹ️  GCP Compute Engine API not available. "
-                    "Spot VM creation disabled."
-                )
-                raise self._initialization_error
+            refused = _why_no_manager()
+            if refused is not None:
+                self._initialization_error = refused
+                raise refused
 
             logger.info("🚀 Initializing GCP VM Manager...")
 
@@ -11643,14 +11637,37 @@ async def get_gcp_vm_manager_with_force_enable() -> GCPVMManager:
     Returns:
         GCPVMManager with GCP enabled (if credentials available)
     """
-    # Set environment variable BEFORE resetting singleton
-    os.environ["GCP_ENABLED"] = "true"
+    # Set environment variable BEFORE resetting singleton -- only while GCP is on (cloud.gcp.enabled)
+    from backend.core import cloud_switch
+    if cloud_switch.may_switch_on("GCP_ENABLED"):
+        os.environ["GCP_ENABLED"] = "true"
 
     # Reset singleton to force re-creation with new config
     await reset_gcp_vm_manager_singleton()
 
     # Create new manager with fresh config (will read GCP_ENABLED=true)
     return await get_gcp_vm_manager()
+
+
+def _why_no_manager() -> Optional[RuntimeError]:
+    """Why no GCP VM manager may be initialized, else None: GCP is switched
+    off in the policy (``cloud.gcp.enabled`` -- it outranks every file and
+    the shell, backend/core/cloud_switch), or the Compute client is not
+    installed.
+
+    Asked BEFORE anything is built. Switched off, the manager used to build
+    its API clients, a cost tracker and a Redis listener and only then be
+    refused -- at boot, and twice more at every stop (2026-12-27 16:23:11,
+    16:57:03, 16:57:04)."""
+    from backend.core import cloud_switch
+    if not cloud_switch.gcp_enabled():
+        logger.debug("[GCPVMManager] not initialized: GCP is switched off (cloud.gcp.enabled)")
+        return RuntimeError("GCP is switched off (cloud.gcp.enabled is false in the policy file)")
+    if not COMPUTE_AVAILABLE:
+        logger.warning("ℹ️  GCP Compute Engine API not available. Spot VM creation disabled.")
+        return RuntimeError("google-cloud-compute package not installed. "
+                            "Install with: pip install google-cloud-compute")
+    return None
 
 
 async def get_gcp_vm_manager(config: Optional[VMManagerConfig] = None) -> GCPVMManager:

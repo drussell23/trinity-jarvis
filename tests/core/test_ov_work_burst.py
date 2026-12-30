@@ -386,6 +386,10 @@ def test_a_stop_or_an_end_returns_the_burst_and_stops_following(world, started, 
         await sibling.stop()
         await asyncio.sleep(0)
         first = (follower.cancelled() or follower.done(), burst.events, sibling._burst, sibling._working)
+        # A stop is for good (2026-12-27: nothing starts a stopped sibling again), so the
+        # second O+V is the next kernel's: its own sibling, the same measurement on disk.
+        assert (await sibling.bring_up()).state == ovs.NOT_STARTED
+        sibling = ovs.OvSibling(spawner=started)
         await sibling.bring_up()
         await sibling.burst_to(True)
         second = sibling._burst

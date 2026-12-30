@@ -166,12 +166,16 @@ def records(repo_root: Any) -> List[Dict[str, Any]]:
 
 
 def pending(repo_root: Any, reached: Callable[[str, str], Optional[bool]]) -> List[Dict[str, Any]]:
-    """The ready landings still waiting to reach their target."""
-    return [
+    """The ready landings still waiting to reach their target, less those set
+    aside because they broke a boot (``landing_quarantine``)."""
+    from backend.core.ouroboros.governance import landing_quarantine
+    rows = [
         row
         for row in records(repo_root)
         if reached(str(row["sha"]), str(row.get("target") or "")) is not True
     ]
+    held = landing_quarantine.why_held(repo_root, [str(row["sha"]) for row in rows], reached)
+    return [row for row in rows if str(row["sha"]) not in held]
 
 
 def awaiting_stamp(

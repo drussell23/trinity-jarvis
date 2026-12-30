@@ -30,7 +30,6 @@ phase_runners / iron_gate / providers imports.
 """
 from __future__ import annotations
 
-import importlib
 import pathlib
 
 import pytest
@@ -264,7 +263,6 @@ def test_master_flag_default_true(monkeypatch):
         "JARVIS_CLAUDE_CIRCUIT_BREAKER_ENABLED", raising=False,
     )
     import backend.core.ouroboros.governance.claude_circuit_breaker as m
-    importlib.reload(m)
     assert m.is_enabled() is True
 
 
@@ -274,7 +272,6 @@ def test_master_flag_explicit_falsy_hot_reverts(monkeypatch):
         monkeypatch.setenv(
             "JARVIS_CLAUDE_CIRCUIT_BREAKER_ENABLED", falsy,
         )
-        importlib.reload(m)
         assert m.is_enabled() is False
 
 
@@ -283,7 +280,6 @@ def test_threshold_env_override(monkeypatch):
         "JARVIS_CLAUDE_CIRCUIT_BREAKER_THRESHOLD", "5",
     )
     import backend.core.ouroboros.governance.claude_circuit_breaker as m
-    importlib.reload(m)
     b = m.ClaudeCircuitBreaker()
     assert b._failure_threshold == 5
 
@@ -293,7 +289,6 @@ def test_recovery_window_env_override(monkeypatch):
         "JARVIS_CLAUDE_CIRCUIT_BREAKER_RECOVERY_S", "60",
     )
     import backend.core.ouroboros.governance.claude_circuit_breaker as m
-    importlib.reload(m)
     b = m.ClaudeCircuitBreaker()
     assert b._recovery_window_s == 60.0
 

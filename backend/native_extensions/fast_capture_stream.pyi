@@ -5,7 +5,27 @@ from __future__ import annotations
 import collections.abc
 import datetime
 import typing
-__all__: list[str] = ['CaptureStream', 'FilterGate', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'host_time_ns', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
+__all__: list[str] = ['CaptureScope', 'CaptureStream', 'FilterGate', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'host_time_ns', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
+class CaptureScope:
+    """
+    What a stream may show, and whether that hides something shown before (capture_scope.h)
+    """
+    def __init__(self, applications: collections.abc.Sequence[str], except_windows: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> None:
+        ...
+    def everything(self) -> bool:
+        """
+        Whether it is the whole desktop
+        """
+    def excepts(self, window: typing.SupportsInt | typing.SupportsIndex) -> bool:
+        ...
+    def includes(self, application: str) -> bool:
+        """
+        Whether that application is in it ("": one that cannot be named)
+        """
+    def narrows(self, before: CaptureScope) -> bool:
+        """
+        Whether it hides anything *before* may have shown
+        """
 class StreamFrame:
     def __init__(self) -> None:
         ...

@@ -1171,7 +1171,7 @@ def _stub_install(monkeypatch: pytest.MonkeyPatch) -> Any:
         def on(self, kind: str, fn: Any) -> None:
             pass
 
-        async def _send(self, msg: Dict[str, Any]) -> bool:
+        async def send(self, msg: Dict[str, Any]) -> bool:
             return True
 
         async def set_asr_context(self, phrases: Any, digest: str) -> bool:
@@ -1469,41 +1469,6 @@ def capture_loop(gap: Gap, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> D
     return state
 
 
-def test_the_screencapture_frame_is_encoded_off_the_loop(gap: Gap, capture_loop: Dict[str, Any]) -> None:
-    import base64
-
-    frame, health = asyncio.run(gap.watch(capture_loop["loop"]._screencapture_fallback()))
-    assert health["stalls"] == 0, gap.held(health)
-    assert capture_loop["encoded_on_loop_thread"] == [False]
-    assert base64.b64decode(frame)[:8] == b"\x89PNG\r\n\x1a\n"
-    assert capture_loop["loop"]._cu_scale == (1440 / 1280, 900 / 800)
-    assert capture_loop["spawned"][0][:4] == ("screencapture", "-x", "-m", "-C")
-    assert list(capture_loop["dir"].iterdir()) == []                 # its temp file removed
-
-
-def test_a_capture_folder_that_exists_already_is_used(capture_loop: Dict[str, Any]) -> None:
-    capture_loop["dir"].mkdir(parents=True)
-    assert asyncio.run(capture_loop["loop"]._screencapture_fallback())
-    assert list(capture_loop["dir"].iterdir()) == []
-
-
-def test_a_failed_screencapture_leaves_no_file_and_no_frame(capture_loop: Dict[str, Any]) -> None:
-    capture_loop["rc"] = 1
-    assert asyncio.run(capture_loop["loop"]._screencapture_fallback()) is None
-    assert capture_loop["encoded_on_loop_thread"] == [] and list(capture_loop["dir"].iterdir()) == []
-
-
-def test_an_unreadable_capture_is_an_error_not_a_frame(capture_loop: Dict[str, Any],
-                                                       monkeypatch: pytest.MonkeyPatch) -> None:
-    from backend.vision import lean_loop
-
-    def unreadable(self: Any, path: str) -> str:
-        raise OSError("cannot identify image file")
-    monkeypatch.setattr(lean_loop.LeanVisionLoop, "_encode_cu_file", unreadable)
-    assert asyncio.run(capture_loop["loop"]._screencapture_fallback()) is None
-    assert list(capture_loop["dir"].iterdir()) == []
-
-
 def test_the_windows_grab_is_encoded_off_the_loop(gap: Gap, capture_loop: Dict[str, Any],
                                                   monkeypatch: pytest.MonkeyPatch) -> None:
     from PIL import Image, ImageGrab
@@ -1512,13 +1477,3 @@ def test_the_windows_grab_is_encoded_off_the_loop(gap: Gap, capture_loop: Dict[s
     frame, health = asyncio.run(gap.watch(capture_loop["loop"]._imagegrab_capture()))
     assert health["stalls"] == 0, gap.held(health)
     assert frame and capture_loop["encoded_on_loop_thread"] == [False]
-
-
-def test_discarding_a_file_that_is_gone_is_fine(tmp_path: Path) -> None:
-    from backend.vision.lean_loop import LeanVisionLoop
-
-    there = tmp_path / "x.png"
-    there.write_bytes(b"x")
-    LeanVisionLoop._discard_file(str(there))
-    LeanVisionLoop._discard_file(str(there))
-    assert not there.exists()

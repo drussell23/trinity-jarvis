@@ -8959,34 +8959,30 @@ class CandidateGenerator:
 
     async def _asked_goal_tries_primary_first(self, context: OperationContext) -> bool:
         """True when this IMMEDIATE operation is a person's goal, the policy
-        says such goals take the cheapest lane first, both paid lanes are
-        allowed and priced, and the primary (DoubleWord) is forecast cheaper
-        than the fallback (Claude) for a call of this class. Anything unknown
-        keeps Claude direct. NEVER raises."""
+        says such goals take the cheapest lane first, and of the lanes that
+        can be used now (``lane_descriptor``: allowed, up and priced) the
+        primary (DoubleWord) is forecast cheapest to complete with. A lane
+        that cannot be used is not a candidate, so with Claude off or down the
+        primary goes first. With no candidate, Claude direct. NEVER raises."""
         try:
             from backend.core import spend_estimate
-            from backend.core.ouroboros.governance import metered_claude, paid_lanes
+            from backend.core.ouroboros.governance import lane_descriptor, metered_claude
 
             if spend_estimate.policy().immediate_asked_lanes != "cheapest_first":
                 return False
             if self._fallback is None or not metered_claude.asked_by_a_person(context):
                 return False
-            quotes = []
-            for lane, provider in (("doubleword", self._primary), ("claude", self._fallback)):
-                if not paid_lanes.allowed_verdict(lane).allowed:
-                    return False
-                quote = await spend_estimate.forecast(
-                    lane, str(getattr(provider, "_model", "") or ""), job=metered_claude.ledger_job())
-                if quote is None:
-                    return False
-                quotes.append(quote.usd)
-            cheaper = quotes[0] < quotes[1]
+            lanes = await lane_descriptor.describe(
+                [("doubleword", str(getattr(self._primary, "_model", "") or "")),
+                 ("claude", str(getattr(self._fallback, "_model", "") or ""))],
+                context, metered_claude.ledger_job())
+            first = lane_descriptor.cheapest(lanes)
             logger.info(
-                "[CandidateGenerator] IMMEDIATE asked goal: forecast doubleword=$%.4f "
-                "claude=$%.4f — %s first op=%s", quotes[0], quotes[1],
-                "doubleword" if cheaper else "claude", getattr(context, "op_id", "?")[:16],
+                "[CandidateGenerator] IMMEDIATE asked goal: %s — %s first op=%s",
+                " ".join(lane.said() for lane in lanes), first.name if first else "no lane usable, claude",
+                getattr(context, "op_id", "?")[:16],
             )
-            return cheaper
+            return first is lanes[0]
         except Exception:  # noqa: BLE001 — a ranking fault keeps the route as it was
             logger.debug("[CandidateGenerator] lane ranking skipped", exc_info=True)
             return False

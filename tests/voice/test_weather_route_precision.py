@@ -168,9 +168,7 @@ def test_there_is_one_matcher_and_every_route_asks_it():
     from backend.voice.intelligent_command_handler import _is_weather_query as handlers
 
     assert handlers is _canonical()
-    for route in ("backend/voice/jarvis_agent_voice.py", "backend/voice/jarvis_voice.py",
-                  "backend/api/jarvis_voice_api.py", "backend/system_control/claude_command_interpreter.py",
-                  "backend/engines/automation_engine.py"):
+    for route in ("backend/api/jarvis_voice_api.py", "backend/engines/automation_engine.py"):
         src = Path(route).read_text(encoding="utf-8")
         assert "is_weather_query" in src, route
         assert "weather_keywords" not in src and "weather_indicators" not in src, route

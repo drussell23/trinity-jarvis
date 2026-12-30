@@ -29,6 +29,16 @@ def ext():
     return importlib.import_module("backend.native_extensions.fast_capture_stream")
 
 
+@pytest.fixture(autouse=True)
+def no_sight_daemon(monkeypatch):
+    """The ring's writer is in this process (scripted): no sight daemon is started."""
+    from backend.vision.realtime.frame_pipeline import FramePipeline
+
+    async def none(_self):
+        pass
+    monkeypatch.setattr(FramePipeline, "_ready_sight", none)
+
+
 @pytest.fixture
 def harness(monkeypatch, tmp_path):
     """A pipeline whose SCK thread is a scripted RingWriter."""
@@ -139,7 +149,8 @@ def test_a_still_screen_wakes_nothing_but_a_change_does(harness):
         writer.write(px(1), 1)
         assert await until(lambda: pipeline.latest_frame is not None)
         seen = pipeline._frame_counter
-        for i in range(20):                              # deliveries of an unchanged picture
+        # Deliveries of an unchanged picture; fewer than the ring holds, since one that lapped counts as changed.
+        for i in range(ext().ring_layout()["slot_count"] - 1):
             writer.beat(ext().ring_clock_ns())
             writer.write(px(1), 2 + i, status=0, dirty=[(0, 0, 0, 0)])
         await asyncio.sleep(0.05)                        # (nothing to wait for: it must NOT wake)
@@ -179,17 +190,13 @@ def test_a_capture_not_authorised_is_terminal_and_no_other_backend_stands_in(mon
         return types.SimpleNamespace(ok=True, reason="")
     monkeypatch.setattr(native_build, "ensure", built)
     monkeypatch.setenv("VISION_CAPTURE_BACKEND", "auto")
-    fallbacks = []
 
     def refused(self, target_fps, buffer_frames):
         self._start_state, self._start_error = "permission_denied", "the stream did not start: declined (-3801)"
         return False
 
-    async def coregraphics(self):
-        fallbacks.append(1)
     monkeypatch.setattr(FramePipeline, "_start_sck_background_thread", refused)
-    monkeypatch.setattr(FramePipeline, "_coregraphics_capture_loop", coregraphics)
-    pipeline = FramePipeline(use_sck=False)                       # the main display: it HAS a fallback
+    pipeline = FramePipeline(use_sck=False)
     with pytest.raises(RuntimeError, match="-3801"):
         asyncio.run(pipeline._sck_capture_loop())
-    assert pipeline.failure_terminal and "-3801" in pipeline.failure and fallbacks == []
+    assert pipeline.failure_terminal and "-3801" in pipeline.failure

@@ -4,7 +4,7 @@ Lean Vision Loop -- stripped-down 3-step see-think-act loop.
 Replaces the 12-hop pipeline (FramePipeline -> VisionRouter -> L1/L2/L3 ->
 ActionExecutor -> Verifier) with a tight loop:
 
-    1. CAPTURE  -- async screencapture (no fork crash)
+    1. CAPTURE  -- the screen stream's newest picture (shared memory)
     2. THINK    -- direct Claude Vision API (no L1/L2 routing)
     3. ACT      -- pointer actions without the user's cursor (backend.core.cursor_free) + clipboard
 
@@ -20,10 +20,10 @@ All tunables are environment-variable driven -- zero hardcoding.
 """
 from __future__ import annotations
 
-from backend.core import capture_gate
 import asyncio
 import base64
 import io
+import itertools
 import threading
 import json
 import logging
@@ -32,19 +32,18 @@ import re
 import sys
 import time
 import uuid
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
 # ---------------------------------------------------------------------------
 # Environment-driven tunables
 # ---------------------------------------------------------------------------
-_MAX_TURNS = int(os.environ.get("VISION_LEAN_MAX_TURNS", "10"))
-_OVERALL_TIMEOUT_S = float(os.environ.get("VISION_LEAN_TIMEOUT_S", "180"))
+# 0 (the default): no time limit. A task ends when it is done, stuck (loop_state),
+# out of budget (task_budget) or cancelled -- never because it is long.
+_OVERALL_TIMEOUT_S = float(os.environ.get("VISION_LEAN_TIMEOUT_S", "0"))
 _VISION_TIMEOUT_S = float(os.environ.get("VISION_LEAN_TIMEOUT_S", "30"))
 _CAPTURE_TIMEOUT_S = float(os.environ.get("VISION_LEAN_CAPTURE_TIMEOUT_S", "5"))
-_MAX_IMAGE_DIM = int(os.environ.get("VISION_LEAN_MAX_IMAGE_DIM", "1024"))
-_JPEG_QUALITY = int(os.environ.get("VISION_LEAN_JPEG_QUALITY", "70"))
 
 # --- Vision model routing ---
 # 1. The Mind (local_vision_client -> J-Prime): it picks the model that sees
@@ -110,7 +109,10 @@ def _in_cu_frame(response: Optional[Dict[str, Any]], *, grid: Optional[int],
 _CU_MAX_TOKENS = int(os.environ.get("VISION_CU_MAX_TOKENS", "4096"))
 _CU_THINKING_BUDGET = int(os.environ.get("VISION_CU_THINKING_BUDGET", "1024"))
 _CU_PRUNE_AFTER = int(os.environ.get("VISION_CU_PRUNE_SCREENSHOTS", "10"))
-_CU_MAX_TURNS = int(os.environ.get("VISION_CU_MAX_TURNS", "20"))
+# 0 (the default): no step limit, as for _OVERALL_TIMEOUT_S.
+_CU_MAX_TURNS = int(os.environ.get("VISION_CU_MAX_TURNS", "0"))
+#: Screenshots the agentic prompt shows; older pictures are let go.
+_FRAMES_SHOWN = 3
 _CU_SYSTEM = (
     "You are JARVIS, an AI assistant with REAL-TIME VISION controlling a\n"
     "macOS desktop. You can SEE the screen at 60fps. You are NOT blind.\n"
@@ -144,6 +146,23 @@ _CU_SYSTEM = (
     "   appears as a sent bubble. Only then is the task complete.\n"
 )
 
+
+
+def _turns() -> Iterable[int]:
+    """The turns a task may take: 1, 2, 3, ... to the operator's cap, if one is set."""
+    return range(1, _CU_MAX_TURNS + 1) if _CU_MAX_TURNS > 0 else itertools.count(1)
+
+
+def _remember_look(frames: List[Tuple[str, str]], png: str, action_log: List[Dict[str, Any]]) -> None:
+    """Add this turn's picture to *frames*, captioned with the act it followed. A picture
+    the prompt will no longer show is let go; its caption stays."""
+    caption = ""
+    if action_log:
+        last = action_log[-1]
+        caption = f"After: {last.get('action', '?')} → {last.get('result', '?')}"
+    frames.append((png, caption))
+    for old in range(len(frames) - _FRAMES_SHOWN):
+        frames[old] = ("", frames[old][1])
 
 
 def _budget_stop(turn: int, action_log: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -189,8 +208,6 @@ class LeanVisionLoop:
 
     def __init__(self) -> None:
         self._screen_size: Optional[Tuple[int, int]] = None  # logical px
-        # Track the downscale ratio when image exceeds _MAX_IMAGE_DIM
-        self._last_coord_scale: float = 1.0
         # Computer Use coordinate scale (logical_screen / cu_display)
         self._cu_scale: Optional[Tuple[float, float]] = None
         # Visual Telemetry: monotonic perception counter
@@ -218,8 +235,8 @@ class LeanVisionLoop:
     # ------------------------------------------------------------------
 
     async def run(self, goal: str) -> Dict[str, Any]:
-        """Run the vision loop until the goal is achieved or turns exhaust,
-        inside the task's budget (``task_budget`` profile ``vision_task``).
+        """Run the vision loop until the goal is achieved, it is stuck, or it is
+        cancelled, inside the task's budget (``task_budget`` profile ``vision_task``).
 
         Returns a dict with keys: success, result, turns, action_log.
         """
@@ -233,7 +250,7 @@ class LeanVisionLoop:
         try:
             result = await asyncio.wait_for(
                 self._loop(goal),
-                timeout=_OVERALL_TIMEOUT_S,
+                timeout=_OVERALL_TIMEOUT_S if _OVERALL_TIMEOUT_S > 0 else None,
             )
             logger.info(
                 "[LeanVision] === END === success=%s turns=%s result=%s",
@@ -332,14 +349,14 @@ class LeanVisionLoop:
         # VisionCortex scene context (injected on first turn)
         scene_context = self._get_scene_context()
 
-        for turn in range(1, _CU_MAX_TURNS + 1):
+        for turn in _turns():
             stop = _budget_stop(turn, action_log)
             if stop is not None:
                 return stop
             turn_start = time.monotonic()
             logger.info(
-                "[LeanVision:AG] --- Turn %d/%d --- goal: %s",
-                turn, _CU_MAX_TURNS, goal[:60],
+                "[LeanVision:AG] --- Turn %d --- goal: %s",
+                turn, goal[:60],
             )
 
             # ---- 1. LOOK (the picture, its windows, the target window's
@@ -368,14 +385,7 @@ class LeanVisionLoop:
                         "turns": turn, "action_log": action_log}
             hint = verdict.why if verdict.kind == "pivot" else ""
 
-            annotation = ""
-            if action_log:
-                last = action_log[-1]
-                annotation = (
-                    f"After: {last.get('action', '?')} "
-                    f"→ {last.get('result', '?')}"
-                )
-            frames.append((b64_png, annotation))
+            _remember_look(frames, b64_png, action_log)
 
             # ---- 2. THINK (multi-image visual history → model cascade) ----
             response = await self._agentic_think(
@@ -657,8 +667,8 @@ class LeanVisionLoop:
         the same whichever model reads it) with a pivot when progress
         stalled (*hint*)."""
         # Include last 3 screenshots for visual context (≈3K-4.5K tokens)
-        recent = frames[-3:]
-        offset = max(0, len(frames) - 3)
+        recent = frames[-_FRAMES_SHOWN:]
+        offset = max(0, len(frames) - _FRAMES_SHOWN)
 
         content: list = []
         for i, (b64_png, annotation) in enumerate(recent):
@@ -717,7 +727,7 @@ class LeanVisionLoop:
         user_text = (
             f"GOAL: {goal}\n\n"
             f"{context_line}"
-            f"TURN: {turn}/{_CU_MAX_TURNS}\n\n"
+            f"TURN: {turn}\n\n"
             f"ACTION HISTORY:\n{history}\n\n"
             f"{no_effect_line}"
             "The screenshots above show your screen. The LAST is current.\n"
@@ -979,11 +989,11 @@ class LeanVisionLoop:
         messages: list = [{"role": "user", "content": goal}]
         action_log: List[Dict[str, Any]] = []
 
-        for turn in range(1, _CU_MAX_TURNS + 1):
+        for turn in _turns():
             stop = _budget_stop(turn, action_log)
             if stop is not None:
                 return stop
-            logger.info("[LeanVision:CU] --- Turn %d/%d ---", turn, _CU_MAX_TURNS)
+            logger.info("[LeanVision:CU] --- Turn %d ---", turn)
 
             try:
                 extra: Dict[str, Any] = {"tools": tools}
@@ -1189,7 +1199,7 @@ class LeanVisionLoop:
 
         Args:
             b64_png: The base64-encoded PNG the agent will reason over.
-            source: Capture source identifier (shm_direct, stream_started, screencapture).
+            source: Capture source identifier (shm_direct, stream_started).
 
         Returns:
             Absolute path to the saved artifact, or None on failure.
@@ -1363,17 +1373,12 @@ class LeanVisionLoop:
         1. SHM ring buffer direct read (VisionActivator's SCK)  — sub-10ms
         2. The same stream, started by its one owner (VisionActivator),
            then tier 1 again once its first frame is there
-        3. screencapture subprocess                              — ~200ms
 
-        v308.0: Added SHM direct read at tier 1.  When JARVIS runs as a
-        launchd agent (PPID=1), subprocess-based capture (tiers 2-3)
-        fails because the child process inherits a different TCC context
-        that lacks Screen Recording permission.  SHM is in-process — it
-        reads from the ScreenCaptureKit pipeline that VisionActivator
-        starts, which has the correct TCC grant.
+        There is no third: a screen that cannot be streamed is not seen, and
+        the stream's owner says why.
 
-        Windows has none of the macOS tiers (SCK shared memory, Quartz,
-        screencapture); it captures in-process with ImageGrab.
+        Windows has none of the macOS tiers (the SCK stream and its
+        shared memory); it captures in-process with ImageGrab.
         """
         if sys.platform == "win32":
             result = await self._imagegrab_capture()
@@ -1392,17 +1397,22 @@ class LeanVisionLoop:
         if result is not None:
             self._capture_source = "stream_started"
             return result
-
-        # --- Tier 3: screencapture subprocess (last resort) ---
-        result = await self._screencapture_fallback()
-        if result is not None:
-            self._capture_source = "screencapture"
         return result
 
     async def _shm_direct(self) -> Optional[str]:
         """:meth:`_try_shm_direct` off the event loop: a full frame resized
         (LANCZOS) and encoded as PNG -- 0.5 s on the loop under memory
-        pressure (live 2026-11-30, "what's happening in the video")."""
+        pressure (live 2026-11-30, "what's happening in the video").
+        Reading is this task's use of its lease on the stream; None when it
+        was taken back (the next tier asks its owner for a fresh one)."""
+        from backend.core.leases import LeaseRevokedError
+        from backend.vision.vision_activator import VisionActivator
+        try:
+            VisionActivator.get_instance().reading()
+        except LeaseRevokedError as exc:
+            logger.info("[LeanLoop] the stream was taken back: %s", exc)
+            return None
+
         def locked() -> Optional[str]:
             with self._shm_lock:                # one reader, one read at a time (threads)
                 return self._try_shm_direct()
@@ -1505,7 +1515,7 @@ class LeanVisionLoop:
                            "the policy (%s): the stream is not started for a capture", exc)
             return None
         if not await VisionActivator.get_instance().ensure_vision():
-            logger.info("[LeanLoop] the capture stream could not be started: screencapture next")
+            logger.info("[LeanLoop] the capture stream could not be started: nothing is seen")
             return None
 
         async def first_frame() -> Optional[str]:
@@ -1559,59 +1569,6 @@ class LeanVisionLoop:
         except Exception as exc:
             logger.error("[LeanVision:CU] ImageGrab capture error: %s", exc)
             return None
-
-    def _encode_cu_file(self, path: str) -> str:
-        """:meth:`_encode_cu_frame` of the PNG at *path* -- read, decoded,
-        resized and encoded on the calling thread (an offload worker)."""
-        from PIL import Image
-
-        with Image.open(path) as img:
-            return self._encode_cu_frame(img)
-
-    @staticmethod
-    def _discard_file(path: str) -> None:
-        """Remove *path*; gone already is fine."""
-        try:
-            os.unlink(path)
-        except OSError:
-            pass
-
-    async def _screencapture_fallback(self) -> Optional[str]:
-        """Fallback: capture via screencapture subprocess (~200ms).
-
-        Everything but the capture's own child runs off the event loop: the
-        file's folder, the PNG's read, decode, LANCZOS resize, re-encode and
-        base64 (``_encode_cu_file``), and its removal -- a full-screen frame
-        is CPU work the loop held during turns (2026-11-25 22:26:23)."""
-        from backend.core.async_offload import call_off_loop
-
-        tmp_path = os.path.join(_TMP_DIR, f"cu_{uuid.uuid4().hex[:8]}.png")
-
-        try:
-            await call_off_loop(os.makedirs, _TMP_DIR, exist_ok=True)
-            proc = await asyncio.create_subprocess_exec(
-                capture_gate.screencapture(), "-x", "-m", "-C", tmp_path,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            rc = await asyncio.wait_for(proc.wait(), timeout=_CAPTURE_TIMEOUT_S)
-            if rc != 0:
-                logger.error("[LeanVision:CU] screencapture exit code %d", rc)
-                return None
-
-            return await call_off_loop(self._encode_cu_file, tmp_path)
-
-        except asyncio.TimeoutError:
-            logger.error("[LeanVision:CU] screencapture timed out")
-            return None
-        except Exception as exc:
-            logger.error("[LeanVision:CU] capture error: %s", exc)
-            return None
-        finally:
-            try:
-                await call_off_loop(self._discard_file, tmp_path)
-            except Exception:  # noqa: BLE001 -- a leftover temp file is harmless
-                pass
 
     # ------------------------------------------------------------------
     # Computer Use — coordinate mapping
@@ -1835,128 +1792,6 @@ class LeanVisionLoop:
                 img_ref.clear()
                 img_ref["type"] = "text"
                 img_ref["text"] = "[earlier screenshot omitted]"
-
-    # ------------------------------------------------------------------
-    # Legacy: Step 1: CAPTURE
-    # ------------------------------------------------------------------
-
-    async def _capture_screen(
-        self,
-    ) -> Tuple[Optional[str], int, int]:
-        """Capture screenshot — tries FramePipeline first, falls back to screencapture.
-
-        Returns (base64_jpeg, width, height) or (None, 0, 0) on failure.
-        Image is downscaled to logical screen resolution so Claude coords
-        map directly to the actuator's coordinate space.
-        """
-        # --- Primary: FramePipeline.latest_frame (sub-10ms if running) ---
-        frame_data = self._try_frame_pipeline()
-        if frame_data is not None:
-            return self._process_frame(frame_data)
-
-        # --- Fallback: screencapture subprocess ---
-        return await self._capture_via_subprocess()
-
-    def _try_frame_pipeline(self):
-        """Try to get latest frame from the existing FramePipeline/VisionCortex."""
-        for import_path in (
-            "backend.vision.realtime.frame_pipeline",
-            "vision.realtime.frame_pipeline",
-        ):
-            try:
-                import importlib
-                mod = importlib.import_module(import_path)
-                # Try VisionCortex singleton
-                try:
-                    cortex_mod = importlib.import_module(import_path.replace("frame_pipeline", "vision_cortex"))
-                    cortex_cls = getattr(cortex_mod, "VisionCortex", None)
-                    if cortex_cls and hasattr(cortex_cls, "get_instance"):
-                        cortex = cortex_cls.get_instance()
-                        if cortex and hasattr(cortex, "_pipeline") and cortex._pipeline:
-                            frame = cortex._pipeline.latest_frame
-                            if frame is not None:
-                                logger.info("[LeanVision] Frame from VisionCortex (sub-10ms)")
-                                return frame
-                except Exception:
-                    pass
-
-                break  # Import succeeded but no frame available
-            except ImportError:
-                continue
-        return None
-
-    def _process_frame(self, frame_data) -> Tuple[Optional[str], int, int]:
-        """Convert a FrameData (numpy RGB array) to base64 JPEG."""
-        try:
-            from PIL import Image
-            img = Image.fromarray(frame_data.data)
-            if img.mode == "RGBA":
-                img = img.convert("RGB")
-            return self._downscale_and_encode(img)
-        except Exception as exc:
-            logger.warning("[LeanVision] FramePipeline frame processing failed: %s", exc)
-            return None, 0, 0
-
-    async def _capture_via_subprocess(self) -> Tuple[Optional[str], int, int]:
-        """Fallback: capture via screencapture subprocess."""
-        os.makedirs(_TMP_DIR, exist_ok=True)
-        tmp_path = os.path.join(_TMP_DIR, f"lean_{uuid.uuid4().hex[:8]}.png")
-
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                capture_gate.screencapture(), "-x", "-m", "-C", tmp_path,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            returncode = await asyncio.wait_for(
-                proc.wait(), timeout=_CAPTURE_TIMEOUT_S,
-            )
-            if returncode != 0:
-                logger.error("[LeanVision] screencapture exit code %d", returncode)
-                return None, 0, 0
-
-            from PIL import Image
-            img = Image.open(tmp_path)
-            if img.mode == "RGBA":
-                img = img.convert("RGB")
-            return self._downscale_and_encode(img)
-
-        except asyncio.TimeoutError:
-            logger.error("[LeanVision] screencapture timed out (%.1fs)", _CAPTURE_TIMEOUT_S)
-            return None, 0, 0
-        except Exception as exc:
-            logger.error("[LeanVision] capture error: %s", exc)
-            return None, 0, 0
-        finally:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
-
-    def _downscale_and_encode(self, img) -> Tuple[Optional[str], int, int]:
-        """Downscale PIL image to logical screen coords and encode as base64 JPEG."""
-        from PIL import Image as _Image
-        capture_w, capture_h = img.size
-
-        # Downscale to logical screen resolution so Claude coords = actuator coords
-        logical_w, logical_h = self._get_logical_screen_size()
-        if logical_w > 0 and logical_h > 0 and (capture_w, capture_h) != (logical_w, logical_h):
-            img = img.resize((logical_w, logical_h), _Image.Resampling.LANCZOS)
-
-        # If still over max dimension, downscale further
-        cur_w, cur_h = img.size
-        if max(cur_w, cur_h) > _MAX_IMAGE_DIM:
-            ratio = _MAX_IMAGE_DIM / max(cur_w, cur_h)
-            img = img.resize((int(cur_w * ratio), int(cur_h * ratio)), _Image.Resampling.LANCZOS)
-            self._last_coord_scale = 1.0 / ratio
-        else:
-            self._last_coord_scale = 1.0
-
-        buf = io.BytesIO()
-        img.save(buf, format="JPEG", quality=_JPEG_QUALITY)
-        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
-        final_w, final_h = img.size
-        return b64, final_w, final_h
 
     def _get_logical_screen_size(self) -> Tuple[int, int]:
         """Get the logical (non-Retina) screen dimensions.

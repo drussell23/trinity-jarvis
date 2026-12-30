@@ -1120,17 +1120,10 @@ def _load_topology() -> ProviderTopology:
         return _EMPTY_TOPOLOGY
 
     try:
-        import yaml  # pyyaml is already a project dep
-    except ImportError:
-        logger.warning(
-            "[ProviderTopology] PyYAML not importable — topology disabled. "
-            "Install pyyaml to enable strict cognitive segmentation.",
-        )
-        return _EMPTY_TOPOLOGY
-
-    try:
-        raw_text = path.read_text(encoding="utf-8")
-        raw = yaml.safe_load(raw_text) or {}
+        # The file as its one reader already parsed it (no disk access while it is
+        # followed): parsing it a second time here held the event loop ~300 ms a call.
+        from backend.core import policy_file
+        raw = policy_file.sections()
     except Exception as exc:
         logger.warning(
             "[ProviderTopology] Failed to parse %s (%s: %s) — "

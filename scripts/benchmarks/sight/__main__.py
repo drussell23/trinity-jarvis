@@ -4,9 +4,10 @@ from __future__ import annotations
 import argparse
 import asyncio
 import sys
-from typing import Any, List
+from typing import Any, Awaitable, Callable, Dict, List
 
 from . import budget, endtoend, guards, host, level0, level1, level2, level3, observe, rows, settings, summary, validity
+from .phase0 import run as phase0
 from .settings import Refused
 
 EXIT_OK, EXIT_USAGE, EXIT_REFUSED, EXIT_FAILED, EXIT_CAPPED, EXIT_INVALID = 0, 2, 3, 1, 4, 5
@@ -36,6 +37,7 @@ def _arguments(argv: List[str]) -> argparse.Namespace:
     for level in (capture, notice, reading):             # level 3 has no such flag: its pictures leave the machine
         level.add_argument("--allow-full-display", action="store_true",
                            help="capture the whole display instead of the test window (local levels only)")
+    phase0.arguments(commands)
     commands.add_parser("summary", help="read a run back").add_argument("runs", nargs="+")
     return parser.parse_args(argv)
 
@@ -108,12 +110,20 @@ def run_level(args: argparse.Namespace) -> int:
     except Refused as exc:
         print(f"[sight_bench] refused: {exc}", file=sys.stderr)
         return EXIT_REFUSED
+    return _measured(level, args.condition, lambda recorder: _header(module, target, cases, seed, recorder),
+                     lambda run: module.run_cases(run, cases, seed=seed, target=target, os_reader=os_reader))
+
+
+def _measured(level: int, condition: str, header: Callable[[str], Dict[str, Any]],
+              body: Callable[[rows.Run], Awaitable[None]]) -> int:
+    """One run: its file opened, its header written (*header*, given the memory recorder's state),
+    *body* run, and its end said -- however it ends."""
     _own_state()
-    run = rows.Run.open(level=level, condition=args.condition, commit=host.commit())
-    run.row("run", **_header(module, target, cases, seed, observe.start()))
+    run = rows.Run.open(level=level, condition=condition, commit=host.commit())
+    run.row("run", **header(observe.start()))
     code = EXIT_OK
     try:
-        asyncio.run(module.run_cases(run, cases, seed=seed, target=target, os_reader=os_reader))
+        asyncio.run(body(run))
         code = _judged(run)
     except budget.Capped as exc:                         # (a Refused: said first) the money is spent, not a fault
         run.end("capped", str(exc))
@@ -148,6 +158,8 @@ def main(argv: List[str]) -> int:
     args = _arguments(argv)
     if args.command == "summary":
         return summary.main(args.runs)
+    if args.command == "phase0":
+        return phase0.main(args, _measured, _header, EXIT_REFUSED)
     return run_level(args)
 
 

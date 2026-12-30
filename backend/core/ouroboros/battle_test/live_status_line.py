@@ -771,20 +771,16 @@ def register_shipped_invariants() -> list:
         del _source
         for node in _ast.walk(tree):
             if isinstance(node, (_ast.FunctionDef, _ast.AsyncFunctionDef)):
-                if node.name == "_handle_expand":
+                if node.name == "_expander_for":
                     body = _ast.unparse(node)
                     violations = []
-                    for prefix in ("t-", "d-", "o-"):
-                        if (
-                            f"startswith('{prefix}')" not in body
-                            and f'startswith("{prefix}")' not in body
-                        ):
+                    for kind in ("TOOL_BODY", "DIFF", "OP"):
+                        if f"ref_prefixes.{kind}:" not in body:
                             violations.append(
-                                f"_handle_expand missing dispatch for "
-                                f"{prefix!r} prefix"
+                                f"/expand has no handler for ref_prefixes.{kind}"
                             )
                     return tuple(violations)
-        return ("_handle_expand method not found — REPL verb missing",)
+        return ("_expander_for method not found — /expand cannot route a ref",)
 
     return [
         ShippedCodeInvariant(
@@ -829,9 +825,9 @@ def register_shipped_invariants() -> list:
                 "backend/core/ouroboros/battle_test/serpent_flow.py"
             ),
             description=(
-                "_handle_expand must route t-N/d-N/o-N prefixes to the "
-                "right substrate; losing any branch silently breaks "
-                "expansion for that artifact kind."
+                "/expand (_expander_for) must route the tool-body, diff "
+                "and op-block prefixes (ref_prefixes) to their substrate; "
+                "losing one silently breaks expansion for that kind."
             ),
             validate=_validate_handle_expand_dispatches,
         ),

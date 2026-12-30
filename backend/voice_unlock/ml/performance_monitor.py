@@ -21,6 +21,10 @@ from dataclasses import dataclass, asdict
 import logging
 from pathlib import Path
 import numpy as np
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 # For visualization (optional)
 try:
@@ -194,7 +198,7 @@ class PerformanceMonitor:
     def get_current_stats(self) -> Dict[str, Any]:
         """Get current performance statistics"""
         # System resource usage
-        cpu_percent = psutil.cpu_percent(interval=0.1)
+        cpu_percent = machine_cpu_percent()
         memory = psutil.virtual_memory()
         process = psutil.Process()
         process_memory = process.memory_info()

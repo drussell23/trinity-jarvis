@@ -44,6 +44,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from backend.core import ref_prefixes
 
 CAPABILITY_FIRING_SCHEMA_VERSION = "capability_firing.1"
 
@@ -305,7 +306,7 @@ def _read_recent_sessions(repo: Path, limit: int) -> List[Tuple[str, str]]:
         if not root.is_dir():
             return out
         dirs = sorted(
-            (p for p in root.iterdir() if p.is_dir() and p.name.startswith("bt-")),
+            (p for p in root.iterdir() if p.is_dir() and p.name.startswith(ref_prefixes.BATTLE_SESSION)),
             key=lambda p: p.name, reverse=True,
         )[:limit]
     except Exception:  # noqa: BLE001

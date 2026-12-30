@@ -71,6 +71,7 @@ func decode(_ lex: Lexicon, _ model: ScriptedModel, frames: Int, phrases: [Strin
     return (lex.text(d.tokens), d.stats)
 }
 
+extension OneAtATime {
 @Suite struct ContextBiasTests {
     // ▁so ▁far ▁sa f ari ▁open ▁good ▁h r ▁is e y ▁j ar v is ▁hey <EOU> <unk>
     let lex = Lexicon(["\u{2581}so", "\u{2581}far", "\u{2581}sa", "f", "ari", "\u{2581}open", "\u{2581}good",
@@ -350,7 +351,9 @@ func decode(_ lex: Lexicon, _ model: ScriptedModel, frames: Int, phrases: [Strin
         #expect(r == nil)
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct BiasConfigTests {
     @Test func biasSettingsParseAndReject() {
         let d = AudioDaemonConfig.load(environment: [:])
@@ -422,6 +425,7 @@ func decode(_ lex: Lexicon, _ model: ScriptedModel, frames: Int, phrases: [Strin
         #expect(inv["event"] as? String == "inventory_changed" && inv["directory"] as? String == "/Applications")
     }
     #endif
+}
 }
 
 extension Data {

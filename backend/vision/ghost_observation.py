@@ -338,7 +338,7 @@ class Observer:
             logger.warning("[GhostObservation] %s: nothing observed (%s)", Reason.POLICY.value, exc)
             return None
         try:
-            sight = ghost_sight.peek(display_id, encode=False)
+            sight = ghost_sight.peek(display_id)
         except ghost_sight.SightUnavailable:
             return None
         if sight is None:
@@ -364,7 +364,7 @@ class Observer:
     def _mark_now(self, display_id: int) -> Optional[Tuple[int, int]]:
         from backend.core import ghost_sight
         try:
-            again = ghost_sight.peek(display_id, encode=False)
+            again = ghost_sight.peek(display_id)
         except ghost_sight.SightUnavailable:
             return None
         return None if again is None else (again.generation, again.seq)

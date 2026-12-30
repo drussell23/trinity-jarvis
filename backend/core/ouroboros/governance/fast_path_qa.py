@@ -70,6 +70,7 @@ from typing import (
     Optional,
     Tuple,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -173,7 +174,7 @@ _DEFAULT_SYSTEM_PROMPT: str = (
 
 # q-N ref prefix — mirrors the t-N/d-N/o-N/n-N/p-N family.
 # Module-level constant so AST pins can byte-pin the choice.
-QA_REF_PREFIX: str = "q-"
+QA_REF_PREFIX: str = ref_prefixes.QA
 
 # §41.3 #26 Phase 2 D3b — canonical route tag.
 #
@@ -1679,20 +1680,19 @@ def register_shipped_invariants() -> list:
     def _validate_qa_ref_prefix_pinned(
         tree: ast.AST, source: str,  # noqa: ARG001
     ) -> tuple:
-        """Bytes-pin: QA_REF_PREFIX is exactly "q-" to slot
-        cleanly into the t-N/d-N/o-N/n-N/p-N artifact-ref family."""
+        """QA_REF_PREFIX is the registry's (``ref_prefixes.QA``, whose
+        bytes the registry's tests pin): one owner per prefix."""
         for node in ast.walk(tree):
             if (
                 isinstance(node, ast.AnnAssign)
                 and isinstance(node.target, ast.Name)
                 and node.target.id == "QA_REF_PREFIX"
-                and isinstance(node.value, ast.Constant)
-                and node.value.value == "q-"
+                and ref_prefixes.value_of(node.value) == ref_prefixes.QA
             ):
                 return ()
         return (
-            "QA_REF_PREFIX must be \"q-\" — mirrors the "
-            "existing artifact-ref family",
+            "QA_REF_PREFIX must be ref_prefixes.QA: every reference "
+            "prefix is declared once, in backend/core/ref_prefixes.py",
         )
 
     def _validate_master_default_false(
@@ -1905,7 +1905,7 @@ def register_shipped_invariants() -> list:
             invariant_name="fast_path_qa_ref_prefix_pinned",
             target_file=target,
             description=(
-                "QA_REF_PREFIX = 'q-' joins the existing "
+                "QA_REF_PREFIX is the registry's (ref_prefixes.QA) and joins the "
                 "t-N/d-N/o-N/n-N/p-N artifact-ref family. "
                 "Operator binding: NO parallel ref dispatcher."
             ),

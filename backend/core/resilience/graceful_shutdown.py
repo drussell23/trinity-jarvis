@@ -930,13 +930,16 @@ class OperationGuard:
     async def begin_drain(self, category: str = "default") -> None:
         """Begin draining a category - reject new operations."""
         async with self._lock:
-            self._draining.add(category)
-            if category not in self._drain_events:
-                self._drain_events[category] = asyncio.Event()
+            self._drain_held(category)
 
-            # If already empty, set the event
-            if self._counts.get(category, 0) == 0:
-                self._drain_events[category].set()
+    def _drain_held(self, category: str) -> None:
+        """Mark one category as draining. The caller holds the lock, which cannot be taken twice."""
+        self._draining.add(category)
+        event = self._drain_events.setdefault(category, asyncio.Event())
+
+        # If already empty, set the event
+        if self._counts.get(category, 0) == 0:
+            event.set()
 
     async def begin_global_shutdown(self) -> None:
         """Begin global shutdown - reject ALL new operations."""
@@ -944,7 +947,7 @@ class OperationGuard:
             self._global_shutdown = True
             # Start draining all categories
             for category in list(self._counts.keys()):
-                await self.begin_drain(category)
+                self._drain_held(category)
 
     async def wait_for_drain(
         self,
@@ -2697,7 +2700,7 @@ def _register_thread_cleanup_atexit():
             shutdown_all_threads(timeout=5.0)
 
             # Third-party cleanup
-            third_party_stats = shutdown_third_party_threads(timeout=3.0)
+            third_party_stats = shutdown_third_party_threads()
 
             remaining = third_party_stats.get("remaining_non_daemon", 0)
             if remaining > 0:

@@ -173,14 +173,13 @@ class UnifiedIntelligenceLayer:
         """Security: recent CVEs, vulnerability count."""
         insights = []
         try:
-            from backend.core.ouroboros.governance.intake.sensors.web_intelligence_sensor import (
-                WebIntelligenceSensor,
-            )
-            # Check if we have any recent advisories in the sensor's cache
-            # (This is a lightweight check, not a full scan)
+            # Advisories have one source: RuntimeHealth's pip-audit scan
+            # (OSV), whose reader is security_audit. A lightweight check
+            # that it is present, not a scan.
+            from backend.core.ouroboros.governance.intake.sensors import security_audit  # noqa: F401
             insights.append(DomainInsight(
                 domain="security",
-                insight="WebIntelligenceSensor active — monitoring PyPI advisories",
+                insight="RuntimeHealth pip-audit (OSV) is the advisory source",
                 priority=0.2,
                 actionable=False,
             ))

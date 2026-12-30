@@ -15,6 +15,7 @@ from typing import Any, Dict, Iterator, List, Optional, Set
 import pytest
 
 from backend.core import policy_file
+from backend.core.process_identity import pid_alive
 from backend.core.sovereign_observer import launch
 from backend.core.sovereign_observer.settings import Settings, parse
 
@@ -43,11 +44,8 @@ def sleeper(seconds: float = 60.0, *extra: str) -> "subprocess.Popen[bytes]":
 
 
 def gone(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
-    return False
+    # Never os.kill(pid, 0): on Windows signal 0 is Ctrl+C, sent to the whole console.
+    return not pid_alive(pid)
 
 
 def wait_gone(pid: int, budget_s: float) -> bool:

@@ -57,8 +57,10 @@ class CockpitPolicy:
     poll_min_s: float
     poll_max_s: float
     snapshot_entries: int
+    turn_commit_s: float
     shadow_width: int
     spend_tolerance_usd: float
+    max_live_ratio: float           # the live region's share of the terminal's rows (spec §17 L5)
     motion: Motion
 
 
@@ -68,6 +70,14 @@ def _positive(value: Any, *, whole: bool = False) -> Any:
     if value <= 0 or (whole and int(value) != value):
         raise ValueError(f"{value!r} is not a positive {'whole ' if whole else ''}number")
     return int(value) if whole else float(value)
+
+
+def _share(value: Any) -> float:
+    """A share of the whole: above 0, at most 1."""
+    share = _positive(value)
+    if share > 1:
+        raise ValueError(f"{value!r} is more than the whole (1)")
+    return share
 
 
 def _motion(section: Mapping[str, Any]) -> Motion:
@@ -100,8 +110,10 @@ def _read(section: Mapping[str, Any]) -> CockpitPolicy:
         raise ValueError("parity_spend_usd is not a non-negative number")
     return CockpitPolicy(mode=mode, max_hz=_positive(section["max_hz"]), poll_min_s=low, poll_max_s=high,
                          snapshot_entries=_positive(section["snapshot_entries"], whole=True),
+                         turn_commit_s=_positive(section["turn_commit_s"]),
                          shadow_width=_positive(section["shadow_width"], whole=True),
-                         spend_tolerance_usd=float(tolerance), motion=_motion(section["motion"]))
+                         spend_tolerance_usd=float(tolerance),
+                         max_live_ratio=_share(section["max_live_region_ratio"]), motion=_motion(section["motion"]))
 
 
 def parse(section: Any) -> Optional[CockpitPolicy]:

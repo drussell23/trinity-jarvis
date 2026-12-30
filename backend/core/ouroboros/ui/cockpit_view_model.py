@@ -7,6 +7,10 @@ the view model is built from one place per fact:
   ``op.started`` .. ``op.completed``/``op.cancelled``/``op.failed`` life per
   ``o-N``. The live op count is the number of ops whose life has not ended,
   so a running op can never be shown as "0 ops" (spec §11 fix 3);
+* **spoken turns** from the same events (spec §18.1, slice 4b): the kernel's
+  ``turn.opened`` / ``turn.act`` / ``turn.settled`` and each sense's
+  ``sense.turn``, joined by the turn's ``v-N``. Structure only: the words a
+  person spoke are not on the spine and are never in this model;
 * **the mode** from the proactive-mode ladder alone (fix 1) -- see
   :mod:`backend.core.ouroboros.ui.cockpit_sources`;
 * **the spend** from the CostGovernor alone, finished ops included (fix 2).
@@ -53,6 +57,30 @@ _OP_END_KINDS = frozenset(ENDINGS)
 MAX_KEPT_PER_OP = 50
 
 RUNNING = "running"
+
+#: A spoken turn's events (spec §18.1), as ``turn_spine`` and ``sense_turns``
+#: publish them.
+TURN_BEGAN, TURN_ACTED, TURN_ENDED, SENSE_SAID = "turn.opened", "turn.act", "turn.settled", "sense.turn"
+
+#: A turn's states. ``open``: it began and has not settled. ``settled``: it
+#: ended, and sense lines are still to come. ``shown``: its block is in the
+#: transcript, and is never changed again. ``missed``: it cannot be drawn
+#: (its events were lost, or it settled before this cockpit read the spine);
+#: it is counted in an "N turns not shown" block.
+TURN_OPEN, TURN_SETTLED, TURN_SHOWN, TURN_MISSED = "open", "settled", "shown", "missed"
+
+#: How a turn the kernel never settled ended (the kernel restarted under it).
+UNFINISHED = "unfinished"
+
+#: The transcript block of a whole turn (:class:`Entry` ``kind``).
+TURN_ENTRY = "turn"
+
+#: Capabilities and stages kept per turn.
+MAX_KEPT_PER_TURN = MAX_KEPT_PER_OP
+
+#: A turn's first line: derived, never the words (operator, 2026-12-12).
+_YOU_SPOKE = "You spoke to JARVIS"
+_NOT_YOUR_VOICE = "Someone spoke; not your voice. Words not kept."
 
 #: What a backlog event's block says before the goal's own words: the
 #: event's words are the goal's description, the same when it is filed and
@@ -117,6 +145,7 @@ class OpView:
     tokens_in: int = 0
     tokens_out: int = 0
     undone_why: str = ""
+    seq: int = 0                      # the spine number it was first seen at: its place among live blocks
 
     @property
     def live(self) -> bool:
@@ -124,9 +153,73 @@ class OpView:
 
 
 @dataclass(frozen=True)
+class Act:
+    """A capability a turn ran, and the app it acted in when its event names
+    one (``turn_trace.acted``). Never a window, a file or a person."""
+
+    action: str
+    app: str = ""
+
+
+@dataclass(frozen=True)
+class SenseLine:
+    """One sense's part of a turn, as its ``sense.turn`` event says it:
+    *said* is the sense's own line when it took part (*spoke*), and
+    *surprise* that its "usually ..." is worth showing."""
+
+    sense: str
+    spoke: bool = False
+    said: str = ""
+    surprise: bool = False
+
+
+@dataclass(frozen=True)
+class Stage:
+    """A stage of a turn that is a sense's own, and how long it took: one
+    row of the timeline under that sense's line (ctrl+o)."""
+
+    sense: str
+    name: str
+    ms: float = 0.0
+
+
+@dataclass(frozen=True)
+class TurnView:
+    """One spoken turn, as the cockpit shows it. ``ref`` is its ``v-N``.
+    Structure only -- the capabilities it ran, how it ended, each sense's
+    line -- and NEVER the words, audio or pixels: no field here may carry
+    them. *of* is how many sense lines the turn has, once a line says."""
+
+    ref: str
+    state: str = TURN_OPEN
+    session: str = ""
+    settled_at: Optional[float] = None
+    acts: Tuple[Act, ...] = ()
+    outcome: str = ""
+    admitted: bool = True
+    cut_at_ms: Optional[float] = None
+    continues: str = ""
+    lines: Tuple[SenseLine, ...] = ()
+    of: Optional[int] = None
+    stages: Tuple[Stage, ...] = ()
+    seq: int = 0
+
+    @property
+    def live(self) -> bool:
+        """Still in the live region: open, or settled and short of its lines."""
+        return self.state in (TURN_OPEN, TURN_SETTLED)
+
+    @property
+    def whole(self) -> bool:
+        """Settled, and every sense line it has arrived."""
+        return self.state == TURN_SETTLED and self.of is not None and len(self.lines) >= self.of
+
+
+@dataclass(frozen=True)
 class Entry:
-    """One transcript block. ``kind`` is ``"event"``, ``"echo"``, or
-    ``"op_end"`` (drawn as the op's finished block)."""
+    """One transcript block. ``kind`` is ``"event"``, ``"echo"``,
+    ``"op_end"`` (drawn as the op's finished block) or ``"turn"`` (drawn as
+    the whole turn's block; its text is the turn's derived first line)."""
 
     kind: str
     who: str
@@ -250,6 +343,9 @@ class AudioScopeView:
 class CockpitViewModel:
     entries: Tuple[Entry, ...] = ()
     ops: Tuple[OpView, ...] = ()
+    turns: Tuple[TurnView, ...] = ()
+    senses: Tuple[str, ...] = ()      # senses.declared, in order (sense_registry): THE list, carried
+    sense_stages: Mapping[str, Tuple[str, ...]] = field(default_factory=dict)   # sense_turns.senses' stages
     mode: str = ""
     resting_mode: str = ""
     spend: Spend = field(default_factory=Spend)
@@ -289,6 +385,19 @@ class CockpitViewModel:
     def op(self, ref: str) -> Optional[OpView]:
         return next((op for op in self.ops if op.ref == ref), None)
 
+    @property
+    def live_turns(self) -> Tuple[TurnView, ...]:
+        """The turns whose block is still in the live region."""
+        return tuple(turn for turn in self.turns if turn.live)
+
+    @property
+    def talking(self) -> bool:
+        """Someone is talking to JARVIS: a turn is open and has not settled."""
+        return any(turn.state == TURN_OPEN for turn in self.turns)
+
+    def turn(self, ref: str) -> Optional[TurnView]:
+        return next((turn for turn in self.turns if turn.ref == ref), None)
+
 
 def _text(value: Any) -> str:
     return " ".join(str(value or "").split())
@@ -318,7 +427,7 @@ def _with_op(ops: Tuple[OpView, ...], ref: str, event: Mapping[str, Any]) -> Tup
     kind = str(event.get("kind") or "")
     known = next((op for op in ops if op.ref == ref), None)
     current = known or OpView(ref=ref, op_id=_text(_data(event).get("op_id")),
-                              who=_text(event.get("who")), started_at=_at(event))
+                              who=_text(event.get("who")), started_at=_at(event), seq=_seq(event))
     nxt = _advanced(current, kind, event)
     if known is None:
         return ops + (nxt,)
@@ -428,8 +537,222 @@ def _entry_for(event: Mapping[str, Any]) -> Optional[Entry]:
                  text=say, ref=_text(event.get("id")), seq=_seq(event))
 
 
-def _keep(ops: Tuple[OpView, ...], limit: int) -> Tuple[OpView, ...]:
-    """Every live op, and the most recent finished ones up to *limit* in all."""
+# -- spoken turns (spec §18.1, slice 4b) -----------------------------------------------------------------
+
+
+def turn_said(turn: TurnView) -> str:
+    """A turn's first line. DERIVED, never the words: each capability the
+    turn ran (as a tool call is written) and, inside the brackets, only the
+    app its event names. A speaker who was not let through is not "you"."""
+    if not turn.admitted:
+        return _NOT_YOUR_VOICE
+    ran = ", ".join(f"{act.action}({act.app})" if act.app else act.action for act in turn.acts)
+    return f"{_YOU_SPOKE} → {ran}" if ran else _YOU_SPOKE
+
+
+def _admitted(outcome: str) -> bool:
+    """Whether the turn's speaker was let through: the kernel's own rule
+    (``turn_trace.words_kept``), never a second copy of it here."""
+    from backend.core import turn_trace
+    return bool(turn_trace.words_kept(outcome))
+
+
+def _spoke(state: Any) -> bool:
+    """Whether a sense's line says it took part (``sense_turns.SAID``) or
+    only that it watched (``ok``)."""
+    from backend.core.ouroboros.governance import sense_turns
+    return _text(state) == sense_turns.SAID
+
+
+def _acts(found: Any, kept: Tuple[Act, ...] = ()) -> Tuple[Act, ...]:
+    """*kept* and then each capability among *found* (act records), each
+    ``(capability, app)`` once, in the order first run."""
+    out = list(kept)
+    for one in found if isinstance(found, (list, tuple)) else ():
+        action = _text(one.get("action")) if isinstance(one, Mapping) else ""
+        act = Act(action=action, app=_text(one.get("app"))) if action else None
+        if act is not None and act not in out:
+            out.append(act)
+    return tuple(out[:MAX_KEPT_PER_TURN])
+
+
+def _own_stages(declared: Mapping[str, Tuple[str, ...]], found: Any) -> Tuple[Stage, ...]:
+    """The stages among *found* (a settled turn's) that are a sense's own by
+    *declared* (``sense_turns.owns``: a name, or a family ending in "."), in
+    the turn's order; past the bound, the longest are the ones kept."""
+    if not declared or not isinstance(found, (list, tuple)):
+        return ()
+    from backend.core.ouroboros.governance.sense_turns import owns
+    out = [Stage(sense, _text(stage.get("name")), ms)
+           for stage in found if isinstance(stage, Mapping)
+           for ms in [_number(stage.get("ms"))] if ms is not None
+           for sense, names in declared.items() if owns(stage.get("name"), names)]
+    longest = sorted(range(len(out)), key=lambda i: -out[i].ms)[:MAX_KEPT_PER_TURN]
+    return tuple(out[i] for i in sorted(longest))
+
+
+def _on_act(vm: CockpitViewModel, turn: TurnView, event: Mapping[str, Any], data: Mapping[str, Any]) -> TurnView:
+    """A capability the turn ran. Once the turn settled, its settling's own
+    list is what it ran."""
+    if turn.state != TURN_OPEN:
+        return turn
+    return dataclasses.replace(turn, acts=_acts([data], turn.acts))
+
+
+def _on_settled(vm: CockpitViewModel, turn: TurnView, event: Mapping[str, Any],
+                data: Mapping[str, Any]) -> TurnView:
+    """The turn's record was written. Its settling carries what it ran
+    whole, so that list wins over the actions seen one by one (some may have
+    been before this cockpit read the spine)."""
+    if turn.state != TURN_OPEN:
+        return turn
+    cut = data.get("interrupted")
+    outcome = _text(data.get("outcome"))
+    return dataclasses.replace(
+        turn, state=TURN_SETTLED, settled_at=_at(event), outcome=outcome, admitted=_admitted(outcome),
+        acts=_acts(data["acts"]) if isinstance(data.get("acts"), (list, tuple)) else turn.acts,
+        session=_text(data.get("session")) or turn.session, continues=_text(data.get("continues")),
+        cut_at_ms=_number(cut.get("at_ms")) if isinstance(cut, Mapping) else None,
+        stages=_own_stages(vm.sense_stages, data.get("stages")))
+
+
+def _on_sense(vm: CockpitViewModel, turn: TurnView, event: Mapping[str, Any], data: Mapping[str, Any]) -> TurnView:
+    """A sense's line for the turn (each sense once). A line is only said
+    of a settled turn, so one for a turn still open settles it."""
+    sense = (_text(data.get("sense")) or _text(event.get("who"))).lower()
+    if not sense or any(line.sense == sense for line in turn.lines):
+        return turn
+    line = SenseLine(sense=sense, spoke=_spoke(data.get("state")), said=_text(event.get("say")),
+                     surprise=data.get("surprise") is True)
+    settled_at = turn.settled_at if turn.state == TURN_SETTLED else _at(event)
+    return dataclasses.replace(turn, state=TURN_SETTLED, settled_at=settled_at, lines=turn.lines + (line,),
+                               of=_int(data.get("of")) or turn.of)
+
+
+#: How each event of a turn this model holds changes it.
+_TURN_EVENTS = {TURN_ACTED: _on_act, TURN_ENDED: _on_settled, SENSE_SAID: _on_sense}
+
+
+def _turn_ref(kind: str, event: Mapping[str, Any]) -> str:
+    """The ``v-N`` *event* is about: its own id, or for a sense's line the
+    turn it refers to."""
+    if kind != SENSE_SAID:
+        return _text(event.get("id"))
+    refs = event.get("refs")
+    return next((ref for ref in refs if isinstance(ref, str)), "") if isinstance(refs, (list, tuple)) else ""
+
+
+def _put(turns: Tuple[TurnView, ...], turn: TurnView) -> Tuple[TurnView, ...]:
+    """*turns* with *turn* in the place of the one it replaces, or added."""
+    if any(t.ref == turn.ref for t in turns):
+        return tuple(turn if t.ref == turn.ref else t for t in turns)
+    return turns + (turn,)
+
+
+def _shown(vm: CockpitViewModel, turn: TurnView) -> CockpitViewModel:
+    """*vm* with *turn*'s block in the transcript: added once, as it stands,
+    and from then on never changed (scrollback is never rewritten)."""
+    done = dataclasses.replace(turn, state=TURN_SHOWN)
+    entry = Entry(kind=TURN_ENTRY, who="", text=turn_said(done), ref=done.ref, seq=vm.after)
+    return dataclasses.replace(vm, turns=_put(vm.turns, done), entries=vm.entries + (entry,),
+                               appended=vm.appended + 1)
+
+
+def _not_shown(vm: CockpitViewModel, count: int) -> CockpitViewModel:
+    """*vm* with one block saying *count* turns are not shown: never a silent gap."""
+    entry = Entry(kind="event", who="", text=f"{count} turn{'' if count == 1 else 's'} not shown", seq=vm.after)
+    return dataclasses.replace(vm, entries=vm.entries + (entry,), appended=vm.appended + 1)
+
+
+def _with_turn(vm: CockpitViewModel, turn: TurnView) -> CockpitViewModel:
+    """*vm* with *turn* as it now stands: shown the moment it is whole."""
+    if turn.whole:
+        return _shown(vm, turn)
+    return dataclasses.replace(vm, turns=_put(vm.turns, turn))
+
+
+def _opened(vm: CockpitViewModel, turn: TurnView, event: Mapping[str, Any]) -> CockpitViewModel:
+    """A turn began. One from another run of the kernel means the kernel
+    restarted: a turn the earlier run left open will never settle, and is
+    shown as it stands, unfinished."""
+    session = _text(_data(event).get("session"))
+    for old in vm.turns:
+        if old.state == TURN_OPEN and session and old.session and old.session != session:
+            vm = _shown(vm, dataclasses.replace(old, outcome=UNFINISHED))
+    return dataclasses.replace(vm, turns=vm.turns + (dataclasses.replace(turn, session=session),))
+
+
+def _unseen(vm: CockpitViewModel, kind: str, ref: str, event: Mapping[str, Any]) -> CockpitViewModel:
+    """The first event of a turn this model does not hold (the cockpit read
+    the spine from mid-turn, or lost its start). Its opening opens it. Its
+    settling carries its whole structure, so it is shown from that. An
+    action alone waits for the settling. A sense's line alone cannot be
+    drawn as a block: the turn is counted as not shown, once."""
+    turn = TurnView(ref=ref, seq=_seq(event))
+    if kind == TURN_BEGAN:
+        return _opened(vm, turn, event)
+    if kind == TURN_ENDED:
+        return _with_turn(vm, _on_settled(vm, turn, event, _data(event)))
+    if kind == SENSE_SAID:
+        missed = dataclasses.replace(turn, state=TURN_MISSED)
+        return _not_shown(dataclasses.replace(vm, turns=vm.turns + (missed,)), 1)
+    return vm
+
+
+def _turned(vm: CockpitViewModel, event: Mapping[str, Any]) -> CockpitViewModel:
+    """*vm* with one of a spoken turn's events applied; any other event
+    leaves it as it is. A turn whose block is in the transcript, or that is
+    not shown, is never changed again."""
+    kind = str(event.get("kind") or "")
+    ref = _turn_ref(kind, event) if kind == TURN_BEGAN or kind in _TURN_EVENTS else ""
+    if not ref:
+        return vm
+    known = vm.turn(ref)
+    if known is None:
+        return _unseen(vm, kind, ref, event)
+    if not known.live or kind == TURN_BEGAN:
+        return vm
+    return _with_turn(vm, _TURN_EVENTS[kind](vm, known, event, _data(event)))
+
+
+def _gap(vm: CockpitViewModel, open_before: Iterable[str]) -> CockpitViewModel:
+    """The reader lost events. A turn that was open before them and has not
+    settled since may have lost its settling, and would wait for it for
+    good: each is counted as not shown, in one block."""
+    refs = set(open_before)
+    cut = [turn for turn in vm.turns if turn.ref in refs and turn.state == TURN_OPEN]
+    if not cut:
+        return vm
+    turns = tuple(dataclasses.replace(t, state=TURN_MISSED) if t in cut else t for t in vm.turns)
+    return _not_shown(dataclasses.replace(vm, turns=turns), len(cut))
+
+
+def _left_s(turn: TurnView, now: float, wait_s: float) -> float:
+    """Seconds a settled turn still waits for its sense lines (0 = none)."""
+    return 0.0 if turn.settled_at is None else max(0.0, turn.settled_at + wait_s - now)
+
+
+def turns_due(vm: CockpitViewModel, now: float, wait_s: float) -> Optional[float]:
+    """Seconds until a settled turn is shown without the sense lines it
+    still waits for (0 = now); None when no turn waits."""
+    waits = [_left_s(turn, now, wait_s) for turn in vm.turns if turn.state == TURN_SETTLED]
+    return min(waits) if waits else None
+
+
+def show_due(vm: CockpitViewModel, now: float, wait_s: float) -> CockpitViewModel:
+    """*vm* with every settled turn that waited *wait_s* for its sense lines
+    shown as it stands: a block never waits on lines that do not come. The
+    one fold step that needs a clock, so the caller passes it."""
+    due = [turn for turn in vm.turns if turn.state == TURN_SETTLED and _left_s(turn, now, wait_s) <= 0]
+    if not due:
+        return vm
+    for turn in due:
+        vm = _shown(vm, turn)
+    return dataclasses.replace(vm, entries=vm.entries[-max(1, int(vm.max_entries)):])
+
+
+def _keep(ops: Tuple[Any, ...], limit: int) -> Tuple[Any, ...]:
+    """Every live op (or turn), and the most recent finished ones up to *limit* in all."""
     ended = [op for op in ops if not op.live]
     drop = set(op.ref for op in ended[:max(0, len(ops) - limit)])
     return tuple(op for op in ops if op.ref not in drop)
@@ -444,20 +767,26 @@ def _one(vm: CockpitViewModel, event: Mapping[str, Any]) -> CockpitViewModel:
     added = 0
     if entry is not None:
         entries, added = entries + (entry,), 1
-    return dataclasses.replace(vm, ops=ops, entries=entries, after=_seq(event), appended=vm.appended + added)
+    return _turned(dataclasses.replace(vm, ops=ops, entries=entries, after=_seq(event),
+                                       appended=vm.appended + added), event)
 
 
 def fold(vm: CockpitViewModel, events: Iterable[Mapping[str, Any]], lost: int = 0) -> CockpitViewModel:
     """*vm* with *events* applied, in order. An event at or before
     ``vm.after`` was folded already and is skipped, so a reader that hands
     the same batch twice changes nothing. *lost* is the reader's count of
-    events retired before it read them."""
+    events retired before it read them: a turn that was open before them
+    and has still not settled is counted as not shown (:func:`_gap`)."""
+    open_before = frozenset(turn.ref for turn in vm.turns if turn.state == TURN_OPEN)
     for event in events:
         if isinstance(event, Mapping) and _seq(event) > vm.after:
             vm = _one(vm, event)
+    gone = max(0, int(lost or 0))
+    if gone:
+        vm = _gap(vm, open_before)
     limit = max(1, int(vm.max_entries))
     return dataclasses.replace(vm, entries=vm.entries[-limit:], ops=_keep(vm.ops, limit),
-                               lost=vm.lost + max(0, int(lost or 0)))
+                               turns=_keep(vm.turns, limit), lost=vm.lost + gone)
 
 
 def echo(vm: CockpitViewModel, said: str) -> CockpitViewModel:
@@ -475,7 +804,7 @@ def echo(vm: CockpitViewModel, said: str) -> CockpitViewModel:
 _STATUS = frozenset({"mode", "resting_mode", "spend", "backlog", "draft", "snake", "pulse",
                      "reduced_motion", "expanded", "tokens", "thinking", "max_live_ratio",
                      "hints", "hint_priority", "workers", "agent_cursor",
-                     "agent_tree_min_ops", "audio_scope"})
+                     "agent_tree_min_ops", "audio_scope", "senses", "sense_stages"})
 
 
 def with_status(vm: CockpitViewModel, **facts: Any) -> CockpitViewModel:
@@ -545,6 +874,9 @@ def from_wire(data: Any, prior: Optional[CockpitViewModel] = None) -> Optional[C
 
 
 __all__ = ["ACTIVE_VOICE", "AudioScopeView", "LISTENING_QUIET", "MIC_OFF", "SCOPE_STATES", "STREAM_UNAVAILABLE",
-           "CockpitViewModel", "DiffNote", "ENDINGS", "Entry", "ExecutionNode", "HintFacts", "HintPriority",
-           "MAX_KEPT_PER_OP", "Money", "OpView", "Pulse", "RUNNING", "Snake", "Spend", "Step", "ToolCall", "UNDONE",
-           "WIRE_VERSION", "echo", "fold", "from_wire", "to_wire", "with_status"]
+           "Act", "CockpitViewModel", "DiffNote", "ENDINGS", "Entry", "ExecutionNode", "HintFacts", "HintPriority",
+           "MAX_KEPT_PER_OP", "MAX_KEPT_PER_TURN", "Money", "OpView", "Pulse", "RUNNING", "SENSE_SAID", "SenseLine",
+           "Snake", "Spend", "Stage", "Step", "TURN_ACTED", "TURN_BEGAN", "TURN_ENDED", "TURN_ENTRY", "TURN_MISSED",
+           "TURN_OPEN", "TURN_SETTLED", "TURN_SHOWN", "ToolCall", "TurnView", "UNDONE", "UNFINISHED",
+           "WIRE_VERSION", "echo", "fold", "from_wire", "show_due", "to_wire", "turn_said", "turns_due",
+           "with_status"]

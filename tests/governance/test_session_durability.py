@@ -104,6 +104,16 @@ class TestSessionLog:
         s = fs.load_session("s-01d01d", d)
         assert s is not None and s.turns[0].answer == "yo"
 
+    def test_only_a_session_reference_names_a_session_log(self, dirs):
+        """A session is s-<hex> (backend/core/ref_prefixes.py); a /btw aside's
+        a-N, or any other kind of reference, never opens a session's log."""
+        d = fs.sessions_dir()
+        d.mkdir(parents=True)
+        for sid in ("s-01d01d", "a-01d01d", "t-01d01d"):
+            (d / f"{sid}.jsonl").write_text(json.dumps({"user": "hi", "answer": "yo"}) + "\n")
+        assert fs.load_session("s-01d01d", d) is not None
+        assert fs.load_session("a-01d01d", d) is None and fs.load_session("t-01d01d", d) is None
+
 
 class TestSealedSeed:
     def test_seed_survives_restart_and_is_consumed_once(self, dirs, monkeypatch):

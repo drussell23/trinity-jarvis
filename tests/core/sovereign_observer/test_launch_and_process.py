@@ -4,6 +4,7 @@ Every process started, signalled or killed here is the test's own: the
 observer it launches and Python sleepers standing in for a kernel."""
 from __future__ import annotations
 
+import contextlib
 import glob
 import json
 import os
@@ -20,8 +21,50 @@ from backend.core.sovereign_observer.settings import handover
 
 from .conftest import MARK, gone, quick, sleeper, wait_gone
 
-pytestmark = [pytest.mark.skipif(sys.platform != "darwin", reason="needs an observer backend"),
+pytestmark = [pytest.mark.skipif(platform_backend.load()[0] is None, reason="needs an observer backend for this OS"),
               pytest.mark.usefixtures("no_launch_state")]
+
+def test_this_os_stop_signals_are_the_only_ones_asked_for(tmp_path, monkeypatch):
+    """Windows has no SIGHUP: naming it ended the observer as it started."""
+    monkeypatch.delattr(entry.signal, "SIGHUP", raising=False)
+    monkeypatch.setattr(entry.signal, "SIGBREAK", entry.signal.SIGINT, raising=False)
+    asked = []
+    monkeypatch.setattr(entry.signal, "signal", lambda number, _handler: asked.append(number))
+    monkeypatch.setattr(entry, "Observer", lambda *a, **k: type("Ran", (), {"run": lambda self: None})())
+    assert entry.observe(quick(tmp_path), backend=object()) == 0
+    assert asked == [entry.signal.SIGTERM, entry.signal.SIGINT, entry.signal.SIGINT]
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGHUP"), reason="Windows has no SIGHUP")
+def test_a_closed_terminal_ends_the_observer_too(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(entry.signal, "signal", lambda number, _handler: asked.append(number))
+    monkeypatch.setattr(entry, "Observer", lambda *a, **k: type("Ran", (), {"run": lambda self: None})())
+    entry.observe(quick(tmp_path), backend=object())
+    assert signal.SIGHUP in asked
+
+
+def test_the_running_observers_control_pipe_never_waits(tmp_path, monkeypatch):
+    made, real = [], launch._never_wait
+    monkeypatch.setattr(launch, "_never_wait", lambda fd: (made.append(fd), real(fd)))
+    launch.start(quick(tmp_path), adopt=NO_LEDGER)
+    assert made == [launch._running["control"]]
+    launch.stop()
+
+
+def test_a_full_pipe_never_holds_the_kernel():
+    reads, writes = os.pipe()
+    try:
+        launch._never_wait(writes)
+        sent = 0
+        with contextlib.suppress(OSError):              # full: an error on POSIX, nothing written on Windows
+            while (now := os.write(writes, b"x" * 512)) and sent < 1 << 22:
+                sent += now
+        assert 0 < sent < 1 << 22
+    finally:
+        os.close(reads)
+        os.close(writes)
+
 
 NO_LEDGER = lambda pid: "test: not in the ledger"  # noqa: E731
 

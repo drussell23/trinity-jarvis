@@ -77,6 +77,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from typing import Dict, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.NarrativeChannel")
 
@@ -97,7 +98,7 @@ _MIN_BUFFER_SIZE: int = 1
 _MAX_BUFFER_SIZE: int = 10_000
 
 
-REF_PREFIX: str = "n-"
+REF_PREFIX: str = ref_prefixes.NARRATIVE
 
 
 # ===========================================================================

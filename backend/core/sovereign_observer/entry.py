@@ -24,6 +24,11 @@ from .protocol import EXIT_BAD_SETTINGS, EXIT_DUPLICATE, EXIT_FAULT, EXIT_NO_BAC
 from .settings import Settings, parse
 
 
+#: What asks this process to end, by the names this OS has (Windows has no SIGHUP; its console's
+#: Ctrl+Break is SIGBREAK, which reaches the process group the launcher makes).
+STOP_SIGNALS = ("SIGTERM", "SIGINT", "SIGHUP", "SIGBREAK")
+
+
 def _stop(signum: int, frame: Any) -> None:
     raise Stopped(signal.Signals(signum).name)
 
@@ -41,8 +46,9 @@ def observe(s: Settings, *, kernel_pid: Optional[int] = None, control_fd: Option
     capture = Capture(s.out_dir, s.max_active_mb, s.max_capture_files, s.max_capture_total_mb)
     try:
         capture.open()
-        for signum in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-            signal.signal(signum, _stop)
+        for name in STOP_SIGNALS:
+            if hasattr(signal, name):
+                signal.signal(getattr(signal, name), _stop)
         Observer(s, backend, capture, kernel_pid=kernel_pid, control_fd=control_fd, ready_fd=ready_fd).run()
         return EXIT_OK
     except Stopped:
@@ -53,6 +59,16 @@ def observe(s: Settings, *, kernel_pid: Optional[int] = None, control_fd: Option
     finally:
         capture.close()
         os.close(held)
+
+
+def descriptor(end: Optional[int], flags: int) -> Optional[int]:
+    """The descriptor for a pipe end the launcher handed over (``launch._handed``):
+    on POSIX the number IS the descriptor; on Windows it is an inherited
+    handle, opened here as one."""
+    if end is None or sys.platform != "win32":
+        return end
+    import msvcrt
+    return msvcrt.open_osfhandle(end, flags)  # pyright: ignore[reportAttributeAccessIssue]
 
 
 def _arguments(argv: List[str]) -> argparse.Namespace:
@@ -80,4 +96,5 @@ def cli(argv: List[str]) -> int:
     except ValueError as exc:
         print(f"[sovereign_observer] settings refused: {exc}", file=sys.stderr)
         return EXIT_BAD_SETTINGS
-    return observe(s, kernel_pid=args.kernel_pid, control_fd=args.control_fd, ready_fd=args.ready_fd)
+    return observe(s, kernel_pid=args.kernel_pid, control_fd=descriptor(args.control_fd, os.O_RDONLY),
+                   ready_fd=descriptor(args.ready_fd, os.O_WRONLY))

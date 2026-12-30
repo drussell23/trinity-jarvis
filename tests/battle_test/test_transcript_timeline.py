@@ -53,7 +53,7 @@ def test_three_callbacks_fold_into_one_row(wired):
     assert (row.verify_passed, row.verify_total) == (7, 7)
     assert row.commit_hash == "cafebabe"
     assert row.outcome == "committed"
-    assert row.milestone_refs == ("m-1", "m-2", "m-3")
+    assert row.milestone_refs == ("ms-1", "ms-2", "ms-3")
 
 
 def test_rows_sort_in_the_one_transcript_order(wired):
@@ -244,8 +244,8 @@ def test_a_spine_that_cannot_be_read_yields_no_rows_not_guesses():
 
 def test_malformed_milestone_payloads_are_skipped_not_fatal(wired):
     spine, _obs = wired
-    spine.append("milestone", "m-99", payload="not a dict", op_id="op-1")
-    spine.append("milestone", "m-100", payload={"event": "apply",
+    spine.append("milestone", "ms-99", payload="not a dict", op_id="op-1")
+    spine.append("milestone", "ms-100", payload={"event": "apply",
                                                 "files": "not an int"},
                  op_id="op-1")
     row = timeline_for_op("op-1", spine)

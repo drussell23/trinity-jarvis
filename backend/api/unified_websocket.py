@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 from typing import Any, Dict, List, Optional, Set, Tuple
+from backend.core import ref_prefixes
 
 # Initialize logger FIRST before using it
 logger = logging.getLogger(__name__)
@@ -702,7 +703,7 @@ class UnifiedWebSocketManager:
             client_sink = deliver
         return voice_surface.sink_for(
             self.client_address(client_id),
-            request_id or f"ws-{client_id}-{time.monotonic_ns()}",
+            request_id or f"{ref_prefixes.WEBSOCKET_REQUEST}{client_id}-{time.monotonic_ns()}",
             client_sink,
         )
 

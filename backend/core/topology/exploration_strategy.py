@@ -1,6 +1,6 @@
 """ExplorationStrategy — multi-phase capability research using existing Trinity infrastructure.
 
-Reuses WebTool, PrimeClient, ShadowHarness, TestRunner, CommProtocol, and RepoRegistry.
+Reuses an injected web source, PrimeClient, ShadowHarness, TestRunner, CommProtocol, and RepoRegistry.
 No duplicate implementations. All existing tools are injected, not imported statically.
 
 Phases:
@@ -121,7 +121,7 @@ class ExplorationStrategy:
     """Multi-phase capability research using existing Trinity infrastructure.
 
     Injected dependencies (no static imports of heavy modules):
-        web_tool:       WebTool instance (fetch docs, search web)
+        web_tool:       an injected web source (search/fetch); none is wired today
         prime_client:   PrimeClient instance (code synthesis via J-Prime)
         repo_registry:  RepoRegistry instance (cross-repo file access)
         comm_protocol:  CommProtocol instance (lifecycle events)
@@ -281,7 +281,7 @@ class ExplorationStrategy:
         self, cap: Any, queries: List[str], semaphore: asyncio.Semaphore,
     ) -> Tuple[Dict[str, str], List[str]]:
         if self._web is None:
-            return {}, ["WebTool not available"]
+            return {}, ["WebTool not available"]  # message pinned by test_exploration_strategy
 
         docs: Dict[str, str] = {}
         errors: List[str] = []

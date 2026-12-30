@@ -30,6 +30,7 @@ Version: 7.0.0 - Production-Grade Cross-Repo Bridge
 """
 
 from __future__ import annotations
+from backend.core import ref_prefixes
 
 try:
     from backend.core.state_dirs import get as _state_dirs
@@ -582,7 +583,7 @@ class SpatialAwarenessManager:
 
         try:
             # Import Yabai detector
-            from vision.yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
             self._yabai_detector = get_yabai_detector()
 
             # The detector's availability check is a blocking probe (a CLI on
@@ -1799,7 +1800,7 @@ class ComputerUseBridge:
             enable_action_chaining: Enable batch action optimization
             enable_omniparser: Enable OmniParser local UI parsing
         """
-        self.session_id = session_id or f"cu-{int(time.time())}"
+        self.session_id = session_id or f"{ref_prefixes.COMPUTER_USE_SESSION}{int(time.time())}"
 
         self.state = ComputerUseBridgeState(
             session_id=self.session_id,

@@ -5,7 +5,9 @@
 * the dashboard log handler sits on the root logger once (it was also on
   "unified_supervisor", which propagates to root, so it filtered each of
   those records twice) and leaves when its dashboard stops;
-* the 60 s cost-optimizer loop that did nothing is gone.
+* the 60 s cost-optimizer loop that did nothing is gone;
+* the pressure loop says a failed pass and keeps going (it had no ``try``:
+  its first error ended it).
 """
 from __future__ import annotations
 
@@ -95,3 +97,37 @@ def test_the_handler_is_attached_to_the_root_logger_only_once():
 
 def test_the_empty_cost_optimizer_loop_is_gone():
     assert not any(hasattr(v, "_cost_optimizer_loop") for v in vars(us).values() if isinstance(v, type))
+
+
+def test_the_pressure_loop_says_a_failed_pass_and_keeps_going(monkeypatch, caplog):
+    from backend.core import recurring_failure as rf
+    rf.reset_for_tests()
+    monkeypatch.setattr(rf, "bounds", lambda: None)             # no policy: said, no backoff
+    monkeypatch.setenv("JARVIS_PRESSURE_SAMPLE_INTERVAL_S", "0")
+    caplog.set_level(logging.WARNING, logger=rf.logger.name)
+    passes = []
+
+    class Emitter:
+        async def tick(self):
+            passes.append(1)
+            if len(passes) == 1:
+                raise ValueError("bad sample")
+
+    kernel = object.__new__(us.JarvisSystemKernel)              # no __init__: it is the whole kernel
+    kernel._reanimation_emitter, kernel._background_tasks = Emitter(), []
+
+    async def go():
+        kernel._start_reanimation_emitter()
+        for _ in range(200):
+            if len(passes) >= 3:
+                break
+            await asyncio.sleep(0)
+        kernel._background_tasks[0].cancel()
+        return await asyncio.gather(*kernel._background_tasks, return_exceptions=True)
+
+    ended = asyncio.run(go())
+    rf.reset_for_tests()
+    said = [r.getMessage() for r in caplog.records if r.name == rf.logger.name]
+    assert len(passes) >= 3 and isinstance(ended[0], asyncio.CancelledError)
+    assert len(said) == 1 and said[0].startswith("[RecurringFailure] unified_supervisor.py in ")
+    assert said[0].endswith("_pressure_loop failed (1 in a row): ValueError: bad sample")

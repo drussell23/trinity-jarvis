@@ -65,6 +65,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from typing import Any, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.DiffArchive")
 
@@ -85,7 +86,7 @@ _MIN_ARCHIVE_SIZE: int = 1
 _MAX_ARCHIVE_SIZE: int = 1_000
 
 
-REF_PREFIX: str = "d-"
+REF_PREFIX: str = ref_prefixes.DIFF
 
 
 # ===========================================================================

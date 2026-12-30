@@ -65,6 +65,7 @@ import uuid
 from collections import deque
 from pathlib import Path
 from typing import Any, Callable, Deque, Dict, Optional, Set
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -470,7 +471,7 @@ class AudioStateBroadcaster:
                     str(self._utterance.get("text_so_far", "")) + chunk
                 )
             else:
-                uid = utterance_id or f"u-{uuid.uuid4().hex[:12]}"
+                uid = utterance_id or f"{ref_prefixes.UTTERANCE}{uuid.uuid4().hex[:12]}"
                 self._utterance = {
                     "utterance_id": uid,
                     "role": role,

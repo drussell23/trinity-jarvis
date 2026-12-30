@@ -217,3 +217,16 @@ def test_the_page_report_answers_each_distinct_id():
 def test_a_malformed_page_report_is_refused():
     assert cc.cancel_report({"requestIds": "r1"})["error"] == "invalid_request"
     assert cc.cancel_report([])["error"] == "invalid_request"
+
+
+def test_a_command_is_running_only_until_it_ends_even_for_work_that_kept_its_token():
+    from backend.core import command_cancel as cc
+    cc.reset_cancellation_registry()
+    with cc.cancel_scope("one") as token:
+        assert cc.get_cancellation_registry().is_running(token)
+        with cc.cancel_scope("one"):                                  # carried by two layers
+            pass
+        assert cc.get_cancellation_registry().is_running(token)
+    assert not cc.get_cancellation_registry().is_running(token)
+    with cc.cancel_scope("one"):                                      # the same id again is another command
+        assert not cc.get_cancellation_registry().is_running(token)

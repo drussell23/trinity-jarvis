@@ -11,7 +11,7 @@ This is the "can it boot?" test. It verifies:
   3. Integration points are reachable (CommProtocol, tool manifests, etc.)
   4. The full wiring chain works: GLS creates orchestrator → bridge → MCP → tools
   5. Multi-agent (SubagentScheduler) infrastructure is present
-  6. BashTool and WebTool are in the tool manifest
+  6. BashTool and the web tools are in the tool manifest
   7. Goal decomposition can run (with mocked Oracle/Router)
 """
 
@@ -60,11 +60,6 @@ class TestAllModulesImport:
         assert SandboxedBashTool is not None
         assert BashToolConfig is not None
 
-    def test_phase_d_web_tool(self):
-        from backend.core.ouroboros.governance.tools.web_tool import WebTool, WebToolConfig
-        assert WebTool is not None
-        assert WebToolConfig is not None
-
     def test_existing_tool_executor(self):
         from backend.core.ouroboros.governance.tool_executor import ToolExecutor, _L1_MANIFESTS
         assert ToolExecutor is not None
@@ -76,11 +71,11 @@ class TestAllModulesImport:
 
 
 # =========================================================================
-# 2. Tool Manifest — BashTool + WebTool are registered
+# 2. Tool Manifest — BashTool + the web tools are registered
 # =========================================================================
 
 class TestToolManifestRegistration:
-    """BashTool and WebTool must be in the L1 tool manifest."""
+    """BashTool and the web tools must be in the L1 tool manifest."""
 
     def test_bash_in_manifest(self):
         from backend.core.ouroboros.governance.tool_executor import _L1_MANIFESTS
@@ -118,12 +113,6 @@ class TestConfigResolution:
     def test_bash_tool_config_from_env(self):
         from backend.core.ouroboros.governance.tools.bash_tool import BashToolConfig
         config = BashToolConfig.from_env()
-        assert isinstance(config.enabled, bool)
-        assert config.timeout_s > 0
-
-    def test_web_tool_config_from_env(self):
-        from backend.core.ouroboros.governance.tools.web_tool import WebToolConfig
-        config = WebToolConfig.from_env()
         assert isinstance(config.enabled, bool)
         assert config.timeout_s > 0
 
@@ -249,7 +238,7 @@ class TestScheduledSensorWiring:
 
 
 # =========================================================================
-# 10. BashTool + WebTool — functional smoke
+# 10. BashTool — functional smoke
 # =========================================================================
 
 class TestBashToolSmoke:
@@ -291,31 +280,6 @@ class TestBashToolSmoke:
         tool = SandboxedBashTool(config=config)
         result = await tool.execute("echo hello")
         assert result.blocked
-
-
-class TestWebToolSmoke:
-    """WebTool validates URLs and is disabled by default."""
-
-    def test_disabled_by_default(self):
-        from backend.core.ouroboros.governance.tools.web_tool import WebTool, WebToolConfig
-        config = WebToolConfig(enabled=False)
-        tool = WebTool(config=config)
-        assert not tool.is_enabled
-
-    def test_url_validation_rejects_ftp(self):
-        from backend.core.ouroboros.governance.tools.web_tool import WebTool, WebToolConfig
-        config = WebToolConfig(enabled=True)
-        tool = WebTool(config=config)
-        error = tool._validate_url("ftp://evil.com/file")
-        assert error is not None
-        assert "http" in error.lower() or "ftp" in error.lower()
-
-    def test_url_validation_allows_github(self):
-        from backend.core.ouroboros.governance.tools.web_tool import WebTool, WebToolConfig
-        config = WebToolConfig(enabled=True)
-        tool = WebTool(config=config)
-        error = tool._validate_url("https://github.com/drussell23/jarvis-prime")
-        assert error is None
 
 
 # =========================================================================

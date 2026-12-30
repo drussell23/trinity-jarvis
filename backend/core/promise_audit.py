@@ -57,6 +57,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from backend.core import turn_spine
 from backend.core.settled_reader import ProcessReader, SettledReader, VoiceBegan, env_number, env_switch
 
 logger = logging.getLogger(__name__)
@@ -218,7 +219,7 @@ def verdict(turn: Mapping[str, Any], trace: Optional[Mapping[str, Any]], state: 
         backed = True if continuing else (False if traced else None)
     return {"schema": SCHEMA, "at": float(turn.get("at") or 0.0), "checked_at": float(now),
             "session": str((trace or {}).get("session") or ""), "turn": int(turn["id"]),
-            "turn_id": str(turn.get("command_id") or ""), "state": state, "promised": counts,
+            "turn_id": str(turn.get("command_id") or ""), "ref": turn_spine.stamp((trace or {}).get("ref")), "state": state, "promised": counts,
             "acted": sorted({str(a["action"]) for a in acts}), "failed": sorted(
                 {str(a["action"]) for a in acts if not a.get("ok")}),
             "continuing": continuing, "traced": traced, "backed": backed, "served_by": str(served_by or "")}
@@ -238,7 +239,7 @@ def structure(record: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
         backed = record.get("backed")
         return {"at": float(record.get("at") or 0.0), "session": str(record.get("session") or ""),
                 "turn": int(record.get("turn") or 0), "turn_id": str(record.get("turn_id") or ""),
-                "state": str(record.get("state") or ""),
+                "ref": turn_spine.stamp(record.get("ref")), "state": str(record.get("state") or ""),
                 "promised": {kind: int(promised.get(kind, 0) or 0) for kind in KINDS},
                 "acted": [str(a) for a in record.get("acted") or ()],
                 "failed": [str(a) for a in record.get("failed") or ()],

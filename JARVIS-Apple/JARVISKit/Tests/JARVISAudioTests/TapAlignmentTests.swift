@@ -44,6 +44,7 @@ func reverberant(_ x: [Float], taps: [(Int, Float)]) -> [Float] {
     return y
 }
 
+extension OneAtATime {
 struct TapAlignmentTests {
     @Test(arguments: [0, 48, -48, 330, -330, 5_024])                      // 0, ±3 ms, ±20.6 ms, 314 ms
     func theDelayBetweenTheTapsIsFoundWhereItIs(_ d: Int) {
@@ -217,4 +218,5 @@ struct TapAlignmentTests {
             .write(to: TapAlignmentStore.url(dir))
         #expect(TapAlignmentStore.load(dir).isEmpty)                         // another schema is not this one
     }
+}
 }

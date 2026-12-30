@@ -19,7 +19,8 @@ This module provides the main orchestration layer for JARVIS, handling:
 """
 
 import asyncio
-import hashlib
+import base64
+import io
 import logging
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -373,6 +374,14 @@ def get_intelligence_mode() -> IntelligenceMode:
     return _intelligence_mode
 
 # =====================================================================
+
+
+def _picture_of(query: Any, given: Any) -> Any:
+    """The picture *given*, else the first one among *query*'s parts, else None."""
+    if given:
+        return given
+    return next((part.get("source", {}).get("data") for part in query
+                 if isinstance(part, dict) and part.get("type") == "image"), None)
 
 
 class HybridOrchestrator:
@@ -1196,242 +1205,52 @@ class HybridOrchestrator:
             return {"success": False, "error": str(e), "query": query}
 
     async def _execute_with_model(
-        self, model_def, query: str, lifecycle_manager, **kwargs
+        self, model_def, query: Any, lifecycle_manager, **kwargs
     ) -> Dict[str, Any]:
-        """Execute query with a specific model and unified RAG context injection.
-        
-        PHASE 1 UPDATE: Now injects RAG context from UnifiedRAGContextManager
-        before executing any LLM, connecting all models to Trinity web knowledge
-        and local knowledge base.
-        
-        Args:
-            model_def: Model definition containing name, type, and capabilities
-            query: Query to execute
-            lifecycle_manager: Model lifecycle manager instance
-            **kwargs: Additional parameters for model execution
-            
-        Returns:
-            Dict containing execution result with RAG metadata
+        """Run *query* on *model_def*, or say that nothing here runs that model.
+
+        Only the YOLO detectors run here. Claude is reached through the paid-call seam
+        (voice_brain_lane) and no local LLM is served, so anything else is refused before it is
+        loaded, and never answered with made-up text.
         """
-        # Load model if needed
-        model_instance = await lifecycle_manager.get_model(
-            model_def.name, required_by="orchestrator"
-        )
-
-        if not model_instance:
-            return {"success": False, "error": f"Failed to load {model_def.name}"}
-
-        # =================================================================
-        # PHASE 1 + 2: Inject RAG Context with Resilience Protection
-        # =================================================================
-        rag_context = None
-        enhanced_query = query
-        was_degraded = False
-        
-        if model_def.model_type == "llm":
-            try:
-                from engines.rag_engine import (
-                    get_unified_rag_context,
-                    CorrelationContext,
-                    execute_with_resilience,
-                )
-                
-                # Create correlation context for distributed tracing
-                correlation = CorrelationContext.create()
-                correlation.baggage["model"] = model_def.name
-                correlation.baggage["query_id"] = kwargs.get("query_id", correlation.span_id)
-                
-                # Define RAG retrieval function
-                async def retrieve_rag():
-                    return await get_unified_rag_context(
-                        query=query,
-                        correlation_context=correlation,
-                        include_web_sources=kwargs.get("include_web_sources", True),
-                        conversation_history=kwargs.get("conversation_history"),
-                    )
-                
-                # Define fallback for graceful degradation
-                async def fallback_empty():
-                    logger.warning("[RAG] Using fallback: empty context")
-                    return {"context_text": "", "sources": [], "web_sources": []}
-                
-                # Execute with PHASE 2 resilience protection
-                try:
-                    rag_context, was_degraded = await execute_with_resilience(
-                        source="rag_trinity",
-                        func=retrieve_rag,
-                        priority=2,  # High priority for RAG
-                        fallback=fallback_empty,
-                        dedupe_key=f"rag:{hashlib.md5(query.encode()).hexdigest()[:16]}",
-                    )
-                except Exception as resilience_err:
-                    logger.warning(f"[RAG] Resilience layer error: {resilience_err}")
-                    # Fallback to direct call
-                    rag_context = await retrieve_rag()
-                
-                # Build enhanced prompt with RAG context
-                if rag_context.get("context_text"):
-                    enhanced_query = self._build_rag_enhanced_prompt(query, rag_context)
-                    logger.debug(
-                        f"[RAG] Injected {rag_context.get('source_count', 0)} sources "
-                        f"for {model_def.name} (correlation={correlation.short_id})"
-                    )
-                    
-            except ImportError as e:
-                logger.warning(f"[RAG] UnifiedRAGContextManager not available: {e}")
-            except Exception as e:
-                logger.warning(f"[RAG] Context retrieval failed, proceeding without RAG: {e}")
-
-        # Execute based on model type
-        if model_def.model_type == "llm":
-            # No LLM runs here: the local LLaMA path is gone and Claude is
-            # reached only through the paid-call seam (voice_brain_lane).
-            # This used to return a made-up "[Claude API would process: ...]"
-            # text as a success; say plainly that nothing answered instead.
-            result = {
+        if model_def.model_type != "vision" or not model_def.name.startswith("yolov8"):
+            return {
                 "success": False,
-                "error": f"No LLM is served by the hybrid orchestrator ({model_def.name})",
+                "error": f"The hybrid orchestrator does not run {model_def.name} ({model_def.model_type})",
                 "text": "",
             }
+        if not await lifecycle_manager.get_model(model_def.name, required_by="orchestrator"):
+            return {"success": False, "error": f"Failed to load {model_def.name}"}
+        try:
+            return await self._detect(model_def.name, _picture_of(query, kwargs.get("image_data")))
+        except Exception as e:
+            logger.error(f"YOLO detection failed: {e}")
+            return {"success": False, "error": f"YOLO detection failed: {e}"}
 
-        elif model_def.model_type == "vision":
-            # Vision model execution
-            # Check if this is a YOLO model
-            if model_def.name.startswith("yolov8"):
-                try:
-                    from vision.yolo_vision_detector import get_yolo_detector
+    async def _detect(self, model_name: str, image_data: Any) -> Dict[str, Any]:
+        """What the YOLO detector finds in *image_data* (base64 text or an open picture)."""
+        if not image_data:
+            return {"success": False, "error": "No image data provided for YOLO detection"}
+        from vision.yolo_vision_detector import get_yolo_detector
 
-                    yolo_detector = get_yolo_detector()
+        if isinstance(image_data, str):
+            from PIL import Image
 
-                    # Extract image from query if it's multimodal content
-                    image_data = kwargs.get("image_data")
-                    if not image_data and isinstance(query, list):
-                        # Extract image from multimodal content
-                        for content in query:
-                            if isinstance(content, dict) and content.get("type") == "image":
-                                image_data = content.get("source", {}).get("data")
-                                break
-
-                    if not image_data:
-                        return {
-                            "success": False,
-                            "error": "No image data provided for YOLO detection",
-                        }
-
-                    # Decode base64 image if needed
-                    if isinstance(image_data, str):
-                        import base64
-                        from io import BytesIO
-
-                        from PIL import Image
-
-                        image_bytes = base64.b64decode(image_data)
-                        image = Image.open(BytesIO(image_bytes))
-                    else:
-                        image = image_data
-
-                    # Perform detection
-                    detection_result = await yolo_detector.detect_ui_elements(image)
-
-                    # Format result
-                    detections_list = [
-                        {
-                            "class": det.class_name,
-                            "confidence": det.confidence,
-                            "bbox": {
-                                "x": det.bbox.x,
-                                "y": det.bbox.y,
-                                "width": det.bbox.width,
-                                "height": det.bbox.height,
-                            },
-                        }
-                        for det in detection_result.detections
-                    ]
-
-                    result = {
-                        "success": True,
-                        "text": f"Detected {len(detections_list)} objects",
-                        "detections": detections_list,
-                        "model": model_def.name,
-                    }
-
-                except Exception as e:
-                    logger.error(f"YOLO detection failed: {e}")
-                    result = {"success": False, "error": f"YOLO detection failed: {e}"}
-            else:
-                # Other vision models (Claude Vision)
-                result = {
-                    "success": True,
-                    "text": f"[Vision model {model_def.name} would process the query]",
-                    "model": model_def.name,
+            image_data = Image.open(io.BytesIO(base64.b64decode(image_data)))
+        found = (await get_yolo_detector().detect_ui_elements(image_data)).detections
+        return {
+            "success": True,
+            "text": f"Detected {len(found)} objects",
+            "detections": [
+                {
+                    "class": det.class_name,
+                    "confidence": det.confidence,
+                    "bbox": {side: getattr(det.bbox, side) for side in ("x", "y", "width", "height")},
                 }
-
-        elif model_def.model_type == "embedding":
-            # Semantic search
-            result = {
-                "success": True,
-                "text": f"[Semantic search would process: {query}]",
-                "model": model_def.name,
-            }
-
-        else:
-            result = {"success": False, "error": f"Unknown model type: {model_def.model_type}"}
-
-        # =================================================================
-        # PHASE 1: Add RAG metadata to result for source citation
-        # =================================================================
-        if rag_context and result.get("success"):
-            result["rag_sources"] = rag_context.get("sources", [])
-            result["web_sources"] = rag_context.get("web_sources", [])
-            result["rag_correlation_id"] = rag_context.get("correlation_id")
-            result["rag_cache_hit"] = rag_context.get("cache_hit", False)
-
-        return result
-    
-    def _build_rag_enhanced_prompt(
-        self,
-        query: str,
-        rag_context: Dict[str, Any],
-    ) -> str:
-        """
-        Build an enhanced prompt with RAG context for LLM.
-        
-        Injects relevant context from Trinity web scrape and local KB
-        into the prompt before sending to the LLM.
-        
-        Format:
-            [CONTEXT START]
-            === Recent Web Knowledge ===
-            [Web Source: url] content
-            
-            === Local Knowledge Base ===
-            content
-            [CONTEXT END]
-            
-            User Query: {query}
-        
-        Args:
-            query: Original user query
-            rag_context: Context from UnifiedRAGContextManager
-            
-        Returns:
-            Enhanced prompt string with injected context
-        """
-        context_text = rag_context.get("context_text", "").strip()
-        
-        if not context_text:
-            return query
-        
-        # Build enhanced prompt with context
-        enhanced_prompt = f"""[CONTEXT START]
-Use the following context to inform your response. Cite sources when relevant.
-
-{context_text}
-[CONTEXT END]
-
-User Query: {query}"""
-        
-        return enhanced_prompt
+                for det in found
+            ],
+            "model": model_name,
+        }
 
     async def trigger_cost_optimization(self) -> Dict[str, Any]:
         """

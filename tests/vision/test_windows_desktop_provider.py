@@ -223,7 +223,7 @@ def test_provider_rereads_endpoint_after_daemon_restart(agent_env):
 
 
 def test_provider_unavailable_degrades_like_missing_yabai():
-    from vision.yabai_space_detector import YabaiStatus
+    from backend.vision.yabai_space_detector import YabaiStatus
 
     prov = WindowsDesktopProvider(endpoint_loader=lambda: None)
     assert prov.get_status() == YabaiStatus.NOT_RUNNING and not prov.is_available()
@@ -260,7 +260,7 @@ def test_core_graphics_source_reaches_the_aggregate():
 
 def test_space_state_manager_routes_raw_queries_to_the_agent(monkeypatch):
     from context_intelligence.managers import space_state_manager as ssm
-    import vision.yabai_space_detector as ysd
+    import backend.vision.yabai_space_detector as ysd
 
     class Stub:
         async def query_raw_async(self, kind):

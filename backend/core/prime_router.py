@@ -707,7 +707,7 @@ class PrimeRouter:
             pass
 
         if not is_emergency:
-            # Fallback: check env var set by GCPHybridPrimeRouter
+            # Fallback: the env var the startup orchestrator sets while a GCP offload is active
             is_emergency = os.environ.get("JARVIS_GCP_OFFLOAD_ACTIVE", "").lower() in (
                 "1", "true",
             )

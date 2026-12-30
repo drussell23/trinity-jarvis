@@ -152,6 +152,12 @@ def _announce(before: List[Any], after: List[Any]) -> None:
         logger.debug("[BacklogStore] change not announced: %s", exc)
 
 
+def default_path(root: Optional[os.PathLike] = None) -> Path:
+    """The backlog of the checkout at *root* (default: the working folder):
+    the file intake's BacklogSensor reads and every filer writes."""
+    return Path(root if root is not None else os.getcwd()) / ".jarvis" / "backlog.json"
+
+
 def view(path: Path) -> Dict[str, Any]:
     """The backlog as every surface says it (the cockpit's hint line,
     ``/backlog``, the supervisor's report): how many goals wait, how many
@@ -203,5 +209,5 @@ def mark_taken(path: Path, task_id: str, *, op_id: str, verdict: str) -> bool:
     return bool(ok and found)
 
 
-__all__ = ["STATUS_PENDING", "STATUS_TAKEN", "append", "lock_path", "mark_taken", "normalized_goal",
-           "pending_twin", "update", "view"]
+__all__ = ["STATUS_PENDING", "STATUS_TAKEN", "append", "default_path", "lock_path", "mark_taken",
+           "normalized_goal", "pending_twin", "update", "view"]

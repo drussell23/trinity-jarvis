@@ -58,7 +58,7 @@ def staged(root):
 def test_the_manifest_declares_the_three_layers_and_protects_itself():
     found = pz.manifest()
     assert {z.name for z in found.zones} == {"spend_and_routing", "privacy_and_runtime_safety", "verification_integrity",
-                                             "licensing", "native_cpp", "owner_authority"}
+                                             "licensing", "native_cpp", "owner_authority", "tier0"}
     for rel in ("backend/core/voice_brain_lane.py", "backend/core/spend_ledger.py", "backend/core/spend_pools.py",
                 "backend/core/ouroboros/governance/brain_selection_policy.yaml", "backend/core/secret_vault.py",
                 "backend/core/ouroboros/governance/spoken_secrets.py", "backend/core/tainted_fields.py",
@@ -72,6 +72,13 @@ def test_the_manifest_declares_the_three_layers_and_protects_itself():
                 "tests/core/test_single_model_routing_seam.py", "tests/core/test_nothing_takes_the_cursor.py",
                 "tests/governance/test_protected_zones.py", ".github/workflows/ci.yml", ".env", ".env.local"):
         assert pz.zone_of(rel, REPO) is not None, rel
+
+
+def test_every_spending_file_is_held_so_a_new_one_cannot_be_forgotten():
+    files = sorted(path.relative_to(REPO).as_posix() for path in (REPO / "backend/core").glob("spend_*.py"))
+    assert len(files) >= 8                                          # an empty search would prove nothing
+    found = {rel: pz.zone_of_name(rel) for rel in files}
+    assert [rel for rel, held in found.items() if held is None or held.zone != "spend_and_routing"] == []
 
 
 def test_every_path_and_symbol_the_manifest_names_exists():
@@ -552,3 +559,14 @@ def test_closed_modules_are_read_from_the_manifest(tmp_path):
     bare.write_text("zones:\n  z:\n    why: w\n    paths: [a/**]\n")
     assert pz.manifest(bare).closed_imports == () and pz.closed_modules(["a/b.py"], pz.manifest(bare)) == []
     assert pz.manifest(tmp_path / "absent.yaml").closed_imports == ()    # unreadable: nothing is closed, everything protected
+
+
+def test_a_zones_components_are_read_from_the_manifest_and_protect_nothing(tmp_path):
+    named = tmp_path / "zones.yaml"
+    named.write_text("zones:\n  z:\n    why: w\n    components: [ear, mouth]\n    paths: [a/**]\n"
+                     "  y:\n    why: w\n    paths: [b/**]\n")
+    found = pz.manifest(named)
+    assert [(z.name, z.components) for z in found.zones] == [("z", ("ear", "mouth")), ("y", ())]
+    assert pz.zone_of_name("ear", found) is None and pz.zone_of_name("a/ear", found).zone == "z"   # a name is not a path
+    absent = pz.manifest(tmp_path / "absent.yaml")
+    assert absent.zones[0].components == () and absent.unreadable            # unreadable names none, and says so

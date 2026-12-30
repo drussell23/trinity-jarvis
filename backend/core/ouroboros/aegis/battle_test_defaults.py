@@ -59,7 +59,6 @@ logger = logging.getLogger(__name__)
 # Canonical battle-test defaults. Single source of truth. AST pin
 # forbids re-introducing these literals in the harness script.
 DEFAULT_BATTLE_TEST_SESSION_CAP_USD: str = "2.00"
-DEFAULT_BATTLE_TEST_HOURLY_BURN_CAP_USD: str = "2.00"
 
 
 # Source-attribution literal type — auditability surface for the
@@ -101,6 +100,16 @@ _HELPER_WROTE_SESSION_CAP: bool = False
 _HELPER_WROTE_HOURLY_BURN_CAP: bool = False
 
 
+def hourly_burn_default() -> str:
+    """The hourly cap installed when the operator's environment sets none: the
+    policy's ``allowance.per_hour_usd`` (``backend.core.spend_allowance``), the
+    one figure the spend ledger holds every paid call to. An allowance that
+    does not hold installs 0.00: Aegis then refuses every lease (fail closed)."""
+    from backend.core import spend_allowance
+    allowed = spend_allowance.current()
+    return f"{allowed.per_hour_usd:.2f}" if allowed is not None else "0.00"
+
+
 def _reset_for_tests() -> None:
     """Test-only escape hatch — clears the module-level write tracker
     so monkeypatch-based tests can exercise the first-write path
@@ -137,7 +146,8 @@ def default_battle_test_caps() -> CapsResult:
     ``JARVIS_AEGIS_HOURLY_BURN_CAP_USD``:
 
       1. If the env var is **unset** (or empty/whitespace), write the
-         canonical battle-test default (``$2.00``).
+         default: ``$2.00`` for the session, the policy's
+         ``allowance.per_hour_usd`` for the hour.
       2. If the env var was **set by the operator** before this
          helper ran, preserve it (env-precedence).
       3. If the env var was **set by an earlier call to this helper
@@ -179,14 +189,14 @@ def default_battle_test_caps() -> CapsResult:
 
         # ── hourly burn cap ──────────────────────────────────────────
         if _is_truly_unset(ENV_AEGIS_HOURLY_BURN_CAP_USD):
-            os.environ[ENV_AEGIS_HOURLY_BURN_CAP_USD] = DEFAULT_BATTLE_TEST_HOURLY_BURN_CAP_USD
+            os.environ[ENV_AEGIS_HOURLY_BURN_CAP_USD] = hourly_burn_default()
             _HELPER_WROTE_HOURLY_BURN_CAP = True
             burn_src: CapSource = "default"
             logger.info(
                 "[BattleTestDefaults] %s unset → installing default "
                 "$%s (operator can override via env)",
                 ENV_AEGIS_HOURLY_BURN_CAP_USD,
-                DEFAULT_BATTLE_TEST_HOURLY_BURN_CAP_USD,
+                os.environ[ENV_AEGIS_HOURLY_BURN_CAP_USD],
             )
         else:
             burn_src = _resolve_source(
@@ -227,5 +237,5 @@ __all__ = [
     "CapsResult",
     "default_battle_test_caps",
     "DEFAULT_BATTLE_TEST_SESSION_CAP_USD",
-    "DEFAULT_BATTLE_TEST_HOURLY_BURN_CAP_USD",
+    "hourly_burn_default",
 ]

@@ -65,11 +65,11 @@ def test_declines_everything_else(line):
     ("help", ("help", "")),
     ("status", ("status", "")),
     ("stats", ("stats", "")),
-    ("s-3", ("show", "s-3")),
-    ("S-3", ("show", "s-3")),
-    ("cancel s-3", ("cancel", "s-3")),
-    ("withdraw s-12", ("cancel", "s-12")),
-    ("show s-1", ("show", "s-1")),
+    ("a-3", ("show", "a-3")),
+    ("A-3", ("show", "a-3")),
+    ("cancel a-3", ("cancel", "a-3")),
+    ("withdraw a-12", ("cancel", "a-12")),
+    ("show a-1", ("show", "a-1")),
 ])
 def test_control_forms_are_recognised(rest, expected):
     assert btw_repl._control_form(rest) == expected
@@ -79,10 +79,10 @@ def test_control_forms_are_recognised(rest, expected):
     "cancel the doc storm and tell me why",
     "status of the current op?",
     "show me what you are doing",
-    "s-1 and also why",
+    "a-1 and also why",
     "help me understand the routing",
     "why did that route to DoubleWord?",
-    "cancel s-3?",              # punctuation makes it prose, not a ref
+    "cancel a-3?",              # punctuation makes it prose, not a ref
     "cancel that",
 ])
 def test_sentences_are_questions_not_subcommands(rest):
@@ -96,7 +96,7 @@ def test_a_sentence_starting_with_cancel_is_actually_asked():
         "/btw cancel the doc storm and tell me why",
     )
     assert result.ok
-    ticket = sc.get_default_side_channel().lookup("s-1")
+    ticket = sc.get_default_side_channel().lookup("a-1")
     assert ticket is not None
     assert ticket.text == "cancel the doc storm and tell me why"
 
@@ -151,7 +151,7 @@ def test_a_broken_substrate_is_reported_not_raised(monkeypatch):
 def test_submitting_returns_a_ticket_ref():
     result = btw_repl.dispatch_btw_command("/btw why is that slow?")
     assert result.ok
-    assert "s-1" in result.text
+    assert "a-1" in result.text
     assert "without interrupting" in result.text
 
 
@@ -178,7 +178,7 @@ def test_empty_verb_lists_the_ledger():
     assert "no side questions yet" in empty.text
     btw_repl.dispatch_btw_command("/btw first question")
     listed = btw_repl.dispatch_btw_command("/btw")
-    assert "s-1" in listed.text
+    assert "a-1" in listed.text
     assert "first question" in listed.text
     assert "1 waiting" in listed.text
 
@@ -203,17 +203,17 @@ def test_status_never_reports_forced_on_an_idle_lane(monkeypatch):
 
 def test_cancel_and_show_round_trip():
     btw_repl.dispatch_btw_command("/btw a question")
-    shown = btw_repl.dispatch_btw_command("/btw s-1")
+    shown = btw_repl.dispatch_btw_command("/btw a-1")
     assert "a question" in shown.text
-    cancelled = btw_repl.dispatch_btw_command("/btw cancel s-1")
+    cancelled = btw_repl.dispatch_btw_command("/btw cancel a-1")
     assert cancelled.ok and "withdrew" in cancelled.text
-    again = btw_repl.dispatch_btw_command("/btw cancel s-1")
+    again = btw_repl.dispatch_btw_command("/btw cancel a-1")
     assert not again.ok
     assert "not a waiting side question" in again.text
 
 
 def test_show_of_an_unknown_ref_is_a_friendly_line():
-    result = btw_repl.dispatch_btw_command("/btw s-99")
+    result = btw_repl.dispatch_btw_command("/btw a-99")
     assert result.ok
     assert "no such side question" in result.text
 
@@ -226,7 +226,7 @@ def test_the_session_is_captured_at_dispatch():
     )
     with session_scope("cockpit-z"):
         btw_repl.dispatch_btw_command("/btw who is asking?")
-    assert sc.get_default_side_channel().lookup("s-1").session == "cockpit-z"
+    assert sc.get_default_side_channel().lookup("a-1").session == "cockpit-z"
 
 
 def test_dispatcher_is_sync():
@@ -283,8 +283,8 @@ def test_the_harness_ladder_falls_through_to_the_registry():
     assert "_try_registry_verb" in ast.dump(handler)
 
 
-def test_expand_routes_the_s_prefix():
-    """An operator handed an `s-N` reaches for `/expand`. A ref family
+def test_expand_routes_the_aside_prefix():
+    """An operator handed an `a-N` reaches for `/expand`. A ref family
     with one member that does not answer there has a hole in it."""
     import ast
     import pathlib
@@ -294,11 +294,9 @@ def test_expand_routes_the_s_prefix():
     tree = ast.parse(source)
     handler = next(
         n for n in ast.walk(tree)
-        if isinstance(n, ast.FunctionDef) and n.name == "_handle_expand"
+        if isinstance(n, ast.FunctionDef) and n.name == "_expander_for"
     )
-    dumped = ast.dump(handler)
-    assert "'s-'" in dumped or '"s-"' in dumped
-    assert "_expand_side_question" in dumped
+    assert "ref_prefixes.ASIDE: self._expand_side_question" in ast.unparse(handler)
     # And the renderer delegates rather than re-implementing, so the two
     # surfaces cannot drift into two accounts of one ticket.
     renderer = next(

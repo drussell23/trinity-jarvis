@@ -6,7 +6,7 @@ Found live 2026-11-16: ``workspace_pattern_learner._detect_workflow_patterns``
 crashed each time a known workflow repeated (``time``). The same shape was in
 ``unified_command_processor._execute_command_internal`` (``os``, the
 surveillance timeout), ``wav2vec_engine._bytes_to_audio_array`` (``io``, the
-librosa path) and ``jarvis_agent_voice._get_unix_timezone`` (``os``) -- and ``sys`` in the
+librosa path) and the since-deleted ``jarvis_agent_voice._get_unix_timezone`` (``os``) -- and ``sys`` in the
 first, read before an ``import sys`` 300 lines below it, on the very path the
 surveillance router took.
 

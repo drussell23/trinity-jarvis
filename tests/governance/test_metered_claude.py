@@ -452,7 +452,7 @@ def test_the_engine_spends_from_its_own_pool_and_waits_for_the_user(ledger, monk
 
 def test_the_goal_is_set_where_an_operations_generation_begins():
     source = (REPO / "backend/core/ouroboros/governance/providers.py").read_text(encoding="utf-8")
-    assert "_metered.goal_of(context), asked=_metered.asked_by_a_person(context))" in source
+    assert "_metered.goal_of(context), asked=_metered.asked_by_a_person(context), ctx=context, touched=repair_context)" in source
 
 
 # ================================================================== phase tiers, from the policy
@@ -560,7 +560,7 @@ def test_there_is_no_model_pin_in_the_environment_or_the_loops_config(real_tiers
 
 def test_the_phase_is_named_where_each_kind_of_call_is_made():
     governance = REPO / "backend/core/ouroboros/governance"
-    assert 'with _purpose("plan"):' in (governance / "plan_generator.py").read_text(encoding="utf-8")
+    assert 'with _purpose("plan", ctx):' in (governance / "plan_generator.py").read_text(encoding="utf-8")
     assert 'with _purpose("expand"):' in (governance / "context_expander.py").read_text(encoding="utf-8")
     assert 'with _purpose("review"):' in (governance / "self_critique.py").read_text(encoding="utf-8")
     providers = (governance / "providers.py").read_text(encoding="utf-8")

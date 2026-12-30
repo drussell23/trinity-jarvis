@@ -33,3 +33,39 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install pytest==9.2.0 pyyaml psutil
       - run: python -m pytest -c tests/core/sovereign_observer/alone.ini --rootdir . -q --color=no tests/core/sovereign_observer tests/core/test_sovereign_state.py
+      - name: which reading fails, and why
+        if: always()
+        shell: python
+        run: |
+          import collections, os, sys, time, traceback
+          sys.path.insert(0, os.getcwd())
+          from backend.core.sovereign_observer import windows
+          from backend.core.sovereign_observer.readings import Readings
+          from tests.core.sovereign_observer.conftest import quick
+          import pathlib, subprocess, tempfile
+          s = quick(pathlib.Path(tempfile.mkdtemp()))
+          r = Readings(s, windows, os.getpid())
+          print("readings", s.readings, s.discovery)
+          for turn in range(3):
+              now = time.monotonic()
+              for name in s.readings:
+                  began = time.perf_counter()
+                  try:
+                      got = getattr(r, "_" + name)(now)
+                      print(turn, name, "ok", round(1000 * (time.perf_counter() - began), 1), "ms", len(got))
+                  except Exception:
+                      print(turn, name, "FAULT", round(1000 * (time.perf_counter() - began), 1), "ms"); traceback.print_exc(file=sys.stdout)
+              time.sleep(0.2)
+          try:
+              print("verdict boot", bool(windows.boot_session()))
+              print("cpu", len(windows.cpu_ticks()))
+          except Exception:
+              traceback.print_exc(file=sys.stdout)
+          bad = collections.Counter()
+          for pid in windows.all_pids():
+              for name in ("info", "argv", "usage", "exe_path", "threads"):
+                  try:
+                      getattr(windows, name)(pid)
+                  except Exception as exc:
+                      bad[name + ": " + type(exc).__name__ + ": " + str(exc)] += 1
+          print("per process", dict(bad))

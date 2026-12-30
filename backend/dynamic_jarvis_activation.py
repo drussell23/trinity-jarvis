@@ -374,10 +374,10 @@ class DynamicJARVISActivation:
         try:
             # Dynamic initialization based on service name
             if service_name == 'voice_engine':
-                # Try to initialize voice components
-                from voice.ml_enhanced_voice_system import MLEnhancedVoiceSystem
-                engine = MLEnhancedVoiceSystem()
-                health.capabilities = ['voice_recognition', 'wake_word_detection', 'ml_enhancement']
+                # The voice engine is the speech-to-text router
+                from voice.hybrid_stt_router import get_hybrid_router
+                get_hybrid_router()
+                health.capabilities = ['voice_recognition']
                 health.health_score = 1.0
                 
             elif service_name == 'ml_processor':

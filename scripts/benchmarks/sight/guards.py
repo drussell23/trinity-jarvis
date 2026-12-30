@@ -24,13 +24,15 @@ from . import host, settings
 from .settings import Refused
 
 
-def running_beside(backend: Any, me: Optional[int] = None) -> List[Tuple[str, int]]:
-    """(name, pid) of every process the policy says a run must not be beside.
+def running_beside(backend: Any, me: Optional[int] = None,
+                   patterns: Optional[Mapping[str, str]] = None) -> List[Tuple[str, int]]:
+    """(name, pid) of every process the policy says a run must not be beside
+    (``sight_bench.refuse_beside``, or another benchmark's own *patterns*).
     This process and its parents are never among them (a shell that started
     the run may quote anything)."""
     from backend.core.sovereign_observer.processes import Roles
 
-    roles = Roles(settings.patterns("refuse_beside"))
+    roles = Roles(patterns if patterns is not None else settings.patterns("refuse_beside"))
     mine = _lineage(backend, me if me is not None else os.getpid())
     found: List[Tuple[str, int]] = []
     for pid in backend.all_pids():

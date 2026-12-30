@@ -501,10 +501,26 @@ def _images(node: Any, found: List[Any]) -> List[Any]:
     return found
 
 
-def _outbound_now(payload: Any) -> Any:
+def _screen_text_opened(payload: Any, tools: Any) -> Any:
+    """*payload* with the screen text that may leave opened as fenced data
+    (``screen_text.for_prompt``). What may not leave refuses the whole
+    request; a tool's schema, which is priced and never read, holds none."""
+    from backend.core import screen_text
+    from backend.core.secret_vault import Unsanitized
+
+    if screen_text.carries(tools):
+        raise Unsanitized(screen_text.Refusal.MISPLACED.value)
+    try:
+        return screen_text.for_prompt(payload, _OPAQUE_KEYS)
+    except screen_text.ScreenTextRefused as refused:
+        raise Unsanitized(refused.reason.value) from None
+
+
+def _outbound_now(payload: Any, tools: Any = None) -> Any:
     from backend.core import synthetic_audio
     from backend.core.secret_vault import Unsanitized, frames_leave_unmasked, known_values
 
+    payload = _screen_text_opened(payload, tools)
     # Audio leaves only as JARVIS's own sealed synthetic probe: the owner's
     # voice is biometric, and ``data`` (opaque to the scrub below) would
     # otherwise carry microphone bytes out unread.
@@ -523,15 +539,16 @@ def _outbound_now(payload: Any) -> Any:
     return _sanitized(payload, known_values(*words))
 
 
-async def outbound(payload: Any) -> Any:
+async def outbound(payload: Any, tools: Any = None) -> Any:
     """*payload* (messages, a system prompt, any request part) as it may
     leave the machine: keys removed, spoken secrets swapped for this turn's
     placeholders (secret_vault), on a worker thread that carries the turn's
     context. Deterministic within a turn, so a cached prompt prefix stays the
-    same. Raises ``secret_vault.Unsanitized`` when it cannot be read."""
+    same. Raises ``secret_vault.Unsanitized`` when it cannot be read, or when
+    it (or *tools*) holds screen text that may not leave."""
     from backend.core.async_offload import call_off_loop
 
-    return await call_off_loop(_outbound_now, payload)
+    return await call_off_loop(_outbound_now, payload, tools)
 
 
 #: Anthropic bills an image at (width x height) / 750 tokens, at most -- its
@@ -686,7 +703,7 @@ async def paid_call(provider: str, model: str, *, job: str, payload: Any, max_ou
     elif not decision.allowed:
         raise BrainFault("lane_off", decision.reason)
     try:
-        clean = await outbound(payload)
+        clean = await outbound(payload, tools)
     except Unsanitized as exc:
         raise BrainFault("unsanitized", str(exc)) from exc
     lane = paid_lanes.lane_for(provider)

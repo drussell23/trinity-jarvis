@@ -457,6 +457,7 @@ class _Running:
         self.text = "tell me about the weather in my day"
         self.deep = types.SimpleNamespace(task="the weather and my calendar today", finished=False,
                                           report=types.SimpleNamespace(any_executed=executed, facts=lambda: [],
+                                                                       turn_facts=lambda: [],
                                                                        outcome=lambda **_k: []))
         self.phase = "working on: the forecast"
         self.voice = types.SimpleNamespace(heard="I'll check your calendar and the forecast.")

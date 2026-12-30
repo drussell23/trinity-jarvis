@@ -33,7 +33,6 @@ model_blocklist:
   - "bert-base-NER"  # Named entity recognition
   
   # Duplicate prevention
-  - "facebook/wav2vec2-base:voice_ml_trainer"  # Only load in ml_enhanced_voice_system
   - "en_core_web_sm:semantic_understanding"  # Only load in nlp_engine
   - "en_core_web_sm:swift_bridge"  # Only load in nlp_engine
 
@@ -57,7 +56,6 @@ priorities:
       - "Main*"
     modules:
       - vision.vision_system_v2
-      - voice.jarvis_agent_voice
       - vision.workspace_analyzer
 
   essential: # Priority 2 - Important features
@@ -68,7 +66,6 @@ priorities:
       - "*Handler"
     modules:
       - vision.neural_command_router
-      - voice.ml_enhanced_voice_system
       - autonomy.autonomous_behaviors
 
   enhancement: # Priority 3 - Advanced features

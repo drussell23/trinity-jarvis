@@ -69,6 +69,12 @@ _DEFAULT_SNAP_FRACTION = 1.0 / 3.0
 _LOCK = threading.Lock()
 #: (the module or None, why not) once decided for this process.
 _LOADED: Optional[Tuple[Any, str]] = None
+#: Why the extension is not in use when nothing is wrong with it: the
+#: operator's word, and nothing built (the kernel's boot says a part that is
+#: not built: ``backend.core.native_presence``). Any other reason is one
+#: that is there and could not be used, and is said loudly.
+_OFF = f"{MODE_ENV}=off"
+_NOT_BUILT = "not built"
 
 
 class FadeReport(NamedTuple):
@@ -110,14 +116,14 @@ def _self_test(core: Any) -> str:
 def _load() -> Tuple[Any, str]:
     from backend.core.owned_process import MODE_OFF
     if mode() == MODE_OFF:
-        return None, f"{MODE_ENV}=off"
+        return None, _OFF
     try:
         from backend.core import native_build
         product = native_build.dsp_core().product()
     except Exception as exc:  # noqa: BLE001
         return None, f"its build is not described here ({type(exc).__name__}: {exc})"
     if product is None:
-        return None, "not built"
+        return None, _NOT_BUILT
     try:
         spec = importlib.util.spec_from_file_location(MODULE, str(product))
         if spec is None or spec.loader is None:
@@ -135,7 +141,9 @@ def _load() -> Tuple[Any, str]:
 
 def native() -> Any:
     """The built extension, or None (see :func:`unavailable_reason`). Decided
-    once per process; :func:`ensure_native` decides again after a build."""
+    once per process; :func:`ensure_native` decides again after a build. Why
+    it is not in use is said when decided: a warning when a build that is
+    there could not be used."""
     global _LOADED
     if _LOADED is None:
         with _LOCK:
@@ -146,7 +154,9 @@ def native() -> Any:
                     logger.info("[DSP] jarvis_dsp_core %s loaded (interface %s)",
                                 getattr(core, "__version__", "?"), ABI)
                 else:
-                    logger.info("[DSP] jarvis_dsp_core not in use (%s): Python does the arithmetic", why)
+                    # Never a silent fall back: one that is there and could not be used is a warning.
+                    say = logger.info if why in (_OFF, _NOT_BUILT) else logger.warning
+                    say("[DSP] jarvis_dsp_core not in use (%s): Python does the arithmetic", why)
     return _LOADED[0]
 
 

@@ -37,6 +37,7 @@ from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.CommitAuthorityArchive")
 
@@ -56,7 +57,7 @@ _MAX_ARCHIVE_SIZE: int = 10_000
 # Exposed publicly so REPL parsers / tests build refs without
 # string-munging this module's literals (mirrors REF_PREFIX
 # convention in permission_decision_archive).
-REF_PREFIX: str = "c-"
+REF_PREFIX: str = ref_prefixes.COMMIT_AUTHORITY
 
 _DEFAULT_LEDGER_RELATIVE = ".jarvis/commit_authority/archive.jsonl"
 

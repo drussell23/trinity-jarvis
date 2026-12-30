@@ -146,11 +146,20 @@ class Pacer:
 
     async def failed(self, exc: BaseException) -> float:
         """For the loop's ``except``: say *exc*, back off; the wait taken."""
-        if isinstance(exc, asyncio.CancelledError):
-            raise exc
-        wait = self._after_failure(exc, policy())
+        wait = self.backoff(exc)
         await asyncio.sleep(wait)
         return wait
+
+    def backoff(self, exc: BaseException) -> float:
+        """Count and say *exc*; the wait before the next try, without
+        waiting (for a caller that rests a resource instead of a loop)."""
+        if isinstance(exc, asyncio.CancelledError):
+            raise exc
+        return self._after_failure(exc, policy())
+
+    def recovered(self) -> None:
+        """The thing paced worked again: the next failure starts the backoff over."""
+        self.failures = 0
 
     async def _next_wait(self, compute: Compute) -> float:
         found = policy()

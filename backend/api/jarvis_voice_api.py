@@ -64,6 +64,7 @@ import os
 import sys
 import time
 import traceback
+from dataclasses import dataclass, field
 from datetime import datetime
 from functools import wraps
 from typing import Any, Dict, Optional
@@ -363,92 +364,6 @@ except ImportError as e:
     # Define placeholder for type annotation when CoreML is not available
     CoreMLVoiceEngineBridge = None
 
-# Import JARVIS voice components with error handling
-try:
-    # Try absolute import first
-    from backend.voice.jarvis_agent_voice import JARVISAgentVoice
-    from backend.voice.jarvis_voice import (
-        EnhancedJARVISPersonality,
-        EnhancedJARVISVoiceAssistant,
-        VoiceCommand,
-    )
-
-    JARVIS_IMPORTS_AVAILABLE = True
-except ImportError:
-    try:
-        # Fallback to relative import
-        from ..voice.jarvis_agent_voice import JARVISAgentVoice
-        from ..voice.jarvis_voice import (
-            EnhancedJARVISPersonality,
-            EnhancedJARVISVoiceAssistant,
-            VoiceCommand,
-        )
-
-        JARVIS_IMPORTS_AVAILABLE = True
-    except ImportError:
-        try:
-            # Try direct import as last resort
-            import os
-            import sys
-
-            # Add parent directory to path temporarily
-            parent_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            sys.path.insert(0, parent_dir)
-            from voice.jarvis_agent_voice import JARVISAgentVoice
-            from voice.jarvis_voice import (
-                EnhancedJARVISPersonality,
-                EnhancedJARVISVoiceAssistant,
-                VoiceCommand,
-            )
-
-            sys.path.remove(parent_dir)
-            JARVIS_IMPORTS_AVAILABLE = True
-        except ImportError as e:
-            # v137.2: Downgrade to debug - this is an optional dependency
-            # speech_recognition not being installed is expected on many systems
-            logger.debug(f"[Optional] JARVIS voice components not available: {e}")
-            JARVIS_IMPORTS_AVAILABLE = False
-
-if not JARVIS_IMPORTS_AVAILABLE:
-    # v137.2: Log at INFO level once, clarifying this is optional
-    logger.info(
-        "📢 [Optional] JARVIS voice components not loaded - "
-        "install 'speech_recognition' package for voice features"
-    )
-
-    # Create stub classes to prevent NameError
-    class EnhancedJARVISVoiceAssistant:
-        def __init__(self, *args, **kwargs):
-            raise NotImplementedError("JARVIS voice components not available")
-
-    class EnhancedJARVISPersonality:
-        pass
-
-    class VoiceCommand:
-        pass
-
-    class JARVISAgentVoice:
-        def __init__(self, *args, **kwargs):
-            raise NotImplementedError("JARVIS agent components not available")
-
-
-# Create VoiceCommand if not imported
-if JARVIS_IMPORTS_AVAILABLE and not hasattr(VoiceCommand, "__init__"):
-
-    class VoiceCommand:
-        def __init__(
-            self,
-            raw_text,
-            confidence=0.9,
-            intent="conversation",
-            needs_clarification=False,
-        ):
-            self.raw_text = raw_text
-            self.confidence = confidence
-            self.intent = intent
-            self.needs_clarification = needs_clarification
-
-
 class JARVISCommand(BaseModel):
     """Voice command request"""
 
@@ -637,6 +552,26 @@ async def _notify_frontend_speech(text: str) -> None:
         logger.debug(f"[VoiceAPI] v265.0: Speech state notification failed: {e}")
 
 
+DEFAULT_PREFERENCES: Dict[str, Any] = {
+    "name": "Sir",
+    "work_hours": (9, 18),
+    "break_reminder": True,
+    "humor_level": "moderate",
+}
+
+
+@dataclass
+class VoiceSession:
+    """What the voice API keeps between requests: whether it is listening and the user's preferences."""
+
+    running: bool = False
+    user_preferences: Dict[str, Any] = field(default_factory=lambda: dict(DEFAULT_PREFERENCES))
+
+    @property
+    def user_name(self) -> str:
+        return self.user_preferences.get("name") or DEFAULT_PREFERENCES["name"]
+
+
 class JARVISVoiceAPI:
     """API for JARVIS voice interaction"""
 
@@ -645,13 +580,8 @@ class JARVISVoiceAPI:
         self.router = APIRouter()
         self.error_handler = DynamicErrorHandler()
 
-        # Lazy initialization - don't create JARVIS yet
-        self._jarvis = None
-        self._jarvis_initialized = False
-        # v280.6: Retry-aware init tracking (replaces sticky latch)
-        self._jarvis_init_attempts = 0
-        self._jarvis_init_last_attempt = 0.0  # monotonic timestamp
-        self._jarvis_init_last_error: Optional[str] = None
+        # Whether it is listening and the user's preferences
+        self.session = VoiceSession()
 
         # Startup announcement guard - prevents multiple voices at startup
         self._startup_announced = False
@@ -682,6 +612,7 @@ class JARVISVoiceAPI:
         self.api_key = os.getenv("ANTHROPIC_API_KEY")
         # For now, enable basic JARVIS functionality even without full imports
         self.jarvis_available = bool(self.api_key)
+        self.system_control_enabled = self.jarvis_available
         logger.info(
             f"[JARVIS API] API key loaded: {bool(self.api_key)}, jarvis_available: {self.jarvis_available}"
         )
@@ -706,7 +637,7 @@ class JARVISVoiceAPI:
         if self._pipeline is None:
             from core.async_pipeline import get_async_pipeline
 
-            self._pipeline = get_async_pipeline(self.jarvis)
+            self._pipeline = get_async_pipeline()
             logger.info("[JARVIS API] Async pipeline initialized for voice commands")
         return self._pipeline
 
@@ -719,89 +650,6 @@ class JARVISVoiceAPI:
             self._hybrid_stt_router = get_hybrid_router()
             logger.info("🎤 Hybrid STT Router initialized for voice transcription")
         return self._hybrid_stt_router
-
-    @property
-    def jarvis(self):
-        """Get JARVIS instance, initializing if needed.
-
-        v280.6: Retry-aware initialization replaces sticky latch.
-        Failed init no longer permanently blocks recovery. Retries
-        are gated by cooldown + max attempts to prevent thrashing.
-        """
-        # Fast path: already initialized successfully
-        if self._jarvis_initialized:
-            return self._jarvis
-
-        if not self.jarvis_available:
-            return None
-
-        # v280.6: Retry gating — cooldown + max attempts
-        import time as _time
-
-        _RETRY_COOLDOWN = float(os.getenv("JARVIS_INIT_RETRY_COOLDOWN_S", "30"))
-        _MAX_RETRIES = int(os.getenv("JARVIS_INIT_MAX_RETRIES", "5"))
-
-        if self._jarvis_init_attempts > 0:
-            if self._jarvis_init_attempts >= _MAX_RETRIES:
-                # Exhausted retries — log once per 60s to avoid spam
-                return None
-            elapsed = _time.monotonic() - self._jarvis_init_last_attempt
-            if elapsed < _RETRY_COOLDOWN:
-                return None  # still in cooldown
-
-        self._jarvis_init_attempts += 1
-        self._jarvis_init_last_attempt = _time.monotonic()
-        attempt = self._jarvis_init_attempts
-
-        logger.info(
-            f"[JARVIS API] Init attempt {attempt}/{_MAX_RETRIES} "
-            f"(last_error={self._jarvis_init_last_error})"
-        )
-
-        try:
-            # Try to use factory for proper dependency injection
-            try:
-                from api.jarvis_factory import create_jarvis_agent, get_vision_analyzer
-
-                vision_analyzer = get_vision_analyzer()
-                logger.info(
-                    f"[JARVIS API] Vision analyzer available during JARVIS creation: {vision_analyzer is not None}"
-                )
-
-                self._jarvis = create_jarvis_agent()
-                logger.info(
-                    "[JARVIS API] JARVIS Agent created using factory with shared vision analyzer"
-                )
-            except ImportError:
-                # Fallback to direct creation
-                logger.warning(
-                    "[INIT ORDER] Factory not available, falling back to direct creation"
-                )
-                self._jarvis = JARVISAgentVoice()
-                logger.info("JARVIS Agent created directly (no shared vision analyzer)")
-
-            # SUCCESS — latch so we don't re-init
-            self._jarvis_initialized = True
-            self._jarvis_init_last_error = None
-            self.system_control_enabled = (
-                self._jarvis.system_control_enabled if self._jarvis else False
-            )
-            logger.info(
-                f"JARVIS Agent Voice System initialized with system control "
-                f"(attempt {attempt})"
-            )
-        except Exception as e:
-            logger.error(
-                f"[INIT ORDER] Failed to initialize JARVIS Agent "
-                f"(attempt {attempt}/{_MAX_RETRIES}): {e}"
-            )
-            self._jarvis = None
-            self._jarvis_init_last_error = str(e)
-            self.system_control_enabled = False
-            # v280.6: Do NOT set _jarvis_initialized — allows retry after cooldown
-
-        logger.debug(f"[INIT ORDER] Returning JARVIS instance: {self._jarvis is not None}")
-        return self._jarvis
 
     @staticmethod
     def _coerce_text(value: Any, fallback: str = "") -> str:
@@ -909,13 +757,7 @@ class JARVISVoiceAPI:
             os.environ.setdefault("JARVIS_ENFORCE_CANONICAL_VOICE", "true")
             os.environ.setdefault("JARVIS_CANONICAL_VOICE_NAME", "Daniel")
 
-            ws_manager = None
-            if self._jarvis_initialized and self.jarvis:
-                from core.async_pipeline import get_async_pipeline
-
-                pipeline = get_async_pipeline(self.jarvis)
-                if pipeline and hasattr(pipeline, "websocket_manager"):
-                    ws_manager = pipeline.websocket_manager
+            ws_manager = getattr(self._pipeline, "websocket_manager", None)
 
             # Primary path: backend unified voice orchestrator (single audio source).
             backend_spoken = False
@@ -937,15 +779,6 @@ class JARVISVoiceAPI:
                 )
             except Exception as e:
                 logger.debug(f"[STARTUP VOICE] UnifiedVoiceOrchestrator unavailable: {e}")
-
-            # Secondary fallback: legacy jarvis.voice speaker if orchestrator path is unavailable.
-            if not backend_spoken and self._jarvis_initialized and self.jarvis and hasattr(self.jarvis, "voice"):
-                try:
-                    logger.warning("[STARTUP VOICE] 🔊 Fallback to jarvis.voice.speak()")
-                    await self.jarvis.voice.speak(greeting, priority=1)
-                    backend_spoken = True
-                except Exception as e:
-                    logger.debug(f"[STARTUP VOICE] jarvis.voice fallback failed: {e}")
 
             # Frontend always gets transcript. It only speaks if backend speech failed.
             if ws_manager:
@@ -973,30 +806,27 @@ class JARVISVoiceAPI:
 
     async def get_status(self) -> Dict:
         """Get JARVIS system status"""
-        logger.debug("[INIT ORDER] get_status called")
-
         if not self.api_key:
             return {
                 "status": "offline",
                 "message": "JARVIS system not available - API key required",
                 "features": [],
             }
+        await self._announce_once_from_status()
+        running = self.session.running
+        return {
+            "status": "online" if running else "standby",
+            "message": "JARVIS Agent at your service" if running else "JARVIS in standby mode",
+            "user_name": self.session.user_name,
+            "features": self._status_features(),
+            "wake_words": {"primary": ["hey jarvis", "jarvis"], "variations": [], "urgent": []},
+            "voice_engine": {"calibrated": False, "listening": running},
+            "system_control": {"enabled": self.system_control_enabled, "mode": "conversation"},
+            "startup_announced": self._startup_announced,
+        }
 
-        # v280.6: Accurate status when imports aren't available
-        if self.api_key and not JARVIS_IMPORTS_AVAILABLE:
-            return {
-                "status": "degraded",
-                "message": "JARVIS voice agent unavailable — running in text-only mode",
-                "features": ["basic_conversation", "text_commands"],
-                "import_status": "unavailable",
-                "voice_agent": {
-                    "available": False,
-                    "reason": "JARVIS agent components not importable",
-                    "init_attempts": self._jarvis_init_attempts,
-                    "last_error": self._jarvis_init_last_error,
-                },
-            }
-
+    def _status_features(self) -> list:
+        """The features the status endpoint lists."""
         features = [
             "voice_activation",
             "natural_conversation",
@@ -1005,121 +835,23 @@ class JARVISVoiceAPI:
             "break_reminders",
             "humor_and_wit",
         ]
-
-        # Check if JARVIS is already initialized before accessing properties
-        jarvis_instance = self._jarvis if self._jarvis_initialized else None
-
-        if hasattr(self, "system_control_enabled") and self.system_control_enabled:
+        if self.system_control_enabled:
             features.extend(
-                [
-                    "system_control",
-                    "app_management",
-                    "file_operations",
-                    "web_integration",
-                    "workflow_automation",
-                ]
+                ["system_control", "app_management", "file_operations", "web_integration", "workflow_automation"]
             )
+        return features
 
-        # Only initialize JARVIS if we actually need its properties for the response
-        if jarvis_instance:
-            running = False
-            if hasattr(jarvis_instance, "running"):
-                running = jarvis_instance.running
-            user_name = (
-                jarvis_instance.user_name if hasattr(jarvis_instance, "user_name") else "Sir"
-            )
-            wake_words = (
-                jarvis_instance.wake_words
-                if hasattr(jarvis_instance, "wake_words")
-                else ["hey jarvis", "jarvis"]
-            )
-
-            # Trigger startup announcement once when system becomes ready
-            # Use lock to prevent race condition from multiple status checks
-            if running:
-                async with self._startup_announcement_lock:
-                    if not self._startup_announced:
-                        # Set flag immediately to prevent other status calls from triggering
-                        logger.warning(
-                            "[STARTUP VOICE] 🚀 STATUS ENDPOINT TRIGGERING ANNOUNCEMENT (path 1: running=True)"
-                        )
-                        self._startup_announced = True
-                        asyncio.create_task(self._announce_startup_once())
-                    else:
-                        logger.debug(
-                            "[STARTUP VOICE] ⏭️  Status endpoint skipping - already announced (path 1)"
-                        )
-
-            return {
-                "status": "online" if running else "standby",
-                "message": (
-                    "JARVIS Agent at your service" if running else "JARVIS in standby mode"
-                ),
-                "user_name": user_name,
-                "features": features,
-                "wake_words": {
-                    "primary": wake_words,
-                    "variations": getattr(jarvis_instance, "wake_word_variations", []),
-                    "urgent": getattr(jarvis_instance, "urgent_wake_words", []),
-                },
-                "voice_engine": {
-                    "calibrated": hasattr(jarvis_instance, "voice_engine"),
-                    "listening": running,
-                },
-                "system_control": {
-                    "enabled": getattr(self, "system_control_enabled", False),
-                    "mode": getattr(jarvis_instance, "command_mode", "conversation"),
-                },
-                "startup_announced": self._startup_announced,  # Tell frontend if announcement was made
-            }
-        else:
-            # Trigger startup announcement once when system becomes ready
-            # Use lock to prevent race condition from multiple status checks
-            if self.api_key:
-                async with self._startup_announcement_lock:
-                    if not self._startup_announced:
-                        # Set flag immediately to prevent other status calls from triggering
-                        logger.warning(
-                            "[STARTUP VOICE] 🚀 STATUS ENDPOINT TRIGGERING ANNOUNCEMENT (path 2: no jarvis_instance)"
-                        )
-                        self._startup_announced = True
-                        # Schedule announcement asynchronously (don't await to avoid blocking status check)
-                        asyncio.create_task(self._announce_startup_once())
-                    else:
-                        logger.debug(
-                            "[STARTUP VOICE] ⏭️  Status endpoint skipping - already announced (path 2)"
-                        )
-
-            # v280.6: Include voice agent init state for frontend diagnostics
-            _max_retries = int(os.getenv("JARVIS_INIT_MAX_RETRIES", "5"))
-            voice_agent_info = {
-                "available": False,
-                "init_attempts": self._jarvis_init_attempts,
-                "max_retries": _max_retries,
-                "last_error": self._jarvis_init_last_error,
-                "retrying": self._jarvis_init_attempts > 0 and self._jarvis_init_attempts < _max_retries,
-            }
-
-            return {
-                "status": "standby",
-                "message": "JARVIS ready to initialize on first command"
-                    if self._jarvis_init_attempts == 0
-                    else f"JARVIS voice agent init failed ({self._jarvis_init_attempts}/{_max_retries} attempts)",
-                "user_name": "Sir",
-                "features": features,
-                "wake_words": {
-                    "primary": ["hey jarvis", "jarvis"],
-                    "variations": [],
-                    "urgent": [],
-                },
-                "voice_engine": {"calibrated": False, "listening": False},
-                "system_control": {
-                    "enabled": getattr(self, "system_control_enabled", False),
-                    "mode": "conversation",
-                },
-                "voice_agent": voice_agent_info,
-                "startup_announced": self._startup_announced,
-            }
+    async def _announce_once_from_status(self) -> None:
+        """The first status check schedules the startup announcement, once."""
+        async with self._startup_announcement_lock:
+            if self._startup_announced:
+                logger.debug("[STARTUP VOICE] Status endpoint skipping - already announced")
+                return
+            logger.warning("[STARTUP VOICE] 🚀 STATUS ENDPOINT TRIGGERING ANNOUNCEMENT")
+            self._startup_announced = True
+            task = asyncio.create_task(self._announce_startup_once())
+            self._background_tasks.add(task)
+            task.add_done_callback(self._background_tasks.discard)
 
     # ================================================================
     # SPEECH RECOGNITION HEALTH ENDPOINTS
@@ -1228,11 +960,7 @@ class JARVISVoiceAPI:
             # Dynamic activation ensures full functionality
             result = await activate_jarvis_dynamic(context)
 
-            # If we have the actual JARVIS instance and it's not running, start it
-            if self.jarvis_available and hasattr(self, "jarvis") and self.jarvis:
-                if hasattr(self.jarvis, "running") and not self.jarvis.running:
-                    if hasattr(self.jarvis, "start"):
-                        asyncio.create_task(self.jarvis.start())
+            self.session.running = self.jarvis_available
 
             return result
 
@@ -1264,14 +992,13 @@ class JARVISVoiceAPI:
             # Return success to prevent 503
             return {"status": "deactivated", "message": "JARVIS deactivated"}
 
-        if self.jarvis and hasattr(self.jarvis, "running") and not self.jarvis.running:
+        if not self.session.running:
             return {
                 "status": "already_inactive",
                 "message": "JARVIS is already in standby mode",
             }
 
-        if self.jarvis and hasattr(self.jarvis, "_shutdown"):
-            await self.jarvis._shutdown()
+        self.session.running = False
 
         return {
             "status": "deactivated",
@@ -2087,11 +1814,7 @@ class JARVISVoiceAPI:
                     "confidence": 0.0,
                 }
 
-            # Ensure JARVIS is active
-            if self.jarvis and hasattr(self.jarvis, "running"):
-                if not self.jarvis.running:
-                    self.jarvis.running = True
-                    logger.info("Activating JARVIS for command processing")
+            self.session.running = True  # a command means it is listening
 
             # ═══════════════════════════════════════════════════════════════════
             # v8.0: SELF-VOICE SUPPRESSION CHECK AT API LEVEL
@@ -2158,12 +1881,9 @@ class JARVISVoiceAPI:
                 pipeline_result = await asyncio.wait_for(
                     self.pipeline.process_async(
                         command.text,
-                        user_name=(
-                            getattr(self.jarvis, "user_name", "Sir") if self.jarvis else "Sir"
-                        ),
+                        user_name=self.session.user_name,
                         metadata={
                             "source": "voice_api",
-                            "jarvis_instance": self.jarvis,
                             "deadline_monotonic": effective_deadline,
                         },
                         audio_data=audio_bytes,  # CRITICAL: Pass audio for VIBA/PAVA voice verification
@@ -2195,24 +1915,12 @@ class JARVISVoiceAPI:
                 )
                 response = "I apologize, but that request is taking too long to process. Please try again, Sir."
 
-            # Get contextual info if available
-            context = {}
-            if self.jarvis and hasattr(self.jarvis, "personality"):
-                personality = self.error_handler.safe_getattr(self.jarvis, "personality")
-                if personality:
-                    context = (
-                        self.error_handler.safe_call(
-                            getattr(personality, "_get_context_info", lambda: {}),
-                        )
-                        or {}
-                    )
-
             return {
                 "command": command.text,
                 "response": response,
-                "context": context,
+                "context": {},
                 "timestamp": datetime.now().isoformat(),
-                "user_name": getattr(self.jarvis, "user_name", "Sir"),
+                "user_name": self.session.user_name,
                 "system_control_enabled": self.system_control_enabled,
                 "success": True,
             }
@@ -2550,32 +2258,12 @@ class JARVISVoiceAPI:
                 "special_commands": [],
             }
 
-        # Only initialize JARVIS if it's already been created
-        jarvis_instance = self._jarvis if self._jarvis_initialized else None
-
-        if jarvis_instance:
-            return {
-                "preferences": (
-                    getattr(jarvis_instance.personality, "user_preferences", {"name": "Sir"})
-                    if hasattr(jarvis_instance, "personality")
-                    else {"name": "Sir"}
-                ),
-                "wake_words": getattr(jarvis_instance, "wake_words", ["hey jarvis", "jarvis"]),
-                "context_history_size": (
-                    len(getattr(jarvis_instance.personality, "context", []))
-                    if hasattr(jarvis_instance, "personality")
-                    else 0
-                ),
-                "special_commands": list(getattr(jarvis_instance, "special_commands", {}).keys()),
-            }
-        else:
-            # Return default config without initializing JARVIS
-            return {
-                "preferences": {"name": "Sir"},
-                "wake_words": {"primary": ["hey jarvis", "jarvis"], "secondary": []},
-                "context_history_size": 0,
-                "special_commands": [],
-            }
+        return {
+            "preferences": dict(self.session.user_preferences),
+            "wake_words": {"primary": ["hey jarvis", "jarvis"], "secondary": []},
+            "context_history_size": 0,
+            "special_commands": [],
+        }
 
     @dynamic_error_handler
     async def update_config(self, config: JARVISConfig) -> Dict:
@@ -2589,32 +2277,25 @@ class JARVISVoiceAPI:
             }
 
         updates = []
-
-        # Check if JARVIS is properly initialized
-        if not self.jarvis or not hasattr(self.jarvis, "personality"):
-            return {
-                "status": "updated",
-                "updates": ["Configuration saved for when JARVIS is fully initialized"],
-                "message": "Configuration will be applied when JARVIS is ready.",
-            }
+        preferences = self.session.user_preferences
 
         if config.user_name:
-            self.jarvis.personality.user_preferences["name"] = config.user_name
+            preferences["name"] = config.user_name
             updates.append(f"User designation updated to {config.user_name}")
 
         if config.humor_level:
-            self.jarvis.personality.user_preferences["humor_level"] = config.humor_level
+            preferences["humor_level"] = config.humor_level
             updates.append(f"Humor level adjusted to {config.humor_level}")
 
         if config.work_hours:
-            self.jarvis.personality.user_preferences["work_hours"] = config.work_hours
+            preferences["work_hours"] = config.work_hours
             updates.append(f"Work hours updated to {config.work_hours[0]}-{config.work_hours[1]}")
 
         if config.break_reminder is not None:
-            self.jarvis.personality.user_preferences["break_reminder"] = config.break_reminder
+            preferences["break_reminder"] = config.break_reminder
             updates.append(f"Break reminders {'enabled' if config.break_reminder else 'disabled'}")
 
-        user_name = self.jarvis.personality.user_preferences.get("name", "Sir")
+        user_name = self.session.user_name
         return {
             "status": "updated",
             "updates": updates,
@@ -2635,9 +2316,6 @@ class JARVISVoiceAPI:
                 "capabilities": ["conversation", "assistance"],
             }
 
-        # Only initialize JARVIS if it's already been created
-        jarvis_instance = self._jarvis if self._jarvis_initialized else None
-
         base_personality = {
             "personality_traits": [
                 "Professional yet personable",
@@ -2656,23 +2334,9 @@ class JARVISVoiceAPI:
             ],
         }
 
-        if jarvis_instance and hasattr(jarvis_instance, "personality"):
-            personality = jarvis_instance.personality
-            base_personality.update(
-                {
-                    "current_context": (
-                        getattr(personality, "_get_context_info", lambda: {})()
-                        if hasattr(personality, "_get_context_info")
-                        else {}
-                    ),
-                    "humor_level": getattr(personality, "user_preferences", {}).get(
-                        "humor_level", "moderate"
-                    ),
-                }
-            )
-        else:
-            # Return default without initializing JARVIS
-            base_personality.update({"current_context": {}, "humor_level": "moderate"})
+        base_personality.update(
+            {"current_context": {}, "humor_level": self.session.user_preferences["humor_level"]}
+        )
 
         return base_personality
 
@@ -2699,13 +2363,7 @@ class JARVISVoiceAPI:
 
         try:
             # Send connection confirmation
-            user_name = "Sir"  # Default
-            if (
-                self.jarvis
-                and hasattr(self.jarvis, "personality")
-                and hasattr(self.jarvis.personality, "user_preferences")
-            ):
-                user_name = self.jarvis.personality.user_preferences.get("name", "Sir")
+            user_name = self.session.user_name
 
             # Generate dynamic startup greeting
             try:
@@ -3415,11 +3073,7 @@ class JARVISVoiceAPI:
                             )
                             continue
 
-                    # Ensure JARVIS is active for WebSocket commands
-                    if self.jarvis and hasattr(self.jarvis, "running"):
-                        if not self.jarvis.running:
-                            self.jarvis.running = True
-                            logger.info("Activating JARVIS for WebSocket command")
+                    self.session.running = True  # a command over the socket means it is listening
 
                     # Handle activation command specially
                     if command_text.lower() == "activate":
@@ -3443,70 +3097,29 @@ class JARVISVoiceAPI:
                     # Process with JARVIS - FAST
                     logger.info(f"[JARVIS WS] Processing command: {command_text}")
 
-                    # Dynamic VoiceCommand creation with error handling
-                    voice_command = self.error_handler.create_safe_object(
-                        VoiceCommand,
-                        raw_text=command_text,
-                        confidence=0.9,
-                        intent="conversation",
-                        needs_clarification=False,
-                    )
-
-                    # Process command and get context
-                    # Even in limited mode, vary the responses
                     import random
 
-                    limited_responses = [
-                        "I'm operating with reduced capabilities at the moment. How can I help you?",
-                        "My full intelligence systems are initializing. What can I do for you?",
-                        "I'm in limited mode right now. How may I assist?",
-                        "Some of my systems are still coming online. What do you need?",
-                    ]
-                    response = random.choice(
-                        limited_responses
-                    )  # nosec B311 - UI responses, not cryptographic
                     context = {}
+                    # The unified processor failed: answer what needs no brain
+                    from backend.core.weather import answer as weather_answer, is_weather_query
 
-                    if self.jarvis and hasattr(self.jarvis, "personality"):
-                        # Process command and get context in parallel with error handling
-                        try:
-                            personality = self.error_handler.safe_getattr(
-                                self.jarvis, "personality"
-                            )
-                            if personality and hasattr(personality, "process_voice_command"):
-                                response = await personality.process_voice_command(voice_command)
-                                context = (
-                                    self.error_handler.safe_call(
-                                        getattr(personality, "_get_context_info", lambda: {})
-                                    )
-                                    or {}
-                                )
-                            else:
-                                logger.warning("Personality missing process_voice_command method")
-                        except Exception as e:
-                            logger.error(f"Error processing voice command: {e}")
-                            response = f"I encountered an error: {str(e)}. Please try again."
+                    if is_weather_query(command_text):
+                        # Asked of the one weather service: a reading, or
+                        # why there is none. No app is opened for it.
+                        response = (await weather_answer(command_text))["formatted_response"]
+                    elif "time" in command_text.lower():
+                        response = f"The current time is {datetime.now().strftime('%I:%M %p')}."
                     else:
-                        # Provide basic response without full personality
-                        from backend.core.weather import answer as weather_answer, is_weather_query
-
-                        if is_weather_query(command_text):
-                            # Asked of the one weather service: a reading, or
-                            # why there is none. No app is opened for it.
-                            response = (await weather_answer(command_text))["formatted_response"]
-                        elif "time" in command_text.lower():
-                            response = f"The current time is {datetime.now().strftime('%I:%M %p')}."
-                        else:
-                            # Natural varied fallback for unknown commands
-                            fallback_responses = [
-                                f"I understand you said '{command_text}', but I'm still initializing my full capabilities.",
-                                f"I heard '{command_text}'. Let me get my systems fully online to help you better.",
-                                f"Got it - '{command_text}'. My intelligence systems are warming up.",
-                                f"I registered '{command_text}'. Give me a moment to bring all systems online.",
-                            ]
-                            response = random.choice(
-                                fallback_responses
-                            )  # nosec B311 - UI responses, not cryptographic
+                        # Natural varied fallback for unknown commands
+                        fallback_responses = [
+                            f"I understand you said '{command_text}', but I'm still initializing my full capabilities.",
+                            f"I heard '{command_text}'. Let me get my systems fully online to help you better.",
+                            f"Got it - '{command_text}'. My intelligence systems are warming up.",
+                            f"I registered '{command_text}'. Give me a moment to bring all systems online.",
+                        ]
+                        response = random.choice(
+                            fallback_responses
+                        )  # nosec B311 - UI responses, not cryptographic
                     logger.info(f"[JARVIS WS] Response: {response[:100]}...")
 
                     # Send response immediately
@@ -3577,11 +3190,6 @@ class JARVISVoiceAPI:
                         # This enables "unlock my screen" to verify speaker identity
                         self.last_audio_data = audio_bytes
                         self.last_speaker_name = result.speaker_identified
-
-                        # Also store in jarvis instance for unlock handler access
-                        if self._jarvis:
-                            self._jarvis.last_audio_data = audio_bytes
-                            self._jarvis.last_speaker_name = result.speaker_identified
 
                         if result.speaker_identified:
                             logger.info(

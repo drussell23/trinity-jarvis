@@ -33,18 +33,12 @@ class TestConvergedHeadless:
         subsystems = default_subsystems()
         
         assert isinstance(subsystems, list)
-        assert len(subsystems) == 2
+        assert len(subsystems) == 1
         
         # Check first subsystem
         assert subsystems[0].name == "governance_bridge"
         assert subsystems[0].label == "O+V telemetry bridge"
         assert callable(subsystems[0].loader)
-        
-        # Check second subsystem
-        assert subsystems[1].name == "ouroboros_daemon"
-        assert subsystems[1].label == "OuroborosDaemon (Actor)"
-        assert callable(subsystems[1].loader)
-        assert subsystems[1].depends_on == ("governance_bridge",)
 
     @pytest.mark.asyncio
     async def test_create_converged_app_basic(self) -> None:

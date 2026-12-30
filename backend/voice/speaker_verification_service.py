@@ -3369,19 +3369,6 @@ class SpeakerVerificationService:
         except Exception as e:
             logger.warning(f"⚠️ [FAST-INIT] EcapaFacade error: {e} - will use SpeechBrain fallback")
 
-        # v304.0: In SLIM/cloud mode, skip local SpeechBrain engine entirely.
-        # SpeechBrain imports torch (~2GB) which causes memory emergency on
-        # 16GB hardware. Voice verification uses cloud ECAPA via GCP instead.
-        _slim_skip_speechbrain = False
-        try:
-            import psutil as _psutil_svs
-            if _psutil_svs.virtual_memory().total < 20 * 1024 ** 3:
-                _slim_skip_speechbrain = True
-        except ImportError:
-            _slim_skip_speechbrain = os.environ.get(
-                "JARVIS_ENABLE_SLIM_MODE", ""
-            ).lower() in ("true", "1", "yes", "on")
-
         # One definition, both initialisers. This used to be an inline copy of
         # the construction below; `initialize()` had the config and not the
         # instantiation, which is exactly the drift a shared constructor

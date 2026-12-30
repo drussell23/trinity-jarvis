@@ -581,6 +581,16 @@ class ClaudeCircuitBreaker:
             # for whichever caller acquired the True earlier.
             return False
 
+    def recovery_due(self, now: Optional[float] = None) -> bool:
+        """True when the breaker is OPEN and its recovery window has passed,
+        so the next request may be the probe. Read-only: unlike
+        :meth:`should_allow_request` it takes no probe slot."""
+        with self._lock:
+            if self._state is not CircuitState.OPEN or self._tripped_at_monotonic is None:
+                return False
+            at = time.monotonic() if now is None else now
+            return at - self._tripped_at_monotonic >= self._effective_recovery_window_s()
+
     def reset(self) -> None:
         """Test hook — force the breaker back to CLOSED with zero counters."""
         with self._lock:

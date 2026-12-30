@@ -563,3 +563,36 @@ def test_the_worker_transport_matches_answers_to_requests_and_ends_a_wedged_work
         finally:
             await actuator.stop()
     asyncio.run(scenario())
+
+
+# ---------------------------------------------------------------- nothing readable AFTER an operation
+# 2026-12-27 13:48 ("make VS Code full screen"): the press worked, the window was on its way to its own
+# Space, and the next reading had no controls. That was reported as "shows no controls I can read"
+# -- the step failed, a sight step was planned for a thing already done, and the app was
+# remembered as unreadable. Before anything is done that reading means the app cannot be worked
+# through its controls; after an operation it is what the operation did, and the brain judges it.
+
+def test_nothing_readable_after_an_operation_is_shown_to_the_brain_not_called_a_failure():
+    from backend.core import app_readability
+    app_readability.reset_for_tests()
+    act = Actuator([NOTES, {"elements": []}])
+    brain = brain_says({"op": "press", "id": "e1"}, {"op": "done", "summary": "It is full screen."})
+    out = run(act, Gate(), brain)
+    assert out.ended == h.DONE and out.ok and out.summary == "It is full screen."
+    assert "Window: none --" in brain.shown[1] and "after the last operation" in brain.shown[1]
+    # The app was read through its controls a moment ago: it is not remembered as unreadable.
+    assert app_readability.readable("notes") is True
+
+
+def test_nothing_readable_that_never_changes_still_ends():
+    act = Actuator([NOTES, {"elements": []}])
+    again = [{"op": "menu", "path": ["Window", "Zoom"]}] * 8        # the brain keeps trying: the window never comes back
+    out = run(act, Gate(), brain_says({"op": "press", "id": "e1"}, *again))
+    assert out.ended == h.FAILED and "did not change" in out.summary
+
+
+def test_before_anything_is_done_no_controls_is_still_no_controls_and_is_remembered():
+    from backend.core import app_readability
+    app_readability.reset_for_tests()
+    out = run(Actuator([{"elements": []}]), Gate(), brain_says())
+    assert out.ended == h.NO_CONTROLS and app_readability.readable("notes") is False

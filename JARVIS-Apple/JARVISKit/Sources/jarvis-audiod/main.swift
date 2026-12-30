@@ -284,7 +284,10 @@ case "run":
     // JARVIS_PARENT_PID: the convention brainstem/parent_watch.py uses. A
     // supervisor that spawns us declares itself; when it dies we stop, so a
     // SIGKILLed supervisor does not leave the microphone held by an orphan.
-    let parent = ProcessInfo.processInfo.environment["JARVIS_PARENT_PID"].flatMap { Int32($0) }
+    // Tied before the models load and the daemon starts: whatever hangs there,
+    // this does not.
+    Lifecycle.tie(toParent: ProcessInfo.processInfo.environment["JARVIS_PARENT_PID"].flatMap { Int32($0) },
+                  deadlineSeconds: cfg.parentExitDeadlineMs / 1000)
     signal(SIGPIPE, SIG_IGN)
     Task { @MainActor in
         let key: SymmetricKey
@@ -301,6 +304,7 @@ case "run":
         }
         cfg = AudioDaemonConfig.load()
         let daemon = await AudioDaemon(config: cfg, mode: offline ? .offline : .live, models: models, key: key)
+        Lifecycle.installSignals(for: daemon)
         do { try await daemon.start() } catch let e as ControlServerError {
             log("\(e)")
             if case .alreadyServed = e { exit(EX_TEMPFAIL) }
@@ -309,7 +313,7 @@ case "run":
             log("\(error)"); exit(EX_UNAVAILABLE)
         }
         log("serving \(cfg.socketURL.path) (\(offline ? "offline" : "live"))")
-        Lifecycle.install(daemon: daemon, parent: parent)
+        Lifecycle.watchPower(for: daemon)
     }
     RunLoop.main.run()
 

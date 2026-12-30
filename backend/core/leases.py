@@ -70,6 +70,8 @@ from dataclasses import dataclass, field
 from typing import (Any, AsyncIterator, Awaitable, Callable, Dict, Generic, Hashable, List, Optional, Set, Tuple,
                     TypeVar)
 
+from backend.core.lease_watch import LeaseRevokedError, LeaseWatch, current_turn
+
 logger = logging.getLogger(__name__)
 
 R = TypeVar("R")
@@ -83,15 +85,39 @@ class _Entry(Generic[R]):
     linger: Optional["asyncio.Task[None]"] = None
 
 
+def _holder() -> str:
+    """The task taking a lease, as a person reads it (its name and coroutine)."""
+    try:
+        task = asyncio.current_task()
+    except RuntimeError:
+        task = None
+    if task is None:
+        return "no task"
+    coro = task.get_coro()
+    return f"{task.get_name()} ({getattr(coro, '__qualname__', type(coro).__name__)})"
+
+
 class Lease(Generic[R]):
     """One reader's hold on a key's resource. :meth:`release` lets it go
     (again: nothing). Taken with :meth:`Leases.acquire`, it is also let go
-    when the task that took it ends."""
+    when the task that took it ends. :meth:`touch` says it is in use; a
+    lease the registry took back (:mod:`backend.core.lease_watch`) raises
+    :class:`LeaseRevokedError` there."""
 
-    def __init__(self, owner: "Leases[R]", entry: _Entry[R]) -> None:
-        self._owner: Optional["Leases[R]"] = owner
+    def __init__(self, registry: "Leases[R]", entry: _Entry[R]) -> None:
+        self._registry = registry
+        self._holding = True
         self._entry = entry
         self._task: Optional["asyncio.Task[Any]"] = None
+        self.revoked: Optional[str] = None
+        self.holder = _holder()
+        self.acquired_mono_ns = self.last_activity_mono_ns = time.monotonic_ns()
+        #: The watch's bounds already said for this lease (each once per crossing).
+        self.said: Set[str] = set()
+        #: Its holder said it reads nothing for now (:meth:`rest`).
+        self.resting = False
+        #: The user's command it was last used for (``lease_watch.serving``).
+        self.turn = current_turn()
 
     @property
     def key(self) -> Hashable:
@@ -103,23 +129,50 @@ class Lease(Generic[R]):
 
     @property
     def released(self) -> bool:
-        return self._owner is None
+        return not self._holding
+
+    def touch(self) -> None:
+        """In use now (a frame read). Raises :class:`LeaseRevokedError` when
+        the lease was taken back: its resource is not to be read."""
+        if self.revoked is not None:
+            raise LeaseRevokedError(f"{self._registry.name} {self.key}: {self.revoked}")
+        self.last_activity_mono_ns = time.monotonic_ns()
+        self.said.discard("no_progress")
+        self.resting, self.turn = False, current_turn()
+
+    def rest(self) -> None:
+        """Nothing to read until the next :meth:`touch`, and the holder knows
+        it (a watch whose window is hidden): not a holder that stopped."""
+        self.resting = True
 
     def release(self) -> None:
-        owner, self._owner = self._owner, None
-        if owner is None:
+        self._untie()
+        if not self._holding:
             return
-        if self._task is not None:
-            self._task.remove_done_callback(self._task_ended)
-            owner._tied.pop((self._entry.key, self._task), None)
-            self._task = None
-        owner._leave_from_anywhere(self._entry)
+        self._holding = False
+        self._registry._from_anywhere(self._registry._let_go, self)
+
+    def _revoke(self, why: str) -> None:
+        """Taken back (on the home loop): its reader let go, the task's tie
+        kept so the holder's next use raises."""
+        if not self._holding:
+            return
+        self.revoked, self._holding = why, False
+        self._registry._let_go(self)
+
+    def _untie(self) -> None:
+        task, self._task = self._task, None
+        if task is not None:
+            task.remove_done_callback(self._task_ended)
+            self._registry._tied.pop((self._entry.key, task), None)
 
     def _tie(self, task: "asyncio.Task[Any]") -> None:
         self._task = task
         task.add_done_callback(self._task_ended)
 
     def _task_ended(self, _task: Any) -> None:
+        self._task = None                            # its callback is spent
+        self._registry._tied.pop((self._entry.key, _task), None)
         self.release()
 
 
@@ -268,8 +321,10 @@ class Leases(Generic[R]):
     _tasks: Set["asyncio.Task[None]"] = field(default_factory=set)
     _tied: Dict[Tuple[Hashable, Any], Lease[R]] = field(default_factory=dict)
     _loop: Optional[asyncio.AbstractEventLoop] = None
+    watch: LeaseWatch = field(init=False)
 
     def __post_init__(self) -> None:
+        self.watch = LeaseWatch(self)
         _REGISTRIES.add(self)
 
     # -- its home loop ------------------------------------------------------------------------------------
@@ -301,17 +356,31 @@ class Leases(Generic[R]):
                 done.add_done_callback(lambda f: _undo_if_produced(f, undo))
             raise
 
-    def _leave_from_anywhere(self, entry: _Entry[R]) -> None:
-        """:meth:`_leave` on the home loop, from whatever thread releases."""
+    def _from_anywhere(self, fn: Callable[..., Any], *args: Any) -> None:
+        """``fn(*args)`` on the home loop, from whatever thread calls."""
         home = self._loop
         try:
             here: Optional[asyncio.AbstractEventLoop] = asyncio.get_running_loop()
         except RuntimeError:
             here = None
         if home is None or home is here or home.is_closed():
-            self._leave(entry)
+            fn(*args)
         else:
-            home.call_soon_threadsafe(self._leave, entry)
+            home.call_soon_threadsafe(fn, *args)
+
+    def _leave_from_anywhere(self, entry: _Entry[R]) -> None:
+        """:meth:`_leave` on the home loop, from whatever thread releases."""
+        self._from_anywhere(self._leave, entry)
+
+    def _let_go(self, lease: Lease[R]) -> None:
+        self.watch.gone(lease)
+        self._leave(lease._entry)
+
+    def _lease(self, entry: _Entry[R]) -> Lease[R]:
+        lease = Lease(self, entry)
+        if self.sight:                              # only what looks is read, so only it can stop reading
+            self._from_anywhere(self.watch.track, lease)
+        return lease
 
     # -- holding ------------------------------------------------------------------------------------------
 
@@ -324,10 +393,11 @@ class Leases(Generic[R]):
         held = self._tied.get((key, task)) if task is not None else None
         if held is not None and not held.released and self._entries.get(key) is held._entry \
                 and not self.failed(held.resource):
+            held.touch()                            # asking again is using it
             return held
         if held is not None:
-            held.release()                          # its resource is gone or failed: a new one
-        lease = Lease(self, await self._enter(key, start_args))
+            held.release()                          # gone, failed or revoked: a new one
+        lease = self._lease(await self._enter(key, start_args))
         if task is not None:
             lease._tie(task)
             self._tied[(key, task)] = lease
@@ -340,7 +410,7 @@ class Leases(Generic[R]):
         ``stop()`` are separate calls (the task that booted it is long gone
         when it stops). Each call is one more reader, so a holder releases
         each lease it took, once; releasing again is harmless."""
-        return Lease(self, await self._enter(key, start_args))
+        return self._lease(await self._enter(key, start_args))
 
     async def give_back(self, lease: Lease[R]) -> None:
         """Release *lease* and, when that left its key with no reader and no
@@ -379,13 +449,29 @@ class Leases(Generic[R]):
         return lambda: self._stop_quietly(_Entry(entry.key, detached))
 
     @asynccontextmanager
-    async def hold(self, key: Hashable, *start_args: Any) -> AsyncIterator[R]:
-        """*key*'s resource for the duration of the ``async with``."""
-        lease = Lease(self, await self._enter(key, start_args))
+    async def holding(self, key: Hashable, *start_args: Any) -> AsyncIterator[Lease[R]]:
+        """A lease on *key* for the duration of the ``async with`` (its
+        holder touches it as it reads)."""
+        lease = self._lease(await self._enter(key, start_args))
         try:
-            yield lease.resource
+            yield lease
         finally:
             lease.release()
+
+    @asynccontextmanager
+    async def hold(self, key: Hashable, *start_args: Any) -> AsyncIterator[R]:
+        """*key*'s resource for the duration of the ``async with``."""
+        async with self.holding(key, *start_args) as lease:
+            yield lease.resource
+
+    def touch(self, key: Hashable) -> None:
+        """The calling task's lease on *key* (from :meth:`acquire`) is in use;
+        raises :class:`LeaseRevokedError` when it was taken back. A task that
+        holds none: nothing."""
+        task = asyncio.current_task()
+        lease = self._tied.get((key, task)) if task is not None else None
+        if lease is not None:
+            lease.touch()
 
     def readers(self) -> Dict[Hashable, int]:
         """Each running key's reader count (0: lingering)."""
@@ -407,6 +493,9 @@ class Leases(Generic[R]):
         async with self._lock(key):
             if self.sight:
                 SIGHT.check()
+                refused = self.watch.refusal()
+                if refused is not None:
+                    raise refused
             entry = self._entries.get(key)
             if entry is not None and self.failed(entry.resource):
                 why = self.refuse(entry.resource)
@@ -464,6 +553,8 @@ class Leases(Generic[R]):
             entry.linger = self._keep(self._linger(entry, self._linger_for(entry.key)))
 
     def _linger_for(self, key: Hashable) -> float:
+        if self.watch.preempting():
+            return 0.0                              # the screens sleep / memory is short: now
         try:
             return max(0.0, float(self.linger_s(key)))
         except Exception as exc:  # noqa: BLE001 -- no bound: it stops with its last reader
@@ -480,6 +571,13 @@ class Leases(Generic[R]):
                 return
             finish = await self._retire(entry)
         await finish()
+
+    def _let_lingering_go(self) -> None:
+        """Every resource no lease holds, let go now (its linger cut to 0)."""
+        for entry in list(self._entries.values()):
+            if entry.readers == 0:
+                self._cancel_linger(entry)
+                entry.linger = self._keep(self._linger(entry, 0.0))
 
     def _cancel_linger(self, entry: _Entry[R]) -> None:
         if entry.linger is not None:
@@ -505,6 +603,7 @@ class Leases(Generic[R]):
         await self._at_home(self._stop_all_here)
 
     async def _stop_all_here(self) -> None:
+        self.watch.stop()
         for entry in list(self._entries.values()):
             async with self._lock(entry.key):
                 self._cancel_linger(entry)
@@ -512,6 +611,8 @@ class Leases(Generic[R]):
             await finish()
 
     def reset_for_tests(self) -> None:
+        self.watch.stop()
+        self.watch.reasons.clear()
         for task in list(self._tasks):
             task.cancel()
         self._tasks.clear()
@@ -576,5 +677,5 @@ async def revoke_all_sight_leases(reason: str = "stop_looking") -> Revocation:
     return revocation
 
 
-__all__ = ["Lease", "Leases", "Revocation", "SIGHT", "SightPaused", "on_sight_change", "register_sight_work",
+__all__ = ["Lease", "LeaseRevokedError", "Leases", "Revocation", "SIGHT", "SightPaused", "on_sight_change", "register_sight_work",
            "resume_sight", "revoke_all_sight_leases", "stop_every", "watching"]

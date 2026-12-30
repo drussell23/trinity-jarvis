@@ -203,6 +203,10 @@ class CancellationRegistry:
         self._holders[request_id] = self._holders.get(request_id, 0) + 1
         return token
 
+    def is_running(self, token: CancelToken) -> bool:
+        """Whether the command of *token* is still being carried out."""
+        return self._running.get(token.request_id) is token
+
     def end(self, token: CancelToken) -> None:
         """The command of *token* has ended."""
         request_id = token.request_id

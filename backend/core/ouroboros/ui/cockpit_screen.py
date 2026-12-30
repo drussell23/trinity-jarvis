@@ -23,6 +23,7 @@ from typing import Any, Callable, Mapping, Optional
 
 from rich.markup import escape
 
+from backend.core.ouroboros.ui.cockpit_hints import tab_title
 from backend.core.ouroboros.ui.cockpit_render import Line, render_live, render_transcript
 from backend.core.ouroboros.ui.cockpit_view_model import CockpitViewModel, from_wire
 from backend.core.ouroboros.ui.theme import Token
@@ -46,12 +47,12 @@ STYLE_TOKENS: Mapping[str, Token] = {
     "snake.prey": Token.ACCENT, "snake.prey.alert": Token.WARNING,
     "hint": Token.MUTED, "hint.right": Token.MUTED, "hint.alert": Token.WARNING,   # needs you: amber (§5)
     "agent.selected": Token.ACCENT,
+    # A sense's "(usually …)" in a turn block: drawn only when its turn is a surprise (spec §18.1).
+    "turn.usual": Token.WARNING,
     # The audio scope: who is speaking, or the state it is in (spec §2/§3).
     "scope.user": Token.ACCENT, "scope.system": Token.SUCCESS, "scope.degraded": Token.WARNING,
     "scope.quiet": Token.MUTED, "scope.off": Token.MUTED,
 }
-#: A line of the live region the terminal's own prompt already draws.
-_PROMPT_STYLES = frozenset({"prompt", "input"})
 
 
 def markup(line: Line) -> str:
@@ -65,8 +66,12 @@ class Screen:
     def __init__(self, emit: Callable[[str], Any], width: Callable[[], int],
                  ask_snapshot: Optional[Callable[[], Any]] = None, *,
                  rows: Optional[Callable[[], int]] = None, clock: Callable[[], float] = time.time,
-                 local: Optional[Callable[[CockpitViewModel], CockpitViewModel]] = None) -> None:
+                 local: Optional[Callable[[CockpitViewModel], CockpitViewModel]] = None,
+                 title: Optional[Callable[[str], Any]] = None) -> None:
         self._emit, self._width, self._rows, self._clock = emit, width, rows, clock
+        #: Writes this terminal's tab title (None: the tab is not this screen's
+        #: to name), and the title it last wrote.
+        self._title, self._titled = title, None
         #: This terminal's own facts laid over the daemon's model before the
         #: live region is drawn (the audio scope: what THIS cockpit hears).
         self._local = local
@@ -112,20 +117,29 @@ class Screen:
             for line in ([()] if self.printed else []) + list(lines):
                 self._emit(markup(line))
         self.vm, self.printed = vm, vm.appended
+        self._name_tab(vm)
 
-    def toolbar(self) -> str:
+    def _name_tab(self, vm: CockpitViewModel) -> None:
+        """The tab's title (``cockpit_hints.tab_title``), written when it changed."""
+        said = tab_title(vm) if self._title is not None else None
+        if said is not None and said != self._titled:
+            self._titled = said
+            self._title(said)
+
+    def toolbar(self, taken: int = 0) -> str:
         """The live region as markup lines, less what the prompt draws; ""
-        before the first model."""
+        before the first model. *taken* is how many rows under the prompt
+        something else has drawn (the command list): the Task blocks give way
+        to them."""
         with self._lock:
             vm = self.vm
         if vm is None:
             return ""
         if self._local is not None:
             vm = self._local(vm)
-        rows = int(self._rows()) if self._rows is not None else None
-        lines = list(render_live(vm, max(1, int(self._width())), rows=rows, now=self._clock()))
-        kept = lines[:-2] + lines[-1:]                    # the frame ends: bottom rule, hint line
-        return "\n".join(markup(line) for line in kept if not (line and {s for s, _ in line} <= _PROMPT_STYLES))
+        rows = max(0, int(self._rows()) - max(0, int(taken))) if self._rows is not None else None
+        lines = render_live(vm, max(1, int(self._width())), rows=rows, now=self._clock(), prompt=False)
+        return "\n".join(markup(line) for line in lines)
 
 
 __all__ = ["STYLE_TOKENS", "Screen", "markup"]

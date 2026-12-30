@@ -150,6 +150,29 @@ def test_relay_switch(monkeypatch: Any) -> None:
     assert vr.attach_engine(Session()) is None
 
 
+def test_the_relay_configures_the_real_link_not_only_a_stand_in(monkeypatch: Any) -> None:
+    """The relay looks its daemon's methods up by name: one renamed there would quietly send nothing."""
+    from backend.audio.echo_calibration import EchoResidual
+    from backend.audio.mac_audio_link import AudioDaemonLink
+
+    sent: List[Dict[str, Any]] = []
+
+    async def send(_self: Any, payload: Dict[str, Any], binary: bytes = b"") -> bool:
+        sent.append(payload)
+        return True
+    monkeypatch.setattr(AudioDaemonLink, "send", send)
+
+    async def go() -> None:
+        seed = EchoResidual(0.26, 0.07, 8, 2048.0, "Mic")
+        body = vr.BodyVoiceRelay(Session(), AudioDaemonLink(),
+                                 cutoff=lambda: Cutoff(0.16, "calibrated", echo_residual=seed))
+        body.attach()
+        await body._from_daemon(Frame(1, 1, {"type": "status", "graph": {"input_device": "Mic"}}))
+    asyncio.run(go())
+    assert [p["type"] for p in sent] == ["configure"]
+    assert sent[0]["config"]["JARVIS_AUDIOD_AEC_SEED_MEAN"] == "0.260000"
+
+
 def test_double_talk_crosses_the_link_both_ways() -> None:
     """The daemon's decisions and canceller state reach the Engine's loop; a
     held onset's verdict comes back to the Mac's daemon; the Body sends the
@@ -163,7 +186,7 @@ def test_double_talk_crosses_the_link_both_ways() -> None:
             self.sent: List[Dict[str, Any]] = []
             self.verdicts: List[Any] = []
 
-        async def _send(self, p: Dict[str, Any]) -> bool:
+        async def send(self, p: Dict[str, Any]) -> bool:
             self.sent.append(p)
             return True
 

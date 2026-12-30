@@ -723,6 +723,15 @@ class HeardTracker:
         return join([" ".join(rest)] + after), join([lines[at].text] + after) if (rest or after) else ""
 
 
+def _voice_changed() -> None:
+    """The daemon's voice changed state: the checklist's voice line looks again now (``voice_readiness``)."""
+    try:
+        from backend.core import voice_readiness
+        voice_readiness.voice_changed()
+    except Exception:  # noqa: BLE001 -- the voice loop never depends on who follows it
+        pass
+
+
 class VoiceLoop:
     """Daemon events in, commands and spoken lines out."""
 
@@ -864,7 +873,8 @@ class VoiceLoop:
 
     def status(self) -> Dict[str, Any]:
         c = self.cutoff()
-        return {"echo": c.as_status(), "aec": self.aec, "aec_changes": list(self.aec_changes),
+        return {"echo": c.as_status(), "voice_health": dict(self.voice_health),
+                "aec": self.aec, "aec_changes": list(self.aec_changes),
                 "doubletalk": {"counts": dict(self.doubletalk["counts"]), "recent": list(self.doubletalk["recent"]),
                                "pending_verdicts": dict(self.pending_verdicts)},
                 "verdict_wait_ms": round(self.verdict_wait_s() * 1000, 1),
@@ -938,26 +948,7 @@ class VoiceLoop:
     async def handle(self, kind: str, payload: Dict[str, Any], binary: bytes = b"") -> None:
         """One daemon event (type, JSON payload, binary payload)."""
         if kind == "status":
-            graph = payload.get("graph") or {}
-            self.device = str(graph.get("input_device") or self.device)
-            from backend.core.command_identity import CaptureDevice
-            self.input_device = CaptureDevice.from_graph(graph) or self.input_device
-            asr = payload.get("asr_context") if isinstance(payload.get("asr_context"), dict) else {}
-            if asr.get("profile"):
-                self.asr_profile = str(asr["profile"])
-            if "weight_per_token" in asr:
-                self.asr_weight = _figure(asr.get("weight_per_token"))
-            self._remind_learning(self.input_device)
-            if isinstance(payload.get("aec"), dict):
-                self._on_aec(payload["aec"])
-            self._on_taps(payload.get("taps"))
-            await self._sync_aec_threshold()
-            # A local model leaves RAM while the Mac thrashes (the audio's own
-            # deadlines are what pays for it): subscribed once, idempotent.
-            from backend.core import local_model_residency
-
-            local_model_residency.ensure_registered()
-            _engage_model_pin()
+            await self._on_status(payload)
         elif kind == "speech_start":
             # When the user BEGAN: the daemon reports the onset after deciding
             # it (onset_delay_ms); its pre-roll is audio kept from before it.
@@ -1202,6 +1193,49 @@ class VoiceLoop:
         # The daemon's reason as it said it (what a log is searched for), then in words.
         logger.warning("[VoiceLoop] turn %s has no voice sample: %s -- %s", uid, reason, _missing_said(reason, payload))
         self._samples[uid] = _Sample(wav=None, contamination=None, basis="", missing=reason)
+
+    async def _on_status(self, payload: Dict[str, Any]) -> None:
+        """The daemon's whole state (on attach, and on every change of it)."""
+        graph = payload.get("graph") or {}
+        self.device = str(graph.get("input_device") or self.device)
+        from backend.core.command_identity import CaptureDevice
+        self.input_device = CaptureDevice.from_graph(graph) or self.input_device
+        asr = payload.get("asr_context") if isinstance(payload.get("asr_context"), dict) else {}
+        if asr.get("profile"):
+            self.asr_profile = str(asr["profile"])
+        if "weight_per_token" in asr:
+            self.asr_weight = _figure(asr.get("weight_per_token"))
+        self._remind_learning(self.input_device)
+        if isinstance(payload.get("aec"), dict):
+            self._on_aec(payload["aec"])
+        self._on_taps(payload.get("taps"))
+        self._on_voice_health(payload.get("voice"))
+        await self._sync_aec_threshold()
+        # A local model leaves RAM while the Mac thrashes (the audio's own
+        # deadlines are what pays for it): subscribed once, idempotent.
+        from backend.core import local_model_residency
+
+        local_model_residency.ensure_registered()
+        _engage_model_pin()
+
+    #: Whether the daemon can speak, as it last said (replaced whole, never changed in place).
+    voice_health: Dict[str, Any] = {}
+
+    def _on_voice_health(self, voice: Any) -> None:
+        """Whether the daemon can speak (status ``voice.health``), said when it
+        changes. It never says anything of the microphone: a voice that cannot
+        render leaves JARVIS listening."""
+        found = voice.get("health") if isinstance(voice, dict) else None
+        if not isinstance(found, dict) or found == self.voice_health:
+            return
+        before, self.voice_health = self.voice_health.get("state"), dict(found)
+        state = found.get("state")
+        if state == before:
+            return
+        _voice_changed()
+        say = logger.warning if state in ("degraded", "missing") else logger.info
+        say("[VoiceLoop] the voice is %s%s (was %s; lines end by: %s); the microphone does not depend on it",
+            state, f": {found['reason']}" if found.get("reason") else "", before, found.get("ended_by"))
 
     def _on_taps(self, taps: Any) -> None:
         """The daemon's per-tap delivery (status ``taps``): logged once the raw
@@ -1774,7 +1808,7 @@ class VoiceLoop:
             # daemon heard the user begin and when the words arrived.
             async with turn_trace.turn(command_id, text=text, speech_started=heard_at, utterance=uid,
                                        speech_ms=payload.get("speech_ms"), words_at=words_at,
-                                       prelude=prelude,
+                                       prelude=prelude, speaker=check,
                                        speech_ended_ago_ms=payload.get("ended_ago_ms"),
                                        voiced_ms=payload.get("voiced_ms"),
                                        endpoint_wait_ms=payload.get("endpoint_wait_ms"),
@@ -2466,7 +2500,7 @@ def install(link: Any, *, processor: Any = None, matcher: Any = None) -> VoiceLo
     link._config = lambda: {**base(), **loop.extra_config()}
 
     async def reconfigure() -> Any:
-        return await link._send({"type": "configure", "config": link._config()})
+        return await link.send({"type": "configure", "config": link._config()})
     loop.reconfigure = reconfigure
     if hasattr(link, "barge_in_verdict"):
         loop.barge_verdict = link.barge_in_verdict

@@ -230,16 +230,18 @@ def _secret_gate(root: Path, remote: str, updates: list) -> int:
         return 1
 
 
-def _module_gate(root: Path, remote: str, updates: list, module: str, failed: str) -> int:
+def _module_gate(root: Path, remote: str, updates: list, module: str, failed: str,
+                 extra: tuple = ()) -> int:
     """0: *module*, run on every pushed tip, passes each. A checkout without the
     module (older than its rule) has nothing to enforce; the module failing to
-    run refuses the push (fail closed). *failed* is said when one refuses."""
+    run refuses the push (fail closed). *failed* is said when one refuses;
+    *extra* arguments go before ``--commits``."""
     if not (root / Path(*module.split("."))).with_suffix(".py").is_file():
         return 0
     env = dict(os.environ, PYTHONPATH=os.pathsep.join(
         p for p in (str(root), os.environ.get("PYTHONPATH")) if p))
     for parts in updates:
-        command = [sys.executable, "-m", module, "--root", str(root),
+        command = [sys.executable, "-m", module, "--root", str(root), *extra,
                    "--commits", *_revs_for(parts[1], parts[3], remote)]
         done = subprocess.run(command, cwd=str(root), env=env,
                               stdin=subprocess.DEVNULL, check=False)
@@ -276,6 +278,23 @@ def _native_gate(root: Path, remote: str, updates: list) -> int:
     )
 
 
+#: The firewall in front of a public repository (operator lock 2026-12-14): a
+#: push whose remote is one of the export policy's public targets sends only
+#: commits that pass every export gate -- the module decides which remotes are
+#: public, from the policy, so no hook restates the list.
+_PUBLIC = "scripts.public_export.push_gate"
+
+
+def _public_gate(root: Path, remote: str, url: str, updates: list) -> int:
+    """0: the remote is not public, or every commit the push sends passes the export gates."""
+    return _module_gate(
+        root, remote, updates, _PUBLIC,
+        "public repository firewall refused this push (above).\033[0m\n   Remove what it "
+        "names from every commit the push sends; a reviewed finding goes in allowed_findings.",
+        extra=("--url", url),
+    )
+
+
 def main() -> int:
     # A console that cannot encode a character must degrade the message, not
     # crash the gate (which would refuse the push for a cosmetic reason).
@@ -292,8 +311,8 @@ def main() -> int:
     if _is_network_remote(url):
         root = Path(_git("rev-parse", "--show-toplevel") or ".")
         updates = _updates(stdin)
-        if (_secret_gate(root, remote, updates) or _length_gate(root, remote, updates)
-                or _native_gate(root, remote, updates)):
+        if (_public_gate(root, remote, url, updates) or _secret_gate(root, remote, updates)
+                or _length_gate(root, remote, updates) or _native_gate(root, remote, updates)):
             return 1
     return _chain(argv, stdin)
 

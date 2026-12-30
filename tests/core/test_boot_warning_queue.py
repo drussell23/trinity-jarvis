@@ -386,8 +386,6 @@ def test_no_site_warns_about_its_own_missing_extra():
         "backend/ghost_hands/n_optic_nerve.py": "pytesseract not installed",
         "backend/ghost_hands/background_actuator.py": "Playwright not installed",
         "backend/neural_mesh/knowledge/semantic_memory.py": "not available, using",
-        "backend/voice/ml_enhanced_voice_system.py": "Deep learning not available",
-        "backend/voice/voice_ml_trainer.py": "Deep learning libraries not available",
     }
     for rel, phrase in sites.items():
         src = (REPO / rel).read_text(encoding="utf-8")

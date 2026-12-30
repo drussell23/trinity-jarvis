@@ -37,6 +37,10 @@ ARMED = {"JARVIS_SENTINEL_MODE_ENABLED": "true", "JARVIS_GOAL_DISCOVERY_ENABLED"
     ({"mode": "observe"}, "mode OBSERVE"),
     ({"mode": "act", "sentinel_armed": True}, "mode ACT / ARMED"),
     ({"mode": "observe", "sentinel_armed": False}, "mode OBSERVE / sentinel dormant"),
+    ({"mode": "propose", "mode_capped": "act is capped"}, "mode PROPOSE (act is capped)"),
+    ({"mode": "propose", "mode_capped": "act is capped", "sentinel_armed": True},
+     "mode PROPOSE (act is capped) / ARMED"),
+    ({"mode_capped": "act is capped"}, ""),                              # a cap of no reported mode: not drawn
     ({"sentinel_armed": True}, "mode ARMED"),
     ({"sentinel_armed": False}, "mode sentinel dormant"),
     ({"sentinel_armed": "yes"}, ""),                                     # not a reported boolean: not drawn
@@ -141,6 +145,18 @@ def test_a_reading_that_fails_is_absent_and_the_others_stand(quiet, monkeypatch)
     monkeypatch.setattr(ct, "_landings", lambda root: broken())
     assert "landings" not in ct.snapshot({}, root=quiet)
     assert th.line(ct.snapshot({}, root=quiet)).startswith("health healthy  ·  mode sentinel dormant")
+
+
+def test_a_capped_act_is_reported_as_the_mode_in_force_and_why(quiet, monkeypatch):
+    from backend.core.ouroboros.governance.intake.sensors import sense_sensor
+    assert ct._mode_capped() == sense_sensor.capped()                    # read from the mode's one reader
+    monkeypatch.setattr(ct, "_sense_mode", lambda: "propose")
+    monkeypatch.setattr(ct, "_mode_capped", lambda: "act is capped")
+    found = ct.snapshot({}, root=quiet)
+    assert (found["mode"], found["mode_capped"]) == ("propose", "act is capped")
+    assert "mode PROPOSE (act is capped) / sentinel dormant" in th.line(found)
+    monkeypatch.setattr(ct, "_mode_capped", lambda: "")
+    assert "mode_capped" not in ct.snapshot({}, root=quiet)              # nothing caps it: nothing is said
 
 
 def test_the_real_reading_names_the_real_mode_and_the_files_it_is_read_from(tmp_path):

@@ -38,6 +38,7 @@ from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Dict, FrozenSet, List, Optional, Tuple
 
 from backend.core.ouroboros.battle_test import command_line
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -242,7 +243,7 @@ class BackgroundCommands:
             if len(mine) >= limit:
                 return None, (f"{len(mine)} background commands are already running here "
                               f"({', '.join(r.task_id for r in mine)}): /cancel one, or wait")
-            task_id = f"t-{next(self._ids)}"
+            task_id = f"{ref_prefixes.BACKGROUND_COMMAND}{next(self._ids)}"
             record = Running(task_id, session, line)
 
         async def body() -> None:

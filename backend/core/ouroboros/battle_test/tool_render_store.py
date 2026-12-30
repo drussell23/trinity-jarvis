@@ -59,6 +59,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.ToolRenderStore")
 
@@ -82,7 +83,7 @@ _MAX_STORE_SIZE: int = 10_000  # defensive upper bound — keeps RAM bounded
 
 # Reference prefix — exposed publicly so REPL parsers / tests can
 # build refs without string-munging this module's literals.
-REF_PREFIX: str = "t-"
+REF_PREFIX: str = ref_prefixes.TOOL_BODY
 
 
 # ===========================================================================

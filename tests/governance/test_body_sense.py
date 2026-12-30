@@ -183,13 +183,37 @@ def test_a_missing_key_is_a_policy_that_does_not_hold(_policy):
     del _policy["body_sense"]["slow_factor"]
     assert bs.policy() is None
 
+def test_a_pass_reads_only_the_turns_appended_since_the_last_and_finds_what_a_whole_read_finds(tmp_path, monkeypatch):
+    from backend.core import stall_ledger
+    live = tmp_path / "t.jsonl"
+    monkeypatch.setenv("JARVIS_TURN_TRACE_PATH", str(live))
+    monkeypatch.setattr(stall_ledger, "records", lambda: [])
+    sense = bs.BodySense()
+    assert sense._turns is None and sense.read() == []                      # nothing held before a read; no trace yet
+    failed = [span("brain.fast", 10.0, status="error")]
+    for session in ("s1", "s2"):
+        tt.append_ring(live, json.dumps(turn(session, failed)), most_bytes=100_000)
+    first = sense.read()
+    assert first == tt.records() and len(first) == 2 and "private" not in json.dumps(first)
+    size = live.stat().st_size
+    tt.append_ring(live, json.dumps(turn("s3", failed)), most_bytes=100_000)
+    again = sense.read()
+    assert again == tt.records() and sense._turns.bytes_read == live.stat().st_size - size
+    assert again[0] is first[0]                                             # held since the first pass, not read again
+    found, whole = bs.clusters(again, BODY), bs.clusters(tt.records(), BODY)
+    assert [(c.key, c.recurrence, len(c.sessions), c.weight) for c in found] == [
+        (c.key, c.recurrence, len(c.sessions), c.weight) for c in whole]
+    assert [c.key for c in found] == [(bs.FAILED, "brain.fast", "error")]
+    other = bs.BodySense()
+    assert other.read() == again and other._turns is not sense._turns       # each sense keeps its own
+
 
 # -- on the engine --------------------------------------------------------------------------------------
 
 def test_a_finding_no_code_owns_is_reported_and_never_proposed_whatever_the_mode(monkeypatch):
     gap = {"in": "turn", "ms": 2000.0, "after": "a", "before": "b"}
     rows = structured([turn("s1", [], gaps=[gap]), turn("s2", [], gaps=[gap])])
-    monkeypatch.setattr(tt, "records", lambda path=None: rows)
+    monkeypatch.setattr(tt, "records", lambda path=None, **_: rows)
     routed = []
 
     async def route(**kw):

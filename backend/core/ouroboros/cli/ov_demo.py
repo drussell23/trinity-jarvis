@@ -2189,9 +2189,7 @@ def scene_live(console: Any, argv: Sequence[str] = ()) -> int:
             (clock() - start[0]) * speed,
             _deck_width(),
         ),
-        stream_rows=lambda: _stream_rows(
-            (clock() - start[0]) * speed, mux,
-        ),
+        stream_rows=lambda: _stream_rows((clock() - start[0]) * speed, mux),
         # The archived-diff overlay — the last hook the demo left dark, and the
         # only one `capability_handoff` still reported as diverging from the
         # daemon. Over a DEMO-LOCAL archive: see `_demo_diff_rows`.
@@ -2215,6 +2213,8 @@ def scene_live(console: Any, argv: Sequence[str] = ()) -> int:
             "seed_masthead so it flows upward with the deck"
         ),
         header_height=waived("no fixed header region is mounted"),
+        live_above=waived("the view model's rows come from a daemon's model; this scene has none"),
+        live_below=waived("as live_above: there is no view model here"),
         status_rows=_demo_status_rows(),
         search_rows=_demo_search_rows(),
         pending_rows=lambda: _pending_rows(

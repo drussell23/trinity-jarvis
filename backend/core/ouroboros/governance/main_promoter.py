@@ -325,6 +325,25 @@ async def _held_for_a_person(mgr: Any, target: str, sha: str) -> Optional[Tuple[
     return None
 
 
+#: The verdict state of a landing set aside, or built on one that is (``landing_quarantine``).
+HELD_FAILED_BOOT = "held_failed_boot"
+
+
+async def _held_for_a_failed_boot(mgr: Any, target: str, sha: str, branch: str) -> Optional[Tuple[str, str]]:
+    """``(state, why)`` when *sha* broke a boot or contains a landing that did,
+    else None. It is written down as ready, so approving it is enough."""
+    from backend.core.ouroboros.governance import landing_apply, landing_quarantine, ready_landings
+    root = _checkout_root_or_none(mgr)
+    if root is None:
+        return None
+    held = await asyncio.to_thread(landing_quarantine.why_held, root, [sha], landing_apply._reached(root))
+    if sha not in held:
+        return None
+    if not any(row["sha"] == sha for row in await asyncio.to_thread(ready_landings.all_records, root)):
+        await asyncio.to_thread(ready_landings.keep, root, sha=sha, target=target, branch=branch, why=held[sha])
+    return HELD_FAILED_BOOT, held[sha]
+
+
 #: The verdict state of a landing held because a kernel runs from the target's checkout.
 HELD_KERNEL_RUNNING = "held_kernel_running"
 
@@ -367,7 +386,7 @@ async def promote_landing(sha: str, *, manager: Any = None) -> LandingPromotion:
         # Never past a person: the landing's change, as git records it, against
         # the protected zones and the ratchet tests; and production code is
         # never promoted by the engine itself -- it waits for review.
-        stopped = await _held_for_a_person(mgr, target, sha)
+        stopped = await _held_for_a_person(mgr, target, sha) or await _held_for_a_failed_boot(mgr, target, sha, branch)
         if stopped:
             if stopped[0] == "needs_human_review":
                 root_for_ledger = _checkout_root_or_none(mgr)

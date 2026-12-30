@@ -788,7 +788,9 @@ _NONRETRYABLE_TERMINAL_REASONS: "frozenset[str]" = frozenset({
     "plan_rejected",                 # human/plan-review rejected the plan
     "plan_required_unavailable",     # plan mandatory but generator unavailable
     "plan_review_unavailable",       # plan-review mandatory but unavailable
+    "plan_policy_unreadable",        # plan-review policy does not hold (fail closed)
     "plan_approval_expired",         # approval window elapsed
+    "deferred_approval_channel",     # nobody there to ask: put off, never generated
     "swebp_repo_root_rejected",      # repo-root boundary rejection
     "validation_infra_failure",      # infra-class VALIDATE failure (non-retry)
     "validation_budget_exhausted",   # VALIDATE budget gone
@@ -12295,6 +12297,7 @@ class GovernedOrchestrator:
             OperationPhase.COMPLETE, generation=generation,
             terminal_reason_code="no_op_mode_veto",
         )
+        _op_events.vetoed(ctx.op_id, veto.position)
         await self._record_mode_veto(done, {
             "reason": "no_op_mode_veto", "position": veto.position,
             "before": phase, "candidates": n_cands,
@@ -12470,6 +12473,7 @@ class GovernedOrchestrator:
                 COMMIT_KEY,
             )
             durable = self._terminal_durability(committed_hash, promo)
+            _op_events.landed(op_id, committed_hash if durable else "", getattr(promo, "shas", ()))
             await self._stack.comm.emit_decision(
                 op_id=op_id,
                 outcome="applied",
@@ -14572,10 +14576,8 @@ class GovernedOrchestrator:
             failed_tests=_failed_tests,
             test_total=_test_total,
             test_failed=_test_failed,
-            failed_node_ids=tuple(dict.fromkeys(
-                str(t) for r in multi.adapter_results
-                for t in (getattr(r.test_result, "failed_tests", ()) or ()) if str(t)
-            )),
+            failed_node_ids=ValidationResult.reported_failures(multi.adapter_results),
+            error_class=str(getattr(_digest, "error_class", "") or ""),
             timed_out=any(
                 bool(getattr(r.test_result, "timed_out", False)) for r in multi.adapter_results
             ),
@@ -15292,6 +15294,7 @@ class GovernedOrchestrator:
         ctx: OperationContext,
         state: OperationState,
         data: Dict[str, Any],
+        entry_id: Optional[str] = None,
     ) -> None:
         """Append a ledger entry, logging errors without raising.
 
@@ -15312,11 +15315,7 @@ class GovernedOrchestrator:
         when off, the publish is a no-op and behavior is byte-
         identical to pre-B.2.0.5.
         """
-        entry = LedgerEntry(
-            op_id=ctx.op_id,
-            state=state,
-            data=data,
-        )
+        entry = LedgerEntry(op_id=ctx.op_id, state=state, data=data, entry_id=entry_id)
         written = False
         try:
             written = await self._stack.ledger.append(entry)

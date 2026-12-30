@@ -354,7 +354,6 @@ class SmartStartupManager:
         
         # Load only the absolute minimum models
         critical_models = {
-            "chatbot": ("chatbots.claude_chatbot", "ClaudeChatbot"),
             "vision_status": ("api.vision_status_endpoint", "get_vision_status"),
         }
         

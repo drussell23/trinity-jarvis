@@ -253,6 +253,16 @@ def _words(kwargs: Dict[str, Any]) -> Dict[str, Any]:
     return payload
 
 
+def _session_allowance(provider: str, model: str) -> Callable[[Any], None]:
+    """The session's own allowance, asked with the built call's prediction:
+    the same number the ledger then holds (one estimate, spend_estimate)."""
+    def admit(predicted: Any) -> None:
+        from backend.core.ouroboros.governance import session_budget_authority
+        session_budget_authority.admit_call(provider_name=provider, model=model,
+                                            estimated_cost_usd=predicted.usd, basis=predicted.basis)
+    return admit
+
+
 @contextlib.asynccontextmanager
 async def _paid(kwargs: Dict[str, Any], *, payload: Any = None, max_output_tokens: Optional[int] = None,
                 mode: str = "realtime", ttl_s: Optional[float] = None, provider: str = PROVIDER,
@@ -263,7 +273,7 @@ async def _paid(kwargs: Dict[str, Any], *, payload: Any = None, max_output_token
     names its own *payload*, output cap, *mode* and hold *ttl_s*; another
     provider's engine call (metered_doubleword) its *provider*."""
     from backend.core import spend_pools, task_budget
-    from backend.core.ouroboros.governance import live_preemption, preemption
+    from backend.core.ouroboros.governance import budget_desk, live_preemption, preemption
     from backend.core.voice_brain_lane import BrainFault, paid_call
 
     held_as = ledger_job()
@@ -286,21 +296,15 @@ async def _paid(kwargs: Dict[str, Any], *, payload: Any = None, max_output_token
         entry = stack.enter_context(live_preemption.inflight()) if yields else None
         model = str(kwargs.get("model") or "")
 
-        def admit(predicted: Any) -> None:
-            # The session's own allowance, asked with the built call's prediction:
-            # the same number the ledger then holds (one estimate, spend_estimate).
-            from backend.core.ouroboros.governance import session_budget_authority
-            session_budget_authority.admit_call(provider_name=provider, model=model,
-                                                estimated_cost_usd=predicted.usd, basis=predicted.basis)
-
         try:
             async with paid_call(provider, model, job=held_as,
                                  payload=_words(kwargs) if payload is None else payload,
                                  max_output_tokens=int(kwargs.get("max_tokens") or 0) if max_output_tokens is None
                                  else max_output_tokens,
                                  tools=kwargs.get("tools"), mode=mode, ttl_s=ttl_s, publish=publish,
-                                 admit=admit) as paid:
+                                 admit=_session_allowance(provider, model)) as paid:
                 paid.preemption = entry            # a stream handed back says how it is stopped
+                budget_desk.held()
                 yield paid
         except BrainFault as fault:
             if yields and fault.kind == "yield_to_live":

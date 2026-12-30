@@ -64,6 +64,7 @@ from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tupl
 from backend.core.ouroboros.governance import owner_first as _owner_first
 from backend.core.ouroboros.governance import preemption as _preemption
 from backend.core.ouroboros.governance.owner_first import ctx_is_owner_direct as _owner_direct
+from backend.core.ouroboros.governance.budget_desk import BudgetDesk, WaitForBudget
 from backend.core.ouroboros.governance.preemption import OperationPreemptedError
 
 if TYPE_CHECKING:
@@ -156,6 +157,10 @@ _VALID_STATUSES = frozenset({
     # returns False for "parked" so existing watchers (e.g. waiters
     # awaiting result) keep waiting until the resume completes.
     "parked",
+    # The slot is freed too; the op runs again when it can be paid for
+    # (budget_desk). Not terminal. "preempted": re-ingested at once.
+    "waiting_for_budget",
+    "preempted",
 })
 
 
@@ -499,8 +504,11 @@ class BackgroundAgentPool:
         queue_size: Optional[int] = None,
         on_op_active_register: Optional[Callable[[str], None]] = None,
         on_op_active_unregister: Optional[Callable[[str], None]] = None,
+        resume_saved: Optional[Callable[[str], Any]] = None,
     ) -> None:
         self._orchestrator = orchestrator
+        #: Its jobs that wait until they can be paid for.
+        self.budget = BudgetDesk(lambda ctx: self.resubmit_resurrected(ctx), resume_saved)
         # Move 2 v5 — Unified Observability. The harness ActivityMonitor
         # tracks ``GovernedLoopService._active_ops``; the original BG path
         # bypassed that tracker, so ops streaming tokens for minutes were
@@ -569,8 +577,7 @@ class BackgroundAgentPool:
         # Lease-Based In-Flight Lock reaper (armed in start()). Sweeps expired
         # op leases and re-queues wedged ops. None until started.
         self._lease_reaper: Optional[Any] = None
-        self._running: bool = False
-        self._quiesced: bool = False
+        self._running = self._quiesced = False
 
         # Pause gate for HIBERNATION_MODE. Default set == "not paused".
         # Workers await this before dequeuing; pause() clears it, resume()
@@ -797,14 +804,7 @@ class BackgroundAgentPool:
             return
 
         self._running = True
-        # The user starting to talk stops what the engine is spending on (live_preemption).
-        try:
-            from backend.core import voice_activity
-            loop = asyncio.get_running_loop()
-            self._voice_unsubscribe = voice_activity.on_change(
-                lambda state: self._on_voice_change(state, loop))
-        except Exception:  # noqa: BLE001 -- without it, work still never STARTS while the user is served
-            logger.debug("[BGPool] live preemption not armed", exc_info=True)
+        self._arm_live_preemption()
         self._workers = [
             asyncio.create_task(
                 self._worker_loop(worker_id=i),
@@ -813,6 +813,7 @@ class BackgroundAgentPool:
             for i in range(self._target_pool_size)
         ]
         self._reconcile_express()
+        self.budget.start()
         # Stage 1.6 — register self in the process-wide bind so the
         # GENERATE-park wrapper can re-submit resumed dispatches
         # without taking a hard module dependency on this class.
@@ -881,9 +882,8 @@ class BackgroundAgentPool:
 
         self._running = False
         logger.info("Stopping background agent pool (%d workers)", len(self._workers))
-        if self._voice_unsubscribe is not None:
-            self._voice_unsubscribe()
-            self._voice_unsubscribe = None
+        await self.budget.stop()
+        self._disarm_live_preemption()
 
         # Tear down the lease reaper first so no re-queue races the shutdown.
         if self._lease_reaper is not None:
@@ -1492,6 +1492,71 @@ class BackgroundAgentPool:
         self._park_continuation_tasks.add(task)
         task.add_done_callback(self._park_continuation_tasks.discard)
 
+    def _arm_live_preemption(self) -> None:
+        """The user starting to talk stops what the engine is spending on (live_preemption)."""
+        try:
+            from backend.core import voice_activity
+            loop = asyncio.get_running_loop()
+            self._voice_unsubscribe = voice_activity.on_change(
+                lambda state: self._on_voice_change(state, loop))
+        except Exception:  # noqa: BLE001 -- without it, work still never STARTS while the user is served
+            logger.debug("[BGPool] live preemption not armed", exc_info=True)
+
+    async def _reingest_preempted(self, op: BackgroundOp, worker_id: int) -> None:
+        # Slice 246 — graceful human-override preemption (NOT a hard
+        # kill, NOT terminal). The op yielded at a round boundary; its
+        # OperationContext (completed phases) is intact. Re-ingest it
+        # via Slice 245's resurrection path (micro-hibernation) so it
+        # re-enters the VIP lane BELOW the human and resumes from its
+        # last durable phase. "preempted" is non-terminal.
+        _ctx_op_id = str(getattr(op.context, "op_id", "") or "")
+        _preemption.clear_preemption(_ctx_op_id)
+        _for_the_user = _ctx_op_id in self._live_asked
+        if _for_the_user:
+            self._live_asked.discard(_ctx_op_id)
+            self._live_yields[_ctx_op_id] = self._live_yields.get(_ctx_op_id, 0) + 1
+        op.status = "preempted"
+        try:
+            await self.resubmit_resurrected(op.context)
+            logger.info(
+                "Worker %d: operation %s PREEMPTED %s "
+                "— re-ingested with VIP primacy (micro-hibernation)",
+                worker_id, op.op_id,
+                "to yield to the user" if _for_the_user else "by human override",
+            )
+        except Exception:  # noqa: BLE001 — never lose the payload
+            logger.exception(
+                "Worker %d: preempt re-ingest failed for %s",
+                worker_id, op.op_id,
+            )
+
+    def _disarm_live_preemption(self) -> None:
+        if self._voice_unsubscribe is not None:
+            self._voice_unsubscribe()
+            self._voice_unsubscribe = None
+
+    async def _wait_for_budget(self, op: BackgroundOp, job: Any) -> None:
+        """*op* leaves its worker until it can be paid for (budget_desk)."""
+        op.status = "waiting_for_budget"
+        if await self.budget.park(op.context, job):
+            logger.info("Operation %s waits for the %s limit; it can be paid for in %.0fs", op.op_id, job.reason,
+                        max(0.0, job.resume_at - time.time()))
+            return
+        op.status, op.error = "failed", "too many jobs wait for the spending limits"
+        self._failed_count += 1
+
+    def _budget_over(self, op: BackgroundOp) -> None:
+        if op.is_terminal:
+            self.budget.ended(str(getattr(op.context, "op_id", "") or ""))
+
+    async def _cancel_waiting(self, op: BackgroundOp) -> bool:
+        if not await self.budget.cancel(str(getattr(op.context, "op_id", "") or "")):
+            return False
+        op.status, op.completed_at = "cancelled", time.monotonic()
+        self._cancelled_count += 1
+        logger.info("Cancelled operation %s, which waited for the spending limits", op.op_id)
+        return True
+
     async def cancel(self, op_id: str) -> bool:
         """Cancel a queued or running operation.
 
@@ -1519,8 +1584,12 @@ class BackgroundAgentPool:
             op.status = "cancelled"
             op.completed_at = time.monotonic()
             self._cancelled_count += 1
+            self._budget_over(op)
             logger.info("Cancelled queued operation %s", op_id)
             return True
+
+        if op.status == "waiting_for_budget":
+            return await self._cancel_waiting(op)
 
         if op.status == "running" and op.task is not None:
             op.task.cancel()
@@ -2232,33 +2301,10 @@ class BackgroundAgentPool:
                         park_exc.signal.descriptor.kind,
                         op.elapsed_s or 0.0,
                     )
+                except WaitForBudget as wait:
+                    await self._wait_for_budget(op, wait.job)
                 except OperationPreemptedError:
-                    # Slice 246 — graceful human-override preemption (NOT a hard
-                    # kill, NOT terminal). The op yielded at a round boundary; its
-                    # OperationContext (completed phases) is intact. Re-ingest it
-                    # via Slice 245's resurrection path (micro-hibernation) so it
-                    # re-enters the VIP lane BELOW the human and resumes from its
-                    # last durable phase. "preempted" is non-terminal.
-                    _ctx_op_id = str(getattr(op.context, "op_id", "") or "")
-                    _preemption.clear_preemption(_ctx_op_id)
-                    _for_the_user = _ctx_op_id in self._live_asked
-                    if _for_the_user:
-                        self._live_asked.discard(_ctx_op_id)
-                        self._live_yields[_ctx_op_id] = self._live_yields.get(_ctx_op_id, 0) + 1
-                    op.status = "preempted"
-                    try:
-                        await self.resubmit_resurrected(op.context)
-                        logger.info(
-                            "Worker %d: operation %s PREEMPTED %s "
-                            "— re-ingested with VIP primacy (micro-hibernation)",
-                            worker_id, op.op_id,
-                            "to yield to the user" if _for_the_user else "by human override",
-                        )
-                    except Exception:  # noqa: BLE001 — never lose the payload
-                        logger.exception(
-                            "Worker %d: preempt re-ingest failed for %s",
-                            worker_id, op.op_id,
-                        )
+                    await self._reingest_preempted(op, worker_id)
                 except Exception as exc:
                     op.error = f"{type(exc).__name__}: {exc}"
                     op.status = "failed"
@@ -2278,6 +2324,7 @@ class BackgroundAgentPool:
                     # later run of the same op. Its count ends with it, unless it
                     # yielded and will resume.
                     _ended_id = str(getattr(op.context, "op_id", "") or "")
+                    self._budget_over(op)
                     if op.status != "preempted":
                         if _ended_id in self._live_asked:
                             self._live_asked.discard(_ended_id)

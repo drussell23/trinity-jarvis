@@ -48,6 +48,7 @@ class Eyes:
     def __init__(self) -> None:
         self.queue: "asyncio.Queue[tuple]" = asyncio.Queue()
         self.looks = 0
+        self.rests = 0
         self.last: Optional[tuple] = None
         self.seq = 0
 
@@ -67,6 +68,12 @@ class Eyes:
             self.seq += 1
             if after is None or got[0] > after:
                 return ghost_sight.Sight("", (10, 10), (1920, 1080), got[0], True, got[1], self.seq, 1)
+
+    async def to_send(self, rect):
+        return self.last[1]
+
+    def rest(self) -> None:
+        self.rests += 1
 
     def mark(self):
         return (1, self.seq)
@@ -232,6 +239,7 @@ def test_a_minimised_window_pauses_the_watch_and_restoring_it_resumes(world):
         await until(lambda: world.worker.asked.count("app_state") >= 2)
         assert world.status.state == gw.PAUSED_MINIMIZED
         assert world.detector.reads == reads and world.eyes.looks == looks   # nothing was read while paused
+        assert world.eyes.rests                                       # and it said so: its lease is kept
         world.worker.state, world.worker.box = present(), list(WINDOW)
         world.desk.say(dw.WINDOW_RESTORED)
         await until(lambda: world.status.state == gw.WATCHING)

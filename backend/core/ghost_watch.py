@@ -275,12 +275,12 @@ _LOOK_PROMPT = ('This is a window of {app}. Does it show this: "{condition}"? An
                 '{{"seen": true or false, "evidence": "<the words or element that shows it, or what shows instead>"}}.')
 
 
-async def _look(pixels: Any, app: str, condition: str, client: Any) -> Tuple[Optional[bool], str, Any]:
+async def _look(picture: bytes, app: str, condition: str, client: Any) -> Tuple[Optional[bool], str, Any]:
     """A paid look (role LOOK). (seen, evidence, the answer) -- seen None when
     the answer could not be read."""
     from backend.vision.local_vision_client import LOOK as ROLE_LOOK
 
-    answer = await client.describe(pixels, _LOOK_PROMPT.format(app=app, condition=condition), max_tokens=120,
+    answer = await client.describe(picture, _LOOK_PROMPT.format(app=app, condition=condition), max_tokens=120,
                                    role=ROLE_LOOK)
     if not answer.ok:
         return None, str(answer.error or "no answer"), answer
@@ -341,8 +341,8 @@ class _Judge:
         self.target = route.target
         self.signals: List[str] = []            # agreeing sightings of the same moment: "ocr: ..." / "look: ..."
         self.paid = _paid_looks_allowed()
-        #: A look held back for the current frame (its pixels, memo key, free-rung
-        #: result, settle check), and when it may be taken.
+        #: A look held back for the current frame (its memo key, free-rung result,
+        #: settle check, picture to send), and when it may be taken.
         self._pending: Optional[Tuple[Any, Any, Optional[bool], Any]] = None
         self._retry_at = 0.0
         if not self.paid:
@@ -363,11 +363,13 @@ class _Judge:
         return True
 
     async def frame(self, pixels: Any, *, frame: Dict[Any, Any], window_text: str,
-                    settled: "Any") -> bool:
+                    settled: "Any", to_send: "Any") -> bool:
         """Judge one crop of the window. *frame*: the shared memo of this frame
         of this window (every watch of it reads OCR from it once).
         *window_text*: the window's own text. *settled*: awaitable factory --
-        whether the window has stopped changing (asked only before a look)."""
+        whether the window has stopped changing (asked only before a look).
+        *to_send*: awaitable factory -- the window as a model may be shown it
+        (``GhostEyes.to_send``); *pixels* never leave this Mac."""
         from backend.core import ghost_watch_ladder as ladder
 
         self._pending = None                     # a newer frame: any look owed to the last is void
@@ -401,9 +403,9 @@ class _Judge:
             self.signals.clear()
             _JUDGED.put(key, (False, "free rungs: not there"), self.policy.memo_max)
             return False
-        return await self._look_step(pixels, key, free_hit, settled)
+        return await self._look_step(key, free_hit, settled, to_send)
 
-    async def _look_step(self, pixels: Any, key: Any, free_hit: Optional[bool], settled: "Any") -> bool:
+    async def _look_step(self, key: Any, free_hit: Optional[bool], settled: "Any", to_send: "Any") -> bool:
         """The paid rung for a frame the free rungs judged (*free_hit*): one
         look, if the route, the cap, the window's settling and the shared
         budget allow it."""
@@ -424,16 +426,23 @@ class _Judge:
             # is, the watch comes back to it once a look is possible -- never
             # only on a newer frame (a result shown and left still was never
             # looked at until the watch's limit).
-            self._pending = (pixels, key, free_hit, settled)
+            self._pending = (key, free_hit, settled, to_send)
             self._retry_at = time.monotonic() + ladder.BUDGET.ready_in(self.watch_id, self.policy)
             return False
+        picture = await self._shown(to_send)
+        if picture is None:
+            return False                         # what stays home is judged on the free rungs alone
         self.out.looks += 1
-        seen, evidence, answer = await _look(pixels, self.app, self.condition, self.client)
+        seen, evidence, answer = await _look(picture, self.app, self.condition, self.client)
         cost = _price(answer)
         self.out.cost_usd = None if cost is None or self.out.cost_usd is None else self.out.cost_usd + cost
         if seen is None:
             return False                         # an answer that could not be read is no evidence
         ladder.BUDGET.learn(self.app_key, bool(seen), self.policy)
+        return self._looked(key, free_hit, bool(seen), evidence)
+
+    def _looked(self, key: Any, free_hit: Optional[bool], seen: bool, evidence: str) -> bool:
+        """What one look said, kept and learned from; True once the condition is agreed to be met."""
         if not seen:
             self.signals.clear()                 # agreement is about the same moment
             _JUDGED.put(key, (False, f"look: {evidence}"), self.policy.memo_max)
@@ -464,8 +473,16 @@ class _Judge:
         due = self.retry_in()
         if due is None or due > 0.0:
             return False
-        pixels, key, free_hit, settled = self._pending
-        return await self._look_step(pixels, key, free_hit, settled)
+        return await self._look_step(*self._pending)
+
+    async def _shown(self, to_send: "Any") -> Optional[bytes]:
+        """The window as the model may be shown it, or None (said)."""
+        from backend.core.ghost_sight import SightUnavailable
+        try:
+            return await to_send()
+        except SightUnavailable as exc:
+            logger.info("[GhostWatch] no look at %s: %s", self.app, exc)
+            return None
 
 
 # ---------------------------------------------------------------------------
@@ -489,6 +506,13 @@ _PAUSE_SAID = {PAUSED_MINIMIZED: "{app}'s window was minimised", PAUSED_HIDDEN: 
 #: The desktop's word on the watched app (window_presence.DeskEvents: one
 #: subscription shared with every other watcher of a window).
 _Desk = _presence.DeskEvents
+
+
+async def _rest(eyes: Any, desk: Any, stop_wait: asyncio.Event, deadline: float) -> None:
+    """Paused: until the desktop changes, a stop or *deadline*. The lease on
+    the display is kept: a watch that is waiting has not stopped reading."""
+    eyes.rest()
+    await _first(desk.changed.wait(), stop_wait.wait(), timeout=max(0.0, deadline - time.monotonic()))
 
 
 async def _first(*waits: "asyncio.Future[Any]", timeout: Optional[float]) -> None:
@@ -682,8 +706,7 @@ async def watch(app: str, condition: str, *, acts: bool = False, stop: Optional[
                             await ghost_mode.say(f"{status.why}; I'll keep watching for {condition} when it's back.")
                         # Paused: no frame is read (there is nothing of the window
                         # to see) -- the next desktop event, a stop or the limit.
-                        await _first(desk.changed.wait(), stop_wait.wait(),
-                                     timeout=max(0.0, deadline - time.monotonic()))
+                        await _rest(eyes, desk, stop_wait, deadline)
                         check = True
                         continue
                     if status.state != WATCHING:
@@ -774,11 +797,11 @@ async def watch(app: str, condition: str, *, acts: bool = False, stop: Optional[
                     if not shared["gate"].allowed:
                         out.gated += 1
                         continue                                 # refused: nothing of this frame is read
-                    seen_at = float(sight.at)
                     if await judges[key].frame(crop, frame=shared, window_text=shared["text"],
-                                               settled=lambda at=seen_at: eyes.settled(
+                                               settled=lambda at=float(sight.at): eyes.settled(
                                                    at, quiet_s=policy.settle_quiet_s,
-                                                   first_ask_s=policy.settle_first_ask_s)):
+                                                   first_ask_s=policy.settle_first_ask_s),
+                                               to_send=lambda at=tuple(box): eyes.to_send(at)):
                         return await shown_in(key, p)
                 if on_ghost_count == 0 and not check:
                     check, missing = True, True                  # not where it was: asked why, not assumed gone

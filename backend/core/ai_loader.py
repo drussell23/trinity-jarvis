@@ -37,6 +37,7 @@ from __future__ import annotations
 
 import asyncio
 import functools
+import importlib.util
 import logging
 import os
 import threading
@@ -304,6 +305,7 @@ class GhostModelProxy(Generic[ModelT]):
     __slots__ = (
         '_name', '_real_model', '_status', '_metrics', '_config',
         '_pending_queue', '_lock', '_ready_event', '_error', '_loader_task',
+        '_on_first_use',
     )
 
     def __init__(
@@ -320,6 +322,7 @@ class GhostModelProxy(Generic[ModelT]):
         self._ready_event = asyncio.Event()
         self._error: Optional[Exception] = None
         self._loader_task: Optional[asyncio.Task] = None
+        self._on_first_use: Optional[Callable[[], None]] = None   # starts a lazy model's load
 
         # Initialize metrics
         self._metrics = ModelMetrics(
@@ -374,6 +377,16 @@ class GhostModelProxy(Generic[ModelT]):
 
         return _deferred_call
 
+    def _begin_load(self) -> None:
+        """A use of the model: start its load if it was registered lazy, once.
+        Reading an attribute is not a use. Raises when no event loop is running
+        to load it on; the next use starts it instead."""
+        with self._lock:
+            if self._on_first_use is not None:
+                asyncio.get_running_loop()
+                start, self._on_first_use = self._on_first_use, None
+                start()
+
     def __call__(self, *args, **kwargs) -> Any:
         """
         Intercept direct calls.
@@ -388,6 +401,7 @@ class GhostModelProxy(Generic[ModelT]):
                 return self._real_model(*args, **kwargs)
 
         # Model not ready - queue the request
+        self._begin_load()
         self._metrics.calls_while_warming += 1
         logger.info(f"[GHOST] Queuing call to {self._name} (warming up)")
 
@@ -414,6 +428,7 @@ class GhostModelProxy(Generic[ModelT]):
         kwargs: Dict[str, Any],
     ) -> Any:
         """Wait for model to be ready, then call the method."""
+        self._begin_load()
         # Wait for ready with timeout
         try:
             await asyncio.wait_for(
@@ -446,6 +461,7 @@ class GhostModelProxy(Generic[ModelT]):
 
     async def wait_ready(self, timeout: Optional[float] = None) -> bool:
         """Wait for the model to become ready."""
+        self._begin_load()
         timeout = timeout or self._config.queue_timeout
         try:
             await asyncio.wait_for(self._ready_event.wait(), timeout=timeout)
@@ -858,14 +874,11 @@ class OptimizationRouter:
         return self._engine_cache
 
     def _probe_rust_engine(self) -> Tuple[bool, Optional[str]]:
-        """Check if Rust optimization engine is available."""
-        try:
-            from voice_unlock.ml.quantized_models import RUST_AVAILABLE
-            if RUST_AVAILABLE:
-                return True, None
+        """Whether the Rust extension is installed. Looked for, never loaded: every registration asks,
+        and importing the voice-unlock package to find out opened the sound system (2026-12-29)."""
+        if importlib.util.find_spec("jarvis_rust_extensions") is None:
             return False, "Rust extensions not compiled"
-        except ImportError as e:
-            return False, str(e)
+        return True, None
 
     def _probe_jit_engine(self) -> Tuple[bool, Optional[str]]:
         """Check if TorchScript JIT is available."""
@@ -1371,10 +1384,15 @@ class AsyncModelManager:
             f"engine={engine.name}, speedup={capability.speedup_factor}x, lazy={lazy})"
         )
 
-        # Start loading unless lazy
-        if not lazy:
-            self._queue_load(name, loader_func, priority, should_quantize, engine, hints)
+        load = functools.partial(self._queue_load, name, loader_func, priority, should_quantize, engine, hints)
+        return self._load_now_or_on_first_use(proxy, load, lazy)
 
+    @staticmethod
+    def _load_now_or_on_first_use(proxy: GhostModelProxy, load: Callable[[], None], lazy: bool) -> GhostModelProxy:
+        if lazy:
+            proxy._on_first_use = load
+        else:
+            load()
         return proxy
 
     def _queue_load(

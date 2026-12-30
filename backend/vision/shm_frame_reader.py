@@ -2,7 +2,7 @@
 shm_frame_reader - the capture streams' shared-memory frame rings, read from Python.
 
 The ring's layout has ONE definition, the native one
-(``native_extensions/src/shm_frame_bridge.h``), and the native reader built
+(``CSightCapture/shm_frame_bridge.h``), and the native reader built
 from it (``fast_capture_stream.RingReader``) is the only code that reads it.
 This module spells no offset; it names the rings (:func:`ring_name`) and
 gives Python callers the frames.
@@ -134,8 +134,11 @@ def _change(raw: Dict[str, Any]) -> FrameChange:
 class ShmFrameReader:
     """One ring, read: whole frames only, copied."""
 
-    def __init__(self, name: bytes = SHM_NAME) -> None:
+    def __init__(self, name: bytes = SHM_NAME, wake_dir: str = "") -> None:
+        """*wake_dir*: the folder of the ring's wake channel when its writer
+        is another process (the sight daemon's own folder)."""
         self._name = name
+        self._wake_dir = wake_dir
         self._ring: Any = None
         self._last_counter = 0
         self.width = 0
@@ -156,7 +159,7 @@ class ShmFrameReader:
         if extension is None:
             self.last_error = why
             return False
-        ring = extension.RingReader(self._name.decode())
+        ring = extension.RingReader(self._name.decode(), self._wake_dir)
         if not ring.open():
             self.last_error = ring.last_error
             return False
@@ -215,7 +218,7 @@ class ShmFrameReader:
     def wake_fd(self) -> Optional[int]:
         """The file descriptor that becomes readable when a frame is committed
         (and at end of file when the writer is gone); None, with
-        ``last_error``, when the ring's writer is not in this process."""
+        ``last_error``, when there is no channel to the ring's writer."""
         if self._ring is None:
             return None
         fd = int(self._ring.wake_fd())
@@ -274,7 +277,7 @@ class ShmFrameReader:
 
     def probe(self) -> bool:
         """Ask to be woken by the next delivery, a frame written or not (an
-        on-demand liveness check); False when the writer is not in this process."""
+        on-demand liveness check); False when there is no channel to the writer."""
         return self._ring is not None and bool(self._ring.probe())
 
     def close(self) -> None:

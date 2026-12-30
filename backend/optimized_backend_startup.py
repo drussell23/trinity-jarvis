@@ -81,7 +81,6 @@ class OptimizedBackendStartup:
         core_imports = {
             'fastapi': self._import_fastapi,
             'uvicorn': self._import_uvicorn,
-            'chatbots': self._import_chatbots,
             'voice': self._import_voice_system,
             'memory': self._import_memory_system
         }
@@ -190,19 +189,6 @@ class OptimizedBackendStartup:
         """Import Uvicorn server"""
         import uvicorn
         return uvicorn
-    
-    def _import_chatbots(self):
-        """Import chatbot modules"""
-        chatbots = {}
-        
-        # Import in parallel using subprocesses if needed
-        try:
-            from chatbots.claude_vision_chatbot import ClaudeVisionChatbot
-            chatbots['vision'] = ClaudeVisionChatbot
-        except ImportError:
-            pass
-        
-        return chatbots
     
     def _import_voice_system(self):
         """Import voice system components"""

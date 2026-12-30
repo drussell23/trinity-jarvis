@@ -22,6 +22,7 @@ import pytest
 from backend.core.ouroboros.governance import fsm_checkpoint as CK
 from backend.core.ouroboros.governance import in_flight_registry as R
 from backend.core.ouroboros.governance import workspace_checkpoint as WC
+from tests.governance.owned_worktrees import make_owned
 
 
 def _git(repo, *args):
@@ -31,16 +32,9 @@ def _git(repo, *args):
 
 
 @pytest.fixture()
-def repo(tmp_path):
-    d = str(tmp_path / "wt")
-    os.makedirs(d)
-    _git(d, "init", "-q")
-    _git(d, "config", "user.email", "t@t")
-    _git(d, "config", "user.name", "t")
-    (tmp_path / "wt" / "code.py").write_text("def foo():\n    return 1\n")
-    _git(d, "add", "-A")
-    _git(d, "commit", "-qm", "base")
-    return d
+def repo(tmp_path, monkeypatch):
+    monkeypatch.delenv("JARVIS_AUTO_COMMIT_WORKSPACE", raising=False)
+    return str(make_owned(tmp_path)[1])      # snapshots are taken in O+V's own worktree only
 
 
 def _dirty(repo, content="def foo():\n    return 42  # EDIT\n"):
@@ -125,7 +119,7 @@ def test_capture_inflight_stamps_stash_ref_and_survives_hmac(wired, repo, tmp_pa
     # END-TO-END: clean the tree, then hydrate-restore by the checkpoint's ref.
     _clean(repo)
     assert "EDIT" not in _read(repo)
-    assert CK.restore_workspace_stash(cp.workspace_stash_ref) is True
+    assert CK.restore_workspace_stash(cp) is True
     assert "EDIT" in _read(repo)
 
 
@@ -171,13 +165,14 @@ def test_disabled_captures_no_stash(monkeypatch, repo, tmp_path):
     cp = CK.list_pending(base_dir=base)[0]
     assert cp.workspace_stash_ref == ""
     # restore is a no-op when disabled
-    assert CK.restore_workspace_stash("a" * 40) is False
+    assert CK.restore_workspace_stash(
+        CK.FSMCheckpoint(op_id="x", phase="APPLY", workspace_stash_ref="a" * 40, workspace_tree=repo)) is False
     R.reset_default_registry()
 
 
 def test_restore_empty_ref_is_noop(monkeypatch):
     monkeypatch.setenv("JARVIS_FSM_WORKSPACE_STASH_ENABLED", "true")
-    assert CK.restore_workspace_stash("") is False
+    assert CK.restore_workspace_stash(CK.FSMCheckpoint(op_id="x", phase="APPLY")) is False
 
 
 def test_helpers_never_raise_on_bad_root():

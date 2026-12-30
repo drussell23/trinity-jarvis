@@ -25,6 +25,7 @@ from backend.core import app_hands as h
 from backend.core import desktop_open
 from backend.core import outbound_message as om
 from backend.core import recipient_resolution as rr
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 PERSON = "Brenden Sprague"
 OTHER = "Brandon Chavira"

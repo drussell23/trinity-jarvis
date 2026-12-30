@@ -1634,8 +1634,8 @@ Seven months ago, none of this existed. What exists now is not a finished produc
 | `JARVIS_GCP_RECOVERY_TIMEOUT` | 450 | GCP recovery timeout |
 | `JARVIS_HARDWARE_PROFILE` | (auto) | Force hardware detection (FULL for g2-standard-4) |
 | `VISION_LEAN_ENABLED` | true | Enable Lean Vision Loop (Path A) |
-| `VISION_LEAN_MAX_TURNS` | 15 | Max see-think-act cycles |
-| `VISION_LEAN_TIMEOUT_S` | 120 | Vision loop timeout |
+| `VISION_CU_MAX_TURNS` | 0 | Max see-think-act cycles (0: no limit) |
+| `VISION_LEAN_TIMEOUT_S` | 0 | Overall time limit in seconds (0: none) |
 | `JARVIS_VISION_LOOP_ENABLED` | true | Enable VisionActionLoop at boot |
 | `JARVIS_LIFECYCLE_NARRATOR_ENABLED` | true | Master voice narrator toggle |
 | `JARVIS_AGI_NARRATION_ENABLED` | false | AGI OS event auto-narration |

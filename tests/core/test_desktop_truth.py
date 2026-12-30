@@ -21,6 +21,7 @@ from typing import Dict, List
 import pytest
 
 from backend.core import desktop_truth as dt
+from backend.core.egress_verdict import CLEAN, sensitive, unknown
 from backend.core.desktop_watch import DesktopState, apply
 
 
@@ -157,9 +158,75 @@ def _protected(monkeypatch):
     monkeypatch.setattr(dt, "_protected", lambda bundle: bundle == "com.1password.1password")
 
 
+def source(judge):
+    return dt.DesktopTruthSource(ask=ask_with({"--displays": ok(YD), "--spaces": ok(YS), "--windows": ok(YW)}),
+                                 watch=Watch(state()), judge=judge)
+
+
+def all_clean(pids):
+    return {pid: CLEAN for pid in pids}
+
+
+def test_only_a_title_confirmed_clean_is_told_and_every_title_stays_usable_here():
+    asked = []
+
+    def judge(pids):
+        asked.append(pids)
+        return {100: CLEAN, 101: sensitive("private_app"), 103: unknown("page_address_unread")}
+    truth = asyncio.run(source(judge).truth())
+    notes = truth.notes()
+    assert asked == [frozenset({100, 101, 103})]                         # 1Password's title was never read
+    assert 'Terminal "zsh" (Space 4)' in notes
+    assert "Code (its title stays on this Mac) (Space 5)" in notes and "Safari (its title stays on this Mac)" in notes
+    assert "console_view.py" not in notes and "Docs" not in notes and "1Password (Space 5)" in notes
+    assert {w.id: w.title for w in truth.windows} == {10: "zsh", 11: "console_view.py", 12: None, 13: "Docs"}
+
+
+def test_when_titles_cannot_be_judged_none_is_told(caplog):
+    def judge(_pids):
+        raise RuntimeError("zsh")
+    src = source(judge)
+    truth = asyncio.run(src.truth())
+    assert "zsh" not in truth.notes() and "console_view.py" not in truth.notes() and "Terminal" in truth.notes()
+    assert "RuntimeError" in caplog.text and "zsh" not in caplog.text
+
+
+def test_an_app_the_judge_does_not_answer_for_has_its_title_kept():
+    notes = asyncio.run(source(lambda pids: {101: CLEAN}).truth()).notes()
+    assert '"console_view.py"' in notes and "zsh" not in notes
+
+
+def test_a_window_nobody_judged_is_kept_and_without_titles_nobody_is_asked():
+    assert dt.Window(1, "Notes", "Groceries", None, 1, True).title_egress == unknown("title_unjudged")
+    src = source(lambda pids: pytest.fail("asked"))
+    bare = (dt.Window(1, "Notes", None, None, 1, True, pid=5), dt.Window(2, "Notes", "Groceries", None, 1, True))
+    assert asyncio.run(src._judged(bare)) == bare
+
+
+def test_a_snapshot_is_kept_judged_and_only_while_nothing_changed():
+    async def go():
+        src = source(all_clean)
+        first = await src.truth()
+        kept = src._cached is first and await src.truth() is first
+
+        def changing(pids):
+            src.invalidate()
+            return all_clean(pids)
+        src._judge = changing
+        src.invalidate()
+        await src.truth()
+        return kept, src._cached
+    assert asyncio.run(go()) == (True, None)
+
+
+def test_titles_are_judged_by_the_sending_rule(monkeypatch):
+    from backend.vision import window_facts
+    monkeypatch.setattr(window_facts, "words_verdicts", all_clean)
+    assert dt.DesktopTruthSource(ask=ask_with({}))._judge(frozenset({7})) == {7: CLEAN}
+
+
 def test_the_snapshot_is_what_macos_and_yabai_say():
-    src = dt.DesktopTruthSource(ask=ask_with({"--displays": ok(YD), "--spaces": ok(YS), "--windows": ok(YW)}),
-                                watch=Watch(state()))
+    src = source(all_clean)
     truth = asyncio.run(src.truth())
     builtin, ghost = truth.displays
     assert (builtin.id, builtin.space_in_view, builtin.spaces, builtin.is_ghost) == (1, 4, (1, 2, 3, 4, 5), False)

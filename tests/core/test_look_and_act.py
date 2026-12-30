@@ -518,17 +518,24 @@ def _jpeg(size=(1536, 960)) -> str:
 
 
 def test_no_picture_keeps_no_look_from_an_earlier_one(desk, monkeypatch):
-    from backend.intelligence import computer_use_refinements as cur
-    shots: List[Any] = [base64.b64decode(_jpeg((3000, 1000))), b"", RuntimeError("sight is paused")]
+    import numpy as np
+    from backend.vision import outgoing_picture
+    from tests.support.painted_stand_in import painted
+    shots: List[Any] = [painted(np.zeros((1000, 3000, 3), np.uint8)), outgoing_picture.NoPicture("sight_paused"),
+                        RuntimeError("the display is asleep")]
 
     async def shot():
         taken = shots.pop(0)
         if isinstance(taken, Exception):
             raise taken
         return taken
-    monkeypatch.setattr(cur, "screen_png", shot)
+    monkeypatch.setattr(outgoing_picture, "of_main_display", shot)
     screen = users(desk)
     screen._seen = None
+    monkeypatch.setenv("JARVIS_SCREENSHOT_MAX_DIM", "300")
+    shots.insert(0, shots[0])
+    assert laa._size_of(asyncio.run(screen.look(0.0))) == (300, 100)
+    monkeypatch.delenv("JARVIS_SCREENSHOT_MAX_DIM")
     assert laa._size_of(asyncio.run(screen.look(0.0))) == (1536, 512) and screen._seen == LOOK
     for _ in range(2):
         assert asyncio.run(screen.look(0.0)) is None and screen._seen is None

@@ -433,7 +433,7 @@ capture path that falls back to `screencapture` when SCK is unavailable.
 | `VISION_CU_MAX_TOKENS` | `4096` | Max response tokens |
 | `VISION_CU_THINKING_BUDGET` | `1024` | Extended thinking budget |
 | `VISION_CU_SETTLE_S` | `0.5` | Post-action UI settle delay |
-| `VISION_CU_MAX_TURNS` | `20` | Max loop iterations |
+| `VISION_CU_MAX_TURNS` | `0` | Max loop iterations (0: no limit) |
 | `VISION_CU_PRUNE_SCREENSHOTS` | `10` | Screenshots to keep in history |
 | `JARVIS_CU_MODEL` | `claude-sonnet-4-6` | Claude model for CU API |
 | `VISION_CU_TOOL_VERSION` | `computer_20251124` | CU tool version |
@@ -456,11 +456,8 @@ Additionally:
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `VISION_LEAN_MAX_TURNS` | `10` | Legacy max turns |
 | `VISION_LEAN_SETTLE_S` | `0.3` | Legacy settle delay |
-| `VISION_LEAN_TIMEOUT_S` | `180` | Legacy overall timeout |
-| `VISION_LEAN_MAX_IMAGE_DIM` | `1024` | Legacy max image dimension |
-| `VISION_LEAN_JPEG_QUALITY` | `70` | Legacy JPEG quality |
+| `VISION_LEAN_TIMEOUT_S` | `0` | Overall time limit in seconds (0: none) |
 
 ### Frame Pipeline
 

@@ -234,7 +234,7 @@ def test_the_finding_says_where_the_code_is():
 
 def test_in_propose_mode_a_recurring_failure_is_routed_against_its_file(monkeypatch):
     rows = [tt.structure(turn(f"s{i}", [span("hands.op", 10, where=APP, status="error")])) for i in range(3)]
-    monkeypatch.setattr(tt, "records", lambda path=None: rows)
+    monkeypatch.setattr(tt, "records", lambda path=None, **_: rows)
     routed: List[Dict[str, Any]] = []
 
     async def route(**kw):
@@ -253,7 +253,7 @@ def test_in_propose_mode_a_recurring_failure_is_routed_against_its_file(monkeypa
 def test_in_observe_mode_nothing_is_routed(monkeypatch, _policy):
     _policy["senses"] = {"mode": "observe"}
     rows = [tt.structure(turn(f"s{i}", [span("hands.op", 10, where=APP, status="error")])) for i in range(3)]
-    monkeypatch.setattr(tt, "records", lambda path=None: rows)
+    monkeypatch.setattr(tt, "records", lambda path=None, **_: rows)
     routed: List[Any] = []
 
     async def route(**kw):

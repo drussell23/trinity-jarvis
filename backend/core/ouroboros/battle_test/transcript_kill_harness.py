@@ -66,6 +66,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.TranscriptKillHarness")
 
@@ -128,8 +129,8 @@ def build_records(count: int, *, start: int = 1) -> List[Dict[str, object]]:
         {
             "seq": n,
             "kind": "diff",
-            "ref": f"d-{n}",
-            "op_id": f"op-{n:04d}",
+            "ref": f"{ref_prefixes.DIFF}{n}",
+            "op_id": f"{ref_prefixes.OPERATION_ID}{n:04d}",
         }
         for n in range(start, start + max(0, count))
     ]

@@ -5503,6 +5503,13 @@ class TrinityEntryPointDetector:
 # Resource-Aware Startup Checker v86.0 (Enhanced with Auto Cloud Offloading)
 # =============================================================================
 
+def _switch_spot_vm_on() -> None:
+    """Spot VMs on -- only while GCP is on (the one switch: ``cloud.gcp.enabled``)."""
+    from backend.core import cloud_switch
+    if cloud_switch.may_switch_on("JARVIS_SPOT_VM_ENABLED"):
+        os.environ["JARVIS_SPOT_VM_ENABLED"] = "true"
+
+
 class ResourceChecker:
     """
     v86.0: Pre-flight resource checks with automatic GCP cloud offloading.
@@ -5546,10 +5553,9 @@ class ResourceChecker:
 
         try:
             # Set environment variables to enable cloud offloading
-            os.environ["JARVIS_PREFER_CLOUD_RUN"] = "true"
-            os.environ["JARVIS_USE_CLOUD_ML"] = "true"
-            os.environ["JARVIS_SPOT_VM_ENABLED"] = "true"
-            os.environ["JARVIS_CLOUD_OFFLOAD_REASON"] = reason
+            os.environ.update(JARVIS_PREFER_CLOUD_RUN="true", JARVIS_USE_CLOUD_ML="true",
+                              JARVIS_CLOUD_OFFLOAD_REASON=reason)
+            _switch_spot_vm_on()
 
             # Try to activate the cloud ML backend
             try:

@@ -1028,21 +1028,6 @@ class IntakeLayerService:
             except Exception as exc:
                 logger.debug("[IntakeLayer] RuntimeHealthSensor skipped: %s", exc)
 
-        # ---- WebIntelligenceSensor (P1: proactive CVE/advisory monitoring) ----
-        try:
-            from backend.core.ouroboros.governance.intake.sensors.web_intelligence_sensor import (
-                WebIntelligenceSensor,
-            )
-            _web_sensor = WebIntelligenceSensor(
-                repo="jarvis",
-                router=self._router,
-                project_root=self._config.project_root,
-            )
-            self._sensors.append(_web_sensor)
-            logger.info("[IntakeLayer] WebIntelligenceSensor added (proactive CVE monitoring)")
-        except Exception as exc:
-            logger.debug("[IntakeLayer] WebIntelligenceSensor skipped: %s", exc)
-
         # ---- PerformanceRegressionSensor (P2: continuous benchmarking) ----
         try:
             from backend.core.ouroboros.governance.intake.sensors.performance_regression_sensor import (

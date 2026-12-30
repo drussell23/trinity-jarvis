@@ -307,6 +307,14 @@ def weak_live_source(service: Any, attr: str = "_active_ops") -> Callable[
     return _read
 
 
+def _record_of(op_id: str, spine: Optional[Any]) -> Optional[Any]:
+    """The first surviving transcript record of the op *op_id*. NEVER raises."""
+    try:
+        return next((r for r in spine.page(limit=None) if str(getattr(r, "op_id", "")) == op_id), None)
+    except Exception:  # noqa: BLE001 -- no spine, or one that cannot be read
+        return None
+
+
 def _resolve_ref(ref: str) -> Tuple[str, Optional[Any], bool]:
     """``(op_id, record, in_flight)``. Raises :class:`RefNotFound`.
 
@@ -331,6 +339,12 @@ def _resolve_ref(ref: str) -> Tuple[str, Optional[Any], bool]:
     live = _live_ops()
     if token in live:
         return token, None, True
+    # The transcript may start after this op did (a restart); the event journal
+    # that gave it its o-N keeps the name longer.
+    from backend.core.ouroboros.governance import op_events
+    op_id = op_events.op_id_of(token)
+    if op_id:
+        return op_id, None, op_id in live
     # A ref the spine has EVICTED is not "not found" — see band tombstones.
     if spine is not None:
         try:
@@ -339,16 +353,17 @@ def _resolve_ref(ref: str) -> Tuple[str, Optional[Any], bool]:
         except Exception:  # noqa: BLE001
             pass
     # Last chance: the token may be an op_id whose records survive.
-    if spine is not None:
-        try:
-            for r in spine.page(limit=None):
-                if str(getattr(r, "op_id", "")) == token:
-                    return token, r, False
-        except Exception:  # noqa: BLE001
-            pass
+    rec = _record_of(token, spine)
+    if rec is not None:
+        return token, rec, False
     raise RefNotFound(
         f"{token!r} resolves to nothing on disk or in flight — it may have "
         f"been evicted beyond the spine's retention")
+
+
+def op_of(ref: str) -> str:
+    """The op id *ref* stands for. Raises :class:`RefNotFound`."""
+    return _resolve_ref(ref)[0]
 
 
 def _loss_point() -> str:

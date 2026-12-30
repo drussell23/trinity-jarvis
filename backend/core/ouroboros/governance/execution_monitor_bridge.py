@@ -156,8 +156,10 @@ _TERMINAL_REASON_TO_STATUS: Mapping[str, str] = {
     # Plan-stage gate failures
     "plan_required_unavailable": "FAILED",
     "plan_review_unavailable": "FAILED",
+    "plan_policy_unreadable": "FAILED",
     "plan_rejected": "FAILED",
     "plan_approval_expired": "FAILED",
+    "deferred_approval_channel": "FAILED",   # nobody there to ask: put off, not run
     # Hard pipeline exception
     "unhandled_pipeline_exception": "FAILED",
     # Emergency-brake levels (governor escalation)

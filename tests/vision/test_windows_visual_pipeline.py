@@ -7,7 +7,8 @@ every FramePipeline backend (SCK, its SHM bridge, `screencapture`) is
 macOS's, and VisionCortex's fallback is the analyzer's `screencapture` loop.
 Now the frame pipeline captures the current Windows desktop through the
 desktop agent (PrintWindow), the kernel starts the agent when it is not
-running, and VisionCortex owns a pipeline where capture is native.
+running, and VisionCortex reads the main display's one stream where capture
+is native (it owned a second pipeline until Memory Sovereign's change 10).
 """
 from __future__ import annotations
 
@@ -164,7 +165,9 @@ def test_concurrent_callers_share_one_start(monkeypatch):
 
 
 # ------------------------------------------------------------- VisionCortex
-def test_vision_cortex_owns_a_pipeline_where_capture_is_native(monkeypatch):
+def test_vision_cortex_starts_no_pipeline_where_capture_is_native(monkeypatch):
+    """It reads the stream its one owner runs, held by its perception loop
+    (tests/vision/realtime/test_vision_cortex_one_stream.py)."""
     from backend.vision.realtime import vision_cortex as vc
     events = []
 
@@ -183,12 +186,12 @@ def test_vision_cortex_owns_a_pipeline_where_capture_is_native(monkeypatch):
 
     async def main():
         await cortex._discover_subsystems()
-        assert cortex._owns_frame_pipeline and cortex._frame_pipeline is not None
+        assert cortex._reads_main_stream and cortex._frame_pipeline is None
         cortex._running = True
         await cortex.shutdown()
 
     asyncio.run(main())
-    assert events == ["start", "stop"]
+    assert events == []
     assert cortex._frame_pipeline is None
 
 

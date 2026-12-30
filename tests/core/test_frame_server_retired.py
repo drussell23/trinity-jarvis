@@ -38,11 +38,15 @@ def loop(monkeypatch):
 
 class Activator:
     def __init__(self, starts=True):
-        self.starts, self.asked = starts, 0
+        self.starts, self.asked, self.reads = starts, 0, 0
 
     async def ensure_vision(self):
         self.asked += 1
         return self.starts
+
+    def reading(self):
+        """Each in-process read of the stream is the task's lease use."""
+        self.reads += 1
 
 
 @pytest.fixture
@@ -100,6 +104,7 @@ def test_the_cascade_names_where_the_frame_came_from_and_never_starts_a_live_str
     monkeypatch.setattr(loop, "_try_shm_direct", read)
     assert asyncio.run(loop._capture_cu_png()) == "started-frame"
     assert loop._capture_source == "stream_started" and activator.asked == 1
+    assert activator.reads >= 1                                      # the read used the task's lease
 
 
 def test_a_stream_that_cannot_start_falls_to_screencapture(loop, stream_policy, monkeypatch, caplog):

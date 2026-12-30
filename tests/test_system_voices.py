@@ -32,7 +32,10 @@ class _FakeCompletedProcess:
 
 
 @pytest.fixture(autouse=True)
-def _clean_state():
+def _clean_state(monkeypatch):
+    # These tests are about the lookup. A machine without `say` is not asked at all
+    # (None, for good -- since 2026-12-27), so the lookup is made to exist on every platform.
+    monkeypatch.setattr("backend.core.system_voices._say_present", lambda: True)
     reset_for_tests()
     yield
     reset_for_tests()

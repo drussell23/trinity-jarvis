@@ -4,6 +4,7 @@ Every process started, signalled or killed here is the test's own: the
 observer it launches and Python sleepers standing in for a kernel."""
 from __future__ import annotations
 
+import contextlib
 import glob
 import json
 import os
@@ -20,8 +21,50 @@ from backend.core.sovereign_observer.settings import handover
 
 from .conftest import MARK, gone, quick, sleeper, wait_gone
 
-pytestmark = [pytest.mark.skipif(sys.platform != "darwin", reason="needs an observer backend"),
+pytestmark = [pytest.mark.skipif(platform_backend.load()[0] is None, reason="needs an observer backend for this OS"),
               pytest.mark.usefixtures("no_launch_state")]
+
+def test_this_os_stop_signals_are_the_only_ones_asked_for(tmp_path, monkeypatch):
+    """Windows has no SIGHUP: naming it ended the observer as it started."""
+    monkeypatch.delattr(entry.signal, "SIGHUP", raising=False)
+    monkeypatch.setattr(entry.signal, "SIGBREAK", entry.signal.SIGINT, raising=False)
+    asked = []
+    monkeypatch.setattr(entry.signal, "signal", lambda number, _handler: asked.append(number))
+    monkeypatch.setattr(entry, "Observer", lambda *a, **k: type("Ran", (), {"run": lambda self: None})())
+    assert entry.observe(quick(tmp_path), backend=object()) == 0
+    assert asked == [entry.signal.SIGTERM, entry.signal.SIGINT, entry.signal.SIGINT]
+
+
+@pytest.mark.skipif(not hasattr(signal, "SIGHUP"), reason="Windows has no SIGHUP")
+def test_a_closed_terminal_ends_the_observer_too(tmp_path, monkeypatch):
+    asked = []
+    monkeypatch.setattr(entry.signal, "signal", lambda number, _handler: asked.append(number))
+    monkeypatch.setattr(entry, "Observer", lambda *a, **k: type("Ran", (), {"run": lambda self: None})())
+    entry.observe(quick(tmp_path), backend=object())
+    assert signal.SIGHUP in asked
+
+
+def test_the_running_observers_control_pipe_never_waits(tmp_path, monkeypatch):
+    made, real = [], launch._never_wait
+    monkeypatch.setattr(launch, "_never_wait", lambda fd: (made.append(fd), real(fd)))
+    launch.start(quick(tmp_path), adopt=NO_LEDGER)
+    assert made == [launch._running["control"]]
+    launch.stop()
+
+
+def test_a_full_pipe_never_holds_the_kernel():
+    reads, writes = os.pipe()
+    try:
+        launch._never_wait(writes)
+        sent = 0
+        with contextlib.suppress(OSError):              # full: an error on POSIX, nothing written on Windows
+            while (now := os.write(writes, b"x" * 512)) and sent < 1 << 22:
+                sent += now
+        assert 0 < sent < 1 << 22
+    finally:
+        os.close(reads)
+        os.close(writes)
+
 
 NO_LEDGER = lambda pid: "test: not in the ledger"  # noqa: E731
 
@@ -47,7 +90,8 @@ def test_start_returns_only_once_sample_zero_is_on_disk_then_stop_ends_it(tmp_pa
     rows = _rows(tmp_path)
     assert [r["kind"] for r in rows[:2]] == ["session_start", "sample"] and rows[1]["why"] == "first"
     observer = launch._running["proc"].pid
-    assert os.getsid(observer) == observer != os.getsid(0)              # a session of its own
+    if hasattr(os, "getsid"):                                           # Windows: a process group of its own
+        assert os.getsid(observer) == observer != os.getsid(0)          # a session of its own
     assert rows[0]["kernel_pid"] == os.getpid() and rows[0]["observer_pid"] == launch._running["proc"].pid
     pid = launch._running["proc"].pid
     started = time.monotonic()
@@ -136,7 +180,7 @@ def _holding_child(tmp_path, seconds):
             f"fd = lock.hold({str(tmp_path / 'observer.lock')!r}, {{'observer_pid': os.getpid(), 'kernel_pid': 1}}); "
             f"print('held', flush=True); time.sleep({seconds})")
     child = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE)
-    assert child.stdout.readline() == b"held\n"
+    assert child.stdout.readline().strip() == b"held"
     return child
 
 
@@ -189,7 +233,7 @@ def test_a_crashed_kernel_gets_a_bounded_tail_naming_what_it_left_and_the_observ
     try:
         said = launch.start(quick(tmp_path, postmortem_tail_s=0.8), make=_following(kernel.pid), adopt=NO_LEDGER)
         observer = launch._running["proc"]
-        kernel.send_signal(signal.SIGKILL)
+        kernel.kill()
         kernel.wait()
         started = time.monotonic()
         observer.wait(10)
@@ -199,7 +243,7 @@ def test_a_crashed_kernel_gets_a_bounded_tail_naming_what_it_left_and_the_observ
         assert [s["pid"] for s in end["survivors"]] == [orphan] and end["survivors"][0]["role"].startswith("kernel")
         assert gone(observer.pid)
     finally:
-        os.kill(orphan, signal.SIGKILL)
+        os.kill(orphan, signal.SIGTERM)
         launch._running.clear()
 
 
@@ -218,7 +262,7 @@ def test_an_observer_deaf_to_stop_is_left_to_the_ledger_after_the_wait(tmp_path)
 def test_the_observer_reads_its_settings_as_the_launcher_hands_them(tmp_path):
     s = quick(tmp_path)
     argv = launch.command(s, 7, 8)
-    assert argv[:3] == [sys.executable, "-I", "-S"] and argv[3].endswith("sovereign_observer/__main__.py")
+    assert argv[:3] == [sys.executable, "-I", "-S"] and argv[3].endswith(os.path.join("sovereign_observer", "__main__.py"))
     assert json.loads(argv[argv.index("--settings") + 1]) == handover(s)
     assert argv[argv.index("--ready-fd") + 1] == "7" and argv[argv.index("--control-fd") + 1] == "8"
 
@@ -230,6 +274,7 @@ def test_the_launched_observer_is_written_in_the_childrens_ledger(tmp_path):
     launch.stop()
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows ends a process outright; nothing can catch it")
 def test_a_terminated_observer_takes_its_final_sample(tmp_path):
     launch.start(quick(tmp_path), adopt=NO_LEDGER)
     proc = launch._running.pop("proc")
@@ -291,7 +336,8 @@ def test_ctrl_c_while_waiting_kills_and_reaps_the_child_first(tmp_path, monkeypa
     monkeypatch.setattr(launch.subprocess, "Popen", Recorded)
     def interrupted(*a):
         raise KeyboardInterrupt
-    monkeypatch.setattr(launch.select, "select", interrupted)
+    where = (launch, "_first_word") if sys.platform == "win32" else (launch.select, "select")
+    monkeypatch.setattr(*where, interrupted)                            # what this OS waits in
     with pytest.raises(KeyboardInterrupt):
         launch.start(quick(tmp_path), adopt=NO_LEDGER)
     assert len(made) == 1 and made[0].returncode is not None and launch._running == {}

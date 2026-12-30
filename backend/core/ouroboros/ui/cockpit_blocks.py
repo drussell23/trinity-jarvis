@@ -1,5 +1,5 @@
-"""Op blocks, ``Task(…)`` blocks, tool calls, diffs and the spinner line
-(cockpit spec §2.1, §3, §4, §4.1; slice 3).
+"""Op blocks, ``Task(…)`` blocks, tool calls, diffs, spoken turns and the
+spinner line (cockpit spec §2.1, §3, §4, §4.1, §18.1; slices 3 and 4b).
 
 Pure, like :mod:`cockpit_render`: lines of ``(style, text)`` segments from a
 view model, a width and, where time shows, a ``now`` the caller passes.
@@ -17,6 +17,11 @@ view model, a width and, where time shows, a ``now`` the caller passes.
   own line at ``  ⎿  ``; long output shows its first lines and
   ``… +N lines (ctrl+o to expand)``; a failure is ``Error (exit N)``.
 * A **diff** is a one-line summary, then a fixed-width line-number gutter.
+* A **spoken turn** (§18.1) is a first line derived from what it ran --
+  never the words -- then one ``⎿`` line for each sense that said something,
+  the sense's name in its own column, and one dim line folding the quiet
+  senses (``Body ok · Promise —``). Which senses there are, and what each
+  says, come from the model: no sense is named in this module.
 """
 
 from __future__ import annotations
@@ -26,9 +31,11 @@ from typing import List, Mapping, Optional, Sequence, Tuple
 
 from backend.core.ouroboros.ui.cockpit_render import (
     MUTED,
-    BLOCK_GLYPH, RESULT_COL, RESULT_GLYPH, TEXT_COL, Line, cells, relative_paths, wrap,
+    BLOCK_GLYPH, FIELD_SEP, RESULT_COL, RESULT_GLYPH, TEXT_COL, Line, cells, plain, relative_paths, wrap,
 )
-from backend.core.ouroboros.ui.cockpit_view_model import CockpitViewModel, OpView, ToolCall
+from backend.core.ouroboros.ui.cockpit_view_model import (
+    TURN_SHOWN, UNFINISHED, CockpitViewModel, Entry, OpView, SenseLine, Stage, ToolCall, TurnView, turn_said,
+)
 
 SPINNER_GLYPH = "✻"
 RESULT_LEAD = "  " + RESULT_GLYPH + "  "
@@ -270,6 +277,23 @@ def totals_text(op: OpView, vm: CockpitViewModel) -> str:
     return " · ".join(f for f in fields if f)
 
 
+#: The endings that were a decision, so ``/why`` has something to answer.
+_DECIDED = frozenset({"landed", "proposed", "vetoed", "undone", "failed"})
+
+
+def next_commands(op: OpView) -> str:
+    """What may be typed about a finished op: ``/undo`` for a landing that is
+    on the branch (one held for a restart is not there yet), ``/why`` for any
+    decision. Words to type, never keys: reading a block runs nothing."""
+    kind = op.outcome or op.state
+    offered = []
+    if kind == "landed" and op.commit and not op.held_for_restart:
+        offered.append(f"/undo {op.ref}")
+    if kind in _DECIDED:
+        offered.append(f"/why {op.ref}")
+    return " · ".join(offered)
+
+
 def finished_task(op: OpView, vm: CockpitViewModel, width: int) -> List[Line]:
     """The block an op leaves in the transcript when it ends (§4.1)."""
     style = _OUTCOME_GLYPH.get(op.outcome or op.state, "glyph")
@@ -284,7 +308,193 @@ def finished_task(op: OpView, vm: CockpitViewModel, width: int) -> List[Line]:
                               width, style=MUTED)
     for note in op.diffs:
         lines += result_lines(relative_paths(note.say, vm.repo_root, vm.home), width)
-    return lines + result_lines(totals_text(op, vm), width, style="totals")
+    lines += result_lines(totals_text(op, vm), width, style="totals")
+    offered = next_commands(op)
+    return lines + (result_lines(offered, width, style=MUTED) if offered else [])
+
+
+# -- a spoken turn (§18.1) ----------------------------------------------------
+
+#: Blank cells between the longest sense's name and what the senses say.
+LABEL_GAP = 3
+#: The least room worth a column of its own (as a call's argument, §2.1):
+#: on a narrower terminal a sense's words follow its name at column 5.
+_MIN_ROOM = 12
+#: How a turn that did not simply end, ended: its line's glyph.
+ENDING_GLYPH = "↳"
+ENDING_LEAD = "  " + ENDING_GLYPH + "  "
+#: The quiet senses' words: it watched the turn and had nothing in it; it has no turn line.
+QUIET, NO_LINE = "ok", "—"
+_STAGE_GAP = 2
+
+
+def _seconds(ms: float) -> str:
+    return f"{ms / 1000.0:.1f}s"
+
+
+def _label(sense: str) -> str:
+    """A sense's name as the sentence's first word."""
+    return sense.capitalize()
+
+
+def label_width(turn: TurnView, vm: CockpitViewModel) -> int:
+    """The name column's width: the longest name among the declared senses
+    and the turn's own, so every turn's lines start in the same column."""
+    names = set(vm.senses) | {line.sense for line in turn.lines}
+    return max((cells(_label(name)) for name in names), default=0) + LABEL_GAP
+
+
+def _head(text: str, glyph_style: str, width: int) -> List[Line]:
+    """``⏺ text``, wrapped at column 2."""
+    rows = wrap(text, width, TEXT_COL)
+    first: Line = ((glyph_style, BLOCK_GLYPH + " "), ("text", rows[0]))
+    return [first] + [(("text", " " * TEXT_COL + row),) for row in rows[1:]]
+
+
+def _said_and_usual(line: SenseLine) -> Tuple[str, str]:
+    """A sense's words, and the "(usually …)" that closes them -- set apart
+    only when its event says the turn is a surprise."""
+    head, sep, tail = line.said.rpartition(" (")
+    if line.surprise and sep and head and tail.endswith(")"):
+        return head, "(" + tail
+    return line.said, ""
+
+
+def _with_usual(lines: List[Line], usual: str, width: int, col: int) -> List[Line]:
+    """*lines* closed by *usual*: on the last line when it fits there whole,
+    else on lines of its own at the words' column."""
+    if not usual:
+        return lines
+    if cells(plain(lines[-1])) + 1 + cells(usual) <= width:
+        return lines[:-1] + [lines[-1] + (("turn.usual", " " + usual),)]
+    return lines + [(("turn.usual", " " * col + row),) for row in wrap(usual, width, col)]
+
+
+def sense_line(line: SenseLine, width: int, pad: int) -> List[Line]:
+    """``  ⎿  Sight     looked in 2.3s (usually 1.2s in Calendar)``: the
+    sense's name in a column *pad* cells wide, its own words wrapped under
+    their first character."""
+    label, col = _label(line.sense), RESULT_COL + pad
+    said, usual = _said_and_usual(line)
+    if width - col < _MIN_ROOM:
+        return result_lines(" ".join(part for part in (label, said, usual) if part), width, style="text")
+    rows = wrap(said, width, col)
+    first: Line = (("rail", RESULT_LEAD), ("who", label), ("text", " " * (pad - cells(label)) + rows[0]))
+    return _with_usual([first] + [(("text", " " * col + row),) for row in rows[1:]], usual, width, col)
+
+
+def _stage_row(rail: str, stage: Stage, name_width: int, width: int, col: int) -> List[Line]:
+    gap = " " * (name_width - cells(stage.name) + _STAGE_GAP)
+    text = f"{rail} {stage.name}{gap}{_seconds(stage.ms)}"
+    if col + cells(text) <= width:
+        return [((MUTED, " " * col + text),)]
+    return [((MUTED, " " * RESULT_COL + row),) for row in wrap(text, width, RESULT_COL)]
+
+
+def timeline(turn: TurnView, sense: str, width: int, pad: int) -> List[Line]:
+    """ctrl+o: under a sense's line, the stages of the turn that are its
+    own, each with how long it took."""
+    own = [stage for stage in turn.stages if stage.sense == sense]
+    name_width = max((cells(stage.name) for stage in own), default=0)
+    lines: List[Line] = []
+    for n, stage in enumerate(own):
+        lines += _stage_row("└" if n == len(own) - 1 else "├", stage, name_width, width, RESULT_COL + pad)
+    return lines
+
+
+def _quiet_fields(turn: TurnView, vm: CockpitViewModel) -> List[str]:
+    """``Body ok``, ``Promise —``: each sense with no line of its own in
+    *turn*, in the order the senses are declared."""
+    by = {line.sense: line for line in turn.lines}
+    order = list(vm.senses) + [sense for sense in by if sense not in vm.senses]
+    return [f"{_label(sense)} {QUIET if sense in by else NO_LINE}" for sense in order
+            if sense not in by or not by[sense].spoke]
+
+
+def _field_rows(fields: Sequence[str], width: int, col: int) -> List[str]:
+    """*fields* joined by `` · `` into rows that fit from column *col*,
+    broken only between fields."""
+    rows: List[str] = []
+    for field in fields:
+        joined = rows[-1] + FIELD_SEP + field if rows else field
+        if rows and col + cells(joined) <= width:
+            rows[-1] = joined
+        else:
+            rows.append(field)
+    return rows
+
+
+def quiet_line(turn: TurnView, vm: CockpitViewModel, width: int) -> List[Line]:
+    """The quiet senses folded into one dim line (operator, 2026-12-12):
+    ``  ⎿  Body ok · Promise —``; on a terminal too narrow for it, wrapped at
+    column 5 between fields, or inside one that is still too long."""
+    fields = _quiet_fields(turn, vm)
+    if not fields:
+        return []
+    rows = _field_rows(fields, width, RESULT_COL)
+    if any(RESULT_COL + cells(row) > width for row in rows):
+        rows = wrap(FIELD_SEP.join(fields), width, RESULT_COL)
+    first: Line = (("rail", RESULT_LEAD), (MUTED, rows[0]))
+    return [first] + [((MUTED, " " * RESULT_COL + row),) for row in rows[1:]]
+
+
+def _endings(turn: TurnView) -> List[str]:
+    """How the turn ended, when it did not simply end: cut in on (with its
+    own id, which the turn that goes on from it names), left unfinished by a
+    kernel that restarted, or going on from an earlier turn."""
+    said = []
+    if turn.cut_at_ms is not None:
+        said.append(f"you cut in at {_seconds(turn.cut_at_ms)}{FIELD_SEP}{turn.ref}")
+    if turn.outcome == UNFINISHED:
+        said.append(UNFINISHED)
+    if turn.continues:
+        said.append(f"continues {turn.continues}")
+    return said
+
+
+def ending_lines(turn: TurnView, width: int) -> List[Line]:
+    """``  ↳  you cut in at 3.1s · v-12``: one dim line for each ending."""
+    lines: List[Line] = []
+    for said in _endings(turn):
+        rows = wrap(said, width, RESULT_COL)
+        lines.append((("rail", ENDING_LEAD), (MUTED, rows[0])))
+        lines += [((MUTED, " " * RESULT_COL + row),) for row in rows[1:]]
+    return lines
+
+
+def turn_block(turn: TurnView, vm: CockpitViewModel, width: int, compact: bool = False) -> List[Line]:
+    """A spoken turn: its derived first line, a ``⎿`` line for each sense
+    that said something (with ``ctrl+o``, its stages under it) and, once the
+    block is in the transcript, the quiet senses folded into one dim line
+    and how the turn ended. A speaker who was not let through gets the
+    senses' lines only. Compact, the first line alone."""
+    lines = _head(turn_said(turn), "glyph" if turn.admitted else "glyph.dim", width)
+    if compact:
+        return lines
+    pad = label_width(turn, vm)
+    for line in turn.lines:
+        if line.spoke:
+            lines += sense_line(line, width, pad)
+            lines += timeline(turn, line.sense, width, pad) if vm.expanded else []
+    if turn.state != TURN_SHOWN:
+        return lines
+    return lines + (quiet_line(turn, vm, width) if turn.admitted else []) + ending_lines(turn, width)
+
+
+def turn_entry(entry: Entry, vm: CockpitViewModel, width: int) -> List[Line]:
+    """The block a whole turn left in the transcript; once the turn itself
+    is no longer kept, its first line alone (the entry's own text)."""
+    turn = vm.turn(entry.ref)
+    return turn_block(turn, vm, width) if turn is not None else _head(entry.text, "glyph", width)
+
+
+def live_blocks(vm: CockpitViewModel, width: int, compact: bool = False) -> List[List[Line]]:
+    """The live region's blocks, a blank line after each, in spine order:
+    every running op's Task block and every turn not yet whole. Each block
+    is drawn whole, so a turn never splits an op's Task block."""
+    blocks = [(op.seq, live_task(op, vm, width, compact=compact)) for op in vm.live_ops]
+    blocks += [(turn.seq, turn_block(turn, vm, width, compact=compact)) for turn in vm.live_turns]
+    return [block + [()] for _, block in sorted(blocks, key=lambda found: found[0])]
 
 
 # -- the spinner line (§2, §3) ------------------------------------------------
@@ -322,7 +532,8 @@ def spinner_line(vm: CockpitViewModel, width: int, now: Optional[float] = None) 
     return (("spinner", SPINNER_GLYPH), ("spinner.verb", f" {verb}{_MORE}"))
 
 
-__all__ = ["DiffLine", "PHASE_VERBS", "SPINNER_GLYPH", "call_head", "diff_lines", "diff_summary",
-           "duration", "error_line", "finished_task", "live_task", "more_lines", "outcome_text",
-           "output_lines", "result_lines", "spinner_line", "task_head", "tokens", "tool_block",
-           "totals_text", "usd"]
+__all__ = ["DiffLine", "ENDING_GLYPH", "LABEL_GAP", "NO_LINE", "PHASE_VERBS", "QUIET", "SPINNER_GLYPH",
+           "call_head", "diff_lines", "diff_summary", "duration", "ending_lines", "error_line", "finished_task",
+           "label_width", "live_blocks", "live_task", "more_lines", "outcome_text", "output_lines",
+           "quiet_line", "result_lines", "sense_line", "spinner_line", "task_head", "timeline", "tokens",
+           "tool_block", "totals_text", "turn_block", "turn_entry", "usd"]

@@ -361,7 +361,7 @@ class PureVisionIntelligence:
 
                 # Initialize monitor and proactive assistant
                 try:
-                    from vision.multi_space_monitor import (
+                    from backend.vision.multi_space_monitor import (
                         MultiSpaceMonitor,
                         ProactiveAssistant,
                     )

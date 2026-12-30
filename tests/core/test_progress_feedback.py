@@ -401,9 +401,10 @@ def test_the_policy_file_declares_the_cues(monkeypatch):
     monkeypatch.undo()
     monkeypatch.delenv("JARVIS_PROGRESS_EARCON_ENABLED", raising=False)
     found = pf.policy()
-    assert found.earcon is True and found.hedge_cue == "One second." and found.work_cue == "On it."
+    # No stock line (operator decision 2026-12-28): the pulse says "heard", the model's own words the rest.
+    assert found.earcon is True and found.hedge_cue == "" and found.work_cue == ""
     monkeypatch.setenv("JARVIS_PROGRESS_EARCON_ENABLED", "false")
-    assert pf.policy().earcon is False and pf.policy().work_cue == "On it."
+    assert pf.policy().earcon is False and pf.policy().work_cue == ""
 
 
 # ------------------------------------------------------------------ the fast brain's first word

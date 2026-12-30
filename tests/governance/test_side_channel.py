@@ -161,7 +161,7 @@ async def test_submit_returns_before_the_provider_is_even_called():
 
     assert outcome.accepted
     assert outcome.ticket is not None
-    assert outcome.ticket.ref == "s-1"
+    assert outcome.ticket.ref == "a-1"
     assert outcome.ticket.state is sc.TicketState.PENDING
     # Instant is a property, not a vibe: the ticket exists before the
     # asker has run at all.
@@ -186,7 +186,7 @@ async def test_submit_without_a_running_loop_still_ledgers():
         None, channel.submit, "asked from a thread",
     )
     assert outcome.accepted
-    assert channel.lookup("s-1") is not None
+    assert channel.lookup("a-1") is not None
 
 
 # ---------------------------------------------------------------------------
@@ -203,7 +203,7 @@ async def test_answer_is_delivered_to_the_cockpit_that_asked():
     channel.submit("why is that slow?", session="cockpit-a")
     assert await _settle(lambda: bool(sink.lines))
 
-    ticket = channel.lookup("s-1")
+    ticket = channel.lookup("a-1")
     assert ticket is not None
     assert ticket.state is sc.TicketState.ANSWERED
     assert ticket.answer_ref == "q-1"
@@ -230,7 +230,7 @@ async def test_grounding_carries_charter_and_situation():
     # The question reaches the substrate UNMODIFIED — grounding is a
     # system-side block, so the parked q-N records what was typed.
     assert asker.calls[0]["question"] == "what is happening?"
-    assert asker.calls[0]["op_id"] == "btw-s-1"
+    assert asker.calls[0]["op_id"] == "btw-a-1"
     await channel.aclose()
 
 
@@ -240,12 +240,12 @@ async def test_grounding_provenance_is_recorded_on_the_ticket():
     channel = sc.SideChannel(asker=_RecordingAsker())
     channel.submit("q")
     assert await _settle(
-        lambda: (channel.lookup("s-1") or channel.lookup("s-1"))
-        and channel.lookup("s-1").state is sc.TicketState.ANSWERED
+        lambda: (channel.lookup("a-1") or channel.lookup("a-1"))
+        and channel.lookup("a-1").state is sc.TicketState.ANSWERED
     )
     # An answer grounded in nothing must not look like one grounded in
     # the status line.
-    assert channel.lookup("s-1").grounded_by == ("alpha",)
+    assert channel.lookup("a-1").grounded_by == ("alpha",)
     await channel.aclose()
 
 
@@ -256,7 +256,7 @@ async def test_asker_without_grounding_support_still_answers():
     channel = sc.SideChannel(asker=asker)
     channel.submit("q")
     assert await _settle(
-        lambda: channel.lookup("s-1").state is sc.TicketState.ANSWERED
+        lambda: channel.lookup("a-1").state is sc.TicketState.ANSWERED
     )
     assert asker.calls[-1]["grounding"] is None
     await channel.aclose()
@@ -269,7 +269,7 @@ async def test_asker_without_grounding_support_still_answers():
 
 def _ticket(age_s: float = 0.0, defers: int = 0) -> sc.SideQuestion:
     return sc.SideQuestion(
-        ref="s-1", text="q",
+        ref="a-1", text="q",
         submitted_at=time.monotonic() - age_s,
         defer_count=defers,
     )
@@ -391,7 +391,7 @@ async def test_a_forced_answer_says_it_was_forced(monkeypatch):
     channel = sc.SideChannel(asker=_RecordingAsker())
     channel.submit("q")
     assert await _settle(lambda: bool(sink.lines), timeout=3.0)
-    assert channel.lookup("s-1").forced is True
+    assert channel.lookup("a-1").forced is True
     assert "admitted under load" in sink.joined
     await channel.aclose()
 
@@ -406,11 +406,11 @@ async def test_a_deferred_ticket_is_visibly_deferred(monkeypatch):
     # DEFERRED is a distinct state from PENDING on purpose: "waiting its
     # turn" and "waiting for room" look identical in a depth counter.
     assert await _settle(
-        lambda: channel.lookup("s-1").state is sc.TicketState.DEFERRED,
+        lambda: channel.lookup("a-1").state is sc.TicketState.DEFERRED,
         timeout=3.0,
     )
-    assert channel.lookup("s-1").defer_reason
-    assert channel.lookup("s-1").defer_count >= 1
+    assert channel.lookup("a-1").defer_reason
+    assert channel.lookup("a-1").defer_count >= 1
     await channel.aclose()
 
 
@@ -430,7 +430,7 @@ def test_queue_full_refuses_with_an_actionable_reason(monkeypatch):
     assert channel.refused == 1
     # Refused means NOT ledgered — the operator was told, so there is no
     # phantom ticket they believe is coming.
-    assert channel.all_refs() == ("s-1", "s-2")
+    assert channel.all_refs() == ("a-1", "a-2")
 
 
 def test_eviction_never_touches_a_live_ticket():
@@ -442,11 +442,11 @@ def test_eviction_never_touches_a_live_ticket():
     # to evict, so nothing is evicted. Silently discarding an unanswered
     # question is the one outcome this module refuses.
     assert len(channel.all_refs()) == 6
-    channel.cancel("s-1")
-    channel.cancel("s-2")
+    channel.cancel("a-1")
+    channel.cancel("a-2")
     channel.submit("question 6")
     refs = channel.all_refs()
-    assert "s-1" not in refs and "s-2" not in refs
+    assert "a-1" not in refs and "a-2" not in refs
     assert len(refs) == 5
 
 
@@ -456,7 +456,7 @@ def test_refs_are_monotonic_and_never_reused():
     for i in range(4):
         channel.submit(f"q{i}")
         channel.cancel(f"s-{i + 1}")
-    assert channel.all_refs()[-1] == "s-4"
+    assert channel.all_refs()[-1] == "a-4"
     assert channel.snapshot().next_seq == 5
 
 
@@ -472,12 +472,12 @@ def test_identical_live_questions_coalesce():
 def test_a_repeat_of_a_FINISHED_question_is_a_new_ticket():
     channel = sc.SideChannel(asker=_RecordingAsker())
     channel.submit("same question")
-    channel.cancel("s-1")
+    channel.cancel("a-1")
     again = channel.submit("same question")
     # Coalescing folds impatience, not curiosity: once a question is
     # resolved, asking it again is a new question.
     assert again.accepted and not again.coalesced
-    assert again.ticket.ref == "s-2"
+    assert again.ticket.ref == "a-2"
 
 
 def test_long_questions_are_truncated_not_refused(monkeypatch):
@@ -521,8 +521,8 @@ async def test_cancel_stops_an_in_flight_provider_call():
     channel.submit("q")
     assert await _settle(lambda: asker.started.is_set())
 
-    assert channel.cancel("s-1") is not None
-    assert channel.lookup("s-1").state is sc.TicketState.CANCELLED
+    assert channel.cancel("a-1") is not None
+    assert channel.lookup("a-1").state is sc.TicketState.CANCELLED
     # Nothing is delivered for a question the operator withdrew.
     await asyncio.sleep(0.05)
     assert sink.lines == []
@@ -534,23 +534,23 @@ async def test_a_late_answer_cannot_resurrect_a_cancelled_ticket():
     the worker is mid-answer on its own."""
     channel = sc.SideChannel(asker=_RecordingAsker())
     channel.submit("q")
-    channel.cancel("s-1")
-    ticket = channel.lookup("s-1")
+    channel.cancel("a-1")
+    ticket = channel.lookup("a-1")
     # Simulate the provider result landing after the withdrawal.
     assert channel._transition(
-        "s-1", state=sc.TicketState.ANSWERED, answer="too late",
+        "a-1", state=sc.TicketState.ANSWERED, answer="too late",
     ) is None
-    assert channel.lookup("s-1").state is sc.TicketState.CANCELLED
+    assert channel.lookup("a-1").state is sc.TicketState.CANCELLED
     assert ticket.state is sc.TicketState.CANCELLED
     await channel.aclose()
 
 
 def test_cancelling_an_unknown_or_finished_ref_is_a_no_op():
     channel = sc.SideChannel(asker=_RecordingAsker())
-    assert channel.cancel("s-99") is None
+    assert channel.cancel("a-99") is None
     channel.submit("q")
-    assert channel.cancel("s-1") is not None
-    assert channel.cancel("s-1") is None
+    assert channel.cancel("a-1") is not None
+    assert channel.cancel("a-1") is None
 
 
 # ---------------------------------------------------------------------------
@@ -572,7 +572,7 @@ async def test_a_disabled_substrate_is_reported_not_swallowed():
     channel = sc.SideChannel(asker=_RecordingAsker(report=report))
     channel.submit("q")
     assert await _settle(lambda: bool(sink.lines))
-    assert channel.lookup("s-1").state is sc.TicketState.FAILED
+    assert channel.lookup("a-1").state is sc.TicketState.FAILED
     assert "JARVIS_FAST_PATH_QA_ENABLED" in sink.joined
     await channel.aclose()
 
@@ -586,7 +586,7 @@ async def test_an_asker_that_raises_becomes_a_visible_failure():
     channel = sc.SideChannel(asker=_boom)
     channel.submit("q")
     assert await _settle(lambda: bool(sink.lines))
-    assert channel.lookup("s-1").state is sc.TicketState.FAILED
+    assert channel.lookup("a-1").state is sc.TicketState.FAILED
     await channel.aclose()
 
 
@@ -607,11 +607,11 @@ async def test_one_bad_ticket_does_not_wedge_the_lane():
     channel.submit("first")
     channel.submit("second")
     assert await _settle(
-        lambda: channel.lookup("s-2") is not None
-        and channel.lookup("s-2").state is sc.TicketState.ANSWERED,
+        lambda: channel.lookup("a-2") is not None
+        and channel.lookup("a-2").state is sc.TicketState.ANSWERED,
         timeout=3.0,
     )
-    assert channel.lookup("s-1").state is sc.TicketState.FAILED
+    assert channel.lookup("a-1").state is sc.TicketState.FAILED
     await channel.aclose()
 
 
@@ -695,9 +695,9 @@ async def test_unanswered_asides_are_reported_at_shutdown():
     channel.submit("never answered", session="cockpit-b")
     await asyncio.sleep(0.05)
     await channel.aclose()
-    assert channel.lookup("s-1").state is sc.TicketState.ABANDONED
+    assert channel.lookup("a-1").state is sc.TicketState.ABANDONED
     assert "unanswered at shutdown" in sink.joined
-    assert "s-1" in sink.joined
+    assert "a-1" in sink.joined
 
 
 def test_the_termination_hook_is_sync_and_loop_free():
@@ -778,7 +778,7 @@ def test_markup_from_model_and_operator_text_is_inert():
     """Question text is operator-controlled and answer text is
     model-controlled; neither may open a style tag."""
     ticket = sc.SideQuestion(
-        ref="s-1", text="[bold]not a tag[/bold]",
+        ref="a-1", text="[bold]not a tag[/bold]",
         state=sc.TicketState.ANSWERED,
         answer="[red]neither is this[/red]", answer_ref="q-1",
     )

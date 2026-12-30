@@ -254,3 +254,67 @@ class TestMandate4Rehydration:
         # 6,7 come ONCE (from replay); the live re-emits are skipped; 8 new:
         assert seen.count(6) == 1 and seen.count(7) == 1
         assert 8 in seen
+
+
+class TestStreamsEndWhenTheServerStops:
+    """2026-12-27, 13:51:48: the kernel asked its in-process server to stop
+    and waited 15.0 s for it ("Backend server stop timed out after 15.0s").
+    The server was waiting for the HUD's live stream (``mac-local``) to end,
+    and a stream with nothing to send ends only at its next heartbeat or
+    when it is cancelled -- which is what the 15 s timeout then did."""
+
+    async def test_an_idle_stream_ends_at_once_when_the_streams_are_ended(self):
+        mgr = DeviceStreamManager()
+        never = asyncio.Event()
+
+        async def _quiet():
+            yield ": first\n\n"
+            await never.wait()                              # nothing more to send
+
+        out = []
+        task = asyncio.ensure_future(_drain(mgr.device_stream("mac-local", _quiet(), heartbeat_interval_s=30.0), out))
+        for _ in range(100):
+            if out:
+                break
+            await asyncio.sleep(0.01)
+        assert out and mgr.active_devices == {"mac-local"}
+        t0 = asyncio.get_running_loop().time()
+        ended = mgr.end_all(reason="server_stopping")
+        await asyncio.wait_for(task, timeout=1.0)
+        assert asyncio.get_running_loop().time() - t0 < 0.05
+        assert ended == 1 and mgr.active_devices == set()
+        assert not any(f.startswith("<ERR") for f in out)
+
+    async def test_a_stream_that_connects_after_the_streams_were_ended_ends_too(self):
+        """The client reconnects while the server is stopping: it is not held."""
+        mgr = DeviceStreamManager()
+        mgr.end_all(reason="server_stopping")
+        never = asyncio.Event()
+
+        async def _quiet():
+            await never.wait()
+            yield ""
+
+        out = []
+        await asyncio.wait_for(_drain(mgr.device_stream("mac-local", _quiet(), heartbeat_interval_s=30.0), out),
+                               timeout=1.0)
+        assert mgr.active_devices == set()
+
+    async def test_ending_the_streams_of_a_manager_with_none_is_nothing(self):
+        assert DeviceStreamManager().end_all(reason="server_stopping") == 0
+
+    async def test_a_full_queue_does_not_hold_a_stream_open(self):
+        mgr = DeviceStreamManager()
+
+        async def _flood():
+            while True:
+                yield ": busy\n\n"                       # a comment frame: nothing to translate
+                await asyncio.sleep(0)
+
+        out = []
+        task = asyncio.ensure_future(_drain(mgr.device_stream("mac-local", _flood(), heartbeat_interval_s=30.0), out))
+        await asyncio.sleep(0.05)
+        mgr.end_all(reason="server_stopping")
+        await asyncio.wait_for(task, timeout=1.0)
+        assert mgr.active_devices == set()
+

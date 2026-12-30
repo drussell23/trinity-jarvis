@@ -158,7 +158,7 @@ async def test_ghost_display_status() -> bool:
     print_header("TEST 3: Ghost Display Status Function")
 
     try:
-        from vision.yabai_space_detector import get_ghost_display_status, GhostDisplayStatus
+        from backend.vision.yabai_space_detector import get_ghost_display_status, GhostDisplayStatus
 
         status = get_ghost_display_status()
 

@@ -348,7 +348,7 @@ _COMPONENTS: Tuple[Tuple[str, Tuple[Tuple[str, Tuple[str, ...]], ...]], ...] = (
     # Vision cognitive loop (v10.2)
     ("vision_cognitive_loop", (("core.vision_cognitive_loop", ("VisionCognitiveLoop",)),)),
     ("vision_bridge", (("vision.intelligence.vision_intelligence_bridge", ("VisionIntelligenceBridge",)),)),
-    ("yabai_detector", (("vision.yabai_space_detector", ("YabaiSpaceDetector",)),)),
+    ("yabai_detector", (("backend.vision.yabai_space_detector", ("YabaiSpaceDetector",)),)),
     # The safety gates (plan audit, confirmation, kill switch), on the safety
     # code that replaced core.vision_safety_integration (deleted 2025-12-25
     # and never re-wired: agentic tasks ran ungated since).

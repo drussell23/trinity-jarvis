@@ -53,6 +53,9 @@ class Refusal:
     needed_usd: Optional[float] = None
     remaining_usd: Optional[float] = None
     detail: str = ""
+    #: The ledger job and task the refused call was made under.
+    job: str = ""
+    task_id: str = ""
 
     @property
     def reason_code(self) -> str:
@@ -96,7 +99,10 @@ def _one(exc: BaseException) -> Optional[Tuple[Refusal, ...]]:
                         exc.reason),)
     kind = getattr(exc, "kind", None)
     if kind in _FAULT_VERDICTS and type(exc).__name__ == "BrainFault":
-        return (Refusal(_FAULT_VERDICTS[kind], detail=str(exc)[:200]),)
+        asked = getattr(exc, "wanted", None)
+        named = {} if asked is None else {"provider": asked.provider, "model": asked.model, "needed_usd": asked.usd,
+                                          "job": asked.job, "task_id": asked.task_id}
+        return (Refusal(_FAULT_VERDICTS[kind], detail=str(exc)[:200], **named),)
     return None
 
 

@@ -110,6 +110,15 @@ def test_rates_need_two_readings_and_never_go_negative():
     assert r.of("k", 20.0, {"pageins": 9}) == {"pageins_per_s": None}
 
 
+def test_a_counter_the_os_does_not_keep_has_no_rate_and_never_reads_as_zero():
+    """Windows keeps no per-process hard-fault or wakeup count: None, never 0 ("nothing happened")."""
+    r = Rates()
+    r.of("k", 10.0, {"pageins": None, "cpu_ms": 0.0})
+    assert r.of("k", 12.0, {"pageins": None, "cpu_ms": 40.0}) == {"pageins_per_s": None, "cpu_ms_per_s": 20.0}
+    r.of("j", 10.0, {"pageins": None})
+    assert r.of("j", 12.0, {"pageins": 8}) == {"pageins_per_s": None}       # no earlier count to compare
+
+
 # -- a sample ------------------------------------------------------------------
 
 def _readings(tmp_path, b, **changes):

@@ -121,6 +121,7 @@ from typing import (
     NamedTuple, Optional, Protocol, Sequence, Set, Tuple,
     Type, TypeVar, Union, cast, overload, runtime_checkable,
 )
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 # Type variables for generics
 T = TypeVar("T")
@@ -902,7 +903,7 @@ class ResourceAwareLauncher:
                 )
 
             # CPU check - psutil.cpu_percent(interval=0.1) blocks for 100ms!
-            cpu_percent = await asyncio.to_thread(psutil.cpu_percent, interval=0.1)
+            cpu_percent = machine_cpu_percent()
             available_cpu = 100.0 - cpu_percent
 
             if available_cpu < requirements.min_cpu_percent:
@@ -1922,7 +1923,7 @@ class ResourceCoordinator:
             from core.async_system_metrics import get_cpu_percent_cached
             cpu_percent = get_cpu_percent_cached()
         except ImportError:
-            cpu_percent = psutil.cpu_percent(interval=0.1)
+            cpu_percent = machine_cpu_percent()
 
         return {
             "memory": {
@@ -5503,6 +5504,13 @@ class TrinityEntryPointDetector:
 # Resource-Aware Startup Checker v86.0 (Enhanced with Auto Cloud Offloading)
 # =============================================================================
 
+def _switch_spot_vm_on() -> None:
+    """Spot VMs on -- only while GCP is on (the one switch: ``cloud.gcp.enabled``)."""
+    from backend.core import cloud_switch
+    if cloud_switch.may_switch_on("JARVIS_SPOT_VM_ENABLED"):
+        os.environ["JARVIS_SPOT_VM_ENABLED"] = "true"
+
+
 class ResourceChecker:
     """
     v86.0: Pre-flight resource checks with automatic GCP cloud offloading.
@@ -5546,10 +5554,9 @@ class ResourceChecker:
 
         try:
             # Set environment variables to enable cloud offloading
-            os.environ["JARVIS_PREFER_CLOUD_RUN"] = "true"
-            os.environ["JARVIS_USE_CLOUD_ML"] = "true"
-            os.environ["JARVIS_SPOT_VM_ENABLED"] = "true"
-            os.environ["JARVIS_CLOUD_OFFLOAD_REASON"] = reason
+            os.environ.update(JARVIS_PREFER_CLOUD_RUN="true", JARVIS_USE_CLOUD_ML="true",
+                              JARVIS_CLOUD_OFFLOAD_REASON=reason)
+            _switch_spot_vm_on()
 
             # Try to activate the cloud ML backend
             try:
@@ -5672,7 +5679,7 @@ class ResourceChecker:
                         )
 
             # CPU check (wrapped in to_thread - interval=0.5 blocks for 500ms)
-            cpu_percent = await asyncio.to_thread(psutil.cpu_percent, interval=0.5)
+            cpu_percent = machine_cpu_percent()
 
             if cpu_percent > req["max_cpu_percent"]:
                 warnings.append(
@@ -5991,7 +5998,7 @@ class ResourceAwareLaunchSequencer:
         try:
             # Wrap blocking psutil calls in to_thread to avoid blocking event loop
             memory = await asyncio.to_thread(psutil.virtual_memory)
-            cpu_percent = await asyncio.to_thread(psutil.cpu_percent, interval=0.5)
+            cpu_percent = machine_cpu_percent()
             disk = await asyncio.to_thread(psutil.disk_usage, "/")
 
             # Calculate effective available resources

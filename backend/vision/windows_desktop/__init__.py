@@ -39,6 +39,6 @@ def create_space_detector(**kwargs):
         from .provider import WindowsDesktopProvider
 
         return WindowsDesktopProvider(**kwargs)
-    from vision.yabai_space_detector import YabaiSpaceDetector
+    from backend.vision.yabai_space_detector import YabaiSpaceDetector
 
     return YabaiSpaceDetector(**kwargs)

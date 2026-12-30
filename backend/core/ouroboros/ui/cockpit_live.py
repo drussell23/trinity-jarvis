@@ -27,16 +27,17 @@ and handed to the in-process screen.
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 import os
 import threading
 import time
 from typing import Any, Callable, Dict, Iterable, Mapping, Optional, Tuple
 
-from backend.core.ouroboros.ui import cockpit_mode, cockpit_snake, cockpit_sources
+from backend.core.ouroboros.ui import cockpit_away, cockpit_mode, cockpit_snake, cockpit_sources
 from backend.core.ouroboros.ui.cockpit_render import render
 from backend.core.ouroboros.ui.cockpit_view_model import (
-    CockpitViewModel, ExecutionNode, HintFacts, Pulse, fold, to_wire, with_status,
+    CockpitViewModel, ExecutionNode, HintFacts, Pulse, fold, show_due, to_wire, told, turns_due, with_status,
 )
 
 logger = logging.getLogger(__name__)
@@ -102,6 +103,12 @@ def roster_entries() -> Iterable[Any]:
         return []
 
 
+def terminals() -> int:
+    """How many terminals a person has attached now, of every kind."""
+    from backend.core.ouroboros.governance.attention_ledger import get_attention_ledger
+    return get_attention_ledger().snapshot().count
+
+
 def legacy_reading(status: Mapping[str, Any], mode: str) -> Dict[str, Any]:
     """What the legacy surface shows, from its own sources: the status line's
     spend and op count (``StatusSnapshot``) and the trust dial's rung."""
@@ -137,18 +144,26 @@ class CockpitLive:
     """The daemon's one view model, its frames and its parity check."""
 
     def __init__(self, mode: str, found: cockpit_mode.CockpitPolicy, *,
+                 budget: Optional[Callable[[], Mapping[str, Any]]] = None,
                  publish: Optional[Callable[[Dict[str, Any]], Any]] = None,
                  local: Optional[Callable[[CockpitViewModel], Any]] = None,
                  legacy: Optional[Callable[[], Optional[Mapping[str, Any]]]] = None,
                  tally: Any = None, clock: Callable[[], float] = time.monotonic,
                  wall: Callable[[], float] = time.time,
-                 roster: Callable[[], Iterable[Any]] = roster_entries) -> None:
+                 roster: Callable[[], Iterable[Any]] = roster_entries,
+                 backlog: Optional[Callable[[], Optional[int]]] = None,
+                 attached: Callable[[], int] = terminals, watch: Any = None) -> None:
         self.mode, self.policy = mode, found
         self._publish, self._local, self._legacy, self._tally, self._clock = publish, local, legacy, tally, clock
+        self._backlog = backlog              # how many goals wait (``cockpit_sources.BacklogCount``)
+        self._budget = budget                # the hint line's money facts (``cockpit_sources.BudgetFacts``)
         self._wall, self._heard, self._urgent = wall, {}, False   # sense -> when it last spoke (event time)
         self._roster = roster
+        self._attached, self._watch = attached, watch or cockpit_away.AwayWatch(found.away_min_s)
+        self._away: Optional[Tuple[cockpit_away.Away, float]] = None     # the last absence, and when it ended
         self._lock = threading.Lock()
-        self.vm = CockpitViewModel(repo_root=os.getcwd(), home=os.path.expanduser("~"))
+        self.vm = CockpitViewModel(repo_root=os.getcwd(), home=os.path.expanduser("~"),
+                                   max_live_ratio=found.max_live_ratio)
         self._changed, self._last_frame = True, None
         self._sent = 0                       # the ``appended`` the last published frame carried
         self._open_divergence: set = set()
@@ -191,9 +206,28 @@ class CockpitLive:
     def _agents(self, vm: CockpitViewModel, entries: Iterable[Any]) -> Dict[str, Any]:
         """The hint line's facts and order and the agent tree, now. A fact
         with no source yet stays unknown, so no state is shown for it."""
-        return {"hints": HintFacts(needs_you=waiting_on_you(vm)), "hint_priority": cockpit_sources.hint_priority(),
+        needs = waiting_on_you(vm)
+        away = self._away[0] if self._away and self._wall() - self._away[1] < self.policy.away_hint_s else None
+        landed = away.count(cockpit_away.LANDED) if away is not None else None
+        return {"hints": HintFacts(needs_you=needs, talking=vm.talking, away_landed=landed,
+                                   away_needs_you=needs if away is not None else 0),
+                "hint_priority": cockpit_sources.hint_priority(),
                 "agent_tree_min_ops": cockpit_sources.agent_tree_min_ops(),
                 "workers": workers_of(vm, entries, self._wall(), self._clock())}
+
+    def _turn_facts(self, vm: CockpitViewModel) -> CockpitViewModel:
+        """What a turn block needs that is not an event: the declared senses
+        and each one's own stages (the policy's), and the clock -- a settled
+        turn whose sense lines did not come within ``cockpit.turn_commit_s``
+        is shown as it stands."""
+        vm = with_status(vm, senses=self.policy.motion.senses, sense_stages=cockpit_sources.sense_stages())
+        return show_due(vm, self._wall(), self.policy.turn_commit_s)
+
+    def turn_due(self) -> Optional[float]:
+        """Seconds until a settled turn is shown without the sense lines it
+        still waits for; None while no turn waits: then no timer is armed."""
+        with self._lock:
+            return turns_due(self.vm, self._wall(), self.policy.turn_commit_s)
 
     def snake_due(self) -> Optional[float]:
         """Seconds until the snake's next frame or a sense's light goes out;
@@ -207,14 +241,29 @@ class CockpitLive:
         due = [max(0.0, d) for d in due if d is not None]
         return min(due) if due else None
 
+    def _welcome_back(self, spend: Any) -> None:
+        """Tell the time away, once, when someone is attached again."""
+        now = self._wall()
+        away = self._watch.see(self._attached(), now, spend.total_usd if spend is not None else None)
+        if away is None:
+            return
+        with self._lock:
+            said = cockpit_away.sentence(away, waiting_on_you(self.vm))
+            if said:
+                self._away, self.vm, self._changed = (away, now), told(self.vm, "", said), True
+
     def refresh(self) -> bool:
         """Read the non-event facts again; True when one changed."""
         spend = self._tally.spend() if self._tally is not None else None
+        self._welcome_back(spend)
+        waiting = self._backlog() if self._backlog is not None else None
         entries = list(self._roster())
+        money = self._budget() if self._budget is not None else {}
         with self._lock:
             new = with_status(self.vm, mode=cockpit_sources.current_mode(),
-                              resting_mode=cockpit_sources.resting_mode(), spend=spend, **self._motion(self.vm),
-                              **self._agents(self.vm, entries))
+                              resting_mode=cockpit_sources.resting_mode(), spend=spend, backlog=waiting,
+                              **self._motion(self.vm), **self._agents(self.vm, entries))
+            new = self._turn_facts(with_status(new, hints=dataclasses.replace(new.hints, **money)))
             if new == self.vm:
                 return False
             self.vm, self._changed = new, True
@@ -305,7 +354,7 @@ async def _pace(live: CockpitLive, sleep: Callable[[float], Any]) -> None:
         changed = await asyncio.to_thread(live.refresh)
         drawn = live.tick()
         delay = low if (changed or drawn) else min(high, delay * 2)
-        due = [delay, live.snake_due()] + ([live.due_in()] if live.waiting else [])
+        due = [delay, live.snake_due(), live.turn_due()] + ([live.due_in()] if live.waiting else [])
         await sleep(min(d for d in due if d is not None))
 
 
@@ -341,7 +390,8 @@ async def serve(publish: Optional[Callable[[Dict[str, Any]], Any]] = None,
         logger.info("[cockpit] legacy: the view-model cockpit is not built")
         return
     tally = cockpit_sources.SpendTally(_LateGovernor())
-    live = CockpitLive(mode, found, publish=publish, local=local, legacy=read_legacy, tally=tally)
+    live = CockpitLive(mode, found, publish=publish, local=local, legacy=read_legacy, tally=tally,
+                       backlog=cockpit_sources.BacklogCount().pending, budget=cockpit_sources.BudgetFacts())
     follower = None
     try:
         follower = await asyncio.to_thread(_follow, live)
@@ -359,4 +409,4 @@ async def serve(publish: Optional[Callable[[Dict[str, Any]], Any]] = None,
 
 
 __all__ = ["CockpitLive", "PARITY_KINDS", "READER", "URGENT", "pulse_of", "roster_entries",
-           "waiting_on_you", "workers_of", "current", "legacy_reading", "read_legacy", "serve"]
+           "terminals", "waiting_on_you", "workers_of", "current", "legacy_reading", "read_legacy", "serve"]

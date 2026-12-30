@@ -22,8 +22,7 @@ the corpus it produces is what the model is then trained on.
 ## Why it does not need to
 
 `RiskEngine._SELF_MOD_SENTINELS_BASE` scopes the cage to
-`ouroboros/governance/` plus `ouroboros/{daemon,vital_scan,spinal_cord,
-rem_sleep,rem_epoch}`; `_KERNEL_SENTINELS_BASE` adds `unified_supervisor`
+`ouroboros/governance/` plus `ouroboros/daemon`; `_KERNEL_SENTINELS_BASE` adds `unified_supervisor`
 and `_SECURITY_SENTINELS_BASE` adds `auth/`, `credential`, `secret`,
 `token`, `.env`. **A target outside all of those is not self-modification
 and requires no authorization at all** — the existing `.jarvis/roadmap.yaml`
@@ -84,8 +83,7 @@ ROADMAP_DRAFT = _workspace_dir(REPO) / "roadmap.draft.yaml"
 #: drift from the cage it is refusing to touch. The literals are the
 #: fallback for a bare checkout, never a second opinion.
 _FALLBACK_SENTINELS: Tuple[str, ...] = (
-    "ouroboros/governance/", "ouroboros/daemon", "ouroboros/vital_scan",
-    "ouroboros/spinal_cord", "ouroboros/rem_sleep", "ouroboros/rem_epoch",
+    "ouroboros/governance/", "ouroboros/daemon",
     "unified_supervisor", "auth/", "credential", "secret", "token", ".env",
 )
 

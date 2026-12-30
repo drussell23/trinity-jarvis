@@ -6,8 +6,8 @@ import os
 import pytest
 from backend.core.ouroboros.aegis.battle_test_defaults import (
     CapsResult,
-    DEFAULT_BATTLE_TEST_HOURLY_BURN_CAP_USD,
     DEFAULT_BATTLE_TEST_SESSION_CAP_USD,
+    hourly_burn_default,
     _is_truly_unset,
     _reset_for_tests,
     default_battle_test_caps,
@@ -17,7 +17,7 @@ from backend.core.ouroboros.aegis.battle_test_defaults import (
 def test_import_smoke() -> None:
     """Verify the module imports cleanly and exposes expected symbols."""
     assert DEFAULT_BATTLE_TEST_SESSION_CAP_USD == "2.00"
-    assert DEFAULT_BATTLE_TEST_HOURLY_BURN_CAP_USD == "2.00"
+    assert float(hourly_burn_default()) > 0
 
 
 def test_is_truly_unset() -> None:
@@ -53,7 +53,7 @@ def test_default_battle_test_caps_no_env() -> None:
     assert result.session_cap_source == "default"
     assert result.hourly_burn_cap_source == "default"
     assert os.environ["JARVIS_AEGIS_SESSION_CAP_USD"] == "2.00"
-    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == "2.00"
+    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == hourly_burn_default()
 
 
 def test_default_battle_test_caps_with_operator_values() -> None:
@@ -97,7 +97,7 @@ def test_default_battle_test_caps_idempotent() -> None:
     
     # Values should remain the same
     assert os.environ["JARVIS_AEGIS_SESSION_CAP_USD"] == "2.00"
-    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == "2.00"
+    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == hourly_burn_default()
 
 
 def test_default_battle_test_caps_exception_handling() -> None:

@@ -117,8 +117,8 @@ public struct PreRollEstimator: Sendable {
 /// Where speech really began, traced back from a VAD trigger.
 ///
 /// Short-term energy in frames of `frameSeconds`. The noise floor is the
-/// median frame energy of the OLDEST part of the searched span (before speech
-/// can have started); onset is the first frame of the final run of frames that
+/// median frame energy of the OLDEST part of the searched span that holds
+/// sound (before speech can have started); onset is the first frame of the final run of frames that
 /// stays above floor·10^(snr/10) up to the trigger. Pure function, tested on
 /// synthetic signals.
 public enum OnsetTraceBack {
@@ -126,14 +126,44 @@ public enum OnsetTraceBack {
     public struct Result: Sendable, Equatable {
         /// Offset of the onset from the start of `samples`.
         public var onsetIndex: Int
-        public var noiseFloor: Float
+        /// The room's energy before the speech; nil when the speech rose out
+        /// of silence -- no room was heard, and none is reported.
+        public var noiseFloor: Float?
     }
 
+    /// `silence`: the mean square under which a frame is digital silence (the
+    /// policy's `noise_floor.digital_silence_dbfs`, linear) -- samples the
+    /// capture never held, a muted device. Such a frame is no part of the
+    /// room: the floor is read from the oldest of the frames that hold sound.
+    /// (Read from every frame, a span that began before the capture did gave a
+    /// floor of nothing: the onset was traced to the first sound of any kind,
+    /// and the room was reported 300 dB under the speech.)
     public static func trace(_ samples: [Float], sampleRate: Double, snrDb: Double,
-                             frameSeconds: Double = 0.01, floorFraction: Double = 0.25) -> Result? {
+                             frameSeconds: Double = 0.01, floorFraction: Double = 0.25,
+                             silence: Float = 0) -> Result? {
         let frame = max(1, Int(sampleRate * frameSeconds))
         let n = samples.count / frame
         guard n >= 4 else { return nil }
+        let energy = frameEnergies(samples, frame: frame, count: n)
+        let sound: (Float) -> Bool = { $0 > 0 && $0 >= silence }
+        let heard = energy.filter(sound)
+        guard !heard.isEmpty else { return nil }                // nothing but silence: no room, no onset
+        let floorFrames = max(1, Int(Double(heard.count) * floorFraction))
+        let floor = heard.prefix(floorFrames).sorted()[floorFrames / 2]
+        let bar = floor * Float(pow(10, snrDb / 10))
+        // Allow a short dip (a stop consonant's closure) inside the run.
+        let dip = max(1, Int(0.03 / frameSeconds))
+        if let onset = runStart(energy, dip: dip, loud: { $0 > bar }) {
+            return Result(onsetIndex: onset * frame, noiseFloor: floor)
+        }
+        // No rise over what was heard: it was speech from its first frame.
+        // Where silence stands before it the onset is where the sound begins
+        // (and no room was heard); a span that began mid-speech has neither.
+        guard let onset = runStart(energy, dip: dip, loud: sound), onset > 0 else { return nil }
+        return Result(onsetIndex: onset * frame, noiseFloor: nil)
+    }
+
+    private static func frameEnergies(_ samples: [Float], frame: Int, count n: Int) -> [Float] {
         var energy = [Float](repeating: 0, count: n)
         samples.withUnsafeBufferPointer { p in
             for i in 0..<n {
@@ -143,27 +173,27 @@ public enum OnsetTraceBack {
                 energy[i] = e / Float(frame)
             }
         }
-        let floorFrames = max(1, Int(Double(n) * floorFraction))
-        let floor = max(energy.prefix(floorFrames).sorted()[floorFrames / 2], Float.leastNormalMagnitude)
-        let bar = floor * Float(pow(10, snrDb / 10))
-        // Walk back from the trigger end while frames stay above the bar; the
-        // run must reach the trigger (the VAD said speech there).
-        var i = n - 1
-        guard energy[i] > bar else {
+        return energy
+    }
+
+    /// The first frame of the final run of `loud` frames up to the trigger
+    /// (the last frame), a dip of at most `dip` frames inside it allowed;
+    /// nil when no frame is loud.
+    private static func runStart(_ energy: [Float], dip: Int, loud: (Float) -> Bool) -> Int? {
+        var i = energy.count - 1
+        guard loud(energy[i]) else {
             // The trigger frame itself is quiet (a soft tail): find the last loud frame.
-            guard let last = energy.lastIndex(where: { $0 > bar }) else { return nil }
+            guard let last = energy.lastIndex(where: loud) else { return nil }
             i = last
-            while i > 0 && energy[i - 1] > bar { i -= 1 }
-            return Result(onsetIndex: i * frame, noiseFloor: floor)
+            while i > 0 && loud(energy[i - 1]) { i -= 1 }
+            return i
         }
-        // Allow a short dip (a stop consonant's closure) inside the run.
-        let gapTolerance = max(1, Int(0.03 / frameSeconds))
         var gap = 0
         var onset = i
         while i > 0 {
             i -= 1
-            if energy[i] > bar { onset = i; gap = 0 } else { gap += 1; if gap > gapTolerance { break } }
+            if loud(energy[i]) { onset = i; gap = 0 } else { gap += 1; if gap > dip { break } }
         }
-        return Result(onsetIndex: onset * frame, noiseFloor: floor)
+        return onset
     }
 }

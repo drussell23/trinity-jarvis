@@ -6,10 +6,11 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite struct AdaptiveFrontEndTests {
     let settings = FrontEndSettings(minStart: 0.5, maxStart: 0.85, margin: 0.2, hysteresisGap: 0.15,
                                     releaseMin: 0.3, floorRise: 0.02, floorFall: 0.3, hangoverMs: 1500,
-                                    breakthroughDb: 20, boundaryMs: 30, clipSnrDb: 12)
+                                    breakthroughDb: 20, boundaryMs: 30, clipSnrDb: 12, noiseFloor: NoiseFloorBoundsTests.bounds)
 
     @Test func theFloorFallsFastAndRisesSlow() {
         var f = AsymmetricFloor()
@@ -39,7 +40,7 @@ import Testing
         #expect(abs(fe.roomStart - 0.7) < 1e-3 && abs(fe.continueThreshold - 0.55) < 1e-3)
         let tight = FrontEndSettings(minStart: 0.5, maxStart: 0.85, margin: 0.2, hysteresisGap: 0.15,
                                      releaseMin: 0.45, floorRise: 0.02, floorFall: 0.3, hangoverMs: 0,
-                                     breakthroughDb: 20, boundaryMs: 30, clipSnrDb: 12)
+                                     breakthroughDb: 20, boundaryMs: 30, clipSnrDb: 12, noiseFloor: NoiseFloorBoundsTests.bounds)
         #expect(AdaptiveFrontEnd(settings: tight).continueThreshold == 0.45)   // the release floor holds
     }
 
@@ -106,4 +107,5 @@ import Testing
         let fe = AdaptiveFrontEnd(settings: c.frontEndSettings)
         #expect(fe.continueThreshold < fe.roomStart)
     }
+}
 }

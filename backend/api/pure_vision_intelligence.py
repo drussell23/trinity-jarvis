@@ -1917,8 +1917,8 @@ Remember: Natural, helpful, and space-aware responses.
         for window in relevant_windows[:10]:  # Limit to avoid prompt overflow
             if hasattr(window, "app_name"):
                 detail = f"- {window.app_name}"
-                if hasattr(window, "window_title") and window.window_title:
-                    detail += f': "{window.window_title}"'
+                # (Never its title: this is a model's prompt, and a title does not leave this Mac
+                # unjudged -- ``backend/vision/sending_rule.py``.)
                 if hasattr(window, "space_id"):
                     detail += f" (Desktop {window.space_id})"
 

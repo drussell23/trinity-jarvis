@@ -295,7 +295,6 @@ class DynamicModelDiscovery:
         # Critical patterns (Priority 1) - only the most essential
         critical_classes = [
             "VisionSystemV2",
-            "JARVISAgentVoice",
             "ClaudeAICore",
             "SimpleChatbot",
         ]
@@ -587,16 +586,6 @@ class ProgressiveModelLoader:
                 estimated_load_time=2.0,
                 memory_requirement=300,
             ),
-            "voice_core": ModelInfo(
-                name="Voice System Core",
-                module_path="voice.jarvis_agent_voice",
-                class_name="JARVISAgentVoice",
-                category="voice",
-                priority=1,
-                lazy=False,
-                estimated_load_time=1.5,
-                memory_requirement=200,
-            ),
             "claude_core": ModelInfo(
                 name="Claude Vision Core",
                 module_path="vision.workspace_analyzer",
@@ -720,7 +709,6 @@ class ProgressiveModelLoader:
             "SimpleChatbot",
             "ClaudeAICore",
             "VisionSystemV2",
-            "JARVISAgentVoice",
         ]
         sorted_models = sorted(
             all_critical.items(),

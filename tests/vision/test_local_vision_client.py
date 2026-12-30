@@ -23,13 +23,14 @@ if BACKEND not in [os.path.abspath(p) for p in sys.path]:
 from aiohttp import web  # noqa: E402
 from PIL import Image  # noqa: E402
 
+from tests.support.painted_stand_in import recorded  # noqa: E402
 from vision.local_vision_client import LocalVisionClient, to_jpeg  # noqa: E402
 
 
 def _png(size=(2000, 1000)):
     buf = io.BytesIO()
     Image.new("RGB", size, (30, 120, 200)).save(buf, "PNG")
-    return buf.getvalue()
+    return recorded(buf.getvalue())                          # painted first: the gate asks
 
 
 class FakeModelServer:
@@ -206,3 +207,28 @@ def test_vision_is_served_by_the_mind_by_default(monkeypatch):
     assert LocalVisionClient(model="m").base_url == "http://127.0.0.1:8000/v1"
     monkeypatch.setenv("JARVIS_LOCAL_VISION_URL", "http://elsewhere:9/v1")
     assert LocalVisionClient(model="m").base_url == "http://elsewhere:9/v1"
+
+
+@pytest.mark.parametrize("is_painted, is_cleared", [(True, True), (True, False), (False, True), (False, False)])
+def test_the_jpeg_is_painted_and_cleared_only_if_its_picture_was(is_painted, is_cleared):
+    import base64
+
+    import numpy as np
+
+    from backend.core import painted_pictures, secret_vault
+    from backend.vision.local_vision_client import LocalVisionClient
+    shade = 10 + 2 * is_painted + is_cleared                       # (its own picture: marks go by content)
+    image = np.full((40, 80, 3), shade, np.uint8)
+    client = LocalVisionClient.__new__(LocalVisionClient)
+    client.max_dim = 80
+    with secret_vault.turn_scope():
+        if is_painted:
+            painted_pictures.record(image)
+        if is_cleared:
+            secret_vault.clear_frame(image)
+        part, size = client.encode(image)
+        head, _, data = part["image_url"]["url"].partition(",")
+        jpeg = base64.b64decode(data)
+        assert painted_pictures.all_painted([jpeg]) is is_painted
+        assert secret_vault.frame_is_cleared(jpeg) is is_cleared
+    assert part["type"] == "image_url" and head == "data:image/jpeg;base64" and size == (80, 40)

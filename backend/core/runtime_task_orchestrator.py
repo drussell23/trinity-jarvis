@@ -274,7 +274,9 @@ class RuntimeTaskOrchestrator:
         start = time.monotonic()
         ctx = context or {}
 
-        logger.info("[RuntimeTask] %s: %s", task_id, query)
+        # The goal its steps are judged under, and which revision of it (``voice_deep_brain.Goal``: the user
+        # changed the task that many times) -- a judgement is read against the goal it was made under.
+        logger.info("[RuntimeTask] %s (goal r%s): %s", task_id, ctx.get("goal_revision", 0), query)
 
         from backend.core.command_cancel import checkpoint, interrupted
 
@@ -1582,8 +1584,9 @@ class RuntimeTaskOrchestrator:
                  "buttons, fields, lists and menus, read by name through Accessibility and acted on "
                  "directly: about a second a step, nothing guessed from a screenshot. For anything "
                  "done inside an app (write a note, fill a form, pick a menu item, press a button) -- "
-                 "a page in Google Chrome too (its links, buttons and fields: play a video, click a "
-                 "result). "
+                 "What an app shows is read to plan its steps only where it may leave this Mac: in a browser, a "
+                 "password manager or a mail app it may not, and only one control named by the user can be "
+                 "pressed there (press). "
                  "Send a message here too: the plan is checked first, and a message to someone the user "
                  "did not name, or anything that deletes or buys, waits for their approval."),
         requires={"app_name": "the installed application to work in",
@@ -1591,7 +1594,8 @@ class RuntimeTaskOrchestrator:
         # Never a consent argument: whether a window of the user's may move is
         # the USER's to say (ghost_task: their own words, or their answer).
         optional={"background": {"type": "boolean",
-                                 "description": "true to work on JARVIS's own display out of the user's sight"}},
+                                 "description": "true to work on JARVIS's own display out of the user's sight"},
+                  "press": "the whole name, exactly as the user said it, of the one control the goal presses"},
         returns=("success, result (what was done, or why not), app, ended (done | failed | refused | "
                  "declined | no_controls | needs_sight | needs_plan | asked | limit), steps; ended=no_controls "
                  "means the app shows no readable controls, and ended=needs_sight that what is needed is not "
@@ -1617,7 +1621,7 @@ class RuntimeTaskOrchestrator:
             sid = str(step.get("step_id") or step.get("id") or "") or None
             outcome = await ghost_task.run_in_background(app, wanted, step_id=sid)
             return outcome.as_result()
-        outcome = await operate(app, wanted)
+        outcome = await operate(app, wanted, press=str(args.get("press") or "").strip())
         return outcome.as_result()
 
     @agent_action(
@@ -1874,9 +1878,11 @@ class RuntimeTaskOrchestrator:
             "target_app": "the application to open -- or, with url, the browser to show it in",
             "url": ("the web page to open, a full https:// address -- for a search, the "
                     "results page's address with the query in it"),
-            "path": "the file or folder to open (~ for the user's home)",
+            "path": ("the file or folder to open (~ for the user's home) -- never an application's "
+                     "name, and never together with url"),
         },
         one_of=("target_app", "url", "path"),
+        exclusive=(("url", "path"),),
         returns=("success, result, opened_kind (app | url | path), opened_app (the application "
                  "now showing it), opened_url, opened_path"),
         confirms={"target_app": "opened_app", "url": "opened_url", "path": "opened_path"},

@@ -18,6 +18,10 @@ them: what is off limits is never captured at all.
   notification and password surfaces among them -- and the user's forbidden
   apps) is never in a scope, named or granted or not. One evaluator decides
   both: :func:`permitted`.
+* ``whole_desktop`` is the other mode: every window is in the picture, so
+  nothing on the Mac is black to JARVIS. What it shows may include protected
+  pages, so it is LOCKED (:data:`SENDING_RULE_ENFORCED`) until the code that
+  keeps those from being sent exists; no policy opens the lock.
 * No scope, no stream: the native stream refuses to start without one
   (``StreamConfig.capture_scope``), whoever constructs it. A stream is made
   with its scope by :func:`scoped_stream`.
@@ -45,6 +49,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from pathlib import Path
 from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Mapping, Optional, Tuple
 
@@ -59,8 +64,23 @@ Scope = FrozenSet[Application]
 #: The keeper's name for ``recurring_failure`` (its pace and its saying).
 SITE = "capture_scope.keeper"
 
-#: The capture mode the policy must declare: only what is named is captured.
+#: The capture modes a policy may declare: only what is named, or everything.
 ALLOWLIST = "allowlist"
+WHOLE_DESKTOP = "whole_desktop"
+
+#: The whole desktop, where an application's name stands (the native
+#: CSightCapture/capture_scope.h has the same word). Never a bundle id.
+ANYTHING = "*"
+EVERYTHING: Scope = frozenset({(ANYTHING, 0)})
+#: What :func:`may_be_seen` answers for the whole desktop. Known by being THIS
+#: object: a list that merely holds the same word names nothing.
+ANY_NAME: FrozenSet[str] = frozenset({ANYTHING})
+
+#: Whether pictures and text of protected windows are kept from everything
+#: that leaves this Mac (the operator's rule W2(a), 2026-12-29). They are not
+#: yet: a look's picture goes to a cloud model as it was captured. Turned true
+#: by the change that enforces the rule, never by a setting.
+SENDING_RULE_ENFORCED = False
 
 
 class ScopeUnsettled(RuntimeError):
@@ -83,6 +103,20 @@ def _declared() -> Mapping[str, Any]:
     capture = policy_file.section("vision_loop").get("capture")
     scope = capture.get("scope") if isinstance(capture, Mapping) else None
     return scope if isinstance(scope, Mapping) else {}
+
+
+def whole_desktop() -> bool:
+    """Whether the policy asks for everything on the screen. Raises
+    :class:`ScopeUnsettled` when it does and the lock is on, and when the
+    policy cannot be read."""
+    try:
+        asked = _declared().get("mode") == WHOLE_DESKTOP
+    except Exception as exc:  # noqa: BLE001 -- what is asked for cannot be read: nothing is captured
+        raise ScopeUnsettled(f"the policy's capture scope cannot be read ({exc})") from None
+    if asked and not SENDING_RULE_ENFORCED:
+        raise ScopeUnsettled(f"vision_loop.capture.scope.mode is {WHOLE_DESKTOP!r}, and nothing yet keeps protected "
+                             "pages from being sent: nothing is captured")
+    return asked
 
 
 def allow_list() -> FrozenSet[str]:
@@ -108,17 +142,23 @@ def allow_list() -> FrozenSet[str]:
 def may_be_seen(granted: Iterable[str] = ()) -> FrozenSet[str]:
     """The bundle ids a stream may show now: the policy's allow list and what
     the stream's owner was *granted* for its lifetime (a grant ends with its
-    stream). Still subject to :func:`permitted`. Raises :class:`ScopeUnsettled`
-    as :func:`allow_list` does."""
+    stream). Still subject to :func:`permitted`. The whole desktop:
+    :data:`ANY_NAME`. Raises :class:`ScopeUnsettled` as :func:`allow_list`
+    and :func:`whole_desktop` do."""
+    if whole_desktop():
+        return ANY_NAME
     return allow_list() | frozenset(str(name).strip().lower() for name in granted)
 
 
 def permitted(bundle: str, names: FrozenSet[str]) -> bool:
     """May an application be captured? THE evaluator, for every stream:
     never one that is protected -- whoever named or granted it -- and
-    otherwise only one that is among *names*."""
+    otherwise only one that is among *names*. The whole desktop shows
+    everything; what of it may be SENT is another rule."""
+    if names is ANY_NAME:
+        return True
     norm = (bundle or "").strip().lower()
-    if not norm or protected_apps.is_protected_app(norm):
+    if not norm or norm == ANYTHING or protected_apps.is_protected_app(norm):
         return False
     return norm in names
 
@@ -146,7 +186,10 @@ def decide(stream: Any, names: FrozenSet[str]) -> Scope:
     """The scope now: of what the capture source tells *stream* is running,
     the :func:`permitted` ones among *names*. Blocking (the source is asked;
     the stream builds its next filter from the same answer). Raises
-    :class:`ScopeUnsettled` when the source does not say."""
+    :class:`ScopeUnsettled` when the source does not say. The whole desktop
+    needs no answer: what starts later is in it too."""
+    if names is ANY_NAME:
+        return EVERYTHING
     try:
         running = stream.capturable_applications()
     except RuntimeError as exc:
@@ -197,6 +240,7 @@ class ScopeKeeper:
         self.followed = False                          # the authorities' files are watched
         self.failure = ""                              # why the last try failed ("" when it held)
         self.changes = 0                               # filter changes applied
+        self._clock: Callable[[], float] = time.monotonic
 
     # -- lifecycle (on the loop) ---------------------------------------------
 
@@ -259,12 +303,14 @@ class ScopeKeeper:
         from backend.core import recurring_failure
         from backend.core.async_offload import call_off_loop
 
-        failures = 0
+        failures, ends = 0, None                       # ends: when the group being gathered is applied
         while True:
             retry_in: Optional[float] = None
             try:
-                await call_off_loop(self._settle)
+                waits = await call_off_loop(self._settle, ends is None or self._clock() < ends)
+                ends = self._group_ends(ends) if waits else None
                 failures, self.failure = 0, ""
+                retry_in = None if ends is None else max(0.0, ends - self._clock())
             except Exception as exc:  # noqa: BLE001 -- said and paced; the stream keeps no frame it should not
                 failures += 1
                 self.failure = str(exc)
@@ -274,10 +320,15 @@ class ScopeKeeper:
                 retry_in = delay if (delay > 0 or failures == 1) else None
             await self._next(due, retry_in)
 
+    def _group_ends(self, ends: Optional[float]) -> float:
+        """Apps that start together are one change: ``filter_debounce_ms``
+        after the first of them, however many follow."""
+        return self._clock() + setting("filter_debounce_ms") / 1000.0 if ends is None else ends
+
     @staticmethod
     async def _next(due: asyncio.Event, retry_in: Optional[float]) -> None:
-        """Until an event says the scope may have changed, or (after a
-        failure) until it is time to try again."""
+        """Until an event says the scope may have changed, or it is time to
+        apply a group or (after a failure) to try again."""
         try:
             await asyncio.wait_for(due.wait(), timeout=retry_in)
         except asyncio.TimeoutError:
@@ -291,10 +342,11 @@ class ScopeKeeper:
         self._stream.quarantine()
         self._held = True
 
-    def _settle(self) -> None:
-        """Make the stream's scope true. Raises :class:`ScopeUnsettled` when
-        it cannot be -- with the gate shut whenever the applied scope is, or
-        may be, wrong."""
+    def _settle(self, gathering: bool = False) -> bool:
+        """Make the stream's scope true. *gathering*: a change that hides
+        nothing is left for its group (True); one that must hide something is
+        made at once. Raises :class:`ScopeUnsettled` when it cannot be -- with
+        the gate shut whenever the applied scope is, or may be, wrong."""
         from backend.core import policy_file
 
         try:
@@ -306,9 +358,10 @@ class ScopeKeeper:
         if not all(permitted(bundle, names) for bundle in bundles(self._applied)):
             self._hold()                               # before anything slower: it is in the frames NOW
         wanted = decide(self._stream, names)
-        if wanted == self._applied and not self._held:
-            return
+        if not self._held and (gathering or wanted == self._applied):
+            return wanted != self._applied
         self._apply(wanted)
+        return False
 
     def _apply(self, wanted: Scope) -> None:
         epoch = self._stream.set_scope(bundles(wanted), [], setting("update_timeout_ms"))
@@ -320,5 +373,5 @@ class ScopeKeeper:
         logger.info("[CaptureScope] the capture scope changed (epoch %d): %d applications", epoch, len(wanted))
 
 
-__all__ = ["ALLOWLIST", "Application", "Scope", "ScopeKeeper", "ScopeUnsettled", "allow_list", "allowed",
-           "authority_paths", "bundles", "decide", "may_be_seen", "permitted", "scoped_stream", "setting"]
+__all__ = ["ALLOWLIST", "ANYTHING", "ANY_NAME", "Application", "EVERYTHING", "Scope", "ScopeKeeper", "ScopeUnsettled", "allow_list", "allowed",
+           "authority_paths", "bundles", "decide", "may_be_seen", "permitted", "scoped_stream", "setting", "whole_desktop"]

@@ -79,6 +79,7 @@ from backend.core.ouroboros.governance.repair_tree import (
     RepairBranch,
     RepairTreeResult,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.RepairTreeArchive")
 
@@ -292,7 +293,7 @@ class TreeArchive:
                 now = time.time()
                 for layer in result.layers:
                     for branch in layer.branches:
-                        ref = f"b-{self._next_seq}"
+                        ref = f"{ref_prefixes.REPAIR_BRANCH}{self._next_seq}"
                         self._next_seq += 1
                         entry = ArchivedBranch(
                             ref=ref,

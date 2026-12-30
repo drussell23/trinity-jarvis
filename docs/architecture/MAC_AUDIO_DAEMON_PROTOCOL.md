@@ -2,7 +2,7 @@
 
 The Mac audio daemon (`JARVIS-Apple/JARVISKit/Sources/jarvis-audiod`, engine in
 `JARVISAudio`) and the backend (`backend/audio/mac_audio_link.py`) talk over one
-local channel. The Swift framing is `JARVISAudio/Wire.swift`; both sides are
+local channel. The Swift framing is `JARVISLink/Wire.swift`; both sides are
 tested against the same vectors (`ChannelTests.sharedVector`,
 `tests/audio/test_mac_audio_link.py::test_shared_vector_matches_the_swift_side`).
 

@@ -143,6 +143,10 @@ class FramePipeline:
         side by side.
     """
 
+    #: What makes the native stream (sight_daemon.Capture), and the folder of its ring's wake channel.
+    _engine: Any = None
+    _wake_dir = ""
+
     def __init__(
         self,
         use_sck: bool = True,
@@ -213,7 +217,7 @@ class FramePipeline:
         """Does this host have a capture backend the pipeline runs on without
         a macOS display stack? Windows: the desktop agent, which renders the
         current virtual desktop with PrintWindow (backend/vision/windows_desktop).
-        Every other backend here (SCK, its SHM bridge, `screencapture`) is
+        Every other backend here (SCK, its SHM bridge) is
         macOS's; without one the pipeline ran in mock mode and produced no
         frames on Windows."""
         return sys.platform == "win32"
@@ -300,7 +304,7 @@ class FramePipeline:
 
         Callback signature: callback(frame: np.ndarray, frame_number: int, timestamp: float)
         Async callbacks (coroutines) are awaited; sync callbacks are called directly.
-        Used by VisionIntelligenceHub to feed frames to intelligence modules.
+        Used by sight's understand stage (backend/vision/understand/engine.py).
         """
         self._frame_subscribers.append(callback)
 
@@ -440,15 +444,16 @@ class FramePipeline:
     # correct backend IMMEDIATELY. Never attempt a known-doomed path.
     #
     # VISION_CAPTURE_BACKEND env var:
-    #   "auto" (default) — SHM bridge (SCK thread → SHM → asyncio poll) in asyncio,
-    #                       falls back to CoreGraphics subprocess if SHM fails
-    #   "shm"            — force SHM bridge (SCK in thread, poll from asyncio)
-    #   "coregraphics"   — force CG subprocess (always safe, ~3fps)
+    #   "auto" (default) — on the Mac, jarvis-sightd's stream (sight_daemon) through
+    #                       the shared-memory ring; on Windows, the desktop agent
+    #   "shm"            — the same stream, whatever the system
     #   "sck"            — force SCK direct (only for dedicated CFRunLoop thread)
+    # There is no other: a stream that cannot run says why, and nothing stands in for it.
 
     @capture_gate.gated
     async def _sck_capture_loop(self) -> None:
-        """Capability-gated capture backend selection. Zero dead time."""
+        """The one capture backend this host has, run until it ends."""
+        from backend.vision import stream_supervisor
         backend = os.environ.get("VISION_CAPTURE_BACKEND", "auto").lower()
 
         if backend == "windows_desktop" or (backend == "auto" and sys.platform == "win32"):
@@ -457,8 +462,8 @@ class FramePipeline:
 
         if self.targeted and backend not in ("auto", "shm"):
             # The other backends capture the MAIN display whatever was asked
-            # (`screencapture -m`; a window-only SCK stream): a stream of
-            # JARVIS's own display would have been the user's screen.
+            # (a window-only SCK stream): a stream of JARVIS's own display
+            # would have been the user's screen.
             raise RuntimeError(f"the {backend!r} capture backend cannot capture display {self._display_id} / "
                                f"window {self._window_id}: only the SCK shared-memory bridge can")
 
@@ -468,48 +473,17 @@ class FramePipeline:
             await self._sck_stream_loop()
             return
 
-        if backend == "coregraphics":
-            # Explicit CG override
-            logger.info(
-                "[FramePipeline] Backend forced to CoreGraphics via VISION_CAPTURE_BACKEND "
-                "(vision_capture_mode=coregraphics)"
-            )
-            await self._coregraphics_capture_loop()
-            return
-
-        if backend == "shm":
-            # Explicit SHM override
-            logger.info("[FramePipeline] Backend forced to SHM via VISION_CAPTURE_BACKEND")
-            await self._shm_capture_loop()
-            return
-
-        # --- Auto mode: SHM bridge is the primary path ---
-        # SCK runs in a dedicated thread with its own CFRunLoop pump.
-        # Frames land in SHM ring buffer. Python polls SHM from asyncio.
-        # This completely bypasses the "asyncio can't pump CFRunLoop" problem.
-        # Falls back to CoreGraphics subprocess ONLY if SHM fails to start.
-        logger.info("[FramePipeline] Auto mode — attempting SHM bridge (SCK thread → SHM → asyncio poll)")
-        from backend.vision import stream_supervisor
+        if backend not in ("auto", "shm"):
+            raise RuntimeError(f"there is no {backend!r} capture backend (VISION_CAPTURE_BACKEND)")
         try:
             await self._shm_capture_loop()
         except (stream_supervisor.StreamStalled, stream_supervisor.StreamTerminated):
-            raise                                    # the supervisor's: never a reason to change backend
+            raise                                    # the supervisor's own word: not a failure to say again
         except Exception as exc:
-            if self.targeted or self.failure_terminal:
-                # (A capture the user stopped, or one not authorised, is not
-                # resumed by another backend either.)
-                # No capture of the main display stands in for the display or
-                # window asked for: the stream fails, and says why.
-                logger.error("[FramePipeline] the stream of display %s / window %s failed: %s",
-                             self._display_id, self._window_id, exc)
-                self.failure = str(exc)
-                raise
-            logger.warning(
-                "[FramePipeline] SHM bridge failed (%s), falling back to "
-                "CoreGraphics subprocess",
-                exc,
-            )
-            await self._coregraphics_capture_loop()
+            logger.error("[FramePipeline] the stream of display %s / window %s failed: %s",
+                         self._display_id or "main", self._window_id, exc)
+            self.failure = str(exc)
+            raise
 
     async def _run_capture(self) -> None:
         """The pipeline's own capture task. Its outcome is said through
@@ -764,6 +738,19 @@ class FramePipeline:
         if hasattr(self, "_sck_thread_stop"):
             self._sck_thread_stop.set()
 
+    def _not_started(self) -> RuntimeError:
+        """Why the stream did not start, and whether asking again can ever help."""
+        from backend.vision import stream_liveness
+        self.failure_terminal = self._start_state in stream_liveness.TERMINAL
+        return RuntimeError(self._start_error or "the capture stream did not start")
+
+    async def _ready_sight(self) -> None:
+        """The process that captures (jarvis-sightd), built and serving, before a stream is asked of it."""
+        from backend.vision import sight_daemon
+        daemon = sight_daemon.get_sight_daemon()
+        await daemon.prepare()
+        self._engine, self._wake_dir = sight_daemon.Capture(daemon, self._extension), str(daemon.folder)
+
     def _scoped_stream(self, target_fps: int, buffer_frames: int) -> Any:
         """This pipeline's native stream made with its capture scope, not yet
         started, and that scope. What it may see: only the running apps that
@@ -771,7 +758,7 @@ class FramePipeline:
         (capture_scope). Not decided, no stream starts. Blocking."""
         from backend.vision import capture_scope
 
-        return capture_scope.scoped_stream(self._extension, self._window_id,
+        return capture_scope.scoped_stream(self._engine, self._window_id,
                                            self._native_config(target_fps, buffer_frames), self._granted_apps)
 
     def _start_sck_background_thread(self, target_fps: int, buffer_frames: int) -> bool:
@@ -863,6 +850,8 @@ class FramePipeline:
             self.failure_terminal = exc.terminal
             raise RuntimeError(exc.reason) from None
 
+        await self._ready_sight()
+
         # (A ring a crashed session left is reclaimed by the writer itself:
         # it creates its ring exclusively, and a ring whose writer is dead is
         # unlinked and made anew -- shm_frame_bridge.h.)
@@ -877,15 +866,13 @@ class FramePipeline:
         buffer_frames = max(1, round(capture_setting("buffer_frames")))
         started = await asyncio.to_thread(self._start_sck_background_thread, target_fps, buffer_frames)
         if not started:
-            from backend.vision import stream_liveness
-            self.failure_terminal = self._start_state in stream_liveness.TERMINAL
-            raise RuntimeError(self._start_error or "the capture stream did not start")
+            raise self._not_started()
 
         # Phase 2: the ring exists once the stream has started (its writer
         # creates it before start returns, or the start fails with why). Open
         # it, and WAIT on its wake: the writer wakes this loop once per burst
         # of commits, and its end of file is the stream ending -- no polling.
-        reader = ShmFrameReader(self._ring)
+        reader = ShmFrameReader(self._ring, self._wake_dir)
         if not reader.open():
             self._sck_thread_stop.set()
             raise RuntimeError(f"the shared-memory ring {self._ring.decode()} (display "
@@ -953,7 +940,7 @@ class FramePipeline:
                     if frame is None:
                         break
                     if keep:
-                        # Kept, and handed to its subscribers (intelligence hub, etc.)
+                        # Kept, and handed to its subscribers (sight's understand stage)
                         await self._deliver(frame)
                 if not alive:
                     self.failure = f"the capture stream of {self._ring.decode()} ended"
@@ -1068,79 +1055,3 @@ class FramePipeline:
         except asyncio.CancelledError:
             logger.debug("Windows desktop capture loop cancelled")
             raise
-
-    async def _coregraphics_capture_loop(self) -> None:
-        """Subprocess-based screen capture via macOS screencapture command.
-
-        Native capture APIs (both SCK and CoreGraphics C++ extensions) hang
-        when called from thread pool threads in the asyncio process — they
-        need framework initialization that thread pool threads lack.
-
-        The screencapture command is a SEPARATE PROCESS with its own framework
-        context. It is the structurally correct capture method for an asyncio
-        host. Not a fallback — the primary reliable path.
-
-        Captures at ~2-3 FPS (subprocess overhead). Sufficient for VisionCortex
-        continuous awareness and the agentic vision loop.
-        """
-        import tempfile as _tf
-        from PIL import Image as _Image
-
-        target_fps = capture_setting("coregraphics_fps")
-        interval = 1.0 / target_fps
-        tmp_path = os.path.join(_tf.gettempdir(), f"jarvis_capture_{os.getpid()}.png")
-
-        logger.info(
-            "[FramePipeline] Subprocess capture running at %gfps "
-            "(vision_capture_mode=subprocess)",
-            target_fps,
-        )
-
-        try:
-            while self._running:
-                try:
-                    proc = await asyncio.create_subprocess_exec(
-                        capture_gate.screencapture(), "-x", "-m", "-C", tmp_path,
-                        stdout=asyncio.subprocess.DEVNULL,
-                        stderr=asyncio.subprocess.DEVNULL,
-                    )
-                    await asyncio.wait_for(proc.wait(), timeout=5.0)
-
-                    if proc.returncode == 0:
-                        try:
-                            img = _Image.open(tmp_path)
-                            img_rgb = img.convert("RGB")
-                            img_array = np.array(img_rgb)
-
-                            self._frame_counter += 1
-                            frame = FrameData(
-                                data=img_array,
-                                width=img_array.shape[1],
-                                height=img_array.shape[0],
-                                timestamp=time.time(),
-                                frame_number=self._frame_counter,
-                                scale_factor=2.0,
-                            )
-
-                            if self._should_process(frame):
-                                await self._deliver(frame)
-                        except Exception as exc:
-                            logger.debug("[FramePipeline] Frame read error: %s", exc)
-
-                except asyncio.TimeoutError:
-                    logger.debug("[FramePipeline] screencapture timed out (5s)")
-                except Exception as exc:
-                    logger.debug("[FramePipeline] Capture error: %s", exc)
-
-                await asyncio.sleep(interval)
-
-        except asyncio.CancelledError:
-            logger.debug("Subprocess capture loop cancelled")
-            raise
-        except Exception as exc:
-            logger.exception("Subprocess capture loop error: %s", exc)
-        finally:
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass

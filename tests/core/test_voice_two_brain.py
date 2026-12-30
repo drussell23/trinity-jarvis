@@ -108,12 +108,29 @@ def silent_ladder(monkeypatch) -> None:
     monkeypatch.setattr(progress_feedback, "policy", lambda: progress_feedback.Policy())
 
 
+#: The ladder's work cue in these tests. The policy file sets none (2026-12-28: no stock line;
+#: test_progress_feedback pins that), so the mechanism -- a cue that IS set is said before any
+#: gate, once a turn -- is tested with a cue of the tests' own (the ``world`` fixture sets it).
+WORK_CUE = "In hand."
+
+
+def own_ground(monkeypatch, tmp_path) -> None:
+    """A folder of the test's own (every .jarvis ledger the transport writes lands there), and
+    the policy file's ladder with the tests' work cue set."""
+    import dataclasses
+
+    monkeypatch.chdir(tmp_path)
+
+    from backend.core import progress_feedback
+    shipped = progress_feedback.policy()
+    monkeypatch.setattr(progress_feedback, "policy", lambda: dataclasses.replace(shipped, work_cue=WORK_CUE))
+
+
 def on_it() -> str:
     """What the turn's ladder says when the fast brain's first word is a
-    tool call (``progress_feedback``, stage 1B): the turn's own cue, said
+    tool call (``progress_feedback``, stage 1B) and a work cue is set: said
     before any gate -- it claims no action, only that the request is in hand."""
-    from backend.core import progress_feedback
-    return progress_feedback.policy().work_cue
+    return WORK_CUE
 
 
 @pytest.fixture
@@ -123,7 +140,7 @@ def world(monkeypatch, tmp_path):
     from backend.core.ouroboros.governance import paid_lanes
     from backend.core.supervisor import unified_voice_orchestrator as uvo
 
-    monkeypatch.chdir(tmp_path)  # every .jarvis ledger the transport writes lands here
+    own_ground(monkeypatch, tmp_path)
     for name in ("JARVIS_AEGIS_URL", "JARVIS_AEGIS_BOOTSTRAP_PSK", "HTTP_PROXY", "HTTPS_PROXY",
                  "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy",
                  "JARVIS_PAID_LANES_STANDBY", "JARVIS_STANDBY_DOUBLEWORD_API_KEY",
@@ -1786,3 +1803,16 @@ def test_progress_is_told_what_was_done_never_what_it_found(world, monkeypatch):
     assert ("step_done", "check the calendar") in seen
     assert not any("W2" in text for _, text in seen)
     assert "never what it found" in tb._PROGRESS_SYSTEM
+
+
+# ------------------------------------------------------------------ what it tells the user is its own
+def test_every_hand_over_asks_for_the_models_own_words_and_gives_it_none_to_copy():
+    """One description of "say" for the three hand-over tools, and no ready-made line in it or in
+    the fast brain's prompt: a line given as an example was the line the user heard every time."""
+    from backend.core import voice_two_brain as vtb
+
+    said = [tool["function"]["parameters"]["properties"]["say"]["description"]
+            for tool in (vtb.delegate_tool(), vtb.amend_tool("a task"), vtb.resume_tool())]
+    assert said == [vtb.SAY_DESCRIPTION] * 3
+    for text in (vtb.SAY_DESCRIPTION, vtb.fast_system("")):
+        assert "your own" in text and "for example" not in text

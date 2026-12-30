@@ -38,11 +38,15 @@ def loop(monkeypatch):
 
 class Activator:
     def __init__(self, starts=True):
-        self.starts, self.asked = starts, 0
+        self.starts, self.asked, self.reads = starts, 0, 0
 
     async def ensure_vision(self):
         self.asked += 1
         return self.starts
+
+    def reading(self):
+        """Each in-process read of the stream is the task's lease use."""
+        self.reads += 1
 
 
 @pytest.fixture
@@ -100,24 +104,24 @@ def test_the_cascade_names_where_the_frame_came_from_and_never_starts_a_live_str
     monkeypatch.setattr(loop, "_try_shm_direct", read)
     assert asyncio.run(loop._capture_cu_png()) == "started-frame"
     assert loop._capture_source == "stream_started" and activator.asked == 1
+    assert activator.reads >= 1                                      # the read used the task's lease
 
 
-def test_a_stream_that_cannot_start_falls_to_screencapture(loop, stream_policy, monkeypatch, caplog):
+def test_a_stream_that_cannot_start_is_said_and_nothing_captures_instead(loop, stream_policy, monkeypatch, caplog):
     import sys
     from backend.vision import vision_activator
     refused = Activator(starts=False)
     monkeypatch.setattr(vision_activator.VisionActivator, "get_instance", staticmethod(lambda: refused))
     frames(loop, monkeypatch, [None])
 
-    async def fallback():
-        return "screencapture-frame"
-    monkeypatch.setattr(loop, "_screencapture_fallback", fallback)
+    async def spawned(*argv, **_kwargs):
+        raise AssertionError(f"a subprocess was asked: {argv}")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawned)
     caplog.set_level(logging.INFO, logger="backend.vision.lean_loop")
     assert asyncio.run(loop._start_stream_and_read()) is None
     assert any("could not be started" in r.getMessage() for r in caplog.records)
     if sys.platform != "win32":
-        assert asyncio.run(loop._capture_cu_png()) == "screencapture-frame"
-        assert loop._capture_source == "screencapture"
+        assert asyncio.run(loop._capture_cu_png()) is None
 
 
 def test_a_stream_that_gives_no_frame_in_time_is_said_and_not_waited_past_its_bound(loop, activator, monkeypatch,

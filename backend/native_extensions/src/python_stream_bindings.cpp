@@ -337,6 +337,8 @@ PYBIND11_MODULE(fast_capture_stream, m) {
              "The source applied the filter of *epoch* at *host_time*; False when a newer change was asked for since")
         .def("admit", &scope::FilterGate::admit, py::arg("display_time"),
              "The epoch a frame displayed at *display_time* is kept under; 0: quarantined")
+        .def("in_force", &scope::FilterGate::in_force, py::arg("epoch"),
+             "Whether *epoch* is confirmed and nothing was asked for since: a picture taken through it may be kept")
         .def("requested", &scope::FilterGate::requested)
         .def("applied", &scope::FilterGate::applied)
         .def("quarantined", &scope::FilterGate::quarantined)
@@ -359,7 +361,7 @@ PYBIND11_MODULE(fast_capture_stream, m) {
 
     py::class_<shm::ShmFrameReader>(m, "RingReader",
         "Reads a frame ring: refuses one of another layout, and returns only whole frames (seqlock), copied")
-        .def(py::init<std::string>(), py::arg("name"))
+        .def(py::init<std::string, std::string>(), py::arg("name"), py::arg("wake_dir") = "")
         .def("open", &shm::ShmFrameReader::open, "Map the ring; False (with last_error) when it cannot be read")
         .def("close", &shm::ShmFrameReader::close)
         .def("counter", &shm::ShmFrameReader::counter, "Frames committed so far")
@@ -376,10 +378,10 @@ PYBIND11_MODULE(fast_capture_stream, m) {
         .def("stream_state", &shm::ShmFrameReader::stream_state, "What the stream is doing (ring_layout()['states'])")
         .def("last_error_code", &shm::ShmFrameReader::last_error_code, "The source's error code with the last stop (0: none)")
         .def("probe", &shm::ShmFrameReader::probe,
-             "Be woken by the next delivery, a frame written or not (False: the writer is not in this process)")
+             "Be woken by the next delivery, a frame written or not (False: no channel to the writer)")
         .def("wake_fd", &shm::ShmFrameReader::wake_fd,
              "The fd to wait on for the next frame (readable on a commit, end of file when the writer is gone); "
-             "-1 when the writer is not in this process")
+             "-1 when there is no channel to the writer (in this process, or in wake_dir)")
         .def("ack_wake", &shm::ShmFrameReader::ack_wake,
              "Take the wake before reading: 1 awake, 0 the writer is gone, -1 no channel")
         .def_property_readonly("is_open", &shm::ShmFrameReader::is_open)
@@ -479,12 +481,29 @@ PYBIND11_MODULE(fast_capture_stream, m) {
 
     py::class_<shm::ShmFrameWriter>(m, "RingWriter",
         "Writes a frame ring it owns (a capture stream's own; here for tests of the ring)")
-        .def(py::init<std::string>(), py::arg("name"))
+        .def(py::init<std::string, std::string>(), py::arg("name"), py::arg("wake_dir") = "")
         .def("open", &shm::ShmFrameWriter::open, py::arg("width"), py::arg("height"), py::arg("channels") = 4,
              "Create the ring exclusively; False (with last_error) when another live writer holds it")
         .def("close", &shm::ShmFrameWriter::close)
         .def_property_readonly("is_open", &shm::ShmFrameWriter::is_open)
         .def_property_readonly("last_error", &shm::ShmFrameWriter::last_error)
+        .def("write_delivered", [](shm::ShmFrameWriter& writer, py::array_t<uint8_t, py::array::c_style> pixels,
+                                   uint32_t width, uint64_t timestamp_ns, uint64_t filter_epoch, py::list dirty) {
+                if (pixels.ndim() != 2 || static_cast<uint64_t>(pixels.shape(1)) < static_cast<uint64_t>(width) * 4) {
+                    throw std::invalid_argument("rows of at least width * 4 bytes");
+                }
+                shm::FrameInfo info;
+                info.filter_epoch = filter_epoch;
+                for (auto item : dirty) {
+                    auto r = item.cast<std::tuple<double, double, double, double>>();
+                    shm::add_dirty(info, std::get<0>(r), std::get<1>(r), std::get<2>(r), std::get<3>(r));
+                }
+                return writer.write_delivered(pixels.data(), width, static_cast<uint32_t>(pixels.shape(0)),
+                                              static_cast<uint32_t>(pixels.shape(1)), timestamp_ns, info);
+             },
+             py::arg("pixels"), py::arg("width"), py::arg("timestamp_ns"), py::arg("filter_epoch"),
+             py::arg("dirty") = py::list(),
+             "A frame as a capture source delivers it (rows of bytes, padding included); False: of another size")
         .def("write", [](shm::ShmFrameWriter& writer, py::buffer pixels, uint64_t timestamp_ns, py::object status,
                          py::object dirty, py::object source_size, py::object content_rect, float content_scale,
                          float scale_factor, uint64_t display_time_ns, uint64_t filter_epoch) {

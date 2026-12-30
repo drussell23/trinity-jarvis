@@ -467,7 +467,7 @@ def test_the_pipelines_stream_is_given_its_scope_before_it_starts_and_its_keeper
     from backend.vision.realtime.frame_pipeline import FramePipeline
     made = []
     pipeline = FramePipeline(use_sck=True, display_id=16)
-    pipeline._extension = _scripted_extension([TERMINAL, VAULT, BANNERS, EDITOR], made)
+    pipeline._extension = pipeline._engine = _scripted_extension([TERMINAL, VAULT, BANNERS, EDITOR], made)
     try:
         assert pipeline._start_sck_background_thread(15, 3) is True
         assert made[0].config.capture_scope == ["com.apple.Terminal", "com.example.editor"]
@@ -481,7 +481,7 @@ def test_what_a_pipeline_was_granted_reaches_its_streams_scope_and_its_keeper():
     from backend.vision.realtime.frame_pipeline import FramePipeline
     made = []
     pipeline = FramePipeline(use_sck=True, display_id=16, granted_apps=["com.example.other"])
-    pipeline._extension = _scripted_extension([TERMINAL, OTHER, VAULT], made)
+    pipeline._extension = pipeline._engine = _scripted_extension([TERMINAL, OTHER, VAULT], made)
     try:
         assert pipeline._start_sck_background_thread(15, 3) is True
         assert made[0].config.capture_scope == ["com.apple.Terminal", "com.example.other"]
@@ -494,7 +494,7 @@ def test_a_pipeline_whose_scope_cannot_be_decided_makes_no_stream_and_says_why()
     from backend.vision.realtime.frame_pipeline import FramePipeline
     made = []
     pipeline = FramePipeline(use_sck=True, display_id=16)
-    pipeline._extension = _scripted_extension([TERMINAL], made,
+    pipeline._extension = pipeline._engine = _scripted_extension([TERMINAL], made,
                                               fail="the capture source did not say what can be shared")
     assert pipeline._start_sck_background_thread(15, 3) is False
     assert "stopped" not in made[0].log and pipeline.scope_keeper is None and pipeline._native_stream is None

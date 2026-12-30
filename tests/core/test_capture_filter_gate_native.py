@@ -252,3 +252,44 @@ def test_the_bytes_at_the_filter_offsets_match(ring):
     finally:
         mm.close()
     assert (in_slot, newest, refused) == (7, 7, 4)
+
+
+# ------------------------------------------------------------------ a picture taken on request, and the one write rule
+def test_a_picture_taken_on_request_is_kept_only_under_the_filter_in_force():
+    gate = ext().FilterGate()
+    assert not gate.in_force(0)
+    first = gate.begin()
+    assert gate.in_force(first) and not gate.in_force(first + 1)
+    second = gate.request()
+    assert not gate.in_force(first) and not gate.in_force(second)      # a change is in flight: neither
+    gate.confirm(second, 500)
+    assert gate.in_force(second) and not gate.in_force(first)
+    assert gate.admit(400) == 0                                        # it proved nothing for a queued frame
+
+
+def rows(width, height, pad=0):
+    """Rows of BGRA whose first byte names the pixel's column, the second its row; *pad* bytes after each."""
+    made = np.full((height, width * 4 + pad), 255, dtype=np.uint8)
+    made[:, 0:width * 4:4] = np.arange(width, dtype=np.uint8)
+    made[:, 1:width * 4:4] = np.arange(height, dtype=np.uint8)[:, None]
+    return made
+
+
+@pytest.mark.parametrize("factor, pad", [(1, 0), (1, 64), (2, 0), (2, 64), (3, 0)])
+def test_a_delivered_frame_is_fitted_to_the_ring_by_a_whole_factor(ring, factor, pad):
+    writer, reader, _name = ring()
+    delivered = rows(W * factor, H * factor, pad)
+    assert writer.write_delivered(delivered, W * factor, 1000, 7, [(4 * factor, 2 * factor, 8 * factor, 6 * factor)])
+    pixels = reader.read_latest(0, False)[0]
+    assert (pixels[:, :, 0] == np.arange(W) * factor).all()
+    assert (pixels[:, :, 1] == (np.arange(H) * factor)[:, None]).all()
+    entry = reader.changes_since(0)["changes"][-1]
+    assert entry["filter_epoch"] == 7 and entry["dirty"] == [(4.0, 2.0, 8.0, 6.0)]
+    assert entry["size"] == (W, H) and entry["source_size"] == (W * factor, H * factor)
+
+
+@pytest.mark.parametrize("width, height", [(W + 1, H), (W, H + 1), (W * 2, H), (W, H * 2), (W // 2, H // 2)])
+def test_a_frame_of_another_size_is_never_written(ring, width, height):
+    writer, reader, _name = ring()
+    assert not writer.write_delivered(rows(width, height), width, 1000, 7)
+    assert reader.counter() == 0

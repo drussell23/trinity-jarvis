@@ -25,6 +25,7 @@ from backend.core import spend_estimate as se
 from backend.core import spend_ledger as sl
 from backend.core import voice_brain_lane as lane
 from backend.core.ouroboros.governance import candidate_generator as cg
+from backend.core.ouroboros.governance import claude_circuit_breaker as ccb
 from backend.core.ouroboros.governance import economic_admission as ea
 from backend.core.ouroboros.governance import metered_claude as mc
 from backend.core.ouroboros.governance import paid_lanes
@@ -40,6 +41,8 @@ COLD_OUTPUT = 3072                      # allocator.cold_start: 2048 tokens x 1.
 @pytest.fixture(autouse=True)
 def gates(tmp_path, monkeypatch):
     path = tmp_path / "spend" / "ledger.db"
+    ccb.reset_singleton_for_tests()                          # another test may have left Claude's breaker open
+    monkeypatch.setenv("JARVIS_DW_SURFACE_HEALTH_PATH", str(tmp_path / "dw_surface_health.json"))
     monkeypatch.setattr(sl, "ledger_path", lambda: path)
     for env in ("JARVIS_CLAUDE_DAILY_CAP_USD", "JARVIS_DW_DAILY_CAP_USD", "JARVIS_CLAUDE_ENABLED", "JARVIS_DW_ENABLED",
                 paid_lanes.MASTER_ENV, "JARVIS_PROVIDER_CLAUDE_DISABLED", "JARVIS_PROVIDER_DOUBLEWORD_DISABLED"):

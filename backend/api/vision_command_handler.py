@@ -373,8 +373,6 @@ class VisionCommandHandler:
         # ===========================================================
         # IntelligentCommandHandler init is synchronous and can hang:
         # - Swift router initialization
-        # - ClaudeCommandInterpreter API calls
-        # - ClaudeVisionChatbot creation
         # ===========================================================
         handler_init_timeout = float(os.getenv("JARVIS_HANDLER_INIT_TIMEOUT", "5"))
 

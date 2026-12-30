@@ -101,6 +101,7 @@ from backend.core.ouroboros.governance.dw_egress_interceptor import (
     egress_interceptor_enabled,
     sanitize_egress_body,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -3384,7 +3385,7 @@ class DoublewordProvider:
             resolve_diff_capability_for_model,
             resolve_force_full_content,
         )
-        operation_id = getattr(ctx, "op_id", "") or f"dw-{int(time.time())}"
+        operation_id = getattr(ctx, "op_id", "") or f"{ref_prefixes.DOUBLEWORD_OP}{int(time.time())}"
         _effective_model = self._resolve_effective_model(ctx)
 
         # ── Slice 18: BATCH ADMISSION ────────────────────────────────────

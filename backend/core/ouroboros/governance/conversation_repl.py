@@ -55,6 +55,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,7 @@ CONVERSATION_REPL_SCHEMA_VERSION: str = "conversation_repl.1"
 
 # Bookmark ref prefix — joins the canonical artifact-ref family
 # (t-N / d-N / o-N / n-N / p-N / q-N → bk-N).
-BOOKMARK_REF_PREFIX: str = "bk-"
+BOOKMARK_REF_PREFIX: str = ref_prefixes.BOOKMARK
 
 _DEFAULT_RECENT_LIMIT: int = 20
 _MAX_RECENT_LIMIT: int = 500
@@ -1288,20 +1289,19 @@ def register_shipped_invariants() -> list:
     def _validate_ref_prefix_pinned(
         tree: "_ast.Module", source: str,  # noqa: ARG001
     ) -> tuple:
-        """bk-N prefix bytes-pinned for cross-substrate ref family
-        compatibility."""
+        """The bookmark prefix is the registry's (``ref_prefixes.BOOKMARK``,
+        whose bytes the registry's tests pin): one owner per prefix."""
         for node in _ast.walk(tree):
             if (
                 isinstance(node, _ast.AnnAssign)
                 and isinstance(node.target, _ast.Name)
                 and node.target.id == "BOOKMARK_REF_PREFIX"
-                and isinstance(node.value, _ast.Constant)
-                and node.value.value == "bk-"
+                and ref_prefixes.value_of(node.value) == ref_prefixes.BOOKMARK
             ):
                 return ()
         return (
-            "BOOKMARK_REF_PREFIX must equal 'bk-' to slot into "
-            "the t-N/d-N/o-N/n-N/p-N/q-N artifact-ref family",
+            "BOOKMARK_REF_PREFIX must be ref_prefixes.BOOKMARK: every "
+            "reference prefix is declared once, in backend/core/ref_prefixes.py",
         )
 
     def _validate_resume_resanitizes(
@@ -1356,7 +1356,7 @@ def register_shipped_invariants() -> list:
             invariant_name="conversation_repl_ref_prefix_pinned",
             target_file=target,
             description=(
-                "BOOKMARK_REF_PREFIX = 'bk-' bytes-pinned."
+                "BOOKMARK_REF_PREFIX is the registry's (ref_prefixes.BOOKMARK)."
             ),
             validate=_validate_ref_prefix_pinned,
         ),

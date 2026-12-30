@@ -15,6 +15,10 @@ from __future__ import annotations
 
 import asyncio
 import os
+import socket
+import subprocess
+import sys
+
 import pytest
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -84,38 +88,108 @@ class TestPortPidDetection:
         finally:
             await manager.close()
 
-    @pytest.mark.asyncio
-    async def test_get_port_pid_filters_to_listen_state(self):
-        """
-        Verify that _get_port_pid uses lsof with -sTCP:LISTEN filter.
-        """
+
+class TestOnlyTheListenerHoldsThePort:
+    """A process that is merely connected to a port is never its owner, and is
+    never stopped to free it. This process listens; a child of the test, which
+    does nothing else, is connected."""
+
+    CLIENT = (
+        "import socket, sys\n"
+        "s = socket.create_connection(('127.0.0.1', int(sys.argv[1])))\n"
+        "print('connected', flush=True)\n"
+        "sys.stdin.read()\n"
+    )
+    LISTENER = (
+        "import socket, sys\n"
+        "s = socket.socket(); s.bind(('127.0.0.1', 0)); s.listen()\n"
+        "print(s.getsockname()[1], flush=True)\n"
+        "sys.stdin.read()\n"
+    )
+
+    @staticmethod
+    def _child(code, *args):
+        return subprocess.Popen([sys.executable, "-c", code, *args], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, text=True)
+
+    @staticmethod
+    def _end(child):
+        child.kill()
+        child.wait()
+        child.stdin.close()
+        child.stdout.close()
+
+    @pytest.fixture
+    def client(self):
+        with socket.socket() as server:
+            server.bind(("127.0.0.1", 0))
+            server.listen()
+            port = server.getsockname()[1]
+            child = self._child(self.CLIENT, str(port))
+            try:
+                assert child.stdout.readline().strip() == "connected"
+                yield port, child
+            finally:
+                self._end(child)
+
+    @pytest.fixture
+    def listener(self):
+        child = self._child(self.LISTENER)
         try:
-            from backend.core.enterprise_process_manager import EnterpriseProcessManager
-        except ImportError:
-            pytest.skip("EnterpriseProcessManager not available")
-
-        manager = EnterpriseProcessManager()
-
-        try:
-            # Mock the subprocess to verify correct arguments
-            with patch("asyncio.create_subprocess_exec") as mock_exec:
-                mock_proc = AsyncMock()
-                mock_proc.communicate = AsyncMock(return_value=(b"", b""))
-                mock_exec.return_value = mock_proc
-
-                await manager._get_port_pid(8000)
-
-                # Verify lsof was called with LISTEN filter
-                mock_exec.assert_called()
-                call_args = mock_exec.call_args[0]
-
-                assert "lsof" in call_args, "Should use lsof command"
-                assert "-sTCP:LISTEN" in call_args, (
-                    f"Should filter to LISTEN state. Got args: {call_args}"
-                )
-
+            yield int(child.stdout.readline()), child
         finally:
-            await manager.close()
+            self._end(child)
+
+    @pytest.fixture
+    async def manager(self):
+        from backend.core.enterprise_process_manager import EnterpriseProcessManager
+        made = EnterpriseProcessManager()
+        yield made
+        await made.close()
+
+    @pytest.mark.asyncio
+    async def test_a_client_is_not_named_as_the_owner(self, manager, client):
+        port, _child = client
+        assert await manager._get_port_pid(port) == {"pid": None, "name": None}
+
+    @pytest.mark.asyncio
+    async def test_another_process_that_listens_is(self, manager, listener):
+        port, child = listener
+        found = await manager._get_port_pid(port)
+        assert found["pid"] == child.pid and found["name"]
+
+    @pytest.mark.asyncio
+    async def test_a_port_with_no_listener_to_be_found_is_waited_for_and_nobody_is_stopped(self, manager, client):
+        port, child = client
+        unread = {"occupied": True, "state": "timeout", "blocking": True, "details": ""}
+        with patch.object(manager, "_check_socket_state", AsyncMock(return_value=unread)), \
+             patch.object(manager, "_kill_process", AsyncMock(return_value=True)) as kill, \
+             patch.object(manager, "_wait_for_port_release", AsyncMock(return_value=False)) as waited:
+            assert await manager.cleanup_port(port, max_wait=5.0) is False
+        kill.assert_not_awaited()
+        waited.assert_awaited_once()
+        assert child.poll() is None
+
+    @pytest.mark.asyncio
+    @pytest.mark.parametrize("state", ["LISTEN", "timeout", "error", "unknown", "unknown_bind_failure"])
+    async def test_the_owner_is_checked_again_whatever_the_state(self, manager, client, state):
+        port, child = client
+        named = MagicMock(is_occupied=True, socket_state=state, pid=child.pid, process_name="client")
+        with patch.object(manager, "validate_port", AsyncMock(return_value=named)), \
+             patch.object(manager, "_kill_process", AsyncMock(return_value=True)) as kill:
+            assert await manager.cleanup_port(port, wait_for_time_wait=False) is False
+        kill.assert_not_awaited()
+
+    @pytest.mark.asyncio
+    async def test_a_listener_is_still_stopped_when_the_state_could_not_be_read(self, manager, listener):
+        port, child = listener
+        named = MagicMock(is_occupied=True, socket_state="timeout", pid=child.pid, process_name="listener")
+        free = {"occupied": False, "state": "available", "blocking": False, "details": ""}
+        with patch.object(manager, "validate_port", AsyncMock(return_value=named)), \
+             patch.object(manager, "_check_socket_state", AsyncMock(return_value=free)), \
+             patch.object(manager, "_kill_process", AsyncMock(return_value=True)) as kill:
+            assert await manager.cleanup_port(port) is True
+        assert kill.await_args.args[0] == child.pid
 
 
 class TestCleanupPortSafety:

@@ -10,6 +10,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite(.serialized) struct RenderWordMarksTests {
     static let text = "Good evening, sir. The quarterly figures are ready for your review."
 
@@ -124,4 +125,5 @@ import Testing
         try await Task.sleep(for: .milliseconds(300))                  // past the bound: nothing more happens
         #expect(ended == 1)
     }
+}
 }

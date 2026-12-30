@@ -6041,57 +6041,6 @@ SEED_SPECS: list = [
         since="local-lane arc (2026-08-24)",
     ),
     # ====================================================================
-    # WebIntelligenceSensor (seeded here for the reason given above)
-    # ====================================================================
-    *(
-        FlagSpec(
-            name=_name, type=_type, default=_default, description=_description,
-            category=Category.TUNING,
-            source_file=(
-                "backend/core/ouroboros/governance/intake/sensors/"
-                "web_intelligence_sensor.py"
-            ),
-            example=str(_default),
-            since="advisory sensor repair (2026-10-31)",
-        )
-        for _name, _type, _default, _description in (
-            ("JARVIS_WEB_INTEL_ENABLED", FlagType.BOOL, True,
-             "Master switch for the PyPI security advisory sensor."),
-            ("JARVIS_WEB_INTEL_INTERVAL_S", FlagType.FLOAT, 86400.0,
-             "Seconds between scans of the installed environment."),
-            ("JARVIS_WEB_INTEL_BOOT_DELAY_S", FlagType.FLOAT, 60.0,
-             "Seconds after boot before the first scan."),
-            ("JARVIS_WEB_INTEL_RETRY_S", FlagType.FLOAT, 900.0,
-             "First retry after a scan with failed reads; doubles up to the "
-             "scan interval."),
-            ("JARVIS_WEB_INTEL_RENOTIFY_S", FlagType.FLOAT, 604800.0,
-             "Raise a still-vulnerable package again after this long, since an "
-             "op can die in generation. 0 means only a new advisory raises it."),
-            ("JARVIS_WEB_INTEL_CONCURRENCY", FlagType.INT, 8,
-             "Simultaneous PyPI requests."),
-            ("JARVIS_WEB_INTEL_TIMEOUT_S", FlagType.FLOAT, 15.0,
-             "Timeout for one PyPI request and for manifest discovery."),
-            ("JARVIS_WEB_INTEL_MAX_CANDIDATES", FlagType.INT, 12,
-             "Fix versions verified per package when choosing a target."),
-            ("JARVIS_WEB_INTEL_MAX_TARGET_FILES", FlagType.INT, 8,
-             "Manifests one advisory op may edit."),
-            ("JARVIS_WEB_INTEL_MAX_EMIT_PER_SCAN", FlagType.INT, 5,
-             "Advisory ops raised per scan; the rest wait for the next."),
-            ("JARVIS_WEB_INTEL_BUCKET_CAPACITY", FlagType.FLOAT, 10.0,
-             "Token bucket capacity for advisory ops."),
-            ("JARVIS_WEB_INTEL_BUCKET_PER_DAY", FlagType.FLOAT, 10.0,
-             "Token bucket refill, in advisory ops per day."),
-            ("JARVIS_WEB_INTEL_CONFIDENCE", FlagType.FLOAT, 0.95,
-             "Confidence stamped on advisory envelopes."),
-            ("JARVIS_WEB_INTEL_PYPI_BASE", FlagType.STR, "https://pypi.org/pypi",
-             "PyPI JSON API base URL, for a mirror."),
-            ("JARVIS_WEB_INTEL_MANIFEST_GLOB", FlagType.STR, "*requirements*.txt",
-             "Which tracked files count as dependency manifests."),
-            ("JARVIS_WEB_INTEL_LEDGER_PATH", FlagType.STR, "",
-             "Overrides .jarvis/web_intel_advisories.json."),
-        )
-    ),
-    # ====================================================================
     # Voice identity gate on spoken commands (backend/core/voice_gate.py).
     # Seeded here for the reason given above: backend/core is not a flag
     # provider package. Its thresholds are the VBI_* settings it reuses.

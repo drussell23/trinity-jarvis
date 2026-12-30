@@ -84,7 +84,11 @@ def test_the_final_drain_spares_the_task_awaiting_the_shutdown():
     src = Path(us.__file__).read_text(encoding="utf-8")
     body = src[src.index("    async def _emergency_shutdown("):]
     drain = body[body.index("Phase 1: Cooperative drain") - 1200:body.index("Phase 1: Cooperative drain")]
-    assert '"_lifecycle_task"' in drain and "task not in spared" in drain
+    assert "spared = self._tasks_the_shutdown_needs()" in drain and "task not in spared" in drain
+    # ...and what that set holds is in one place (tests/core/test_stop_steps.py runs it).
+    needs = src[src.index("    def _tasks_the_shutdown_needs("):]
+    needs = needs[:needs.index("\n    def ", 10)]
+    assert '"_lifecycle_task"' in needs and "_shutdown_awaiters" in needs
 
 
 def test_a_slow_shutdown_says_what_it_is_waiting_on(monkeypatch):

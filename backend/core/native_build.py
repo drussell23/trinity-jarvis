@@ -352,13 +352,18 @@ def operator_built() -> Tuple[str, ...]:
     return tuple(str(name) for name in raw) if isinstance(raw, (list, tuple)) else ()
 
 
+def built_on_this_system() -> bool:
+    """Whether this system is one native parts are built on at all: the Mac."""
+    return sys.platform == "darwin"
+
+
 def can_build(artifact: Artifact) -> str:
     """Why the kernel cannot build *artifact* here, or '' when it can."""
     if artifact.name in operator_built():
         return "the operator builds and signs it (owner_authority.operator_built_artifacts)"
     if build_mode() == MODE_OFF:
         return f"{MODE_ENV}=off"
-    if sys.platform != "darwin":
+    if not built_on_this_system():
         return "native parts are built on the Mac"
     if not artifact.cwd.is_dir() or not source_files(artifact):
         return f"its sources are not here ({artifact.cwd})"

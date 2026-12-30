@@ -8,22 +8,33 @@ import JARVISAudio
 enum Lifecycle {
     private static var sources: [DispatchSourceProtocol] = []
     private static var observers: [NSObjectProtocol] = []
+    private static var tether: ParentTether?
+    /// The daemon, from the moment it exists: what an exit stops in order.
+    private static var running: AudioDaemon?
 
-    static func install(daemon: AudioDaemon, parent: Int32?) {
+    /// End with the process that declared itself our parent. Callable before
+    /// there is a daemon to stop.
+    static func tie(toParent parent: Int32?, deadlineSeconds: Double) {
+        guard let parent, parent > 1 else { return }
+        tether = ParentTether(parent: parent, deadlineSeconds: deadlineSeconds,
+                              onExit: { why in Task { @MainActor in stop(why) } },
+                              terminate: { _exit(0) })
+    }
+
+    /// Stop in order when asked to -- also while the daemon is still starting.
+    static func installSignals(for daemon: AudioDaemon) {
+        running = daemon
         for sig in [SIGTERM, SIGINT, SIGHUP] {
             signal(sig, SIG_IGN)
             let s = DispatchSource.makeSignalSource(signal: sig, queue: .main)
-            s.setEventHandler { stop(daemon, "signal \(sig)") }
+            s.setEventHandler { stop("signal \(sig)") }
             s.resume()
             sources.append(s)
         }
-        if let parent, parent > 1 {
-            if kill(parent, 0) != 0 { stop(daemon, "declared parent \(parent) is already gone") }
-            let p = DispatchSource.makeProcessSource(identifier: parent, eventMask: .exit, queue: .main)
-            p.setEventHandler { stop(daemon, "declared parent \(parent) exited") }
-            p.resume()
-            sources.append(p)
-        }
+    }
+
+    /// Rebuild the graph after a sleep. Once started: until then there is none.
+    static func watchPower(for daemon: AudioDaemon) {
         let nc = NSWorkspace.shared.notificationCenter
         observers.append(nc.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in
             Task { await daemon.powerEvent("sleep") }
@@ -33,10 +44,10 @@ enum Lifecycle {
         })
     }
 
-    private static func stop(_ daemon: AudioDaemon, _ why: String) {
+    private static func stop(_ why: String) {
         FileHandle.standardError.write(Data("[jarvis-audiod] stopping: \(why)\n".utf8))
         Task {
-            await daemon.shutdown(reason: why)
+            await running?.shutdown(reason: why)
             exit(0)
         }
     }

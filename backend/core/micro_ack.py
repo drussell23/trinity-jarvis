@@ -46,7 +46,7 @@ logger = logging.getLogger(__name__)
 @dataclass(frozen=True)
 class Policy:
     enabled: bool = False
-    phrase: str = "On it."
+    phrase: str = ""                    # the policy's; none set: nothing is said
     min_delay_s: float = 0.45
     max_delay_s: float = 0.6
 
@@ -60,7 +60,7 @@ def policy() -> Policy:
         raw = policy_file.section("micro_ack")
         low = max(float(raw.get("min_delay_s", 0.45)), 0.0)
         return Policy(enabled=policy_file.switch(os.environ.get("JARVIS_MICRO_ACK_ENABLED"), raw.get("enabled", False)),
-                      phrase=" ".join(str(raw.get("phrase") or "On it.").split()),
+                      phrase=" ".join(str(raw.get("phrase") or "").split()),
                       min_delay_s=low, max_delay_s=max(float(raw.get("max_delay_s", 0.6)), low))
     except Exception:  # noqa: BLE001 -- unread: nothing is acknowledged
         logger.debug("[MicroAck] policy not read: off", exc_info=True)
@@ -103,8 +103,8 @@ class MicroAck:
     def arm(self) -> None:
         """The words have arrived: from now. NEVER raises."""
         pol = policy()
-        if not pol.enabled:
-            self.why = "switched off"
+        if not pol.enabled or not pol.phrase:
+            self.why = "no phrase is set" if pol.enabled else "switched off"
             return
         try:
             self._answered = asyncio.Event()

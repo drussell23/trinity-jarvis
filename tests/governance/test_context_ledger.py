@@ -371,7 +371,7 @@ def test_listener_exception_does_not_break_append():
     L.on_change(_bad)
     # Must still succeed despite the listener raising
     e = L.record_tool_call(tool="x", call_id="1")
-    assert e.entry_id.startswith("t-")
+    assert e.entry_id.startswith("ct-")
     assert L.get_by_kind(LedgerEntryKind.TOOL_CALL) != []
 
 
@@ -477,11 +477,11 @@ def test_entry_ids_prefix_by_kind():
     e = L.record_error(error_class="E", message="m")
     d = L.record_decision(decision_type="dt", outcome="approved")
     q = L.record_question(question="q?")
-    assert f.entry_id.startswith("f-")
-    assert t.entry_id.startswith("t-")
-    assert e.entry_id.startswith("e-")
-    assert d.entry_id.startswith("d-")
-    assert q.entry_id.startswith("q-")
+    assert f.entry_id.startswith("cf-")
+    assert t.entry_id.startswith("ct-")
+    assert e.entry_id.startswith("ce-")
+    assert d.entry_id.startswith("cd-")
+    assert q.entry_id.startswith("cq-")
 
 
 # ===========================================================================

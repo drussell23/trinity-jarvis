@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import fnmatch
 from dataclasses import dataclass, field
-from typing import Any, Dict, List
+from typing import Any, Collection, Dict, List, Optional
 
 from scripts.public_export import allowlist, blobs, pii, policy as policy_file, secret_scan, tree, workflows
 from scripts.public_export.findings import Finding
@@ -59,11 +59,13 @@ class Gates:
         return allowlist.stamped(found, text)
 
 
-def audit(name: str, repo: str, ref: str, gates: Gates) -> Report:
-    """The tree at *ref* of *repo*, judged file by file."""
+def audit(name: str, repo: str, ref: str, gates: Gates, paths: Optional[Collection[str]] = None) -> Report:
+    """The tree at *ref* of *repo*, judged file by file; only *paths* of it when given."""
     report = Report(name, tree.commit_of(repo, ref))
     kept = []
     for entry in tree.at_commit(repo, ref):
+        if paths is not None and entry.path not in paths:
+            continue
         report.entries += 1
         rule = gates.left_behind(entry.path)
         if rule:

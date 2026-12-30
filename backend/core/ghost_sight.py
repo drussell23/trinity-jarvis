@@ -129,10 +129,28 @@ async def _sight(frame: Any, *, changed: bool, encode: bool, generation: int) ->
 
 
 class GhostEyes:
-    """A reader's handle on the stream of the ghost display."""
+    """A reader's handle on the stream of the ghost display. Each read is
+    its lease's use (``leases.Lease.touch``): a lease taken back (the reader
+    stopped reading for too long, or the display was preempted) raises
+    :class:`SightUnavailable` on the next read, never a stale frame."""
 
-    def __init__(self, shared: "_Shared") -> None:
+    def __init__(self, shared: "_Shared", lease: Any = None) -> None:
         self._shared = shared
+        self._lease = lease
+
+    def _reading(self) -> None:
+        if self._lease is None:
+            return
+        from backend.core.leases import LeaseRevokedError
+        try:
+            self._lease.touch()
+        except LeaseRevokedError as exc:
+            raise SightUnavailable(f"JARVIS's display is no longer watched: {exc}") from exc
+
+    def rest(self) -> None:
+        """Nothing to look at for now (the window is hidden): the lease is kept."""
+        if self._lease is not None:
+            self._lease.rest()
 
     @property
     def geometry(self) -> Any:
@@ -141,6 +159,7 @@ class GhostEyes:
     def mark(self) -> Optional[Tuple[int, int]]:
         """``(generation, seq)`` of the latest frame, or None (no frame yet, or
         the stream failed). No wait, no picture."""
+        self._reading()
         pipeline = self._shared.pipeline
         latest = None if pipeline.failure else pipeline.latest_frame
         return None if latest is None else (self._shared.generation, int(getattr(latest, "frame_number", 0) or 0))
@@ -148,6 +167,7 @@ class GhostEyes:
     async def settled(self, at: float, *, quiet_s: float, first_ask_s: float) -> bool:
         """Whether the picture has stopped changing since the frame captured
         at *at* (see :func:`settled`)."""
+        self._reading()
         pipeline = self._shared.pipeline
 
         def newer() -> bool:
@@ -162,6 +182,7 @@ class GhostEyes:
         within it, an unchanged display is the latest picture with
         ``changed`` False. ``encode=False``: the pixels without a JPEG.
         Raises :class:`SightUnavailable`."""
+        self._reading()
         pipeline = self._shared.pipeline
         if pipeline.failure:
             raise SightUnavailable(f"JARVIS's display cannot be seen: {pipeline.failure}")
@@ -297,9 +318,10 @@ async def watching(geometry: Any) -> AsyncIterator[GhostEyes]:
     it cannot be seen."""
     if geometry is None:
         raise SightUnavailable("JARVIS's own display is not there")
-    async with _LEASES.hold(int(geometry.display_id), geometry) as shared:
+    async with _LEASES.holding(int(geometry.display_id), geometry) as lease:
+        shared = lease.resource
         shared.geometry = geometry                    # the latest reading of where it is
-        yield GhostEyes(shared)
+        yield GhostEyes(shared, lease)
 
 
 def _running(display_id: int) -> Optional[_Shared]:

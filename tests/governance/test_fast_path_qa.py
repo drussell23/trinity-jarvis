@@ -800,10 +800,8 @@ def test_expand_q_prefix_dispatch_present_in_source():
     src = Path(
         "backend/core/ouroboros/battle_test/serpent_flow.py"
     ).read_text()
-    # The dispatch must branch on `q-` prefix
-    assert 'startswith("q-")' in src
-    # And call the QA-specific expand handler
-    assert "_expand_qa" in src
+    # The routing table sends the QA prefix to the QA-specific handler
+    assert "ref_prefixes.QA: self._expand_qa" in src
 
 
 def test_handle_ask_method_present():

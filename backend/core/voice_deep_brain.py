@@ -334,6 +334,35 @@ _WAS = {FAILED: "did not work", SKIPPED: "was skipped", HELD: "is waiting on you
         REFUSED: "was not allowed", BLOCKED: "could not run", NOT_STARTED: "never started"}
 
 
+@dataclass(frozen=True)
+class Goal:
+    """What the user asks of a task AS IT NOW STANDS: their first words and
+    every change they have made to it since, in order.
+
+    Never edited: a change makes a new Goal (:meth:`changed`), so a reader
+    holds either the goal before the change or the one after, whole -- and
+    ``revision`` (how many changes it carries) only ever goes up. Steps are
+    run and judged under ``text``: a step planned for the user's NEW words
+    was judged against their first ones ("the recorded plan says exit full
+    screen, the opposite"), came back ``unknown``, and a spoken approval was
+    asked for a thing they had just asked for -- 27 s (2026-12-27)."""
+    request: str
+    changes: Tuple[str, ...] = ()
+
+    @property
+    def revision(self) -> int:
+        return len(self.changes)
+
+    @property
+    def text(self) -> str:
+        return self.request + "".join(f" -- changed by the user to: {change}" for change in self.changes)
+
+    def changed(self, change: Any) -> "Goal":
+        """The goal with *change* (the user's new words) added; itself when they changed nothing."""
+        said = " ".join(str(change or "").split())
+        return Goal(self.request, self.changes + (said,)) if said else self
+
+
 @dataclass
 class StepRecord:
     sid: str
@@ -378,6 +407,8 @@ class ChainReport:
     def __init__(self) -> None:
         self.steps: Dict[str, StepRecord] = {}
         self.bound: str = ""
+        #: step id -> the status its line was given with at a turn's end (``turn_facts``).
+        self._told: Dict[str, str] = {}
 
     def add(self, record: StepRecord) -> None:
         self.steps[record.sid] = record
@@ -483,28 +514,33 @@ class ChainReport:
             return [f"Not started: {rec.goal}" + (f" ({rec.detail})." if rec.detail else ".")]
         return []
 
+    def _line(self, rec: StepRecord) -> List[str]:
+        what = rec.ran_goal or rec.goal
+        if rec.status == DONE:
+            return [f"Done: {what}." + (f" Result: {rec.result_text}" if rec.result_text else "")]
+        if rec.status == FAILED:
+            return [f"Did not work: {what} ({rec.detail})."]
+        return self._fact(rec)
+
     def facts(self) -> List[str]:
         """What a person would be told: one line per step, then a bound."""
+        lines = [line for rec in self.steps.values() for line in self._line(rec)]
+        return lines + ([f"Stopped early: {self.bound}."] if self.bound else [])
+
+    def turn_facts(self) -> List[str]:
+        """What THIS turn's end reports: :meth:`facts` without the steps an
+        earlier turn of the same task already reported, by step id. A step
+        whose status changed since is reported again, as it now stands.
+
+        A task that goes on over several turns (the user interrupted it,
+        answered a question) reported every earlier step again at each turn's
+        end: one failed step was printed twice, 38 s apart (2026-12-27)."""
         lines: List[str] = []
-        for rec in self.steps.values():
-            what = rec.ran_goal or rec.goal
-            if rec.status == DONE:
-                lines.append(f"Done: {what}." + (f" Result: {rec.result_text}" if rec.result_text else ""))
-            elif rec.status == FAILED:
-                lines.append(f"Did not work: {what} ({rec.detail}).")
-            elif rec.status == SKIPPED:
-                lines.append(f"Skipped: {rec.goal} ({rec.detail}).")
-            elif rec.status == REFUSED:
-                lines.append(f"Not done: {rec.goal} ({rec.detail}).")
-            elif rec.status == HELD:
-                lines.append(f"Waiting: {rec.goal} ({rec.detail}).")
-            elif rec.status == BLOCKED:
-                lines.append(f"Not run: {rec.goal} ({rec.detail}).")
-            elif rec.status in (NOT_STARTED, PENDING, RUNNING):
-                lines.append(f"Not started: {rec.goal}" + (f" ({rec.detail})." if rec.detail else "."))
-        if self.bound:
-            lines.append(f"Stopped early: {self.bound}.")
-        return lines
+        for sid, rec in self.steps.items():
+            if self._told.get(sid) != rec.status:
+                lines.extend(self._line(rec))
+                self._told[sid] = rec.status
+        return lines + ([f"Stopped early: {self.bound}."] if self.bound else [])
 
     def for_model(self, sids: List[str]) -> str:
         """The outcome of the steps *sids*, for the deep brain."""
@@ -816,6 +852,8 @@ class DeepTask:
                  on_event: Optional[Callable[[str, str], None]] = None,
                  told: Optional[Callable[[], str]] = None) -> None:
         self.task = task
+        #: The request as it now stands (:class:`Goal`): replaced whole when the user changes it.
+        self.goal = Goal(task)
         self.notes = notes
         #: What the user has heard this turn, read when asked (the fast
         #: brain's line, then each progress line said while the plan runs):
@@ -1097,6 +1135,7 @@ class DeepTask:
         if state:
             lines.append("Where every step stands:\n" + state)
         change = " ".join(str(change or "").split())
+        self.goal = self.goal.changed(change)        # what the steps that follow are run and judged under
         if change:
             lines.append(f"They now say: \"{change}\"\nGo on with the same request, changed as they say: "
                          "run only the steps that are still needed. Nothing already done is done again, "
@@ -1450,8 +1489,8 @@ class DeepTask:
         self.emit("plan", "; ".join(f"{s['step_id']}: {s['goal']}" for s in plan))
         rto = await ensure_runtime_task_orchestrator()
         hooks = _ChainHooks(self, sids, given)
-        task_result = await rto.execute(self.task, context={
-            "plan": plan, "step_hooks": hooks, "source": "voice_deep_brain"})
+        task_result = await rto.execute(self.goal.text, context={
+            "plan": plan, "step_hooks": hooks, "source": "voice_deep_brain", "goal_revision": self.goal.revision})
         self._reconcile(sids, task_result)
         for sid in sids:
             rec = self.report.steps[sid]
@@ -1524,7 +1563,7 @@ class DeepTask:
             prec = self.report.get(parent)
             if prec is not None and prec.status != DONE and all(parent not in r for r in results):
                 results.append(f"{parent}: {prec.status} ({prec.detail})")
-        user = (f"Task: {self.task}\nStep: {rec.goal}\n"
+        user = (f"Task: {self.goal.text}\nStep: {rec.goal}\n"
                 + (f"Condition: {rec.only_if}\n" if rec.only_if else "")
                 + "Results of the steps it depends on:\n" + ("\n".join(results) or "(none)"))
         _, final = await self._stream(

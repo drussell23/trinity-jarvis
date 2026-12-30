@@ -76,6 +76,7 @@ from backend.core.ouroboros.governance.inline_permission_prompt import (
 from backend.core.ouroboros.governance.semantic_firewall import (
     sanitize_for_firewall,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.RememberedAllow")
 
@@ -306,7 +307,7 @@ def _make_grant_id(
     digest = hashlib.sha256(
         f"{tool}\0{match_mode}\0{pattern}\0{repo_root}".encode("utf-8"),
     ).hexdigest()[:10]
-    return f"ga-{digest}"
+    return f"{ref_prefixes.GRANT}{digest}"
 
 
 # ---------------------------------------------------------------------------

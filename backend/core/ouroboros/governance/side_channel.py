@@ -34,7 +34,7 @@ failures above.
 
 **1. Submission is instant.** :meth:`SideChannel.submit` allocates a
 ticket and returns. It never awaits a provider, never touches the loop's
-input consumer. The operator gets an ``s-N`` handle and their prompt
+input consumer. The operator gets an ``a-N`` handle and their prompt
 back in the same keystroke.
 
 **2. Answering is non-preemptive.** The worker consults
@@ -116,6 +116,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.SideChannel")
 
@@ -126,7 +127,7 @@ SIDE_CHANNEL_SCHEMA_VERSION: str = "side_channel.v1"
 #: ``o-``/``n-``/``p-``/``q-``/``b-``/``m-``/``c-``) as the 10th; monotonic
 #: and NEVER reused, for the same reason every sibling ring says so — a
 #: recycled handle answers the wrong question.
-REF_PREFIX: str = "s-"
+REF_PREFIX: str = ref_prefixes.ASIDE
 
 #: Which worker produced the output, for `attach_session.lane_scope`. An
 #: aside is not the ambient organism speaking and it is not an op — it is
@@ -2113,7 +2114,7 @@ def ask_aside(
 
 
 def render_ref(ref: object) -> str:
-    """Re-render one ticket for ``/expand s-N``. NEVER raises.
+    """Re-render one ticket for ``/expand a-N``. NEVER raises.
 
     Lives here so the REPL's prefix ladder and the `/btw` verb render
     the SAME thing — the divergence between two renderings of one
@@ -2434,7 +2435,7 @@ def register_flags(registry: Any) -> int:  # noqa: ANN001
              "Unanswered side questions held before refusing. Refuses, never "
              "drops. Clamped [1, 256].", "16"),
             (ENV_LEDGER_SIZE, FlagType.INT, 50, Category.CAPACITY,
-             "Capacity of the s-N ticket ring. Only TERMINAL tickets are "
+             "Capacity of the a-N ticket ring. Only TERMINAL tickets are "
              "evicted. Clamped [4, 1000].", "50"),
             (ENV_CONCURRENCY, FlagType.INT, 1, Category.CAPACITY,
              "Side questions that may be in a provider call at once. "

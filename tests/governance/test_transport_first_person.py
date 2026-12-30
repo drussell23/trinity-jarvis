@@ -207,7 +207,7 @@ def test_a_background_op_ends_as_one_summary_with_its_record():
     head, line = c.plain()[-2:]
     assert head.startswith("● I'll make the retry policy one constant.")
     assert line.startswith("  ⎿  Done. backend/r.py is verified and committed as 9f3e2a1 (38.0s)")
-    assert "1 step" in line and "/expand o-" in line
+    assert "1 step" in line and "/expand op-b" in line      # no spine here: named by its op id, never a made-up o-N
     from backend.core.ouroboros.battle_test.op_block_buffer import get_default_buffer
     ref = line.rsplit("/expand ", 1)[1].strip()
     record = get_default_buffer().lookup(ref)

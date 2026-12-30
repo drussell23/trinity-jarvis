@@ -427,10 +427,9 @@ _SOURCE_TO_GOVERNOR_SENSOR: Dict[str, str] = {
     "github_issue": "GitHubIssueSensor",
     "performance_regression": "PerformanceRegressionSensor",
     "cross_repo_drift": "CrossRepoDriftSensor",
-    "web_intelligence": "WebIntelligenceSensor",
     "vision_sensor": "VisionSensor",
     # Unmapped (no governor spec): architecture, roadmap,
-    # security_advisory — fall through to "governor.unregistered_sensor"
+    # web_intelligence (its sensor retired 2026-12-08), security_advisory — fall through to "governor.unregistered_sensor"
     # which always allows (safe default).
 }
 
@@ -1481,23 +1480,10 @@ class UnifiedIntakeRouter:
             # hydrate_pending_checkpoints wants a sync ingest_fn; bridge to async by
             # scheduling each re-inject and consuming the checkpoint on success.
             _pending = _ckpt.list_pending()
-            # Atomic Workspace Checkpoint restore (before any re-inject): re-apply
-            # each distinct dirty-tree stash ONCE, so an op suspended mid-mutation
-            # resumes against its own uncommitted delta even if the tree was
-            # cleaned across the boundary. Fail-soft (already-present/conflict is
-            # fine — the op resumes regardless).
-            _applied_stashes: set = set()
-            for _cp in _pending:
-                _ws_ref = getattr(_cp, "workspace_stash_ref", "") or ""
-                if _ws_ref and _ws_ref not in _applied_stashes:
-                    _applied_stashes.add(_ws_ref)
-                    try:
-                        _ckpt.restore_workspace_stash(_ws_ref)
-                    except Exception:  # noqa: BLE001
-                        logger.debug(
-                            "Router: workspace stash restore faulted ref=%s",
-                            _ws_ref[:12], exc_info=True,
-                        )
+            # Atomic Workspace Checkpoint restore (before any re-inject): each
+            # snapshot once, in O+V's own worktree only, never the operator's
+            # checkout. Fail-soft: the op resumes regardless.
+            await asyncio.to_thread(_ckpt.restore_workspace_stashes, _pending)
             for _cp in _pending:
                 # Poison-Pill guard (DETERMINISTIC, not a swallow): persist the
                 # incremented hydration count BEFORE attempting the resume, so a

@@ -5,16 +5,15 @@ validated slices into one lifespan:
 
   • Slice B — the ASGI app binds + serves the router INSTANTLY; heavy
     subsystems load in a background task.
-  • Slice C — the Topographical Hydration DAG loads Oracle / GovernedLoop /
-    memory buses as verified nodes BEFORE the OuroborosDaemon actor
-    awakens, all fault-isolated.
+  • Slice C — the Hydration DAG loads the O+V telemetry bridge,
+    fault-isolated. The engine itself runs in `ov`'s process.
   • Slice D — on network readiness an internal Loopback Self-Test proves
     the DoubleWord failover (``FAILOVER_PROVEN``) or degrades it gracefully.
   • Then the boot emits a global ``SYSTEM_READY``.
 
 This RETIRES the standalone ``headless_app`` wrapper (mandate 1) —
 ``unified_supervisor --headless`` delegates here. DRY (mandate 3): reuses
-``HydrationOrchestrator`` + ``OuroborosActor`` + ``LoopbackSelfTest`` +
+``HydrationOrchestrator`` + ``LoopbackSelfTest`` +
 ``DoubleWordUCPAdapter`` + the TrinityEventBus. Every entry NEVER raises.
 """
 from __future__ import annotations
@@ -52,32 +51,13 @@ async def _load_governance_bridge() -> None:
         pass
 
 
-def _build_ouroboros_daemon() -> Any:
-    """Same construction as unified_supervisor's Zone-7 boot (mandate 3);
-    kernel handles default to None when the context isn't wired."""
-    from backend.core.ouroboros.daemon import OuroborosDaemon
-    from backend.core.ouroboros.daemon_config import DaemonConfig
-    return OuroborosDaemon(
-        oracle=None, fleet=None, bg_pool=None, intake_router=None,
-        event_stream=None, proactive_drive=None, doubleword=None, gls=None,
-        config=DaemonConfig.from_env())
-
-
-async def _load_ouroboros_actor() -> None:
-    from backend.api.ouroboros_actor import OuroborosActor
-    OuroborosActor(_build_ouroboros_daemon).start()   # isolated bg task
-
-
 def default_subsystems() -> List[Any]:
-    """The O+V hydration DAG (Slice C): telemetry bridge → OuroborosDaemon
-    (in its Actor shell), which depends on the bridge being up."""
+    """What a service hydrates: the O+V telemetry bridge. The engine is not
+    among them: it runs in `ov`'s process, and this one shows its frames."""
     from backend.api.progressive_hydration import Subsystem
     return [
         Subsystem(name="governance_bridge", label="O+V telemetry bridge",
                   loader=_load_governance_bridge),
-        Subsystem(name="ouroboros_daemon", label="OuroborosDaemon (Actor)",
-                  loader=_load_ouroboros_actor,
-                  depends_on=("governance_bridge",)),
     ]
 
 

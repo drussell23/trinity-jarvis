@@ -72,6 +72,7 @@ import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, FrozenSet, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.ContextLedger")
 
@@ -266,14 +267,8 @@ def _make_entry_id(kind: str, op_id: str, extra: str = "") -> str:
     """
     seed = f"{op_id}\0{kind}\0{extra}\0{time.time_ns()}"
     digest = hashlib.sha256(seed.encode()).hexdigest()[:10]
-    prefix = {
-        "file_read": "f",
-        "tool_call": "t",
-        "error": "e",
-        "decision": "d",
-        "question": "q",
-    }.get(kind, "x")
-    return f"{prefix}-{digest}"
+    prefix = ref_prefixes.CONTEXT_ENTRY.get(kind, ref_prefixes.CONTEXT_ENTRY_OTHER)
+    return f"{prefix}{digest}"
 
 
 def _hash_content(body: bytes) -> str:

@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import sys
 import threading
 import types
 from typing import Any, List, Optional
@@ -64,7 +63,6 @@ class Pipe:
         self.kw = kw
         self.failure: Optional[str] = None
         self.failure_terminal = False
-        self.subscribers: List[Any] = []
         self.started = self.stopped = 0
         Pipe.made.append(self)
 
@@ -74,26 +72,10 @@ class Pipe:
     async def stop(self) -> None:
         self.stopped += 1
 
-    def subscribe(self, fn: Any) -> None:
-        self.subscribers.append(fn)
-
-
-class Hub:
-    built = 0
-
-    def __init__(self) -> None:
-        Hub.built += 1
-
-    def on_frame(self, *a: Any) -> None:
-        pass
-
 
 @pytest.fixture
 def activator(monkeypatch, vision_loop):
-    Pipe.made, Hub.built = [], 0
-    hub_module = types.ModuleType("backend.vision.intelligence.vision_intelligence_hub")
-    hub_module.VisionIntelligenceHub = Hub
-    monkeypatch.setitem(sys.modules, "backend.vision.intelligence.vision_intelligence_hub", hub_module)
+    Pipe.made = []
     monkeypatch.setattr(fp, "FramePipeline", Pipe)
     return va.VisionActivator()
 
@@ -190,7 +172,7 @@ def test_a_failed_stream_is_started_again_by_the_next_task(activator, vision_loo
         await activator.shutdown()
     asyncio.run(go())
     assert len(Pipe.made) == 2 and Pipe.made[0].stopped == 1
-    assert Pipe.made[1].subscribers == [activator._intel_hub.on_frame] and Hub.built == 1   # hub built once
+    assert Pipe.made[1].started == 1 and Pipe.made[1].stopped == 1
 
 
 def test_a_stream_the_user_stopped_is_never_started_again(activator, vision_loop, caplog):
@@ -502,8 +484,105 @@ def test_one_kernel_stop_that_fails_never_blocks_the_others(monkeypatch):
     monkeypatch.setattr(power_kernel, "end", step("power", fails=True))
     monkeypatch.setattr(hud_face, "supervisor_shutdown", step("face"))
     monkeypatch.setattr(leases, "stop_every", step("leases"))
-    logged: List[str] = []
-    kernel = types.SimpleNamespace(logger=types.SimpleNamespace(debug=logged.append))
+    from backend.core import recurring_failure
+    said: List[str] = []
+    monkeypatch.setattr(recurring_failure, "note", lambda exc, site: said.append(f"{site}: {exc}") or 0.0)
+    kernel = types.SimpleNamespace(logger=types.SimpleNamespace(debug=lambda *_: None))
     asyncio.run(us.JarvisSystemKernel._stop_body_services(kernel))
     assert ran == ["audio", "power", "face", "leases"]
-    assert logged == ["[Kernel] audio daemon stop: audio stuck", "[Kernel] power leases stop: power stuck"]
+    # said through the K6 helper (at WARNING, rate-limited), never at debug
+    assert said == ["kernel shutdown: audio daemon stop: audio stuck",
+                    "kernel shutdown: power leases stop: power stuck"]
+
+
+# ------------------------------------------------------------------ reads are a lease's use (F2)
+def _revoke_all(registry) -> None:
+    for lease in list(registry.watch.live):
+        lease._revoke("not read for 600s by a test: revoked")
+
+
+@pytest.mark.parametrize("read", ["look", "mark", "settled"])
+def test_every_ghost_read_is_its_lease_use_and_a_revoked_lease_raises_never_a_stale_frame(ghosts, read):
+    async def do(eyes):
+        if read == "look":
+            return await eyes.look()
+        if read == "mark":
+            return eyes.mark()
+        return await eyes.settled(0.0, quiet_s=0.01, first_ask_s=0.005)
+
+    async def go():
+        async with ghost_sight.watching(GHOST_A) as eyes:
+            lease = eyes._lease
+            before = lease.last_activity_mono_ns
+            await do(eyes)
+            used = lease.last_activity_mono_ns > before
+            _revoke_all(ghost_sight._LEASES)
+            with pytest.raises(ghost_sight.SightUnavailable, match="no longer watched"):
+                await do(eyes)                        # what every reader of this display handles
+        return used
+    assert asyncio.run(go()) is True
+
+
+def test_a_ghost_reader_that_rests_says_so_on_its_lease_until_it_reads_again(ghosts):
+    async def go():
+        async with ghost_sight.watching(GHOST_A) as eyes:
+            eyes.rest()
+            resting = eyes._lease.resting
+            eyes.mark()
+            return resting, eyes._lease.resting
+    assert asyncio.run(go()) == (True, False)
+
+
+def test_the_main_display_read_is_the_tasks_lease_use_and_raises_once_revoked(activator):
+    from backend.core.leases import LeaseRevokedError
+
+    async def go():
+        assert await activator.ensure_vision()
+        lease = activator._leases._tied[(va.MAIN, asyncio.current_task())]
+        before = lease.last_activity_mono_ns
+        activator.reading()
+        used = lease.last_activity_mono_ns > before
+        _revoke_all(activator._leases)
+        with pytest.raises(LeaseRevokedError):
+            activator.reading()
+        again = await activator.ensure_vision()                       # asking again: a fresh lease
+        activator.reading()
+        await activator.shutdown()
+        return used, again
+    assert asyncio.run(go()) == (True, True)
+
+
+def test_a_task_holding_no_main_display_lease_reads_without_one(activator):
+    async def go():
+        activator.reading()                                            # nothing held: nothing raised
+        return activator._leases.readers()
+    assert asyncio.run(go()) == {}
+
+
+def test_the_loops_in_process_read_of_the_main_display_uses_the_tasks_lease(monkeypatch):
+    from backend.core.leases import LeaseRevokedError
+    from backend.vision import lean_loop
+    used: List[int] = []
+    instance = types.SimpleNamespace(reading=lambda: used.append(1))
+    monkeypatch.setattr(va.VisionActivator, "get_instance", classmethod(lambda cls: instance))
+    loop = lean_loop.LeanVisionLoop.__new__(lean_loop.LeanVisionLoop)
+    import threading
+    loop._shm_lock = threading.Lock()
+    loop._try_shm_direct = lambda: "picture"
+    assert asyncio.run(loop._shm_direct()) == "picture" and used == [1]
+
+    def revoked():
+        raise LeaseRevokedError("VisionActivator display:main: preempted: display_sleep")
+    instance.reading = revoked
+    loop._try_shm_direct = lambda: pytest.fail("a frame was read after the lease was taken back")
+    assert asyncio.run(loop._shm_direct()) is None         # the next tier asks for a fresh lease
+
+
+def test_the_shipped_policy_declares_the_lease_watch():
+    from backend.core import lease_watch as lw
+    b = lw.bounds()
+    assert None not in (b.long_hold_warn_s, b.no_progress_warn_s, b.no_progress_revoke_s)
+    assert b.no_progress_revoke_s > b.no_progress_warn_s
+    assert lw.pressure_rule() is not None
+    assert lw.registry_rule("VisionActivator") == lw.Rule(display_sleep=True, tier0=False)
+    assert lw.registry_rule("GhostSight") == lw.Rule(display_sleep=False, tier0=False)

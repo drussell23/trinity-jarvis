@@ -659,6 +659,15 @@ def cohorts(*, override_dir: Optional[Path] = None) -> Dict[str, EffectCohort]:
     return out
 
 
+def failed_fixes(sense: str, fingerprint: str, *, override_dir: Optional[Path] = None) -> Tuple[str, ...]:
+    """The landed fixes for one finding judged NOT to have worked, by commit.
+    One still being judged, or that held, is not among them."""
+    return tuple(sorted(
+        c.sha for c in cohorts(override_dir=override_dir).values()
+        if c.sense == sense and c.fingerprint == fingerprint
+        and c.state in (REGRESSION_DETECTED, INCONCLUSIVE_EXHAUSTED)))
+
+
 def active_cohorts(*, override_dir: Optional[Path] = None) -> List[EffectCohort]:
     """Cohorts still in ``PENDING_EXPOSURE``, oldest first."""
     return [

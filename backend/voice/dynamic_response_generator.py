@@ -7,6 +7,10 @@ import random
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import logging
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -382,7 +386,7 @@ class DynamicResponseGenerator:
         
         # Get system status (if available)
         try:
-            cpu_percent = psutil.cpu_percent(interval=0.1)
+            cpu_percent = machine_cpu_percent()
             memory_percent = psutil.virtual_memory().percent
             system_status = "optimal" if cpu_percent < 50 and memory_percent < 70 else "elevated"
         except Exception:

@@ -160,36 +160,65 @@ def load_env_once(path: Optional[Path] = None) -> bool:
     """Apply the configuration :func:`layers` with real-environment
     precedence, EXACTLY once per process. Returns True when a file was
     applied (or already was). NEVER raises."""
-    global _LOADED, _EXPLICIT, _APPLIED
+    global _LOADED, _EXPLICIT
     with _LOCK:
         if _LOADED:
             return True
         _LOADED = True
         _EXPLICIT = frozenset(os.environ)
         try:
-            files = layers(path)
-            if not any(f.is_file() for f in files):
-                logger.debug("[env] no .env at %s — using environment as-is", files[0])
-                return False
-            try:
-                chosen, lost, read = _resolve(files, _EXPLICIT)
-            except ImportError:
-                logger.warning("[env] python-dotenv unavailable — %s NOT loaded; "
-                               "using environment as-is", files[0])
-                return False
-            for name, (value, where) in chosen.items():
-                os.environ[name] = value
-                _SOURCES[name] = where
-            _SHADOWED.clear()
-            _SHADOWED.update(lost)
-            _APPLIED = read
-            logger.info("[env] loaded %s (the environment wins; overlays fill only)",
-                        ", ".join(str(f) for f in read))
-            _say_shadowed(lost)
-            return True
-        except Exception:  # noqa: BLE001
-            logger.debug("[env] load degraded", exc_info=True)
+            return _apply_layers(path)
+        finally:
+            _apply_switches()
+
+
+def _apply_switches() -> None:
+    """What the policy switches off stays off whatever a file or the shell
+    said (``cloud_switch``: the one switch for GCP). After every load."""
+    _decided_by_switches({})
+
+
+def _decided_by_switches(chosen: Dict[str, Tuple[str, str]]) -> Dict[str, Tuple[str, str]]:
+    """*chosen* (what the files would set) without the names a policy switch
+    decides: the switch applies its own value for those -- and names, once,
+    who asked otherwise -- so no file sets them and no re-read flips them."""
+    try:
+        from . import cloud_switch
+        cloud_switch.apply(offered=chosen)
+        decided = cloud_switch.forced()
+        return {name: found for name, found in chosen.items() if name not in decided}
+    except Exception:  # noqa: BLE001
+        logger.debug("[env] switches not applied", exc_info=True)
+        return chosen
+
+
+def _apply_layers(path: Optional[Path]) -> bool:
+    """The body of :func:`load_env_once`, under its lock."""
+    global _APPLIED
+    try:
+        files = layers(path)
+        if not any(f.is_file() for f in files):
+            logger.debug("[env] no .env at %s — using environment as-is", files[0])
             return False
+        try:
+            chosen, lost, read = _resolve(files, _EXPLICIT)
+        except ImportError:
+            logger.warning("[env] python-dotenv unavailable — %s NOT loaded; "
+                           "using environment as-is", files[0])
+            return False
+        for name, (value, where) in _decided_by_switches(chosen).items():
+            os.environ[name] = value
+            _SOURCES[name] = where
+        _SHADOWED.clear()
+        _SHADOWED.update(lost)
+        _APPLIED = read
+        logger.info("[env] loaded %s (the environment wins; overlays fill only)",
+                    ", ".join(str(f) for f in read))
+        _say_shadowed(lost)
+        return True
+    except Exception:  # noqa: BLE001
+        logger.debug("[env] load degraded", exc_info=True)
+        return False
 
 
 def refresh(path: Optional[Path] = None) -> Tuple[str, ...]:
@@ -202,7 +231,7 @@ def refresh(path: Optional[Path] = None) -> Tuple[str, ...]:
         try:
             chosen, lost, read = _resolve(layers(path), explicit_environment())
             changed = []
-            for name, (value, where) in chosen.items():
+            for name, (value, where) in _decided_by_switches(chosen).items():
                 if os.environ.get(name) != value:
                     os.environ[name] = value
                     changed.append(name)

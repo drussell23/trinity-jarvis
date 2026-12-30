@@ -24,6 +24,7 @@ from backend.core import desktop_open, policy_file
 from backend.core import hands_ledger as hl
 from backend.ghost_hands import running_apps
 from tests.core.test_app_hands import Actuator, Gate, brain_says, run
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 CANARY = "zebrafinch"
 HERE = "backend/core/app_hands.py in _carry_out"

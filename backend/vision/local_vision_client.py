@@ -223,9 +223,11 @@ class LocalVisionClient:
         """:meth:`image_part` and the (width, height) the model is shown --
         the *sent* of :func:`to_pixels` for an answer in image pixels."""
         jpeg, size = to_jpeg(image, self.max_dim)
-        # The JPEG is the picture it was made from: cleared to leave if that was.
+        # The JPEG is the picture it was made from: painted and cleared to leave if that was.
+        from backend.core import painted_pictures
         from backend.core.secret_vault import carry_clearance
         carry_clearance(image, jpeg)
+        painted_pictures.carry(image, jpeg)
         return ({"type": "image_url",
                  "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(jpeg).decode()}},
                 size)

@@ -346,12 +346,11 @@ def test_below_placement_mounts_no_native_dropdown(_below: None) -> None:
 def test_below_placement_opens_directly_under_the_input() -> None:
     """The palette row follows the prompt's closing rule, before the status
     line: it opens under what is being typed."""
-    import inspect
-
     from backend.core.ouroboros.battle_test import bipartite_layout
 
-    src = inspect.getsource(bipartite_layout.build_bipartite_application)
-    assert re.search(
-        r"rows \+= \[_rule\(0\), prompt, _rule\(1\)\]\n\s+if _palette_below:\n"
-        r"\s+rows\.append\(_palette\)", src,
-    ), "the below palette is not the row directly under the input box"
+    for status, live in (("pulse", None), (None, lambda: ["above"])):
+        placed = bipartite_layout._around_prompt(
+            "prompt", lambda n: f"rule{n}", status, "list", lambda: False, live, None)
+        at = placed.index("prompt")
+        assert placed[at + 1:at + 3] == ["rule1", "list"], (
+            "the below palette is not the row directly under the input box")

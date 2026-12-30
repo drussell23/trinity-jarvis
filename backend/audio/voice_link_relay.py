@@ -106,7 +106,7 @@ class BodyVoiceRelay:
     async def _sync_echo_settings(self) -> None:
         """Re-send the configuration when the input device's calibration differs."""
         v = self.echo_settings()
-        send = getattr(self.daemon, "_send", None)
+        send = getattr(self.daemon, "send", None)
         if v != self._echo_sent and callable(send) and callable(getattr(self.daemon, "_config", None)):
             self._echo_sent = v
             await send({"type": "configure", "config": self.daemon._config()})

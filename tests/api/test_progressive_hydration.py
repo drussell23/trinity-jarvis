@@ -109,3 +109,53 @@ def test_asgi_lifespan_oom_server_stays_up_and_serves_200():
         import time as _t; _t.sleep(0.3)
         final = client.get("/api/system/status").json()["hydration"]
         assert final["state"] in ("degraded", "hydrating")   # never crashed
+
+
+# ---------------------------------------------------------------------------
+# DAG topology (mandate 2a)
+# ---------------------------------------------------------------------------
+
+def test_topological_order_respects_dependencies():
+    async def _n(): return None
+    subs = [
+        ph.Subsystem("ouroboros", _n, depends_on=("governed_loop", "oracle")),
+        ph.Subsystem("oracle", _n),
+        ph.Subsystem("governed_loop", _n, depends_on=("oracle",)),
+    ]
+    order = [s.name for s in ph.topological_order(subs)]
+    assert order.index("oracle") < order.index("governed_loop")
+    assert order.index("governed_loop") < order.index("ouroboros")   # O+V last
+
+
+def test_topological_order_detects_cycle():
+    async def _n(): return None
+    subs = [ph.Subsystem("a", _n, depends_on=("b",)),
+            ph.Subsystem("b", _n, depends_on=("a",))]
+    with pytest.raises(ValueError):
+        ph.topological_order(subs)
+
+
+@pytest.mark.asyncio
+async def test_hydrate_skips_ouroboros_when_dependency_degrades():
+    """DAG gate: OuroborosDaemon must NOT run if oracle/governed_loop
+    aren't READY — it is skipped fail-soft, server stays up."""
+    events = []
+    async def _bus(t, d): events.append(d)
+    async def _ok(): return None
+    async def _fail(): raise MemoryError("oracle OOM")
+    awakened = []
+    async def _ouroboros(): awakened.append(1)
+
+    subs = [
+        ph.Subsystem("oracle", _fail, label="Oracle"),               # OOMs
+        ph.Subsystem("governed_loop", _ok, depends_on=("oracle",)),  # dep failed
+        ph.Subsystem("ouroboros", _ouroboros,
+                     depends_on=("oracle", "governed_loop")),        # gated
+    ]
+    orch = ph.HydrationOrchestrator(subs, bus_publish=_bus)
+    state = await orch.hydrate()
+
+    assert state is ph.HydrationState.DEGRADED
+    assert awakened == []                          # O+V NEVER ran against un-ready kernel
+    assert orch.results["ouroboros"].startswith("skipped")
+    assert orch.results["governed_loop"].startswith("skipped")

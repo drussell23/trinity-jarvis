@@ -17,7 +17,9 @@ import numpy as np
 import pytest
 
 from backend.core import ghost_geometry, ghost_sight
+from backend.vision import outgoing_picture
 from backend.vision.stream_supervisor import Phase
+from tests.support import painted_stand_in
 
 GHOST = ghost_geometry.GhostGeometry(display_id=21, name="JARVIS GHOST", frame=(1440, 0, 1920, 1080),
                                      visible=(1440, 0, 1920, 1080), scale=1.0)
@@ -68,6 +70,7 @@ class Pipeline:
 
 @pytest.fixture(autouse=True)
 def stream(monkeypatch):
+    monkeypatch.setattr(outgoing_picture, "of", painted_stand_in.of)
     Pipeline.made = []
     ghost_sight.reset_for_tests()
     monkeypatch.setattr(ghost_sight, "_pipeline_for", Pipeline)

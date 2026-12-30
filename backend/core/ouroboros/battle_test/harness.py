@@ -41,6 +41,7 @@ from backend.core.ouroboros.ui.boot_labels import ui_label as _ui_label
 from backend.core.ouroboros.ui.semantic_tokens import (  # noqa: E402
     role_palette as _role_palette,
 )
+from backend.core import ref_prefixes
 
 _SEM = _role_palette()
 
@@ -948,7 +949,7 @@ def _slug_from_desc(desc: str) -> str:
     import re as _r
     words = _r.findall(r"[a-z0-9]+", (desc or "").lower())
     slug = "-".join(words[:6]) or "goal"
-    return f"op-{slug}"[:64]
+    return f"{ref_prefixes.OPERATION_ID}{slug}"[:64]
 
 
 def _roadmap_goal(goal_id: str):
@@ -1035,7 +1036,7 @@ class BattleTestHarness:
 
         # Session identity
         ts = datetime.now(tz=timezone.utc).strftime("%Y-%m-%d-%H%M%S")
-        self._session_id = f"bt-{ts}"
+        self._session_id = f"{ref_prefixes.BATTLE_SESSION}{ts}"
 
         # Session directories. Honor a driver-dictated JARVIS_ACTIVE_SESSION_LOG so
         # every artifact (summary.json, WAL, debug.log) colocates where the auditor
@@ -6960,7 +6961,7 @@ class BattleTestHarness:
 
     async def _plane_cancel(self, envelope: Any) -> None:
         """``/cancel`` (Esc sends it): stop THIS surface's running background
-        commands first (``command_plane.background``; ``/cancel t-N`` names
+        commands first (``command_plane.background``; ``/cancel bg-N`` names
         one) -- an ``/ask`` waiting on a provider is stopped there, its stream
         with it. With none running, it is the operator's operation, as before
         (``SerpentREPL._cancel_operation``: ``/cancel [op-id] [--immediate|-i]``).
@@ -6968,7 +6969,7 @@ class BattleTestHarness:
         import re as _re
         from backend.core.ouroboros.battle_test import command_plane
         args = envelope.args
-        named = args if _re.fullmatch(r"t-\d+", args) else ""
+        named = args if _re.fullmatch(_re.escape(ref_prefixes.BACKGROUND_COMMAND) + r"\d+", args) else ""
         if named or not args:
             stopped = command_plane.background().cancel(envelope.session, named)
             if stopped:
@@ -8834,7 +8835,8 @@ class BattleTestHarness:
         -------
         /undo                  → undo last 1 auto-commit
         /undo N                → undo last N auto-commits (N ≤ MAX_BATCH)
-        /undo preview [N]      → dry-run: plan + safety check, no git mutation
+        /undo o-12             → undo that one piece of work, wherever it is
+        /undo preview [N|o-12] → dry-run: plan + safety check, no git mutation
         /undo --hard N         → reset --hard (history rewrite, unpushed only)
 
         Safety gate (all must pass before execute):
@@ -8851,16 +8853,18 @@ class BattleTestHarness:
                 UndoPlanner,
                 parse_undo_args,
                 render_plan,
+                split_undo_ref,
             )
         except Exception:
             self._repl_print(f"[{_SEM['death']}]Undo module unavailable.[/]")
             return
 
-        n, mode, parse_err = parse_undo_args(line)
+        ref, rest = split_undo_ref(line)
+        n, mode, parse_err = parse_undo_args(rest)
         if parse_err:
             self._repl_print(
                 f"[{_SEM['death']}]/undo: {parse_err}[/]\n"
-                f"[dim]usage: /undo [N] | /undo preview [N] | /undo --hard N[/dim]"
+                f"[dim]usage: /undo [N | o-12] | /undo preview [N | o-12] | /undo --hard N[/dim]"
             )
             return
 
@@ -8869,7 +8873,7 @@ class BattleTestHarness:
             repo_root=repo_root,
             governed_loop_service=self._governed_loop_service,
         )
-        plan = planner.plan(n, mode=mode)
+        plan = planner.plan_ref(ref, n=n, mode=mode) if ref else planner.plan(n, mode=mode)
 
         # Render + print the plan so the operator sees the verdict
         # before any mutation (and always for preview mode).
@@ -8886,11 +8890,7 @@ class BattleTestHarness:
             return
 
         # Execute the mutation.
-        comm = None
-        try:
-            comm = getattr(self._governance_stack, "comm", None)
-        except Exception:
-            comm = None
+        comm = getattr(getattr(self, "_governance_stack", None), "comm", None)
 
         executor = UndoExecutor(repo_root=repo_root, comm=comm)
         result = await executor.execute(plan)

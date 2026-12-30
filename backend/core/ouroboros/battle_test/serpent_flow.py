@@ -35,6 +35,7 @@ import re
 import subprocess
 import sys
 import time
+from backend.core import ref_prefixes
 
 #: Module logger. SIX `except` handlers in this file called `logger.debug`
 #: and nothing defined it, so each raised `NameError` FROM THE HANDLER —
@@ -455,7 +456,7 @@ def _short_id(op_id: str) -> str:
     portion to get a unique per-operation identifier.
     """
     raw = op_id
-    if raw.startswith("op-"):
+    if raw.startswith(ref_prefixes.OPERATION_ID):
         raw = raw[3:]
     hex_only = raw.replace("-", "")
     if len(hex_only) > 18:
@@ -1892,7 +1893,7 @@ class SerpentFlow:
             _sensor = self._op_sensors.get(op_id, "") or "organism"
             _mkind = "celebration" if kind == "success" else "distress"
             post_molt_nowait(_sensor, _mkind, facts={
-                "detail": f"op-{short}"
+                "detail": f"{ref_prefixes.OPERATION_ID}{short}"
                           + (f" (${cost_usd:.4f})" if cost_usd else ""),
             }, op_id=op_id)
         except Exception:  # noqa: BLE001
@@ -8584,7 +8585,7 @@ class SerpentREPL:
             (Treefinement Phase 4): re-renders an archived L2
             tree-search branch (diff + score + outcome + prune
             reason + worktree id).
-          * ``s-N`` → :class:`side_channel.SideChannel`: re-renders a
+          * ``a-N`` → :class:`side_channel.SideChannel`: re-renders a
             ``/btw`` side question — the answer once it has landed,
             otherwise the ticket and why it is still waiting.
           * ``<op-id>`` (no prefix) → look up the matching ``o-N`` for
@@ -8603,41 +8604,34 @@ class SerpentREPL:
             return
         ref_or_op = parts[1].strip()
 
-        # Prefix-routed dispatch
+        # Routed by the reference's declared kind (backend/core/ref_prefixes.py)
         try:
-            if ref_or_op.startswith("t-"):
-                self._expand_tool_body(ref_or_op)
-            elif ref_or_op.startswith("d-"):
-                self._expand_diff(ref_or_op)
-            elif ref_or_op.startswith("o-"):
-                self._expand_op_block(ref_or_op)
-            elif ref_or_op.startswith("n-"):
-                # Gap #6 Slice 4 — narrative frame retrieval
-                self._expand_narrative_frame(ref_or_op)
-            elif ref_or_op.startswith("p-"):
-                # v2.89 Slice 2 — permission decision archive
-                self._expand_permission_decision(ref_or_op)
-            elif ref_or_op.startswith("q-"):
-                # §41.3 #26 Phase 0 — fast-path Q&A ring
-                self._expand_qa(ref_or_op)
-            elif ref_or_op.startswith("b-"):
-                # Treefinement Phase 4 — L2 tree-search branch archive
-                self._expand_repair_branch(ref_or_op)
-            elif ref_or_op.startswith("s-"):
-                # `/btw` side-question ticket. Routed here as well as
-                # through `/btw <s-N>` because an operator who has just
-                # been handed a ref reaches for `/expand`, and a ref
-                # family with one member that does not answer there is
-                # a ref family with a hole in it.
-                self._expand_side_question(ref_or_op)
-            else:
-                # Treat as op_id and find latest matching o-N
-                self._expand_op_block_by_op_id(ref_or_op)
+            self._expander_for(ref_or_op)(ref_or_op)
         except Exception as exc:  # noqa: BLE001
             self._flow.console.print(
                 f"  [{_SEM['death']}]/expand error: {exc}[/{_SEM['death']}]",
                 highlight=False,
             )
+
+    def _expander_for(self, ref: str) -> Callable[[str], None]:
+        """The ``/expand`` handler for *ref*, by the kind its prefix declares
+        (``ref_prefixes.kind_of``): a tool body, a diff, an op block, a
+        narrative frame, a permission decision, a fast-path answer, a repair
+        branch, or a ``/btw`` aside -- routed here as well as through
+        ``/btw`` because an operator handed a ref reaches for ``/expand``.
+        Anything else is taken as an op id (the latest block of that op)."""
+        by_prefix = {
+            ref_prefixes.TOOL_BODY: self._expand_tool_body,
+            ref_prefixes.DIFF: self._expand_diff,
+            ref_prefixes.OP: self._expand_op_block,
+            ref_prefixes.NARRATIVE: self._expand_narrative_frame,
+            ref_prefixes.PERMISSION: self._expand_permission_decision,
+            ref_prefixes.QA: self._expand_qa,
+            ref_prefixes.REPAIR_BRANCH: self._expand_repair_branch,
+            ref_prefixes.ASIDE: self._expand_side_question,
+        }
+        kind = ref_prefixes.kind_of(ref)
+        return by_prefix.get(kind.prefix if kind is not None else "", self._expand_op_block_by_op_id)
 
     def _expand_qa(self, ref: str) -> None:
         """§41.3 #26 Phase 0 D5c — re-print an archived Q&A.
@@ -9041,7 +9035,7 @@ class SerpentREPL:
             )
 
     def _expand_side_question(self, ref: str) -> None:
-        """``/expand s-N`` — re-render one `/btw` aside.
+        """``/expand a-N`` — re-render one `/btw` aside.
 
         Delegates the RENDERING to the substrate so this surface and
         the `/btw` verb cannot drift into two accounts of one ticket —

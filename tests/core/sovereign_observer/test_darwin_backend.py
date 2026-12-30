@@ -164,3 +164,114 @@ def test_the_consumer_profile_asks_the_os_about_jarvis_processes_only(darwin, tm
         os.kill(grandchild, 9)
         kernel.kill()
         kernel.wait()
+
+
+MB = 1024 * 1024
+
+
+def test_this_process_reads_its_own_footprint_and_how_much_is_compressed(darwin):
+    before = darwin.own_memory()
+    assert abs(before["footprint"] - darwin.usage(os.getpid()).footprint) < 16 * MB      # the same figure, two readers
+    assert before["compressed"] >= 0 and 0 < before["internal"] <= before["footprint"] + before["compressed"] + 64 * MB
+    kept = b"\x01" * (64 * MB)
+    after = darwin.own_memory()
+    assert 60 * MB <= after["footprint"] - before["footprint"] <= 80 * MB and kept
+    assert after["internal"] - before["internal"] >= 60 * MB           # written, and in memory
+    assert after["compressed"] - before["compressed"] < 32 * MB        # not compressed the moment it was written
+
+
+def test_memory_is_told_by_who_asked_the_os_for_it(darwin):
+    before = darwin.regions(100_000)
+    kept = b"\x01" * (160 * MB)                # larger than any block the allocator keeps to hand out again
+    after = darwin.regions(100_000)
+    was = before.get("malloc_large", {"dirty": 0, "swapped": 0, "virtual": 0, "count": 0})
+    now = after["malloc_large"]
+    assert 150 * MB <= (now["dirty"] + now["swapped"]) - (was["dirty"] + was["swapped"]) <= 180 * MB and kept
+    assert now["virtual"] - was["virtual"] >= 160 * MB and now["count"] > was["count"]
+    assert after["stack"]["count"] >= 1 and all(kind["virtual"] > 0 for kind in after.values())
+
+
+def test_a_region_is_added_to_its_kind_field_by_field(darwin):
+    fields = [0] * 21                                   # the 21 fields of a proc_regioninfo, as the walk unpacks them
+    fields[7], fields[8], fields[10], fields[11], fields[-2], fields[-1] = 3, 9, 5, 2, 4096, 64 * 16384
+    found = {}
+    darwin._tally(found, fields, 16384)
+    darwin._tally(found, fields, 16384)
+    assert found == {"malloc_large": {"dirty": 2 * 2 * 16384, "swapped": 2 * 5 * 16384, "virtual": 2 * 64 * 16384, "count": 2}}
+
+
+def test_the_walk_over_regions_stops_at_the_bound_and_an_unknown_asker_is_numbered(darwin, monkeypatch):
+    assert sum(kind["count"] for kind in darwin.regions(3).values()) == 3
+    monkeypatch.setattr(darwin, "_REGION_TAGS", {})
+    found = darwin.regions(100_000)
+    assert found and all(name.startswith("tag_") and name[4:].isdigit() for name in found)
+
+
+class _Regions:
+    """A libproc whose walk over regions answers with these (start, size) in turn, then with nothing."""
+
+    def __init__(self, darwin, answers):
+        self.darwin, self.answers, self.asked = darwin, list(answers), []
+
+    def proc_pidinfo(self, pid, flavor, address, raw, size):
+        self.asked.append(address)
+        if not self.answers:
+            return 0
+        start, span = self.answers.pop(0)
+        fields = [0] * 21
+        fields[self.darwin._REGION_TAG_AT], fields[-2], fields[-1] = 3, start, span
+        raw.raw = struct.pack(self.darwin._REGIONINFO_FORMAT, *fields)
+        return size
+
+
+def test_the_walk_over_regions_only_ever_goes_forward(darwin, monkeypatch):
+    page = os.sysconf("SC_PAGE_SIZE")
+    # A region with no size, one that starts below where it was asked, and one reported twice.
+    lib = _Regions(darwin, [(0, 0), (0, 0), (page, 4 * page), (page, 4 * page), (9 * page, page)])
+    monkeypatch.setattr(darwin, "_libc", lambda: lib)
+    found = darwin.regions(100)
+    assert lib.asked == [0, page, 2 * page, 5 * page, 6 * page, 10 * page]
+    assert all(later >= sooner + page for sooner, later in zip(lib.asked, lib.asked[1:]))
+    assert found["malloc_large"]["count"] == 5                         # what the OS said, each answer once
+
+
+def test_a_region_that_is_gone_ends_the_walk_with_what_was_read(darwin, monkeypatch):
+    page = os.sysconf("SC_PAGE_SIZE")
+    lib = _Regions(darwin, [(0, page), (page, page)])                  # then nothing: unmapped under the walk, or the end
+    monkeypatch.setattr(darwin, "_libc", lambda: lib)
+    assert darwin.regions(100) == {"malloc_large": {"dirty": 0, "swapped": 0, "virtual": 2 * page, "count": 2}}
+    monkeypatch.setattr(darwin, "_libc", lambda: _Regions(darwin, []))
+    assert darwin.regions(100) is None                                 # nothing at all could be read
+
+
+def test_the_walk_asks_no_more_than_the_bound_however_many_regions_there_are(darwin, monkeypatch):
+    page = os.sysconf("SC_PAGE_SIZE")
+    lib = _Regions(darwin, [(n * page, page) for n in range(50)])
+    monkeypatch.setattr(darwin, "_libc", lambda: lib)
+    assert darwin.regions(7)["malloc_large"]["count"] == 7 and len(lib.asked) == 7
+
+
+class _Mapped:
+    """A libproc whose walk over file-backed regions answers with these (start, size, path) in turn."""
+
+    def __init__(self, darwin, answers):
+        self.darwin, self.answers, self.asked = darwin, list(answers), []
+
+    def proc_pidinfo(self, pid, flavor, address, raw, size):
+        self.asked.append(address)
+        if not self.answers:
+            return 0
+        start, span, path = self.answers.pop(0)
+        filled = bytearray(size)
+        struct.pack_into("QQ", filled, self.darwin._REGION_SPAN_AT, start, span)
+        filled[self.darwin._REGION_PATH_AT:self.darwin._REGION_PATH_AT + len(path)] = path
+        raw.raw = bytes(filled)
+        return size
+
+
+def test_the_walk_over_mapped_files_only_ever_goes_forward_too(darwin, monkeypatch):
+    page = os.sysconf("SC_PAGE_SIZE")
+    lib = _Mapped(darwin, [(0, 0, b"/lib/a.dylib"), (0, 0, b""), (2 * page, 3 * page, b"/lib/b.dylib")])
+    monkeypatch.setattr(darwin, "_libc", lambda: lib)
+    assert darwin.mapped_files(os.getpid(), 100) == {"/lib/a.dylib", "/lib/b.dylib"}
+    assert lib.asked == [0, page, 2 * page, 5 * page]

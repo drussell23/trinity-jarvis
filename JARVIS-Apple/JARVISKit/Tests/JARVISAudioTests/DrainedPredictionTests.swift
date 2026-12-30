@@ -11,6 +11,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 struct DrainedPredictionTests {
     private struct Boom: Error {}
 
@@ -33,4 +34,5 @@ struct DrainedPredictionTests {
         }
         #expect(leftBehind == nil, "an autoreleased object outlived its prediction's pool")
     }
+}
 }

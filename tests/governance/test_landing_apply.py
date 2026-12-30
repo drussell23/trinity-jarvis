@@ -152,7 +152,7 @@ def test_a_rollback_returns_the_target_and_keeps_the_operators_uncommitted_file(
     assert report.ok and report.said.startswith(f"main is back at its last known good {base[:12]}")
     assert git(root, "rev-parse", "main") == base and (root / "a.txt").read_text() == "one\n"
     assert (root / "notes.txt").read_text() == "the operator's own, uncommitted\n"
-    assert [sha for sha, _ in la.status(root).waiting] == [two, three]        # still on their branch, still ready
+    assert la.status(root).waiting == [] and git(root, "rev-parse", "acc") == three   # on their branch, set aside
     assert la.roll_back(root).said == f"main is already at its last known good {base[:12]}"
 
 

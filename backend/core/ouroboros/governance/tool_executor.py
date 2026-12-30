@@ -299,6 +299,40 @@ def _extract_salient_arg(tool_name: str, arguments: Dict[str, Any]) -> str:
         return ""
 
 
+def _say_tool_call(op_id: str, tc: "ToolCall", result: "ToolResult", elapsed_ns: int) -> None:
+    """Say one executed tool call on the event spine (``op_events.tool``): the
+    tool, what it was aimed at, how long it took and how many lines came back.
+    What it was aimed at is the FIRST argument the tool's manifest declares (a
+    path, a command, a pattern) -- never a later one, which may be a file's new
+    text -- and a tool with no manifest (MCP), or none of the cockpit's
+    descriptors, is said by name alone. The output never leaves here; only
+    its size does. An enqueue; NEVER raises."""
+    try:
+        from backend.core.ouroboros.governance import op_events
+        manifest = _L1_MANIFESTS.get(tc.name)
+        first = next(iter(manifest.arg_schema), None) if manifest is not None else None
+        aimed_at = (tc.arguments or {}).get(first, "") if first else ""
+        if isinstance(aimed_at, (list, tuple)):
+            aimed_at = " ".join(str(part) for part in aimed_at)
+        output = result.output or ""
+        lines = output.count("\n") + (not output.endswith("\n")) if output else 0
+        op_events.tool(op_id, tc.name, aimed_at, duration_s=elapsed_ns / 1e9, out_lines=lines)
+    except Exception:  # noqa: BLE001 -- reporting never fails the tool loop
+        logger.debug("[ToolLoop] tool call not said on the spine", exc_info=True)
+
+
+def _narrated_outcome(result: "ToolResult", preview_chars: int) -> Tuple[str, str]:
+    """How one tool result is narrated: its status word and what is shown of it
+    (the timeout, the error or the output), cut to *preview_chars*."""
+    if result.status == ToolExecStatus.TIMEOUT:
+        status, shown = "timeout", "timeout"
+    elif result.error:
+        status, shown = "error", str(result.error)
+    else:
+        status, shown = "success", result.output or ""
+    return status, _clip_preview(shown, preview_chars)
+
+
 def _attach_tool_records(
     exc: BaseException, records: Any,
 ) -> BaseException:
@@ -7317,20 +7351,12 @@ class ToolLoopCoordinator:
                         error_class=(tool_result.error if tool_result.error else None),
                         status=tool_result.status,
                     ))
+                    _say_tool_call(op_id, tc, tool_result, ended_ns - started_ns)
                     # Notify callback with result — covers SUCCESS / TIMEOUT /
                     # EXEC_ERROR distinctly so SerpentFlow can distinguish
                     # "failed" from "timed out" in the display.
                     _dur_ms = (ended_ns - started_ns) / 1_000_000
-                    if tool_result.status == ToolExecStatus.TIMEOUT:
-                        _nstatus = "timeout"
-                        _preview = "timeout"
-                    elif tool_result.error:
-                        _nstatus = "error"
-                        _preview = str(tool_result.error)
-                    else:
-                        _nstatus = "success"
-                        _preview = tool_result.output or ""
-                    _preview = _clip_preview(_preview, self._narration_preview_chars)
+                    _nstatus, _preview = _narrated_outcome(tool_result, self._narration_preview_chars)
                     self._notify_tool_call(
                         op_id=op_id,
                         tool_name=tc.name,

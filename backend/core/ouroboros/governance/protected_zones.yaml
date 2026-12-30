@@ -11,6 +11,8 @@
 # Entries are repo-relative paths; "**" matches any depth, "*" within one name.
 # A "path::symbol" entry protects one function or class of a file that is
 # otherwise open to change (its source must be unchanged).
+# A zone's "components" names what it holds, for a reader that asks by name and
+# not by path (tier0: the Memory Sovereign's ladder). A name protects nothing.
 version: 1
 zones:
   spend_and_routing:
@@ -18,6 +20,12 @@ zones:
     paths:
       - backend/core/voice_brain_lane.py
       - backend/core/spend_ledger.py
+      - backend/core/spend_ask.py
+      - backend/core/spend_grant.py
+      - backend/core/spend_allowance.py
+      - backend/core/spend_window.py
+      - backend/core/spend_estimate.py
+      - backend/core/spend_view.py
       - backend/core/spend_pools.py
       - backend/core/paid_prices.py
       - backend/core/task_budget.py
@@ -28,6 +36,10 @@ zones:
       # its old name, the same module (module_identity.moved).
       - backend/core/ouroboros/governance/paid_lanes.py
       - backend/core/ouroboros/governance/metered_claude.py
+      - backend/core/ouroboros/governance/cheaper_model.py
+      - backend/core/ouroboros/governance/budget_desk.py
+      - backend/core/ouroboros/governance/budget_wait.py
+      - backend/core/ouroboros/governance/budget_ask_repl.py
       - backend/core/ouroboros/governance/aegis_provider_bridge.py
       - backend/core/ouroboros/governance/brain_selection_policy.yaml
       - .env
@@ -147,6 +159,46 @@ zones:
       # The checks that keep the above from being weakened from outside, and their test.
       - backend/core/ouroboros/governance/authority_imports.py
       - tests/governance/test_owner_authority_zone.py
+  tier0:
+    why: what memory pressure never sheds -- the voice path, ov control, the Aegis wall, the process watchdog (Memory Sovereign lock 1)
+    # Operator lock 2026-12-03: declared here so O+V can never reclassify itself as protected.
+    # `components` is the operator's list by name, for the shed ladder (memory_sovereign.ladder,
+    # not built); `paths` is each component's code that no other zone already holds.
+    components:
+      - jarvis_audiod
+      - coreml_voice_models
+      - active_turn
+      - ov_control
+      - swift_governor
+      - aegis_wall
+      - owned_process_watchdog
+    paths:
+      # jarvis_audiod (lock 2026-12-03). How the kernel owns, reaches and starts the daemon.
+      # Its Swift sources and its build are held by owner_authority (JARVIS-Apple/**).
+      - backend/audio/mac_audio_daemon.py
+      - backend/audio/mac_audio_link.py
+      - backend/core/ouroboros/cli/audio_daemon_reflex.py
+      # coreml_voice_models (lock 2026-12-03). The weights are not tracked: their pins and
+      # their one fetcher. The loader (JARVISAudio/ModelStore.swift) is held by owner_authority.
+      # ECAPA in Core ML is not built (PRD H2); today's PyTorch speaker check is not listed.
+      - scripts/voice/audio_models.json
+      - scripts/voice/setup_audio_models.py
+      # active_turn (lock 2026-12-03). A state, not a file: what says a turn is in progress,
+      # in the kernel and to O+V's own process.
+      - backend/core/voice_activity.py
+      - backend/core/live_session.py
+      # ov_control (lock 2026-12-03). The `ov` command. Its socket
+      # (battle_test/cockpit_attach.py) is held by owner_authority.
+      - backend/core/ouroboros/cli/ov.py
+      # swift_governor (lock 2026-12-03). Not built: no path. Add its sources when it exists.
+      # aegis_wall (lock 2026-12-03). The process that holds the keys and the budget ledger.
+      # Its engine side (governance/aegis_provider_bridge.py) is held by spend_and_routing.
+      - backend/core/ouroboros/aegis/**
+      # owned_process_watchdog (lock 2026-12-03). The children's ledger, the escalating stop,
+      # the declared parent.
+      - backend/core/owned_process.py
+      # The test that holds this list to the lock.
+      - tests/governance/test_tier0_zone.py
 # Modules that may import only the standard library, installed packages and
 # protected modules -- and so may every repository module they reach -- so that no
 # open file can weaken them by being edited (authority_imports.closure_violations).

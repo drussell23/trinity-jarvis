@@ -128,7 +128,7 @@ def test_the_score_is_half_at_the_floor_and_one_without_a_floor():
 # -- the mode ---------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("declared, is_mode, routes", [("observe", "observe", False), ("propose", "propose", True),
-                                                       ("act", "act", True), (" Act ", "act", True),
+                                                       ("act", "propose", True), (" Act ", "propose", True),
                                                        ("", "observe", False), ("everything", "observe", False)])
 def test_the_mode_is_the_policys_and_anything_else_observes(_mode, declared, is_mode, routes):
     _mode["mode"] = declared
@@ -144,6 +144,81 @@ def test_an_unreadable_policy_observes_and_says_so_once(monkeypatch, caplog):
     assert len([r for r in caplog.records if "observing only" in r.getMessage()]) == 1
 
 
+# -- the act lock (North Star 1: act is locked behind Item 6) ----------------------------------------
+
+@pytest.mark.parametrize("declared, owner_scope, in_force", [
+    ("observe", False, "observe"), ("observe", True, "observe"),
+    ("propose", False, "propose"), ("propose", True, "propose"),
+    ("act", False, "propose"), ("act", True, "act"),
+    (" Act ", False, "propose"), (" Act ", True, "act"),
+])
+def test_act_is_in_force_only_with_a_verified_owner_scope(declared, owner_scope, in_force):
+    assert ss.mode_in_force(declared, owner_scope) == in_force
+
+
+def test_the_seam_is_given_no_scope_and_only_true_is_one():
+    import inspect
+    seam = inspect.signature(ss.mode_in_force).parameters["owner_scope"]
+    assert seam.default is ss.NO_OWNER_SCOPE and ss.NO_OWNER_SCOPE is False
+    assert ss.mode_in_force("act") == ss.PROPOSE                           # nothing passed: no scope
+    for not_verified in (None, 0, 1, "yes", "verified", [True], {"scope": "tests"}, object()):
+        assert ss.mode_in_force("act", not_verified) == ss.PROPOSE         # type: ignore[arg-type]
+
+
+def test_nothing_in_the_engine_passes_a_scope_through_the_seam_yet():
+    import ast
+    from pathlib import Path
+    tree = ast.parse(Path(ss.__file__).read_text(encoding="utf-8"))
+    calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call) and getattr(n.func, "id", "") == "mode_in_force"]
+    assert len(calls) == 2 and all(len(c.args) == 1 and not c.keywords for c in calls)   # mode() and capped()
+
+
+@pytest.mark.parametrize("owner_scope", [False, True])
+@pytest.mark.parametrize("unreadable", [None, "", "everything", "actt", "act now", "ac", True, 1, 2.0, b"act",
+                                        ["act"], ("act",), {"mode": "act"}])
+def test_a_value_that_is_not_a_mode_is_observe_whatever_the_scope(unreadable, owner_scope):
+    assert ss.mode_in_force(unreadable, owner_scope) == ss.OBSERVE
+
+
+def test_a_declared_act_is_capped_at_propose_and_said_once(_mode, caplog):
+    _mode["mode"] = "act"
+    with caplog.at_level("WARNING", logger=ss.logger.name):
+        assert (ss.mode(), ss.mode(), ss.declared_mode()) == (ss.PROPOSE, ss.PROPOSE, ss.ACT)
+    assert [r.getMessage() for r in caplog.records] == [f"[SenseSensor] senses.mode: {ss.ACT_CAPPED}"]
+    assert ss.capped() == ss.ACT_CAPPED and "capped at propose" in ss.ACT_CAPPED and "owner scope" in ss.ACT_CAPPED
+    for declared in ("observe", "propose", "everything", ""):
+        _mode["mode"] = declared
+        assert ss.capped() == ""                                           # nothing caps what is not act
+
+
+def test_a_policy_that_cannot_be_read_declares_nothing_and_caps_nothing(monkeypatch):
+    def unreadable(name, *a, **k):
+        raise RuntimeError("no policy")
+    monkeypatch.setattr(policy_file, "section", unreadable)
+    assert ss.declared_mode() is None and ss.capped() == "" and ss.mode() == ss.OBSERVE
+
+
+def test_a_sensor_under_a_declared_act_proposes_and_reports_propose(_mode, routed):
+    _mode["mode"] = "act"
+    s = sensor(StandIn(SYSTEMATIC))
+    assert s.status()["mode"] == ss.PROPOSE
+    assert asyncio.run(s.scan_once()) == ["inboxed", "inboxed"]
+    assert s.last_mode == ss.PROPOSE and s.status()["mode"] == ss.PROPOSE
+
+
+def test_slash_senses_says_the_mode_in_force_and_that_act_is_capped(_mode):
+    from backend.core.ouroboros.governance import senses_repl
+    _mode["mode"] = "act"
+    said = senses_repl.dispatch_senses_command("/senses")
+    assert said.ok and said.text.splitlines()[0] == f"senses: mode propose ({ss.ACT_CAPPED})"
+    _mode["mode"] = "propose"
+    assert senses_repl.dispatch_senses_command("/senses").text.splitlines()[0] == "senses: mode propose"
+    drawn = senses_repl.render([], "propose", findings=False, now=0.0, capped="why it is capped")
+    assert drawn.splitlines()[0] == "senses: mode propose (why it is capped)"
+    assert senses_repl.render([], "observe", findings=False, now=0.0).splitlines()[0] == (
+        "senses: mode observe (findings are reported; nothing is proposed)")
+
+
 # -- a pass -----------------------------------------------------------------------------------------
 
 def test_observe_reports_what_it_found_and_proposes_nothing(_mode, routed, caplog):
@@ -152,7 +227,7 @@ def test_observe_reports_what_it_found_and_proposes_nothing(_mode, routed, caplo
     s = sensor(sense)
     with caplog.at_level("INFO", logger=ss.logger.name):
         assert asyncio.run(s.scan_once()) == []
-    assert routed == [] and sense.proposal_on == [] and s.proposed == {}
+    assert routed == [] and s.proposed == {}
     assert [(f["sense"], f["recurrence"], f["sessions"]) for f in s.findings] == [("body", 2, 2), ("body", 2, 2)]
     assert s.last_mode == "observe" and sense.after_saw == [4]            # the ledger is still owed its after-pass
     assert len([r for r in caplog.records if "observed (observe, not proposed)" in r.getMessage()]) == 2
@@ -359,7 +434,7 @@ def test_slash_senses_says_the_mode_each_sense_and_on_request_its_findings(_mode
     detail = senses_repl.dispatch_senses_command("/senses findings").text
     assert detail.count("body: 2 times in 2 runs") == 2 and s.findings[0]["fingerprint"] in detail
     assert senses_repl.dispatch_senses_command("/senses mode act") == senses_repl.SensesDispatchResult(
-        False, "usage: /senses [findings | effects | calibration]")
+        False, "usage: /senses [findings | shadow | effects | calibration]")
 
 
 def test_slash_senses_reads_the_age_of_a_pass_and_never_raises(monkeypatch):

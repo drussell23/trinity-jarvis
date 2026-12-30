@@ -69,12 +69,13 @@ def test_the_baseline_is_counted_as_proof_of_effect_counts_afterwards():
 def test_a_stamped_proposal_carries_its_record_written_down_privately_first(tmp_path):
     stamped = made(tmp_path)
     record = sp.from_mapping(stamped.evidence[sp.EVIDENCE_KEY])
+    named = proposal(finding=f"body:{cluster([]).fingerprint}")
     assert stamped.evidence["kind"] == "slow" and dataclasses.replace(stamped, evidence={}) == dataclasses.replace(
-        proposal(), evidence={})                                       # nothing else of the proposal changes
+        named, evidence={})                                            # its name, and nothing else, changes
     from backend.core.ouroboros.governance.autonomy.goal_discovery import model_proposal_work
     assert record == sp.SenseProvenance(
         sense_id="body", cluster_fingerprint=cluster([]).fingerprint,
-        goal_id=model_proposal_work(proposal()).goal_id, baseline_defect_rate=0.25, baseline_exposure_count=8,
+        goal_id=model_proposal_work(named).goal_id, baseline_defect_rate=0.25, baseline_exposure_count=8,
         target_files=(TARGET,), capability_contract_hash=sp.contract_hash(envelope()))
     assert record.goal_id.startswith("ov-auto-model-proposal-sense-target-")
     ledger = poe.ledger_path(tmp_path, name=sp.LEDGER_FILENAME)

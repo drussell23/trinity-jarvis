@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from backend.core import ref_prefixes
 
 
 @dataclass(frozen=True)
@@ -34,7 +35,7 @@ def _session_dir(root: Path):
     try:
         sessions = sorted(
             (p for p in (root / ".ouroboros" / "sessions").iterdir()
-             if p.is_dir() and p.name.startswith("bt-")),
+             if p.is_dir() and p.name.startswith(ref_prefixes.BATTLE_SESSION)),
             key=lambda p: p.name,
         )
         return sessions[-1] if sessions else None

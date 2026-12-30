@@ -1,0 +1,35 @@
+name: windows-check
+
+# Runs only for branches named win/**: the memory observer's tests on a real Windows machine. It holds
+# no secrets and may only read the repository.
+on:
+  push:
+    branches: ["win/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  observer:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+    steps:
+      - run: git config --global core.autocrlf false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            backend/core
+            tests
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - run: python -m pip install pytest==9.2.0 pyyaml psutil
+      - run: python -m pytest -c tests/core/sovereign_observer/alone.ini --rootdir . -q --color=no tests/core/sovereign_observer tests/core/test_sovereign_state.py

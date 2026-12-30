@@ -32,8 +32,10 @@ M = 1_000_000
 def policy_caps(monkeypatch):
     """The provider caps the policy declares, as a test says (by lane name):
     none unless it sets one. The ledger's behaviour is tested against these,
-    never against the shipped policy, whose figures the operator tunes."""
-    from backend.core import spend_pools
+    never against the shipped policy, whose figures the operator tunes. The
+    allowance over every provider is test_spend_allowance's."""
+    from backend.core import spend_allowance, spend_pools
+    monkeypatch.setattr(spend_allowance, "current", lambda: None)
     caps: dict = {}
     monkeypatch.setattr(spend_pools, "policy_provider_cap_usd", lambda provider: caps.get(provider))
     return caps
@@ -263,7 +265,7 @@ def test_a_live_hold_stays_held(ledger):
 
 
 def test_many_processes_racing_for_one_cap_never_pass_it(ledger, tmp_path):
-    """Eight processes each try to hold $1 of a cap of five at the same
+    """Eight processes each try to hold ten cents of a cap of fifty at the same
     instant (set for them, not read from the shipped policy): exactly five
     get it, whatever the order."""
     script = tmp_path / "racer.py"
@@ -278,7 +280,7 @@ def test_many_processes_racing_for_one_cap_never_pass_it(ledger, tmp_path):
             time.sleep(0.001)
         async def go():
             try:
-                await sl.reserve("claude", "claude-haiku-5-5", job="race", usd=1.0)
+                await sl.reserve("claude", "claude-haiku-5-5", job="race", usd=0.1)
                 print("held")
             except sl.BudgetExhausted:
                 print("refused")
@@ -287,21 +289,22 @@ def test_many_processes_racing_for_one_cap_never_pass_it(ledger, tmp_path):
     """), encoding="utf-8")
     run(sl.standing("claude"))                               # created before the race, as in life
     start = time.time() + 2.0
-    cap, racing = 5, 8
-    env = {**os.environ, "JARVIS_CLAUDE_DAILY_CAP_USD": f"{cap:.2f}"}
+    cap, racing = 5, 8                                       # in tens of cents, under the shipped hourly allowance
+    env = {**os.environ, "JARVIS_CLAUDE_DAILY_CAP_USD": f"{cap / 10 + 0.001:.3f}"}
     racers = [subprocess.Popen([sys.executable, str(script), str(start)], stdout=subprocess.PIPE, text=True, env=env)
               for _ in range(racing)]
     said = sorted(p.communicate(timeout=120)[0].strip() for p in racers)
     assert said.count("held") == cap and said.count("refused") == racing - cap, said
     standing = run(sl.standing("claude"))
     # The racers have exited, so their holds lapsed: no longer held, all counted.
-    assert (standing.spent_usd, standing.held_usd) == (pytest.approx(5.0), 0.0)
+    assert (standing.spent_usd, standing.held_usd) == (pytest.approx(0.5), 0.0)
 
 
 def test_the_day_ends_where_the_operator_says_not_where_the_mac_is(ledger, monkeypatch):
     at = 1795392000.0 + 3 * 3600                             # 2026-11-23 03:00 UTC
     monkeypatch.delenv(sl.BUDGET_TZ_ENV, raising=False)
-    assert sl.budget_day(at) == "2026-11-23"                 # default: UTC
+    monkeypatch.setattr(sl, "_policy_zone", lambda: "")
+    assert sl.budget_day(at) == "2026-11-23"                 # nobody says: UTC
     monkeypatch.setenv(sl.BUDGET_TZ_ENV, "America/Los_Angeles")
     assert sl.budget_day(at) == "2026-11-22"                 # still the 22nd at home
     monkeypatch.setenv("TZ", "Asia/Tokyo")                   # travelling does not move it

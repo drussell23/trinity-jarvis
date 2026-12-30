@@ -129,9 +129,10 @@ import hashlib
 import logging
 import os
 import threading
+import time
 import weakref
 from dataclasses import dataclass, field
-from typing import Any, Dict, Iterator, Optional, Tuple
+from typing import Any, Callable, Dict, Iterator, Optional, Tuple
 
 from backend.core.module_identity import unify as _unify_module_identity
 
@@ -408,6 +409,19 @@ class SpeakerCheck:
     def done(self) -> bool:
         return self._settled is not None or (self._task is not None and self._task.done())
 
+    def when_answered(self, tell: Callable[[float], None]) -> None:
+        """*tell* the moment (monotonic) this voice was identified, once it is
+        -- which may be before this was asked. Never for a check settled
+        without asking the verifier, nor for one that was stopped."""
+        flight = self._flight
+        if flight is None:
+            return
+
+        def answered(task: "asyncio.Future[Any]") -> None:
+            if not task.cancelled() and flight.answered_at is not None:
+                tell(flight.answered_at)
+        flight.task.add_done_callback(answered)
+
     async def result(self) -> SpeakerResult:
         """The identification, once it is made. A cancellation of the CALLER
         passes through; the check itself goes on for its other readers."""
@@ -440,12 +454,18 @@ class _Flight:
     (stopped, timed out) before it is answered stops it: a turn that was
     stopped stops its check, as when each asked alone."""
 
-    __slots__ = ("task", "voice", "waiting", "__weakref__")
+    __slots__ = ("task", "voice", "waiting", "answered_at", "__weakref__")
 
     def __init__(self, task: "asyncio.Task", voice: Any) -> None:
         self.task = task
         self.voice = voice
         self.waiting = 0
+        #: When it was answered (monotonic); None while under way.
+        self.answered_at: Optional[float] = None
+        task.add_done_callback(self._answered)
+
+    def _answered(self, _task: "asyncio.Task") -> None:
+        self.answered_at = time.monotonic()
 
 
 def audio_digest(audio: Any) -> str:

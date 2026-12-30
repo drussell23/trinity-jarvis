@@ -307,6 +307,18 @@ class Memory:
         return {"kind": self.kind, "when": self.when(), "text": self.text}
 
 
+def _holds_screen_text(what: str, *parts: Any) -> bool:
+    """Whether any of *parts* is sealed screen text (``screen_text``): then
+    *what* is not kept, whatever its label -- the memory outlives the screen,
+    and what is recalled goes into prompts. Said in the log, without the text."""
+    from backend.core import screen_text
+
+    if not screen_text.carries(parts):
+        return False
+    logger.warning("[VoiceMemory] %s holds sealed screen text; not kept", what)
+    return True
+
+
 def secret_values(*texts: Any) -> FrozenSet[str]:
     """The secrets *texts* name between them (``spoken_secrets.values``), for
     :func:`scrub`'s *known*: a code named in the request is the same code in
@@ -1629,7 +1641,7 @@ class VoiceMemory:
         *open*: its voice will report how the reply ended (``settle_turn`` /
         ``amend_turn``); until then nothing reads it. *interrupted*: why the
         reply was cut -- *reply* is then the part that was heard."""
-        if not enabled() or not (request or "").strip():
+        if not enabled() or _holds_screen_text("a turn", request, reply, actions) or not (request or "").strip():
             return
         acts = [dict(a) for a in actions or () if isinstance(a, Mapping)]
         self._later(TURN, "a turn", self._record_turn, at or time.time(), str(request), str(reply or ""), acts,
@@ -1646,7 +1658,7 @@ class VoiceMemory:
         *interrupted*). In the background; never raises; nothing happens when
         no turn of it is kept (a command stopped while it ran records what
         was heard itself)."""
-        if enabled() and command_id:
+        if enabled() and command_id and not _holds_screen_text("a turn's interruption", heard, interrupted):
             self._later(TURN, "a turn's interruption", self._amend_turn, str(command_id), str(heard or ""),
                         str(interrupted or "interrupted"), at or time.time())
 
@@ -1739,12 +1751,14 @@ class VoiceMemory:
     def record_activity(self, at: float, until: float, app: str, window: str) -> None:
         """Keep a stretch of time spent in one app and window, in the
         background. Never raises."""
-        if not enabled() or not (app or "").strip():
+        if not enabled() or _holds_screen_text("an activity", app, window) or not (app or "").strip():
             return
         self._later(ACTIVITY, "an activity", self._record_activity, at, until, str(app), str(window or ""))
 
     async def remember(self, fact: str, *, replaces: str = "") -> Dict[str, Any]:
         """Keep *fact*; *replaces* names an earlier fact it supersedes."""
+        if _holds_screen_text("a fact", fact, replaces):
+            return {"remembered": "", "replaced": "", "refused": "screen_text"}
         kept = await self._run(self._remember, fact, replaces)
         if kept.get("remembered") and not kept.get("already"):
             self._kept(FACT)
@@ -1812,6 +1826,8 @@ class VoiceMemory:
                         at: Optional[float] = None) -> bool:
         """Keep a way that has just worked, replacing any earlier one for
         *key* (its count starts again: it is a new way). False when not kept."""
+        if _holds_screen_text("a plan", namespace, key, app, goal, steps):
+            return False
         steps = [str(x) for x in steps or ()]
         if not enabled() or not steps:
             return False

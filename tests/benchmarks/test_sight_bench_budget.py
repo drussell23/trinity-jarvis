@@ -19,7 +19,8 @@ def ledger(tmp_path, monkeypatch):
     monkeypatch.setattr(sl, "ledger_path", lambda: path)
     for env in ("JARVIS_CLAUDE_ENABLED", "JARVIS_PROVIDER_CLAUDE_DISABLED", paid_lanes.MASTER_ENV):
         monkeypatch.delenv(env, raising=False)
-    monkeypatch.setenv("JARVIS_CLAUDE_DAILY_CAP_USD", "1000")     # the day's cap is not what is tested here
+    monkeypatch.setenv("JARVIS_CLAUDE_DAILY_CAP_USD", "1000")     # neither the day's cap nor the
+    monkeypatch.setattr("backend.core.spend_allowance.current", lambda: None)    # allowance is what is tested here
     yield path
     asyncio.run(sl.close_ledger())
 

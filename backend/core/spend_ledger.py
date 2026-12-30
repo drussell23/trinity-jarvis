@@ -37,14 +37,18 @@ after midnight is that day's spend, and the next day's cap is untouched.
 
 The day
 -------
-``JARVIS_BUDGET_TZ`` (an IANA zone; default UTC) decides where one day ends,
-whatever zone the Mac is in: travelling never resets a day twice or skips one.
+The policy's ``allowance.day_zone`` (an IANA zone; ``JARVIS_BUDGET_TZ`` beats it;
+UTC when neither says) decides where one day ends, whatever zone the Mac is in:
+travelling never resets a day twice or skips one.
 
 Caps
 ----
 ``JARVIS_<SWITCH>_DAILY_CAP_USD`` per provider (``JARVIS_CLAUDE_DAILY_CAP_USD``,
 ``JARVIS_DW_DAILY_CAP_USD``; ``paid_lanes.PaidLane.daily_cap_env``), default
 $5.00. Read at each reservation: a changed cap applies to the next call.
+Over them all stands the operator's allowance (``spend_allowance``): one day,
+one hour and one month for every provider together, checked in the same
+transaction (:class:`AllowanceExhausted`).
 
 Free answers
 ------------
@@ -105,18 +109,40 @@ def ledger_path() -> Path:
     return state_dirs().data_dir / "spend" / "ledger.db"
 
 
-def budget_day(at: Optional[float] = None) -> str:
-    """The budget day *at* (default now) falls in, in ``JARVIS_BUDGET_TZ``.
-    An unknown zone is UTC, said once."""
-    zone_name = (os.environ.get(BUDGET_TZ_ENV, "") or "UTC").strip()
+def _policy_zone() -> str:
+    try:
+        from backend.core import policy_file
+        return str((policy_file.section("allowance") or {}).get("day_zone") or "")
+    except Exception:  # noqa: BLE001 -- unread: UTC, and spend_allowance says what is wrong with the section
+        return ""
+
+
+def budget_zone() -> Any:
+    """The zone budget days end in: ``JARVIS_BUDGET_TZ``, else the policy's
+    ``allowance.day_zone``, else UTC. An unknown one is UTC, said once."""
+    zone_name = (os.environ.get(BUDGET_TZ_ENV, "") or _policy_zone() or "UTC").strip()
     zone: Any = timezone.utc
     if zone_name.upper() != "UTC":
         try:
             from zoneinfo import ZoneInfo
             zone = ZoneInfo(zone_name)
         except Exception:  # noqa: BLE001
-            _warn_once(f"[SpendLedger] {BUDGET_TZ_ENV}={zone_name!r} is not a time zone: days end at UTC midnight")
-    return datetime.fromtimestamp(time.time() if at is None else at, zone).strftime("%Y-%m-%d")
+            _warn_once(f"[SpendLedger] {zone_name!r} ({BUDGET_TZ_ENV} or allowance.day_zone) is not a time zone: "
+                       "days end at UTC midnight")
+    return zone
+
+
+def budget_day(at: Optional[float] = None) -> str:
+    """The budget day *at* (default now) falls in, in :func:`budget_zone`."""
+    return datetime.fromtimestamp(time.time() if at is None else at, budget_zone()).strftime("%Y-%m-%d")
+
+
+def pool_spent(db: sqlite3.Connection, jobs: Any, day: str) -> float:
+    """What *jobs* (a pool's claims) have spent and hold on *day*, over every provider."""
+    mine, params = _Ledger._of_jobs(jobs)
+    return float(db.execute(
+        "SELECT COALESCE(SUM(CASE WHEN state = ? THEN reserved_usd WHEN state IN (?, ?) THEN actual_usd END), 0) "
+        f"FROM holds WHERE day = ? AND {mine}", (HELD, SETTLED, LAPSED, day, *params)).fetchone()[0])
 
 
 _warned: set = set()
@@ -204,6 +230,17 @@ class PoolExhausted(BudgetExhausted):
         self.waits_s = max(0.0, float(waits_s))
 
 
+class AllowanceExhausted(BudgetExhausted):
+    """The call would pass the operator's allowance (``spend_allowance``): what
+    may be spent in a day, an hour or a month, over every provider. Nothing was sent."""
+
+    def __init__(self, envelope: str, used: float, wanted: float, limit: float) -> None:
+        RuntimeError.__init__(self, f"{EXHAUSTED}: ${used:.4f} is spent or held this {envelope} over every provider; "
+                                    f"this call could cost ${wanted:.4f}; the allowance is ${limit:.2f} per {envelope}")
+        self.provider, self.spent, self.held, self.wanted, self.cap = "", used, 0.0, wanted, limit
+        self.envelope = envelope
+
+
 def _frame_name(task_id: str, scope: str) -> str:
     return f"the {scope} job of task {task_id.split('/', 1)[0]}" if "/" in task_id and scope else f"task {task_id}"
 
@@ -274,6 +311,8 @@ CREATE TABLE IF NOT EXISTS holds (
     state TEXT NOT NULL, owner_pid INTEGER NOT NULL, owner_started_at REAL,
     created_at REAL NOT NULL, expires_at REAL NOT NULL, closed_at REAL, detail TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS holds_day ON holds(provider, day, state);
+CREATE INDEX IF NOT EXISTS holds_when ON holds(day);
+CREATE INDEX IF NOT EXISTS holds_created ON holds(created_at);
 CREATE TABLE IF NOT EXISTS local_answers (
     id INTEGER PRIMARY KEY, day TEXT NOT NULL, kind TEXT NOT NULL, job TEXT NOT NULL,
     avoided_usd REAL, at REAL NOT NULL);
@@ -484,45 +523,64 @@ class _Ledger:
             raise
         return Hold(row[0], row[1], row[2], row[3], float(row[4])) if row else None
 
+    def _within_allowance(self, db: sqlite3.Connection, allowed: Any, pool: Any, day: str, now: float, usd: float) -> None:
+        """Raise when a call of *usd* would pass the operator's allowance
+        (``spend_allowance``), or the part of its day *pool* must leave."""
+        from backend.core import spend_allowance as sa
+        so_far = sa.used(db, day, now, held=HELD, counted=(SETTLED, LAPSED))
+        envelope, spent, limit = sa.refusal(allowed, so_far, usd)
+        if envelope:
+            raise AllowanceExhausted(envelope, spent, usd, limit)
+        left = allowed.per_day_usd - so_far.day_usd - usd
+        if pool is not None and left < pool.pool.keeps_for_live_usd:
+            raise PoolExhausted(pool.pool.name, f"would leave ${left:.2f} of the ${allowed.per_day_usd:.2f} a day for "
+                                                f"live use; it must leave ${pool.pool.keeps_for_live_usd:.2f}")
+        sa.tell_soft(allowed, so_far, day)
+
+    @staticmethod
+    def _within_frame(db: sqlite3.Connection, frame: TaskCaps, usd: float, hard: float) -> bool:
+        """Raise when a call of *usd* would pass *frame*'s own limits (*hard*: its
+        spend limit); whether the frame must now conserve. Every call made in it or
+        in any frame inside it (and every fork of them) counts, on any provider."""
+        spent, calls = db.execute(
+            "SELECT COALESCE(SUM(CASE WHEN h.state = ? THEN h.reserved_usd ELSE h.actual_usd END), 0), "
+            "COUNT(*) FROM holds h JOIN hold_frames f ON f.hold_id = h.id "
+            "WHERE f.frame_id = ? AND h.state != ?", (HELD, frame.task_id, RELEASED)).fetchone()
+        if spent + usd > hard:
+            raise TaskBudgetExhausted(frame.task_id, f"has ${spent:.4f} spent or held; this call could cost ${usd:.4f}; "
+                                                     f"its cap is ${hard:.2f}", scope=frame.scope, limit=hard)
+        if calls + 1 > frame.max_calls:
+            raise TaskBudgetExhausted(frame.task_id, f"has made {calls} of its {frame.max_calls} cloud calls",
+                                      scope=frame.scope, limit=frame.max_calls)
+        return spent + usd > frame.soft_usd or calls + 1 >= frame.max_calls
+
     def reserve(self, provider: str, model: str, job: str, mode: str, usd: float, now: float,
                 task: Optional[TaskCaps] = None, pool: Any = None, ttl_s: Optional[float] = None) -> Hold:
         db = self.conn()
         day = budget_day(now)
         cap = daily_cap_usd(provider)
         owner = self.owner()
+        from backend.core import spend_allowance
+        allowed = spend_allowance.current()
         db.execute("BEGIN IMMEDIATE")
         try:
             self._lapse(db, now)
             spent, held = self._totals(db, provider, day)
             if spent + held + usd > cap:
-                db.execute("COMMIT")                      # the lapses stand
                 raise BudgetExhausted(provider, spent, held, usd, cap)
             if pool is not None:
                 # Its pool's share of the day (spend_pools), in this same transaction.
                 refused, waits_s = self._pool_refusal(db, pool, day, now, usd, spent, held, cap)
                 if refused:
-                    db.execute("COMMIT")
                     raise PoolExhausted(pool.pool.name, refused, waits_s=waits_s)
+            if allowed is not None:
+                self._within_allowance(db, allowed, pool, day, now, usd)
             conserving: List[str] = []
             frames = list(task.chain()) if task is not None else []
+            one_op = pool.pool.task_profile if pool is not None and allowed is not None else ""
             for frame in frames:
-                # Each frame's own pool, in the same transaction: every call
-                # made in it or in any frame inside it (and every fork of
-                # them), on any provider.
-                task_spent, calls = db.execute(
-                    "SELECT COALESCE(SUM(CASE WHEN h.state = ? THEN h.reserved_usd ELSE h.actual_usd END), 0), "
-                    "COUNT(*) FROM holds h JOIN hold_frames f ON f.hold_id = h.id "
-                    "WHERE f.frame_id = ? AND h.state != ?", (HELD, frame.task_id, RELEASED)).fetchone()
-                if task_spent + usd > frame.hard_usd:
-                    db.execute("COMMIT")
-                    raise TaskBudgetExhausted(frame.task_id, f"has ${task_spent:.4f} spent or held; this call could "
-                                                             f"cost ${usd:.4f}; its cap is ${frame.hard_usd:.2f}",
-                                              scope=frame.scope, limit=frame.hard_usd)
-                if calls + 1 > frame.max_calls:
-                    db.execute("COMMIT")
-                    raise TaskBudgetExhausted(frame.task_id, f"has made {calls} of its {frame.max_calls} cloud calls",
-                                              scope=frame.scope, limit=frame.max_calls)
-                if task_spent + usd > frame.soft_usd or calls + 1 >= frame.max_calls:
+                hard = min(frame.hard_usd, allowed.per_op_usd) if one_op and frame.scope == one_op else frame.hard_usd
+                if self._within_frame(db, frame, usd, hard):
                     conserving.append(frame.task_id)
             hold = Hold(uuid.uuid4().hex, provider, model, day, usd, bool(conserving), tuple(conserving))
             db.execute("INSERT INTO holds (id, provider, model, job, mode, day, reserved_usd, state, owner_pid, "
@@ -535,6 +593,7 @@ class _Ledger:
             db.execute("COMMIT")
             return hold
         except BudgetExhausted:
+            db.execute("COMMIT")                          # refused: the lapses stand
             raise
         except BaseException:
             db.execute("ROLLBACK")
@@ -864,7 +923,7 @@ async def close_ledger() -> None:
 
 
 __all__ = ["BUDGET_TZ_ENV", "BudgetExhausted", "DEFAULT_CAP_USD", "EXHAUSTED", "Hold", "LOCAL_KINDS", "SCHEMA_VERSION",
-           "Standing", "TASK_EXHAUSTED", "TaskBudgetExhausted", "TaskCaps",
-           "ALL_JOBS", "PoolExhausted", "budget_day", "cache_use", "close_ledger", "pool_use", "daily_cap_usd", "hold_ttl_s", "ledger_path", "local_counts", "note_local",
+           "AllowanceExhausted", "Standing", "TASK_EXHAUSTED", "TaskBudgetExhausted", "TaskCaps",
+           "ALL_JOBS", "PoolExhausted", "budget_day", "budget_zone", "pool_spent", "cache_use", "close_ledger", "pool_use", "daily_cap_usd", "hold_ttl_s", "ledger_path", "local_counts", "note_local",
            "hold_named", "job_spend", "name_hold", "owner_spend", "release", "reserve", "settle", "settled_usage", "standing",
            "IMAGE_COLUMNS", "image_sends", "image_settle", "image_write"]

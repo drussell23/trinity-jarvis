@@ -55,7 +55,7 @@ def isolated(tmp_path, monkeypatch):
 
 
 def clean(bundle_id):
-    return fg.FrameFacts(images=None, ax_view=CLEAN_VIEW, secure_input=types.SimpleNamespace(enabled=False),
+    return fg.FrameFacts(images=[], ax_view=CLEAN_VIEW, secure_input=types.SimpleNamespace(enabled=False),
                          bundle_id=bundle_id, mark_before=(1, 5), mark_after=(1, 5))
 
 
@@ -94,7 +94,7 @@ def test_the_gate_and_the_protected_apps_never_disagree():
 def test_an_unknown_caller_is_refused_a_protected_apps_window():
     for caller in ("a caller nobody declared", ""):
         verdict = fg.evaluate_frame_egress(caller, clean("com.apple.MobileSMS"))
-        assert (verdict.allowed, verdict.reason, verdict.profile) == (False, fg.Reason.SENSITIVE_APP, "strict")
+        assert (verdict.allowed, verdict.reason, verdict.profile) == (False, fg.Reason.SENSITIVE_APP, "strict_sent")
 
 
 # ------------------------------------------------------------------ failing closed

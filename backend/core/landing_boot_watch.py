@@ -12,10 +12,15 @@ WHAT IT WAITS FOR (:func:`wait`), on the operating system's own events --
 the kernel's exit and a change to the record's folder; nothing is polled:
 
 * the kernel says it SETTLED (it writes ``settled`` into the record at the
-  point its boot has brought its components up)       -> ``settled``;
-* the kernel's process is GONE before it said so      -> the code is put
+  point its boot has brought its components up), and is still running
+  ``hold_s`` later                                    -> ``settled``;
+* the kernel's process is GONE before that, unasked   -> the code is put
   back (:func:`roll_back_to`) and the record says ``rolled_back`` -- or why
   it could not be (``rollback_refused``);
+* it is gone because it was ASKED to stop (it writes ``asked`` when a
+  shutdown begins): that says nothing against the code. Once settled, it
+  stays ``settled``. Before, the code is put back but not blamed
+  (``stopped``), so the next restart applies it again, witnessed;
 * neither within the window                           -> ``not_settled``:
   said, and NOTHING is moved. A kernel that is still running is never
   killed and its code is never changed under it.
@@ -25,8 +30,7 @@ commit recorded before anything was applied, and only when all of this
 holds: the target is still exactly where the apply left it (anything
 committed since is not thrown away), and this checkout is on the target.
 ``--keep`` itself refuses, changing nothing, if a file the operator has
-edited would be lost. What was applied stays on its branch, still written
-down as ready. ``landing_apply.roll_back`` uses this same function.
+edited would be lost. What was applied stays on its branch. ``landing_apply.roll_back`` uses this same function.
 
 The record (``VERSION``) is private (0600) and replaced atomically.
 """
@@ -44,7 +48,9 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 VERSION = 1
 SETTLED, EXITED, TIMED_OUT = "settled", "exited", "not_settled"
-ROLLED_BACK, REFUSED = "rolled_back", "rollback_refused"
+ROLLED_BACK, REFUSED, STOPPED = "rolled_back", "rollback_refused", "stopped"
+#: What becomes of landings a boot broke (``governance.landing_quarantine``).
+SET_ASIDE = "set aside until /landings approve"
 
 
 # -- the record ------------------------------------------------------------------------------------------
@@ -117,7 +123,7 @@ def roll_back_to(root: Any, *, target: str, good: str, tip: str,
         if code != 0:
             return False, f"git would not move {target} ({out[:200]})"
         return True, (f"{target} is back at its last known good {good[:12]}; what was applied is still on its "
-                      "branch and still waiting")
+                      "branch")
     except Exception as exc:  # noqa: BLE001
         return False, f"{type(exc).__name__}: {exc}"
 
@@ -141,7 +147,12 @@ def _settled(where: Any) -> bool:
     return bool(found and found.get("settled") is True)
 
 
-def wait(pid: int, where: Any, window_s: float, *, clock: Callable[[], float] = time.monotonic) -> str:
+def _never(_where: Any) -> bool:
+    return False
+
+
+def wait(pid: int, where: Any, window_s: float, *, clock: Callable[[], float] = time.monotonic,
+         settled: Callable[[Any], bool] = _settled) -> str:
     """Wait for the kernel *pid* to say it settled (in the record *where*),
     to be gone, or for *window_s* to pass: ``settled`` | ``exited`` |
     ``not_settled`` (module docstring). Woken by the system (kqueue: the
@@ -150,7 +161,7 @@ def wait(pid: int, where: Any, window_s: float, *, clock: Callable[[], float] = 
     as the last resort."""
     deadline = clock() + float(window_s)
     folder = Path(where).parent
-    if _settled(where):
+    if settled(where):
         return SETTLED
     if not _alive(pid):
         return EXITED
@@ -172,17 +183,17 @@ def wait(pid: int, where: Any, window_s: float, *, clock: Callable[[], float] = 
             try:
                 queue.control(events, 0, 0)
             except ProcessLookupError:
-                return SETTLED if _settled(where) else EXITED
+                return SETTLED if settled(where) else EXITED
         elif hasattr(os, "pidfd_open"):
             try:
                 pidfd = os.pidfd_open(pid)
             except OSError:
                 pidfd = -1
         while True:
-            if _settled(where):
+            if settled(where):
                 return SETTLED
             if not _alive(pid):
-                return SETTLED if _settled(where) else EXITED
+                return SETTLED if settled(where) else EXITED
             left = deadline - clock()
             if left <= 0:
                 return TIMED_OUT
@@ -193,11 +204,11 @@ def wait(pid: int, where: Any, window_s: float, *, clock: Callable[[], float] = 
                 # would wait out the whole window on a kernel that is gone.
                 for event in queue.control(None, 8, left):
                     if event.filter == select.KQ_FILTER_PROC and event.fflags & select.KQ_NOTE_EXIT:
-                        return SETTLED if _settled(where) else EXITED
+                        return SETTLED if settled(where) else EXITED
             elif pidfd >= 0:
                 readable, _, _ = select.select([pidfd], [], [], left)
                 if readable:                                  # a pidfd becomes readable when its process exits
-                    return SETTLED if _settled(where) else EXITED
+                    return SETTLED if settled(where) else EXITED
             else:
                 time.sleep(min(left, 1.0))
     finally:
@@ -217,6 +228,21 @@ def wait(pid: int, where: Any, window_s: float, *, clock: Callable[[], float] = 
 
 # -- the witness -----------------------------------------------------------------------------------------
 
+def _asked(where: Any) -> bool:
+    found = read_record(where)
+    return bool(found and found.get("asked") is True)
+
+
+def _gone(asked: bool, when: str, done: bool, how: str) -> Tuple[str, str]:
+    """The verdict on a kernel that is gone, and what is said of it."""
+    if asked:
+        return STOPPED, (f"the kernel was asked to stop {when}; "
+                         + (f"{how}, and is applied again at the next restart" if done else f"it was not put back: {how}"))
+    if done:
+        return ROLLED_BACK, f"the kernel stopped {when}; {how}, {SET_ASIDE}"
+    return REFUSED, f"the kernel stopped {when}; it was NOT put back: {how}"
+
+
 def judge(where: Any, *, wait_for: Callable[..., str] = wait,
           back: Callable[..., Tuple[bool, str]] = roll_back_to, wall: Callable[[], float] = time.time) -> str:
     """Watch the boot the record *where* describes, and write the verdict
@@ -229,14 +255,15 @@ def judge(where: Any, *, wait_for: Callable[..., str] = wait,
         root, target, good, tip = str(found["root"]), str(found["target"]), str(found["good"]), str(found["tip"])
     except (KeyError, TypeError, ValueError):
         return ""
-    outcome = wait_for(pid, where, window)
+    outcome, when = wait_for(pid, where, window), "before it had come up on the applied code"
+    held = float(found.get("hold_s") or 0.0)
+    if outcome == SETTLED and held > 0 and wait_for(pid, where, held, settled=_never) == EXITED and not _asked(where):
+        outcome, when = EXITED, f"by itself within {held:g} s of coming up on the applied code"
     if outcome == SETTLED:
         verdict, said = SETTLED, "the kernel came up on the applied code"
     elif outcome == EXITED:
         done, how = back(root, target=target, good=good, tip=tip)
-        verdict = ROLLED_BACK if done else REFUSED
-        said = ("the kernel stopped before it had come up on the applied code; "
-                + (how if done else f"it was NOT put back: {how}"))
+        verdict, said = _gone(_asked(where), when, done, how)
     else:
         verdict = TIMED_OUT
         said = (f"the kernel had not come up on the applied code after {window:g} s; it is still running, so "

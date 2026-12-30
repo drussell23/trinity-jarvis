@@ -67,6 +67,10 @@ logger = logging.getLogger(__name__)
 ROOT = "voice_turn"
 FIRST_SOUND = "first_sound"
 DONE = "done"
+#: The first line of the reply was handed to the voice (its text was ready to be spoken).
+FIRST_LINE = "first_line"
+#: Who spoke was settled (``voice_gate.SpeakerCheck``); below zero: before the words arrived.
+SPEAKER_KNOWN = "speaker_known"
 
 _DEFAULT_WATCH = "first_sound=6,fast_first_token=3,deep_first_token=6,plan_ready=10"
 
@@ -207,6 +211,11 @@ def _short(path: str) -> str:
         return os.path.abspath(path)[len(_ROOT):]
     marker = os.sep + "jarvis" + os.sep
     return path.split(marker, 1)[1] if marker in path else path.rsplit(os.sep, 2)[-1] if os.sep in path else path
+
+
+def short_path(path: str) -> str:
+    """*path* as a record names code (:func:`_short`), for a caller that has a file and no function."""
+    return _short(path)
 
 
 #: ``path in function``, as :func:`place` writes it: a repository file and a Python name. The
@@ -418,9 +427,12 @@ class Prelude:
                                 "attrs": {k: str(v) for k, v in attributes.items() if v is not None}})
 
 
-def _preceded(entry: _Turn, prelude: Optional[Prelude]) -> None:
+def _preceded(entry: _Turn, prelude: Optional[Prelude], speaker: Any = None) -> None:
     """*prelude*'s stages, recorded as the turn's own (their own ids, held by
-    the turn), measured from when its words arrived."""
+    the turn), measured from when its words arrived; and :data:`SPEAKER_KNOWN`,
+    whenever *speaker*'s check -- begun before the turn -- is answered."""
+    if speaker is not None:
+        speaker.when_answered(lambda moment: milestone(SPEAKER_KNOWN, turn_id=entry.turn_id, moment=moment))
     for i, s in enumerate(prelude.stages if prelude is not None else ()):
         entry.spans.append({"name": s["name"], "start_ms": entry.at(s["began"]),
                             "ms": round(max(s["ended"] - s["began"], 0.0) * 1000.0, 1), "status": s["status"],
@@ -433,7 +445,7 @@ def _preceded(entry: _Turn, prelude: Optional[Prelude]) -> None:
 async def turn(turn_id: str, *, text: str = "", speech_started: Optional[float] = None,
                speech_ms: Optional[float] = None, words_at: Optional[float] = None,
                speech_ended_ago_ms: Optional[float] = None, prelude: Optional[Prelude] = None,
-               utterance: str = "", **facts: Any):
+               utterance: str = "", speaker: Any = None, **facts: Any):
     """Trace the spoken turn *turn_id* while the enclosed command runs.
     *speech_started* / *words_at* are monotonic times (when the user began
     speaking, when the words arrived); *speech_ms* how long they spoke.
@@ -444,7 +456,8 @@ async def turn(turn_id: str, *, text: str = "", speech_started: Optional[float] 
     before this was opened (:class:`Prelude`). *utterance*: the id of the
     words this turn answers (the voice loop's ``Utterance.turn_id``) -- what
     another ledger of the same words keys by (``hearing_outcomes``' ``turn``),
-    kept so the two can be joined."""
+    kept so the two can be joined. *speaker*: the check of who spoke them
+    (``voice_gate.SpeakerCheck``); when it is answered is a moment of the turn."""
     if not enabled():
         yield None
         return
@@ -467,7 +480,7 @@ async def turn(turn_id: str, *, text: str = "", speech_started: Optional[float] 
             else:
                 entry.speech["end_of_speech_to_words_unmeasured"] = round(gap, 1)
     entry.speech.update({k: v for k, v in facts.items() if v is not None})
-    _preceded(entry, prelude)
+    _preceded(entry, prelude, speaker)
     try:
         tracer = _tracer()
         entry.span = tracer.start_span(ROOT, attributes={"turn_id": turn_id})
@@ -633,12 +646,13 @@ def annotate(span_obj: Any, **attributes: Any) -> None:
             setter(key, value)
 
 
-def milestone(name: str, *, turn_id: str = "", once: bool = True) -> None:
-    """Record that the current turn (or *turn_id*'s) reached *name* now."""
+def milestone(name: str, *, turn_id: str = "", once: bool = True, moment: Optional[float] = None) -> None:
+    """Record that the current turn (or *turn_id*'s) reached *name* now, or at
+    *moment* (monotonic) for work that began before the turn did."""
     entry = _of(turn_id) if turn_id else _current()
     if entry is None or (once and name in entry.milestones):
         return
-    entry.milestones[name] = entry.at()
+    entry.milestones[name] = entry.at(moment)
     entry.expected.pop(name, None)
     from backend.core import turn_spine
     turn_spine.milestone(entry.ref, name, entry.milestones[name])
@@ -864,6 +878,7 @@ def line_sent(turn_id: str) -> None:
     entry = _of(turn_id)
     if entry is not None:
         entry.lines["sent"] += 1
+        milestone(FIRST_LINE, turn_id=entry.turn_id)
         _sound_changed(entry)
 
 
@@ -1140,21 +1155,43 @@ def structure(record: Mapping[str, Any]) -> Dict[str, Any]:
                      if isinstance(a, Mapping)]}
 
 
-def records(path: Optional[Path] = None) -> List[Dict[str, Any]]:
+def records(path: Optional[Path] = None, *, kept: Any = None) -> List[Dict[str, Any]]:
     """The kept turns, oldest first, as :func:`structure` -- the ledger's own
     reader (both files of the ring). A line that cannot be read is skipped;
     no file is no turns. Blocking (file reads): call it off the event loop.
-    NEVER raises."""
-    return [structure(record) for record in ring_records(trace_path() if path is None else Path(path))]
+    NEVER raises.
+
+    *kept* (:func:`kept_turns`): a reader's own memory of the ring. Only what
+    was appended since that reader's last read is read from disk; the turns
+    returned are the same."""
+    live = trace_path() if path is None else Path(path)
+    if kept is not None:
+        return kept.records(ring_parts(live))
+    return [structure(record) for record in ring_records(live)]
+
+
+def kept_turns() -> Any:
+    """A reader's own memory of the kept turns, for :func:`records`
+    (``ledger_cursor.Kept``: each file of the ring by its identity, how far it
+    was read, and its turns as :func:`structure` -- never the words). In
+    memory only, bounded by the ring."""
+    from backend.core import ledger_cursor
+    return ledger_cursor.Kept(structure)
+
+
+def ring_parts(path: Path) -> Tuple[Path, Path]:
+    """The files of the ring *path* (:func:`append_ring`), oldest first: its
+    older file, then itself."""
+    live = Path(path)
+    return live.with_name(live.name + ".1"), live
 
 
 def ring_records(path: Path) -> List[Dict[str, Any]]:
     """Every JSON object kept in the ring *path* (:func:`append_ring`),
     oldest first: its older file, then itself. A line that cannot be read is
     skipped; no file is nothing. Blocking (file reads). NEVER raises."""
-    live = Path(path)
     out: List[Dict[str, Any]] = []
-    for part in (live.with_name(live.name + ".1"), live):
+    for part in ring_parts(path):
         try:
             with open(part, encoding="utf-8") as fh:
                 for line in fh:
@@ -1329,6 +1366,7 @@ def reset_for_tests() -> None:
 
 
 __all__ = ["DONE", "FIRST_SOUND", "Prelude", "ROOT", "annotate", "as_record", "await_chain", "acted", "append_ring", "continues", "current_ref", "expect", "finish", "LOOK_FAILURES", "looked",
-           "interruption", "line_finished", "line_sent", "line_started", "milestone", "parked_at", "reset_for_tests",
-           "records", "ref_of", "ring_records", "set_outcome", "span", "speaker_not_admitted", "words_kept",
+           "interruption", "kept_turns", "line_finished", "line_sent", "line_started", "milestone", "parked_at",
+           "reset_for_tests", "records", "ref_of", "ring_parts", "ring_records", "set_outcome", "span",
+           "speaker_not_admitted", "words_kept",
            "start", "structure", "summary", "trace_path", "turn", "watch_deadlines"]

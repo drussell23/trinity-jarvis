@@ -24,6 +24,14 @@ from backend.core.coordinated_shutdown import (
     ShutdownResult,
     PhaseResult,
 )
+from backend.core.resilience.graceful_shutdown import reset_global_shutdown
+
+
+@pytest.fixture(autouse=True)
+def _the_process_is_not_left_shutting_down():
+    """A shutdown initiated here sets the process-wide signal: a later test would find every start refused."""
+    yield
+    reset_global_shutdown()
 
 
 class _FakeProcess:

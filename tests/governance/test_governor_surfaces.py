@@ -23,6 +23,7 @@ from backend.core.ouroboros.governance.sensor_governor import (
     ensure_seeded as _gov_ensure_seeded,
     reset_default_governor,
 )
+from backend.core.ouroboros.governance.sensor_governor_seed import SEED_SPECS
 
 
 @pytest.fixture(autouse=True)
@@ -219,7 +220,8 @@ class TestGovernorGET:
         assert resp.status == 200
         payload = json.loads(resp.body)
         assert payload["enabled"] is True
-        assert len(payload["sensors"]) == 16
+        assert sorted(s["sensor_name"] for s in payload["sensors"]) == sorted(
+            spec.sensor_name for spec in SEED_SPECS)
 
     @pytest.mark.asyncio
     async def test_history_limit(self, monkeypatch):

@@ -3,6 +3,10 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger("Ouroboros.ResourceGovernor")
 
@@ -22,7 +26,7 @@ class ResourceGovernor:
         try:
             import psutil
 
-            cpu = psutil.cpu_percent(interval=0.1)
+            cpu = machine_cpu_percent()
             mem = psutil.virtual_memory().percent
             if cpu > self.preempt_on_cpu_above:
                 logger.debug(

@@ -348,7 +348,7 @@ _COMPONENTS: Tuple[Tuple[str, Tuple[Tuple[str, Tuple[str, ...]], ...]], ...] = (
     # Vision cognitive loop (v10.2)
     ("vision_cognitive_loop", (("core.vision_cognitive_loop", ("VisionCognitiveLoop",)),)),
     ("vision_bridge", (("vision.intelligence.vision_intelligence_bridge", ("VisionIntelligenceBridge",)),)),
-    ("yabai_detector", (("vision.yabai_space_detector", ("YabaiSpaceDetector",)),)),
+    ("yabai_detector", (("backend.vision.yabai_space_detector", ("YabaiSpaceDetector",)),)),
     # The safety gates (plan audit, confirmation, kill switch), on the safety
     # code that replaced core.vision_safety_integration (deleted 2025-12-25
     # and never re-wired: agentic tasks ran ungated since).
@@ -2926,7 +2926,6 @@ class AgenticTaskRunner:
             "current_app": "",
             "current_space_id": 0,
             "visible_windows": [],
-            "screen_text": [],
             "capture_time_ms": 0.0,
         }
 
@@ -2968,11 +2967,9 @@ class AgenticTaskRunner:
 
             result["current_app"] = visual_state.current_app
             result["current_space_id"] = space_context.current_space_id
-            result["visible_windows"] = [
-                {"app": w.get("app", ""), "title": w.get("title", "")[:50]}
-                for w in visual_state.visible_windows[:10]
-            ]
-            result["screen_text"] = visual_state.screen_text[:5]
+            # The apps only: this joins the planning context, and the words of a window do not leave
+            # this Mac unjudged (``backend/vision/sending_rule.py``).
+            result["visible_windows"] = [{"app": w.get("app", "")} for w in visual_state.visible_windows[:10]]
 
             # Get formatted context for LLM prompt
             result["visual_context_for_prompt"] = (

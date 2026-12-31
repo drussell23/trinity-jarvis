@@ -70,6 +70,42 @@ public struct TurnAcoustics: Sendable, Codable, Equatable {
     }
 }
 
+/// What the room's energy floor may be (dBFS, mean square), from the policy's
+/// `audio_frontend.noise_floor`. A room is not quieter than `minDbfs` nor
+/// louder than `maxDbfs`; a reading under `digitalSilenceDbfs` is no room at
+/// all (samples the capture never held, a muted device); and one turn moves
+/// the floor at most `maxStepDbPerTurn`.
+public struct NoiseFloorBounds: Sendable, Equatable {
+    public var minDbfs: Double
+    public var maxDbfs: Double
+    public var digitalSilenceDbfs: Double
+    public var maxStepDbPerTurn: Double
+
+    public init(minDbfs: Double, maxDbfs: Double, digitalSilenceDbfs: Double, maxStepDbPerTurn: Double) {
+        self.minDbfs = minDbfs; self.maxDbfs = maxDbfs
+        self.digitalSilenceDbfs = digitalSilenceDbfs; self.maxStepDbPerTurn = maxStepDbPerTurn
+    }
+
+    /// `digitalSilenceDbfs` as a mean square (what a frame's energy is compared with).
+    public var silenceMeanSquare: Float { Float(pow(10, digitalSilenceDbfs / 10)) }
+
+    /// Whether a reading is a room's (finite, at or above digital silence).
+    public func isRoom(_ db: Double) -> Bool { db.isFinite && db >= digitalSilenceDbfs }
+
+    /// A floor inside the bounds; nil when it is no number.
+    public func clamped(_ db: Double?) -> Double? {
+        guard let db, db.isFinite else { return nil }
+        return min(maxDbfs, max(minDbfs, db))
+    }
+
+    /// Where the floor stands after a turn that would take it from `from` to
+    /// `to`: at most one step away, inside the bounds.
+    public func stepped(from: Double, to: Double) -> Double {
+        let step = min(maxStepDbPerTurn, max(-maxStepDbPerTurn, to - from))
+        return min(maxDbfs, max(minDbfs, from + step))
+    }
+}
+
 public struct FrontEndSettings: Sendable, Equatable {
     public var minStart: Double
     public var maxStart: Double
@@ -82,14 +118,16 @@ public struct FrontEndSettings: Sendable, Equatable {
     public var breakthroughDb: Double
     public var boundaryMs: Double
     public var clipSnrDb: Double
+    public var noiseFloor: NoiseFloorBounds
 
     public init(minStart: Double, maxStart: Double, margin: Double, hysteresisGap: Double, releaseMin: Double,
                 floorRise: Double, floorFall: Double, hangoverMs: Double, breakthroughDb: Double,
-                boundaryMs: Double, clipSnrDb: Double) {
+                boundaryMs: Double, clipSnrDb: Double, noiseFloor: NoiseFloorBounds) {
         self.minStart = minStart; self.maxStart = maxStart; self.margin = margin
         self.hysteresisGap = hysteresisGap; self.releaseMin = releaseMin
         self.floorRise = floorRise; self.floorFall = floorFall; self.hangoverMs = hangoverMs
         self.breakthroughDb = breakthroughDb; self.boundaryMs = boundaryMs; self.clipSnrDb = clipSnrDb
+        self.noiseFloor = noiseFloor
     }
 }
 
@@ -109,6 +147,11 @@ public struct AdaptiveFrontEnd: Sendable {
     public private(set) var energyFloorDb: AsymmetricFloor
     /// The quiet baselines this device keeps across restarts.
     public private(set) var baseline: DeviceBaseline
+    /// The saved energy floor lay outside the bounds and was put at one: that
+    /// is where it is HELD, not what this room measured. The first turn that
+    /// holds sound is the room, whole (a step a turn from a bound that far
+    /// off took the rest of the run to come back, 2026-12-27).
+    private var floorIsABound: Bool
 
     public struct DeviceBaseline: Sendable, Codable, Equatable {
         public var speechFloor: Double?
@@ -120,10 +163,14 @@ public struct AdaptiveFrontEnd: Sendable {
     }
 
     public init(settings: FrontEndSettings, baseline: DeviceBaseline = .init()) {
+        // A floor kept by an earlier build may be no room's (-150 dBFS, dragged
+        // there by digital silence): read inside the bounds, like one observed.
+        let kept = settings.noiseFloor.clamped(baseline.energyFloorDb)
         self.settings = settings
-        self.baseline = baseline
+        self.baseline = DeviceBaseline(speechFloor: baseline.speechFloor, energyFloorDb: kept)
         speechFloor = AsymmetricFloor(value: baseline.speechFloor)
-        energyFloorDb = AsymmetricFloor(value: baseline.energyFloorDb)
+        energyFloorDb = AsymmetricFloor(value: kept)
+        floorIsABound = kept != nil && kept != baseline.energyFloorDb
     }
 
     // MARK: thresholds
@@ -156,10 +203,22 @@ public struct AdaptiveFrontEnd: Sendable {
         return refreshBaseline()
     }
 
-    /// The onset trace's noise floor (mean square, linear).
+    /// The onset trace's noise floor (mean square, linear), once a turn.
+    /// Digital silence is not a room and teaches nothing; a room's reading is
+    /// taken inside the bounds, and moves the floor at most one step.
     public mutating func observeNoiseFloor(meanSquare: Float) -> Bool {
         guard meanSquare > 0 else { return false }
-        energyFloorDb.observe(10 * log10(Double(meanSquare)), rise: settings.floorRise, fall: settings.floorFall)
+        let bounds = settings.noiseFloor
+        let db = 10 * log10(Double(meanSquare))
+        guard bounds.isRoom(db), let heard = bounds.clamped(db) else { return false }
+        if let from = energyFloorDb.value, !floorIsABound {
+            var tracked = energyFloorDb
+            tracked.observe(heard, rise: settings.floorRise, fall: settings.floorFall)
+            energyFloorDb = AsymmetricFloor(value: bounds.stepped(from: from, to: tracked.value ?? heard))
+        } else {
+            energyFloorDb = AsymmetricFloor(value: heard)
+            floorIsABound = false
+        }
         return refreshBaseline()
     }
 

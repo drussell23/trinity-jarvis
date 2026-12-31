@@ -59,6 +59,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -243,7 +244,7 @@ def _list_recent_session_dirs(
     try:
         candidates = [
             p for p in root.iterdir()
-            if p.is_dir() and p.name.startswith("bt-")
+            if p.is_dir() and p.name.startswith(ref_prefixes.BATTLE_SESSION)
         ]
     except OSError:
         return []

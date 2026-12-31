@@ -17,7 +17,8 @@ the worst 21.2 s. What the session's own evidence shows:
 
 So: the kernel's all-thread sampler (``backend/hud/stall_sampler.StallSampler``)
 watches O+V's loop too -- the same witness, given this loop's tick and its own
-file -- and the advisory scrub runs off the loop.
+file. (The advisory sensor it named was retired with governed web research,
+2026-12-08: pip-audit through RuntimeHealth is the one advisory source.)
 """
 from __future__ import annotations
 
@@ -32,11 +33,8 @@ import pytest
 from backend.core import stall_ledger
 from backend.core.ouroboros.governance import control_plane_watchdog as cpw
 from backend.core.ouroboros.governance import stall_attribution as sa
-from backend.core.ouroboros.governance.intake.sensors import web_intelligence_sensor as W
 from backend.hud import stall_sampler as hs
-from tests.governance import test_web_intelligence_sensor as twi
 
-repo = twi.repo
 
 
 @pytest.fixture(autouse=True)
@@ -260,38 +258,3 @@ def test_the_watchdog_arms_it_and_never_dies_of_it(monkeypatch, fault):
 
     assert asyncio.run(run()) is True
     assert armed.started == 1
-
-
-# --------------------------------------------------------------------------- the blocker it found
-def _pypi():
-    return {"aiohttp/3.13.2": twi._release([twi._row("GHSA-a", ["3.13.4"])]),
-            "aiohttp/3.13.4": twi._release([twi._row("GHSA-b", ["3.13.9"])]),
-            "aiohttp/3.13.9": twi._release()}
-
-
-def test_advisory_text_is_scrubbed_off_the_loop(repo, monkeypatch):
-    on_loop: List[bool] = []
-    real = W.sanitize_text
-
-    async def run():
-        loop_thread = threading.get_ident()
-        monkeypatch.setattr(W, "sanitize_text", lambda text, most: (
-            on_loop.append(threading.get_ident() == loop_thread), real(text, most))[1])
-        return await twi._sensor(repo, _pypi(), monkeypatch=monkeypatch).scan_once()
-
-    found = asyncio.run(run())
-    # (3.13.4 clears what is installed and has a flaw of its own: the best there is, and not clean.)
-    assert [(f.package, f.target_version, f.target_is_clean, [a.ids for a in f.advisories]) for f in found] == [
-        ("aiohttp", "3.13.4", False, [("GHSA-a",)])]
-    # The installed release's advisories, and each candidate's: every scrub off the loop.
-    assert len(on_loop) >= 2 and not any(on_loop)
-
-
-def test_an_advisory_that_cannot_be_scrubbed_is_never_read_as_no_advisory(repo, monkeypatch):
-    def unreadable(_text, _most):
-        raise ValueError("this text cannot be scrubbed")
-
-    monkeypatch.setattr(W, "sanitize_text", unreadable)
-    sensor = twi._sensor(repo, _pypi(), monkeypatch=monkeypatch)
-    with pytest.raises(ValueError, match="cannot be scrubbed"):
-        asyncio.run(sensor.scan_once())

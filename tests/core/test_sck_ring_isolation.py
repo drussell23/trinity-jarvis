@@ -30,14 +30,14 @@ def _text(rel: str) -> str:
 # ------------------------------------------------------------------ native: no default ring
 
 def test_the_native_config_names_no_ring_by_default():
-    header = _text("backend/native_extensions/include/fast_capture_stream.h")
+    header = _text("JARVIS-Apple/JARVISKit/Sources/CSightCapture/fast_capture_stream.h")
     declared = re.findall(r"std::string\s+shm_name\s*(=\s*[^;]*)?;", header)
     assert declared == [""], f"shm_name must have no default ring, found {declared!r}"
 
 
 def test_the_writer_has_no_ring_to_fall_into_and_refuses_an_unnamed_one():
-    bridge = _text("backend/native_extensions/src/shm_frame_bridge.h")
-    assert re.search(r"explicit ShmFrameWriter\(std::string name\)", bridge)
+    bridge = _text("JARVIS-Apple/JARVISKit/Sources/CSightCapture/shm_frame_bridge.h")
+    assert re.search(r"explicit ShmFrameWriter\(std::string name, ", bridge)
     assert "ShmFrameWriter(std::string name =" not in bridge
     body = bridge[bridge.index("bool open(uint32_t width"):]
     first = body.split("\n")[1].strip()
@@ -45,7 +45,7 @@ def test_the_writer_has_no_ring_to_fall_into_and_refuses_an_unnamed_one():
 
 
 def test_a_stream_opens_its_ring_only_when_it_names_one():
-    mm = _text("backend/native_extensions/src/fast_capture_stream.mm")
+    mm = _text("JARVIS-Apple/JARVISKit/Sources/CSightCapture/fast_capture_stream.mm")
     opens = re.findall(r"shm_writer\.open\(", mm)
     assert len(opens) == 1
     named = mm[mm.index("if (!config.shm_name.empty()) {"):]
@@ -55,42 +55,50 @@ def test_a_stream_opens_its_ring_only_when_it_names_one():
 
 # ------------------------------------------------------------------ Python: only the owner names the main ring
 
+def _names_the_main_ring(node) -> bool:
+    return isinstance(node, ast.Constant) and node.value in (MAIN_RING, MAIN_RING.encode())
+
+
+def _rings_given(node) -> list:
+    """What *node* assigns to a ``shm_name``, as source."""
+    if not isinstance(node, ast.Assign):
+        return []
+    return [ast.unparse(node.value) for target in node.targets
+            if isinstance(target, ast.Attribute) and target.attr == "shm_name"]
+
+
 @functools.lru_cache(maxsize=1)
-def _trees():
-    """Every tracked production Python file's tree, parsed once (rel, tree)."""
+def _ring_facts():
+    """(who spells the main ring's name, who is given which ring), from every
+    tracked production Python file. Each file's tree is dropped once read: all
+    of them held at once kept the process minutes at its exit."""
     listed = subprocess.run(["git", "ls-files", "--", "backend/*.py", "unified_supervisor.py"], cwd=ROOT,
                             capture_output=True, text=True, check=True).stdout.split()
-    trees = []
+    spelled, given = [], []
     for rel in listed:
         if "/tests/" in rel or "/archive/" in rel:
             continue
         try:
-            trees.append((rel, ast.parse((ROOT / rel).read_bytes())))
+            tree = ast.parse((ROOT / rel).read_bytes())
         except (SyntaxError, ValueError):
             continue
-    return tuple(trees)
+        for node in ast.walk(tree):
+            if _names_the_main_ring(node):
+                spelled.append(rel)
+            given += [(rel, source) for source in _rings_given(node)]
+    return tuple(spelled), tuple(given)
 
 
 def test_only_the_ring_reader_spells_the_main_rings_name():
-    spelled = []
-    for rel, tree in _trees():
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and node.value in (MAIN_RING, MAIN_RING.encode()):
-                spelled.append(rel)
-    assert spelled == ["backend/vision/shm_frame_reader.py"], spelled
+    spelled, _given = _ring_facts()
+    assert spelled == ("backend/vision/shm_frame_reader.py",), spelled
 
 
 def test_every_ring_a_stream_is_given_comes_from_ring_name():
     """Python sets ``shm_name`` in one place: frame_pipeline, from the ring
     ``shm_frame_reader.ring_name()`` chose for its display or window."""
-    given = []
-    for rel, tree in _trees():
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Assign):
-                for target in node.targets:
-                    if isinstance(target, ast.Attribute) and target.attr == "shm_name":
-                        given.append((rel, ast.unparse(node.value)))
-    assert given == [("backend/vision/realtime/frame_pipeline.py", "self._ring.decode()")], given
+    _spelled, given = _ring_facts()
+    assert given == (("backend/vision/realtime/frame_pipeline.py", "self._ring.decode()"),), given
     pipeline = _text("backend/vision/realtime/frame_pipeline.py")
     assert "self._ring = ring_name(" in pipeline or "self._ring = shm_frame_reader.ring_name(" in pipeline \
         or re.search(r"self\._ring\s*=\s*[\w.]*ring_name\(", pipeline)

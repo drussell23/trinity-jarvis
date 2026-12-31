@@ -1,7 +1,7 @@
 """Progressive Daemon Hydration state machine (Phase 12, Slice B).
 
-The full JARVIS body is heavy (CoreML, PyTorch, the OuroborosDaemon,
-16-sensor intake). Loading them synchronously at boot blocks the ASGI
+The full JARVIS body is heavy (CoreML, PyTorch, the memory
+buses). Loading them synchronously at boot blocks the ASGI
 event loop, so the Swift client's TCP handshakes time out before port
 8010 accepts. This orchestrator makes the body come up PROGRESSIVELY:
 
@@ -19,8 +19,8 @@ event loop, so the Swift client's TCP handshakes time out before port
 
 DRY (mandate 3): telemetry rides the EXISTING TrinityEventBus (topic the
 ``governance_sse_bridge`` already subscribes to) — no new event plane. The
-subsystem list is declarative + injectable, so real loaders (OuroborosDaemon
-…) plug in without touching this machine.
+subsystem list is declarative + injectable, so real loaders
+plug in without touching this machine.
 
 Every public entry point NEVER raises.
 """
@@ -81,7 +81,7 @@ class Subsystem:
     """One heavy component to hydrate in the background. ``loader`` is an
     async no-arg callable; a raise is caught fail-soft. ``depends_on`` names
     subsystems that MUST reach ``ok`` before this one runs (the DAG edge) —
-    e.g. OuroborosDaemon depends on oracle + governed_loop + memory bus."""
+    e.g. a consumer of the telemetry bridge depends on the bridge."""
     name: str
     loader: Callable[[], Awaitable[None]]
     label: str = ""

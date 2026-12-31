@@ -105,6 +105,7 @@ from backend.core.ouroboros.governance.parallel_dispatch import (
     parallel_dispatch_max_units,
 )
 from backend.core.ouroboros.governance.posture import Posture
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.MetaGoalAggregator")
 
@@ -278,7 +279,7 @@ def _meta_goal_id_for(op_ids: Sequence[str]) -> str:
     digest = hashlib.sha256(
         "\x1f".join(sorted(op_ids)).encode("utf-8")
     ).hexdigest()
-    return f"mg-{digest[:12]}"
+    return f"{ref_prefixes.META_GOAL}{digest[:12]}"
 
 
 class MetaGoalAggregator:

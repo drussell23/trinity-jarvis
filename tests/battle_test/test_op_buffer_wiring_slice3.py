@@ -134,23 +134,21 @@ def test_handle_expand_method_defined():
 
 
 def test_handle_expand_dispatches_all_three_prefixes():
-    """The dispatcher must route t-N / d-N / o-N — losing any branch
-    silently breaks expansion for that artifact kind."""
+    """/expand must route the tool-body, diff and op-block prefixes (by the
+    registry's constants) — losing any branch silently breaks expansion for
+    that artifact kind."""
     src = _load_serpent_flow()
     tree = ast.parse(src)
-    handler_src = ""
+    router_src = ""
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if node.name == "_handle_expand":
-                handler_src = ast.unparse(node)
+            if node.name == "_expander_for":
+                router_src = ast.unparse(node)
                 break
-    assert handler_src, "_handle_expand not found"
-    # ast.unparse() may use single quotes; check both forms
-    for prefix in ("t-", "d-", "o-"):
-        assert (
-            f"startswith('{prefix}')" in handler_src
-            or f'startswith("{prefix}")' in handler_src
-        ), f"_handle_expand missing dispatch for {prefix!r} prefix"
+    assert router_src, "_expander_for not found"
+    for kind, handler in (("TOOL_BODY", "_expand_tool_body"), ("DIFF", "_expand_diff"),
+                          ("OP", "_expand_op_block")):
+        assert f"ref_prefixes.{kind}: self.{handler}" in router_src, kind
 
 
 # ===========================================================================

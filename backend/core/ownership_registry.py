@@ -53,7 +53,6 @@ OWNERSHIP_DECLARATIONS: Dict[str, OwnershipDeclaration] = {
         owning_module="backend.core.gcp_vm_manager",
         allowed_callers=(
             "backend.core.supervisor_gcp_controller",
-            "backend.core.gcp_hybrid_prime_router",
             "unified_supervisor",
             "backend.supervisor.cross_repo_startup_orchestrator",
             "backend.core.cloud_ml_router",
@@ -75,7 +74,6 @@ OWNERSHIP_DECLARATIONS: Dict[str, OwnershipDeclaration] = {
         allowed_callers=(
             "backend.core.prime_router",
             "unified_supervisor",
-            "backend.core.gcp_hybrid_prime_router",
         ),
     ),
     "startup_lifecycle": OwnershipDeclaration(

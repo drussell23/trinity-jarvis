@@ -711,7 +711,7 @@ async def wait_until_done(
     unsubscribe = watch.subscribe(_on_event)
     try:
         async with ghost_sight.watching(workspace.geometry) as eyes:
-            first = await eyes.look()
+            first = await eyes.look(encode=False)
             last_at = first.at
             while True:
                 remaining = deadline - time.monotonic()
@@ -721,7 +721,7 @@ async def wait_until_done(
                                        elapsed_s=round(time.monotonic() - started, 3))
                 before_look = time.monotonic()
                 step_budget = min(quiet, remaining)
-                sight = await eyes.look(after=last_at, budget_s=step_budget)
+                sight = await eyes.look(after=last_at, budget_s=step_budget, encode=False)
                 if sight.changed:
                     last_at = sight.at
                     last_activity = time.monotonic()

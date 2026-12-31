@@ -172,7 +172,7 @@ class ExplorationSentinel:
 
         When a strategy is provided via the constructor, it executes the full
         4-phase pipeline (RESEARCH -> SYNTHESIZE -> VALIDATE -> PACKAGE) using
-        injected Trinity infrastructure (WebTool, PrimeClient, etc.).
+        injected Trinity infrastructure (a web source, PrimeClient, etc.).
 
         In tests, assign a coroutine function to ``sentinel._explore`` to inject
         behaviour without subclassing.

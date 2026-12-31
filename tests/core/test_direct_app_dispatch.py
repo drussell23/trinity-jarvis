@@ -29,6 +29,7 @@ from backend.core import intent_audit  # noqa: E402
 from backend.core import step_speech as ss  # noqa: E402
 from tests.core.test_app_hands import Actuator, Gate, brain_says, run  # noqa: E402
 from tests.core.test_app_step_contract import FAIL, area, ask, field, window  # noqa: E402
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 LOCAL = intent_audit.CHANGES_LOCAL
 

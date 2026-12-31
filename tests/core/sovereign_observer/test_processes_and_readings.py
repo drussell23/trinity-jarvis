@@ -47,6 +47,14 @@ def test_roots_and_their_descendants_are_jarvis_and_named_by_owner():
                      200: "audiod", os.getpid(): SAMPLER}
 
 
+def test_the_sight_helper_is_counted_as_jarvis_with_the_policys_own_roles(tmp_path):
+    """It is started detached, so it is nobody's child: only its role makes its memory JARVIS's."""
+    b = _world()
+    b.add(201, 1, ["/r/native/jarvis-sightd", "run", "--parent", "100"], footprint_mb=40)
+    table = Table(b)
+    assert Roles(policy_settings(tmp_path).roles).assign(table.refresh(), table.added, os.getpid())[201] == "sight"
+
+
 def test_a_process_is_described_once_and_judged_once():
     b = _world()
     table, roles = Table(b), Roles(ROLES)
@@ -108,6 +116,15 @@ def test_rates_need_two_readings_and_never_go_negative():
     assert r.of("k", 13.0, {"pageins": 50}) == {"pageins_per_s": None}
     r.keep(["other"])
     assert r.of("k", 20.0, {"pageins": 9}) == {"pageins_per_s": None}
+
+
+def test_a_counter_the_os_does_not_keep_has_no_rate_and_never_reads_as_zero():
+    """Windows keeps no per-process hard-fault or wakeup count: None, never 0 ("nothing happened")."""
+    r = Rates()
+    r.of("k", 10.0, {"pageins": None, "cpu_ms": 0.0})
+    assert r.of("k", 12.0, {"pageins": None, "cpu_ms": 40.0}) == {"pageins_per_s": None, "cpu_ms_per_s": 20.0}
+    r.of("j", 10.0, {"pageins": None})
+    assert r.of("j", 12.0, {"pageins": 8}) == {"pageins_per_s": None}       # no earlier count to compare
 
 
 # -- a sample ------------------------------------------------------------------

@@ -45,6 +45,7 @@ from backend.core.ouroboros.governance.autonomy.subagent_types import (
     ExecutionGraph,
     WorkUnitSpec,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -323,7 +324,7 @@ class MinerGraphCoalescer:
         ts = int(time.time())
         suffix = uuid.uuid4().hex[:8]
         graph_id = f"miner_{strategy}_{ts}_{suffix}"
-        op_id = f"op-{uuid.uuid4()}"
+        op_id = f"{ref_prefixes.OPERATION_ID}{uuid.uuid4()}"
         return graph_id, op_id
 
     async def _submit_with_guard(self, graph: ExecutionGraph) -> bool:

@@ -25,6 +25,9 @@ def _make_vmem(percent: float) -> MagicMock:
 # ---------------------------------------------------------------------------
 
 
+_CPU = "backend.core.ouroboros.governance.autonomy.resource_governor.machine_cpu_percent"
+
+
 @pytest.mark.asyncio
 async def test_yields_on_high_cpu():
     """T21 (go/no-go): CPU above threshold → should_yield() returns True."""
@@ -32,7 +35,7 @@ async def test_yields_on_high_cpu():
 
     gov = ResourceGovernor(preempt_on_cpu_above=80.0, preempt_on_memory_above=85.0)
 
-    with patch("psutil.cpu_percent", return_value=85.0), \
+    with patch(_CPU, return_value=85.0), \
          patch("psutil.virtual_memory", return_value=_make_vmem(50.0)):
         result = await gov.should_yield()
 
@@ -46,7 +49,7 @@ async def test_yields_on_high_memory():
 
     gov = ResourceGovernor(preempt_on_cpu_above=80.0, preempt_on_memory_above=85.0)
 
-    with patch("psutil.cpu_percent", return_value=30.0), \
+    with patch(_CPU, return_value=30.0), \
          patch("psutil.virtual_memory", return_value=_make_vmem(90.0)):
         result = await gov.should_yield()
 
@@ -60,7 +63,7 @@ async def test_does_not_yield_when_normal():
 
     gov = ResourceGovernor(preempt_on_cpu_above=80.0, preempt_on_memory_above=85.0)
 
-    with patch("psutil.cpu_percent", return_value=30.0), \
+    with patch(_CPU, return_value=30.0), \
          patch("psutil.virtual_memory", return_value=_make_vmem(50.0)):
         result = await gov.should_yield()
 
@@ -74,7 +77,7 @@ async def test_handles_psutil_error():
 
     gov = ResourceGovernor()
 
-    with patch("psutil.cpu_percent", side_effect=RuntimeError("sensor unavailable")):
+    with patch(_CPU, side_effect=RuntimeError("sensor unavailable")):
         result = await gov.should_yield()
 
     assert result is False

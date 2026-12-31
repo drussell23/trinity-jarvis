@@ -310,29 +310,33 @@ def test_an_op_that_writes_again_after_its_block_closed_gets_another_shared_numb
     assert buffer.start_op("op-b").ref == "o-3"
 
 
-def test_without_a_spine_the_buffer_counts_for_itself_as_before(no_spine):
+def test_without_a_spine_a_block_is_named_by_its_op_id_never_a_number_of_its_own(no_spine):
     buffer = OpBlockBuffer(capacity=10)
-    assert [buffer.start_op(f"op-{n}").ref for n in range(3)] == ["o-1", "o-2", "o-3"]
+    assert [buffer.start_op(f"op-{n}").ref for n in range(3)] == ["op-0", "op-1", "op-2"]
 
 
-def test_the_buffers_own_count_stays_above_numbers_the_engine_gave_out_first(spine, monkeypatch):
+def test_when_the_spine_stops_answering_no_o_number_is_invented(spine, monkeypatch):
+    """The spine's counter is the only minter of o- numbers: one invented
+    here would be the number the engine gives the next operation."""
     assert [op_events.ref_for(f"op-{n}") for n in range(3)] == ["o-1", "o-2", "o-3"]    # named before any block
     buffer = OpBlockBuffer(capacity=10)
     assert buffer.start_op("op-new").ref == "o-4"
     monkeypatch.setattr(op_events, "ref_for", lambda op_id: None)       # the spine stops answering
-    assert buffer.start_op("op-later").ref == "o-5"                     # not o-2: that names another operation
+    assert buffer.start_op("op-later").ref == "op-later"
+    assert op_events.known_ref("op-later") is None and es.new_id("op") == "o-5"    # o-5 still the engine's to give
 
 
 def test_a_spine_that_stops_answering_never_shows_a_reference_twice(spine, monkeypatch):
     buffer = OpBlockBuffer(capacity=10)
     assert buffer.start_op("op-a").ref == "o-1" and buffer.start_op("op-b").ref == "o-2"
     monkeypatch.setattr(op_events, "ref_for", lambda op_id: None)
-    assert buffer.start_op("op-c").ref == "o-3"
-    monkeypatch.setattr(op_events, "ref_for", lambda op_id: "o-3")      # the spine, back, says a number now taken
-    monkeypatch.setattr(es, "new_id", lambda family: "o-2")             # ... and then another taken one
-    assert buffer.start_op("op-d").ref == "o-4"
+    assert buffer.start_op("op-c").ref == "op-c"
+    monkeypatch.setattr(op_events, "ref_for", lambda op_id: "o-2")      # the spine, back, says a number now taken
+    monkeypatch.setattr(es, "new_id", lambda family: "o-1")             # ... and then another taken one
+    assert buffer.start_op("op-d").ref == "op-d"
     monkeypatch.setattr(op_events, "ref_for", lambda op_id: (_ for _ in ()).throw(RuntimeError("boom")))
-    assert buffer.start_op("op-e").ref == "o-5"
+    assert buffer.start_op("op-e").ref == "op-e"
+    assert len({b.ref for b in buffer.list_recent()}) == len(buffer.list_recent()) == 5   # five blocks, five names
 
 
 # -- the backlog --------------------------------------------------------------------------------------------------

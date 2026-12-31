@@ -190,10 +190,9 @@ def test_pin_handle_expand_detects_missing_prefix():
     validator = _get_validator("handle_expand_dispatches_three_prefixes")
     fake = """
 class SerpentREPL:
-    def _handle_expand(self, line):
-        if line.startswith("t-"):
-            pass
-        # d- and o- branches removed
+    def _expander_for(self, ref):
+        return {ref_prefixes.TOOL_BODY: self._expand_tool_body}.get(ref)
+        # the diff and op-block entries removed
 """
     violations = validator(ast.parse(fake), fake)
     assert len(violations) >= 2  # missing d- and o-

@@ -79,7 +79,7 @@ import threading
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Set
 
 logger = logging.getLogger("JARVIS.OvSibling")
 
@@ -262,6 +262,22 @@ class Status:
     pid: Optional[int] = None
 
 
+def _seconds(found: Dict[str, Any], key: str, named: str) -> float:
+    """``found[key]`` as a number of seconds that is not negative (RAISES otherwise, naming it)."""
+    value = found[key]
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or value < 0:
+        raise ValueError(f"{named} is a number of seconds, not negative")
+    return float(value)
+
+
+def _stop_waits(standby: Dict[str, Any]) -> Dict[str, float]:
+    """``ov_sibling.standby``: how long a stop waits (RAISES when it does not hold)."""
+    out = {key: _seconds(standby, key, f"standby.{key}") for key in ("teardown_fallback_s", "ipc_slack_s")}
+    if min(out.values()) <= 0:
+        raise ValueError("standby.teardown_fallback_s and standby.ipc_slack_s are positive")
+    return out
+
+
 def policy() -> Optional[Dict[str, Any]]:
     """``ov_sibling``, validated; None when it does not hold (O+V is not started, said)."""
     try:
@@ -269,11 +285,11 @@ def policy() -> Optional[Dict[str, Any]]:
         from backend.core.memory_types import PressureTier
         found = policy_file.section("ov_sibling")
         out = {"start": bool(found["start"]), "memory_mb": float(found["memory_mb"]),
-               "grant_ttl_s": float(found["grant_ttl_s"]), "stop_grace_s": float(found["stop_grace_s"]),
+               "grant_ttl_s": float(found["grant_ttl_s"]), **_stop_waits(found["standby"]),
                "yield_at": PressureTier[str(found["yield_at"]).strip().upper()],
                "resume_below": PressureTier[str(found["resume_below"]).strip().upper()]}
-        if out["memory_mb"] <= 0 or out["grant_ttl_s"] <= 0 or out["stop_grace_s"] <= 0:
-            raise ValueError("memory_mb, grant_ttl_s and stop_grace_s are positive")
+        if out["memory_mb"] <= 0 or out["grant_ttl_s"] <= 0:
+            raise ValueError("memory_mb and grant_ttl_s are positive")
         if out["resume_below"] > out["yield_at"]:
             raise ValueError("resume_below is not above yield_at")
         from backend.core import autonomy_posture
@@ -303,16 +319,14 @@ def policy() -> Optional[Dict[str, Any]]:
         if any(mode not in POWER_MODES for mode in power.values()):
             raise ValueError(f"power: each of {SPARE_KINDS} is one of {POWER_MODES}")
         out["power"] = power
+        out["power_change_debounce_s"] = _seconds(found, "power_change_debounce_s", "power_change_debounce_s")
         burst = found["burst"]
         if not isinstance(burst["phases"], list) or not burst["phases"]:
             raise ValueError("burst.phases is a list of phase names")
         out["burst_seed_mb"] = float(burst["seed_mb"])
         if out["burst_seed_mb"] < 0:
             raise ValueError("burst.seed_mb is not negative")
-        quiet = burst["release_after_s"]
-        if isinstance(quiet, bool) or not isinstance(quiet, (int, float)) or quiet < 0:
-            raise ValueError("burst.release_after_s is a number of seconds, not negative")
-        out["burst_release_after_s"] = float(quiet)
+        out["burst_release_after_s"] = _seconds(burst, "release_after_s", "burst.release_after_s")
         return out
     except Exception as exc:  # noqa: BLE001
         logger.warning("[OvSibling] ov_sibling is not in the policy (%s): O+V is not started", exc)
@@ -321,6 +335,11 @@ def policy() -> Optional[Dict[str, Any]]:
 
 class OvSibling:
     """The O+V beside this kernel: brought up once, yielded and resumed on the memory authority's word."""
+
+    _tethered: bool
+    _left: Dict[int, float]
+    _leftover: Any
+    _acting: Set[Any]
 
     def __init__(self, *, spawner: Optional[Callable[..., Any]] = None,
                  clock: Callable[[], float] = time.monotonic) -> None:
@@ -347,7 +366,10 @@ class OvSibling:
         #: quiet ``burst.release_after_s`` (granted at once, returned unhurried).
         self._epoch = 0
         self._release: Any = None
-        self._resume: Any = None
+        #: The task that waits out a cooldown; the one that waits for a power change to have held
+        #: (``power_change_debounce_s``); and why nothing starts O+V any more (the kernel is
+        #: shutting down), "" while it may be started: never cleared.
+        self._resume, self._settle, self._closed = None, None, ""
         #: The most its tree has held this run.
         self._peak = 0
         #: The posture its last start was given (what the policy declared, as ``ov``'s arming left it).
@@ -362,6 +384,10 @@ class OvSibling:
         self._exit_watch: Any = None
         self._restart_watch: Any = None
         self._started_at = 0.0
+        #: Whether what was started is the tether around O+V (``tethered_run``) or O+V itself; what of
+        #: the last one would not end (pid -> start time) and the task that returns its grant when it has.
+        #: And the words of the memory authority still being acted on (:meth:`on_pressure`).
+        self._tethered, self._left, self._leftover, self._acting = False, {}, None, set()
         self.status = Status(NOT_STARTED, "not asked yet")
         self.history: List[Status] = []
         #: The last lifecycle record handed to the writer (a Future), or None.
@@ -413,7 +439,8 @@ class OvSibling:
             with spawn_seam.owned("ov sibling"):
                 return spawn_seam.spawn(tethered_run.command([str(a) for a in argv]),
                                         env=owned_process.bound_to(env), **kw)
-        if self._spawner is None:
+        self._tethered = self._spawner is None
+        if self._tethered:
             return thin_client.spawn_daemon(spawner=tethered)
 
         def given(argv: Any, **kw: Any) -> Any:
@@ -458,12 +485,46 @@ class OvSibling:
                 await self._drop_grant("bring-up failed")
                 return await self._set(NOT_STARTED, f"bring-up failed: {type(exc).__name__}: {exc}")
 
+    def close(self, why: str) -> None:
+        """The kernel is shutting down (*why*): from now on nothing starts
+        O+V -- not a start under way, not the power or memory authority's
+        next word, not a cooldown or a debounce that ends later. Not async
+        and never undone: said the moment the shutdown begins, from wherever
+        that is. NEVER raises."""
+        self._closed = self._closed or str(why or "shutdown")
+        for waiting in (self._resume, self._retry, self._settle):
+            if waiting is not None and not waiting.done():
+                waiting.cancel()
+
+    def closed(self) -> str:
+        """Why nothing starts O+V any more, or "": this sibling was closed,
+        every sibling was (:func:`refuse_starts`), or the process's own
+        shutdown token is set (``app_lifecycle``)."""
+        if self._closed or _CLOSED.get("why"):
+            return self._closed or _CLOSED["why"]
+        try:
+            from backend.core.app_lifecycle import LIFECYCLE
+            return (LIFECYCLE.reason or "shutdown") if LIFECYCLE.shutdown_requested else ""
+        except Exception:  # noqa: BLE001 -- no token to ask: the kernel's own word still holds
+            return ""
+
+    async def _refused(self) -> Optional[Status]:
+        """The status of a start the shutdown vetoes (its grant returned), else None."""
+        why = self.closed()
+        if not why:
+            return None
+        await self._drop_grant("the kernel is shutting down")
+        return await self._set(NOT_STARTED, f"not started: the kernel is shutting down ({why})")
+
     async def _bring_up(self) -> Status:
         found = policy()
         if found is None:
             return await self._set(NOT_STARTED, "ov_sibling is not in the policy")
         if not found["start"]:
             return await self._set(NOT_STARTED, "switched off (ov_sibling.start)")
+        refused = await self._refused()
+        if refused is not None:
+            return refused
         if self._running():
             return self.status
         await self._ended_on_its_own()
@@ -475,6 +536,10 @@ class OvSibling:
         if mode == STOP:
             return await self._set(NOT_STARTED, f"not while the Mac must be spared ({self._spared}); "
                                                 "started when that ends")
+        return await self._admit_and_start(found, mode)
+
+    async def _admit_and_start(self, found: Dict[str, Any], mode: str) -> Status:
+        """Ask the memory authority, then start it -- unless the shutdown began meanwhile."""
         from backend.core.memory_budget_broker import BudgetDeniedError, get_memory_budget_broker
         from backend.core.memory_types import BudgetPriority, StartupPhase
         broker = get_memory_budget_broker()
@@ -491,6 +556,9 @@ class OvSibling:
             return await self._set(DEFERRED, f"the memory authority refused {wanted / _MB:.0f} MB ({basis}): "
                                              f"{refused}; asked again when it says admission changed")
         self._grant, self._refusals = grant, 0
+        return await self._refused() or await self._start(found, mode, wanted, basis)
+
+    async def _start(self, found: Dict[str, Any], mode: str, wanted: int, basis: str) -> Status:
         self._posture = {}
         autonomy = dict(found["autonomy"])
         if mode == OBSERVE:
@@ -501,7 +569,18 @@ class OvSibling:
             await self._drop_grant("ignition failed")
             return await self._set(NOT_STARTED, "ignition failed (see the O+V daemon log)")
         self._proc, self._peak = proc, 0
-        await grant.commit(wanted)
+        if self.closed():                                    # the shutdown began while it was being spawned
+            await self._stop(found)
+            return await self._refused() or self.status
+        await self._grant.commit(wanted)
+        self._follow(proc)
+        armed = "sentinel armed" if self._posture.get("sentinel") else (
+            f"sentinel dormant while the Mac is spared ({self._spared})" if mode == OBSERVE else "sentinel dormant")
+        return await self._set(STARTING, f"started PID {proc.pid}, {armed}, landings held, "
+                                         f"{wanted / _MB:.0f} MB granted ({basis})", proc.pid)
+
+    def _follow(self, proc: Any) -> None:
+        """The tasks that are one O+V's: its window, its work, its exit, and restart requests."""
         self._started_wall, self._working = time.time(), False
         self._cockpit = asyncio.ensure_future(self._show_cockpit(proc))
         self._follower = asyncio.ensure_future(self._follow_work(proc))
@@ -509,10 +588,6 @@ class OvSibling:
         self._exit_watch = asyncio.ensure_future(self._on_exit_of(proc))
         if self._restart_watch is None or self._restart_watch.done():
             self._restart_watch = asyncio.ensure_future(self._follow_restart_requests())
-        armed = "sentinel armed" if self._posture.get("sentinel") else (
-            f"sentinel dormant while the Mac is spared ({self._spared})" if mode == OBSERVE else "sentinel dormant")
-        return await self._set(STARTING, f"started PID {proc.pid}, {armed}, landings held, "
-                                         f"{wanted / _MB:.0f} MB granted ({basis})", proc.pid)
 
     async def measure(self) -> Optional[int]:
         """Measure what its whole tree holds now. A new peak is kept, and
@@ -783,22 +858,29 @@ class OvSibling:
 
     async def on_pressure(self, tier: Any, snapshot: Any = None) -> None:
         """The memory authority's word: stop the O+V this kernel started at
-        the policy's ``yield_at``; bring it back below ``resume_below``. NEVER raises."""
+        the policy's ``yield_at``; bring it back below ``resume_below``.
+
+        The authority gives an observer about two seconds and then cancels
+        it. Acting on its word takes longer (O+V saves its place first), and
+        a stop cancelled half way kept its grant for good and left the status
+        at "starting", which nothing brings back. So the work is this
+        sibling's own task: the authority may stop waiting for it. NEVER raises."""
+        acting = asyncio.ensure_future(self._act_on_pressure(tier))
+        self._acting.add(acting)
+        acting.add_done_callback(self._acting.discard)
+        await asyncio.shield(acting)
+
+    async def _act_on_pressure(self, tier: Any) -> None:
+        """:meth:`on_pressure`, to its end. NEVER raises."""
         try:
             self._last_tier = tier
             found = policy()
             if found is None:
                 return
             if tier >= found["yield_at"]:
-                async with self._lock:
-                    await self._ended_on_its_own()
-                    if self._running():
-                        await self.measure()                 # what it held when it had to go
-                        await self._stop(found["stop_grace_s"])
-                        self._yields.append(self._clock())
-                        wait = self._cooldown_left(found)
-                        await self._set(YIELDED, f"memory pressure {getattr(tier, 'name', tier)}: stopped, back "
-                                                 f"when it eases and not before {wait:.0f} s")
+                await self._yield_to(tier, found)
+                if self._last_tier < found["resume_below"]:  # it eased while O+V was ending: nobody says so again
+                    await self._come_back(found)
             elif tier < found["resume_below"] and self.status.state in (YIELDED, NOT_STARTED, DEFERRED) \
                     and found["start"]:
                 await self._come_back(found)
@@ -806,6 +888,19 @@ class OvSibling:
                 await self.measure()                         # the authority spoke: say what it holds
         except Exception:  # noqa: BLE001
             logger.debug("[OvSibling] pressure handling failed", exc_info=True)
+
+    async def _yield_to(self, tier: Any, found: Dict[str, Any]) -> None:
+        """Stop the O+V this kernel started, for memory."""
+        async with self._lock:
+            await self._ended_on_its_own()
+            if not self._running():
+                return
+            await self.measure()                             # what it held when it had to go
+            await self._stop(found)
+            self._yields.append(self._clock())
+            wait = self._cooldown_left(found)
+            await self._set(YIELDED, f"memory pressure {getattr(tier, 'name', tier)}: stopped, back "
+                                     f"when it eases and not before {wait:.0f} s{self._said_left()}")
 
     async def on_power(self, spared: str, kind: str = "") -> None:
         """The power authority's word (``core.power_leases``): while the Mac
@@ -815,37 +910,72 @@ class OvSibling:
         as under memory pressure; ``observe``: it runs sensing only (the
         Sentinel dormant), restarted so if it was running armed; ``full``: as
         ever. When that ends ("") it comes back by the same path (an observing
-        one is restarted armed) -- if memory allows it then. NEVER raises."""
+        one is restarted armed) -- if memory allows it then.
+
+        A stop is made at once. Anything else -- a restart in another
+        posture, a return -- waits until the word has held
+        ``power_change_debounce_s``: a charger going in and out (Low Power
+        Mode follows it) used to stop and start a 2-3 GB process each time
+        (three times in four minutes, 2026-12-27). NEVER raises."""
         try:
             before = (self._spared, self._spared_kind)
             self._spared, self._spared_kind = str(spared or ""), str(kind or "")   # a kind counts only while spared
             found = policy()
             if found is None or before == (self._spared, self._spared_kind):
                 return
-            mode = self.power_mode(found)
-            from backend.core import autonomy_posture
-            armed = bool(self._posture.get(autonomy_posture.SENTINEL))
-            want_armed = mode == FULL and bool(found["autonomy"].get(autonomy_posture.SENTINEL))
-            if mode != STOP and self._running() and armed != want_armed:
-                async with self._lock:                       # the posture is set at start: started again
-                    await self.measure()
-                    await self._stop(found["stop_grace_s"])
-                    await self._set(NOT_STARTED, f"restarted for the power ({self._spared or 'no longer spared'})")
-                await self.bring_up()
-                return
-            if mode == STOP:
-                async with self._lock:
-                    await self._ended_on_its_own()
-                    if self._running():
-                        await self.measure()
-                        await self._stop(found["stop_grace_s"])
-                        self._yields.append(self._clock())
-                        await self._set(YIELDED, f"the Mac must be spared ({self._spared}): stopped, back when "
-                                                 "that ends")
-            elif self._last_tier is None or self._last_tier < found["resume_below"]:
-                await self._come_back(found)
+            self._cancel_settle()
+            wait = found["power_change_debounce_s"]
+            if self.power_mode(found) == STOP or wait <= 0:
+                await self._apply_power(found)
+            elif not self.closed():
+                self._settle = asyncio.ensure_future(self._apply_power_after(wait))
         except Exception:  # noqa: BLE001
             logger.debug("[OvSibling] power handling failed", exc_info=True)
+
+    def _cancel_settle(self) -> None:
+        waiting, self._settle = self._settle, None
+        if waiting is not None and not waiting.done() and waiting is not asyncio.current_task():
+            waiting.cancel()
+
+    async def _apply_power_after(self, wait: float) -> None:
+        """The power's word has held *wait* seconds (a newer word cancels
+        this): act on what it says now, by the policy as it is now."""
+        try:
+            await asyncio.sleep(wait)
+            found = policy()
+            if found is not None and not self.closed():
+                await self._apply_power(found)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # noqa: BLE001
+            logger.debug("[OvSibling] power handling failed", exc_info=True)
+
+    async def _apply_power(self, found: Dict[str, Any]) -> None:
+        """Make O+V run as the power's present word and the policy say."""
+        mode = self.power_mode(found)
+        from backend.core import autonomy_posture
+        armed = bool(self._posture.get(autonomy_posture.SENTINEL))
+        want_armed = mode == FULL and bool(found["autonomy"].get(autonomy_posture.SENTINEL))
+        if mode != STOP and self._running() and armed != want_armed:
+            async with self._lock:                       # the posture is set at start: started again
+                await self.measure()
+                await self._stop(found)
+                await self._set(NOT_STARTED, f"restarted for the power ({self._spared or 'no longer spared'})")
+            await self.bring_up()
+        elif mode == STOP:
+            await self._stop_for_power(found)
+        elif self._last_tier is None or self._last_tier < found["resume_below"]:
+            await self._come_back(found)
+
+    async def _stop_for_power(self, found: Dict[str, Any]) -> None:
+        async with self._lock:
+            await self._ended_on_its_own()
+            if self._running():
+                await self.measure()
+                await self._stop(found)
+                self._yields.append(self._clock())
+                await self._set(YIELDED, f"the Mac must be spared ({self._spared}): stopped, back when "
+                                         f"that ends{self._said_left()}")
 
     async def _come_back(self, found: Dict[str, Any]) -> None:
         """Memory and power both allow it: back now, or when the cooldown ends."""
@@ -905,6 +1035,8 @@ class OvSibling:
             if self._proc is not proc:
                 return
             async with self._lock:
+                if self._proc is not proc:                   # handled by whoever held the lock: one ending, once
+                    return
                 code = proc.poll()
                 await self._ended_on_its_own()
                 self._yields.append(self._clock())
@@ -960,7 +1092,7 @@ class OvSibling:
                 found = policy()
                 async with self._lock:
                     await self.measure()
-                    await self._stop(found["stop_grace_s"] if found else 0.0)
+                    await self._stop(found)
                     await self._set(NOT_STARTED, "restarted at ov restart's request")
                 await self.bring_up()
         except asyncio.CancelledError:
@@ -968,18 +1100,51 @@ class OvSibling:
         except Exception:  # noqa: BLE001
             logger.debug("[OvSibling] restart requests are no longer followed", exc_info=True)
 
-    async def _stop(self, grace_s: float) -> None:
+    async def _stop(self, found: Optional[Dict[str, Any]]) -> None:
+        """Ask O+V to end, wait as long as it needs, and return its grant
+        once nothing of it is left (``core.ov_stop``). What would not end is
+        named in :attr:`_left`, and what it holds stays granted."""
         watch, self._exit_watch = self._exit_watch, None
         if watch is not None and not watch.done():
             watch.cancel()                                   # stopped here: its ending is no news
-        proc, self._proc = self._proc, None
+        proc, self._proc, self._left = self._proc, None, {}
         await self._end_what_followed()
         self._working = False
         await self._drop_burst("stopped")
         if proc is not None:
-            from backend.core.process_identity import kill_process_tree
-            await asyncio.to_thread(kill_process_tree, proc.pid, grace_s)
-        await self._drop_grant("stopped")
+            from backend.core import ov_stop
+            self._left = await ov_stop.stop(proc, found, started_wall=self._started_wall, tethered=self._tethered)
+        if self._left:
+            await self._keep_grant_for(self._left)
+        else:
+            await self._drop_grant("stopped")
+
+    async def _keep_grant_for(self, left: Dict[int, float]) -> None:
+        """Something of O+V would not end (*left*): the authority keeps
+        counting what it holds, and gets it back when it has ended."""
+        grant, self._grant = self._grant, None
+        named = ", ".join(str(pid) for pid in sorted(left))
+        logger.warning("[OvSibling] still running after O+V was stopped: PID %s", named)
+        if grant is None:
+            return
+        try:
+            from backend.core.memory_budget_broker import get_memory_budget_broker
+            sizes = await asyncio.gather(*(asyncio.to_thread(tree_rss, pid) for pid in left))
+            held, broker = sum(size or 0 for size in sizes), get_memory_budget_broker()
+            if broker is not None and 0 < held < int(grant.granted_bytes):
+                await broker.amend_lease_bytes(grant.lease_id, held)
+        except Exception:  # noqa: BLE001 -- the whole grant stays counted: never less than what is held
+            logger.debug("[OvSibling] the grant was not reduced", exc_info=True)
+
+        async def when_gone() -> None:
+            from backend.core import process_exit
+            await asyncio.gather(*(process_exit.exited(pid) for pid in left))
+            await grant.release()
+        self._leftover = asyncio.ensure_future(when_gone())
+
+    def _said_left(self) -> str:
+        """What a status adds when something of O+V outlived its stop."""
+        return f"; still running: PID {', '.join(str(p) for p in sorted(self._left))}" if self._left else ""
 
     async def _end_what_followed(self) -> None:
         """The window task and the work follower are one O+V's: asked to end
@@ -1004,18 +1169,20 @@ class OvSibling:
             logger.debug("[OvSibling] grant not returned", exc_info=True)
 
     async def stop(self) -> Status:
-        """End the O+V this kernel started (never an adopted one). NEVER raises."""
+        """End the O+V this kernel started (never an adopted one), for good:
+        nothing starts it again in this process (:meth:`close`). NEVER raises."""
+        self.close("stopped")                                # before the lock: a start waiting for it sees this
         async with self._lock:
             try:
                 found = policy()
                 # The exit watch too: an adopted O+V that ends after the kernel stopped is no news.
-                for waiting in (self._resume, self._retry, self._restart_watch, self._exit_watch):
+                for waiting in (self._resume, self._retry, self._settle, self._restart_watch, self._exit_watch):
                     if waiting is not None and not waiting.done():
                         waiting.cancel()
-                self._resume = self._retry = self._restart_watch = self._exit_watch = None
+                self._resume = self._retry = self._settle = self._restart_watch = self._exit_watch = None
                 if self._running():
                     await self.measure()
-                    await self._stop(found["stop_grace_s"] if found else 0.0)
+                    await self._stop(found)
                     return await self._set(NOT_STARTED, "stopped with the kernel")
                 await self._ended_on_its_own()
             except Exception:  # noqa: BLE001
@@ -1025,6 +1192,19 @@ class OvSibling:
 
 _SIBLING: Optional[OvSibling] = None
 _GUARD = threading.Lock()
+#: ``{"why": ...}`` once the kernel said it is shutting down: every sibling, one made later too, is closed.
+_CLOSED: Dict[str, str] = {}
+
+
+def refuse_starts(why: str) -> None:
+    """The kernel's shutdown has begun (*why*): no O+V is started in this
+    process from now on (:meth:`OvSibling.close`). Callable from any thread,
+    with or without a loop; the first reason is kept. NEVER raises."""
+    with _GUARD:
+        _CLOSED.setdefault("why", str(why or "shutdown"))
+        sibling = _SIBLING
+    if sibling is not None:
+        sibling.close(_CLOSED["why"])
 
 
 def get() -> OvSibling:
@@ -1040,9 +1220,10 @@ def reset_for_tests() -> None:
     global _SIBLING
     with _GUARD:
         _SIBLING = None
+        _CLOSED.clear()
 
 
 __all__ = ["ADOPTED", "DEFERRED", "FULL", "NOT_STARTED", "OBSERVE", "OvSibling", "POWER_MODES", "PROMOTION_ENV",
            "STARTING", "STOP", "Status", "YIELDED", "burst_bytes", "footprint_path", "get", "keep_peak", "last_peak",
-           "policy", "request_restart", "requested_at", "reset_for_tests", "restart_request_path", "samples",
+           "policy", "refuse_starts", "request_restart", "requested_at", "reset_for_tests", "restart_request_path", "samples",
            "tree_rss", "wanted_bytes"]

@@ -6,6 +6,7 @@ import JARVISKit
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite struct WireTests {
     let key = SymmetricKey(data: Data(0..<32))
     let cn = Data(repeating: 1, count: 32)
@@ -14,7 +15,7 @@ import Testing
     /// The same vector is asserted by tests/audio/test_mac_audio_link.py: the
     /// two implementations derive identical proofs and MACs.
     @Test func sharedVector() {
-        let s = Wire.Session(key: key, clientNonce: cn, serverNonce: sn)
+        let s = Wire.Session(key: key, clientNonce: cn, serverNonce: sn, identity: .audiod)
         #expect(Wire.hex(s.clientProof) == "bc4e5217af2f2f221bee589ab7bf7c48e0c53b49baf119dfd70b18b4937c8505")
         #expect(Wire.hex(s.serverProof) == "9abb548b207199ab476afda21f632ad1cbc316fd25a3e4e578b435ce45393315")
         let js = Data(#"{"text":"hi","type":"speak"}"#.utf8)
@@ -69,7 +70,9 @@ import Testing
         #expect((dattrs[.posixPermissions] as? NSNumber)?.intValue == 0o700)
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct PresenceTests {
     @Test func socketPathRuleAndAStaleInodeIsNotADaemon() throws {
         #expect(AudioDaemonPresence.socketPath(environment: ["JARVIS_DATA_DIR": "/d"]) == "/d/audiod/audiod.sock")
@@ -83,7 +86,9 @@ import Testing
         #expect(!AudioDaemonPresence.isServing(path))
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct ConfigTests {
     @Test func defaultsInvalidValuesAndOverrides() {
         let env = ["HOME": "/h", "JARVIS_AUDIOD_PREROLL_FLOOR_MS": "650", "JARVIS_AUDIOD_VAD_MIN_START": "1.7",
@@ -109,7 +114,9 @@ import Testing
         #expect(!c.rejected.isEmpty)
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct ModelLayoutTests {
     /// The repo's manifest (`scripts/voice/audio_models.json`), the one source
     /// of every model's on-disk layout.
@@ -173,7 +180,9 @@ import Testing
         }
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct ModelStoreTests {
     func store(_ build: (URL) throws -> Void) throws -> URL {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("s5m-\(UUID().uuidString)")
@@ -214,4 +223,5 @@ import Testing
         let (m, _) = try ModelStore.open(good).verified(role: "turn")
         #expect(m.contract["input_seconds"]?.double == 8)
     }
+}
 }

@@ -565,6 +565,15 @@ __all__ = [
 ]
 
 
+#: What this resolver parses: only these files have symbols to declare.
+SYMBOL_SUFFIXES = (".py", ".pyi")
+
+
+def holds_symbols(name: str) -> bool:
+    """Whether *name* is a file whose symbols can be declared (a document has none)."""
+    return str(name or "").strip().lower().endswith(SYMBOL_SUFFIXES)
+
+
 def resolve_for_goal(
     *,
     target_files: Sequence[str],

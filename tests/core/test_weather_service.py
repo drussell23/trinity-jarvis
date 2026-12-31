@@ -269,9 +269,7 @@ def test_nothing_here_opens_an_app_takes_a_picture_or_touches_the_pointer():
 # -- every route asks the one service ------------------------------------------------------------------
 
 ROUTES = ("backend/api/unified_command_processor.py", "backend/api/jarvis_voice_api.py",
-          "backend/voice/jarvis_agent_voice.py", "backend/voice/jarvis_voice.py",
-          "backend/voice/intelligent_command_handler.py", "backend/system_control/claude_command_interpreter.py",
-          "backend/engines/automation_engine.py")
+          "backend/voice/intelligent_command_handler.py", "backend/engines/automation_engine.py")
 #: What answered the weather before: the Weather.app workflow, its clickers,
 #: the provider cascade, and two clients of a service that needs a key.
 GONE = ("weather_system_config", "weather_bridge", "unified_vision_weather", "weather_app_vision",

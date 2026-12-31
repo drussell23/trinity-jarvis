@@ -269,8 +269,9 @@ class TestGraduation_C_Specific:
     def test_gate_enabled_on_default(self):
         assert _gate_enabled() is True
 
-    def test_seed_16_sensors_unchanged(self):
-        assert len(SEED_SPECS) == 16
+    def test_seed_15_sensors_unchanged(self):
+        # 16 until WebIntelligenceSensor was retired (governed web research, 2026-12-08).
+        assert len(SEED_SPECS) == 15
 
     def test_seed_covers_4_postures(self):
         postures: set = set()

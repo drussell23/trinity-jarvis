@@ -18,8 +18,6 @@ import asyncio
 import logging
 from pathlib import Path
 
-import threading
-
 import pytest
 
 from backend.core import policy_file
@@ -32,7 +30,6 @@ def loop(monkeypatch):
     from backend.vision import lean_loop
     runner = lean_loop.LeanVisionLoop.__new__(lean_loop.LeanVisionLoop)
     runner._capture_source = ""
-    runner._shm_lock = threading.Lock()            # as __init__ makes it: the one SHM reader, one read at a time
     return runner
 
 
@@ -54,13 +51,13 @@ def activator(monkeypatch):
 
 
 def frames(loop, monkeypatch, answers):
-    """The ring reader answering *answers* in turn (then the last one)."""
+    """The running stream's picture: *answers* in turn (then the last one)."""
     asked = []
 
-    def read():
+    async def read():
         asked.append(1)
         return answers.pop(0) if len(answers) > 1 else answers[0]
-    monkeypatch.setattr(loop, "_try_shm_direct", read)
+    monkeypatch.setattr(loop, "_shm_direct", read)
     return asked
 
 
@@ -93,31 +90,26 @@ def test_the_cascade_names_where_the_frame_came_from_and_never_starts_a_live_str
     frames(loop, monkeypatch, ["live-frame"])
     assert asyncio.run(loop._capture_cu_png()) == "live-frame"
     assert loop._capture_source == "shm_direct" and activator.asked == 0   # tier 1: nothing started
-    answers = [None, "started-frame"]
-
-    def read():
-        return answers.pop(0) if len(answers) > 1 else answers[0]
-    monkeypatch.setattr(loop, "_try_shm_direct", read)
+    frames(loop, monkeypatch, [None, "started-frame"])
     assert asyncio.run(loop._capture_cu_png()) == "started-frame"
     assert loop._capture_source == "stream_started" and activator.asked == 1
 
 
-def test_a_stream_that_cannot_start_falls_to_screencapture(loop, stream_policy, monkeypatch, caplog):
+def test_a_stream_that_cannot_start_is_said_and_nothing_captures_instead(loop, stream_policy, monkeypatch, caplog):
     import sys
     from backend.vision import vision_activator
     refused = Activator(starts=False)
     monkeypatch.setattr(vision_activator.VisionActivator, "get_instance", staticmethod(lambda: refused))
     frames(loop, monkeypatch, [None])
 
-    async def fallback():
-        return "screencapture-frame"
-    monkeypatch.setattr(loop, "_screencapture_fallback", fallback)
+    async def spawned(*argv, **_kwargs):
+        raise AssertionError(f"a subprocess was asked: {argv}")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawned)
     caplog.set_level(logging.INFO, logger="backend.vision.lean_loop")
     assert asyncio.run(loop._start_stream_and_read()) is None
     assert any("could not be started" in r.getMessage() for r in caplog.records)
     if sys.platform != "win32":
-        assert asyncio.run(loop._capture_cu_png()) == "screencapture-frame"
-        assert loop._capture_source == "screencapture"
+        assert asyncio.run(loop._capture_cu_png()) is None
 
 
 def test_a_stream_that_gives_no_frame_in_time_is_said_and_not_waited_past_its_bound(loop, activator, monkeypatch,

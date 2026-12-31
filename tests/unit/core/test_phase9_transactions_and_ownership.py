@@ -13,8 +13,11 @@ import asyncio
 import importlib
 import os
 import time
+from pathlib import Path
 
 import pytest
+
+REPO = Path(__file__).resolve().parents[3]
 
 
 # ---------------------------------------------------------------------------
@@ -312,7 +315,15 @@ class TestCallerAuthorization:
 
     def test_authorized_via_suffix_match(self):
         from backend.core.ownership_registry import check_caller_authorized
-        assert check_caller_authorized("gcp_vm_lifecycle", "backend.core.gcp_hybrid_prime_router") is True
+        assert check_caller_authorized("gcp_vm_lifecycle", "backend.core.cloud_ml_router") is True
+
+    def test_a_deleted_module_is_no_declared_caller(self):
+        from backend.core.ownership_registry import OWNERSHIP_DECLARATIONS, check_caller_authorized
+        for concept in ("gcp_vm_lifecycle", "prime_routing"):
+            assert check_caller_authorized(concept, "backend.core.gcp_hybrid_prime_router") is False
+        for declared in OWNERSHIP_DECLARATIONS.values():
+            for caller in (declared.owning_module, *declared.allowed_callers):
+                assert (REPO / (caller.replace(".", "/") + ".py")).is_file(), caller
 
     def test_authorized_via_basename_match(self):
         from backend.core.ownership_registry import check_caller_authorized

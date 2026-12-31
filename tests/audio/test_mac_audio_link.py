@@ -410,7 +410,7 @@ def test_barge_in_over_daniel_is_word_precise_and_the_sample_is_marked_contamina
                                "with the design team, and the second at noon with finance.")
         await _wait_for(got, "speech_started", 10)
         await _wait_armed(link, got)
-        await link._send({"type": "test_inject_speech", "seconds": 1.2, "amplitude": 0.1})
+        await link.send({"type": "test_inject_speech", "seconds": 1.2, "amplitude": 0.1})
         start = await _wait_for(got, "speech_start", 5)
         assert start.payload["during_playback"] is True
         # Daniel is stopped AT ONCE -- no verdict is awaited for that.
@@ -459,7 +459,7 @@ def test_an_undecided_onset_waits_for_the_speaker_match(offline_daemon: Any, dec
         await link.speak("r3", "Certainly sir. I have three meetings on your calendar tomorrow, the first at nine "
                                "with the design team, and the second at noon with finance.")
         await _wait_for(got, "speech_started", 10)
-        await link._send({"type": "test_inject_speech", "seconds": 1.0, "amplitude": 0.1})
+        await link.send({"type": "test_inject_speech", "seconds": 1.0, "amplitude": 0.1})
         cand = await _wait_for(got, "barge_in_candidate", 5)
         p = cand.payload
         assert p["stop"] == "pending" and p["doubletalk"]["verdict"] == "unknown", p
@@ -576,7 +576,7 @@ def test_end_to_end_a_spoken_reply_is_cut_where_the_user_talked_over_it(offline_
         await vl.handle("turn_end", {"utterance_id": "seed", "text": "jarvis, what's on tomorrow"})
         await _wait_for(got, "speech_finished", 10)          # "Certainly." heard whole
         await _wait_armed(link, got)                          # into the second sentence, canceller converged
-        await link._send({"type": "test_inject_speech", "seconds": 0.8, "amplitude": 0.1})
+        await link.send({"type": "test_inject_speech", "seconds": 0.8, "amplitude": 0.1})
         await _wait_for(got, "barge_in", 5)
         for _ in range(1600):
             if results:

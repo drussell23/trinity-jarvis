@@ -324,10 +324,14 @@ def test_navigate_in_allowlist_attempts_fetch(monkeypatch):
     """Allowlist passes; fetch attempts. Backend may fail
     (network) but verdict should NOT be OUT_OF_ALLOWLIST."""
     monkeypatch.setenv(_ENV_MASTER, "true")
-    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "example.test")
+    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "docs.python.org")
+
+    async def _no_network(url, op_id=""):
+        return "", "test_backend", "fetch failed: offline test"
+    monkeypatch.setattr(wb, "_backend_fetch_static", _no_network)
     result = _run(perform_browsing_action(
         BrowsingAction.NAVIGATE,
-        url="https://example.test/page",
+        url="https://docs.python.org/page",
     ))
     # Allowlist passes — verdict is FAILED/RATE_LIMITED from
     # backend, not OUT_OF_ALLOWLIST.
@@ -415,10 +419,10 @@ def test_credential_leak_replaces_body(monkeypatch):
     """Simulate sanitized body containing a fake credential
     by monkeypatching _scan_credentials to return findings."""
     monkeypatch.setenv(_ENV_MASTER, "true")
-    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "example.test")
+    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "docs.python.org")
 
     # Force the static fetch backend to return a body
-    async def _fake_static(url):
+    async def _fake_static(url, op_id=""):
         return (
             "API_KEY=AKIAFAKE1234567890",
             "test_backend",
@@ -435,7 +439,7 @@ def test_credential_leak_replaces_body(monkeypatch):
 
     result = _run(perform_browsing_action(
         BrowsingAction.NAVIGATE,
-        url="https://example.test/leak",
+        url="https://docs.python.org/leak",
     ))
     assert result.verdict is BrowsingVerdict.CREDENTIAL_LEAKED
     assert "REDACTED" in result.sanitized_body
@@ -445,9 +449,9 @@ def test_credential_leak_replaces_body(monkeypatch):
 
 def test_clean_body_passes(monkeypatch):
     monkeypatch.setenv(_ENV_MASTER, "true")
-    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "example.test")
+    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "docs.python.org")
 
-    async def _fake_static(url):
+    async def _fake_static(url, op_id=""):
         return "Hello world", "test_backend", "synthetic fetch"
     monkeypatch.setattr(wb, "_backend_fetch_static", _fake_static)
 
@@ -457,7 +461,7 @@ def test_clean_body_passes(monkeypatch):
 
     result = _run(perform_browsing_action(
         BrowsingAction.NAVIGATE,
-        url="https://example.test/page",
+        url="https://docs.python.org/page",
     ))
     assert result.verdict is BrowsingVerdict.CLEAN
     assert result.sanitized_body == "Hello world"
@@ -465,30 +469,30 @@ def test_clean_body_passes(monkeypatch):
 
 def test_empty_body_returns_failed(monkeypatch):
     monkeypatch.setenv(_ENV_MASTER, "true")
-    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "example.test")
+    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "docs.python.org")
 
-    async def _fake_static(url):
+    async def _fake_static(url, op_id=""):
         return "", "test_backend", "no body"
     monkeypatch.setattr(wb, "_backend_fetch_static", _fake_static)
 
     result = _run(perform_browsing_action(
         BrowsingAction.NAVIGATE,
-        url="https://example.test/empty",
+        url="https://docs.python.org/empty",
     ))
     assert result.verdict is BrowsingVerdict.FAILED
 
 
 def test_timeout_body_returns_rate_limited(monkeypatch):
     monkeypatch.setenv(_ENV_MASTER, "true")
-    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "example.test")
+    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "docs.python.org")
 
-    async def _fake_static(url):
+    async def _fake_static(url, op_id=""):
         return "", "test_backend", "timeout"
     monkeypatch.setattr(wb, "_backend_fetch_static", _fake_static)
 
     result = _run(perform_browsing_action(
         BrowsingAction.NAVIGATE,
-        url="https://example.test/slow",
+        url="https://docs.python.org/slow",
     ))
     assert result.verdict is BrowsingVerdict.RATE_LIMITED
 
@@ -498,10 +502,10 @@ def test_timeout_body_returns_rate_limited(monkeypatch):
 
 def test_js_render_disabled_falls_back_static(monkeypatch):
     monkeypatch.setenv(_ENV_MASTER, "true")
-    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "example.test")
+    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "docs.python.org")
     monkeypatch.setenv(_ENV_ALLOW_JS_RENDER, "false")
 
-    async def _fake_static(url):
+    async def _fake_static(url, op_id=""):
         return "Static body", "static", "ok"
     monkeypatch.setattr(wb, "_backend_fetch_static", _fake_static)
 
@@ -511,7 +515,7 @@ def test_js_render_disabled_falls_back_static(monkeypatch):
 
     result = _run(perform_browsing_action(
         BrowsingAction.EXTRACT_TEXT,
-        url="https://example.test/page",
+        url="https://docs.python.org/page",
         js_render=True,
     ))
     assert result.verdict is BrowsingVerdict.CLEAN
@@ -520,11 +524,11 @@ def test_js_render_disabled_falls_back_static(monkeypatch):
 
 def test_extract_image_disabled_when_no_js(monkeypatch):
     monkeypatch.setenv(_ENV_MASTER, "true")
-    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "example.test")
+    monkeypatch.setenv(_ENV_DOMAIN_ALLOWLIST, "docs.python.org")
     monkeypatch.setenv(_ENV_ALLOW_JS_RENDER, "false")
     result = _run(perform_browsing_action(
         BrowsingAction.EXTRACT_IMAGE,
-        url="https://example.test/page",
+        url="https://docs.python.org/page",
     ))
     assert result.verdict is BrowsingVerdict.FAILED
     assert "js_render" in result.diagnostic.lower()

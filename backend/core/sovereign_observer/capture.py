@@ -21,9 +21,12 @@ _MB = 1024 * 1024
 
 
 def create_private(path: str) -> int:
-    """*path* created new at 0600 for appending; raises if it exists."""
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_APPEND, 0o600)
-    os.fchmod(fd, 0o600)                     # the mode is masked by the umask; this is not
+    """*path* created new at 0600 for appending; raises if it exists. Windows
+    has no such mode: there the file takes the access list of its folder,
+    which is in the user's own profile."""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_APPEND | getattr(os, "O_BINARY", 0), 0o600)
+    if hasattr(os, "fchmod"):
+        os.fchmod(fd, 0o600)                 # the mode is masked by the umask; this is not
     return fd
 
 

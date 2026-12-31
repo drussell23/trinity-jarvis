@@ -47,6 +47,7 @@ from typing import Optional, Dict, List, Tuple, Any
 
 from backend.security.credential_eradication import eradicated_path
 from weakref import WeakValueDictionary
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 try:
     import numpy as np
@@ -358,7 +359,7 @@ class SystemLoadDetector:
             # Try psutil first
             try:
                 import psutil
-                cpu_percent = psutil.cpu_percent(interval=0.1)
+                cpu_percent = machine_cpu_percent()
                 return cpu_percent / 100.0
             except ImportError:
                 pass

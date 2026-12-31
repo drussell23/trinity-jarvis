@@ -193,7 +193,6 @@ paths = [
   '''backend/core/secret_manager.py''',
   '''backend/scripts/setup_local_secrets.py''',
   # Database sync code (uses Secret Manager for passwords)
-  '''backend/chatbots/claude_chatbot.py''',
   '''backend/system_control/macos_controller.py''',
   '''backend/voice_unlock/secure_password_typer.py''',
   '''backend/voice_unlock/voice_unlock_monitor.py''',

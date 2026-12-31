@@ -90,12 +90,26 @@ public struct AudioDaemonConfig: Sendable, Equatable {
     /// as already speech (a clipped onset). `JARVIS_AUDIOD_BOUNDARY_MS`, `_CLIP_SNR_DB`.
     public var boundaryMs: Double
     public var clipSnrDb: Double
+    /// What the room's energy floor may be, dBFS (`NoiseFloorBounds`; the
+    /// policy's `audio_frontend.noise_floor`): no room is quieter than
+    /// `JARVIS_AUDIOD_NOISE_FLOOR_MIN_DBFS` nor louder than `_MAX_DBFS`; a
+    /// reading under `_DIGITAL_SILENCE_DBFS` is not a room; and one turn
+    /// moves the floor at most `_MAX_STEP_DB`.
+    public var noiseFloorMinDbfs: Double
+    public var noiseFloorMaxDbfs: Double
+    public var noiseFloorDigitalSilenceDbfs: Double
+    public var noiseFloorMaxStepDb: Double
+
+    public var noiseFloorBounds: NoiseFloorBounds {
+        NoiseFloorBounds(minDbfs: noiseFloorMinDbfs, maxDbfs: noiseFloorMaxDbfs,
+                         digitalSilenceDbfs: noiseFloorDigitalSilenceDbfs, maxStepDbPerTurn: noiseFloorMaxStepDb)
+    }
 
     public var frontEndSettings: FrontEndSettings {
         FrontEndSettings(minStart: vadMinStart, maxStart: vadMaxStart, margin: vadMargin,
                          hysteresisGap: vadHysteresisGap, releaseMin: vadReleaseMin, floorRise: floorRise,
                          floorFall: floorFall, hangoverMs: floorHangoverMs, breakthroughDb: nearFieldBreakthroughDb,
-                         boundaryMs: boundaryMs, clipSnrDb: clipSnrDb)
+                         boundaryMs: boundaryMs, clipSnrDb: clipSnrDb, noiseFloor: noiseFloorBounds)
     }
     /// Consecutive speech windows before an onset is declared.
     /// `JARVIS_AUDIOD_VAD_ONSET_WINDOWS`.
@@ -170,17 +184,17 @@ public struct AudioDaemonConfig: Sendable, Equatable {
     /// Which channel of a multichannel raw input feeds the voiceprint (one
     /// transducer, never a mix — see CaptureSink). `JARVIS_AUDIOD_RAW_CHANNEL`.
     public var rawChannel: Int
-    /// Raw-minus-processed alignment (ms) when no `probe-split-tap` record
-    /// exists for the device. `JARVIS_AUDIOD_TAP_ALIGNMENT_MS`.
+    /// The raw-minus-processed alignment (ms) a feed starts with, until its
+    /// first turn is measured. `JARVIS_AUDIOD_TAP_ALIGNMENT_MS`.
     public var tapAlignmentMs: Double
     /// The peak-to-sidelobe ratio a turn's alignment estimate needs to count
     /// (`TapAlignment.swift`): above what audio the two taps do not share
     /// reaches (`TapAlignmentTests.unrelatedAudioStaysUnderThePolicyBar`).
     /// Policy `audio_frontend.tap_alignment_min_psr`.
     public var tapAlignmentMinPsr: Double
-    /// How many counted turns must agree before the alignment moves.
-    /// Policy `audio_frontend.tap_alignment_agreeing`.
-    public var tapAlignmentAgreeing: Int
+    /// The raw feed's bounds, search and restarts (`RawFeed.swift`).
+    /// Policy `audio_frontend.raw_feed`.
+    public var rawFeed: RawFeedSettings
     /// The microphone's no-echo cut-off: an echo-explained fraction at or
     /// below it is indistinguishable from no echo at all. The backend sends
     /// the calibrated contamination cut-off (the raw tap's null envelope).
@@ -291,6 +305,18 @@ public struct AudioDaemonConfig: Sendable, Equatable {
     public var voiceName: String
     /// BCP-47 language of that voice. `JARVIS_AUDIOD_VOICE_LANGUAGE`.
     public var voiceLanguage: String
+    /// When a rendered line is over (RenderCompletion.swift). The backend
+    /// passes these from the policy file's `audio_speech` section
+    /// (`mac_audio_daemon.speech_env`): `JARVIS_AUDIOD_TTS_POST_FINISH_QUIESCE_MS`,
+    /// `_TTS_WATCHDOG_MIN_S`, `_TTS_WATCHDOG_MIN_CHARS_PER_S`, `_TTS_WATCHDOG_STARTUP_GRACE_S`.
+    public var renderCompletion: RenderCompletionPolicy
+
+    // MARK: Process
+
+    /// How long the daemon may take to stop in order once the JARVIS that
+    /// started it has died, before it is simply ended (ParentTether.swift).
+    /// `JARVIS_AUDIOD_PARENT_EXIT_DEADLINE_MS`.
+    public var parentExitDeadlineMs: Double
 
     // MARK: Channel
 
@@ -369,6 +395,10 @@ public struct AudioDaemonConfig: Sendable, Equatable {
             nearFieldBreakthroughDb: reader.double("JARVIS_AUDIOD_NEARFIELD_DB", 20, { $0 > 0 }),
             boundaryMs: reader.double("JARVIS_AUDIOD_BOUNDARY_MS", 30, { $0 > 0 }),
             clipSnrDb: reader.double("JARVIS_AUDIOD_CLIP_SNR_DB", 12, { $0 > 0 }),
+            noiseFloorMinDbfs: reader.double("JARVIS_AUDIOD_NOISE_FLOOR_MIN_DBFS", -130, { $0 < 0 }),
+            noiseFloorMaxDbfs: reader.double("JARVIS_AUDIOD_NOISE_FLOOR_MAX_DBFS", -40, { $0 <= 0 }),
+            noiseFloorDigitalSilenceDbfs: reader.double("JARVIS_AUDIOD_NOISE_FLOOR_DIGITAL_SILENCE_DBFS", -140, { $0 < 0 }),
+            noiseFloorMaxStepDb: reader.double("JARVIS_AUDIOD_NOISE_FLOOR_MAX_STEP_DB", 6, { $0 >= 0 }),
             vadOnsetWindows: reader.int("JARVIS_AUDIOD_VAD_ONSET_WINDOWS", 1, { $0 >= 1 }),
             turnProbeSilenceMs: reader.double("JARVIS_AUDIOD_TURN_PROBE_SILENCE_MS", 200, { $0 >= 0 }),
             turnCompleteProbability: reader.double("JARVIS_AUDIOD_TURN_COMPLETE_P", 0.5, { $0 > 0 && $0 < 1 }),
@@ -389,7 +419,7 @@ public struct AudioDaemonConfig: Sendable, Equatable {
             rawChannel: reader.int("JARVIS_AUDIOD_RAW_CHANNEL", 0, { $0 >= 0 }),
             tapAlignmentMs: reader.double("JARVIS_AUDIOD_TAP_ALIGNMENT_MS", 0, { abs($0) < 1000 }),
             tapAlignmentMinPsr: reader.double("JARVIS_AUDIOD_TAP_ALIGNMENT_MIN_PSR", 20, { $0 > 0 }),
-            tapAlignmentAgreeing: reader.int("JARVIS_AUDIOD_TAP_ALIGNMENT_AGREEING", 3, { $0 >= 1 }),
+            rawFeed: reader.rawFeed(),
             aecReadyResidual: reader.double("JARVIS_AUDIOD_AEC_READY_RESIDUAL", 0.1, { $0 > 0 && $0 <= 1 }),
             aecMinWindows: reader.int("JARVIS_AUDIOD_AEC_MIN_WINDOWS", 4, { $0 >= 2 }),
             aecMinFill: reader.double("JARVIS_AUDIOD_AEC_MIN_FILL", 0.8, { $0 > 0 && $0 <= 1 }),
@@ -417,6 +447,8 @@ public struct AudioDaemonConfig: Sendable, Equatable {
             resumeFadeMs: reader.double("JARVIS_AUDIOD_RESUME_FADE_MS", pauseFade, { $0 >= 0 }),
             voiceName: reader.string("JARVIS_AUDIOD_VOICE_NAME", "Daniel"),
             voiceLanguage: reader.string("JARVIS_AUDIOD_VOICE_LANGUAGE", "en-GB"),
+            renderCompletion: renderCompletion(&reader),
+            parentExitDeadlineMs: reader.double("JARVIS_AUDIOD_PARENT_EXIT_DEADLINE_MS", 25, { $0 >= 0 }),
             outboxMaxEvents: reader.int("JARVIS_AUDIOD_OUTBOX_MAX_EVENTS", 256, { $0 >= 8 }),
             outboxMaxBytes: reader.int("JARVIS_AUDIOD_OUTBOX_MAX_BYTES", 16 << 20, { $0 >= 1 << 16 }),
             heartbeatMs: reader.double("JARVIS_AUDIOD_HEARTBEAT_MS", 1000, { $0 >= 50 }),
@@ -430,6 +462,44 @@ public struct AudioDaemonConfig: Sendable, Equatable {
             restartCapMs: reader.double("JARVIS_AUDIOD_RESTART_CAP_MS", 10000, { $0 > 0 }),
             rejected: []
         )
+        return settled(cfg, &reader)
+    }
+
+    /// When a rendered line is over: each bound its own setting, the
+    /// standard policy's where none is given.
+    private static func renderCompletion(_ reader: inout Reader) -> RenderCompletionPolicy {
+        let line = RenderCompletionPolicy.standard
+        return RenderCompletionPolicy(
+            postFinishQuiesceSeconds: reader.double("JARVIS_AUDIOD_TTS_POST_FINISH_QUIESCE_MS",
+                                                    line.postFinishQuiesceSeconds * 1000, { $0 >= 0 }) / 1000,
+            watchdogMinSeconds: reader.double("JARVIS_AUDIOD_TTS_WATCHDOG_MIN_S", line.watchdogMinSeconds, { $0 > 0 }),
+            watchdogMinCharactersPerSecond: reader.double("JARVIS_AUDIOD_TTS_WATCHDOG_MIN_CHARS_PER_S",
+                                                          line.watchdogMinCharactersPerSecond, { $0 > 0 }),
+            watchdogStartupGraceSeconds: reader.double("JARVIS_AUDIOD_TTS_WATCHDOG_STARTUP_GRACE_S",
+                                                       line.watchdogStartupGraceSeconds, { $0 >= 0 }))
+    }
+
+    /// The noise floor's bounds, made a range: the minimum is the operator's
+    /// stated floor, so the ceiling and the silence line give way to it; a
+    /// step of nothing would freeze the floor where it first stood.
+    private static func settleNoiseFloor(_ out: inout AudioDaemonConfig, _ reader: inout Reader) {
+        if out.noiseFloorMaxDbfs < out.noiseFloorMinDbfs {
+            reader.rejected.append("JARVIS_AUDIOD_NOISE_FLOOR_MAX_DBFS < JARVIS_AUDIOD_NOISE_FLOOR_MIN_DBFS (raised to the minimum)")
+            out.noiseFloorMaxDbfs = out.noiseFloorMinDbfs
+        }
+        if out.noiseFloorDigitalSilenceDbfs > out.noiseFloorMinDbfs {
+            reader.rejected.append("JARVIS_AUDIOD_NOISE_FLOOR_DIGITAL_SILENCE_DBFS > JARVIS_AUDIOD_NOISE_FLOOR_MIN_DBFS (lowered to the minimum)")
+            out.noiseFloorDigitalSilenceDbfs = out.noiseFloorMinDbfs
+        }
+        if out.noiseFloorMaxStepDb <= 0 {
+            reader.rejected.append("JARVIS_AUDIOD_NOISE_FLOOR_MAX_STEP_DB=0 (a floor that cannot move; the range is used)")
+            out.noiseFloorMaxStepDb = max(Double.ulpOfOne, out.noiseFloorMaxDbfs - out.noiseFloorMinDbfs)
+        }
+    }
+
+    /// The settings with the operator's contradictions settled, and each one
+    /// named in `rejected`.
+    private static func settled(_ cfg: AudioDaemonConfig, _ reader: inout Reader) -> AudioDaemonConfig {
         var out = cfg
         // A ceiling below the floor is an operator contradiction; the floor is
         // the operator's stated minimum, so it wins and the conflict is named.
@@ -450,6 +520,7 @@ public struct AudioDaemonConfig: Sendable, Equatable {
             reader.rejected.append("JARVIS_AUDIOD_VAD_RELEASE_MIN >= JARVIS_AUDIOD_VAD_MIN_START (put below it)")
             out.vadReleaseMin = max(Double.ulpOfOne, out.vadMinStart - max(out.vadHysteresisGap, Double.ulpOfOne))
         }
+        settleNoiseFloor(&out, &reader)
         out.rejected = reader.rejected
         return out
     }
@@ -538,6 +609,18 @@ public struct AudioDaemonConfig: Sendable, Equatable {
         }
 
         func string(_ name: String, _ def: String) -> String { raw(name) ?? def }
+
+        /// `audio_frontend.raw_feed`: every bound above zero.
+        mutating func rawFeed() -> RawFeedSettings {
+            var s = RawFeedSettings()
+            for (name, key) in RawFeedSettings.numbers {
+                s[keyPath: key] = double("JARVIS_AUDIOD_RAW_FEED_\(name)", s[keyPath: key], { $0 > 0 })
+            }
+            for name in s.transportMaxMs.keys.sorted() {
+                s.transportMaxMs[name] = double("JARVIS_AUDIOD_RAW_FEED_MAX_\(name.uppercased())_MS", s.transportMaxMs[name]!, { $0 > 0 })
+            }
+            return s
+        }
 
         func path(_ name: String, _ def: URL) -> URL {
             guard let r = raw(name, boot: true) else { return def }

@@ -22,6 +22,13 @@ Two-phase design (plan → execute):
     ``git revert --abort`` so the working tree returns to its pre-undo
     state.
 
+``/undo o-12`` (or an op id) takes back ONE piece of work, wherever it sits
+in the branch's history: the commits whose ``Op-ID`` trailer names it
+(:meth:`UndoPlanner.plan_ref`), through the same gate and the same executor.
+Newer commits stay; the ones that changed the same files are named in the
+plan first, and a revert that conflicts with them changes nothing. ``--hard``
+is refused: a reset would take everything newer with it.
+
 Safety gate (all must pass before execute):
   1. ``JARVIS_UNDO_ENABLED`` env is truthy
   2. Working tree clean (``git status --porcelain`` empty)
@@ -35,17 +42,21 @@ Authority invariant: this module runs ``git`` subprocess calls only.
 It never touches governance surfaces (Iron Gate, UrgencyRouter, risk
 tier, policy engine, FORBIDDEN_PATH, ToolExecutor protected-path).
 Operator-triggered only — no autonomous code path invokes
-``UndoExecutor.execute()``.
+``UndoExecutor.execute()``. An undo that has happened is said on the event
+spine for the operation that landed each commit (``op.undone``).
 """
 from __future__ import annotations
 
 import logging
 import os
+import re
 import shlex
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
+
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.Undo")
 
@@ -118,6 +129,7 @@ class UndoPlan:
     safety_warnings: Tuple[str, ...] = ()
     branch_is_pushed: bool = False
     upstream_name: str = ""         # "origin/main", "", etc.
+    ref: str = ""                   # the one piece of work named ("o-12"), "" for a count
 
     @property
     def is_safe(self) -> bool:
@@ -186,8 +198,61 @@ def _git(repo_root: Path, args: List[str], check: bool = False) -> subprocess.Co
         return proc
 
 
+#: What names one piece of work: the transcript's ref (``o-12``) or an op id.
+_WORK_REF = re.compile(rf"{ref_prefixes.OP}\d+|{ref_prefixes.OPERATION_ID}[\w.:-]+")
+
+
+def split_undo_ref(raw: str) -> Tuple[str, str]:
+    """``(the piece of work named, the rest of the line)``; ``("", raw)`` when none is."""
+    tokens = str(raw or "").split()
+    named = [t for t in tokens if _WORK_REF.fullmatch(t)]
+    if len(named) != 1:                     # none, or two: the parser says what it cannot read
+        return "", raw
+    return named[0], " ".join(t for t in tokens if t != named[0])
+
+
+def _op_of_ref(ref: str) -> str:
+    """The op id *ref* stands for ("" when this session remembers none)."""
+    if ref.startswith(ref_prefixes.OPERATION_ID):
+        return ref
+    from backend.core.ouroboros.governance import why_engine
+    try:
+        op_id = why_engine.op_of(ref)
+    except why_engine.RefNotFound:
+        return ""
+    return "" if op_id == ref else op_id    # the ref itself: it was, and its record is gone
+
+
+def _revert_message(plan: "UndoPlan") -> str:
+    """The one revert commit's message: what was asked for, and each commit it takes back."""
+    n = len(plan.targets)
+    commits = f"{n} autonomous commit{'s' if n != 1 else ''}"
+    subject = f"Revert: undo {plan.ref} ({commits})" if plan.ref else f"Revert: undo last {commits}"
+    return "\n".join([
+        subject, "",
+        f"Operator-triggered /undo {plan.ref or n} — reverts the following O+V commits:", "",
+        *(f"  * {t.short_sha} {t.subject}" for t in plan.targets), "",
+        "Ouroboros+Venom [O+V] — Autonomous Self-Development Engine", _OV_TRAILER])
+
+
 def _trim(s: str) -> str:
     return s.strip() if s else ""
+
+
+def _say_undone(plan: "UndoPlan", result: "UndoResult") -> None:
+    """Say on the event spine that each landing this ``/undo`` took back was
+    undone (``op_events.undone``) -- once it HAS been: a plan that was
+    previewed, refused or failed says nothing. A commit that no operation of
+    this process landed is passed over there. NEVER raises."""
+    if not result.executed:
+        return
+    try:
+        from backend.core.ouroboros.governance import op_events
+        why = f"taken back by the operator (/undo {plan.ref or len(plan.targets)})"
+        for target in plan.targets:
+            op_events.undone(target.sha, why)
+    except Exception:  # noqa: BLE001 -- reporting never fails an undo
+        logger.debug("[Undo] not said on the event spine", exc_info=True)
 
 
 # ---------------------------------------------------------------------------
@@ -223,19 +288,7 @@ class UndoPlanner:
         identically to "revert" for safety checking; ``UndoExecutor``
         short-circuits preview mode before mutation.
         """
-        errors: List[str] = []
-        warnings: List[str] = []
-
-        if mode not in {"revert", "hard", "preview"}:
-            errors.append(
-                f"Unknown undo mode '{mode}' (expected revert|hard|preview)"
-            )
-
-        if not undo_enabled():
-            errors.append(
-                f"Undo disabled by env — set {_ENV_ENABLED}=1 to enable"
-            )
-
+        errors = self._switch_errors(mode)
         cap = max_batch()
         if n < 1:
             errors.append(f"N must be ≥ 1 (got {n})")
@@ -244,7 +297,61 @@ class UndoPlanner:
                 f"N={n} exceeds safety cap (max={cap}; set "
                 f"{_ENV_MAX_BATCH}=<higher> to raise)"
             )
+        errors += self._state_errors()
 
+        # Walk the last N commits and classify each.
+        targets = self._load_last_n_commits(n)
+        if len(targets) < n:
+            errors.append(
+                f"Only {len(targets)} commit(s) available, cannot undo "
+                f"N={n}"
+            )
+        errors += self._trailer_errors(targets, "Use /undo N-M to stop above it.")
+        return self._planned(mode, n, targets, errors, [])
+
+    def plan_ref(self, ref: str, *, n: int = 1, mode: str = "revert") -> UndoPlan:
+        """The plan for taking back the one piece of work *ref* names (a
+        transcript ref like ``o-12``, or an op id). *n* is the count given
+        beside it: there is none to give."""
+        errors, warnings = self._switch_errors(mode), []
+        if n != 1:
+            errors.append(f"Name one piece of work or a count, not both ({ref} and {n})")
+        if mode == "hard":
+            errors.append(
+                f"Refusing --hard for {ref}: a reset would also take every "
+                f"newer commit. Use /undo {ref}."
+            )
+        errors += self._state_errors()
+        op_id = _op_of_ref(ref)
+        targets = self._commits_of(op_id) if op_id else []
+        if not targets:
+            errors.append(
+                f"{ref} has no commit on this branch: it changed nothing, or "
+                f"its landing is still held (/landings)" if op_id else
+                f"{ref} is not a piece of work this session remembers"
+            )
+        elif len(targets) > max_batch():
+            errors.append(f"{ref} made {len(targets)} commits, over the safety cap (max={max_batch()})")
+        else:
+            warnings += self._newer_on_the_same_files(targets)
+        errors += self._trailer_errors(targets, "Only O+V's own work is taken back here.")
+        return self._planned(mode, len(targets), targets, errors, warnings, ref=ref)
+
+    def _switch_errors(self, mode: str) -> List[str]:
+        errors: List[str] = []
+        if mode not in {"revert", "hard", "preview"}:
+            errors.append(
+                f"Unknown undo mode '{mode}' (expected revert|hard|preview)"
+            )
+        if not undo_enabled():
+            errors.append(
+                f"Undo disabled by env — set {_ENV_ENABLED}=1 to enable"
+            )
+        return errors
+
+    def _state_errors(self) -> List[str]:
+        """What about the checkout and the running ops forbids an undo now."""
+        errors: List[str] = []
         # Working-tree cleanliness — even preview warns here so the
         # operator doesn't confuse a dirty-tree dry run with a safe one.
         if not self._working_tree_clean():
@@ -252,7 +359,6 @@ class UndoPlanner:
                 "Working tree is not clean — commit or stash changes "
                 "before running /undo"
             )
-
         # No in-flight ops. Preview doesn't need this, but we still
         # report it so the operator knows ops are racing the /undo.
         inflight = self._active_op_ids()
@@ -262,28 +368,21 @@ class UndoPlanner:
                 f"{', '.join(inflight[:4])}"
                 + (" …" if len(inflight) > 4 else "")
             )
+        return errors
 
-        # Walk the last N commits and classify each.
-        targets = self._load_last_n_commits(n)
-        if len(targets) < n:
-            errors.append(
-                f"Only {len(targets)} commit(s) available, cannot undo "
-                f"N={n}"
-            )
+    @staticmethod
+    def _trailer_errors(targets: List[UndoTarget], advice: str) -> List[str]:
+        """Any non-O+V commit among *targets* is a hard fail."""
+        first = next((t for t in targets if not t.is_ov), None)
+        if first is None:
+            return []
+        return [f"Refusing to undo — commit {first.short_sha} "
+                f"('{first.subject}') is not O+V (author={first.author_email}). {advice}"]
 
-        # Trailer gate — any non-O+V commit in the range is a hard fail.
-        non_ov = [t for t in targets if not t.is_ov]
-        if non_ov:
-            first = non_ov[0]
-            errors.append(
-                f"Refusing to undo — commit {first.short_sha} "
-                f"('{first.subject}') is not O+V (author={first.author_email}). "
-                f"Use /undo N-M to stop above it."
-            )
-
-        # Upstream / pushed detection.
+    def _planned(self, mode: str, n: int, targets: List[UndoTarget], errors: List[str],
+                 warnings: List[str], *, ref: str = "") -> UndoPlan:
+        """The plan, once what the upstream already holds is known."""
         pushed, upstream = self._branch_pushed_state()
-
         # --hard on pushed branch is a hard refusal. Revert on pushed
         # is allowed but gets a warning so operator knows a push follows.
         if mode == "hard" and pushed:
@@ -296,7 +395,6 @@ class UndoPlanner:
                 f"Branch is pushed to {upstream} — revert commits will "
                 f"need an explicit `git push` to propagate."
             )
-
         return UndoPlan(
             mode=mode,
             requested_n=n,
@@ -305,6 +403,7 @@ class UndoPlanner:
             safety_warnings=tuple(warnings),
             branch_is_pushed=pushed,
             upstream_name=upstream,
+            ref=ref,
         )
 
     # ------------------------------------------------------------------
@@ -330,8 +429,36 @@ class UndoPlanner:
 
     def _load_last_n_commits(self, n: int) -> List[UndoTarget]:
         """Fetch N most recent commits with full body + stat for classification."""
-        if n < 1:
+        return self._load([f"-{n}"]) if n >= 1 else []
+
+    def _commits_of(self, op_id: str) -> List[UndoTarget]:
+        """The commits of this branch whose ``Op-ID`` trailer is *op_id*, newest
+        first. git's own search narrows the walk; the whole line decides, so
+        an id that begins another's, or is quoted in prose, does not match."""
+        from backend.core.ouroboros.governance.auto_committer import OP_ID_TRAILER
+        line = f"{OP_ID_TRAILER}: {op_id}"
+        return self._load(["--fixed-strings", f"--grep={line}"],
+                          keep=lambda body: line in (x.strip() for x in body.splitlines()))
+
+    def _newer_on_the_same_files(self, targets: List[UndoTarget]) -> List[str]:
+        """The newer commits that changed a file *targets* did: they stay, and may lean on what goes."""
+        ours = {t.sha for t in targets}
+        # Not ``files_changed``: --stat shortens a long path to ".../name.py", which names no file.
+        named = _git(self._repo_root, ["show", "-z", "--name-only", "--no-renames", "--format=", *sorted(ours)])
+        files = sorted({f.strip("\n") for f in named.stdout.split("\0")} - {""})
+        proc = _git(self._repo_root, ["log", "--no-merges", "--format=%H%x1f%s", f"{targets[-1].sha}..HEAD", "--", *files])
+        rows = [row.split("\x1f", 1) for row in proc.stdout.splitlines() if "\x1f" in row]
+        newer = [f"{sha[:10]} {subject[:60]}" for sha, subject in rows if sha not in ours]
+        if named.returncode or proc.returncode or not files:
+            return ["Which newer commits changed the same files could not be read"]
+        if not newer:
             return []
+        more = f" and {len(newer) - 3} more" if len(newer) > 3 else ""
+        return [f"{len(newer)} newer commit(s) changed the same files and stay: {'; '.join(newer[:3])}{more}. "
+                f"Check they still work without it."]
+
+    def _load(self, select: List[str], keep: Callable[[str], bool] = lambda _body: True) -> List[UndoTarget]:
+        """The commits ``git log`` *select*s and *keep* accepts by their body, with their stats."""
         # ``%H`` full SHA, ``%s`` subject, ``%ae`` author email,
         # ``%b`` body — separated by \x1f and commits by \x1e so we
         # can parse deterministically.
@@ -339,7 +466,7 @@ class UndoPlanner:
             self._repo_root,
             [
                 "log",
-                f"-{n}",
+                *select,
                 "--no-merges",
                 "--format=%H%x1f%ae%x1f%s%x1f%b%x1e",
             ],
@@ -368,22 +495,17 @@ class UndoPlanner:
             while len(parts) < 4:
                 parts.append("")
             sha, author_email, subject, body = parts[0], parts[1], parts[2], parts[3]
-            if not sha:
+            if not sha or not keep(body):
                 continue
             is_ov = _OV_TRAILER in body
-            # Pull per-commit stats (files + insertions/deletions).
-            files, ins, dele = self._commit_stats(sha)
-            commits.append(UndoTarget(
-                sha=sha,
-                short_sha=sha[:10],
-                subject=subject,
-                is_ov=is_ov,
-                author_email=author_email,
-                files_changed=tuple(files),
-                insertions=ins,
-                deletions=dele,
-            ))
+            commits.append(self._target(sha, author_email, subject, is_ov))
         return commits
+
+    def _target(self, sha: str, author_email: str, subject: str, is_ov: bool) -> UndoTarget:
+        """One commit, with its stats (files + insertions/deletions)."""
+        files, ins, dele = self._commit_stats(sha)
+        return UndoTarget(sha=sha, short_sha=sha[:10], subject=subject, is_ov=is_ov, author_email=author_email,
+                          files_changed=tuple(files), insertions=ins, deletions=dele)
 
     def _commit_stats(self, sha: str) -> Tuple[List[str], int, int]:
         """Return (files_changed, insertions, deletions) for a commit."""
@@ -497,8 +619,11 @@ class UndoExecutor:
             )
 
         if plan.mode == "hard":
-            return await self._execute_hard(plan)
-        return await self._execute_revert(plan)
+            result = await self._execute_hard(plan)
+        else:
+            result = await self._execute_revert(plan)
+        _say_undone(plan, result)
+        return result
 
     # ------------------------------------------------------------------
     # Revert mode (default) — preserves history with new revert commits
@@ -531,21 +656,7 @@ class UndoExecutor:
                     ),
                 )
 
-        # Compose the single revert commit body.
-        subject = f"Revert: undo last {n} autonomous commit{'s' if n != 1 else ''}"
-        body_lines: List[str] = [
-            "",
-            f"Operator-triggered /undo {n} — reverts the following O+V commits:",
-            "",
-        ]
-        for t in plan.targets:
-            body_lines.append(f"  * {t.short_sha} {t.subject}")
-        body_lines += [
-            "",
-            "Ouroboros+Venom [O+V] — Autonomous Self-Development Engine",
-            _OV_TRAILER,
-        ]
-        msg = subject + "\n" + "\n".join(body_lines)
+        msg = _revert_message(plan)
 
         commit_proc = _git(
             self._repo_root,
@@ -675,7 +786,7 @@ def render_plan(plan: UndoPlan) -> Any:
     title = Text()
     title.append("/undo", style="bold")
     title.append(f"  mode={plan.mode}", style=mode_color)
-    title.append(f"  n={plan.requested_n}")
+    title.append(f"  {plan.ref or f'n={plan.requested_n}'}")
     if plan.branch_is_pushed:
         title.append(
             f"  (pushed to {plan.upstream_name})", style="dim",
@@ -742,7 +853,7 @@ def _render_plan_plain(plan: UndoPlan) -> str:
     """Rich-free fallback — always returns a string."""
     lines: List[str] = []
     lines.append(
-        f"/undo  mode={plan.mode}  n={plan.requested_n}  "
+        f"/undo  mode={plan.mode}  {plan.ref or f'n={plan.requested_n}'}  "
         f"pushed={plan.branch_is_pushed}  upstream={plan.upstream_name or 'none'}"
     )
     for idx, t in enumerate(plan.targets, 1):

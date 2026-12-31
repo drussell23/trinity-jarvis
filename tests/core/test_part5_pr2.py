@@ -21,6 +21,7 @@ from backend.core import desktop_watch as dw, ghost_mode, ghost_placement as gp
 from tests.core.test_ghost_workspace_part3a import (  # noqa: F401  (world is a fixture)
     GHOST_DISPLAY, NOTES, ON_USER, USER_APP, Worker, world,
 )
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 GHOST_FRAME = [1440 + 100, 100, 800, 600]
 

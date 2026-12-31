@@ -545,7 +545,7 @@ class ActionPlanner:
     async def _get_active_space(self) -> Optional[int]:
         """Get the currently active space"""
         try:
-            from vision.yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
             yabai = get_yabai_detector()
 
             if not yabai.is_available():

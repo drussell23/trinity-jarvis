@@ -44,6 +44,10 @@ from typing import Dict, Any, Optional, List, Tuple, Callable, Set
 from enum import Enum
 from collections import deque, defaultdict
 import json
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 # NumPy for ML features
 try:
@@ -620,7 +624,7 @@ class SwiftSystemMonitor:
         """Get metrics using Python psutil (fallback)"""
         mem = psutil.virtual_memory()
         swap = psutil.swap_memory()
-        cpu = psutil.cpu_percent(interval=0.1)
+        cpu = machine_cpu_percent()
         disk = psutil.disk_usage('/')
         disk_io = psutil.disk_io_counters()
         net_io = psutil.net_io_counters()

@@ -476,11 +476,11 @@ Added after research on the built Slice 4 branch (`c56-cockpit-hints`, with Slic
 **What it is built from (all on main already):** `turn_trace` opens every voice turn as a root span carried by contextvars; `turn_trace.structure()` strips a turn to what a sense may read (never the words, audio or a stage's attributes); its `looks` and `acts` already record what Sight and Hands did inside the turn; the spine is cross-process and costs its publisher one `put_nowait`.
 
 **The design:**
-1. **One turn ID, carried ambiently.** A `t-N` family joins `f`, `i` and `o` in `event_spine.ID_PREFIX`. Every ledger writer stamps the turn it runs inside from the contextvar (`asyncio.to_thread` copies the context), so no ID is threaded through code.
+1. **One turn ID, carried ambiently.** A `v-N` family joins `f`, `i` and `o` in `event_spine.ID_PREFIX` (`v-`, not `t-`: `t-` is the tool body's; see §19). Every ledger writer stamps the turn it runs inside from the contextvar (`asyncio.to_thread` copies the context), so no ID is threaded through code.
 2. **The kernel publishes structure, never meaning.** New kinds `turn.opened`, `turn.milestone`, `turn.look`, `turn.act` and `turn.settled`, carrying only what `structure()` allows. The runtime still never imports O+V.
 3. **Each sense describes its own part of a turn.** The `Sense` declaration gains `turn_line(turn, own_records, baseline)`, returning that sense's `⎿` line or nothing. The renderer has no per-sense table. The snake's segment count, order and labels come from `sense_registry`, and `cockpit.senses` is deleted. A sixth sense needs no cockpit code.
 4. **One learned-baseline service.** A streaming median and spread per `(sense, stage, context)`, extracted from `body_sense` so both read one source. "(usually 1.2s in Calendar)" appears only when the turn is surprising against that sense's own spread, and only past `baseline_min_samples`. No fixed thresholds.
-5. **Findings and senses on the spine.** `SenseSensor` publishes `finding.opened` with the `t-N` IDs that formed the cluster, and each sense publishes under its own name. O+V's reading block joins turn → finding → op by ID, and the snake lights from real sense events.
+5. **Findings and senses on the spine.** `SenseSensor` publishes `finding.opened` with the `v-N` IDs that formed the cluster, and each sense publishes under its own name. O+V's reading block joins turn → finding → op by ID, and the snake lights from real sense events.
 6. **Adaptive commit.** A turn block stays in the live region until every sense that took part has settled, or that sense's learned settle time (its p95) has passed. Only then does it go to scrollback. Facts that arrive later go into O+V's reading block, so scrollback is never rewritten (§2).
 
 **During the turn** (live region; the snake lights Hearing and Hands):
@@ -506,7 +506,7 @@ Added after research on the built Slice 4 branch (`c56-cockpit-hints`, with Slic
 
 ⏺ Sight was slow on Calendar for the 3rd time today. I'm profiling the
   screen read in a shadow copy; nothing on your Mac changes.
-  ⎿  t-212 → f-36 → o-84 queued
+  ⎿  v-212 → f-36 → o-84 queued
 ```
 
 **ctrl+o on a turn:** the stage timeline, the one view where clock times appear.
@@ -527,7 +527,7 @@ Added after research on the built Slice 4 branch (`c56-cockpit-hints`, with Slic
 | A turn while ops run | Ordered by spine number; a turn never splits an op's `Task(…)` block |
 | Kernel restarts mid-turn | `turn.opened` with no settle closes as `unfinished` after the turn's learned length |
 
-**Privacy:** the words never go on the spine or into the supervisor log. Only the owner's verified cockpit reads them, from the 0600 turn-trace file, and only when `words_kept` allows. The supervisor log line is `t-212 Sight read 2.3s (usual 1.2s) · f-36`.
+**Privacy:** the words never go on the spine or into the supervisor log. Only the owner's verified cockpit reads them, from the 0600 turn-trace file, and only when `words_kept` allows. The supervisor log line is `v-212 Sight read 2.3s (usual 1.2s) · f-36`.
 
 **Build order** (on main; the waveform, PR W, merged as #71302): (1) the turn ID, spine kinds and ledger stamps (merged, #71286); (2) the baseline service extracted from `body_sense` (it exists and body and hands use it, #71286; its context keys and "only when surprising" remain); (3) `Sense.turn_line`, findings on the spine, the snake from the registry; (4) view model, renderer and golden tests at 60/80/120/200 columns, with the full test, mutant and comparison bar.
 
@@ -555,7 +555,7 @@ The mockups are at L4 for Sight: it may change Sight's own code, nothing in a pr
 ```
 ⏺ Sight was slow on Calendar for the 3rd time today (2.3s, usually 1.2s).
   The time goes to the screen read, not the app.
-  ⎿  t-212 · t-219 · t-231 → f-36
+  ⎿  v-212 · v-219 · v-231 → f-36
 ```
 2. **Announce, then act** (feature 2; the countdown is policy's):
 ```
@@ -655,3 +655,30 @@ L5 is the destination, not a switch: the North Star's "Tier D is earned, not fli
 shift+tab can always step a level down; stepping up needs the operator's signature.
 
 **Path:** 4b turn blocks → Item 6 → quarantine and the persistent trust ledger → signed per-sense domains (L4) → the roadmap signature (L5), sense by sense.
+
+## 19. Reference prefixes: one registry (slice F1, 2026-12-09)
+Every short reference a person reads or types back (`/expand t-3`, `/btw cancel a-2`, `/replay v-212`) is declared once in `backend/core/ref_prefixes.py`, with exactly one owner. Every minting site and prefix constant in `backend` imports it; `tests/core/test_ref_prefixes.py` fails on a duplicate (no allowlist) and on any 1–2-letter `x-` literal written anywhere else in `backend`. `/expand` routes by the registry's kind (`ref_prefixes.kind_of`), not by a chain of literals.
+
+| Prefix | Names | Owner |
+|---|---|---|
+| `o-` `f-` `i-` `v-` | op, finding, incident, turn (the event spine's families) | `event_spine` (`ID_PREFIX` is derived from the registry) |
+| `t-` | tool-call body | `tool_render_store` |
+| `d-` | diff | `diff_archive` |
+| `n-` | narrative frame | `narrative_channel` |
+| `ms-` | transcript milestone | `transcript_milestones` |
+| `bg-` | background command | `command_plane` |
+| `a-` | `/btw` aside | `side_channel` |
+| `s-` | foreground session (persisted logs) | `foreground_session` |
+| `m-` | Moltbook post (persisted) | `moltbook` |
+| `p-` | permission decision | `permission_decision_archive` |
+| `q-` | fast-path Q&A | `fast_path_qa` |
+| `b-` | repair-tree branch | `repair_tree_archive` |
+| `r-` | operation timeline | `operation_timeline` |
+| `c-` | commit authority | `commit_authority_archive` |
+| `bk-` `l-` `mf-` `pb-` `ga-` `mg-` `ma-` | bookmark, link frame, context manifest, phase-boundary call, grant, meta goal, memory admission | their governance modules |
+| `cp-` `rc-` | workspace checkpoint, refactor checkpoint | `workspace_checkpoint`, `multi_file_refactor` |
+| `u-` `cu-` `ws-` `dw-` `wk-` `fd-` | utterance, computer-use session, websocket request, DoubleWord op, wakeup, console fold | their modules |
+| `op-` `bt-` | operation engine id, battle-test session | `operation_id`, `harness` |
+| `cf-` `ct-` `ce-` `cd-` `cq-` `cx-` | context-ledger entries by kind | `context_ledger` |
+
+Collisions this closed: `t-` (tool body vs background command → `bg-`), `s-` (`/btw` aside → `a-`; the session keeps `s-` because its logs are on disk), `m-` (milestone → `ms-`; Moltbook keeps `m-`, persisted), `p-` (unnamed reasoning plan → `plan-N`), `r-` (console fold → `fd-`), `cp-` (refactor → `rc-`), context-ledger `f t e d q x` → `cf ct ce cd cq cx`, and `o-`: with no spine the op-block buffer names a block by its op id instead of inventing an `o-N`, so the spine's counter is the only minter. Keyboard names (`c-`/`s-` for ctrl/shift) are `ref_prefixes.KEY_CTRL`/`KEY_SHIFT`, kept apart from references. The spine's counters survive a restart and a lost or corrupt `ids.json` (re-seeded above the highest ID on the stream); `test_event_spine.py` pins this for every family.

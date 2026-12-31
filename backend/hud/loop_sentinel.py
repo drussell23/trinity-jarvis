@@ -178,6 +178,31 @@ def stalled_ms_since(t0: float) -> float:
         return 0.0
 
 
+def worst_stall_ms_since(t0: float) -> float:
+    """The longest SINGLE window since monotonic ``t0`` in which the loop could
+    not run -- one that is still going on included. NEVER raises.
+
+    `stalled_ms_since` adds windows up and knows only the ones that ended: the
+    probe that measures a stall is the task being starved, so it reports after
+    the fact. A breaker cannot wait for that. The heartbeat is published for
+    readers OFF the loop for exactly this reason, so its age (less the probe's
+    own sleep) is the window still open -- read from another thread while the
+    loop is wedged.
+
+    Returns 0.0 when the sentinel has not ticked: no evidence of a stall.
+    """
+    try:
+        s = _SENTINEL
+        if s is None or not s._last_tick:
+            return 0.0
+        open_s = time.monotonic() - max(s._last_tick, t0) - probe_interval_s()
+        ended = [stall.lag_s for stall in list(s._health.recent)
+                 if stall.started_at + stall.lag_s > t0]
+        return max([open_s, 0.0, *ended]) * 1000.0
+    except Exception:  # noqa: BLE001
+        return 0.0
+
+
 class LoopSentinel:
     """Watches the event loop from inside it. NEVER raises."""
 

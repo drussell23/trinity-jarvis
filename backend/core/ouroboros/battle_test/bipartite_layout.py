@@ -1351,12 +1351,40 @@ def build_dynamic_rows(rows: Callable[[], Any]) -> Any:
 build_agent_row = build_dynamic_rows
 
 
+def _around_prompt(prompt: Any, rule: Callable[[int], Any], status_row: Any, palette: Any,
+                   completing: Callable[[], bool], live_above: Optional[Callable[[], Any]],
+                   live_below: Optional[Callable[[], Any]]) -> list:
+    """The input's rows, top to bottom. With *live_above* (the view-model
+    cockpit) the model draws them: its rows end in the top rule, and
+    *live_below* is its hint line and what is under it. Otherwise the pulse
+    row, above the input or beneath it. *palette*: the one that opens under
+    the input, or None."""
+    listed = [palette] if palette is not None else []
+    if live_above is not None:
+        above, below = build_dynamic_rows(live_above), build_dynamic_rows(live_below or (lambda: ()))
+        return [above if above is not None else rule(0), prompt, rule(1), *listed] + ([below] if below is not None else [])
+    if status_row is not None and toolbar_above_prompt():
+        return [status_row, rule(0), prompt, rule(1), *listed]
+    if status_row is not None and listed:
+        try:
+            from prompt_toolkit.filters import Condition
+            from prompt_toolkit.layout import ConditionalContainer
+            status_row = ConditionalContainer(content=status_row, filter=~Condition(completing))
+        except Exception:  # noqa: BLE001 — a status line that never hides
+            logger.debug("[Bipartite] the status line cannot step aside", exc_info=True)
+    return [rule(0), prompt, rule(1), *listed] + ([status_row] if status_row is not None else [])
+
+
 def build_bipartite_application(
     mux: BipartiteLayout,
     *,
     on_accept: Callable[[str], Any],
     extra_key_bindings: Any = None,
     toolbar: Optional[Callable[[], str]] = None,
+    #: The view-model cockpit's live region, above and below the input: with
+    #: it, the model draws the top rule and the pulse row is not drawn.
+    live_above: Optional[Callable[[], Any]] = None,
+    live_below: Optional[Callable[[], Any]] = None,
     header: Optional[Callable[[], str]] = None,
     header_height: int = 0,
     completer: Any = None,
@@ -2060,26 +2088,8 @@ def build_bipartite_application(
     # keystroke that opened it, and background frames cannot reflow it.
     # `JARVIS_OV_PALETTE_PLACEMENT=overlay` restores the float.
     _palette_below = _palette is not None and palette_placement() == "below"
-    _status_row = _toolbar_row
-    if _palette_below and _toolbar_row is not None and not toolbar_above_prompt():
-        try:
-            from prompt_toolkit.filters import Condition
-            from prompt_toolkit.layout import ConditionalContainer
-            _status_row = ConditionalContainer(
-                content=_toolbar_row, filter=~Condition(_completing),
-            )
-        except Exception:  # noqa: BLE001 — a status line that never hides
-            _status_row = _toolbar_row
-    if _status_row is not None and toolbar_above_prompt():
-        rows += [_status_row, _rule(0), prompt, _rule(1)]
-        if _palette_below:
-            rows.append(_palette)
-    else:
-        rows += [_rule(0), prompt, _rule(1)]
-        if _palette_below:
-            rows.append(_palette)
-        if _status_row is not None:
-            rows.append(_status_row)
+    rows += _around_prompt(prompt, _rule, _toolbar_row, _palette if _palette_below else None,
+                           _completing, live_above, live_below)
     # The standing state, under the box the operator types into.
     rows += _below_prompt
     # ── Region layout mount (PR #70213's seam, finally consumed) ──────
@@ -2457,6 +2467,10 @@ async def run_bipartite_repl(
     title: str = "◇ O+V · proactive canvas",
     extra_key_bindings: Any = None,
     toolbar: Optional[Callable[[], str]] = None,
+    #: The view-model cockpit's live region, above and below the input: with
+    #: it, the model draws the top rule and the pulse row is not drawn.
+    live_above: Optional[Callable[[], Any]] = None,
+    live_below: Optional[Callable[[], Any]] = None,
     watch_alive: Optional[Callable[[], bool]] = None,
     seed: Optional[List[str]] = None,
     header: Optional[Callable[[], str]] = None,
@@ -2512,9 +2526,9 @@ async def run_bipartite_repl(
     try:
         app = build_bipartite_application(
             mux, on_accept=on_accept, extra_key_bindings=extra_key_bindings,
-            toolbar=toolbar, header=header, header_height=header_height,
-            completer=completer, history=history, auto_suggest=auto_suggest,
-            turn_spinner=turn_spinner, agent_rows=agent_rows,
+            toolbar=toolbar, live_above=live_above, live_below=live_below,
+            header=header, header_height=header_height, completer=completer,
+            history=history, auto_suggest=auto_suggest, turn_spinner=turn_spinner, agent_rows=agent_rows,
             search_rows=search_rows, status_rows=status_rows,
             pending_rows=pending_rows, forensic_rows=forensic_rows,
             stream_rows=stream_rows,

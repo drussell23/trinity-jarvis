@@ -56,6 +56,10 @@ The application's own controls, through the Accessibility API (``ax_*``):
   stdin:  {"cmd":"point_drag","from":[100,200],"to":[300,200]}
   stdin:  {"cmd":"window_layout"}   (the windows on the screen, front to back: taken WITH a picture)
   stdout: {"ok":true,"windows":[{"pid":812,"window_id":4411,"layer":0,"alpha":1.0,"frame":[x,y,w,h]},...]}
+  stdin:  {"cmd":"window_privacy","windows":[{"pid":812,"window_id":4411,"browser":true},...],
+           "max_elements":2000,"app_budget_s":0.5,"side_by_side":4}
+  stdout: {"ok":true,"windows":[{"window_id":4411,"pages":["https://..."],
+           "fields":{"state":"unknown","reason":"page_kept_back"}},...]}   (egress_verdict)
   stdin:  {"cmd":"point_click","point":[640,400],"seen":[...those windows...]}
   stdout: {"ok":false,"refusal":"window_drifted","error":"...","window_id":4411,"pid":812,"was":[...],"now":[...]}
           (the window at the point moved since the picture: also window_off_space, window_gone, window_covered)
@@ -1667,6 +1671,26 @@ def _do_window_layout(cmd: Dict[str, Any]) -> dict:
         return {"ok": False, "error": f"the windows could not be read: {exc}"}
 
 
+def _do_window_privacy(cmd: Dict[str, Any]) -> dict:
+    """The pages windows show and a verdict on password fields: what decides if
+    a picture of them may leave (``window_privacy``). Read-only, and nothing is
+    set on any app."""
+    from backend.ghost_hands import window_privacy
+    if not _ax().AXIsProcessTrusted():
+        return {"ok": False, "error": "Accessibility permission is not granted to JARVIS"}
+    _bound_ax_calls()
+    try:
+        return {"ok": True, "windows": window_privacy.of(
+            cmd["windows"], max_elements=int(cmd["max_elements"]), app_budget_s=float(cmd["app_budget_s"]),
+            side_by_side=int(cmd["side_by_side"]))}
+    except Exception as exc:  # noqa: BLE001 -- said: the windows are then not known, and stay home
+        return {"ok": False, "error": f"the windows could not be read: {type(exc).__name__}"}
+
+
+#: The commands that only read windows, and set nothing on any app.
+_WINDOW_READS = {"window_layout": _do_window_layout, "window_privacy": _do_window_privacy}
+
+
 def _stale(cmd: Dict[str, Any], point: tuple, undone: str) -> Optional[dict]:
     """The refusal when *point* is no longer what the picture *cmd* came from
     showed there (``pid_click.stale``: the window moved, left the screen,
@@ -1869,8 +1893,8 @@ def main() -> None:
                 result = _do_point_scroll(cmd)
             elif action == "point_drag":
                 result = _do_point_drag(cmd)
-            elif action == "window_layout":
-                result = _do_window_layout(cmd)
+            elif action in _WINDOW_READS:
+                result = _WINDOW_READS[action](cmd)
             elif action == "ax_view":
                 result = _do_ax_view(cmd)
             elif action == "ax_act":

@@ -28,6 +28,7 @@ from backend.vision import lean_loop
 from backend.vision import loop_state as ls
 from backend.vision import loop_step
 from backend.vision.lean_loop import LeanVisionLoop
+from tests.support.painted_stand_in import recorded
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
 SETTINGS = {"stall_repeats": 3, "cycle_repeats": 2, "frame_grid": [33, 32], "same_frame_max_fraction": 0.005,
@@ -49,7 +50,7 @@ def picture(state: int) -> str:
         draw.rectangle((10 + 30 * i, 20, 35 + 30 * i, 120), fill=(20, 40, 200))
     buffer = io.BytesIO()
     image.save(buffer, format="PNG")
-    return base64.b64encode(buffer.getvalue()).decode()
+    return base64.b64encode(recorded(buffer.getvalue())).decode()
 
 
 @pytest.fixture(autouse=True)

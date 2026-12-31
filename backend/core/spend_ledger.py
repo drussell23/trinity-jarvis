@@ -37,14 +37,18 @@ after midnight is that day's spend, and the next day's cap is untouched.
 
 The day
 -------
-``JARVIS_BUDGET_TZ`` (an IANA zone; default UTC) decides where one day ends,
-whatever zone the Mac is in: travelling never resets a day twice or skips one.
+The policy's ``allowance.day_zone`` (an IANA zone; ``JARVIS_BUDGET_TZ`` beats it;
+UTC when neither says) decides where one day ends, whatever zone the Mac is in:
+travelling never resets a day twice or skips one.
 
 Caps
 ----
 ``JARVIS_<SWITCH>_DAILY_CAP_USD`` per provider (``JARVIS_CLAUDE_DAILY_CAP_USD``,
 ``JARVIS_DW_DAILY_CAP_USD``; ``paid_lanes.PaidLane.daily_cap_env``), default
 $5.00. Read at each reservation: a changed cap applies to the next call.
+Over them all stands the operator's allowance (``spend_allowance``): one day,
+one hour and one month for every provider together, checked in the same
+transaction (:class:`AllowanceExhausted`).
 
 Free answers
 ------------
@@ -55,6 +59,7 @@ paid call would have cost if known -- in its own table, never in a cap.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -64,7 +69,7 @@ import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Optional, Sequence, Tuple
 
@@ -105,18 +110,52 @@ def ledger_path() -> Path:
     return state_dirs().data_dir / "spend" / "ledger.db"
 
 
-def budget_day(at: Optional[float] = None) -> str:
-    """The budget day *at* (default now) falls in, in ``JARVIS_BUDGET_TZ``.
-    An unknown zone is UTC, said once."""
-    zone_name = (os.environ.get(BUDGET_TZ_ENV, "") or "UTC").strip()
+def _policy_zone() -> str:
+    try:
+        from backend.core import policy_file
+        return str((policy_file.section("allowance") or {}).get("day_zone") or "")
+    except Exception:  # noqa: BLE001 -- unread: UTC, and spend_allowance says what is wrong with the section
+        return ""
+
+
+def budget_zone() -> Any:
+    """The zone budget days end in: ``JARVIS_BUDGET_TZ``, else the policy's
+    ``allowance.day_zone``, else UTC. An unknown one is UTC, said once."""
+    zone_name = (os.environ.get(BUDGET_TZ_ENV, "") or _policy_zone() or "UTC").strip()
     zone: Any = timezone.utc
     if zone_name.upper() != "UTC":
         try:
             from zoneinfo import ZoneInfo
             zone = ZoneInfo(zone_name)
         except Exception:  # noqa: BLE001
-            _warn_once(f"[SpendLedger] {BUDGET_TZ_ENV}={zone_name!r} is not a time zone: days end at UTC midnight")
-    return datetime.fromtimestamp(time.time() if at is None else at, zone).strftime("%Y-%m-%d")
+            _warn_once(f"[SpendLedger] {zone_name!r} ({BUDGET_TZ_ENV} or allowance.day_zone) is not a time zone: "
+                       "days end at UTC midnight")
+    return zone
+
+
+def budget_day(at: Optional[float] = None) -> str:
+    """The budget day *at* (default now) falls in, in :func:`budget_zone`."""
+    return datetime.fromtimestamp(time.time() if at is None else at, budget_zone()).strftime("%Y-%m-%d")
+
+
+def next_day_at(now: float) -> float:
+    """When the budget day after *now*'s begins, on :func:`budget_zone`'s clock."""
+    today = datetime.fromtimestamp(now, budget_zone())
+    return (today.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1)).timestamp()
+
+
+def next_month_at(now: float) -> float:
+    """When the month after *now*'s begins, on the same clock."""
+    first = datetime.fromtimestamp(now, budget_zone()).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    return (first + timedelta(days=32)).replace(day=1).timestamp()
+
+
+def pool_spent(db: sqlite3.Connection, jobs: Any, day: str) -> float:
+    """What *jobs* (a pool's claims) have spent and hold on *day*, over every provider."""
+    mine, params = _Ledger._of_jobs(jobs)
+    return float(db.execute(
+        "SELECT COALESCE(SUM(CASE WHEN state = ? THEN reserved_usd WHEN state IN (?, ?) THEN actual_usd END), 0) "
+        f"FROM holds WHERE day = ? AND {mine}", (HELD, SETTLED, LAPSED, day, *params)).fetchone()[0])
 
 
 _warned: set = set()
@@ -161,7 +200,9 @@ def _env_cap_usd(name: str) -> Optional[float]:
 #: The ledger file's schema, as ``PRAGMA user_version``. Another process that
 #: writes this file (J-Prime, Step 0b-2c) checks it and refuses on a mismatch.
 #: 4: ``hold_frames`` -- each frame of a task a hold counts against.
-SCHEMA_VERSION = 5
+#: 6: ``grants`` -- the owner's yes to one job.
+#: 7: ``asks`` -- the question that yes answers.
+SCHEMA_VERSION = 7
 TASK_EXHAUSTED = "task_budget_exhausted"
 
 
@@ -202,6 +243,26 @@ class PoolExhausted(BudgetExhausted):
         #: > 0: nothing is wrong but timing -- the pool yields to the user being
         #: served, for about this long; the call may be made after it.
         self.waits_s = max(0.0, float(waits_s))
+
+
+class AllowanceExhausted(BudgetExhausted):
+    """The call would pass the operator's allowance (``spend_allowance``): what
+    may be spent in a day, an hour or a month, over every provider. Nothing was sent."""
+
+    def __init__(self, envelope: str, used: float, wanted: float, limit: float) -> None:
+        RuntimeError.__init__(self, f"{EXHAUSTED}: ${used:.4f} is spent or held this {envelope} over every provider; "
+                                    f"this call could cost ${wanted:.4f}; the allowance is ${limit:.2f} per {envelope}")
+        self.provider, self.spent, self.held, self.wanted, self.cap = "", used, 0.0, wanted, limit
+        self.envelope = envelope
+
+
+class AllowanceUnreadable(BudgetExhausted):
+    """The policy names no allowance that holds, and none was read before in this
+    process: what may be spent is not known, so nothing is. Nothing was sent."""
+
+    def __init__(self) -> None:
+        RuntimeError.__init__(self, f"{EXHAUSTED}: the policy's allowance does not hold; nothing is paid for until it does")
+        self.provider, self.spent, self.held, self.wanted, self.cap = "", 0.0, 0.0, 0.0, 0.0
 
 
 def _frame_name(task_id: str, scope: str) -> str:
@@ -274,6 +335,8 @@ CREATE TABLE IF NOT EXISTS holds (
     state TEXT NOT NULL, owner_pid INTEGER NOT NULL, owner_started_at REAL,
     created_at REAL NOT NULL, expires_at REAL NOT NULL, closed_at REAL, detail TEXT NOT NULL DEFAULT '');
 CREATE INDEX IF NOT EXISTS holds_day ON holds(provider, day, state);
+CREATE INDEX IF NOT EXISTS holds_when ON holds(day);
+CREATE INDEX IF NOT EXISTS holds_created ON holds(created_at);
 CREATE TABLE IF NOT EXISTS local_answers (
     id INTEGER PRIMARY KEY, day TEXT NOT NULL, kind TEXT NOT NULL, job TEXT NOT NULL,
     avoided_usd REAL, at REAL NOT NULL);
@@ -314,6 +377,10 @@ def _migrate(db: sqlite3.Connection) -> None:
         # Structure only. Its cost is its hold's (hold_id), never a second figure.
         db.execute(_IMAGE_SENDS)
         db.execute("CREATE INDEX IF NOT EXISTS image_sends_day ON image_sends(day, caller)")
+        # The owner's yes to one job (backend.core.spend_grant); its calls are counted in hold_frames.
+        from backend.core import spend_ask, spend_grant
+        db.execute(spend_grant.SCHEMA)
+        db.execute(spend_ask.SCHEMA)
         db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         db.execute("COMMIT")
     except BaseException:
@@ -399,33 +466,41 @@ class _Ledger:
             params += [job, len(job) + 1, job + ":"]
         return ("(" + " OR ".join(clauses) + ")") if clauses else "0", params
 
-    def _pool_refusal(self, db: sqlite3.Connection, caps: Any, day: str, now: float, usd: float,
-                      spent: float, held: float, cap: float) -> Tuple[str, float]:
-        """Why this call may not spend from its pool ("": it may), and -- when
-        it only waits for the user being served -- for how long. In the
-        reserve's own transaction, so two calls cannot both take the last of it."""
+    def _share_refusal(self, db: sqlite3.Connection, caps: Any, day: str, usd: float, used: float, cap: float) -> str:
+        """Why this call may not spend from its pool's share of the day ("": it
+        may). *used*: spent and held of the provider's *cap*. In the reserve's
+        own transaction, so two calls cannot both take the last of it."""
         pool = caps.pool
-        mine, mine_params = self._of_jobs(pool.jobs)
-        others, other_params = self._of_jobs(caps.claimed)
-        if pool.default:                                 # every row no other pool claims
-            mine, mine_params = f"NOT {others}", other_params
         if pool.daily_cap_usd is not None:
-            used = float(db.execute(
-                "SELECT COALESCE(SUM(CASE WHEN state = ? THEN reserved_usd WHEN state IN (?, ?) THEN actual_usd END), 0) "
-                f"FROM holds WHERE day = ? AND {mine}", (HELD, SETTLED, LAPSED, day, *mine_params)).fetchone()[0])
-            if used + usd > pool.daily_cap_usd:
-                return (f"has ${used:.4f} spent or held today; this call could cost ${usd:.4f}; "
-                        f"its share is ${pool.daily_cap_usd:.2f}"), 0.0
-        if pool.keeps_for_live_usd > 0 and cap - (spent + held + usd) < pool.keeps_for_live_usd:
-            return (f"would leave ${max(0.0, cap - (spent + held + usd)):.2f} of today's ${cap:.2f} for live use; "
-                    f"it must leave ${pool.keeps_for_live_usd:.2f}"), 0.0
-        if pool.yields_to_live_s > 0:
-            last = db.execute(f"SELECT MAX(created_at) FROM holds WHERE state != ? AND NOT {others}",
-                              (RELEASED, *other_params)).fetchone()[0]
-            if last is not None and now - float(last) < pool.yields_to_live_s:
-                return (f"waits: the user was served {max(0.0, now - float(last)):.0f}s ago "
-                        f"(it yields for {pool.yields_to_live_s:.0f}s)"), pool.yields_to_live_s - (now - float(last))
-        return "", 0.0
+            mine = self._pool_used(db, caps, day)
+            if mine + usd > pool.daily_cap_usd:
+                return (f"has ${mine:.4f} spent or held today; this call could cost ${usd:.4f}; "
+                        f"its share is ${pool.daily_cap_usd:.2f}")
+        left = cap - (used + usd)
+        if pool.keeps_for_live_usd > 0 and left < pool.keeps_for_live_usd:
+            return (f"would leave ${max(0.0, left):.2f} of today's ${cap:.2f} for live use; "
+                    f"it must leave ${pool.keeps_for_live_usd:.2f}")
+        return ""
+
+    def _pool_used(self, db: sqlite3.Connection, caps: Any, day: str) -> float:
+        """What *caps*' pool has spent and holds on *day*, over every provider."""
+        if not caps.pool.default:
+            return pool_spent(db, caps.pool.jobs, day)
+        others, params = self._of_jobs(caps.claimed)     # every row no other pool claims
+        return float(db.execute(
+            "SELECT COALESCE(SUM(CASE WHEN state = ? THEN reserved_usd WHEN state IN (?, ?) THEN actual_usd END), 0) "
+            f"FROM holds WHERE day = ? AND NOT {others}", (HELD, SETTLED, LAPSED, day, *params)).fetchone()[0])
+
+    def _yield_to_live(self, db: sqlite3.Connection, caps: Any, now: float) -> None:
+        """Raise when the pool waits for the user being served, with for how long."""
+        waits, (others, params) = caps.pool.yields_to_live_s, self._of_jobs(caps.claimed)
+        if waits <= 0:
+            return
+        last = db.execute(f"SELECT MAX(created_at) FROM holds WHERE state != ? AND NOT {others}",
+                          (RELEASED, *params)).fetchone()[0]
+        if last is not None and now - float(last) < waits:
+            raise PoolExhausted(caps.pool.name, f"waits: the user was served {max(0.0, now - float(last)):.0f}s ago "
+                                                f"(it yields for {waits:.0f}s)", waits_s=waits - (now - float(last)))
 
     def last_served(self, claimed: Any) -> Optional[float]:
         """When the default pool -- the user's own turns -- last made a call
@@ -484,46 +559,198 @@ class _Ledger:
             raise
         return Hold(row[0], row[1], row[2], row[3], float(row[4])) if row else None
 
+    def _within_allowance(self, db: sqlite3.Connection, allowed: Any, pool: Any, day: str, now: float, usd: float) -> str:
+        """Raise when a call of *usd* would pass the operator's allowance
+        (``spend_allowance``); why it may not touch the part of its day *pool* must leave ("": it does not)."""
+        from backend.core import spend_allowance as sa
+        so_far = sa.used(db, day, now, held=HELD, counted=(SETTLED, LAPSED))
+        envelope, spent, limit = sa.refusal(allowed, so_far, usd)
+        if envelope:
+            raise AllowanceExhausted(envelope, spent, usd, limit)
+        sa.tell_soft(allowed, so_far, day)
+        left = allowed.per_day_usd - so_far.day_usd - usd
+        if pool is None or left >= pool.pool.keeps_for_live_usd:
+            return ""
+        return (f"would leave ${left:.2f} of the ${allowed.per_day_usd:.2f} a day for live use; "
+                f"it must leave ${pool.pool.keeps_for_live_usd:.2f}")
+
+    def _admit(self, db: sqlite3.Connection, allowed: Any, pool: Any, jobs: List[str], day: str, now: float, usd: float,
+               used: float, cap: float) -> str:
+        """Raise unless the call may spend: from its own share, else from the
+        owner's yes to one of *jobs* (``spend_grant``), whose frame is returned.
+        No yes passes the allowance itself, or the wait for the user."""
+        from backend.core import spend_grant
+        granted, why = "", self._share_refusal(db, pool, day, usd, used, cap) if pool is not None else ""
+        if why:
+            granted = spend_grant.covering(db, jobs, usd, now)
+            if not granted:
+                raise PoolExhausted(pool.pool.name, why)
+        if pool is not None:
+            self._yield_to_live(db, pool, now)
+        why = self._within_allowance(db, allowed, pool, day, now, usd)
+        if why:                                          # (the same yes, when one was already found)
+            granted = spend_grant.covering(db, jobs, usd, now)
+            if not granted:
+                raise PoolExhausted(pool.pool.name, why)
+        return granted
+
+    def _within_frames(self, db: sqlite3.Connection, allowed: Any, pool: Any, frames: List[TaskCaps], usd: float) -> List[str]:
+        """Raise when a call would pass one of its task's *frames*; which of them must now conserve."""
+        one_op = pool.pool.task_profile if pool is not None else ""
+        return [frame.task_id for frame in frames if self._within_frame(
+            db, frame, usd, min(frame.hard_usd, allowed.per_op_usd) if one_op and frame.scope == one_op else frame.hard_usd)]
+
+    def _left(self, db: sqlite3.Connection, allowed: Any, job_id: str, now: float) -> Dict[str, float]:
+        """What is left under each hard limit a yes to *job_id* is held to."""
+        from backend.core import spend_allowance as sa, spend_grant as sg
+        day = budget_day(now)
+        self._lapse(db, now)
+        so_far = sa.used(db, day, now, held=HELD, counted=(SETTLED, LAPSED))
+        return {"operation's ceiling": allowed.per_op_usd - sg.spent(db, job_id),
+                "owner's reserve": allowed.owner_direct_reserve_usd - sg.promised(db, day, now),
+                "hour": allowed.per_hour_usd - so_far.hour_usd, "day": allowed.per_day_usd - so_far.day_usd,
+                "month": allowed.month_hard_usd - so_far.month_usd}
+
+    def _give(self, db: sqlite3.Connection, grant_id: str, job_id: str, quoted: float, now: float) -> Any:
+        from backend.core import spend_allowance as sa, spend_grant as sg
+        allowed = sa.current()
+        if allowed is None:
+            raise sg.GrantRefused("the policy's allowance does not hold")
+        return sg.give(db, grant_id, job_id, quoted, self._left(db, allowed, job_id, now), how=sg.rule(),
+                       day=budget_day(now), now=now)
+
+    def give_grant(self, grant_id: str, job_id: str, quoted: float, now: float) -> Any:
+        """The owner's yes to *job_id* (``spend_grant.give``), capped by what every hard limit has left now."""
+        with self._transaction() as db:
+            return self._give(db, grant_id, job_id, quoted, now)
+
+    def _yes_would_pay(self, db: sqlite3.Connection, job_id: str, usd: float, now: float) -> bool:
+        """Whether the owner can be asked about *job_id* and a yes would pay for its call of *usd* now."""
+        from backend.core import spend_allowance as sa, spend_ask, spend_grant as sg
+        allowed = sa.current()
+        if allowed is None or not job_id or usd <= 0 or sg.rule() is None or not spend_ask.max_pending():
+            return False
+        return min(self._left(db, allowed, job_id, now).values()) >= usd
+
+    def yes_would_pay(self, job_id: str, usd: float, now: float) -> bool:
+        with self._transaction() as db:
+            return self._yes_would_pay(db, job_id, usd, now)
+
+    def put_ask(self, ask: Any, now: float) -> Any:
+        """Ask the owner about a job, when a yes would help and none is given yet (``spend_ask.put``)."""
+        from backend.core import spend_ask, spend_grant
+        with self._transaction() as db:
+            if spend_grant.covering(db, [ask.job_id], ask.quoted_usd, now) or not self._yes_would_pay(
+                    db, ask.job_id, ask.quoted_usd, now):
+                return None
+            return spend_ask.put(db, ask, now, spend_ask.max_pending())
+
+    def answer_ask(self, ask_id: int, to: str, now: float) -> Any:
+        """``spend_ask.answer``; a yes makes its grant in the same transaction, or changes nothing."""
+        from backend.core import spend_ask
+        with self._transaction() as db:
+            ask, moved = spend_ask.answer(db, ask_id, to, now)
+            grant = self._give(db, ask.grant_id, ask.job_id, ask.quoted_usd, now) if moved and to == spend_ask.APPROVED else None
+            return ask, moved, grant
+
+    def expire_ask(self, job_id: str, now: float) -> int:
+        from backend.core import spend_ask
+        with self._transaction() as db:
+            return spend_ask.expire(db, job_id, now)
+
+    def standing_asks(self, states: Any) -> Any:
+        from backend.core import spend_ask
+        return spend_ask.standing(self.conn(), tuple(states))
+
+    def end_grants(self, job_id: str, now: float) -> int:
+        from backend.core import spend_grant
+        with self._transaction() as db:
+            return spend_grant.end(db, job_id, now)
+
+    def granted_spend(self, grant_id: str) -> float:
+        from backend.core import spend_grant
+        return spend_grant.spent(self.conn(), spend_grant.frame_of(grant_id))
+
+    @contextlib.contextmanager
+    def _transaction(self) -> Iterator[sqlite3.Connection]:
+        db = self.conn()
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            yield db
+        except BaseException:
+            db.execute("ROLLBACK")
+            raise
+        db.execute("COMMIT")
+
+    def opening(self, provider: str, usd: float, now: float, task: Optional[TaskCaps], pool: Any) -> Any:
+        """When a call of *usd* could be paid for (``spend_window.Opening``), as things are held now."""
+        from backend.core import spend_allowance as sa, spend_window as sw
+        allowed = sa.current()
+        if allowed is None:
+            return sw.Opening(None, "policy")
+        with self._transaction() as db:
+            self._lapse(db, now)
+            return sw.latest(self._limits(db, allowed, provider, usd, now, task, pool), now)
+
+    def _limits(self, db: sqlite3.Connection, allowed: Any, provider: str, usd: float, now: float,
+                task: Optional[TaskCaps], pool: Any) -> Iterator[Tuple[str, Optional[float]]]:
+        """Each limit the call is held to, and when it would let it pass."""
+        from backend.core import spend_allowance as sa, spend_grant, spend_window as sw
+        day, tomorrow, cap = budget_day(now), next_day_at(now), daily_cap_usd(provider)
+        so_far, theirs = sa.used(db, day, now, held=HELD, counted=(SETTLED, LAPSED)), sum(self._totals(db, provider, day))
+        yield "hour", sw.hour_opens_at(sa.hour_rows(db, now, held=HELD, counted=(SETTLED, LAPSED)), usd,
+                                       allowed.per_hour_usd, now)
+        yield "day", sw.window_opens_at(so_far.day_usd, usd, allowed.per_day_usd, now, tomorrow)
+        yield "day", sw.window_opens_at(theirs, usd, cap, now, tomorrow)
+        yield "month", sw.window_opens_at(so_far.month_usd, usd, allowed.month_hard_usd, now, next_month_at(now))
+        if pool is not None:
+            frames = [frame.task_id for frame in task.chain()] if task is not None else []
+            granted = bool(frames) and bool(spend_grant.covering(db, frames, usd, now))      # its yes pays, not its share
+            shares = [] if granted else [(theirs, cap - pool.pool.keeps_for_live_usd), (so_far.day_usd, allowed.per_day_usd - pool.pool.keeps_for_live_usd)]
+            if pool.pool.daily_cap_usd is not None and not granted:
+                shares.append((self._pool_used(db, pool, day), pool.pool.daily_cap_usd))
+            for used, limit in shares:
+                yield "share", sw.window_opens_at(used, usd, limit, now, tomorrow)
+            for frame in task.chain() if task is not None and pool.pool.task_profile else ():
+                if frame.scope == pool.pool.task_profile:
+                    yield "op", now if spend_grant.spent(db, frame.task_id) + usd <= allowed.per_op_usd else None
+
+    @staticmethod
+    def _within_frame(db: sqlite3.Connection, frame: TaskCaps, usd: float, hard: float) -> bool:
+        """Raise when a call of *usd* would pass *frame*'s own limits (*hard*: its
+        spend limit); whether the frame must now conserve. Every call made in it or
+        in any frame inside it (and every fork of them) counts, on any provider."""
+        spent, calls = db.execute(
+            "SELECT COALESCE(SUM(CASE WHEN h.state = ? THEN h.reserved_usd ELSE h.actual_usd END), 0), "
+            "COUNT(*) FROM holds h JOIN hold_frames f ON f.hold_id = h.id "
+            "WHERE f.frame_id = ? AND h.state != ?", (HELD, frame.task_id, RELEASED)).fetchone()
+        if spent + usd > hard:
+            raise TaskBudgetExhausted(frame.task_id, f"has ${spent:.4f} spent or held; this call could cost ${usd:.4f}; "
+                                                     f"its cap is ${hard:.2f}", scope=frame.scope, limit=hard)
+        if calls + 1 > frame.max_calls:
+            raise TaskBudgetExhausted(frame.task_id, f"has made {calls} of its {frame.max_calls} cloud calls",
+                                      scope=frame.scope, limit=frame.max_calls)
+        return spent + usd > frame.soft_usd or calls + 1 >= frame.max_calls
+
     def reserve(self, provider: str, model: str, job: str, mode: str, usd: float, now: float,
                 task: Optional[TaskCaps] = None, pool: Any = None, ttl_s: Optional[float] = None) -> Hold:
         db = self.conn()
         day = budget_day(now)
         cap = daily_cap_usd(provider)
         owner = self.owner()
+        from backend.core import spend_allowance
+        allowed = spend_allowance.current()
+        if allowed is None:
+            raise AllowanceUnreadable()
         db.execute("BEGIN IMMEDIATE")
         try:
             self._lapse(db, now)
             spent, held = self._totals(db, provider, day)
             if spent + held + usd > cap:
-                db.execute("COMMIT")                      # the lapses stand
                 raise BudgetExhausted(provider, spent, held, usd, cap)
-            if pool is not None:
-                # Its pool's share of the day (spend_pools), in this same transaction.
-                refused, waits_s = self._pool_refusal(db, pool, day, now, usd, spent, held, cap)
-                if refused:
-                    db.execute("COMMIT")
-                    raise PoolExhausted(pool.pool.name, refused, waits_s=waits_s)
-            conserving: List[str] = []
             frames = list(task.chain()) if task is not None else []
-            for frame in frames:
-                # Each frame's own pool, in the same transaction: every call
-                # made in it or in any frame inside it (and every fork of
-                # them), on any provider.
-                task_spent, calls = db.execute(
-                    "SELECT COALESCE(SUM(CASE WHEN h.state = ? THEN h.reserved_usd ELSE h.actual_usd END), 0), "
-                    "COUNT(*) FROM holds h JOIN hold_frames f ON f.hold_id = h.id "
-                    "WHERE f.frame_id = ? AND h.state != ?", (HELD, frame.task_id, RELEASED)).fetchone()
-                if task_spent + usd > frame.hard_usd:
-                    db.execute("COMMIT")
-                    raise TaskBudgetExhausted(frame.task_id, f"has ${task_spent:.4f} spent or held; this call could "
-                                                             f"cost ${usd:.4f}; its cap is ${frame.hard_usd:.2f}",
-                                              scope=frame.scope, limit=frame.hard_usd)
-                if calls + 1 > frame.max_calls:
-                    db.execute("COMMIT")
-                    raise TaskBudgetExhausted(frame.task_id, f"has made {calls} of its {frame.max_calls} cloud calls",
-                                              scope=frame.scope, limit=frame.max_calls)
-                if task_spent + usd > frame.soft_usd or calls + 1 >= frame.max_calls:
-                    conserving.append(frame.task_id)
+            granted = self._admit(db, allowed, pool, [frame.task_id for frame in frames], day, now, usd, spent + held, cap)
+            conserving = self._within_frames(db, allowed, pool, frames, usd)
             hold = Hold(uuid.uuid4().hex, provider, model, day, usd, bool(conserving), tuple(conserving))
             db.execute("INSERT INTO holds (id, provider, model, job, mode, day, reserved_usd, state, owner_pid, "
                        "owner_started_at, created_at, expires_at, task_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
@@ -531,10 +758,11 @@ class _Ledger:
                         now, now + (ttl_s if ttl_s and ttl_s > 0 else hold_ttl_s()),
                         task.task_id if task is not None else ""))
             db.executemany("INSERT INTO hold_frames (hold_id, frame_id) VALUES (?, ?)",
-                           [(hold.id, frame.task_id) for frame in frames])
+                           [(hold.id, name) for name in [frame.task_id for frame in frames] + [granted] if name])
             db.execute("COMMIT")
             return hold
         except BudgetExhausted:
+            db.execute("COMMIT")                          # refused: the lapses stand
             raise
         except BaseException:
             db.execute("ROLLBACK")
@@ -714,6 +942,69 @@ async def reserve(provider: str, model: str, *, job: str, usd: float, mode: str 
                             ttl_s)
 
 
+async def grant(grant_id: str, job_id: str, quoted_usd: float) -> Any:
+    """The owner said yes to *job_id* (a task's id), quoted *quoted_usd*: the
+    ``spend_grant.Grant`` it made, or raises ``GrantRefused``. *grant_id* is the
+    question's: the same answer twice is one grant."""
+    ledger = _get()
+    return await asyncio.shield(ledger.run(ledger.give_grant, str(grant_id), str(job_id), float(quoted_usd), time.time()))
+
+
+async def yes_would_pay(job_id: str, usd: float) -> bool:
+    """Whether the owner can be asked about *job_id*, and a yes would pay for a call of *usd* now."""
+    ledger = _get()
+    return await ledger.run(ledger.yes_would_pay, str(job_id), float(usd), time.time())
+
+
+async def ask(question: Any) -> Any:
+    """Ask the owner ``spend_ask.Ask`` *question*: it with its number, or None when nothing new is asked."""
+    ledger = _get()
+    return await asyncio.shield(ledger.run(ledger.put_ask, question, time.time()))
+
+
+async def answer(ask_id: int, to: str) -> Any:
+    """The owner's answer: ``(the question as it stood, whether this moved it,
+    the grant a yes made or None)``. Raises ``NoSuchAsk``, or ``GrantRefused``
+    -- then the question stands as it was."""
+    ledger = _get()
+    return await asyncio.shield(ledger.run(ledger.answer_ask, int(ask_id), str(to), time.time()))
+
+
+async def unask(job_id: str) -> int:
+    """*job_id* went on or ended: its open question expires; how many it was."""
+    ledger = _get()
+    return await asyncio.shield(ledger.run(ledger.expire_ask, str(job_id), time.time()))
+
+
+async def asks(*states: str) -> Any:
+    """The questions in one of *states*, oldest first."""
+    ledger = _get()
+    return await ledger.run(ledger.standing_asks, states)
+
+
+async def withdraw(job_id: str) -> int:
+    """End *job_id*'s open grants (it was dropped, or is done); how many there were."""
+    ledger = _get()
+    return await asyncio.shield(ledger.run(ledger.end_grants, str(job_id), time.time()))
+
+
+async def granted_spend(grant_id: str) -> float:
+    """What the calls paid from the grant have spent and hold."""
+    ledger = _get()
+    return await ledger.run(ledger.granted_spend, str(grant_id))
+
+
+async def opening(provider: str, *, job: str, usd: float, task: Optional[TaskCaps] = None) -> Any:
+    """When a call of *usd* could be paid for: ``spend_window.Opening``. It is
+    computed from what is spent and held now; a call that ends cheaper than it
+    was held only makes it sooner."""
+    from backend.core import spend_pools
+    from backend.core.ouroboros.governance.paid_lanes import lane_for
+    lane, ledger = lane_for(provider), _get()
+    return await ledger.run(ledger.opening, lane.name if lane is not None else provider, max(0.0, float(usd)),
+                            time.time(), task, spend_pools.caps_for(job))
+
+
 async def job_spend(job: str, since: float) -> float:
     """What calls of *job* (or ``job:<anything>``) have spent and hold since *since* (wall
     time): settled, lapsed and in-flight alike -- a hedge's losing leg and a cancelled look
@@ -864,7 +1155,8 @@ async def close_ledger() -> None:
 
 
 __all__ = ["BUDGET_TZ_ENV", "BudgetExhausted", "DEFAULT_CAP_USD", "EXHAUSTED", "Hold", "LOCAL_KINDS", "SCHEMA_VERSION",
-           "Standing", "TASK_EXHAUSTED", "TaskBudgetExhausted", "TaskCaps",
-           "ALL_JOBS", "PoolExhausted", "budget_day", "cache_use", "close_ledger", "pool_use", "daily_cap_usd", "hold_ttl_s", "ledger_path", "local_counts", "note_local",
+           "AllowanceExhausted", "AllowanceUnreadable", "Standing", "grant", "granted_spend", "next_day_at", "next_month_at",
+           "answer", "ask", "asks", "opening", "unask", "withdraw", "yes_would_pay", "TASK_EXHAUSTED", "TaskBudgetExhausted", "TaskCaps",
+           "ALL_JOBS", "PoolExhausted", "budget_day", "budget_zone", "pool_spent", "cache_use", "close_ledger", "pool_use", "daily_cap_usd", "hold_ttl_s", "ledger_path", "local_counts", "note_local",
            "hold_named", "job_spend", "name_hold", "owner_spend", "release", "reserve", "settle", "settled_usage", "standing",
            "IMAGE_COLUMNS", "image_sends", "image_settle", "image_write"]

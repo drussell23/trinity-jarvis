@@ -41,6 +41,7 @@ from backend.core.ouroboros.governance.providers import (
 )
 
 from tests.support.operator_files import operator_files_in_tmp  # noqa: F401,E402 -- the fixture, by name
+from tests.support.painted_stand_in import recorded
 
 # The attachments these tests write are the operator's files (tests/support/operator_files.py).
 pytestmark = pytest.mark.usefixtures("operator_files_in_tmp")
@@ -326,6 +327,9 @@ def test_multiple_attachments_serialized_in_order(tmp_path):
         description="pre+post",
         attachments=(a1, a2),
     )
+    assert _serialize_attachments(ctx, provider_kind="claude", purpose="visual_verify") == []   # not painted first
+    for payload in (b"pre_apply_bytes", b"post_apply_bytes"):
+        recorded(_PNG_SIG + payload)
     out = _serialize_attachments(
         ctx, provider_kind="claude", purpose="visual_verify",
     )

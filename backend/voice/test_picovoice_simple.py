@@ -93,10 +93,6 @@ if __name__ == "__main__":
     test_basic_picovoice()
     test_with_sensitivities()
     
-    print("\n🎯 Integration with JARVIS:")
-    print("   When you use the optimized_voice_system,")
-    print("   Picovoice will automatically handle the")
-    print("   initial wake word detection!")
     print("\n   Benefits:")
     print("   • 10ms detection latency")
     print("   • 1-2% CPU usage") 

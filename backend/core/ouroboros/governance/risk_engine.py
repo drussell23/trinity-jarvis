@@ -273,12 +273,10 @@ class RiskEngine:
         # added under governance/ hereafter. Refactor-proof by construction.
         "ouroboros/governance/",
         # Kernel-adjacent lifecycle modules that live OUTSIDE the governance
-        # package but are still O+V's own body.
+        # package but are still O+V's own body. The daemon engine is gone
+        # (2026-12-29); the prefix still covers daemon_narrator.py, and
+        # keeps a candidate from writing a second engine under the old name.
         "ouroboros/daemon",
-        "ouroboros/vital_scan",
-        "ouroboros/spinal_cord",
-        "ouroboros/rem_sleep",
-        "ouroboros/rem_epoch",
         # The operator's surfaces, also O+V's own body: battle_test holds the
         # approval path (the Sentinel consult, the Iron Gate prompt) and cli
         # arms Sentinel mode. A candidate editing either reaches for the hand

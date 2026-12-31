@@ -75,8 +75,11 @@ def test_no_compiled_binary_is_tracked():
 @pytest.mark.skipif(sys.platform != "darwin" or not shutil.which("cmake"), reason="needs macOS + cmake")
 def test_a_real_build_produces_modules_for_this_interpreter(tmp_path):
     pybind11 = pytest.importorskip("pybind11")
-    project = tmp_path / "native_extensions"
-    project.mkdir()
+    project = tmp_path / "backend" / "native_extensions"
+    project.mkdir(parents=True)
+    # The capture engine it compiles lives in the Swift package (one copy, CMakeLists.txt).
+    engine = Path("JARVIS-Apple/JARVISKit/Sources/CSightCapture")
+    shutil.copytree(REPO / engine, tmp_path / engine)
     for part in ("CMakeLists.txt", "src", "include"):
         src = NATIVE / part
         if src.is_dir():

@@ -251,7 +251,8 @@ async def app_library_inventory() -> Tuple[List[InstalledApp], List[str]]:
     inventory authority. Its catalog refresh is the authority's own
     (``mdfind``, asynchronous)."""
     try:
-        from backend.system.app_library import get_app_library
+        from backend.core.async_offload import import_off_loop
+        get_app_library = await import_off_loop("backend.system.app_library", "get_app_library")
         lib = get_app_library()
         await lib.refresh_async()
         catalog = dict(getattr(lib, "_app_catalog", {}) or {})
@@ -1230,7 +1231,7 @@ def install(link: Any, *, engagement: Optional[Engagement] = None) -> AsrContext
         # The daemon applies it to the list it holds at once
         # (AudioDaemon.swift, "configure" -> applyAsrContext).
         weight_now[WEIGHT_KEY] = f"{weight:g}"
-        return bool(await link._send({"type": "configure", "config": link._config()}))
+        return bool(await link.send({"type": "configure", "config": link._config()}))
 
     reg = AsrContextRegistry(send, memory=remembered_phrases, set_weight=set_weight, engagement=engagement,
                              ghost_apps=ghost_display_apps)

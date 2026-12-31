@@ -34,7 +34,6 @@ KINDS = {"image", "image_url", "input_image"}
 BUILDERS: Dict[str, str] = {
     "backend/api/unified_command_processor.py": "paid_call",
     "backend/autonomy/langchain_tools.py": "not_a_send",
-    "backend/chatbots/claude_vision_chatbot.py": "seam_refused",
     "backend/context_intelligence/handlers/predictive_query_handler.py": "seam_refused",
     "backend/context_intelligence/managers/ocr_strategy_manager.py": "seam_refused",
     "backend/core/claude_lane_transport.py": "paid_call",

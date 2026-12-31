@@ -68,29 +68,25 @@ def stream(monkeypatch):
 
 # -- the frame source: one stream, never the user's screen ------------------------------------------------
 
-def test_a_stream_of_a_particular_display_never_falls_back_to_the_main_display(monkeypatch):
+@pytest.mark.parametrize("display", [21, 0])
+def test_a_stream_that_fails_says_why_and_nothing_captures_instead(monkeypatch, display):
     from backend.vision.realtime.frame_pipeline import FramePipeline
-
-    captured_main: List[int] = []
 
     async def shm_fails(self):
         raise RuntimeError("SCK thread did not start")
 
-    async def main_display(self):
-        captured_main.append(1)
+    async def spawned(*argv, **_kwargs):
+        raise AssertionError(f"a subprocess was asked: {argv}")
     monkeypatch.setattr(FramePipeline, "_shm_capture_loop", shm_fails)
-    monkeypatch.setattr(FramePipeline, "_coregraphics_capture_loop", main_display)
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", spawned)
     monkeypatch.setenv("VISION_CAPTURE_BACKEND", "auto")
-    ghost = FramePipeline(use_sck=False, display_id=21)
-    with pytest.raises(RuntimeError):
-        asyncio.run(ghost._sck_capture_loop())
-    assert captured_main == [] and "did not start" in ghost.failure
-    monkeypatch.setenv("VISION_CAPTURE_BACKEND", "coregraphics")
-    with pytest.raises(RuntimeError, match="cannot capture display 21"):
-        asyncio.run(FramePipeline(use_sck=False, display_id=21)._sck_capture_loop())
-    monkeypatch.setenv("VISION_CAPTURE_BACKEND", "auto")
-    asyncio.run(FramePipeline(use_sck=False)._sck_capture_loop())       # the main display keeps its fallback
-    assert captured_main == [1]
+    pipeline = FramePipeline(use_sck=False, display_id=display)
+    with pytest.raises(RuntimeError, match="did not start"):
+        asyncio.run(pipeline._sck_capture_loop())
+    assert "did not start" in pipeline.failure
+    monkeypatch.setenv("VISION_CAPTURE_BACKEND", "coregraphics")         # the backend that was removed
+    with pytest.raises(RuntimeError, match="coregraphics"):
+        asyncio.run(FramePipeline(use_sck=False, display_id=display)._sck_capture_loop())
 
 
 def test_readers_share_one_stream_of_the_ghost_display_and_the_last_lets_it_go(stream):
@@ -121,7 +117,10 @@ async def _watch_none():
         pass
 
 
-def test_a_picture_after_an_action_is_the_first_frame_captured_after_it(stream):
+def test_a_picture_after_an_action_is_the_first_frame_captured_after_it(stream, monkeypatch):
+    from backend.vision import outgoing_picture
+    from tests.support import painted_stand_in
+    monkeypatch.setattr(outgoing_picture, "of", painted_stand_in.of)
     async def go():
         async with ghost_sight.watching(GHOST) as eyes:
             pipeline = eyes._shared.pipeline
@@ -272,7 +271,10 @@ def test_the_agent_works_by_sight_on_jarviss_display_without_activating_or_captu
         monkeypatch, stream, said):
     from backend.ghost_hands import silent_actuator
     from backend.core import look_and_act
+    from backend.vision import outgoing_picture
+    from tests.support import painted_stand_in
 
+    monkeypatch.setattr(outgoing_picture, "of", painted_stand_in.of)
     worker = Worker()
     monkeypatch.setattr(silent_actuator.SilentActuator, "get_instance", classmethod(lambda cls: worker))
 

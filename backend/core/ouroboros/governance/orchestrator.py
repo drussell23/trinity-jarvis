@@ -91,6 +91,7 @@ from backend.core.ouroboros.governance.productivity_detector import (
     productivity_content_hash,
 )
 from backend.core.ouroboros.governance import op_events as _op_events
+from backend.core.ouroboros.governance.preemption import OperationPreemptedError
 from backend.core.ouroboros.governance.op_context import (
     GenerationResult,
     OperationContext,
@@ -788,7 +789,9 @@ _NONRETRYABLE_TERMINAL_REASONS: "frozenset[str]" = frozenset({
     "plan_rejected",                 # human/plan-review rejected the plan
     "plan_required_unavailable",     # plan mandatory but generator unavailable
     "plan_review_unavailable",       # plan-review mandatory but unavailable
+    "plan_policy_unreadable",        # plan-review policy does not hold (fail closed)
     "plan_approval_expired",         # approval window elapsed
+    "deferred_approval_channel",     # nobody there to ask: put off, never generated
     "swebp_repo_root_rejected",      # repo-root boundary rejection
     "validation_infra_failure",      # infra-class VALIDATE failure (non-retry)
     "validation_budget_exhausted",   # VALIDATE budget gone
@@ -3697,7 +3700,10 @@ class GovernedOrchestrator:
                 _phase8_terminal_ctx = ctx
                 return ctx
         finally:
-            _op_events.ended(_phase8_terminal_ctx if _phase8_terminal_ctx is not None else ctx, sys.exc_info()[1])
+            # An op that steps aside to resume later (for money, for the user) has
+            # not ended: nothing below may say it did, and its goal stays its own.
+            _paused = isinstance(sys.exc_info()[1], OperationPreemptedError)
+            _op_events.left(_phase8_terminal_ctx if _phase8_terminal_ctx is not None else ctx, sys.exc_info()[1])
             # Goal reconciliation: EVERY op exit — complete, no-op, shed,
             # unhandled — releases its signed goal (only a landing keeps it
             # out, as a `satisfied` binding). The outcome-seam record stays
@@ -3711,7 +3717,7 @@ class GovernedOrchestrator:
                 _gr_exit_gid, _ = _gr_exit_binding(
                     getattr(_gr_exit_ctx, "intake_evidence_json", "") or ""
                 )
-                if _gr_exit_gid:
+                if _gr_exit_gid and not _paused:
                     await _gr_exit_terminal(
                         goal_id=_gr_exit_gid,
                         op_id=str(getattr(_gr_exit_ctx, "op_id", "") or ""),
@@ -3744,21 +3750,22 @@ class GovernedOrchestrator:
                 _phase8_record_latency(
                     "OP_TERMINAL", _phase8_elapsed_s,
                 )
-                await _phase8_record_decision_async(
-                    op_id=getattr(_phase8_final_ctx, "op_id", ""),
-                    phase="OP_TERMINAL",
-                    decision=_phase8_final_phase_name,
-                    factors={
-                        "terminal_reason": (
-                            getattr(
-                                _phase8_final_ctx,
-                                "terminal_reason_code", "",
-                            ) or ""
-                        ),
-                        "elapsed_s": round(_phase8_elapsed_s, 3),
-                    },
-                    rationale="op terminal",
-                )
+                if not _paused:
+                    await _phase8_record_decision_async(
+                        op_id=getattr(_phase8_final_ctx, "op_id", ""),
+                        phase="OP_TERMINAL",
+                        decision=_phase8_final_phase_name,
+                        factors={
+                            "terminal_reason": (
+                                getattr(
+                                    _phase8_final_ctx,
+                                    "terminal_reason_code", "",
+                                ) or ""
+                            ),
+                            "elapsed_s": round(_phase8_elapsed_s, 3),
+                        },
+                        rationale="op terminal",
+                    )
             except Exception:
                 logger.debug(
                     "[Phase8Wiring] terminal hooks failed", exc_info=True,
@@ -3774,20 +3781,21 @@ class GovernedOrchestrator:
                     record_outcome as _traj_record_outcome,
                 )
                 _traj_final_ctx = _phase8_terminal_ctx
-                _traj_record_outcome(
-                    op_id=str(
-                        getattr(_traj_final_ctx, "op_id", "") or ""
-                    ),
-                    terminal_phase=(
-                        _traj_final_ctx.phase.name
-                        if hasattr(_traj_final_ctx, "phase") else ""
-                    ),
-                    terminal_reason=str(
-                        getattr(
-                            _traj_final_ctx, "terminal_reason_code", "",
-                        ) or ""
-                    ),
-                )
+                if not _paused:
+                    _traj_record_outcome(
+                        op_id=str(
+                            getattr(_traj_final_ctx, "op_id", "") or ""
+                        ),
+                        terminal_phase=(
+                            _traj_final_ctx.phase.name
+                            if hasattr(_traj_final_ctx, "phase") else ""
+                        ),
+                        terminal_reason=str(
+                            getattr(
+                                _traj_final_ctx, "terminal_reason_code", "",
+                            ) or ""
+                        ),
+                    )
             except Exception:
                 logger.debug(
                     "[TrajectoryRecorder] terminal emit degraded",
@@ -3802,11 +3810,8 @@ class GovernedOrchestrator:
                     logger.info(
                         "[Orchestrator] Cost summary op=%s phase=%s "
                         "spent=$%.4f / cap=$%.4f (%d calls)",
-                        ctx.op_id,
-                        ctx.phase.name,
-                        _cost_final.get("cumulative_usd", 0.0),
-                        _cost_final.get("cap_usd", 0.0),
-                        _cost_final.get("call_count", 0),
+                        ctx.op_id, ctx.phase.name, _cost_final.get("cumulative_usd", 0.0),
+                        _cost_final.get("cap_usd", 0.0), _cost_final.get("call_count", 0),
                     )
             except Exception:
                 logger.debug(
@@ -12295,6 +12300,7 @@ class GovernedOrchestrator:
             OperationPhase.COMPLETE, generation=generation,
             terminal_reason_code="no_op_mode_veto",
         )
+        _op_events.vetoed(ctx.op_id, veto.position)
         await self._record_mode_veto(done, {
             "reason": "no_op_mode_veto", "position": veto.position,
             "before": phase, "candidates": n_cands,
@@ -12470,6 +12476,7 @@ class GovernedOrchestrator:
                 COMMIT_KEY,
             )
             durable = self._terminal_durability(committed_hash, promo)
+            _op_events.landed(op_id, committed_hash if durable else "", getattr(promo, "shas", ()))
             await self._stack.comm.emit_decision(
                 op_id=op_id,
                 outcome="applied",
@@ -14572,10 +14579,8 @@ class GovernedOrchestrator:
             failed_tests=_failed_tests,
             test_total=_test_total,
             test_failed=_test_failed,
-            failed_node_ids=tuple(dict.fromkeys(
-                str(t) for r in multi.adapter_results
-                for t in (getattr(r.test_result, "failed_tests", ()) or ()) if str(t)
-            )),
+            failed_node_ids=ValidationResult.reported_failures(multi.adapter_results),
+            error_class=str(getattr(_digest, "error_class", "") or ""),
             timed_out=any(
                 bool(getattr(r.test_result, "timed_out", False)) for r in multi.adapter_results
             ),
@@ -15292,6 +15297,7 @@ class GovernedOrchestrator:
         ctx: OperationContext,
         state: OperationState,
         data: Dict[str, Any],
+        entry_id: Optional[str] = None,
     ) -> None:
         """Append a ledger entry, logging errors without raising.
 
@@ -15312,11 +15318,7 @@ class GovernedOrchestrator:
         when off, the publish is a no-op and behavior is byte-
         identical to pre-B.2.0.5.
         """
-        entry = LedgerEntry(
-            op_id=ctx.op_id,
-            state=state,
-            data=data,
-        )
+        entry = LedgerEntry(op_id=ctx.op_id, state=state, data=data, entry_id=entry_id)
         written = False
         try:
             written = await self._stack.ledger.append(entry)

@@ -344,7 +344,7 @@ class WindowsDesktopProvider:
 
     # -- status (YabaiStatus vocabulary) ---------------------------------------------
     def get_status(self):
-        from vision.yabai_space_detector import YabaiStatus
+        from backend.vision.yabai_space_detector import YabaiStatus
 
         if self._status is not None and time.monotonic() - self._status_at < _STATUS_TTL_S:
             return self._status
@@ -365,7 +365,7 @@ class WindowsDesktopProvider:
         return status
 
     def is_available(self) -> bool:
-        from vision.yabai_space_detector import YabaiStatus
+        from backend.vision.yabai_space_detector import YabaiStatus
 
         return self.get_status() == YabaiStatus.AVAILABLE
 

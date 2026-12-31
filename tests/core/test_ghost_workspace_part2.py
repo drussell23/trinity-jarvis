@@ -24,6 +24,7 @@ import pytest
 from backend.core import app_hands as h
 from backend.core import desktop_open, ghost_geometry, ghost_mode
 from tests.core.test_app_hands import Actuator, Gate, brain_says
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 ROOT = Path(__file__).resolve().parents[2]
 GHOST = ghost_geometry.GhostGeometry(display_id=21, name="JARVIS GHOST", frame=(1440, 0, 1920, 1080),

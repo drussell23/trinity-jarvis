@@ -13,13 +13,17 @@ import base64
 import io
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from backend.core import cursor_free
 from backend.core import frame_gate
 from backend.core import secret_vault as sv
 from backend.vision import capture_mask as cm
+from backend.vision import outgoing_picture
+from backend.vision.capture_bracket import Bracketed, Shot
 from backend.vision.capture_geometry import CaptureGeometry, union
+from tests.support.painted_stand_in import recorded
 
 #: The vision loop's pictures: the main display (1440 x 900 points) as 1280 x 800 pixels.
 CU = CaptureGeometry(display_id=1, origin=(0.0, 0.0), size=(1440.0, 900.0), pixels=(1280, 800))
@@ -35,6 +39,17 @@ def png(size=(1280, 800), colour=(250, 250, 250)) -> str:
 def pixel(b64: str, xy):
     from PIL import Image
     return Image.open(io.BytesIO(base64.b64decode(b64))).convert("RGB").getpixel(xy)
+
+
+async def shot(take):
+    """A picture as the one way out makes it: the fields read, the picture taken, the fields read again,
+    painted, encoded. ``(base64, cleared)``."""
+    from PIL import Image
+    seen = await cm.before()
+    pixels = np.asarray(Image.open(io.BytesIO(base64.b64decode(await take()))).convert("RGB"))
+    proved = Bracketed(Shot(pixels, 1, 1, CU), None)
+    data, _size = outgoing_picture.encoded(outgoing_picture._paint(proved, [], await cm.after(seen, CU)))
+    return base64.b64encode(data).decode(), sv.frame_is_cleared(data)
 
 
 # ------------------------------------------------------------------ the one projection
@@ -73,6 +88,9 @@ def test_a_field_that_moved_while_the_picture_was_taken_is_masked_where_it_was_a
     (GONE, GONE, "none"),                             # not on the screen
     (UNKNOWN, ok([10, 10, 10, 10]), "refused"),       # there, but where it was cannot be told
     (ok([10, 10, 10, 10]), UNKNOWN, "refused"),
+    (ok([10, 10, 10, 10]), {"ok": False, "frame": [10, 10, 10, 10]}, "refused"),      # a place it does not stand by
+    (ok([10, 10, 10, 10]), ok(None), "refused"),
+    (ok([10, 10, 10, 10]), ok([10, 10, 10]), "refused"),
 ])
 def test_what_each_reading_means(before, after, expected):
     boxes = cm.plan([before], [after], CU, 0)
@@ -86,16 +104,18 @@ def test_without_its_geometry_or_with_readings_that_do_not_pair_nothing_is_plann
     assert cm.plan([ok([5000, 1, 1, 1])], [ok([5000, 1, 1, 1])], CU, 0) == []    # outside the picture
 
 
-def test_the_mask_is_painted_where_the_box_is_and_nowhere_else():
-    picture = png()
-    out = cm.paint(picture, [(100, 100, 200, 140)])
-    assert pixel(out, (100, 100)) == (0, 0, 0) and pixel(out, (199, 139)) == (0, 0, 0)
-    assert pixel(out, (200, 140)) == (250, 250, 250) and pixel(out, (99, 100)) == (250, 250, 250)
-    assert cm.paint("not a picture", [(0, 0, 1, 1)]) is None
-
-
-def test_the_policy_names_the_padding():
-    assert cm.padding_points() >= 0
+@pytest.mark.parametrize("said, given", [
+    ({"capture_mask": {"padding_pt": 0}}, 0.0), ({"capture_mask": {"padding_pt": 0.5}}, 0.5), ({"capture_mask": {"padding_pt": -1}}, None),
+    ({"capture_mask": {}}, None), ({"capture_mask": None}, None), ({}, None)])
+def test_the_policy_names_the_padding(said, given, monkeypatch):
+    from backend.core import policy_file
+    assert cm.padding_points() >= 0                                              # as shipped
+    monkeypatch.setattr(policy_file, "section", lambda name: said)
+    if given is not None:
+        assert cm.padding_points() == given
+        return
+    with pytest.raises(ValueError, match="padding_pt"):
+        cm.padding_points()
 
 
 # ------------------------------------------------------------------ a capture, bracketed
@@ -121,7 +141,7 @@ def field(monkeypatch):
 def test_with_no_field_tainted_a_picture_is_cleared_as_taken_and_nothing_is_read(field):
     async def go():
         with sv.turn_scope() as vault:
-            out, cleared = await cm.capture(field.take, lambda: CU)
+            out, cleared = await shot(field.take)
             from backend.core import tainted_fields
             return out, cleared, tainted_fields.frame_cleared(sv.frame_digest(out))
     out, cleared, recorded = asyncio.run(go())
@@ -134,7 +154,7 @@ def test_a_tainted_field_is_read_just_before_and_after_the_capture_and_masked(fi
     async def go():
         with sv.turn_scope() as vault:
             vault.taint("p1", 812, 3021)
-            out, cleared = await cm.capture(field.take, lambda: CU)
+            out, cleared = await shot(field.take)
             return out, cleared, sv.frames_leave_unmasked([out]), sv.frames_leave_unmasked([field.picture])
     out, cleared, masked_ok, raw_ok = asyncio.run(go())
     assert field.events == [("read", "p1"), ("capture",), ("read", "p1")]
@@ -148,21 +168,24 @@ def test_a_field_whose_place_cannot_be_told_leaves_the_picture_uncleared(field):
     async def go():
         with sv.turn_scope() as vault:
             vault.taint("p1", 812, 3021)
-            out, cleared = await cm.capture(field.take, lambda: CU)
+            out, cleared = await shot(field.take)
             return out, cleared, sv.frames_leave_unmasked([out])
     out, cleared, held = asyncio.run(go())
     assert out == field.picture and not cleared and held is not None
 
 
-def test_a_capture_without_a_known_place_on_the_screen_is_not_cleared(field):
-    field.readings.extend([ok([1, 1, 1, 1]), ok([1, 1, 1, 1])])
+def test_a_field_typed_into_while_the_picture_was_taken_leaves_it_uncleared(field):
+    from backend.core import tainted_fields
+
+    async def typed_meanwhile():
+        tainted_fields.taint("p2", 812, 3021)
+        return await field.take()
 
     async def go():
-        with sv.turn_scope() as vault:
-            vault.taint("p1", 812, 3021)
-            return await cm.capture(field.take, lambda: None)
+        with sv.turn_scope():
+            return await shot(typed_meanwhile)
     _out, cleared = asyncio.run(go())
-    assert not cleared
+    assert not cleared and field.events == [("capture",)]
 
 
 # ------------------------------------------------------------------ what may leave
@@ -202,6 +225,7 @@ def _block(data, *, cleared=False):
     """One picture asked about; *cleared*: through the screen gate first, as a real sender's is."""
     asked = [{"role": "user", "content": [{"type": "image", "source": {"type": "base64",
                                                                       "media_type": "image/png", "data": data}}]}]
+    recorded(data)
     return frame_gate.require_payload_egress("screen_observation", asked) if cleared else asked
 
 
@@ -252,7 +276,7 @@ def test_the_loop_masks_its_picture_and_writes_to_disk_only_a_cleared_one(field,
     loop._emit_perception_artifact = lambda b64, source: written.append(b64)
 
     async def capture():
-        return await field.take()
+        return (await shot(field.take))[0]
     loop._capture_cu_png = capture
 
     async def go(readings):
@@ -297,24 +321,18 @@ def test_a_policy_without_its_padding_clears_nothing(field, monkeypatch):
     async def go():
         with sv.turn_scope() as vault:
             vault.taint("p1", 812, 3021)
-            return await cm.capture(field.take, lambda: CU)
+            return await shot(field.take)
     _out, cleared = asyncio.run(go())
     assert not cleared
-
-
-def test_the_loop_without_its_screens_size_in_points_masks_by_no_guess(field, monkeypatch):
-    from backend.vision.lean_loop import LeanVisionLoop
-    loop = LeanVisionLoop.__new__(LeanVisionLoop)
-    loop._screen_size = (0, 0)
-    assert loop._capture_geometry() is None
-    loop._screen_size = (1440, 900)
-    assert loop._capture_geometry().pixels_per_point == pytest.approx((1280 / 1440, 800 / 900))
+    from backend.core import tainted_fields
+    tainted_fields.reset_for_tests()
+    assert asyncio.run(cm.after(cm.Before((), ()), CU)) == []                    # nothing typed: nothing to pad
 
 
 def test_the_mind_is_not_shown_a_picture_that_was_not_cleared():
     from backend.vision.local_vision_client import LocalVisionClient, _images_in
     client = LocalVisionClient(base_url="http://mind", model="jarvis-prime")
-    cleared_picture, raw = png(), png(colour=(7, 7, 7))
+    cleared_picture, raw = recorded(png()), recorded(png(colour=(7, 7, 7)))
 
     async def go():
         with sv.turn_scope() as vault:
@@ -342,7 +360,7 @@ def test_the_next_command_masks_the_field_the_last_one_typed_a_secret_into(field
 
     async def second_turn():
         with sv.turn_scope():
-            out, cleared = await cm.capture(field.take, lambda: CU)
+            out, cleared = await shot(field.take)
             return out, cleared, sv.frames_leave_unmasked([out]), sv.frames_leave_unmasked([field.picture])
     asyncio.run(first_turn())
     out, cleared, masked_ok, raw_ok = asyncio.run(second_turn())
@@ -373,7 +391,7 @@ def test_a_field_gone_or_emptied_is_released_and_pictures_leave_again(field, rea
 
     async def go():
         with sv.turn_scope():
-            out, cleared = await cm.capture(field.take, lambda: CU)
+            out, cleared = await shot(field.take)
             return cleared, tainted_fields.active(), sv.frames_leave_unmasked([png(colour=(3, 3, 3))])
     cleared, still, later = asyncio.run(go())
     assert cleared and still == () and later is None
@@ -395,7 +413,7 @@ def test_a_field_that_could_not_be_kept_withholds_every_picture_until_its_time_i
 
     async def go():
         with sv.turn_scope():
-            return await cm.capture(field.take, lambda: CU)
+            return await shot(field.take)
     out, cleared = asyncio.run(go())
     assert not cleared and sv.frames_leave_unmasked([out]) is not None
     monkeypatch.setattr(tainted_fields, "unlocated_ttl_s", lambda: 0.001)

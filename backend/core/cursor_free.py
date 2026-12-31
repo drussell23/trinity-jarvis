@@ -73,6 +73,11 @@ def _worker(actuator: Any) -> Any:
     return actuator if actuator is not None else _default_worker()
 
 
+def worker() -> Any:
+    """The hands' worker process, for a reader that asks it something of its own."""
+    return _worker(None)
+
+
 async def look(*, actuator: Any = None) -> Optional[List[Dict[str, Any]]]:
     """The windows on the screen NOW, front to back -- taken with a picture
     and handed back (``seen=``) with each action at a point read off it, so a

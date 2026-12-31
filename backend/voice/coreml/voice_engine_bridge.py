@@ -3,7 +3,7 @@ CoreML Voice Engine - Python Bridge
 ====================================
 
 Python wrapper for the C++ CoreML voice engine using ctypes.
-Provides seamless integration with jarvis_voice.py.
+Used by the voice API (api/jarvis_voice_api.py).
 
 Integrated with async_pipeline.py for enterprise-grade async processing:
 - AdaptiveCircuitBreaker for fault tolerance

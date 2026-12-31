@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Set
 
 import uuid6
+from backend.core import ref_prefixes
 
 
 # ---------------------------------------------------------------------------
@@ -46,7 +47,7 @@ def generate_operation_id(repo_origin: str = "jarvis") -> str:
     str
         A unique operation ID that sorts chronologically by string comparison.
     """
-    return f"op-{uuid6.uuid7()}-{repo_origin}"
+    return f"{ref_prefixes.OPERATION_ID}{uuid6.uuid7()}-{repo_origin}"
 
 
 def _hash_inputs(inputs: Dict[str, Any]) -> str:

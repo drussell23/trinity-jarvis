@@ -17,7 +17,6 @@ class AutonomyHandler:
         self.is_autonomous = False
         self.vision_connected = False
         self.voice_system_active = False
-        self.hardware_control_active = False
         
     async def activate_full_autonomy(self) -> Dict[str, Any]:
         """Activate full Iron Man-level autonomy"""
@@ -36,11 +35,6 @@ class AutonomyHandler:
             await self._connect_vision_system()
             activation_steps.append("Vision system connected")
             
-            # Step 3: Enable Hardware Control
-            logger.info("🔧 Enabling hardware control...")
-            await self._enable_hardware_control()
-            activation_steps.append("Hardware control enabled")
-            
             # Set autonomous mode
             self.is_autonomous = True
             
@@ -52,7 +46,6 @@ class AutonomyHandler:
                 "systems": {
                     "voice": self.voice_system_active,
                     "vision": self.vision_connected,
-                    "hardware": self.hardware_control_active
                 },
                 "timestamp": datetime.now().isoformat()
             }
@@ -77,10 +70,6 @@ class AutonomyHandler:
             # Deactivate systems
             deactivation_steps = []
             
-            if self.hardware_control_active:
-                await self._disable_hardware_control()
-                deactivation_steps.append("Hardware control disabled")
-                
             if self.vision_connected:
                 await self._disconnect_vision_system()
                 deactivation_steps.append("Vision system disconnected")
@@ -123,22 +112,6 @@ class AutonomyHandler:
             logger.warning(f"Vision system connection failed: {e}")
             self.vision_connected = False
     
-    async def _enable_hardware_control(self):
-        """Enable hardware control"""
-        # Check if hardware control is available
-        try:
-            from autonomy.hardware_control import HardwareControlSystem
-            self.hardware_control_active = True
-            await asyncio.sleep(0.3)  # Simulate activation
-        except ImportError:
-            logger.warning("Hardware control module not available")
-            self.hardware_control_active = False
-    
-    async def _disable_hardware_control(self):
-        """Disable hardware control"""
-        self.hardware_control_active = False
-        await asyncio.sleep(0.2)
-    
     async def _disconnect_vision_system(self):
         """Disconnect vision system"""
         self.vision_connected = False
@@ -151,12 +124,10 @@ class AutonomyHandler:
             "systems": {
                 "voice": self.voice_system_active,
                 "vision": self.vision_connected,
-                "hardware": self.hardware_control_active
             },
             "ready": all([
                 self.voice_system_active,
                 self.vision_connected,
-                self.hardware_control_active
             ]) if self.is_autonomous else True
         }
     

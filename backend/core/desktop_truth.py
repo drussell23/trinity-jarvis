@@ -70,8 +70,10 @@ import logging
 import os
 import struct
 import time
-from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from dataclasses import dataclass, field, replace
+from typing import Any, Callable, Dict, FrozenSet, List, Mapping, Optional, Sequence, Tuple
+
+from backend.core.egress_verdict import CLEAN, Verdict, unknown
 
 logger = logging.getLogger(__name__)
 
@@ -460,6 +462,8 @@ class Window:
     frame: Optional[Tuple[int, int, int, int]] = None   # x, y, width, height (global points)
     subrole: str = ""                                   # Accessibility subrole ("" when not said)
     root: bool = True                                   # False: a child window attached to another
+    #: Whether *title* may be told to a model (``sending_rule.words_verdict``); on this Mac it is always usable.
+    title_egress: Verdict = unknown("title_unjudged")
 
     @property
     def depends(self) -> bool:
@@ -529,7 +533,7 @@ class DesktopTruth:
                          + (f": Space {ghost.space_in_view}" if ghost.space_in_view is not None else "") + ".")
 
         def named(ws: List[Window]) -> str:
-            shown = [f"{w.app}" + (f" \"{w.title}\"" if w.title else "")
+            shown = [f"{w.app}" + _told(w)
                      + (f" (Space {w.space})" if w.space is not None else "") for w in ws[:cap]]
             more = len(ws) - cap
             return "; ".join(shown) + (f"; and {more} more" if more > 0 else "")
@@ -552,6 +556,13 @@ class DesktopTruth:
         return ("The user's displays and Spaces right now (from macOS and the window manager, not guessed -- "
                 "say only what this supports; never describe a Space that is not in view as if you saw it):\n"
                 + "\n".join(f"- {line}" for line in lines))
+
+
+def _told(window: Window) -> str:
+    """The window's title as a model may be told it: only one confirmed clean leaves this Mac."""
+    if not window.title:
+        return ""
+    return f' "{window.title}"' if window.title_egress == CLEAN else " (its title stays on this Mac)"
 
 
 def display_containing(frame: Optional[Sequence[float]], displays: Sequence[Display]) -> Optional[Display]:
@@ -645,7 +656,9 @@ def server_windows(displays: Sequence[Display], bundles: Dict[Any, Any],
 class DesktopTruthSource:
     """Builds snapshots on demand; the desktop watch's events invalidate them."""
 
-    def __init__(self, *, ask: Any = None, watch: Any = None, restart: Any = None) -> None:
+    def __init__(self, *, ask: Any = None, watch: Any = None, restart: Any = None,
+                 judge: Optional[Callable[[FrozenSet[int]], Mapping[int, Verdict]]] = None) -> None:
+        self._judge = judge or _judge_titles
         self._ask = ask or yabai_ask
         self._watch = watch
         self._restart = restart or _restart_yabai_service
@@ -686,7 +699,7 @@ class DesktopTruthSource:
         if cached is not None:
             return cached
         if self._building is None or self._building.done():
-            self._building = asyncio.ensure_future(self._build(self._generation))
+            self._building = asyncio.ensure_future(self._snapshot(self._generation))
         try:
             return await asyncio.shield(self._building)
         except asyncio.CancelledError:
@@ -695,7 +708,26 @@ class DesktopTruthSource:
             logger.debug("[DesktopTruth] snapshot failed: %r", exc)
             return DesktopTruth(unknown=(f"The displays and Spaces could not be read ({type(exc).__name__}).",))
 
-    async def _build(self, generation: int) -> DesktopTruth:
+    async def _snapshot(self, generation: int) -> DesktopTruth:
+        built = await self._build()
+        truth = replace(built, windows=await self._judged(built.windows))
+        if generation == self._generation:
+            self._cached = truth                       # nothing changed while it was built
+        return truth
+
+    async def _judged(self, windows: Tuple[Window, ...]) -> Tuple[Window, ...]:
+        """*windows*, each with whether its title may be told to a model. Unjudged: it may not."""
+        pids = frozenset(w.pid for w in windows if w.title and w.pid is not None)
+        if not pids:
+            return windows
+        try:
+            said = await asyncio.to_thread(self._judge, pids)
+        except Exception as exc:  # noqa: BLE001 -- not known which titles may leave: none does
+            logger.warning("[DesktopTruth] no window title is told to a model: %s", type(exc).__name__)
+            return windows
+        return tuple(replace(w, title_egress=said[w.pid]) if w.title and w.pid in said else w for w in windows)
+
+    async def _build(self) -> DesktopTruth:
         state = getattr(self._desktop_watch(), "state", None)
         asleep = bool(getattr(state, "screens_asleep", False))
         displays_r, spaces_r, windows_r = await asyncio.gather(
@@ -761,11 +793,8 @@ class DesktopTruthSource:
                        if all(isinstance(frame.get(k), (int, float)) for k in ("x", "y", "w", "h")) else None),
                 subrole=str(w.get("subrole") or ""),
                 root=w.get("root-window") is not False))
-        truth = DesktopTruth(displays=tuple(displays), windows=tuple(windows), screens_asleep=asleep,
-                             unknown=tuple(unknown), yabai=status)
-        if generation == self._generation:
-            self._cached = truth                       # nothing changed while it was built
-        return truth
+        return DesktopTruth(displays=tuple(displays), windows=tuple(windows), screens_asleep=asleep,
+                            unknown=tuple(unknown), yabai=status)
 
     async def _heal(self, status: str) -> None:
         """Ask the one revive only when yabai does not answer at all --
@@ -806,6 +835,11 @@ def _protected(bundle: Optional[str]) -> bool:
         return bool(is_protected_app(bundle))
     except Exception:  # noqa: BLE001 -- unknown: told
         return False
+
+
+def _judge_titles(pids: FrozenSet[int]) -> Mapping[int, Verdict]:
+    from backend.vision import window_facts
+    return window_facts.words_verdicts(pids)
 
 
 async def _restart_yabai_service() -> bool:

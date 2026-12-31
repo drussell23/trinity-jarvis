@@ -17,6 +17,9 @@ if str(REPO) not in sys.path:
 from backend.core import spend_ledger as sl  # noqa: E402
 from backend.core import spend_pools as sp  # noqa: E402
 from backend.core.ouroboros.governance import paid_lanes  # noqa: E402
+from backend.core.spend_allowance import Allowance
+
+UNLIMITED = Allowance(*[float("inf")] * 5, 0.0)
 
 LIVE, OV, BENCH = "voice_fast:turn", "ouroboros:generation", "voice_fast:benchmark"
 
@@ -35,6 +38,7 @@ def declared(**over):
 def ledger(tmp_path, monkeypatch):
     path = tmp_path / "spend" / "ledger.db"
     monkeypatch.setattr(sl, "ledger_path", lambda: path)
+    monkeypatch.setattr("backend.core.spend_allowance.current", lambda: UNLIMITED)    # test_spend_allowance's subject
     for env in ("JARVIS_CLAUDE_DAILY_CAP_USD", "JARVIS_DW_DAILY_CAP_USD", sl.BUDGET_TZ_ENV, "JARVIS_SPEND_HOLD_TTL_S",
                 "JARVIS_CLAUDE_ENABLED", "JARVIS_DW_ENABLED", paid_lanes.MASTER_ENV,
                 "JARVIS_PROVIDER_CLAUDE_DISABLED", "JARVIS_PROVIDER_DOUBLEWORD_DISABLED"):

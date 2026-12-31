@@ -15,6 +15,7 @@ from types import SimpleNamespace
 import pytest
 
 from backend.core import image_egress as ie
+from tests.support.painted_stand_in import recorded
 from backend.core import leases
 from backend.core import spend_ledger as sl
 from backend.core import voice_brain_lane as lane
@@ -33,7 +34,7 @@ def png(seed: int = 0) -> bytes:
     from PIL import Image
     out = io.BytesIO()
     Image.new("RGB", (6, 4), (seed % 256, 9, 9)).save(out, format="PNG")
-    return out.getvalue()
+    return recorded(out.getvalue())
 
 
 def look_at(data: bytes) -> list:

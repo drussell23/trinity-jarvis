@@ -386,8 +386,6 @@ def test_no_site_warns_about_its_own_missing_extra():
         "backend/ghost_hands/n_optic_nerve.py": "pytesseract not installed",
         "backend/ghost_hands/background_actuator.py": "Playwright not installed",
         "backend/neural_mesh/knowledge/semantic_memory.py": "not available, using",
-        "backend/voice/ml_enhanced_voice_system.py": "Deep learning not available",
-        "backend/voice/voice_ml_trainer.py": "Deep learning libraries not available",
     }
     for rel, phrase in sites.items():
         src = (REPO / rel).read_text(encoding="utf-8")
@@ -474,3 +472,44 @@ def test_ensure_ready_returns_when_the_probe_concludes_unavailable():
 
     ok, waited, settled = asyncio.run(go())
     assert ok is False and settled is True and waited < 1.0     # not the 30 s timeout
+
+
+def _bare_quantizer(mq):
+    q = mq.MemoryQuantizer.__new__(mq.MemoryQuantizer)
+    q._tier_measured, q.current_tier, q._thrash_state = False, mq.MemoryTier.OPTIMAL, "healthy"
+    return q
+
+
+@pytest.mark.parametrize("verdict, expected", [("GREEN", "OPTIMAL"), ("ELEVATED", "ELEVATED"),
+                                               ("HIGH", "CONSTRAINED"), ("CRITICAL", "CRITICAL")])
+def test_a_fresh_memory_verdict_sets_the_quantizers_tier(monkeypatch, verdict, expected):
+    """The machine's one memory verdict decides; the host percentage (78% here, CONSTRAINED
+    with the kernel unknown) does not, and tier_source says so."""
+    from backend.core import memory_quantizer as mq, sovereign_state
+    from backend.core.memory_types import PressurePolicy
+    monkeypatch.setattr(sovereign_state, "fresh_tier", lambda: (verdict, f"memory verdict {verdict}"))
+    q = _bare_quantizer(mq)
+    assert q._calculate_tier_macos(mq.MemoryPressure.UNKNOWN, 78.0, PressurePolicy.for_ram_gb(32.0)) \
+        == mq.MemoryTier[expected]
+    assert q.tier_source == f"memory verdict {verdict}"
+
+
+def test_with_a_fresh_verdict_the_kernel_and_paging_still_escalate_and_abundant_survives(monkeypatch):
+    from backend.core import memory_quantizer as mq, sovereign_state
+    from backend.core.memory_types import PressurePolicy
+    monkeypatch.setattr(sovereign_state, "fresh_tier", lambda: ("GREEN", "memory verdict GREEN"))
+    q, policy = _bare_quantizer(mq), PressurePolicy.for_ram_gb(32.0)
+    assert q._calculate_tier_macos(mq.MemoryPressure.CRITICAL, 10.0, policy) == mq.MemoryTier.EMERGENCY
+    assert q._calculate_tier_macos(mq.MemoryPressure.NORMAL, 5.0, policy) == mq.MemoryTier.ABUNDANT
+    q._thrash_state = "thrashing"
+    assert q._calculate_tier_macos(mq.MemoryPressure.NORMAL, 5.0, policy) == mq.MemoryTier.CONSTRAINED
+
+
+def test_without_a_fresh_verdict_the_host_percentage_decides_and_says_why(monkeypatch):
+    from backend.core import memory_quantizer as mq, sovereign_state
+    from backend.core.memory_types import PressurePolicy
+    monkeypatch.setattr(sovereign_state, "fresh_tier", lambda: (None, "no fresh memory verdict: lease expired"))
+    q = _bare_quantizer(mq)
+    assert q._calculate_tier_macos(mq.MemoryPressure.NORMAL, 78.0, PressurePolicy.for_ram_gb(32.0)) \
+        == mq.MemoryTier.ELEVATED
+    assert q.tier_source == "host percentage (no fresh memory verdict: lease expired)"

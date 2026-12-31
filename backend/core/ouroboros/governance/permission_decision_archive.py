@@ -60,6 +60,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.PermissionDecisionArchive")
 
@@ -86,7 +87,7 @@ _MAX_ARCHIVE_SIZE: int = 10_000  # defensive RAM bound
 
 # Reference prefix — exposed publicly so REPL parsers / tests can
 # build refs without string-munging this module's literals.
-REF_PREFIX: str = "p-"
+REF_PREFIX: str = ref_prefixes.PERMISSION
 
 
 # ===========================================================================

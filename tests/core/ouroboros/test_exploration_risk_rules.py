@@ -94,11 +94,8 @@ class TestExplorationKernelBlock:
 
 
 _SELF_MOD_PATHS = [
+    "backend/core/ouroboros/daemon_narrator.py",
     "backend/core/ouroboros/daemon/controller.py",
-    "backend/core/ouroboros/vital_scan/scanner.py",
-    "backend/core/ouroboros/spinal_cord/nerve.py",
-    "backend/core/ouroboros/rem_sleep/state_machine.py",
-    "backend/core/ouroboros/rem_epoch/cycle.py",
     "backend/core/ouroboros/governance/risk_engine.py",
     "backend/core/ouroboros/governance/orchestrator.py",
     "backend/core/ouroboros/governance/governed_loop.py",
@@ -122,7 +119,7 @@ class TestExplorationSelfModificationBlock:
         profile = _safe_exploration_profile(
             files_affected=[
                 Path("backend/core/utils.py"),
-                Path("backend/core/ouroboros/rem_sleep/scheduler.py"),
+                Path("backend/core/ouroboros/daemon_narrator.py"),
             ],
         )
         result = engine.classify(profile)

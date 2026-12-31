@@ -52,7 +52,7 @@ class Display:
         g, s, at = self.frames[-1]
         self.frames.append((generation or g, s + 1, at + 1.0))
 
-    def peek(self, display_id, *, encode=True):
+    def peek(self, display_id):
         if self.failed:
             raise ghost_sight.SightUnavailable("the stream failed")
         if not self.running or display_id != 21:
@@ -434,7 +434,7 @@ def test_ghost_sight_names_each_frame_by_its_streams_generation_and_number(monke
         marks = []
         for _ in range(2):
             async with ghost_sight.watching(ghost) as eyes:
-                seen = ghost_sight.peek(21, encode=False)
+                seen = ghost_sight.peek(21)
                 looked = await eyes.look(encode=False)
                 marks.append(((seen.generation, seen.seq), (looked.generation, looked.seq)))
             await ghost_sight.stop_all()
@@ -446,17 +446,17 @@ def test_ghost_sight_names_each_frame_by_its_streams_generation_and_number(monke
 
 
 # ------------------------------------------------------------------ what every path promises
-def test_the_frame_is_read_without_a_jpeg_both_times(observer, display, monkeypatch):
+def test_the_frame_is_read_twice_the_read_and_the_mark(observer, display, monkeypatch):
     made, calls, _ = observer
     asked = []
     real = display.peek
 
-    def peek(display_id, *, encode=True):
-        asked.append(encode)
-        return real(display_id, encode=encode)
+    def peek(display_id):
+        asked.append(display_id)
+        return real(display_id)
     monkeypatch.setattr(ghost_sight, "peek", peek)
     observe(made)
-    assert asked == [False, False]                                          # the read, then the TOCTOU mark
+    assert asked == [21, 21]                                                # the read, then the TOCTOU mark
 
 
 def test_a_stream_that_fails_while_settling_is_not_read(observer, display, monkeypatch):
@@ -494,8 +494,8 @@ def test_the_pixels_are_let_go_of_before_ocr_runs(observer, display, monkeypatch
     held = {}
     real = display.peek
 
-    def peek(display_id, *, encode=True):
-        found = real(display_id, encode=encode)
+    def peek(display_id):
+        found = real(display_id)
         frame = np.full((4, 6, 3), 9, dtype=np.uint8).view(Pixels)
         held.setdefault("ref", weakref.ref(frame))
         return dataclasses.replace(found, pixels=frame) if "ref" in held and held["ref"]() is frame else found
@@ -629,17 +629,20 @@ def test_a_write_holds_the_ring_to_its_bounds_itself(tmp_path):
 
 
 # ------------------------------------------------------------------ ghost_sight's frame name, edge cases
-def test_a_frame_with_no_number_is_frame_zero_and_the_picture_size_is_clamped(monkeypatch):
-    from backend.vision import local_vision_client
+def test_a_frame_with_no_number_is_frame_zero():
     frame = types.SimpleNamespace(data=np.zeros((2, 2, 3), np.uint8), width=2, height=2, timestamp=1.0)
-    assert ghost_sight._picture(frame, changed=True, encode=False, generation=3).seq == 0
+    assert ghost_sight._raw(frame, changed=True, generation=3).seq == 0
     frame.frame_number = None
-    assert ghost_sight._picture(frame, changed=True, encode=False, generation=3).seq == 0
+    assert ghost_sight._raw(frame, changed=True, generation=3).seq == 0
+
+
+def test_the_size_a_model_is_shown_is_clamped(monkeypatch):
+    from backend.vision import outgoing_picture
     sizes = []
-    monkeypatch.setattr(local_vision_client, "to_jpeg", lambda data, max_dim: (sizes.append(max_dim), (b"j", (2, 2)))[1])
+    monkeypatch.setattr(outgoing_picture, "encoded", lambda picture, **how: (sizes.append(how["longest"]), (b"j", (2, 2)))[1])
     for raw, want in (("100", 256), ("99999", 8192), ("1024", 1024), ("", 1536)):
         monkeypatch.setenv("JARVIS_SCREENSHOT_MAX_DIM", raw)
-        ghost_sight._picture(frame, changed=True, encode=True, generation=1)
+        asyncio.run(ghost_sight._jpeg("painted"))
         assert sizes[-1] == want, raw
 
 
@@ -720,8 +723,8 @@ def _columns(display, monkeypatch):
     """The stand-in frame with each column of pixels its own value (0..5)."""
     real = display.peek
 
-    def peek(display_id, *, encode=True):
-        found = real(display_id, encode=encode)
+    def peek(display_id):
+        found = real(display_id)
         if found is None:
             return None
         pixels = np.repeat(np.arange(6, dtype=np.uint8)[None, :, None], 4, axis=0).repeat(3, axis=2)
@@ -841,8 +844,8 @@ def _rows(display, monkeypatch, ndim=3):
     """The stand-in frame with each ROW of pixels its own value (0..3)."""
     real = display.peek
 
-    def peek(display_id, *, encode=True):
-        found = real(display_id, encode=encode)
+    def peek(display_id):
+        found = real(display_id)
         if found is None:
             return None
         rows = np.repeat(np.arange(4, dtype=np.uint8)[:, None], 6, axis=1)

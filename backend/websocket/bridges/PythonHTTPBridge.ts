@@ -155,8 +155,7 @@ export class PythonHTTPBridge extends EventEmitter {
       'backend.api.general_websocket_handler': '/ws/general/handler',
       'backend.api.voice_websocket_handler': '/ws/voice/handler',
       'backend.vision.vision_system_v2': '/api/vision/execute',
-      'backend.autonomy.action_executor': '/api/autonomy/execute',
-      'backend.voice.jarvis_agent_voice': '/api/voice/execute'
+      'backend.autonomy.action_executor': '/api/autonomy/execute'
     };
     
     // Check for exact match

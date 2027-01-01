@@ -158,7 +158,7 @@ def held(mgr: Any, monkeypatch, *, approved: bool = False) -> Optional[tuple]:
     from backend.core.ouroboros.governance import main_promoter, protected_zones as zones, ready_landings
 
     async def git(root, *args):
-        if args[0] == "diff":
+        if args[0] == "diff" and "--diff-filter=D" not in args:      # changed; nothing is deleted
             return 0, b"tests/test_x.py\0", b""
         return 0, b"", b""
 

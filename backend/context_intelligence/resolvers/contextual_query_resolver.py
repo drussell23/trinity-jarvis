@@ -490,7 +490,7 @@ class ContextualQueryResolver:
 
         # Query Yabai for active space
         try:
-            from vision.yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
             yabai = get_yabai_detector()
 
             if not yabai.is_available():

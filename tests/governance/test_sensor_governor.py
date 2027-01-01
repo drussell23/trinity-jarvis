@@ -1,4 +1,4 @@
-"""Slice 1 regression spine — SensorGovernor + 16-sensor seed."""
+"""Slice 1 regression spine — SensorGovernor + its sensor seed (15 since WebIntelligenceSensor retired, 2026-12-08)."""
 from __future__ import annotations
 
 import os
@@ -436,8 +436,8 @@ class TestEnvHelpers:
 
 class TestSeedContent:
 
-    def test_seed_has_16_sensors(self):
-        assert len(SEED_SPECS) == 16
+    def test_seed_has_15_sensors(self):
+        assert len(SEED_SPECS) == 15
 
     def test_all_sensor_names_unique(self):
         names = [s.sensor_name for s in SEED_SPECS]
@@ -478,11 +478,11 @@ class TestSingletonSeed:
         g2 = get_default_governor()
         assert g1 is g2
 
-    def test_ensure_seeded_installs_16(self, monkeypatch):
+    def test_ensure_seeded_installs_15(self, monkeypatch):
         monkeypatch.setenv("JARVIS_SENSOR_GOVERNOR_ENABLED", "true")
         reset_default_governor()
         g = ensure_seeded()
-        assert len(g.list_specs()) == 16
+        assert len(g.list_specs()) == 15
 
     def test_ensure_seeded_idempotent(self, monkeypatch):
         monkeypatch.setenv("JARVIS_SENSOR_GOVERNOR_ENABLED", "true")

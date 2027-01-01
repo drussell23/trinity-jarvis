@@ -10,6 +10,10 @@ import logging
 import os
 import time
 import psutil
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +45,7 @@ async def process_queue():
             request_data = await request_queue.get()
 
             # Simple processing with CPU check
-            cpu = psutil.cpu_percent(interval=0.1)
+            cpu = machine_cpu_percent()
             if cpu > 80:
                 # Throttle when CPU is high
                 await asyncio.sleep(0.5)
@@ -129,7 +133,7 @@ async def activate_jarvis_fixed(request: Request):
 async def jarvis_status_fixed():
     """Get JARVIS status without causing 503"""
     try:
-        cpu = psutil.cpu_percent(interval=0.1)
+        cpu = machine_cpu_percent()
         memory = psutil.virtual_memory()
         
         return JSONResponse(content={

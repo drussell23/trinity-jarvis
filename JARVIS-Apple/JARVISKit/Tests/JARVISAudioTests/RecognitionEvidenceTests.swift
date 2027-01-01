@@ -7,6 +7,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite struct RecognitionEvidenceTests {
     // ▁what ▁time ▁is ▁it ▁ti me ▁dock ▁dog <EOU>
     let lex = Lexicon(["\u{2581}what", "\u{2581}time", "\u{2581}is", "\u{2581}it", "\u{2581}ti", "me",
@@ -133,4 +134,5 @@ import Testing
         #expect(words[0]["mean_confidence"] as? Double == 0.5)
         #expect(((words[0]["alternatives"] as? [[String: Any]])?.first?["delta_log_prob"] as? Double) == -0.4)
     }
+}
 }

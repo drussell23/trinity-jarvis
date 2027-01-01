@@ -166,8 +166,7 @@ def swarm_eligible(unit: WorkUnitSpec, *, shape: Any = None) -> bool:
     unit ALREADY carried a ``system_prompt_template`` / ``allowed_tools`` /
     ``worker_role``. But the invoker's whole job is to SYNTHESIZE that shape,
     and every production graph builder (``parallel_dispatch``,
-    ``iteration_planner``, ``providers``, ``meta_goal_aggregator``,
-    ``graph_coalescer``) leaves all five fields ``None``. The only writer is
+    ``providers``, ``meta_goal_aggregator``, ``graph_coalescer``) leaves all five fields ``None``. The only writer is
     ``SwarmOrchestrator.define_worker``, which has no production caller. So
     the invoker would only shape a unit that was already shaped, and
     ``JARVIS_SWARM_ORCHESTRATOR_ENABLED=true`` still did nothing.

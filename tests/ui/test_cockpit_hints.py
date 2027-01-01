@@ -10,7 +10,7 @@ import pytest
 
 from backend.core.ouroboros.ui import cockpit_sources
 from backend.core.ouroboros.ui.cockpit_hints import (
-    LEFT_RULES, RIGHT_RULES, agent_lines, hint_state, pause_targets, ranked, tree_shown,
+    LEFT_RULES, RIGHT_RULES, agent_lines, hint_state, pause_targets, ranked, tab_title, tree_shown,
 )
 from backend.core.ouroboros.ui.cockpit_render import RESULT_COL, TEXT_COL, cells, hint_line, plain, render_live
 from backend.core.ouroboros.ui.cockpit_view_model import (
@@ -278,6 +278,14 @@ def test_the_tree_is_drawn_under_the_hint_line():
     assert [i for i, t in enumerate(live) if "⏺ o-8" in t and i > hint] == [hint + 2, hint + 3]
 
 
+def test_a_terminal_that_draws_its_own_prompt_keeps_the_whole_tree():
+    whole = render_live(_tree(), 90, now=NOW)
+    at = next(i for i, line in enumerate(whole) if any(style == "prompt" for style, _ in line))
+    bare = render_live(_tree(), 90, now=NOW, prompt=False)
+    assert bare == whole[:at] + whole[at + 2:]                 # the input and its closing rule, nothing else
+    assert len(whole[at + 2:]) == 4                            # the hint line, a blank, a row per op
+
+
 # -- pause cascades -----------------------------------------------------------------
 
 def test_a_pause_reaches_the_op_and_every_worker_under_it():
@@ -328,3 +336,21 @@ def test_a_raw_phase_name_reads_as_its_verb():
 def test_a_finished_op_leaves_the_tree():
     done = dataclasses.replace(TREE_OPS[1], state="completed")
     assert [n.ref for n in _vm(ops=(TREE_OPS[0], done), workers=WORKERS).execution_tree] == ["o-82"]
+
+
+
+# -- the tab's title (spec §14 row 18, §15 feature 3) --------------------------------------------------------
+
+
+@pytest.mark.parametrize("root, ops, needs, want", [
+    ("/work/jarvis", (), 0, "O+V · jarvis"),
+    ("", (), 0, "O+V"),
+    ("/work/jarvis/", LIVE[:1], 0, "O+V · jarvis · 1 op"),
+    ("/work/jarvis", LIVE, 0, "O+V · jarvis · 2 ops"),
+    ("/work/jarvis", LIVE[:1], 1, "● O+V · jarvis · 1 op · 1 needs you"),
+    ("/work/jarvis", (), 3, "● O+V · jarvis · 3 needs you"),
+    ("C:\\work\\jarvis\\", (), 0, "O+V · jarvis"),                # the daemon's path, read on another system
+])
+def test_the_tab_says_who_where_and_what_waits(root, ops, needs, want):
+    vm = dataclasses.replace(_vm(ops=ops, hints={"needs_you": needs}), repo_root=root)
+    assert tab_title(vm) == want

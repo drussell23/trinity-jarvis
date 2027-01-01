@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 import os
+import stat
 import subprocess
 import sys
 import time
@@ -15,6 +16,7 @@ from typing import Any, Dict, Iterator, List, Optional, Set
 import pytest
 
 from backend.core import policy_file
+from backend.core.process_identity import pid_alive
 from backend.core.sovereign_observer import launch
 from backend.core.sovereign_observer.settings import Settings, parse
 
@@ -42,12 +44,19 @@ def sleeper(seconds: float = 60.0, *extra: str) -> "subprocess.Popen[bytes]":
     return subprocess.Popen([sys.executable, "-c", f"import time; time.sleep({seconds})", *extra])
 
 
+#: Whether a file's mode says who may read it. Windows keeps an access list instead; a file there
+#: takes its folder's, and ``st_mode`` always reads 0666 (0777 for a folder).
+MODES = os.name == "posix"
+
+
+def private(path: Any, mode: int = 0o600) -> bool:
+    """*path* is its owner's alone, where a mode can say so."""
+    return not MODES or stat.S_IMODE(os.stat(path).st_mode) == mode
+
+
 def gone(pid: int) -> bool:
-    try:
-        os.kill(pid, 0)
-    except ProcessLookupError:
-        return True
-    return False
+    # Never os.kill(pid, 0): on Windows signal 0 is Ctrl+C, sent to the whole console.
+    return not pid_alive(pid)
 
 
 def wait_gone(pid: int, budget_s: float) -> bool:

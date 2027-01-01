@@ -12,6 +12,7 @@ import pytest
 from backend.core import agent_bindings as ab
 from backend.core import app_readability as ar
 from backend.core.voice_deep_brain import FAILED, DONE, DeepTask, StepRecord
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 
 @pytest.fixture(autouse=True)

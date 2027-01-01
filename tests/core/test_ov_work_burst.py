@@ -174,7 +174,7 @@ def test_the_organism_says_its_work_once_its_loop_service_runs():
     from backend.core.ouroboros.battle_test import harness
     source = inspect.getsource(harness)
     booted = source.index("await self._governed_loop_service.start()")
-    assert source.index("ov_work_state.install()") > booted
+    assert source.index("ov_work_state.install(teardown_s=") > booted
 
 
 # ------------------------------------------------------------------ one way to wait for a file
@@ -386,6 +386,10 @@ def test_a_stop_or_an_end_returns_the_burst_and_stops_following(world, started, 
         await sibling.stop()
         await asyncio.sleep(0)
         first = (follower.cancelled() or follower.done(), burst.events, sibling._burst, sibling._working)
+        # A stop is for good (2026-12-27: nothing starts a stopped sibling again), so the
+        # second O+V is the next kernel's: its own sibling, the same measurement on disk.
+        assert (await sibling.bring_up()).state == ovs.NOT_STARTED
+        sibling = ovs.OvSibling(spawner=started)
         await sibling.bring_up()
         await sibling.burst_to(True)
         second = sibling._burst

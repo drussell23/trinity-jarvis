@@ -63,11 +63,12 @@ public final class CaptureSink: @unchecked Sendable {
 
     /// The render-thread entry point (also driven directly by tests).
     @inline(__always)
-    public func ingest(_ abl: UnsafePointer<AudioBufferList>, frames: UInt32, hostTime: UInt64) {
+    public func ingest(_ abl: UnsafePointer<AudioBufferList>, frames: UInt32, hostTime: UInt64, sampleTime: Double = .nan) {
         let list = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: abl))
         guard list.count > 0 else { return }
         let n = Int(frames)
         ring.noteDelivery(frames: n)
+        ring.noteClock(frames: n, sampleTime: sampleTime, hostTime: hostTime, arrived: HostClock.now)
         if list.count > 1 {
             // Deinterleaved: one buffer per channel.
             let b = list[min(channel, list.count - 1)]
@@ -233,7 +234,7 @@ public final class AudioGraph: @unchecked Sendable {
         let seconds = config.maxUtteranceSeconds + config.preRollCeilingMs / 1000 + 2
         let pSink = CaptureSink(ring: CaptureRing(seconds: seconds, sampleRate: pFmt.sampleRate, maxCallbackFrames: max(1, quantum)))
         let pNode = AVAudioSinkNode { ts, frames, abl in
-            pSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime)
+            pSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime, sampleTime: ts.pointee.mSampleTime)
             return noErr
         }
         processedEngine.attach(pNode)
@@ -307,7 +308,7 @@ public final class AudioGraph: @unchecked Sendable {
         let rSink = CaptureSink(ring: CaptureRing(seconds: ringSeconds, sampleRate: rFmt.sampleRate, maxCallbackFrames: quantum),
                                 channel: min(config.rawChannel, Int(rFmt.channelCount) - 1))
         let rNode = AVAudioSinkNode { ts, frames, abl in
-            rSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime)
+            rSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime, sampleTime: ts.pointee.mSampleTime)
             return noErr
         }
         engine.attach(rNode)
@@ -407,6 +408,19 @@ public final class AudioGraph: @unchecked Sendable {
 
     public var isRunning: Bool { processedEngine.isRunning && rawEngine.isRunning }
 
+    /// Stop both engines and give both audio units back, so that nothing of
+    /// this graph keeps the microphone running; the engines themselves go with
+    /// the last reference to it. Voice processing is switched off first: that
+    /// unit is what shares the device. Audio-control queue only.
+    public func dispose() {
+        let built = format != nil
+        teardown()
+        guard built else { return }                    // asking an engine for its input would open the device
+        try? processedEngine.inputNode.setVoiceProcessingEnabled(false)
+        processedEngine.reset()
+        rawEngine.reset()
+    }
+
     public func teardown() {
         for o in observers { NotificationCenter.default.removeObserver(o) }
         observers.removeAll()
@@ -454,6 +468,16 @@ public enum AudioDevices {
                                               mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
         guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &name) == noErr, let n = name else { return "?" }
         return n.takeRetainedValue() as String
+    }
+
+    /// Whether any process has the device running; nil when it does not say.
+    public static func inUse(_ id: AudioDeviceID) -> Bool? {
+        var running: UInt32 = 0
+        var size = UInt32(MemoryLayout<UInt32>.size)
+        var addr = AudioObjectPropertyAddress(mSelector: kAudioDevicePropertyDeviceIsRunningSomewhere,
+                                              mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain)
+        guard AudioObjectGetPropertyData(id, &addr, 0, nil, &size, &running) == noErr else { return nil }
+        return running != 0
     }
 
     /// The device's persistent UID (`kAudioDevicePropertyDeviceUID`), "" if unreadable.

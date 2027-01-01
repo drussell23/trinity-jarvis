@@ -37,6 +37,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 from backend.core.ouroboros.governance.conversation_bridge import sanitize_and_redact
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -478,7 +479,7 @@ def _lex_max_session_dirs_worker(
     sessions_root = Path(sessions_root_str)
     candidates: List[Path] = [
         p for p in sessions_root.iterdir()
-        if p.is_dir() and p.name.startswith("bt-")
+        if p.is_dir() and p.name.startswith(ref_prefixes.BATTLE_SESSION)
     ]
     if not candidates:
         return []
@@ -510,7 +511,7 @@ def _mtime_max_session_dirs_worker(
     try:
         candidates = [
             p for p in sessions_root.iterdir()
-            if p.is_dir() and p.name.startswith("bt-")
+            if p.is_dir() and p.name.startswith(ref_prefixes.BATTLE_SESSION)
         ]
     except OSError:
         return []

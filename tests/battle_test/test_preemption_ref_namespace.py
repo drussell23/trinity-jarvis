@@ -86,8 +86,6 @@ def test_snapshot_leaves_the_working_tree_untouched(repo):
 
 def test_snapshot_is_recoverable_from_the_private_namespace(repo):
     """Recovery must survive the move off the stack — apply by RAW SHA."""
-    from backend.core.ouroboros.governance.workspace_checkpoint import apply_stash_ref
-
     (repo / "tracked.py").write_text("RECOVER ME\n")
     out = gp.git_safety_stash(str(repo))
     assert out.startswith("snapshot:")
@@ -100,7 +98,8 @@ def test_snapshot_is_recoverable_from_the_private_namespace(repo):
     _git(repo, "checkout", "--", "tracked.py")
     assert (repo / "tracked.py").read_text() == "x = 1\n"
 
-    assert apply_stash_ref(str(repo), sha) is True
+    # By the operator's own hand: O+V itself never applies a snapshot in their checkout.
+    assert _git(repo, "stash", "apply", sha).returncode == 0
     assert (repo / "tracked.py").read_text() == "RECOVER ME\n"
 
 

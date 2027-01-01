@@ -49,6 +49,7 @@ from __future__ import annotations
 import logging
 import threading
 from typing import Any, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.TranscriptMode")
 
@@ -388,8 +389,8 @@ def _pretty(key: Any) -> str:
         name = str(getattr(key, "name", None) or key).rsplit(".", 1)[-1]
         if name == " " or name == "space":
             return "space"
-        if name.startswith("c-") and len(name) > 2:
-            return f"ctrl+{name[2:]}"
+        if name.startswith(ref_prefixes.KEY_CTRL) and len(name) > len(ref_prefixes.KEY_CTRL):
+            return f"ctrl+{name[len(ref_prefixes.KEY_CTRL):]}"
         if name.startswith("Control") and len(name) > 7:
             return f"ctrl+{name[7:].lower()}"
         return {

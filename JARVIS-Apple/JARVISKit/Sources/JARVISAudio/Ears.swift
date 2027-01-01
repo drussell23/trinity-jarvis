@@ -62,6 +62,8 @@ public enum EarEvent: Sendable {
     /// (`replaceRaw`). Both taps hear one microphone on one clock, so only a
     /// dead client separates them by more than that.
     case rawTapStalled(RawTapStall)
+    /// The raw feed fell behind what it started with; between turns, once per measurement.
+    case echoArrival(EchoArrival)
     /// The canceller's state changed (mode, armed, seed); see `AECStatus`.
     case aec(AECStatus)
     /// An onset during playback was decided (DoubleTalk.swift). Reported when
@@ -291,19 +293,22 @@ public struct TurnEnd: Sendable, Codable, Equatable {
 /// One turn's look at the tap alignment (numbers only: no audio, no words).
 public struct TapAlignmentReport: Sendable, Equatable {
     public var route: String
-    /// The alignment now in force (ms, raw minus processed) and where it came from.
+    /// The alignment now in force (ms, raw minus processed).
     public var alignmentMs: Double
-    public var basis: TapAlignmentBasis
-    /// This turn's estimate beyond the alignment it was cut with, and how sure it was.
+    /// Where this feed started; nil before a steady reading.
+    public var baselineMs: Double?
+    /// What this turn measured beyond the alignment in force before it; nil: not found surely enough.
     public var residualMs: Double?
     public var psr: Double?
-    public var atEdge: Bool
-    /// The alignment moved on this turn.
-    public var moved: Bool
-    public var agreeing: Int
-    public var refused: Int
-    /// The taps' reported input latencies apart (ms): Core Audio's view, for comparison.
+    /// Core Audio's own reported latencies apart (ms).
     public var priorMs: Double
+    /// How each tap's audio reached us (`DeliveryClock`).
+    public var raw: DeliveryClock
+    public var processed: DeliveryClock
+    /// When the measured turn began: one turn may be measured twice.
+    public var turn: UInt64 = 0
+    /// What is wrong with the feed at this delay, if anything.
+    public var fault: RawFeedFault?
 }
 
 public struct VoiceSample: Sendable, Equatable {
@@ -377,7 +382,10 @@ public struct VoiceSampleMissing: Sendable, Equatable {
     /// `raw_overwritten` the raw ring overwrote the span before it was read
     /// (with how long after the span's end it was read, and how long the ring
     /// holds -- the two that decide it);
-    /// `raw_tap_behind` the raw tap stopped delivering short of the span's end.
+    /// `raw_tap_behind` the raw tap stopped delivering short of the span's end;
+    /// `raw_wait_timeout` the raw feed is further behind than a turn waits;
+    /// `slice_misaligned` the cut holds the room, and the turn was not found;
+    /// `sample_faint` the turn was found, and does not stand over the room.
     public var reason: String
     public var lostFrames: Int64 = 0
     /// How far short of the span's end the raw tap was (`raw_tap_behind`), ms.
@@ -390,25 +398,25 @@ public struct VoiceSampleMissing: Sendable, Equatable {
 
 public actor Ears {
     public let events: AsyncStream<EarEvent>
-    private let emit: AsyncStream<EarEvent>.Continuation
+    let emit: AsyncStream<EarEvent>.Continuation
 
-    private var config: AudioDaemonConfig
+    var config: AudioDaemonConfig
     private let vad: VoiceActivityModel
     private let turn: TurnCompletionModel
     private let stt: StreamingTranscriber
-    private let processed: CaptureRing
+    let processed: CaptureRing
     /// Replaced on a warm restart of the raw tap (`replaceRaw`).
-    private var raw: CaptureRing
+    var raw: CaptureRing
     /// The differential watchdog's stall, once reported (cleared when the
     /// raw tap delivers again, or is replaced).
-    private var rawStallReported = false
+    var rawStallReported = false
     /// Where both taps' write heads were when the raw tap last advanced: how
     /// long the processed tap has gone on alone is the raw tap's silence.
     private var rawAdvance: (raw: Int64, processed: Int64) = (0, 0)
     /// A turn that has ended but whose raw audio the raw tap has not delivered
     /// yet; completed in `step`, before anything after it is reported. Its
     /// span is held as PROCESSED-RING frames, which a resync does not renumber.
-    private struct PendingTurn {
+    struct PendingTurn {
         var turn: TurnEnd; var startFrame: Int64; var endFrame: Int64
         /// The turn as the processed tap heard it (nil: not wanted).
         var processed16k: [Float]?
@@ -416,7 +424,7 @@ public actor Ears {
         /// before its raw audio is read.
         var voiced: [(start: Int64, end: Int64)] = []
     }
-    private var pendingTurn: PendingTurn?
+    var pendingTurn: PendingTurn?
     /// The open utterance's voice sample: from its onset (a resumed turn's
     /// own resumption) to `voiceSampleWindowMs` after, in PROCESSED-RING
     /// frames, with the model index at which that window is all captured.
@@ -426,10 +434,10 @@ public actor Ears {
     private struct EarlySample { var id: String; var fromFrame: Int64; var untilFrame: Int64; var untilIndex: Int64
                                  var sent = false }
     private var earlySample: EarlySample?
-    private let echo: EchoReferenceProvider
+    let echo: EchoReferenceProvider
     public private(set) var preRoll: PreRollEstimator
 
-    private let rate: Double                 // the models' rate (16 kHz)
+    let rate: Double                         // the models' rate (16 kHz)
     private let toModel: Resampler
     private var cursor: Int64                // next processed-ring frame to read
     /// Recent processed audio at the model rate. `base` is the absolute 16 kHz
@@ -455,8 +463,8 @@ public actor Ears {
     private var pendingNoiseFloor: Float?
 
     // utterance state
-    private var consecutive = 0
-    private var speaking = false
+    var consecutive = 0
+    var speaking = false
     private var uttId = ""
     private var uttStart: Int64 = 0
     private var sttFed: Int64 = 0
@@ -539,15 +547,24 @@ public actor Ears {
     private var aecSuspect = false
     private var aecWithheld = 0
     private var published: (mode: DoubleTalkDetector.Mode, armed: Bool, basis: String)?
-    /// Raw-minus-processed alignment, seconds: learned on this route, else
-    /// the probe's measurement, else configured (`configureTapAlignment`).
-    public private(set) var tapAlignment: Double = 0
-    /// The learning of it, on this route (nil: not learned -- offline, tests).
-    public var tapAlignmentLearner: TapAlignmentLearner? { alignment }
-    private var alignment: TapAlignmentLearner?
-    private var alignmentRoute = ""
-    /// The taps' reported input latencies apart (ms): reported, never searched within.
-    private var alignmentPriorMs = 0.0
+    /// Raw-minus-processed alignment, seconds: the last one measured on this
+    /// feed, else configured (`configureRawFeed`).
+    public internal(set) var tapAlignment: Double = 0
+    /// The feed's delay since it started; nil where there is none to measure (offline).
+    public internal(set) var feed: RawFeedTracker?
+    var feedRoute = "", feedTransport = "", feedPriorMs = 0.0
+    /// Raised by every new feed: a measurement of the one before is dropped.
+    var feedEpoch = 0
+    /// The turn to look for in the raw feed next.
+    var probe: RawProbe?
+    /// Where the first turn after a restart of both clients may be (ms); empty: nowhere in particular.
+    var expectedMs: [Double] = []
+    /// JARVIS's line to look for in both feeds: since when it has been
+    /// playing, then the part of it that is looked for.
+    var echoFrom: UInt64?
+    var echoProbe: RawProbe?
+    /// The last analysed sample at which anything stood over the bar that keeps a turn open.
+    private var heardUntil: Int64 = 0
 
     public init(config: AudioDaemonConfig, vad: VoiceActivityModel, turn: TurnCompletionModel,
                 stt: StreamingTranscriber, processed: CaptureRing, raw: CaptureRing, echo: EchoReferenceProvider,
@@ -579,56 +596,6 @@ public actor Ears {
         var c: AsyncStream<EarEvent>.Continuation!
         events = AsyncStream(bufferingPolicy: .bufferingNewest(1024)) { c = $0 }
         emit = c
-    }
-
-    public func setTapAlignment(ms: Double) { tapAlignment = ms / 1000 }
-
-    /// Learn the tap alignment of `route` from here, starting at `ms` (from
-    /// `basis`). `priorSeconds` (the taps' reported input latencies apart) is
-    /// reported, not searched within: Core Audio does not report the
-    /// voice-processing unit's own delay, which is what is learned.
-    public func configureTapAlignment(route: String, ms: Double, basis: TapAlignmentBasis, priorSeconds: Double,
-                                      quantumFrames: Int) {
-        tapAlignment = ms / 1000
-        alignmentRoute = route
-        alignmentPriorMs = priorSeconds * 1000
-        // One capture quantum: the delivery granularity the hardware imposes.
-        let quantum = Double(max(1, quantumFrames)) / processed.sampleRate
-        alignment = TapAlignmentLearner(
-            policy: TapAlignmentPolicy(minPsr: config.tapAlignmentMinPsr, agreeing: config.tapAlignmentAgreeing),
-            toleranceMs: quantum * 1000, alignmentMs: ms, basis: basis)
-    }
-
-    /// A voice sample's raw audio (cut at the alignment in force) against the
-    /// processed tap's audio of the same span: the delay left between them,
-    /// searched over the whole sample (any lag up to half of it), estimated
-    /// off the actor at utility priority, then learned (`alignmentEstimated`).
-    /// NEVER on the capture path: both are what the callbacks already wrote.
-    private func estimateAlignment(startFrame: Int64, raw16: [Float]) {
-        // Turns come seconds apart and an estimate takes milliseconds; each is
-        // learned on this actor in the order it ends.
-        guard alignment != nil, raw16.count > 1 else { return }
-        let reference = slice(Int64((Double(startFrame - origin) * rate / processed.sampleRate).rounded()), raw16.count)
-        Task.detached(priority: .utility) { [weak self] in
-            let e = GccPhat.estimate(reference: reference, signal: raw16, maxLag: raw16.count / 2)
-            await self?.alignmentEstimated(e)
-        }
-    }
-
-    private func alignmentEstimated(_ e: GccPhat.Estimate?) {
-        guard var learner = alignment, let e else { return }
-        let moved = learner.observe(e, sampleRate: rate)
-        alignment = learner
-        if let ms = moved {
-            tapAlignment = ms / 1000
-            let dir = config.runtimeDirectory, route = alignmentRoute, turns = learner.policy.agreeing
-            Task.detached(priority: .utility) { TapAlignmentStore.save(dir, route: route, alignmentMs: ms, turns: turns) }
-        }
-        emit.yield(.tapAlignment(TapAlignmentReport(
-            route: alignmentRoute, alignmentMs: learner.alignmentMs, basis: learner.basis,
-            residualMs: Double(e.lag) / rate * 1000, psr: e.psr.isFinite ? e.psr : nil, atEdge: e.atEdge,
-            moved: moved != nil, agreeing: learner.recent.count, refused: learner.refused,
-            priorMs: alignmentPriorMs)))
     }
 
     /// The words a turn's completeness is read by (the backend's turn
@@ -730,6 +697,7 @@ public actor Ears {
         raw = ring
         rawStallReported = false
         rawAdvance = (0, processed.framesWritten)     // the new client's silence starts now
+        startFeed()
     }
 
     /// What each tap has delivered (see `TapProgress`). A raw tap that never
@@ -939,6 +907,15 @@ public actor Ears {
         if lastTurn != nil, !danielSinceTurn, !speaking, await echo.isAudible() { danielSinceTurn = true }
         await measureResidual()
         if speaking { await feedSTT(upTo: produced) }
+        await lookForRawFeed()
+        await lookForEcho()
+    }
+
+    /// Seconds since anything was heard; nil while a turn is open, waiting for
+    /// its audio or still to be measured.
+    public func quietSeconds() -> Double? {
+        guard !speaking, pendingTurn == nil, probe == nil else { return nil }
+        return Double(produced - heardUntil) / rate
     }
 
     /// A held onset nobody answered for (an older backend, a lost verdict)
@@ -1109,6 +1086,12 @@ public actor Ears {
         FrontEndBaselineStore.save(frontEnd.baseline, key: key, directory: config.runtimeDirectory)
     }
 
+    /// The processed tap's audio of processed-ring frames [from, until), at the models' rate.
+    func heard(from: Int64, until: Int64) -> [Float] {
+        let per = processed.sampleRate / rate
+        return slice(Int64((Double(from - origin) / per).rounded()), Int((Double(until - from) / per).rounded()))
+    }
+
     private func slice(_ from: Int64, _ count: Int) -> [Float] {
         let a = Int(max(from, base) - base)
         let b = min(buf.count, a + count)
@@ -1127,6 +1110,7 @@ public actor Ears {
         let energy = windowDb(windowStart, windowEnd)
         let on = frontEnd.startThreshold(windowDb: energy)
         let off = frontEnd.continueThreshold
+        if p >= off { heardUntil = windowEnd }
         if speaking, p >= off { speechWindowsDb.append(energy) }
         if !speaking {
             if let e = edge {
@@ -1262,7 +1246,8 @@ public actor Ears {
         let span = slice(searchFrom, Int(trigger - searchFrom))
         var onsetDelay: Double? = nil
         var start = trigger - Int64(preRoll.preRollSeconds * rate)
-        if let tr = OnsetTraceBack.trace(span, sampleRate: rate, snrDb: config.onsetSnrDb) {
+        if let tr = OnsetTraceBack.trace(span, sampleRate: rate, snrDb: config.onsetSnrDb,
+                                         silence: config.noiseFloorBounds.silenceMeanSquare) {
             // The room's energy floor, as the trace read it before the speech
             // (learned as the turn begins). The trace reports only a rise of
             // onsetSnrDb above its oldest quarter, so its floor lies below the
@@ -1438,10 +1423,13 @@ public actor Ears {
                 // Late but delivering is waited for; only a raw tap silent for
                 // longer than the tolerance sends the turn without its audio.
                 noteRawProgress()
-                if rawSilence <= rawDeliveryAllowance { return }
-                sendMissing(VoiceSampleMissing(utteranceId: p.turn.utteranceId, reason: "raw_tap_behind", rawBehindMs: ms))
+                let silent = rawSilence > rawDeliveryAllowance
+                if !silent, waited(since: p.endFrame) <= config.audioSync.turnWaitMs(delayMs: delayInForce) { return }
+                sendMissing(VoiceSampleMissing(utteranceId: p.turn.utteranceId,
+                                               reason: silent ? "raw_tap_behind" : "raw_wait_timeout", rawBehindMs: ms))
             }
         }
+        await rememberForProbe(p, early: early.map { ($0.fromFrame, $0.untilFrame) })
         if early != nil { earlySample = nil }
         pendingTurn = nil
         if let x = p.processed16k, !x.isEmpty {
@@ -1450,8 +1438,6 @@ public actor Ears {
         }
         emit.yield(.turnEnd(p.turn))
     }
-
-    private enum RawSample { case sample(VoiceSample), missing(VoiceSampleMissing), behind(ms: Double) }
 
     /// The open utterance's speech so far against the room's floor.
     private func speechAcoustics() -> TurnAcoustics {
@@ -1504,66 +1490,5 @@ public actor Ears {
     private func sendMissing(_ m: VoiceSampleMissing) {
         sampleDrops[m.reason, default: 0] += 1
         emit.yield(.voiceSampleMissing(m))
-    }
-
-    /// The raw tap's copy of the processed-ring span [startFrame, endFrame),
-    /// found by HOST TIME, with its contamination measured against Daniel's
-    /// reference over the same span;
-    /// `behind` while the raw tap has not delivered the span's end yet.
-    private func rawSample(id: String, startFrame: Int64, endFrame: Int64,
-                           voiced: [(start: Int64, end: Int64)], acoustics: TurnAcoustics?) async -> RawSample {
-        func missing(_ reason: String, lost: Int64 = 0) -> RawSample {
-            .missing(VoiceSampleMissing(utteranceId: id, reason: reason, lostFrames: lost))
-        }
-        guard let h0 = processed.hostTime(ofFrame: startFrame),
-              let h1 = processed.hostTime(ofFrame: endFrame) else { return missing("no_processed_time") }
-        // VPIO delays the processed tap: the raw tap hears the same instant
-        // `tapAlignment` earlier (probe-split-tap measured -20.5 ms on the
-        // operator's Mac), so the raw span is shifted by it.
-        let r0h = HostClock.add(seconds: tapAlignment, to: h0)
-        let r1h = HostClock.add(seconds: tapAlignment, to: h1)
-        guard raw.framesWritten > 0, let r0 = raw.frame(atHostTime: r0h), let r1 = raw.frame(atHostTime: r1h)
-        else { return missing("raw_tap_silent") }
-        guard r1 > r0 else { return missing("empty_span") }
-        let behindMs = { Double(r1 - self.raw.framesWritten) / self.raw.sampleRate * 1000 }
-        if r1 > raw.framesWritten { return .behind(ms: behindMs()) }
-        let (res, seg) = raw.copy(from: r0, count: Int(r1 - r0))
-        switch res {
-        case .ok: break
-        case .notYet: return .behind(ms: behindMs())
-        case .lost:
-            // Not a capture gap (the processed tap's history is whole): this
-            // span of the RAW ring could not be read. It said "capture gap"
-            // as well as "no voice sample" for every one (2026-11-25 13:15).
-            if r0 < 0 {
-                return missing("raw_before_tap_start", lost: r1 - r0)
-            }
-            let lagMs = Double(raw.framesWritten - r1) / raw.sampleRate * 1000
-            return .missing(VoiceSampleMissing(utteranceId: id, reason: "raw_overwritten", lostFrames: r1 - r0,
-                                               readLagMs: lagMs, ringSeconds: Double(raw.capacity) / raw.sampleRate))
-        }
-        let raw16 = Resampler.convert(seg, from: raw.sampleRate, to: rate)
-        let ref = await echo.reference(hostStart: r0h, frames: raw16.count, rate: rate)
-        let contamination = ref.overlapMs > 0
-            ? EchoContaminationEstimator.estimate(raw: raw16, reference: ref.samples, sampleRate: rate,
-                                                  maxDelayMs: config.echoMaxDelayMs, overlapMs: ref.overlapMs)
-            : .none()
-        var cleanFrom = 0
-        if ref.overlapMs > 0, let last = ref.samples.lastIndex(where: { $0 != 0 }) {
-            cleanFrom = min(raw16.count, last + 1 + Int((config.echoMaxDelayMs / 1000 * rate).rounded(.up)))
-        }
-        let skew = raw.hostTime(ofFrame: r0).map { HostClock.seconds(from: r0h, to: $0) * 1000 }
-        // The voiced runs are the processed tap's; the raw span is the same
-        // instants (shifted by the tap alignment), so their offsets carry over.
-        let spans = Ears.spans(voiced, from: startFrame,
-                               framesPerSample: processed.sampleRate / rate, count: raw16.count)
-        // Both taps heard the same speech, and only the user's (JARVIS was not
-        // playing: with him, the processed tap has his echo removed and the raw
-        // has it): what the alignment is learned from.
-        if ref.overlapMs == 0, !spans.isEmpty {
-            estimateAlignment(startFrame: startFrame, raw16: raw16)
-        }
-        return .sample(VoiceSample(utteranceId: id, raw16k: raw16, contamination: contamination,
-                                   tapSkewMs: skew, cleanFrom: cleanFrom, voicedSpans: spans, acoustics: acoustics))
     }
 }

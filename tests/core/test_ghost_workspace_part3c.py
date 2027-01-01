@@ -55,14 +55,25 @@ class Eyes:
             return ghost_sight.Sight("", (10, 10), (1920, 1080), self.t, False, screen(0), self.seq, 1)
         self.t += 1.0
         self.seq += 1
-        return ghost_sight.Sight("", (10, 10), (1920, 1080), self.t, True, screen(value if value is not None else 0),
-                                 self.seq, 1)
+        self.shown = screen(value if value is not None else 0)
+        return ghost_sight.Sight("", (10, 10), (1920, 1080), self.t, True, self.shown, self.seq, 1)
+
+    async def to_send(self, rect):
+        x, y, w, h = (int(v) for v in rect)
+        return self.shown[y:y + h, x - GHOST.frame[0]:x - GHOST.frame[0] + w]
 
     def mark(self):
         return (1, self.seq)
 
     async def settled(self, at, *, quiet_s, first_ask_s):
         return self.settles
+
+
+class Shown:
+    """Eyes whose windows may all be shown to a model."""
+
+    async def to_send(self, rect):
+        return b"as shown"
 
 
 class Detector:
@@ -404,7 +415,7 @@ async def test_watch_all_windows_tiles_and_watches_multiple_windows_independentl
     # Paint bright marker in right half (window 2's tile) and leave left half black
     canvas[:, 960:] = 200
 
-    class FakeEyes:
+    class FakeEyes(Shown):
         def __init__(self, g):
             self.geometry = g
             self._n = 0
@@ -497,7 +508,7 @@ async def test_watch_with_act_goal_requires_two_signals_and_runs_act_on_ghost(mo
 
     frame_arr = np.zeros((1080, 1920, 3), dtype=np.uint8)
 
-    class FakeEyes:
+    class FakeEyes(Shown):
         def __init__(self, g):
             self.geometry = g
             self._n = 0

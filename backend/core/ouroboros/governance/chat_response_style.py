@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import logging
 from typing import Any, List, Optional, Sequence
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.ChatStyle")
 
@@ -133,7 +134,7 @@ def _dispatched_now(receipt: str) -> bool:
     layer that knows which path it took.
     """
     ref = str(receipt or "").strip()
-    return bool(ref) and (ref.startswith("op-") or ref.startswith("op_"))
+    return bool(ref) and (ref.startswith(ref_prefixes.OPERATION_ID) or ref.startswith("op_"))
 
 
 def _logging_prefix() -> str:

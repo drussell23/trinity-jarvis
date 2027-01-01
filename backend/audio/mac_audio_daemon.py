@@ -130,6 +130,7 @@ def daemon_env(env: Optional[Dict[str, str]] = None) -> Dict[str, str]:
     out["JARVIS_AUDIOD_RUNTIME_DIR"] = str(runtime_dir())
     out["JARVIS_AUDIOD_MODELS_DIR"] = str(models_dir())
     out.update(frontend_env())
+    out.update(speech_env())
     # The turn's echo-cancelled audio, for the second hearing of an unsure
     # turn (second_hearing), whatever the barge-in shadow wants.
     try:
@@ -151,32 +152,77 @@ FRONTEND_ENV = {
     "near_field_db": "JARVIS_AUDIOD_NEARFIELD_DB", "boundary_ms": "JARVIS_AUDIOD_BOUNDARY_MS",
     "clip_snr_db": "JARVIS_AUDIOD_CLIP_SNR_DB", "voice_sample_window_ms": "JARVIS_AUDIOD_VOICE_SAMPLE_WINDOW_MS",
     "tap_alignment_min_psr": "JARVIS_AUDIOD_TAP_ALIGNMENT_MIN_PSR",
-    "tap_alignment_agreeing": "JARVIS_AUDIOD_TAP_ALIGNMENT_AGREEING",
+    # The raw feed's health (audio_frontend.raw_feed).
+    **{f"raw_feed.{key}": f"JARVIS_AUDIOD_RAW_FEED_{key.upper()}" for key in (
+        "baseline_readings", "mad_factor", "steady_ms", "search_ms", "envelope_hop_ms", "min_corr_psr",
+        "min_snr_db", "min_speech_fraction", "restart_max_per_window",
+        "restart_window_s", "restart_backoff_base_s", "restart_backoff_cap_s")},
+    **{f"raw_feed.transport_max_ms.{kind}": f"JARVIS_AUDIOD_RAW_FEED_MAX_{kind.upper()}_MS"
+       for kind in ("built_in", "usb", "bluetooth", "other")},
+    # Restarting both microphone clients, and the wait for raw audio (audio_frontend.audio_sync).
+    **{f"audio_sync.{key}": f"JARVIS_AUDIOD_SYNC_{key.upper()}" for key in (
+        "restart_both_threshold_ms", "confirm_turns", "min_quiet_before_restart_s", "teardown_settle_ms",
+        "cleared_tol_ms", "search_margin_ms", "turn_wait_base_ms", "turn_wait_margin_ms", "turn_wait_hard_cap_ms",
+        "step_ms", "evidence_events", "echo_probe_ms", "echo_search_ms")},
+    # What the room's energy floor may be (a key with a dot is one level down: audio_frontend.noise_floor).
+    "noise_floor.min_dbfs": "JARVIS_AUDIOD_NOISE_FLOOR_MIN_DBFS",
+    "noise_floor.max_dbfs": "JARVIS_AUDIOD_NOISE_FLOOR_MAX_DBFS",
+    "noise_floor.digital_silence_dbfs": "JARVIS_AUDIOD_NOISE_FLOOR_DIGITAL_SILENCE_DBFS",
+    "noise_floor.max_step_db_per_turn": "JARVIS_AUDIOD_NOISE_FLOOR_MAX_STEP_DB",
+}
+
+
+#: The policy's ``audio_speech`` keys: when a rendered line is over, and how
+#: long the daemon may outlive the JARVIS that started it.
+SPEECH_ENV = {
+    "tts_post_finish_quiesce_ms": "JARVIS_AUDIOD_TTS_POST_FINISH_QUIESCE_MS",
+    "tts_watchdog_min_s": "JARVIS_AUDIOD_TTS_WATCHDOG_MIN_S",
+    "tts_watchdog_min_chars_per_s": "JARVIS_AUDIOD_TTS_WATCHDOG_MIN_CHARS_PER_S",
+    "tts_watchdog_startup_grace_s": "JARVIS_AUDIOD_TTS_WATCHDOG_STARTUP_GRACE_S",
+    "parent_exit_deadline_ms": "JARVIS_AUDIOD_PARENT_EXIT_DEADLINE_MS",
 }
 
 
 def frontend_env() -> Dict[str, str]:
-    """The daemon's front-end bounds from the policy file's ``audio_frontend``
-    section: the one place they are set. A key the policy does not hold (or
+    """The daemon's front-end bounds (:data:`FRONTEND_ENV`). NEVER raises."""
+    return _policy_env("audio_frontend", FRONTEND_ENV)
+
+
+def speech_env() -> Dict[str, str]:
+    """The daemon's speech bounds (:data:`SPEECH_ENV`). NEVER raises."""
+    return _policy_env("audio_speech", SPEECH_ENV)
+
+
+def policy_value(found: Any, key: str) -> Any:
+    """*found*'s value at *key*, a dot going one mapping down
+    ("noise_floor.min_dbfs"); None where there is none."""
+    for part in key.split("."):
+        found = found.get(part) if isinstance(found, dict) else None
+    return found
+
+
+def _policy_env(section: str, names: Dict[str, str]) -> Dict[str, str]:
+    """The numbers of the policy file's *section*, under the names the daemon
+    reads: the one place they are set. A key the policy does not hold (or
     holds as no number) is not passed -- the daemon names what it fell back
     on in its status (``rejected``) -- and a policy that cannot be read is
     said once. NEVER raises."""
     try:
         from backend.core import policy_file
-        found = policy_file.section("audio_frontend")
+        found = policy_file.section(section)
     except Exception as exc:  # noqa: BLE001
-        logger.warning("[AudioDaemon] audio_frontend not read from the policy (%s): the daemon's own bounds apply", exc)
+        logger.warning("[AudioDaemon] %s not read from the policy (%s): the daemon's own bounds apply", section, exc)
         return {}
     out: Dict[str, str] = {}
-    for key, name in FRONTEND_ENV.items():
-        value = found.get(key)
+    for key, name in names.items():
+        value = policy_value(found, key)
         if isinstance(value, (int, float)) and not isinstance(value, bool):
             # A whole number as one: the daemon reads a count as an integer, and
             # "3.0" is no integer (it fell back on its own default, saying so).
             out[name] = str(value) if isinstance(value, int) else repr(float(value))
-    missing = sorted(set(FRONTEND_ENV) - {k for k, n in FRONTEND_ENV.items() if n in out})
+    missing = sorted(key for key, name in names.items() if name not in out)
     if missing:
-        logger.warning("[AudioDaemon] audio_frontend lacks %s: the daemon's own bounds apply for them", missing)
+        logger.warning("[AudioDaemon] %s lacks %s: the daemon's own bounds apply for them", section, missing)
     return out
 
 

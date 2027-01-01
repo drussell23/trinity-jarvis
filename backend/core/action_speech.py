@@ -80,6 +80,9 @@ logger = logging.getLogger(__name__)
 PENDING = "pending"
 CLEARED = "cleared"
 WITHHELD = "withheld"
+#: The watchdog's line in the turn's trace (``turn_trace.feedback``'s stage):
+#: said while a step was running, so it is no part of what the reply promises.
+WORKING = "working"
 
 Say = Callable[[str], Awaitable[Any]]
 
@@ -230,8 +233,7 @@ class ActionSpeech:
                 if due and self.state == CLEARED:
                     from backend.core.command_cancel import interrupted
                     if not interrupted():                 # stopped by the user: a late cue would be a stale one
-                        self.cues.append(cue)
-                        await self._speak(cue)
+                        await self._say_cue(cue)
                     return                                # one cue a step: the next sound is the outcome
                 if self._wake is None:
                     self._wake = asyncio.Event()
@@ -251,6 +253,12 @@ class ActionSpeech:
             pass
         except Exception:  # noqa: BLE001 -- a cue is never a reason to fail
             logger.debug("[ActionSpeech] silence watchdog failed", exc_info=True)
+
+    async def _say_cue(self, cue: str) -> None:
+        from backend.core import turn_trace
+        self.cues.append(cue)
+        turn_trace.feedback(stage=WORKING, text=cue, said=True)
+        await self._speak(cue)
 
     async def _announce(self, text: str) -> None:
         """Say a line about what is about to be done -- unless the turn has
@@ -351,4 +359,4 @@ def unwatch() -> None:
 
 
 __all__ = ["CLEARED", "PENDING", "WITHHELD", "ActionSpeech", "acting", "arm", "bound", "cleared", "current",
-           "happened", "progress_cue", "quiet_after_s", "state", "unwatch", "watch", "withhold"]
+           "happened", "progress_cue", "quiet_after_s", "state", "unwatch", "watch", "withhold", "WORKING"]

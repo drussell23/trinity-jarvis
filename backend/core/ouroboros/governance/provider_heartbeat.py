@@ -448,11 +448,25 @@ async def _default_dw_inference_dispatch() -> str:
     body = await loop.run_in_executor(
         None, _http_post_json, url, headers, payload, _resolve_deep_probe_timeout(),
     )
-    data = json.loads(body)
+    return _generated(json.loads(body))
+
+
+def _generated(data: Any) -> str:
+    """What the probe's one token was; empty when the model made none.
+
+    A reasoning model spends ``max_tokens=1`` on thinking: its ``content`` is
+    empty although it answered. Counting that as an outage degraded a healthy
+    DoubleWord on every beat (live trial 2026-12-31)."""
+    from backend.core.ouroboros.governance.doubleword_provider import _extract_completion_text  # noqa: PLC0415
     try:
-        return str(data["choices"][0]["message"]["content"] or "")
+        text = str(_extract_completion_text(data["choices"][0]["message"]) or "")
     except (KeyError, IndexError, TypeError):
         return ""
+    if text.strip():
+        return text
+    usage = data.get("usage")
+    made = usage.get("completion_tokens") if isinstance(usage, dict) else None
+    return f"{made} token(s)" if isinstance(made, int) and made > 0 else ""
 
 
 # ---------------------------------------------------------------------------

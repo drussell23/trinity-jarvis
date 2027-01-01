@@ -105,6 +105,7 @@ from backend.core.ouroboros.governance.inline_prompt_gate import (
     inline_prompt_gate_enabled,
     truncate_summary,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -129,7 +130,7 @@ PHASE_BOUNDARY_RULE_ID: str = "phase_boundary_inline_prompt"
 
 #: Sentinel ``call_id`` prefix. The full call_id is the prompt_id
 #: (which is sha256-derived in Slice 1's :func:`derive_prompt_id`).
-PHASE_BOUNDARY_CALL_ID_PREFIX: str = "pb-"
+PHASE_BOUNDARY_CALL_ID_PREFIX: str = ref_prefixes.PHASE_BOUNDARY_CALL
 
 #: Reviewer string written by the producer when the controller's
 #: outcome lacks a reviewer (defensive — outcome.reviewer should
@@ -504,22 +505,18 @@ def register_shipped_invariants() -> list:
         expected = {
             "PHASE_BOUNDARY_TOOL_SENTINEL": "phase_boundary",
             "PHASE_BOUNDARY_RULE_ID": "phase_boundary_inline_prompt",
-            "PHASE_BOUNDARY_CALL_ID_PREFIX": "pb-",
+            "PHASE_BOUNDARY_CALL_ID_PREFIX": ref_prefixes.PHASE_BOUNDARY_CALL,
             "DEFAULT_REVIEWER": "phase_boundary_producer",
         }
         seen: dict = {}
         for node in ast.walk(tree):
-            if isinstance(node, ast.AnnAssign) and isinstance(
-                node.target, ast.Name,
-            ):
-                if node.target.id in expected:
-                    if isinstance(node.value, ast.Constant):
-                        seen[node.target.id] = node.value.value
-            elif isinstance(node, ast.Assign):
-                for tgt in node.targets:
-                    if isinstance(tgt, ast.Name) and tgt.id in expected:
-                        if isinstance(node.value, ast.Constant):
-                            seen[tgt.id] = node.value.value
+            targets = ([node.target] if isinstance(node, ast.AnnAssign)
+                       else node.targets if isinstance(node, ast.Assign) else [])
+            for tgt in targets:
+                if isinstance(tgt, ast.Name) and tgt.id in expected:
+                    value = node.value
+                    seen[tgt.id] = (value.value if isinstance(value, ast.Constant)
+                                    else ref_prefixes.value_of(value))
         for name, expected_value in expected.items():
             if name not in seen:
                 violations.append(
@@ -543,11 +540,9 @@ def register_shipped_invariants() -> list:
             "backend.core.ouroboros.governance.inline_permission",
             "backend.core.ouroboros.governance.inline_permission_prompt",
             "backend.core.ouroboros.governance.inline_prompt_gate",
+            "backend.core.ref_prefixes",
         }
-        registration_funcs = {
-            "register_flags",
-            "register_shipped_invariants",
-        }
+        registration_funcs = {"register_flags", "register_shipped_invariants"}
         exempt_ranges = []
         for fnode in ast.walk(tree):
             if isinstance(fnode, ast.FunctionDef):
@@ -578,18 +573,18 @@ def register_shipped_invariants() -> list:
                 if "backend." in module or (
                     "governance" in module and module
                 ):
-                    if module not in allowed:
+                    named = {f"{module}.{alias.name}" for alias in node.names}
+                    if module not in allowed and not named <= allowed:
                         violations.append(
                             f"line {lineno}: import outside Slice 2 "
                             f"allowlist: {module!r}"
                         )
-            if isinstance(node, ast.Call):
-                if isinstance(node.func, ast.Name):
-                    if node.func.id in ("exec", "eval", "compile"):
-                        violations.append(
-                            f"line {getattr(node, 'lineno', '?')}: "
-                            f"Slice 2 MUST NOT {node.func.id}()"
-                        )
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id in ("exec", "eval", "compile")):
+                violations.append(
+                    f"line {getattr(node, 'lineno', '?')}: "
+                    f"Slice 2 MUST NOT {node.func.id}()"
+                )
         return tuple(violations)
 
     target = (

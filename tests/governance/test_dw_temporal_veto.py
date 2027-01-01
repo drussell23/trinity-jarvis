@@ -256,7 +256,7 @@ async def test_shed_cascades_to_claude_within_budget(monkeypatch):
         pt, "get_topology",
         lambda: SimpleNamespace(
             enabled=False,
-            is_dw_blocked_for_route=lambda route: (False, "", ""),
+            is_dw_blocked_for_route=lambda route, **known: (False, "", ""),
         ),
     )
     monkeypatch.delenv("JARVIS_PROVIDER_CLAUDE_DISABLED", raising=False)

@@ -393,7 +393,7 @@ def test_measuring_keeps_the_runs_peak_and_every_reading(world, started, monkeyp
         await sibling.bring_up()
         for _ in range(3):
             await sibling.measure()
-        await sibling._stop(1)
+        await sibling._stop(ovs.policy())
     asyncio.run(go())
     assert ovs.samples() == [400 * MB, 900 * MB, 700 * MB] and ovs.last_peak() == 900 * MB
 

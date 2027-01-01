@@ -75,6 +75,7 @@ from datetime import datetime, timezone
 from typing import (
     Any, Callable, Dict, FrozenSet, List, Optional, TYPE_CHECKING, Tuple,
 )
+from backend.core import ref_prefixes
 
 if TYPE_CHECKING:
     from aiohttp import web
@@ -258,7 +259,7 @@ class CompactionManifest:
             microsecond=0,
         ).isoformat()
         pass_id = (
-            f"mf-"
+            f"{ref_prefixes.CONTEXT_MANIFEST}"
             f"{abs(hash((self._op_id, now_iso, time.time_ns()))) & 0xFFFFFFFF:08x}"
         )
 

@@ -157,11 +157,22 @@ def all_files(root: Path) -> Optional[List[str]]:
     return None if tracked is None else sorted(set(_lines(tracked)))
 
 
+def _history_ends_at(root: Path, commit: str) -> bool:
+    """*commit* is where a shallow clone's history was cut: git shows it as
+    adding every file, whatever it really changed."""
+    where = (_git(root, "rev-parse", "--git-path", "shallow") or "").strip()
+    try:
+        return bool(where) and commit in (root / where).read_text(encoding="utf-8").split()
+    except FileNotFoundError:                           # not a shallow clone
+        return False
+
+
 def changed_files(root: Path, baseline: str) -> Optional[List[str]]:
     """Python files changed since the commit that last changed *baseline*, the
-    working tree and new files included. None: that cannot be known."""
+    working tree and new files included. None: that cannot be known, as in a
+    clone whose history was cut before the baseline's last change."""
     since = (_git(root, "log", "-1", "--format=%H", "--", baseline) or "").strip()
-    if not since:                                       # git log walks HEAD's history: an ancestor
+    if not since or _history_ends_at(root, since):      # git log walks HEAD's history: an ancestor
         return None
     changed = _git(root, "diff", "--name-only", since, "--", "*.py")
     new = _git(root, "ls-files", "--others", "--exclude-standard", "--", "*.py")

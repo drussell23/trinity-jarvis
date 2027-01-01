@@ -3,20 +3,25 @@
 The live session of 2026-11-30 (18:51-19:25), from its loop-stall dumps:
 * ``frame_pipeline._dhash`` / ``_mean_luminance``, per frame ON the loop: 9 of
   23 dumps, up to 2.3 s each under memory pressure;
-* ``lean_loop._try_shm_direct``, a full frame resized and PNG-encoded on the
+* ``lean_loop._shm_direct``, a full frame resized and PNG-encoded on the
   loop for "what's happening in the video": 0.5 s;
 * ``operator_session.probe_connections``, ``shutil.which("lsof")`` walking
   PATH on the loop while the disk was busy: 3.87 s.
+
+Memory Sovereign (4), JPEG off the loop: ``ocr_processor`` encoded each
+picture it reads as JPEG (and base64) inside its coroutines.
 
 No real screen, ring or tool is touched.
 """
 from __future__ import annotations
 
 import asyncio
+import base64
 import inspect
 import sys
 import threading
 import time
+from types import SimpleNamespace
 from typing import Any, List
 
 import numpy as np
@@ -203,30 +208,51 @@ def test_the_capture_loop_asks_the_ring_before_copying():
 # ------------------------------------------------------------------ the lean loop's picture
 
 def _lean() -> Any:
-    loop = object.__new__(lean_loop.LeanVisionLoop)
-    loop._shm_lock = threading.Lock()
-    return loop
+    return object.__new__(lean_loop.LeanVisionLoop)
 
 
-def test_the_shm_picture_is_resized_and_encoded_off_the_loop_one_at_a_time():
+async def _nothing(*_a, **_k):
+    return {}
+
+
+@pytest.fixture
+def stepped(monkeypatch):
+    """The way out with every blocking step saying which thread it ran on."""
+    from backend.core import cursor_free
+    from backend.vision import capture_mask, outgoing_picture as out, sending_rule, vision_activator, window_facts
+    from backend.vision.capture_bracket import Bracketed, Shot
+    from tests.support.painted_stand_in import painted
+    where: dict = {}
+
+    def on(owner, name, does):
+        def told(*a, **k):
+            where[name] = threading.current_thread().name
+            return does(*a, **k)
+        monkeypatch.setattr(owner, name, told, raising=False)
+    glance = window_facts.Glance((), SimpleNamespace(enabled=False, pid=None))
+    still = painted(np.zeros((1800, 2880, 3), np.uint8))
+    mac, stream = SimpleNamespace(), SimpleNamespace(window_id=0, readable=True)
+    activator = SimpleNamespace(reading=lambda: None, running=stream)
+    monkeypatch.setattr(vision_activator.VisionActivator, "get_instance", classmethod(lambda cls: activator))
+    monkeypatch.setattr(out, "_this_mac", lambda: mac)
+    monkeypatch.setattr(cursor_free, "worker", lambda: "worker")
+    for owner, name in ((window_facts, "verdicts"), (capture_mask, "before"), (capture_mask, "after")):
+        monkeypatch.setattr(owner, name, _nothing)
+    on(mac, "glance", lambda: glance)
+    on(sending_rule, "rule", lambda: "rule")
+    on(out, "_proved", lambda *a: Bracketed(Shot(still.pixels, 1, 1, still.place), glance))
+    on(out, "_paint", out._paint)
+    on(out, "encoded", out.encoded)
+    return where
+
+
+def test_the_picture_to_send_is_taken_painted_and_encoded_off_the_loop(stepped):
+    """Only the windows' verdicts are awaited on the loop."""
     lean = _lean()
-    seen: List[Any] = []
-    busy = {"now": 0, "most": 0}
-
-    def try_shm():
-        busy["now"] += 1
-        busy["most"] = max(busy["most"], busy["now"])
-        seen.append((threading.current_thread().name, lean._shm_lock.locked()))
-        time.sleep(0.05)
-        busy["now"] -= 1
-        return "png"
-    lean._try_shm_direct = try_shm
-
-    async def go():
-        return await asyncio.gather(lean._shm_direct(), lean._shm_direct(), lean._shm_direct())
-    assert asyncio.run(go()) == ["png", "png", "png"]
-    assert all(name != "MainThread" and locked for name, locked in seen)
-    assert busy["most"] == 1                                         # the reader is never read twice at once
+    lean.cu_display, lean._screen_size = (1280, 800), (1440, 900)
+    assert asyncio.run(lean._shm_direct())
+    assert set(stepped) == {"glance", "rule", "_proved", "_paint", "encoded"}
+    assert "MainThread" not in stepped.values()
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the macOS cascade")
@@ -237,13 +263,46 @@ def test_both_tiers_read_the_ring_through_the_off_loop_path():
     async def shm():
         return "png"
     lean._shm_direct = shm
-
-    def on_loop():
-        raise AssertionError("read on the loop")
-    lean._try_shm_direct = on_loop
     assert asyncio.run(lean._capture_cu_png()) == "png" and lean._capture_source == "shm_direct"
     source = inspect.getsource(lean_loop.LeanVisionLoop._start_stream_and_read)
-    assert "return await self._shm_direct()" in source and "self._try_shm_direct()" not in source
+    assert "return await self._shm_direct()" in source
+
+
+# ------------------------------------------------------------------ the OCR processor's JPEG
+
+class Picture:
+    """A picture that says which thread encodes it."""
+
+    def __init__(self) -> None:
+        self.threads: List[str] = []
+
+    def save(self, buf, format=None, quality=None) -> None:
+        self.threads.append(threading.current_thread().name)
+        buf.write(b"jpeg")
+
+
+def _ocr() -> Any:
+    module = pytest.importorskip("backend.vision.ocr_processor")     # pytesseract, OpenCV, pandas
+    return object.__new__(module.OCRProcessor)                        # no __init__: it asks for tesseract
+
+
+def test_the_picture_for_apple_ocr_is_encoded_off_the_loop():
+    ocr, picture, sent = _ocr(), Picture(), []
+    ocr.executor = None                                               # the loop's own pool
+    ocr._vision_processor = SimpleNamespace(process_image=sent.append)    # answers None: nothing read
+    assert asyncio.run(ocr._perform_vision_ocr(picture)) is None
+    assert sent == [b"jpeg"] and picture.threads[0] != "MainThread"
+
+
+def test_the_picture_for_the_minds_ocr_is_encoded_off_the_loop():
+    ocr, picture, sent = _ocr(), Picture(), []
+
+    async def send_vision_request(**asked):
+        sent.append(asked["image_base64"])
+        return SimpleNamespace(content="")                            # nothing read
+    ocr._jprime_client, ocr._jprime_ocr_timeout = SimpleNamespace(send_vision_request=send_vision_request), 1.0
+    assert asyncio.run(ocr._perform_jprime_ocr(picture)) is None
+    assert sent == [base64.b64encode(b"jpeg").decode("ascii")] and picture.threads[0] != "MainThread"
 
 
 # ------------------------------------------------------------------ the remote-session probe

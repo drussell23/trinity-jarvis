@@ -274,6 +274,9 @@ class ProviderTopology:
     schema_version: str = SCHEMA_VERSION_V1
     monitor: Optional[MonitorConfig] = None
     idle_cascade: Optional[IdleCascadeConfig] = None
+    #: Routes the live catalog serves although their static entry says no
+    #: DoubleWord (the yaml's ``catalog_routes``).
+    catalog_routes: Tuple[str, ...] = ()
 
     def dw_allowed_for_route(self, route: str) -> bool:
         """Return True if DW may be attempted on *route*.
@@ -427,19 +430,10 @@ class ProviderTopology:
             return ()
 
         # Phase 12 Slice D — catalog-first read with YAML fallback
-        if catalog_authoritative_enabled():
-            holder = get_dynamic_catalog()
-            if holder is not None and _holder_is_fresh(holder):
-                key = (route or "").strip().lower()
-                # The live catalog serves these by construction; one it lists
-                # that the price table does not price would be refused at
-                # the meter, so it is not ranked at all.
-                ranked = active_dw_models(holder.assignments_by_route.get(key, ()), who=f"route {key}")
-                if ranked:
-                    return _pin_and_fleet_guarded(route, ranked)
-            # Fall through to YAML — cold-start, stale, route missing,
-            # or route empty in catalog. YAML stays authoritative for
-            # all four fallback conditions
+        # (cold-start, stale, route missing, or route empty in catalog).
+        ranked = _catalog_ranked(route)
+        if ranked:
+            return _pin_and_fleet_guarded(route, ranked)
 
         entry = self.routes.get((route or "").strip().lower())
         if entry is None:
@@ -480,6 +474,35 @@ class ProviderTopology:
             _warn_once_bg_override()
             return "cascade_to_claude"
         return effective
+
+    def catalog_models_for_route(self, route: str) -> Tuple[str, ...]:
+        """The models the live catalog assigned to *route*, when the policy
+        lets the catalog serve it (``catalog_routes``); else empty.
+
+        The one answer every routing decision asks, so the static "no
+        DoubleWord" entry cannot refuse a route the catalog has models for
+        (live trial 2026-12-31: every background job died that way). An
+        explicit ``JARVIS_TOPOLOGY_SENTINEL_ENABLED=false`` still wins."""
+        key = (route or "").strip().lower()
+        if not self.enabled or key not in self.catalog_routes:
+            return ()
+        if os.environ.get("JARVIS_TOPOLOGY_SENTINEL_ENABLED", "").strip().lower() in ("0", "false", "no", "off"):
+            return ()
+        ranked = _catalog_ranked(key)
+        return _pin_and_fleet_guarded(key, ranked) if ranked else ()
+
+    def fallback_for_op(self, route: str, *, is_read_only: bool) -> str:
+        """What to do for THIS operation when DoubleWord cannot serve it.
+
+        The idle cascade may only send work to Claude that the cost contract
+        lets Claude do; for the rest the route's static policy stands, or the
+        job is handed to a lane that refuses it."""
+        from backend.core.ouroboros.governance import cost_contract_assertion as contract  # noqa: PLC0415
+        verdict = contract.classify_route_compatibility(
+            provider_route=route, provider_tier=contract.CLAUDE_TIER, is_read_only=is_read_only)
+        if verdict == "violation":
+            return self.fallback_tolerance_for_route(route)
+        return self.effective_fallback_for_route(route)
 
     def monitor_config(self) -> Optional[MonitorConfig]:
         """Return the v2 ``monitor:`` block, or None.
@@ -582,7 +605,7 @@ class ProviderTopology:
     # sites are forbidden by construction.
 
     def is_dw_blocked_for_route(
-        self, route: str,
+        self, route: str, *, is_read_only: Optional[bool] = None,
     ) -> Tuple[bool, str, str]:
         """Phase 10 Slice 5a deletion-side unified helper.
 
@@ -652,16 +675,26 @@ class ProviderTopology:
             )
             return (True, reason, block_mode)
 
-        # v1 path — current production behavior, byte-identical unless idle cascade armed.
-        try:
-            allowed = self.dw_allowed_for_route(route)
-        except Exception:  # noqa: BLE001 — defensive
+        # The static entry, unless the live catalog serves the route.
+        if self.catalog_models_for_route(route):
             return (False, reason, "cascade_to_claude")
-        if allowed:
+        return self._blocked_by_static_entry(route, reason, is_read_only)
+
+    def _blocked_by_static_entry(
+        self, route: str, reason: str, is_read_only: Optional[bool],
+    ) -> Tuple[bool, str, str]:
+        """The v1 verdict (``dw_allowed`` / ``block_mode``), upgraded by the
+        idle cascade. *is_read_only* None: the operation is not known."""
+        try:
+            if self.dw_allowed_for_route(route):
+                return (False, reason, "cascade_to_claude")
+        except Exception:  # noqa: BLE001 — defensive
             return (False, reason, "cascade_to_claude")
         try:
             block_mode = self.block_mode_for_route(route)
-            if block_mode == "skip_and_queue" and self.effective_fallback_for_route(route) == "cascade_to_claude":
+            fallback = (self.effective_fallback_for_route(route) if is_read_only is None
+                        else self.fallback_for_op(route, is_read_only=is_read_only))
+            if block_mode == "skip_and_queue" and fallback == "cascade_to_claude":
                 block_mode = "cascade_to_claude"
         except Exception:  # noqa: BLE001 — defensive
             block_mode = "cascade_to_claude"
@@ -693,6 +726,9 @@ class ProviderTopology:
             except Exception:  # noqa: BLE001 — defensive
                 return None
             return models[0] if models else None
+        served = self.catalog_models_for_route(route)
+        if served:
+            return served[0]
         try:
             return self.model_for_route(route)
         except Exception:  # noqa: BLE001 — defensive
@@ -774,6 +810,43 @@ def _fleet_guarded(route: str, result: Tuple[str, ...]) -> Tuple[str, ...]:
     except Exception:
         pass
     return result
+
+
+def _catalog_ranked(route: str) -> Tuple[str, ...]:
+    """The fresh live catalog's models for *route*, in its order, less every
+    one the price table does not price (the meter would refuse it) or prices
+    over the route's limit. Empty when the catalog is off, absent, stale, or
+    has none."""
+    if not catalog_authoritative_enabled():
+        return ()
+    holder = get_dynamic_catalog()
+    if not _holder_is_fresh(holder):        # no catalog is not a fresh one
+        return ()
+    key = (route or "").strip().lower()
+    listed = active_dw_models(holder.assignments_by_route.get(key, ()), who=f"route {key}")
+    return _within_price_limit(key, listed)
+
+
+def _within_price_limit(route: str, models: Tuple[str, ...]) -> Tuple[str, ...]:
+    """*models* whose REAL output price fits the route's policy limit
+    (``max_out_price_per_m``).
+
+    The catalog's ranking goes by the price DoubleWord lists, and a model
+    listed without one passed: Kimi at $10.00 was ranked for a route limited
+    to $2.50. What the meter charges decides here; unknown is over."""
+    from backend.core import paid_prices  # noqa: PLC0415
+    from backend.core.ouroboros.governance.dw_catalog_classifier import gate_for_route  # noqa: PLC0415
+    limit = gate_for_route(route).max_out_price_per_m
+    if limit is None:
+        return models
+    fits = []
+    for model in models:
+        per_token = paid_prices.realtime_per_token(model)
+        if per_token is not None and per_token[1] * paid_prices.PER_MILLION <= limit + 1e-9:
+            fits.append(model)
+        else:
+            _say_refusal(f"route {route}", f"{model} costs more than ${limit:.2f} per million output tokens")
+    return tuple(fits)
 
 
 def _pin_and_fleet_guarded(route: str, result: Tuple[str, ...]) -> Tuple[str, ...]:
@@ -999,6 +1072,13 @@ def _parse_monitor_block(
     )
 
 
+def _parse_route_names(raw_value: Any) -> Tuple[str, ...]:
+    """A yaml list of route names, lowercased; anything else is empty."""
+    if not isinstance(raw_value, (list, tuple)):
+        return ()
+    return tuple(r.strip().lower() for r in raw_value if isinstance(r, str) and r.strip())
+
+
 def _parse_idle_cascade_block(
     raw_value: Any,
 ) -> Optional[IdleCascadeConfig]:
@@ -1006,19 +1086,13 @@ def _parse_idle_cascade_block(
     if not isinstance(raw_value, Mapping):
         return None
     enabled = bool(raw_value.get("enabled", False))
-    raw_routes = raw_value.get("routes")
-    routes: List[str] = []
-    if isinstance(raw_routes, (list, tuple)):
-        for r in raw_routes:
-            if isinstance(r, str) and r.strip():
-                routes.append(r.strip().lower())
     try:
         min_headroom = max(0.0, float(raw_value.get("min_autonomous_headroom_usd", 0.25)))
     except (TypeError, ValueError):
         min_headroom = 0.25
     return IdleCascadeConfig(
         enabled=enabled,
-        routes=tuple(routes),
+        routes=_parse_route_names(raw_value.get("routes")),
         require_jprime_down=bool(raw_value.get("require_jprime_down", True)),
         require_user_idle=bool(raw_value.get("require_user_idle", True)),
         min_autonomous_headroom_usd=min_headroom,
@@ -1092,7 +1166,6 @@ def _parse_topology(raw: Mapping[str, Any]) -> ProviderTopology:
             )
 
     monitor_cfg = _parse_monitor_block(section.get("monitor"))
-    idle_cfg = _parse_idle_cascade_block(section.get("idle_cascade"))
 
     return ProviderTopology(
         enabled=True,
@@ -1100,7 +1173,8 @@ def _parse_topology(raw: Mapping[str, Any]) -> ProviderTopology:
         callers=callers,
         schema_version=schema_version,
         monitor=monitor_cfg,
-        idle_cascade=idle_cfg,
+        idle_cascade=_parse_idle_cascade_block(section.get("idle_cascade")),
+        catalog_routes=_parse_route_names(section.get("catalog_routes")),
     )
 
 
@@ -1120,17 +1194,10 @@ def _load_topology() -> ProviderTopology:
         return _EMPTY_TOPOLOGY
 
     try:
-        import yaml  # pyyaml is already a project dep
-    except ImportError:
-        logger.warning(
-            "[ProviderTopology] PyYAML not importable — topology disabled. "
-            "Install pyyaml to enable strict cognitive segmentation.",
-        )
-        return _EMPTY_TOPOLOGY
-
-    try:
-        raw_text = path.read_text(encoding="utf-8")
-        raw = yaml.safe_load(raw_text) or {}
+        # The file as its one reader already parsed it (no disk access while it is
+        # followed): parsing it a second time here held the event loop ~300 ms a call.
+        from backend.core import policy_file
+        raw = policy_file.sections()
     except Exception as exc:
         logger.warning(
             "[ProviderTopology] Failed to parse %s (%s: %s) — "

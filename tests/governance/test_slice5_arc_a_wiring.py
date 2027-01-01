@@ -116,9 +116,11 @@ class TestTranslationMaps:
             "capability_gap", "runtime_health", "exploration",
             "intent_discovery", "todo_scanner", "doc_staleness",
             "github_issue", "performance_regression", "cross_repo_drift",
-            "web_intelligence", "vision_sensor",
+            "vision_sensor",
         ):
             assert src in _SOURCE_TO_GOVERNOR_SENSOR
+        # Its sensor retired 2026-12-08: falls through to the always-allow default.
+        assert "web_intelligence" not in _SOURCE_TO_GOVERNOR_SENSOR
 
     def test_source_map_targets_exist_in_seed(self):
         from backend.core.ouroboros.governance.sensor_governor_seed import (

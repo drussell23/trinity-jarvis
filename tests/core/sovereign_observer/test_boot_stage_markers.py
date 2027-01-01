@@ -96,7 +96,7 @@ def test_garbage_on_the_pipe_is_neither_a_mark_nor_a_stop(tmp_path):
 @pytest.fixture
 def pipe(monkeypatch):
     r, w = os.pipe()
-    os.set_blocking(w, False)
+    launch._never_wait(w)
     monkeypatch.setitem(launch._running, "control", w)
     yield r, w
     launch._running.pop("control", None)
@@ -120,7 +120,7 @@ def test_a_full_pipe_never_waits(pipe):
     while True:
         try:
             os.write(pipe[1], b"x" * 4096)
-        except BlockingIOError:
+        except OSError:                          # POSIX: would block; Windows: no space left
             break
     assert launch.mark("resources") is False                               # dropped, not blocked
 
@@ -192,10 +192,12 @@ def test_marks_from_the_kernel_reach_a_real_observers_capture(tmp_path, no_launc
     import sys
     import time
     from .conftest import quick
-    if sys.platform != "darwin":
-        pytest.skip("needs an observer backend")
+    from backend.core.sovereign_observer import platform_backend
+    if platform_backend.load()[0] is None:
+        pytest.skip("needs an observer backend for this OS")
     launch.start(quick(tmp_path), adopt=lambda pid: "test: not in the ledger")
-    assert os.get_blocking(launch._running["control"]) is False             # a mark never waits
+    if hasattr(os, "get_blocking"):                                         # Windows: from Python 3.12
+        assert os.get_blocking(launch._running["control"]) is False         # a mark never waits
     before = time.monotonic_ns()
     assert launch.mark("preflight") and launch.mark("intelligence")
     launch.stop()

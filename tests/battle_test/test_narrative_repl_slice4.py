@@ -75,14 +75,12 @@ def test_expand_dispatcher_routes_n_prefix():
     handler_src = ""
     for node in ast.walk(tree):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            if node.name == "_handle_expand":
+            if node.name == "_expander_for":
                 handler_src = ast.unparse(node)
                 break
     assert handler_src
-    assert (
-        "startswith('n-')" in handler_src
-        or 'startswith("n-")' in handler_src
-    ), "_handle_expand missing n- prefix dispatch"
+    assert "ref_prefixes.NARRATIVE: self._expand_narrative_frame" in handler_src, \
+        "/expand has no route for narrative frames"
 
 
 def test_expand_narrative_frame_method_defined():

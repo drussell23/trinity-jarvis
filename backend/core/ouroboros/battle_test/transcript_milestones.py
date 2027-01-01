@@ -41,6 +41,7 @@ from __future__ import annotations
 import logging
 import threading
 from typing import Any, Dict, Optional
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.TranscriptMilestones")
 
@@ -56,7 +57,7 @@ __all__ = [
 
 #: Discovered by ``transcript_spine.known_prefixes()``, which reads this
 #: name off the module rather than restating it — the fifth vocabulary.
-REF_PREFIX: str = "m-"
+REF_PREFIX: str = ref_prefixes.MILESTONE
 
 #: Read by ``transcript_spine._store_capacity`` through the same
 #: ``*_SIZE_ENV_VAR`` / ``_DEFAULT_*_SIZE`` convention the other four

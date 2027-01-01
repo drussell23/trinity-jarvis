@@ -20,6 +20,10 @@ from typing import Dict, Set, Optional, List, Tuple
 from datetime import datetime, timedelta
 import subprocess
 import json
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -593,7 +597,7 @@ class JARVISReloadManager:
 
                 # Check system resources (logging only)
                 memory = psutil.virtual_memory()
-                cpu = psutil.cpu_percent(interval=1)
+                cpu = machine_cpu_percent()
 
                 if memory.percent > self.config.get('memory_threshold_percent', 80):
                     logger.debug(f"Memory usage: {memory.percent}%")

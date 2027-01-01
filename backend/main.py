@@ -624,9 +624,6 @@ except ImportError:
 # Enable debug logging for specific modules
 logging.getLogger("api.jarvis_voice_api").setLevel(logging.DEBUG)
 logging.getLogger("api.jarvis_factory").setLevel(logging.DEBUG)
-logging.getLogger("chatbots.claude_vision_chatbot").setLevel(logging.DEBUG)
-# Add weather-specific debug logging
-logging.getLogger("voice.jarvis_agent_voice").setLevel(logging.DEBUG)
 logging.getLogger("api.voice_websocket_handler").setLevel(logging.DEBUG)
 
 # Silence noisy third-party library DEBUG logs
@@ -894,7 +891,6 @@ async def parallel_import_components():
 
     # Define import tasks
     import_tasks = {
-        "chatbots": import_chatbots,
         "vision": import_vision_system,
         "memory": import_memory_system,
         "voice": import_voice_system,
@@ -928,27 +924,6 @@ async def parallel_import_components():
 
     elapsed = time.time() - start_time
     logger.info(f"⚡ Parallel imports completed in {elapsed:.1f}s")
-
-
-def import_chatbots():
-    """Import chatbot components"""
-    chatbots = {}
-
-    try:
-        from chatbots.claude_vision_chatbot import ClaudeVisionChatbot
-
-        chatbots["vision"] = ClaudeVisionChatbot
-        chatbots["vision_available"] = True
-    except ImportError:
-        try:
-            from chatbots.claude_chatbot import ClaudeChatbot
-
-            chatbots["claude"] = ClaudeChatbot
-            chatbots["vision_available"] = False
-        except ImportError:
-            pass
-
-    return chatbots
 
 
 def import_vision_system():
@@ -2461,10 +2436,7 @@ async def parallel_lifespan(app: FastAPI):
                 app.state.hud_gov_ctx = await start_hud_governance(
                     project_root=Path.cwd(),
                 )
-                if app.state.hud_gov_ctx.is_active:
-                    logger.info("[HUD] Ouroboros governance ACTIVE — full pipeline operational")
-                else:
-                    logger.warning("[HUD] Ouroboros governance DEGRADED — partial pipeline")
+                app.state.hud_gov_ctx.report(logger)
             except Exception as exc:
                 logger.warning("[HUD] Governance boot failed (CU still operational): %s", exc)
                 app.state.hud_gov_ctx = None

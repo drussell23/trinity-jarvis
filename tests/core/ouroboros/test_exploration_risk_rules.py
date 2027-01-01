@@ -54,7 +54,15 @@ def _safe_exploration_profile(**overrides) -> OperationProfile:
 # ---------------------------------------------------------------------------
 
 
+@pytest.fixture
+def kernel_closed(monkeypatch):
+    """The policy opens none of the files JARVIS starts with (self_landing.startup_open)."""
+    from backend.core.ouroboros.governance import self_landing
+    monkeypatch.setattr(self_landing, "startup_open", lambda _paths: False)
+
+
 class TestExplorationKernelBlock:
+    @pytest.mark.usefixtures("kernel_closed")
     def test_unified_supervisor_direct_path_is_blocked(self, engine: RiskEngine) -> None:
         profile = _safe_exploration_profile(
             files_affected=[Path("unified_supervisor.py")],
@@ -71,6 +79,7 @@ class TestExplorationKernelBlock:
         assert result.tier is RiskTier.BLOCKED
         assert result.reason_code == "exploration_touches_kernel"
 
+    @pytest.mark.usefixtures("kernel_closed")
     def test_file_containing_supervisor_substring_is_blocked(self, engine: RiskEngine) -> None:
         """Any path containing 'unified_supervisor' is caught by the substring check."""
         profile = _safe_exploration_profile(
@@ -94,11 +103,8 @@ class TestExplorationKernelBlock:
 
 
 _SELF_MOD_PATHS = [
+    "backend/core/ouroboros/daemon_narrator.py",
     "backend/core/ouroboros/daemon/controller.py",
-    "backend/core/ouroboros/vital_scan/scanner.py",
-    "backend/core/ouroboros/spinal_cord/nerve.py",
-    "backend/core/ouroboros/rem_sleep/state_machine.py",
-    "backend/core/ouroboros/rem_epoch/cycle.py",
     "backend/core/ouroboros/governance/risk_engine.py",
     "backend/core/ouroboros/governance/orchestrator.py",
     "backend/core/ouroboros/governance/governed_loop.py",
@@ -122,7 +128,7 @@ class TestExplorationSelfModificationBlock:
         profile = _safe_exploration_profile(
             files_affected=[
                 Path("backend/core/utils.py"),
-                Path("backend/core/ouroboros/rem_sleep/scheduler.py"),
+                Path("backend/core/ouroboros/daemon_narrator.py"),
             ],
         )
         result = engine.classify(profile)
@@ -268,6 +274,7 @@ class TestExplorationRulePriority:
         result = engine.classify(profile)
         assert result.reason_code == "exploration_touches_kernel"
 
+    @pytest.mark.usefixtures("kernel_closed")
     def test_kernel_rule_beats_blast_radius(self, engine: RiskEngine) -> None:
         profile = _safe_exploration_profile(
             files_affected=[Path("unified_supervisor.py")],

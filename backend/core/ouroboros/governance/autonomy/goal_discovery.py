@@ -596,9 +596,34 @@ def _from_roadmap_goals(repo_root: Path) -> List[DiscoveredWork]:
     return out
 
 
-def model_proposal_work(p: Any, *, ceiling: float = 0.0) -> DiscoveredWork:
+def _finding_ceiling(p: Any) -> Optional[float]:
+    """How heavy the fix of a sense's finding may be (``senses.findings.goal_weight``),
+    or a start it broke (``boot_repair.weight``), or None: *p* carries no record of either, or
+    the weight does not hold (above an uncovered module, below a failing test)."""
+    from backend.core import policy_file
+    from backend.core.ouroboros.governance import boot_repair, sense_provenance
+    raw = boot_repair.weight(p)
+    if raw is None:
+        if sense_provenance.from_mapping((p.evidence or {}).get(sense_provenance.EVIDENCE_KEY)) is None:
+            return None
+        raw = ((policy_file.section("senses") or {}).get("findings") or {}).get("goal_weight")
+    if not isinstance(raw, (int, float)):
+        return None
+    return float(raw) if _KIND_WEIGHT["uncovered_module"] < raw < _KIND_WEIGHT["ambient_red"] else None
+
+
+def _proposal_work(p: Any) -> DiscoveredWork:
+    """The work of the inbox's proposal *p*, weighed: a sense's finding is
+    measured, so it outranks a module without a test; a model's idea does not."""
+    ceiling = _finding_ceiling(p)
+    if ceiling is None:
+        return model_proposal_work(p, ceiling=_proposal_weight_ceiling())
+    return model_proposal_work(p, ceiling=ceiling, floor=_KIND_WEIGHT["uncovered_module"])
+
+
+def model_proposal_work(p: Any, *, ceiling: float = 0.0, floor: float = 0.0) -> DiscoveredWork:
     """The work a model's proposal *p* (``proposal_inbox.Proposal``) is, weighed
-    under *ceiling*. Its ``goal_id`` is the id the work keeps as a signed goal,
+    from *floor* to *ceiling* by its own score. Its ``goal_id`` is the id the work keeps as a signed goal,
     so a producer that must name that goal later (``sense_provenance``) asks
     here rather than deriving it a second way."""
     target = p.target_file.replace("\\", "/")
@@ -607,7 +632,7 @@ def model_proposal_work(p: Any, *, ceiling: float = 0.0) -> DiscoveredWork:
         subject_file=target,
         kind="model_proposal",
         evidence=f"{p.producer}: {p.rationale or p.description}"[:300],
-        weight=ceiling * max(0.0, min(1.0, float(p.score))),
+        weight=floor + (ceiling - floor) * max(0.0, min(1.0, float(p.score))),
         detail={
             "description": p.description,
             "rationale": p.rationale,
@@ -626,12 +651,11 @@ def _from_proposal_inbox(repo_root: Path) -> List[DiscoveredWork]:
     out: List[DiscoveredWork] = []
     try:
         from backend.core.ouroboros.governance.autonomy.proposal_inbox import pending
-        ceiling = _proposal_weight_ceiling()
         for p in pending(repo_root):
             target = p.target_file.replace("\\", "/")
             if _is_governance(target):
                 continue
-            out.append(model_proposal_work(p, ceiling=ceiling))
+            out.append(_proposal_work(p))
     except Exception as exc:  # noqa: BLE001 — a source may never break a pass
         logger.warning("[GoalDiscovery] proposal inbox unreadable: %r", exc)
     return out

@@ -22,6 +22,7 @@ from typing import Any, Dict, List
 
 import pytest
 
+from tests.support.painted_stand_in import recorded
 from tests.support.vision_brain_policy import vision_on_the_mind  # noqa: F401 -- the fixture
 
 #: These test J-Prime's path: the brain the policy names for looks is pinned to it.
@@ -39,7 +40,7 @@ NAMES = ("JARVIS_VISION_MODEL_NAME", "JARVIS_LOCAL_VISION_URL", "JARVIS_LOCAL_VI
 def _jpeg(size=(1536, 960)) -> bytes:
     buf = io.BytesIO()
     Image.new("RGB", size, (30, 120, 200)).save(buf, "JPEG")
-    return buf.getvalue()
+    return recorded(buf.getvalue())
 
 
 class Mind:
@@ -188,7 +189,7 @@ async def test_the_shared_vision_request_raises_the_reason_when_nothing_answers(
 
     mind.status = 503
     with pytest.raises(RuntimeError, match="DOUBLEWORD_VISION_MODEL"):
-        await PrimeClient.send_vision_request(object(), "AAAA", "?")
+        await PrimeClient.send_vision_request(object(), base64.b64encode(_jpeg()).decode(), "?")
 
 
 async def test_with_no_one_to_ask_the_shared_request_says_so_before_any_request():

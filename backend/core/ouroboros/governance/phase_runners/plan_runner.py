@@ -28,13 +28,14 @@ from the orchestrator module.
 14. Self-Evolution P2 (module-level + auto-documentation)
 15. Pre-GENERATE cooperative cancellation check (``user_cancelled``)
 
-## Five terminal exit paths
+## Terminal exit paths
 
 * ``plan_required_unavailable`` (no plan but review required)
-* ``plan_review_unavailable`` (provider missing OR gate infra failed
-  in "review required" mode)
-* ``plan_rejected`` (human reviewer said no)
-* ``plan_approval_expired`` (timeout, strict mode)
+* every ``plan_gate.Verdict`` but APPROVED: ``plan_rejected``,
+  ``plan_approval_expired``, ``deferred_approval_channel``,
+  ``user_cancelled``, ``plan_review_unavailable`` (the controller or the
+  plan's digest failed) and ``plan_policy_unreadable`` (the policy does
+  not hold)
 * ``user_cancelled`` (cooperative /cancel between PLAN and GENERATE)
 
 ## Success path — ``next_phase = GENERATE``

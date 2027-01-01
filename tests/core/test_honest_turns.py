@@ -415,10 +415,9 @@ def _processor(monkeypatch, path, reply, *, actions=None, cancel_after=None):
 
     monkeypatch.setenv(vm.PATH_ENV, str(path))
     hashing = _StdlibHashingEmbedder()
-    monkeypatch.setattr(vm.VoiceMemory, "_vectors_of", lambda self, t: None if not t else [
-        __import__("numpy").asarray(v, dtype="float32") for v in hashing.embed(t)])
-    monkeypatch.setattr(vm.VoiceMemory, "_model", lambda self: "hashing")
     vm.reset_for_tests()
+    store = vm.get_voice_memory()
+    store._embed_override, store._model_override = hashing.embed, "hashing"
     proc = ucp.UnifiedCommandProcessor.__new__(ucp.UnifiedCommandProcessor)
     proc._dedup_cache, proc._dedup_inflight = {}, {}
     proc._dedup_ttl, proc._dedup_max = 60.0, 10

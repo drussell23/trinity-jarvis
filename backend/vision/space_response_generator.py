@@ -14,7 +14,7 @@ from .workspace_analyzer import (
     ActivityType,
     ActivityPattern,
 )
-from .yabai_space_detector import YabaiStatus
+from backend.vision.yabai_space_detector import YabaiStatus
 
 logger = logging.getLogger(__name__)
 

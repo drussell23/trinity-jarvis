@@ -100,7 +100,7 @@ def test_a_background_command_runs_as_its_own_task_and_ends_cleanly(held):
         await until(lambda: not lane.running("s-1"))
         return task_id, why, running, seen, cp.in_background()
     task_id, why, running, seen, outside = run(go())
-    assert task_id == "t-1" and why == "" and running == [("t-1", "s-1", "/ask why")]
+    assert task_id == "bg-1" and why == "" and running == [("bg-1", "s-1", "/ask why")]
     assert seen == [True] and outside is False
 
 
@@ -118,8 +118,8 @@ def test_each_surface_has_its_own_cap_and_a_refusal_says_what_runs(held):
         return a, b, c, other, seen
     a, b, c, other, seen = run(go())
     assert seen == (["/ask a", "/ask b"], ["/ask d"])                    # each surface sees its own
-    assert a[0] and b[0] and c == (None, "2 background commands are already running here (t-1, t-2): /cancel one, or wait")
-    assert other[0] == "t-3"                                               # a refusal used no id
+    assert a[0] and b[0] and c == (None, "2 background commands are already running here (bg-1, bg-2): /cancel one, or wait")
+    assert other[0] == "bg-3"                                               # a refusal used no id
 
 
 def test_cancel_stops_only_this_surfaces_commands_or_the_one_named(held):
@@ -139,7 +139,7 @@ def test_cancel_stops_only_this_surfaces_commands_or_the_one_named(held):
         lane.start("s-1", "/btw b", waiter("b"), limit=4)
         lane.start("s-2", "/ask c", waiter("c"), limit=4)
         await asyncio.sleep(0.02)                                          # each is running, waiting on its provider
-        named = [r.task_id for r in lane.cancel("s-1", "t-2")]
+        named = [r.task_id for r in lane.cancel("s-1", "bg-2")]
         await until(lambda: stopped_inside == ["b"])
         rest = [r.task_id for r in lane.cancel("s-1")]
         await until(lambda: len(stopped_inside) == 2)
@@ -148,7 +148,7 @@ def test_cancel_stops_only_this_surfaces_commands_or_the_one_named(held):
         lane.cancel("s-2")
         return named, rest, left, stopped
     named, rest, left, stopped = run(go())
-    assert named == ["t-2"] and rest == ["t-1"] and left == ["t-3"] and stopped == ["b", "a"]
+    assert named == ["bg-2"] and rest == ["bg-1"] and left == ["bg-3"] and stopped == ["b", "a"]
 
 
 def test_a_failing_background_command_is_logged_and_leaves_the_lane(held, caplog):
@@ -160,7 +160,7 @@ def test_a_failing_background_command_is_logged_and_leaves_the_lane(held, caplog
         return cp.background().running(None)
     with caplog.at_level("WARNING"):
         assert run(go()) == []
-    assert any("background t-1 (/ask x) failed" in r.getMessage() for r in caplog.records)
+    assert any("background bg-1 (/ask x) failed" in r.getMessage() for r in caplog.records)
 
 
 # ------------------------------------------------------------------ the cockpit's queue
@@ -328,12 +328,12 @@ def test_at_the_terminal_a_refusal_is_said_and_a_serial_command_is_not_backgroun
         cp.background().cancel(None)
         return refused, serial, r._printed
     refused, serial, printed = run(go())
-    assert refused is True and serial is False and "already running here (t-1)" in printed[-1]
+    assert refused is True and serial is False and "already running here (bg-1)" in printed[-1]
 
 
 def test_inside_its_task_a_background_command_runs_inline(held):
     async def go():
-        token = cp._IN_BACKGROUND.set("t-9")
+        token = cp._IN_BACKGROUND.set("bg-9")
         try:
             return repl()._run_in_background("/ask why")
         finally:
@@ -369,7 +369,7 @@ def test_cancel_stops_this_surfaces_background_commands_before_any_operation(hel
         cp.background().cancel("s-2")
         return h, left
     h, left = run(go())
-    assert h._ops == [] and left == ["/btw what"] and h._printed[-1].endswith("stopped /ask (t-1)[/]")
+    assert h._ops == [] and left == ["/btw what"] and h._printed[-1].endswith("stopped /ask (bg-1)[/]")
 
 
 def test_cancel_names_one_background_command(held):
@@ -378,13 +378,13 @@ def test_cancel_names_one_background_command(held):
         forever = asyncio.Event()
         cp.background().start(None, "/ask a", forever.wait, limit=2)
         cp.background().start(None, "/ask b", forever.wait, limit=2)
-        await h._plane_cancel(cp.CommandEnvelope("/cancel t-2"))
-        await h._plane_cancel(cp.CommandEnvelope("/cancel t-7"))
+        await h._plane_cancel(cp.CommandEnvelope("/cancel bg-2"))
+        await h._plane_cancel(cp.CommandEnvelope("/cancel bg-7"))
         left = [r.task_id for r in cp.background().running(None)]
         cp.background().cancel(None)
         return h, left
     h, left = run(go())
-    assert left == ["t-1"] and "(t-2)" in h._printed[0] and h._printed[1] == "[dim]nothing running here as t-7[/dim]"
+    assert left == ["bg-1"] and "(bg-2)" in h._printed[0] and h._printed[1] == "[dim]nothing running here as bg-7[/dim]"
     assert h._ops == []
 
 

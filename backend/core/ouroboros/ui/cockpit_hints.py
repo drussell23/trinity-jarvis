@@ -22,6 +22,7 @@ Pure, like :mod:`cockpit_render`.
 
 from __future__ import annotations
 
+import re
 from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
 from backend.core.ouroboros.ui.cockpit_blocks import PHASE_VERBS, duration, usd
@@ -31,6 +32,9 @@ from backend.core.ouroboros.ui.cockpit_view_model import CockpitViewModel, Execu
 Fields = Tuple[str, ...]
 Rule = Callable[[CockpitViewModel, HintFacts], Fields]
 CHILD_GLYPH = "⎿"
+#: Leads the tab's title while anything waits for the operator (a tab cuts
+#: its title at the end, so the mark is first).
+NEEDS_MARK = "●"
 
 
 def _plural(n: int, one: str, many: str) -> str:
@@ -43,6 +47,19 @@ def _backlog(vm: CockpitViewModel) -> Fields:
 
 def _count(nodes: Sequence[ExecutionNode]) -> int:
     return sum(1 + _count(node.children) for node in nodes)
+
+
+def tab_title(vm: CockpitViewModel) -> str:
+    """What the terminal's tab says (spec §14 row 18, §15 feature 3):
+    ``O+V · jarvis · 1 op``, and while anything waits for the operator
+    ``● O+V · jarvis · 1 op · 1 needs you``. The repo is its folder's name,
+    whichever system's separators the daemon's path has."""
+    repo = re.split(r"[\\/]", vm.repo_root.rstrip("\\/"))[-1]
+    live, needs = len(vm.live_ops), int(vm.hints.needs_you)
+    fields = ["O+V"] + ([repo] if repo else []) + ([_plural(live, "op", "ops")] if live else [])
+    if needs > 0:
+        fields.append(f"{needs} needs you")
+    return (f"{NEEDS_MARK} " if needs > 0 else "") + FIELD_SEP.join(fields)
 
 
 def tree_shown(vm: CockpitViewModel) -> bool:
@@ -121,6 +138,11 @@ def _memory(vm: CockpitViewModel, h: HintFacts) -> Fields:
     return ("memory tight", _plural(shed, "optional part", "optional parts") + " shed") if shed > 0 else ()
 
 
+def _month(vm: CockpitViewModel, h: HintFacts) -> Fields:
+    m = h.month_past_soft
+    return (f"{usd(m.spent)} spent this month", f"paid calls stop at {usd(m.limit)}") if m else ()
+
+
 def _grant(vm: CockpitViewModel, h: HintFacts) -> Fields:
     m = h.grant_in_use
     return (f"grant {usd(m.spent)} of {usd(m.limit)} this month",) if m else ()
@@ -147,7 +169,7 @@ def _idle_right(vm: CockpitViewModel, h: HintFacts) -> Fields:
 #: What each right-hand state says, in the order used where policy is silent.
 RIGHT_RULES: Mapping[str, Rule] = {
     "credit_low": _credit, "autonomous_spent": _spent, "grant_ceiling": _ceiling,
-    "close_to_cap": _near_cap, "memory_tight": _memory, "grant": _grant,
+    "close_to_cap": _near_cap, "memory_tight": _memory, "month_soft": _month, "grant": _grant,
     "hearing_live": _hearing, "agents": _agents_right, "ops": _ops, "idle": _idle_right,
 }
 
@@ -263,5 +285,5 @@ def pause_targets(vm: CockpitViewModel, ref: str) -> Tuple[str, ...]:
     return _under(found) if found is not None else ()
 
 
-__all__ = ["CHILD_GLYPH", "LEFT_RULES", "RIGHT_RULES", "agent_lines", "hint_state", "pause_targets", "ranked",
-           "tree_shown"]
+__all__ = ["CHILD_GLYPH", "LEFT_RULES", "NEEDS_MARK", "RIGHT_RULES", "agent_lines", "hint_state", "pause_targets",
+           "ranked", "tab_title", "tree_shown"]

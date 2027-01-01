@@ -186,6 +186,13 @@ def registered() -> List[Item]:
     return list(_REGISTRY.values())
 
 
+def probe_of(key: str) -> Optional[Probe]:
+    """The probe of the registered item *key*, for whoever exercises one
+    item again (``voice_readiness.follow``); None when there is none."""
+    found = {item.key: item for item in registered()}.get(key)
+    return found.probe if found is not None else None
+
+
 async def _run_one(item: Item, limit: float) -> Result:
     started = time.monotonic()
     try:
@@ -217,7 +224,19 @@ async def run(extra: Iterable[Item] = ()) -> Report:
 
     results = await asyncio.gather(*(
         skipped(item) if key in skip else _run_one(item, limit) for key, item in items.items()))
-    return Report(tuple(results), time.monotonic() - started)
+    return _published(Report(tuple(results), time.monotonic() - started))
+
+
+def _published(report: Report) -> Report:
+    """A report is the checklist's half of the one statement of health
+    (``health_snapshot``): published where it is made, so no surface shows
+    a health that leaves it out."""
+    try:
+        from backend.core import health_snapshot
+        health_snapshot.checked(report)
+    except Exception:  # noqa: BLE001 -- the report still stands
+        logger.debug("[FlightCheck] report not published", exc_info=True)
+    return report
 
 
 def lines(report: Report) -> List[Tuple[str, str, str]]:
@@ -261,12 +280,17 @@ async def _probe_mind(limit: float) -> Outcome:
 
 
 async def _probe_voice(limit: float) -> Outcome:
-    """The voice renders: the persona's line from the engines that speak it
-    (trinity_voice_coordinator.render_speech) -- produced, not played, so
-    the check is silent."""
+    """The voice works: the audio service that speaks says its voice is
+    ready (``voice_readiness.daemon_voice_state``), else the persona's line
+    renders from the other engines (trinity_voice_coordinator.render_speech)
+    -- produced, not played, so the check is silent. Not a verdict for the
+    session: ``voice_readiness.follow`` asks again until it passes."""
     voice_muted = await import_off_loop("backend.core.voice_mute", "voice_muted")
     if voice_muted():
         return Outcome(Status.LIMITED, "muted by the operator", "unmute to hear JARVIS")
+    from backend.core import voice_readiness
+    if voice_readiness.daemon_voice_state() == "ready":    # the service that speaks says it can
+        return Outcome(Status.GO, "the audio service's voice is ready")
     render_speech = await import_off_loop("backend.core.trinity_voice_coordinator", "render_speech")
     rendered = await render_speech("Ready.", timeout=limit)
     if rendered is None:

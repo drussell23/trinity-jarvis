@@ -54,6 +54,15 @@ def _kernel_lock_holder() -> Optional[int]:
         return None
 
 
+def _identity() -> Any:
+    """``process_identity``: the one answer to who listens on a port."""
+    try:
+        from backend.core import process_identity
+    except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+        from core import process_identity  # type: ignore[no-redef]
+    return process_identity
+
+
 class ProcessState(str, Enum):
     """Process lifecycle states."""
     NOT_STARTED = "not_started"
@@ -459,141 +468,20 @@ class EnterpriseProcessManager:
             return {"occupied": True, "state": "error", "blocking": True, "details": str(e)}
 
     async def _get_port_pid(self, port: int) -> Dict[str, Any]:
-        """
-        Get PID and process name for a port.
+        """Who holds *port*: the PID and name of the process LISTENING on it,
+        never this process or its parent.
 
-        v109.0: CRITICAL FIX - Only get PIDs in LISTEN state.
-        v109.8: ENHANCED - Multi-layer fallback for comprehensive PID detection.
-
-        Detection layers:
-        1. lsof -sTCP:LISTEN (primary - safe, only listeners)
-        2. lsof without LISTEN filter (fallback for CLOSE_WAIT, FIN_WAIT, etc.)
-        3. psutil.net_connections (final fallback - catches orphaned sockets)
-
-        This prevents the supervisor from detecting itself as a port conflict
-        while still catching zombie processes in non-LISTEN states.
-        """
-        current_pid = os.getpid()
-        parent_pid = os.getppid()
-
-        # Layer 1: Try LISTEN filter first (safest, avoids self-detection)
-        pid, name = await self._get_port_pid_lsof(port, listen_only=True)
-        if pid and pid not in (current_pid, parent_pid):
-            logger.debug(f"[v109.8] Port {port}: Found LISTEN PID {pid} ({name})")
-            return {"pid": pid, "name": name}
-
-        # Layer 2: Fallback - Check ALL socket states (CLOSE_WAIT, FIN_WAIT, etc.)
-        # This catches zombie connections that aren't in LISTEN state
-        pid, name = await self._get_port_pid_lsof(port, listen_only=False)
-        if pid and pid not in (current_pid, parent_pid):
-            logger.info(
-                f"[v109.8] Port {port}: Found non-LISTEN PID {pid} ({name}) via lsof fallback"
-            )
-            return {"pid": pid, "name": name}
-
-        # Layer 3: Final fallback - Use psutil for comprehensive detection
-        pid, name = await self._get_port_pid_psutil(port)
-        if pid and pid not in (current_pid, parent_pid):
-            logger.info(
-                f"[v109.8] Port {port}: Found PID {pid} ({name}) via psutil fallback"
-            )
-            return {"pid": pid, "name": name}
-
-        logger.debug(f"[v109.8] Port {port}: No owning PID found via any method")
-        return {"pid": None, "name": None}
-
-    async def _get_port_pid_lsof(
-        self, port: int, listen_only: bool = True
-    ) -> tuple[Optional[int], Optional[str]]:
-        """
-        v109.8: Get PID using lsof with configurable LISTEN filter.
-
-        Args:
-            port: Port number to check
-            listen_only: If True, only return LISTEN PIDs (safer). If False, return any.
-
-        Returns:
-            Tuple of (pid, process_name) or (None, None)
-        """
-        try:
-            # Build command based on filter mode
-            if listen_only:
-                cmd = ["lsof", "-i", f":{port}", "-sTCP:LISTEN", "-t"]
-            else:
-                # Get all TCP states but prioritize server-side states
-                cmd = ["lsof", "-i", f":{port}", "-t"]
-
-            proc = await asyncio.create_subprocess_exec(
-                *cmd,
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=5.0)
-
-            if not stdout:
-                return None, None
-
-            pids = stdout.decode().strip().split('\n')
-            current_pid = os.getpid()
-            parent_pid = os.getppid()
-
-            for pid_str in pids:
-                if not pid_str.strip():
-                    continue
-                try:
-                    pid = int(pid_str.strip())
-                except ValueError:
-                    continue
-
-                # Skip self and parent
-                if pid in (current_pid, parent_pid):
-                    continue
-
-                # Get process name
-                name = await self._get_process_name(pid)
-                return pid, name
-
-            return None, None
-
-        except Exception as e:
-            logger.debug(f"[v109.8] lsof error for port {port}: {e}")
-            return None, None
-
-    async def _get_port_pid_psutil(self, port: int) -> tuple[Optional[int], Optional[str]]:
-        """
-        v109.8: Get PID using psutil.net_connections as final fallback.
-
-        This catches cases where lsof fails but psutil can still see the socket.
-        Particularly useful for:
-        - Orphaned sockets from crashed processes
-        - UDP ports (lsof TCP filters miss these)
-        - Race conditions where process is exiting
-        """
-        try:
-            import psutil
-
-            current_pid = os.getpid()
-            parent_pid = os.getppid()
-
-            # Check all network connections
-            for conn in psutil.net_connections(kind='inet'):
-                # Check both local and foreign addresses
-                if conn.laddr and conn.laddr.port == port:
-                    if conn.pid and conn.pid not in (current_pid, parent_pid):
-                        try:
-                            proc = psutil.Process(conn.pid)
-                            return conn.pid, proc.name()
-                        except (psutil.NoSuchProcess, psutil.AccessDenied):
-                            continue
-
-            return None, None
-
-        except ImportError:
-            logger.debug("[v109.8] psutil not available for fallback PID detection")
-            return None, None
-        except Exception as e:
-            logger.debug(f"[v109.8] psutil error for port {port}: {e}")
-            return None, None
+        Only a listener holds a port. Until 2026-12-29 three fallbacks took
+        any process with a connection to it, so with no listener to be found
+        (this process's own port, or a socket it may not read) a mere client
+        was named as the owner, and could be stopped as one. None now means
+        what it says; the caller waits for the port instead."""
+        listening = await asyncio.to_thread(_identity().listener_pids, [port])
+        others = sorted(listening - {os.getpid(), os.getppid()})
+        if not others:
+            logger.debug(f"Port {port}: no other process listens on it")
+            return {"pid": None, "name": None}
+        return {"pid": others[0], "name": await self._get_process_name(others[0])}
 
     async def _get_process_name(self, pid: int) -> Optional[str]:
         """Get process name for a PID."""
@@ -658,14 +546,13 @@ class EnterpriseProcessManager:
         """
         Clean up a port for reuse.
 
-        v109.8: Enhanced with multi-layer cleanup and fallback strategies.
+        Only the process listening on the port is ever stopped.
 
         Handles:
         1. LISTEN state: Kill process with SIGTERM, escalate to SIGKILL
         2. TIME_WAIT state: Wait for OS to release (up to max_wait)
-        3. CLOSE_WAIT/FIN_WAIT: Find and kill holding process
-        4. Orphaned sockets: Use psutil fallback
-        5. Process not responding: Force kill
+        3. No listener to be found: Wait for the port, stop nobody
+        4. Process not responding: Force kill
 
         Args:
             port: Port to clean up
@@ -700,13 +587,8 @@ class EnterpriseProcessManager:
         current_pid = os.getpid()
         parent_pid = os.getppid()
 
-        # v109.8: If primary detection found no PID, try fallback methods
+        # The listener on the port, or None: then the port is waited for below
         pid_to_kill = validation.pid
-        if pid_to_kill is None:
-            logger.info(
-                f"[v109.8] Port {port}: No PID from primary detection, trying fallbacks..."
-            )
-            pid_to_kill = await self._find_port_pid_comprehensive(port)
 
         # v109.0: CRITICAL - Multi-layer PID validation before kill
         if pid_to_kill:
@@ -728,16 +610,14 @@ class EnterpriseProcessManager:
                 )
                 return False
 
-            # Layer 2: Verify PID is actually the LISTENER (not an ESTABLISHED connection)
-            # v109.8: Skip this check for non-LISTEN states (we're explicitly cleaning orphans)
-            if validation.socket_state == "LISTEN":
-                listener_check = await self._verify_pid_is_listener(port, pid_to_kill)
-                if not listener_check:
-                    logger.warning(
-                        f"[v109.0] SAFETY: PID {pid_to_kill} is not the LISTEN owner of port {port} "
-                        f"- skipping cleanup to avoid killing wrong process"
-                    )
-                    return False
+            # Layer 2: it listens on the port NOW, whatever state was read. The
+            # state is "timeout", "error" or "unknown" exactly when the least is known.
+            if not await self._verify_pid_is_listener(port, pid_to_kill):
+                logger.warning(
+                    f"SAFETY: PID {pid_to_kill} does not listen on port {port} "
+                    f"({validation.socket_state}) - not stopped"
+                )
+                return False
 
             # Layer 3: Process name sanity check
             # v109.3: CRITICAL FIX - Only protect SYSTEM processes and the SUPERVISOR
@@ -809,51 +689,6 @@ class EnterpriseProcessManager:
                 return await self._wait_for_port_release(port, remaining_wait)
 
         return False
-
-    async def _find_port_pid_comprehensive(self, port: int) -> Optional[int]:
-        """
-        v109.8: Comprehensive PID search using multiple methods.
-
-        This is a fallback when primary detection fails.
-        """
-        current_pid = os.getpid()
-        parent_pid = os.getppid()
-
-        # Method 1: lsof without LISTEN filter (catches CLOSE_WAIT, FIN_WAIT, etc.)
-        pid, _ = await self._get_port_pid_lsof(port, listen_only=False)
-        if pid and pid not in (current_pid, parent_pid):
-            logger.debug(f"[v109.8] Found PID {pid} via lsof fallback for port {port}")
-            return pid
-
-        # Method 2: psutil (catches edge cases lsof misses)
-        pid, _ = await self._get_port_pid_psutil(port)
-        if pid and pid not in (current_pid, parent_pid):
-            logger.debug(f"[v109.8] Found PID {pid} via psutil for port {port}")
-            return pid
-
-        # Method 3: fuser command (alternative to lsof, works on some systems)
-        try:
-            proc = await asyncio.create_subprocess_exec(
-                "fuser", f"{port}/tcp",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, stderr = await asyncio.wait_for(proc.communicate(), timeout=5.0)
-            # fuser outputs to stderr on some systems
-            output = (stdout or stderr or b"").decode().strip()
-            if output:
-                for pid_str in output.split():
-                    try:
-                        pid = int(pid_str.strip())
-                        if pid not in (current_pid, parent_pid):
-                            logger.debug(f"[v109.8] Found PID {pid} via fuser for port {port}")
-                            return pid
-                    except ValueError:
-                        continue
-        except Exception as e:
-            logger.debug(f"[v109.8] fuser fallback failed: {e}")
-
-        return None
 
     async def _wait_for_port_release(self, port: int, max_wait: float) -> bool:
         """
@@ -932,49 +767,8 @@ class EnterpriseProcessManager:
             return False
 
     async def _verify_pid_is_listener(self, port: int, expected_pid: int) -> bool:
-        """
-        v109.0: Verify that a PID is actually the LISTENING process on a port.
-
-        This prevents killing the wrong process when lsof returns multiple PIDs
-        (e.g., the supervisor making health check connections).
-
-        Args:
-            port: The port to check
-            expected_pid: The PID we expect to be the listener
-
-        Returns:
-            True if expected_pid is the LISTENING process on this port
-        """
-        try:
-            # Use lsof with explicit LISTEN filter
-            proc = await asyncio.create_subprocess_exec(
-                "lsof", "-i", f":{port}", "-sTCP:LISTEN", "-t",
-                stdout=asyncio.subprocess.PIPE,
-                stderr=asyncio.subprocess.PIPE,
-            )
-            stdout, _ = await asyncio.wait_for(proc.communicate(), timeout=5.0)
-
-            if not stdout:
-                return False
-
-            listener_pids = []
-            for p in stdout.decode().strip().split('\n'):
-                if p.strip():
-                    try:
-                        listener_pids.append(int(p.strip()))
-                    except ValueError:
-                        continue
-
-            is_listener = expected_pid in listener_pids
-            logger.debug(
-                f"[v109.0] _verify_pid_is_listener: port={port}, expected_pid={expected_pid}, "
-                f"listener_pids={listener_pids}, is_listener={is_listener}"
-            )
-            return is_listener
-
-        except Exception as e:
-            logger.debug(f"[v109.0] _verify_pid_is_listener error: {e}")
-            return False
+        """Does *expected_pid* itself listen on *port*? False when that cannot be shown."""
+        return await asyncio.to_thread(_identity().listens_on, expected_pid, [port])
 
     async def _get_process_cmdline(self, pid: int) -> Optional[str]:
         """

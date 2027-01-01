@@ -30,6 +30,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, Optional
+from backend.core import ref_prefixes
 
 __all__ = ["SpendRollup", "rollup_spend", "format_spend_report"]
 
@@ -48,7 +49,7 @@ class SpendRollup:
 
 def _provider_of(op_id: str) -> str:
     """Honest heuristic — labeled '(inferred)' everywhere it surfaces."""
-    if str(op_id).startswith("dw-"):
+    if str(op_id).startswith(ref_prefixes.DOUBLEWORD_OP):
         return "doubleword(inferred)"
     return "claude(inferred)"
 

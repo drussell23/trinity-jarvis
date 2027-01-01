@@ -219,7 +219,7 @@ The `_mean_luminance()` function was also optimized with 8x subsampling (every 8
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `VISION_CAPTURE_BACKEND` | `auto` | `auto` (SHM preferred), `shm`, `sck`, `coregraphics` |
+| `VISION_CAPTURE_BACKEND` | `auto` | `auto`, `shm` (both: jarvis-sightd's stream), `sck` |
 | `VISION_CAPTURE_FPS` | `60` | Target FPS for SCK stream |
 | `VISION_SHM_POLL_SLEEP_S` | `0.001` | Base poll sleep in seconds (adaptive backoff) |
 | `VISION_FRAME_QUEUE_SIZE` | `10` | Bounded asyncio queue capacity |

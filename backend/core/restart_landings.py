@@ -25,8 +25,10 @@ and the new one has not started. :func:`before_boot` runs exactly there
 
 The witness waits for the kernel's own word (:func:`settled`, called where
 the boot has brought its components up). A kernel that dies before saying
-it has the code put back; one that is alive but silent past
-``landing_promotion.boot_settle_window_s`` is reported and left alone.
+it, or within ``landing_promotion.boot_hold_s`` after, has the code put back
+-- unless it was asked to stop (:func:`asked_to_stop`); one that is alive but silent past
+``landing_promotion.boot_settle_window_s`` is ended and put back the same way,
+and JARVIS starts again (``start_again_when_put_back``; false: it is reported and left alone).
 Either way the next boot says what happened, once (:func:`said_once`).
 
 Nothing here can fail a restart: every fault is said and the boot goes on,
@@ -43,6 +45,7 @@ import asyncio
 import logging
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence
 
@@ -52,7 +55,10 @@ logger = logging.getLogger(__name__)
 
 #: Set on the process that starts over, so an invocation applies at most once.
 APPLIED_ENV = "JARVIS_LANDINGS_APPLIED_AT"
+#: Set by ``unified_supervisor`` on the kernel its detached runner starts: a new restart must not carry it.
+REEXEC_ENV = "_JARVIS_RESTART_REEXEC"
 NAME = "landing_boot.json"
+_WORD = threading.Lock()
 
 
 def record_path() -> Path:
@@ -65,12 +71,20 @@ def policy() -> Optional[Dict[str, Any]]:
     try:
         from backend.core import policy_file
         found = policy_file.section("landing_promotion") or {}
-        apply, window = found["apply_at_restart"], float(found["boot_settle_window_s"])
+        apply, window, hold = found["apply_at_restart"], float(found["boot_settle_window_s"]), float(found["boot_hold_s"])
         if not isinstance(apply, bool):
             raise ValueError("apply_at_restart is true or false")
         if window <= 0:
             raise ValueError("boot_settle_window_s is above zero")
-        return {"apply_at_restart": apply, "boot_settle_window_s": window}
+        if hold < 0:
+            raise ValueError("boot_hold_s is zero or more")
+        words, again = found["boot_last_words_bytes"], found["start_again_when_put_back"]
+        if type(words) is not int or words < 1:
+            raise ValueError("boot_last_words_bytes is a whole number above zero")
+        if not isinstance(again, bool):
+            raise ValueError("start_again_when_put_back is true or false")
+        return {"apply_at_restart": apply, "boot_settle_window_s": window, "boot_hold_s": hold,
+                "boot_last_words_bytes": words, "start_again_when_put_back": again}
     except Exception as exc:  # noqa: BLE001
         logger.warning("[RestartLandings] landing_promotion's restart keys do not hold (%s: %s): nothing is "
                        "applied at a restart", type(exc).__name__, exc)
@@ -82,6 +96,19 @@ def _root() -> Path:
     return thin_client.repo_root()
 
 
+def _way_back(argv: Sequence[str], found: Dict[str, Any]) -> Dict[str, Any]:
+    """What the witness needs to end a frozen start, keep what it said, and
+    start JARVIS again on the last known good; {} when the policy says not to."""
+    if not found["start_again_when_put_back"]:
+        return {}
+    from backend.core import daemon_handover, session_log
+    log = session_log.active_path()
+    return {"log": str(log) if log else "", "words_bytes": found["boot_last_words_bytes"],
+            "grace_s": daemon_handover.shutdown_budget_s() + daemon_handover.kill_grace_s(),
+            "again": {"argv": [sys.executable, os.path.abspath(argv[0]), *argv[1:]], "cwd": os.getcwd(),
+                      "unset": [REEXEC_ENV, daemon_handover.PARENT_ENV], "mark": APPLIED_ENV}}
+
+
 def _witness(record: Path) -> Any:
     """Start the witness, detached, on this interpreter, isolated from the
     checkout's own imports (``-I``: it is run by its path)."""
@@ -89,6 +116,29 @@ def _witness(record: Path) -> Any:
     import subprocess
     return spawn_detached([sys.executable, "-I", str(Path(watch.__file__).resolve()), str(record)],
                           stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+async def _watched(record: Path, facts: Dict[str, Any], argv: Sequence[str], found: Dict[str, Any],
+                   witness: Callable[[Path], Any]) -> str:
+    """Write the record of a boot on what was applied and start its witness. Why there is none, or ""."""
+    try:
+        await asyncio.to_thread(watch.write_record, record, {
+            **facts, "pid": os.getpid(), "window_s": found["boot_settle_window_s"], "hold_s": found["boot_hold_s"],
+            "settled": False, **_way_back(argv, found)})
+        await asyncio.to_thread(witness, record)
+        return ""
+    except Exception as exc:  # noqa: BLE001
+        return f"no witness could be started ({type(exc).__name__}: {exc})"
+
+
+async def _taken_back(where: Path, facts: Dict[str, Any], why: str, say: Callable[[str], None]) -> bool:
+    """Nothing starts on new code unwatched: put the last known good back. Whether it is; said either way."""
+    done, how = await asyncio.to_thread(watch.roll_back_to, where, target=facts["target"], good=facts["good"],
+                                        tip=facts["tip"])
+    say(f"[Restart] {why}; {how}, and is tried again at the next restart" if done else
+        f"[Restart] the boot on the new code is NOT witnessed ({why}) and it could not be put back: {how}; "
+        "`landing_apply rollback` puts it back by hand")
+    return done
 
 
 async def before_boot(argv: Sequence[str], *, env: Optional[Dict[str, str]] = None, root: Optional[Any] = None,
@@ -119,16 +169,11 @@ async def before_boot(argv: Sequence[str], *, env: Optional[Dict[str, str]] = No
         tip, target = str(good.get("tip") or ""), str(good.get("target") or "")
         say(f"[Restart] {report.said}. Starting over on the new code; a witness will put it back if the "
             f"kernel cannot come up on it.")
-        target_record = Path(record) if record is not None else record_path()
-        try:
-            await asyncio.to_thread(watch.write_record, target_record, {
-                "root": str(where), "target": target, "good": str(good.get("sha") or ""), "tip": tip,
-                "applied": list(report.applied), "pid": os.getpid(),
-                "window_s": found["boot_settle_window_s"], "settled": False})
-            await asyncio.to_thread(witness, target_record)
-        except Exception as exc:  # noqa: BLE001 -- unwitnessed is said, not hidden; the boot still starts over
-            say(f"[Restart] the boot on the new code is NOT witnessed ({type(exc).__name__}: {exc}); "
-                "`landing_apply rollback` puts it back by hand")
+        facts = {"root": str(where), "target": target, "good": str(good.get("sha") or ""), "tip": tip,
+                 "applied": list(report.applied)}
+        unwatched = await _watched(Path(record) if record is not None else record_path(), facts, argv, found, witness)
+        if unwatched and await _taken_back(where, facts, unwatched, say):
+            return f"not applied: {unwatched}"
         environment[APPLIED_ENV] = tip or "applied"
         execv(sys.executable, [sys.executable, *argv])
         return "started over"                                # (only a stand-in for exec returns)
@@ -139,20 +184,35 @@ async def before_boot(argv: Sequence[str], *, env: Optional[Dict[str, str]] = No
         return f"not applied: {type(exc).__name__}: {exc}"
 
 
-def settled(record: Optional[Any] = None) -> bool:
-    """The kernel's word to its witness: this boot has brought its
-    components up. Written only by the kernel the record is about, and only
-    before a verdict. True when it was written. NEVER raises."""
+def _tell(word: str, record: Optional[Any]) -> bool:
+    """Write *word* into the witness's record: only the kernel the record is
+    about, only once, only before a verdict. One word at a time, so neither
+    erases the other. NEVER raises."""
     try:
         where = Path(record) if record is not None else record_path()
-        found = watch.read_record(where)
-        if found is None or int(found.get("pid") or 0) != os.getpid() or found.get("verdict") or found.get("settled"):
-            return False
-        watch.amend(where, settled=True)
+        with _WORD:
+            found = watch.read_record(where)
+            if found is None or int(found.get("pid") or 0) != os.getpid() or found.get("verdict") or found.get(word):
+                return False
+            watch.amend(where, **{word: True})
         return True
     except Exception:  # noqa: BLE001
-        logger.debug("[RestartLandings] settled not written", exc_info=True)
         return False
+
+
+def settled(record: Optional[Any] = None) -> bool:
+    """The kernel's word to its witness: this boot has brought its
+    components up. True when it was written. NEVER raises."""
+    return _tell("settled", record)
+
+
+def asked_to_stop(record: Optional[Any] = None) -> bool:
+    """The kernel's word that this stop was asked for (a signal, a closed
+    terminal, the stop command), so its exit says nothing against the code
+    it runs. Called when a shutdown begins (``core.shutdown_deadline``), off
+    the main thread: it reads and writes a file. True when it was written.
+    NEVER raises."""
+    return _tell("asked", record)
 
 
 def said_once(log: Optional[logging.Logger] = None, record: Optional[Any] = None) -> str:
@@ -166,7 +226,7 @@ def said_once(log: Optional[logging.Logger] = None, record: Optional[Any] = None
             return ""
         said = f"[RestartLandings] {found.get('said') or found['verdict']}"
         out = log or logger
-        (out.info if found["verdict"] == watch.SETTLED else out.warning)("%s", said)
+        (out.info if found["verdict"] in (watch.SETTLED, watch.STOPPED) else out.warning)("%s", said)
         watch.amend(where, said_at_boot=True)
         return said
     except Exception:  # noqa: BLE001
@@ -174,4 +234,4 @@ def said_once(log: Optional[logging.Logger] = None, record: Optional[Any] = None
         return ""
 
 
-__all__ = ["APPLIED_ENV", "before_boot", "policy", "record_path", "said_once", "settled"]
+__all__ = ["APPLIED_ENV", "asked_to_stop", "before_boot", "policy", "record_path", "said_once", "settled"]

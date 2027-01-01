@@ -245,17 +245,17 @@ def test_without_an_embedder_recall_works_by_words(tmp_path):
 
 # ---------------------------------------------------------------- one embedder in RAM
 def test_the_memory_and_the_spatial_router_share_one_embedder():
-    from backend.core.ouroboros.governance import semantic_index as si
     import inspect
+
+    from backend.core import adaptive_exemplars
     from backend.core.spatial import router
 
-    assert si.shared_embedder() is si.shared_embedder()
     # The router scores through the one exemplar engine, whose embedder is the shared one.
-    from backend.core.adaptive_exemplars import AdaptiveExemplarIndex
-    assert "shared_embedder()" in inspect.getsource(AdaptiveExemplarIndex._embedder)
-    assert "AdaptiveExemplarIndex(" in inspect.getsource(router._Gate.prepare) and "_Embedder(" not in inspect.getsource(router)
-    assert "shared_embedder" in inspect.getsource(vm.VoiceMemory._vectors_of)
-    assert "_Embedder(" not in inspect.getsource(vm)
+    assert "AdaptiveExemplarIndex(" in inspect.getsource(router._Gate.prepare)
+    for module in (adaptive_exemplars, vm):
+        assert "shared.client()" in inspect.getsource(module)
+    for module in (adaptive_exemplars, vm, router):
+        assert "semantic_index" not in inspect.getsource(module)
 
 
 # ---------------------------------------------------------------- the actions

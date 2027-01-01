@@ -78,11 +78,10 @@ def _get_virtual_memory() -> Any:
     return None
 
 
-def _get_cpu_percent(interval: float = 0.1) -> float:
-    """Safely get CPU percent."""
-    if _psutil is not None:
-        return _psutil.cpu_percent(interval=interval)
-    return 0.0
+def _get_cpu_percent() -> float:
+    """The machine's CPU use, without waiting for it."""
+    from backend.core.system_telemetry import cpu_percent
+    return cpu_percent()
 
 
 def _get_disk_usage(path: str = '/') -> Any:
@@ -262,7 +261,7 @@ class ResourceAwarenessEngine:
         try:
             # Collect metrics using helper functions
             mem = _get_virtual_memory()
-            cpu = _get_cpu_percent(interval=0.1)
+            cpu = _get_cpu_percent()
             disk = _get_disk_usage('/')
 
             if mem is None or disk is None:

@@ -241,13 +241,9 @@ async def test_stack_gets_bridge_from_built_memory(monkeypatch, tmp_path):
     assert (tmp_path / "lm" / "memory.json").exists()
 
 
-def test_both_boots_use_the_shared_constructor():
+def test_the_boot_uses_the_shared_constructor():
     harness = (_REPO / "backend/core/ouroboros/battle_test/harness.py").read_text()
     assert "learning_memory=build_learning_memory()" in harness
-    sup = (_REPO / "unified_supervisor.py").read_text()
-    assert 'getattr(self, "_learning_memory", None),' not in sup
-    assert sup.count("learning_memory=self._governance_learning_memory()") == 2
-    assert "build_learning_memory()" in sup
 
 
 def test_flag_registered_default_false():

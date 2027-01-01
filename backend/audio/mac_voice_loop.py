@@ -161,7 +161,7 @@ EVENTS = frozenset({
     "voice_sample_processed", "doubletalk", "voice_sample", "voice_sample_missing", "capture_gap",
     "raw_tap_stalled", "raw_tap_restarted", "raw_tap_restart_failed", "barge_in_candidate", "barge_in",
     "speech_started", "speech_stopped", "speech_dropped", "speech_finished", "audio_overload", "turn_end",
-    "speech_waiting", "cue_played", "cue_dropped", "tap_alignment",
+    "speech_waiting", "cue_played", "cue_dropped", "tap_alignment", "raw_feed",
 })
 
 
@@ -513,18 +513,39 @@ def voiced_spans(payload: Dict[str, Any], samples: int, basis: str) -> Optional[
         return None
 
 
+def _clock_said(clock: Any) -> str:
+    """How one tap's audio reached the daemon (``DeliveryClock``), in few words."""
+    c = clock if isinstance(clock, dict) else {}
+    return (f"waited {_num(c.get('age_ms'))} ms (most {_num(c.get('oldest_ms'))}), {c.get('queued_frames')} frames queued, "
+            f"{c.get('missing_frames')} missing of {c.get('deliveries')} deliveries")
+
+
 def _log_tap_alignment(payload: Dict[str, Any]) -> None:
-    """A turn's look at the raw-vs-processed tap alignment (numbers only):
-    said once when the alignment moved, at debug otherwise. NEVER raises."""
+    """One turn's look at how far the raw feed is behind (numbers only), with
+    how each feed's audio reached the daemon: where a delay builds up is read
+    from these lines. NEVER raises."""
     try:
-        moved = bool(payload.get("moved"))
-        (logger.info if moved else logger.debug)(
-            "[VoiceLoop] tap alignment %s %s ms (%s) on %s: this turn %s ms at PSR %s%s; %s agreeing, %s refused",
-            "moved to" if moved else "stays", _num(payload.get("alignment_ms")), payload.get("basis") or "-",
-            payload.get("route") or "-", _num(payload.get("residual_ms")), _num(payload.get("psr")),
-            " (at the sample's edge)" if payload.get("at_edge") else "", payload.get("agreeing"), payload.get("refused"))
+        logger.info("[VoiceLoop] raw feed is %s ms behind (started at %s) on %s: this turn moved it %s ms at PSR %s; "
+                    "raw %s; processed %s", _num(payload.get("alignment_ms")), _num(payload.get("baseline_ms")),
+                    payload.get("route") or "-", _num(payload.get("residual_ms")), _num(payload.get("psr")),
+                    _clock_said(payload.get("raw")), _clock_said(payload.get("processed")))
     except Exception:  # noqa: BLE001 -- a report, never a fault
         logger.debug("[VoiceLoop] tap alignment report not read", exc_info=True)
+
+
+def _log_raw_feed(payload: Dict[str, Any]) -> None:
+    """The raw feed is being restarted, must wait for that, or is given up on
+    for now (``degraded``). NEVER raises."""
+    try:
+        seen = ", ".join(f"{key} {_num(payload.get(key))}" for key in ("lag_ms", "baseline_ms", "limit_ms", "silent_ms",
+                                                                      "retry_in_ms") if payload.get(key) is not None)
+        logger.warning("[VoiceLoop] raw feed %s (%s): %s", payload.get("state"), payload.get("reason"), seen or "-")
+    except Exception:  # noqa: BLE001 -- a report, never a fault
+        logger.debug("[VoiceLoop] raw feed report not read", exc_info=True)
+
+
+#: Events that are said in the log and change nothing here.
+_ONLY_LOGGED = {"tap_alignment": _log_tap_alignment, "raw_feed": _log_raw_feed}
 
 
 def memory_state() -> str:
@@ -723,6 +744,15 @@ class HeardTracker:
         return join([" ".join(rest)] + after), join([lines[at].text] + after) if (rest or after) else ""
 
 
+def _voice_changed() -> None:
+    """The daemon's voice changed state: the checklist's voice line looks again now (``voice_readiness``)."""
+    try:
+        from backend.core import voice_readiness
+        voice_readiness.voice_changed()
+    except Exception:  # noqa: BLE001 -- the voice loop never depends on who follows it
+        pass
+
+
 class VoiceLoop:
     """Daemon events in, commands and spoken lines out."""
 
@@ -864,7 +894,8 @@ class VoiceLoop:
 
     def status(self) -> Dict[str, Any]:
         c = self.cutoff()
-        return {"echo": c.as_status(), "aec": self.aec, "aec_changes": list(self.aec_changes),
+        return {"echo": c.as_status(), "voice_health": dict(self.voice_health),
+                "aec": self.aec, "aec_changes": list(self.aec_changes),
                 "doubletalk": {"counts": dict(self.doubletalk["counts"]), "recent": list(self.doubletalk["recent"]),
                                "pending_verdicts": dict(self.pending_verdicts)},
                 "verdict_wait_ms": round(self.verdict_wait_s() * 1000, 1),
@@ -935,40 +966,25 @@ class VoiceLoop:
 
     # -- events -----------------------------------------------------------
 
+    def _on_speech_start(self, payload: Dict[str, Any]) -> None:
+        # When the user BEGAN: the daemon reports the onset after deciding
+        # it (onset_delay_ms); its pre-roll is audio kept from before it.
+        uid = str(payload.get("utterance_id") or "")
+        onset_delay_ms = _num_or_none(payload.get("onset_delay_ms"))
+        self._hearing[uid] = time.monotonic() - (onset_delay_ms or 0.0) / 1000.0
+        self._onsets[uid] = {"onset_delay_ms": onset_delay_ms,
+                             "preroll_ms": _num_or_none(payload.get("preroll_ms"))}
+        while len(self._onsets) > 64:
+            del self._onsets[next(iter(self._onsets))]
+        self._activity(voice_activity.HEARING)
+        self._spawn(_ready_vectors())
+
     async def handle(self, kind: str, payload: Dict[str, Any], binary: bytes = b"") -> None:
         """One daemon event (type, JSON payload, binary payload)."""
         if kind == "status":
-            graph = payload.get("graph") or {}
-            self.device = str(graph.get("input_device") or self.device)
-            from backend.core.command_identity import CaptureDevice
-            self.input_device = CaptureDevice.from_graph(graph) or self.input_device
-            asr = payload.get("asr_context") if isinstance(payload.get("asr_context"), dict) else {}
-            if asr.get("profile"):
-                self.asr_profile = str(asr["profile"])
-            if "weight_per_token" in asr:
-                self.asr_weight = _figure(asr.get("weight_per_token"))
-            self._remind_learning(self.input_device)
-            if isinstance(payload.get("aec"), dict):
-                self._on_aec(payload["aec"])
-            self._on_taps(payload.get("taps"))
-            await self._sync_aec_threshold()
-            # A local model leaves RAM while the Mac thrashes (the audio's own
-            # deadlines are what pays for it): subscribed once, idempotent.
-            from backend.core import local_model_residency
-
-            local_model_residency.ensure_registered()
-            _engage_model_pin()
+            await self._on_status(payload)
         elif kind == "speech_start":
-            # When the user BEGAN: the daemon reports the onset after deciding
-            # it (onset_delay_ms); its pre-roll is audio kept from before it.
-            uid = str(payload.get("utterance_id") or "")
-            onset_delay_ms = _num_or_none(payload.get("onset_delay_ms"))
-            self._hearing[uid] = time.monotonic() - (onset_delay_ms or 0.0) / 1000.0
-            self._onsets[uid] = {"onset_delay_ms": onset_delay_ms,
-                                 "preroll_ms": _num_or_none(payload.get("preroll_ms"))}
-            while len(self._onsets) > 64:
-                del self._onsets[next(iter(self._onsets))]
-            self._activity(voice_activity.HEARING)
+            self._on_speech_start(payload)
         elif kind == "transcript_partial":
             # The words so far, as the recogniser has them: what a display
             # shows while the user is still speaking -- and what a held onset
@@ -1000,8 +1016,8 @@ class VoiceLoop:
             self._on_sample_missing(payload)
         elif kind == "capture_gap":
             logger.warning("[VoiceLoop] capture gap: the daemon lost %s frames", payload.get("lost_frames"))
-        elif kind == "tap_alignment":
-            _log_tap_alignment(payload)
+        elif kind in ("tap_alignment", "raw_feed"):
+            _ONLY_LOGGED[kind](payload)
         elif kind == "raw_tap_stalled":
             # The daemon's differential watchdog: the raw tap (voice samples)
             # stopped while the processed tap went on; it is warm-restarting it.
@@ -1202,6 +1218,49 @@ class VoiceLoop:
         # The daemon's reason as it said it (what a log is searched for), then in words.
         logger.warning("[VoiceLoop] turn %s has no voice sample: %s -- %s", uid, reason, _missing_said(reason, payload))
         self._samples[uid] = _Sample(wav=None, contamination=None, basis="", missing=reason)
+
+    async def _on_status(self, payload: Dict[str, Any]) -> None:
+        """The daemon's whole state (on attach, and on every change of it)."""
+        graph = payload.get("graph") or {}
+        self.device = str(graph.get("input_device") or self.device)
+        from backend.core.command_identity import CaptureDevice
+        self.input_device = CaptureDevice.from_graph(graph) or self.input_device
+        asr = payload.get("asr_context") if isinstance(payload.get("asr_context"), dict) else {}
+        if asr.get("profile"):
+            self.asr_profile = str(asr["profile"])
+        if "weight_per_token" in asr:
+            self.asr_weight = _figure(asr.get("weight_per_token"))
+        self._remind_learning(self.input_device)
+        if isinstance(payload.get("aec"), dict):
+            self._on_aec(payload["aec"])
+        self._on_taps(payload.get("taps"))
+        self._on_voice_health(payload.get("voice"))
+        await self._sync_aec_threshold()
+        # A local model leaves RAM while the Mac thrashes (the audio's own
+        # deadlines are what pays for it): subscribed once, idempotent.
+        from backend.core import local_model_residency
+
+        local_model_residency.ensure_registered()
+        _engage_model_pin()
+
+    #: Whether the daemon can speak, as it last said (replaced whole, never changed in place).
+    voice_health: Dict[str, Any] = {}
+
+    def _on_voice_health(self, voice: Any) -> None:
+        """Whether the daemon can speak (status ``voice.health``), said when it
+        changes. It never says anything of the microphone: a voice that cannot
+        render leaves JARVIS listening."""
+        found = voice.get("health") if isinstance(voice, dict) else None
+        if not isinstance(found, dict) or found == self.voice_health:
+            return
+        before, self.voice_health = self.voice_health.get("state"), dict(found)
+        state = found.get("state")
+        if state == before:
+            return
+        _voice_changed()
+        say = logger.warning if state in ("degraded", "missing") else logger.info
+        say("[VoiceLoop] the voice is %s%s (was %s; lines end by: %s); the microphone does not depend on it",
+            state, f": {found['reason']}" if found.get("reason") else "", before, found.get("ended_by"))
 
     def _on_taps(self, taps: Any) -> None:
         """The daemon's per-tap delivery (status ``taps``): logged once the raw
@@ -1774,7 +1833,7 @@ class VoiceLoop:
             # daemon heard the user begin and when the words arrived.
             async with turn_trace.turn(command_id, text=text, speech_started=heard_at, utterance=uid,
                                        speech_ms=payload.get("speech_ms"), words_at=words_at,
-                                       prelude=prelude,
+                                       prelude=prelude, speaker=check,
                                        speech_ended_ago_ms=payload.get("ended_ago_ms"),
                                        voiced_ms=payload.get("voiced_ms"),
                                        endpoint_wait_ms=payload.get("endpoint_wait_ms"),
@@ -2242,6 +2301,8 @@ _MISSING_REASONS = {
     "raw_overwritten": "the raw ring overwrote the turn before it was read",
     "raw_tap_behind": "the raw tap stopped delivering before the turn's end",
     "raw_tap_silent": "the raw tap has delivered nothing",
+    "raw_wait_timeout": "the raw feed is too far behind to wait for",
+    "slice_misaligned": "the raw audio cut for the turn holds the room, not the speech: not scored",
     "no_processed_time": "the processed tap has no time for the turn",
     "empty_span": "the turn is empty on the raw tap",
 }
@@ -2430,6 +2491,22 @@ def _num_or_none(value: Any) -> Optional[float]:
         return None
 
 
+async def _ready_vectors() -> None:
+    """The user began to speak: the embedder, which leaves when idle, is
+    started now and not by the question (it takes longer to start than a
+    question waits), and what could not warm without it is warmed. NEVER raises."""
+    try:
+        from backend.core import turn_kind
+        from backend.core.embedder import shared
+        from backend.core.spatial import router
+
+        shared.client().prewarm()
+        await router.warm_again()
+        await turn_kind.warm_again()
+    except Exception as exc:  # noqa: BLE001 -- the turn is answered without vectors
+        logger.debug("[VoiceLoop] no vectors for this turn: %r", exc)
+
+
 async def _warm_first_turn() -> None:
     """What the first spoken turn would otherwise load while the user waits
     (2026-11-12 01:29: the spatial router's embedding model loaded inside the
@@ -2466,7 +2543,7 @@ def install(link: Any, *, processor: Any = None, matcher: Any = None) -> VoiceLo
     link._config = lambda: {**base(), **loop.extra_config()}
 
     async def reconfigure() -> Any:
-        return await link._send({"type": "configure", "config": link._config()})
+        return await link.send({"type": "configure", "config": link._config()})
     loop.reconfigure = reconfigure
     if hasattr(link, "barge_in_verdict"):
         loop.barge_verdict = link.barge_in_verdict

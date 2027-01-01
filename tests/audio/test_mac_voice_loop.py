@@ -206,7 +206,7 @@ def test_installing_the_voice_loop_boots_the_voice_authority(monkeypatch: pytest
         def on(self, kind: str, fn: Any) -> None:
             pass
 
-        async def _send(self, msg: Dict[str, Any]) -> None:
+        async def send(self, msg: Dict[str, Any]) -> None:
             pass
 
     async def go() -> None:
@@ -240,7 +240,7 @@ def test_the_first_turns_warm_up_runs_to_its_end_without_a_paid_provider(monkeyp
         def on(self, kind: str, fn: Any) -> None:
             pass
 
-        async def _send(self, msg: Dict[str, Any]) -> None:
+        async def send(self, msg: Dict[str, Any]) -> None:
             pass
 
     async def go() -> None:
@@ -465,7 +465,7 @@ def test_the_canceller_threshold_is_the_calibrated_cutoff() -> None:
         def on(self, k: str, h: Any) -> None:
             self.handlers.append(h)
 
-        async def _send(self, p: Dict[str, Any]) -> bool:
+        async def send(self, p: Dict[str, Any]) -> bool:
             sent.append(p)
             return True
 
@@ -499,7 +499,7 @@ def test_the_daemon_gets_the_echo_only_residual_seed_for_its_device() -> None:
         def on(self, k: str, h: Any) -> None:
             pass
 
-        async def _send(self, p: Dict[str, Any]) -> bool:
+        async def send(self, p: Dict[str, Any]) -> bool:
             sent.append(p)
             return True
 
@@ -719,7 +719,7 @@ def test_install_wires_the_verdict_to_the_link() -> None:
         def on(self, k: str, h: Any) -> None:
             pass
 
-        async def _send(self, p: Dict[str, Any]) -> bool:
+        async def send(self, p: Dict[str, Any]) -> bool:
             return True
 
         async def barge_in_verdict(self, bid: str, d: str, who: str = "unknown") -> bool:

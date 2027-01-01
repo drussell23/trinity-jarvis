@@ -100,13 +100,6 @@ SEED_SPECS: list = [
         description="Entropy-driven capability discovery.",
         curiosity_aware=True,
     ),
-    SensorBudgetSpec(
-        sensor_name="WebIntelligenceSensor",
-        base_cap_per_hour=4,
-        posture_weights={"EXPLORE": 1.3, "CONSOLIDATE": 1.0, "HARDEN": 0.7,
-                         "MAINTAIN": 1.0},
-        description="Daily external-intel poll.",
-    ),
 
     # --- consolidation sensors: favored in CONSOLIDATE ---
     SensorBudgetSpec(

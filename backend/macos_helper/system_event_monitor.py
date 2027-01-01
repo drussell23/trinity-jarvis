@@ -144,6 +144,12 @@ class MonitorConfig:
 # System Event Monitor
 # =============================================================================
 
+def _screen_locked() -> None:
+    """What the user's locked screen ends at once: any leave to read a web page."""
+    from backend.core import site_permission
+    site_permission.revoke_all("screen_locked")
+
+
 class SystemEventMonitor:
     """
     Monitors macOS system events and emits them to the event bus.
@@ -1189,6 +1195,7 @@ class SystemEventMonitor:
 
                 from .event_types import MacOSEventFactory
                 if is_locked:
+                    _screen_locked()
                     event = MacOSEventFactory.create_screen_locked()
                 else:
                     event = MacOSEventFactory.create_screen_unlocked()

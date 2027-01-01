@@ -137,17 +137,10 @@ class MLConfig:
     # HYBRID CLOUD CONFIGURATION
     # Integrates with MemoryAwareStartup for automatic cloud routing
     # ==========================================================================
-    # v304.0: Auto-detect cloud-first mode on constrained hardware.
-    # On <= 16GB RAM, loading local ML models (torch, speechbrain)
-    # causes memory emergency. Use GCP cloud inference instead.
-    _default_cloud_first = "false"
-    try:
-        import psutil as _psutil_mlcfg
-        if _psutil_mlcfg.virtual_memory().total < 20 * 1024 ** 3:
-            _default_cloud_first = "true"
-    except ImportError:
-        pass
-    CLOUD_FIRST_MODE = os.getenv("JARVIS_CLOUD_FIRST_ML", _default_cloud_first).lower() == "true"
+    # Off on every machine unless the operator sets it (K1): no RAM literal read
+    # at import prefers a cloud. Whether tight memory hands the ML to one is
+    # :meth:`hands_off_to_cloud`, which asks the policy.
+    CLOUD_FIRST_MODE = os.getenv("JARVIS_CLOUD_FIRST_ML", "false").lower() == "true"
     CLOUD_FALLBACK_ENABLED = os.getenv("JARVIS_CLOUD_FALLBACK", "true").lower() == "true"
     CLOUD_API_FAILURE_BACKOFF_BASE = float(
         os.getenv("JARVIS_CLOUD_API_FAILURE_BACKOFF_BASE", "20.0")
@@ -218,6 +211,15 @@ class MLConfig:
 
         A READ: it changes nothing. See :meth:`_memory_asks_for_cloud`."""
         return cls._memory_asks_for_cloud()
+
+    @classmethod
+    def hands_off_to_cloud(cls) -> bool:
+        """Whether tight memory hands the ML to a cloud: only while GCP is on
+        (the one switch, ``cloud_switch.gcp_enabled``), and not where
+        cloud-first chose it before memory was asked. Where it does not, the
+        engines this boot is due load here."""
+        from backend.core import cloud_switch
+        return cloud_switch.gcp_enabled() and not cls.CLOUD_FIRST_MODE
 
     @classmethod
     def cloud_refusal(cls) -> Optional[str]:
@@ -2217,7 +2219,7 @@ class MLEngineRegistry:
         use_cloud, available_ram, reason = MLConfig.check_memory_pressure()
         self._memory_pressure_at_init = (use_cloud, available_ram, reason)
 
-        if use_cloud and not MLConfig.CLOUD_FIRST_MODE:
+        if use_cloud and MLConfig.hands_off_to_cloud():
             self._record_routing_decision(RouteDecisionReason.MEMORY_PRESSURE)
             refused = MLConfig.cloud_refusal()
             if refused:

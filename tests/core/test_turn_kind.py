@@ -188,7 +188,7 @@ def test_a_measured_action_is_what_it_was_measured_to_be():
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     """A memory file, a trace file and an index of the test's own."""
-    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedder", lambda self: (placed, "placed"))
+    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedded", lambda self, texts, lane: (placed(texts), "placed"))
     monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_dir",
                         lambda self, role: (tmp_path / "index" / role).mkdir(parents=True, exist_ok=True)
                         or tmp_path / "index" / role)
@@ -273,8 +273,8 @@ def test_warm_loads_the_embedder_so_no_turn_has_to(world, monkeypatch):
     """With the definitions in the cache and nothing to learn, warming would
     otherwise embed nothing -- and the first turn to ask would load the model."""
     embedded = []
-    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedder",
-                        lambda self: (lambda texts: (embedded.append(list(texts)), placed(texts))[1], "placed"))
+    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedded",
+                        lambda self, texts, lane: (embedded.append(list(texts)) or placed(texts), "placed"))
 
     async def go():
         await tk.warm()

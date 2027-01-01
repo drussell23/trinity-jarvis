@@ -87,6 +87,8 @@ logger = logging.getLogger(__name__)
 
 #: The two kinds of evidence.
 DECLARED, SAID = "declared", "said"
+#: The embedder's lanes (``embedder.lanes``): a live turn's, and everything else's.
+INTERACTIVE, BACKGROUND = "interactive", "background"
 _SCHEMA = "adaptive_exemplars.1"
 
 
@@ -129,6 +131,15 @@ class Decision:
     def margin(self) -> float:
         """The widest margin any kind of evidence found (-1.0: none could say)."""
         return max((a - b for a, b, _ in self.by_kind.values()), default=-1.0)
+
+
+def _batch() -> int:
+    """How many texts the embedder takes at once (``embedder.max_batch_size``)."""
+    try:
+        from backend.core import policy_file
+    except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+        from core import policy_file  # type: ignore[no-redef]
+    return max(1, int(policy_file.section("embedder")["max_batch_size"]))
 
 
 def wording(text: str) -> str:
@@ -208,7 +219,12 @@ class AdaptiveExemplarIndex:
         if len(set(labels)) < 2:
             raise ValueError("an index tells at least two labels apart")
         self.name, self.labels = name, tuple(labels)
-        self._embed_fn, self._model = embed, model
+        self._embed_fn = embed
+        #: The space everything here is in (the embedder's digest, or the given one's name); "" until it is named.
+        self._space = (model or "given") if embed is not None else ""
+        #: What was kept in another space: its source -> (label, traits). Learned again from the turns
+        #: themselves (``turn_kind.relearn``); until then the file is left as it is.
+        self.orphans: Dict[str, Tuple[str, Tuple[str, ...]]] = {}
         self._cache_dir, self._data_dir = cache_dir, data_dir
         self.pool_per_label = max(int(pool_per_label), 1)
         self.half_life_s = max(float(half_life_s), 1.0)
@@ -235,19 +251,34 @@ class AdaptiveExemplarIndex:
             from core.state_dirs import get as state_dirs  # type: ignore[no-redef]
         return state_dirs().ensure(role, "adaptive_exemplars", self.name)
 
-    def _embedder(self) -> Tuple[Callable[[List[str]], Any], str]:
+    def _embedded(self, texts: List[str], lane: str) -> Tuple[Any, str]:
+        """The vectors of *texts* and the space they are in. Raises when there are none now."""
         if self._embed_fn is not None:
-            return self._embed_fn, self._model or "given"
-        from backend.core.ouroboros.governance.semantic_index import shared_embedder
-        found = shared_embedder()
-        return found.embed, str(getattr(found, "model_name", "") or "")
+            return self._embed_fn(texts), self._space
+        try:
+            from backend.core.embedder import shared
+        except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
+            from core.embedder import shared  # type: ignore[no-redef]
+        rows, space = shared.client().embed_named(texts, lane)
+        return rows, space.digest
 
-    def _vectors(self, texts: Sequence[str]) -> np.ndarray:
-        embed, _ = self._embedder()
-        found = embed(list(texts))
-        if found is None or len(found) != len(texts):
-            raise RuntimeError("the local embedder is not available")
-        return _unit(found)
+    def _named(self) -> str:
+        """The space's name: the embedder is asked for it once."""
+        if not self._space:
+            self._space = self._embedded(["ready"], BACKGROUND)[1]
+        return self._space
+
+    def _vectors(self, texts: Sequence[str], lane: str) -> np.ndarray:
+        space, rows, most = self._named(), [], _batch()      # each request has the lane's whole time
+        for at in range(0, len(texts), most):
+            some = list(texts[at:at + most])
+            found, made_in = self._embedded(some, lane)
+            if found is None or len(found) != len(some):
+                raise RuntimeError("the local embedder is not available")
+            if made_in != space:
+                raise RuntimeError("the embedder changed its model: what is kept here is in another space")
+            rows.append(np.asarray(found, dtype=np.float32))
+        return _unit(np.concatenate(rows))
 
     # -- blocking: definitions ----------------------------------------------------------
     def define(self, definitions: Sequence[Definition]) -> bool:
@@ -257,7 +288,7 @@ class AdaptiveExemplarIndex:
         definition may change its label without being embedded again."""
         kept = [d for d in definitions if d.label in self.labels and any(t.strip() for t in d.texts)]
         texts = [t for d in kept for t in d.texts if t.strip()]
-        _, model = self._embedder()
+        model = self._named()
         manifest = hashlib.sha256(json.dumps([model, _SCHEMA, texts], ensure_ascii=False).encode("utf-8")).hexdigest()
         folder = self._dir("cache")
         path = folder / f"declared-{manifest[:32]}.npy"
@@ -270,7 +301,7 @@ class AdaptiveExemplarIndex:
             except Exception:  # noqa: BLE001 -- an unreadable cache is embedded again
                 cached = None
         if cached is None:
-            vectors = self._vectors(texts) if texts else np.zeros((0, 1), dtype=np.float32)
+            vectors = self._vectors(texts, BACKGROUND) if texts else np.zeros((0, 1), dtype=np.float32)
             embedded = True
             self._write(path, lambda fh: np.save(fh, vectors, allow_pickle=False))
             for old in folder.glob("declared-*.npy"):       # what was declared before is not kept
@@ -295,16 +326,20 @@ class AdaptiveExemplarIndex:
     # -- blocking: exemplars ------------------------------------------------------------
     def load(self) -> int:
         """Read the exemplars kept from earlier sessions. How many. BLOCKING.
-        A file from another embedding model, or one that cannot be read, is
-        not used (and is replaced at the next save)."""
+        Vectors of another space are not used: their sources are in
+        :attr:`orphans`. A file that cannot be read is replaced at the next
+        save."""
+        model = self._named()               # not known now: nothing is loaded, and nothing kept is taken for unreadable
         path = self._dir("data") / "said.npz"
         found: Dict[str, List[Any]] = {}
         if path.exists():
             try:
-                _, model = self._embedder()
                 with np.load(path, allow_pickle=False) as kept:
                     meta = json.loads(bytes(np.asarray(kept["meta"], dtype=np.uint8)).decode("utf-8"))
-                    if meta.get("schema") == _SCHEMA and meta.get("model") == model:
+                    if meta.get("schema") == _SCHEMA and meta.get("model") != model:
+                        self.orphans = {str(row["ref"]): (str(row["label"]), tuple(row.get("traits") or ()))
+                                        for row in meta.get("rows") or () if row.get("ref")}
+                    elif meta.get("schema") == _SCHEMA:
                         vectors = np.asarray(kept["vectors"], dtype=np.float32)
                         for i, row in enumerate(meta.get("rows") or ()):
                             if row["label"] in self.labels:
@@ -329,7 +364,7 @@ class AdaptiveExemplarIndex:
         wanted = [e for e in exemplars if e.label in self.labels and e.text.strip()]
         if not wanted:
             return 0
-        vectors = self._vectors([e.text for e in wanted])
+        vectors = self._vectors([e.text for e in wanted], BACKGROUND)
         new = 0
         with self._guard:
             for e, vector in zip(wanted, vectors):
@@ -372,17 +407,17 @@ class AdaptiveExemplarIndex:
 
     def save(self) -> bool:
         """Write the exemplars if they changed. BLOCKING. Vectors, labels,
-        times and sources: never the words."""
+        times and sources: never the words. Nothing is written over sources
+        that are still to be learned again."""
         with self._guard:
-            if not self._dirty:
+            if not self._dirty or self.orphans:
                 return False
             rows = [{"key": key, "label": held[0], "at": held[2], "ref": held[3], "traits": list(held[4])}
                     for key, held in self._pool.items()]
             vectors = (np.stack([held[1] for held in self._pool.values()]) if self._pool
                        else np.zeros((0, 1), dtype=np.float32))
             self._dirty = False
-        _, model = self._embedder()
-        meta = json.dumps({"schema": _SCHEMA, "model": model, "rows": rows})
+        meta = json.dumps({"schema": _SCHEMA, "model": self._space, "rows": rows})
         self._write(self._dir("data") / "said.npz",
                     lambda fh: np.savez(fh, vectors=vectors,
                                         meta=np.frombuffer(meta.encode("utf-8"), dtype=np.uint8)))
@@ -499,7 +534,7 @@ class AdaptiveExemplarIndex:
 
     def vector(self, text: str) -> np.ndarray:
         """*text* embedded. BLOCKING (a few ms): a worker thread's job."""
-        return self._vectors([text])[0]
+        return self._vectors([text], INTERACTIVE)[0]
 
     def decide(self, vector: Any, label: str) -> Decision:
         """Is *vector* (some words, embedded) *label*? Arithmetic on what is

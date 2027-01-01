@@ -6,6 +6,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite struct CueToneTests {
     func mono(_ rate: Double = 22_050) -> AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: rate, channels: 1)! }
 
@@ -111,4 +112,5 @@ import Testing
         #expect(track.renderedFrames == Int(pulse.frameLength))
         #expect(h.q.sync { m.currentRequestId } == nil)       // nothing is left queued behind it
     }
+}
 }

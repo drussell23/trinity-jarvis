@@ -96,6 +96,8 @@ public final class OfflineGraph: @unchecked Sendable {
     private var echoLine: [Float]
     private var echoHead = 0
     private var frame: Int64 = 0
+    /// Raw audio rendered and not yet delivered (`slipRaw`).
+    private var rawQueue: [Float] = []
     private var timer: DispatchSourceTimer?
     private let queue: DispatchQueue
     private var scratchUser: [Float]
@@ -159,7 +161,10 @@ public final class OfflineGraph: @unchecked Sendable {
         // their own schedule and can trail the processed tap's. A test
         // reproduces that by holding raw deliveries back (`rawLagQuanta`), or
         // stops them (`rawStalled`).
-        if !rawStalled { rawBacklog.append((Array(scratchRaw.prefix(n)), hostTime)) }
+        rawQueue += scratchRaw.prefix(n)
+        let block = Array(rawQueue.prefix(n))
+        rawQueue.removeFirst(n)
+        if !rawStalled { rawBacklog.append((block, hostTime)) }
         while rawBacklog.count > max(0, rawLagQuanta) {
             let (block, t) = rawBacklog.removeFirst()
             raw.ring.noteDelivery(frames: block.count)
@@ -174,10 +179,19 @@ public final class OfflineGraph: @unchecked Sendable {
     public func restartRaw() -> CaptureSink {
         dispatchPrecondition(condition: .onQueue(queue))
         rawBacklog.removeAll()
+        rawQueue.removeAll()
         rawStalled = false
         raw = CaptureSink(ring: CaptureRing(seconds: ringSeconds, sampleRate: rate, maxCallbackFrames: quantum))
         raw.ring.arm()
         return raw
+    }
+
+    /// The raw feed falls `frames` further behind: its audio waits that much
+    /// longer, and is stamped with the time it comes out. What the operator's
+    /// Mac did in steps of 3,072 (2026-12-27).
+    public func slipRaw(frames: Int) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        rawQueue = [Float](repeating: 0, count: frames) + rawQueue
     }
 
     /// The absolute frame the next quantum starts at.

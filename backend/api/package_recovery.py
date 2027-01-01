@@ -59,7 +59,7 @@ _SPEC_RE = re.compile(
 
 #: The seed governed allowlist (module → pip spec). Env-extensible; the
 #: security control is membership here, NOT the error text. ``uuid6`` closes
-#: the known transitive gap in the OuroborosDaemon / DoubleWord client stack.
+#: the known transitive gap in the O+V / DoubleWord client stack.
 _DEFAULT_ALLOW: Dict[str, str] = {
     "uuid6": "uuid6",
 }

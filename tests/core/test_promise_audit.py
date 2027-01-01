@@ -402,18 +402,18 @@ def test_the_question_is_a_system_message_then_the_turns_as_they_were_said():
 
 
 def test_a_verdict_carries_every_field_and_reads_back_as_it_was_kept():
-    trace = {"session": "run-z", "spans": [{"name": "step.watch_and_alert"}],
+    trace = {"session": "run-z", "ref": "v-7", "spans": [{"name": "step.watch_and_alert"}],
              "acts": [{"action": "watch_and_alert", "ok": False}, "junk", {"action": "look_at_screen", "ok": True}]}
     row = pa.verdict({"id": 4, "at": T0, "command_id": "c4"}, trace, pa.READ, {"later": 2}, served_by="local",
                      now=T0 + 9)
     assert row == {"schema": "promise_audit.1", "at": T0, "checked_at": T0 + 9, "session": "run-z", "turn": 4,
-                   "turn_id": "c4", "state": "read", "promised": {"ongoing": 0, "later": 2},
+                   "turn_id": "c4", "ref": "v-7", "state": "read", "promised": {"ongoing": 0, "later": 2},
                    "acted": ["look_at_screen", "watch_and_alert"], "failed": ["watch_and_alert"], "continuing": [],
                    "traced": True, "backed": False, "served_by": "local"}
     back = pa.structure(row)
     assert back == {k: row[k] for k in back} and set(back) == set(row) - {"schema", "checked_at", "served_by"}
     bare = pa.structure({"schema": pa.SCHEMA, "turn": 1})
-    assert bare == {"at": 0.0, "session": "", "turn": 1, "turn_id": "", "state": "", "promised": {"ongoing": 0,
+    assert bare == {"at": 0.0, "session": "", "turn": 1, "turn_id": "", "ref": None, "state": "", "promised": {"ongoing": 0,
                     "later": 0}, "acted": [], "failed": [], "continuing": [], "traced": False, "backed": None}
 
 

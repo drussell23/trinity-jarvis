@@ -63,7 +63,7 @@ def test_the_prefixes_come_from_the_stores() -> None:
     assert known_prefixes() == {
         "o-": "op_block", "d-": "diff",
         "t-": "tool_body", "n-": "narrative",
-        "m-": "milestone",
+        "ms-": "milestone",
     }
 
 

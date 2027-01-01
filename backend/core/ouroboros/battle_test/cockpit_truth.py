@@ -39,8 +39,15 @@ def _root() -> Path:
 
 
 def _sense_mode() -> str:
+    """The mode in force (a declared ``act`` is capped: ``sense_sensor.mode_in_force``)."""
     from backend.core.ouroboros.governance.intake.sensors import sense_sensor
     return sense_sensor.mode()
+
+
+def _mode_capped() -> str:
+    """Why the declared mode is not the one in force; "" when nothing caps it."""
+    from backend.core.ouroboros.governance.intake.sensors import sense_sensor
+    return sense_sensor.capped()
 
 
 def _health() -> Dict[str, Any]:
@@ -178,6 +185,7 @@ def snapshot(environ: Optional[Mapping[str, str]] = None, *, root: Optional[Any]
     take(_health, lambda v: out.__setitem__("health", v), "health")
     take(_memory, lambda v: out.__setitem__("memory", v) if v else None, "memory")
     take(_sense_mode, lambda v: out.__setitem__("mode", str(v)), "senses mode")
+    take(_mode_capped, lambda v: out.__setitem__("mode_capped", str(v)) if v else None, "senses mode cap")
     take(lambda: _sentinel_armed(env), lambda v: out.__setitem__("sentinel_armed", v), "sentinel")
     take(_held_while_dormant, lambda v: out.__setitem__("held_while_dormant", v) if v else None, "held work")
     take(lambda: _owner(env), out.update, "owner")

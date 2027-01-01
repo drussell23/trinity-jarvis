@@ -77,6 +77,7 @@ __all__ = [
     "bypass_note",
     "governance_owner",
     "owns_governance",
+    "report_engine_home",
     "ov_owns_governance",
     "supervisor_owns_governance",
 ]
@@ -135,3 +136,14 @@ def bypass_note(component: str) -> str:
         f"skipping the governed loop here by design "
         f"(set {ENV_VAR}={OWNER_SUPERVISOR} to invert)"
     )
+
+
+def report_engine_home(log: logging.Logger) -> None:
+    """Say, once a boot, where the engine is. The kernel has carried none
+    since 2026-12-29, so a declaration that gives it to the supervisor
+    leaves this kernel without one, and that is worth a warning."""
+    if supervisor_owns_governance():
+        log.warning("[Kernel] %s=%s, but the kernel no longer carries an O+V engine: start `ov`",
+                    ENV_VAR, OWNER_SUPERVISOR)
+        return
+    log.info("[Kernel] O+V runs in its own process (%s=%s)", ENV_VAR, governance_owner())

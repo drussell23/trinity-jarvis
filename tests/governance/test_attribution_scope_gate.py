@@ -28,6 +28,7 @@ from backend.core.ouroboros.governance.risk_engine import RiskTier
 # Established parity-test fakes for driving the REAL GATERunner.run()
 # (the same harness test_gate_noncandidate_regate.py uses).
 from tests.governance.phase_runner import test_gate_runner_parity as _gp
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 
 UNRESOLVED_EVIDENCE = json.dumps({

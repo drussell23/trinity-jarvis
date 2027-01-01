@@ -49,12 +49,12 @@ class TaskBudget:
     frame it runs inside (None: the task itself), and whether it conserves."""
 
     def __init__(self, task_id: str, soft_usd: float, hard_usd: float, max_calls: int, *,
-                 parent: Optional["TaskBudget"] = None, scope: str = "") -> None:
+                 parent: Optional["TaskBudget"] = None, scope: str = "", finishing: bool = False) -> None:
         from backend.core.spend_ledger import TaskCaps
 
         self.parent = parent
         self.caps = TaskCaps(task_id, soft_usd, hard_usd, max_calls, scope=scope,
-                             parent=parent.caps if parent is not None else None)
+                             parent=parent.caps if parent is not None else None, finishing=finishing)
         self._lock = threading.Lock()
         self._conserving = False
         #: app (casefolded) -> the causal ledger of the task's work in it
@@ -127,12 +127,13 @@ def limits(profile: Optional[str] = None) -> tuple:
 
 
 @contextmanager
-def task_scope(task_id: Optional[str] = None, profile: Optional[str] = None) -> Iterator[TaskBudget]:
+def task_scope(task_id: Optional[str] = None, profile: Optional[str] = None, *, finishing: bool = False) -> Iterator[TaskBudget]:
     """The task's budget. Inside a running task: that task (a step of it),
     or -- when a job names *profile* -- a child frame with the profile's
     limits, linked to it, for as long as the job runs. Outside any task: a
-    new one with the policy's limits (*profile*'s, when named). Everything
-    started inside sees it."""
+    new one with the policy's limits (*profile*'s, when named), which may draw on
+    its finishing money when *finishing* (``spend_finish``). Everything started
+    inside sees it."""
     existing = _current.get()
     if existing is not None and not profile:
         yield existing
@@ -142,7 +143,7 @@ def task_scope(task_id: Optional[str] = None, profile: Optional[str] = None) -> 
         budget = TaskBudget(f"{existing.task_id}/{profile}.{uuid.uuid4().hex[:8]}", soft, hard, calls,
                             parent=existing, scope=str(profile))
     else:
-        budget = TaskBudget(task_id or uuid.uuid4().hex, soft, hard, calls, scope=str(profile or ""))
+        budget = TaskBudget(task_id or uuid.uuid4().hex, soft, hard, calls, scope=str(profile or ""), finishing=finishing)
     reset = _current.set(budget)
     try:
         yield budget

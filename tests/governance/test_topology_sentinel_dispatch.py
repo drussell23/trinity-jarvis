@@ -259,7 +259,8 @@ def test_circuit_breaker_sentinel_on_one_model_healthy_holds_fire(
     """Sentinel ON + at least one BG model not OPEN → breaker does
     NOT fire. The dispatcher will try that model.
 
-    Phase 12 Slice E — populate dynamic catalog (YAML purged)."""
+    Phase 12 Slice E — populate dynamic catalog (YAML purged). Both models
+    are within the route's price limit."""
     import time as _time
     monkeypatch.setenv("JARVIS_TOPOLOGY_SENTINEL_ENABLED", "true")
     monkeypatch.setenv(
@@ -267,14 +268,14 @@ def test_circuit_breaker_sentinel_on_one_model_healthy_holds_fire(
     )
     pt._CACHED_TOPOLOGY = None
     pt.set_dynamic_catalog(
-        {"background": ("Qwen/Qwen3.6-35B-A3B-FP8", "moonshotai/Kimi-K2.6")},
+        {"background": ("Qwen/Qwen3.6-35B-A3B-FP8", "google/gemma-4-31B-it")},
         fetched_at_unix=_time.time(),
     )
     ts.reset_default_sentinel_for_tests()
     sentinel = ts.get_default_sentinel()
     # Force only the first BG model OPEN; second remains CLOSED.
     sentinel.force_severed("Qwen/Qwen3.6-35B-A3B-FP8", "test")
-    sentinel.register_endpoint("moonshotai/Kimi-K2.6")
+    sentinel.register_endpoint("google/gemma-4-31B-it")
     fired, reason = cb.should_circuit_break(
         provider_route="background",
         is_read_only=False,

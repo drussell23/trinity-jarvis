@@ -326,22 +326,56 @@ def kept_tail(default: str) -> Path:
 def _held_default(text: str, after: int, name: str) -> str:
     """The default tied to the name a read was assigned to, in the lines
     after the read (*after*: where the read ends), or "". A name the code
-    JOINS more path onto (``Path(root) / ".ouroboros" / ...``) is the ROOT the
-    path is built under, not the path: ``local_trajectory_sink`` branches on
+    JOINS more path onto names a folder ABOVE the path (:func:`_folder_above`),
+    never the path: ``local_trajectory_sink`` branches on
     ``JARVIS_PROJECT_ROOT`` that way, and pairing it with the corpus default
     pointed every test's project root at a file (22830201f7)."""
     end = text.find("\n", after)
     rest = _FOLLOWING.match(text, len(text) if end == -1 else end + 1).group()
-    block = _NEXT_BLOCK.search(rest)
-    rest = rest[:block.start()] if block else rest
-    if re.search(rf"(?:\bPath\(\s*{name}\s*\)|\b{name})\s*/|\bjoin(?:path)?\(\s*{name}\s*,", rest):
-        return ""
+    rest = _NEXT_BLOCK.split(rest)[0]
+    default = _tied_default(rest, name, text)
+    if not re.search(rf"(?:\bPath\(\s*{name}\s*\)|\b{name})\s*/|\bjoin(?:path)?\(\s*{name}\s*,", rest):
+        return default
+    return _folder_above(default, _joined_parts(rest, name))
+
+
+def _tied_default(rest: str, name: str, text: str) -> str:
+    """The first live default *rest* ties to *name*: its ``or``, its
+    ``if name else``, or what a branch on whether it is set returns."""
     for tie in (rf"\b{name}\s+or\s+{_DEFAULT}", rf"\bif\s+{name}\s+else\s+{_DEFAULT}",
                 rf"\bif\s+(?:not\s+)?{name}(?:\.strip\(\))?\s*:[\s\S]*?\breturn\s+{_DEFAULT}"):
         default = next((d for d in (_default_of(m, text) for m in re.finditer(tie, rest)) if d), "")
         if default:
             return default
     return ""
+
+
+def _joined_parts(rest: str, name: str) -> List[str]:
+    """The path parts the code joins onto *name*, when every one of them is
+    a literal (``Path(name) / "a" / "b.json"``, ``os.path.join(name, "a",
+    "b.json")``); [] when any is not, since the path it builds is then unknown."""
+    part = r"""["']([^"']+)["']"""
+    found = (re.search(rf"(?:\bPath\(\s*{name}\s*\)|\b{name})((?:\s*/\s*{part})+)(?!\s*/)", rest)
+             or re.search(rf"\bjoin(?:path)?\(\s*{name}((?:\s*,\s*{part})+)\s*\)", rest))
+    if found is None:
+        return []
+    return [step for piece in re.findall(part, found.group(1)) for step in piece.split("/") if step]
+
+
+def _folder_above(default: str, parts: List[str]) -> str:
+    """What a variable the code joins *parts* onto itself defaults to: the
+    fallback with those same parts taken off its end. ``Path(d) / "f.json"``
+    beside ``.jarvis/x/f.json`` makes the variable's default ``.jarvis/x``,
+    so the variable is redirected like any other state folder. "" (the
+    variable is left alone) when the parts are not the fallback's own end,
+    since the two then say nothing about each other, and when nothing is
+    left: a variable every part of the fallback is joined onto names the
+    checkout itself, and redirected it would hand every reader that finds
+    the repository through it a folder with nothing in it."""
+    tail = default.rstrip("/").split("/")
+    if tail[-len(parts):] != parts:             # no parts at all: the whole tail, which is never nothing
+        return ""
+    return "/".join(tail[:-len(parts)])
 
 
 def declared_state_paths(text: str) -> Dict[str, str]:

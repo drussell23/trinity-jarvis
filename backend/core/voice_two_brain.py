@@ -118,8 +118,10 @@ _FAST_SYSTEM = (
     "request needs any of those -- anything current or on the web, the user's data "
     "(mail, calendar, contacts, files, the screen), opening or using an app or a web page, "
     "or several steps -- with the whole task (every detail the user gave and any the "
-    "conversation supplies), and in 'say' a few words to tell them now (for example "
-    "'Looking that up.'); write nothing else. Otherwise answer yourself. Never tell the "
+    "conversation supplies), and in 'say' a few words to tell them now, in your own voice: "
+    "fitted to this request, as someone who knows them would put it, and never worded the "
+    "way you worded an earlier one in this conversation; write nothing else. Otherwise "
+    "answer yourself. Never tell the "
     "user you cannot do something listed there, or that you can only have it done for "
     "them: you do it. Never say something was done unless you were told it was.\n\n"
     "Besides 'delegate' you may have actions of your own (the other tools). Call one ONLY "
@@ -248,6 +250,15 @@ def reflex_problem(name: str, args: Dict[str, Any]) -> str:
     return ""
 
 
+#: What "say" is, for every hand-over tool. It gives no line to copy: the one it gave as an
+#: example was the one the user heard each time (operator, 2026-12-28).
+SAY_DESCRIPTION = "What to tell the user now: a few words of your own, fitted to this request."
+
+
+def _say() -> Dict[str, Any]:
+    return {"type": "string", "description": SAY_DESCRIPTION}
+
+
 def fast_system(can: str) -> str:
     """The fast brain's system prompt: who it is, and what it can do (*can*)."""
     return _FAST_SYSTEM + (can or "- (nothing is loaded on this host right now)")
@@ -263,7 +274,7 @@ def delegate_tool(can: str = "") -> Dict[str, Any]:
         # the user hears is spoken as it is written (``fast_text``) -- after
         # the task, it waited for the whole call.
         "parameters": {"type": "object", "properties": {
-            "say": {"type": "string", "description": "What to tell the user now, a few words."},
+            "say": _say(),
             "task": {"type": "string", "description": "The whole request, self-contained."},
         }, "required": ["say", "task"]}}}
 
@@ -276,7 +287,7 @@ def amend_tool(task: str) -> Dict[str, Any]:
                         "already done are kept, not done again. The task was: " + task + ". Use 'delegate' "
                         "instead when they ask for something else."),
         "parameters": {"type": "object", "properties": {
-            "say": {"type": "string", "description": "What to tell the user now, a few words."},
+            "say": _say(),
             "change": {"type": "string", "description": "What changes, in the user's words, self-contained."},
         }, "required": ["say", "change"]}}}
 
@@ -287,7 +298,7 @@ def resume_tool() -> Dict[str, Any]:
         "description": "The user repeated the request that is waiting for their voice to be "
                        "checked: go on with it.",
         "parameters": {"type": "object", "properties": {
-            "say": {"type": "string", "description": "What to tell the user now, a few words."},
+            "say": _say(),
         }}}}
 
 
@@ -1359,11 +1370,12 @@ class VoiceTurn:
                       unsaid=note.unsaid if note and heard is None else "",
                       told=lambda: self.voice.heard)
         turn_trace.continues(turn_id if turn_id is not None else (note.turn_id if note else ""), how=how)
-        logger.info("[TwoBrain] the interrupted task goes on (%s): %s", how, deep.task[:80])
+        logger.info("[TwoBrain] the interrupted task goes on (%s, goal r%d): %s", how, deep.goal.revision,
+                    deep.goal.text[-80:])
         self.deep = deep
         deep.prefetch_identity()
         # In the conversation it reads as what it is: the same delegated task, changed.
-        self.acted = (DELEGATE, {"task": deep.task + (f" -- changed by the user to: {change}" if change else "")})
+        self.acted = (DELEGATE, {"task": deep.goal.text})
         return await self._work(resume=False)
 
     async def _go_on_after_acknowledgement(self) -> Optional[Dict[str, Any]]:
@@ -1696,7 +1708,8 @@ class VoiceTurn:
         return self._result(success=False)
 
     def _result(self, *, success: bool, command_type: str = "", pending: bool = False) -> Dict[str, Any]:
-        facts = self.deep.report.facts() if self.deep is not None else []
+        # What this turn adds: a step an earlier turn of the task reported is not reported again.
+        facts = self.deep.report.turn_facts() if self.deep is not None else []
         acted = self.deep is not None and self.deep.report.any_executed
         result = {"success": success, "response": self.voice.reply, "facts": facts,
                   "command_type": command_type or ("ACTION" if acted else "QUERY"),
@@ -1871,6 +1884,6 @@ async def run_voice_turn(command_text: str) -> Optional[Dict[str, Any]]:
     return await VoiceTurn(command_text).heard()
 
 
-__all__ = ["AMEND", "TurnMemory", "VoiceTurn", "amend_tool", "continuation_temperature", "delegate_tool",
+__all__ = ["AMEND", "SAY_DESCRIPTION", "TurnMemory", "VoiceTurn", "amend_tool", "continuation_temperature", "delegate_tool",
            "progress_interval_s",
            "reset_turn_memory", "resume_tool", "run_voice_turn", "turn_memory", "warm"]

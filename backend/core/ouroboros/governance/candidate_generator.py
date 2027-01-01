@@ -1060,7 +1060,10 @@ def _fallback_disabled_for_route(route: str) -> bool:
 #        rotate among them on failure. Locking to one when 2+ are
 #        promoted defeats the PromotionLedger's purpose.
 #
-#   5. Default  (Claude enabled + single-model fleet + env unset)
+#   5. The live catalog assigned models to this route and the policy lets it
+#      serve them (``doubleword_topology.catalog_routes``) → ACTIVATE.
+#
+#   6. Default  (Claude enabled + single-model fleet + env unset)
 #      → DO NOT activate. Phase 10 graduation contract preserved for
 #        the Claude-enabled posture this contract was written about.
 #
@@ -1101,6 +1104,18 @@ def _claude_config_disabled() -> bool:
         return False
 
 
+def _catalog_serves(provider_route: str) -> bool:
+    """The live catalog has models for this route and the policy lets it
+    serve them (``doubleword_topology.catalog_routes``). An unreadable
+    topology is a no, never an error into dispatch."""
+    try:
+        from backend.core.ouroboros.governance.provider_topology import get_topology  # noqa: PLC0415
+        return bool(get_topology().catalog_models_for_route(provider_route))
+    except Exception:  # noqa: BLE001
+        logger.debug("[CandidateGenerator] catalog route check failed", exc_info=True)
+        return False
+
+
 def _slice23_should_activate_sentinel(provider_route: str) -> Tuple[bool, str]:
     """Slice 23 — autonomous registry-driven sentinel activation.
 
@@ -1126,6 +1141,9 @@ def _slice23_should_activate_sentinel(provider_route: str) -> Tuple[bool, str]:
         if not paid_lane_switched_on("doubleword"):
             return False, "no_paid_lanes"
         return True, "claude_disabled"
+
+    if _catalog_serves(provider_route):
+        return True, "catalog_assigned"
 
     # Multi-model fleet probe — lazy import keeps candidate_generator
     # bootable when provider_topology is unavailable (e.g., isolated
@@ -5490,9 +5508,8 @@ class CandidateGenerator:
         # fields can be deleted safely in Slice 5b after contract
         # green. block_mode preserved in v1 vocab — downstream
         # `== "skip_and_queue"` check unchanged.
-        _is_blocked, _block_reason, _block_mode = (
-            _topology.is_dw_blocked_for_route(_provider_route)
-        )
+        _is_blocked, _block_reason, _block_mode = _topology.is_dw_blocked_for_route(
+            _provider_route, is_read_only=bool(getattr(context, "is_read_only", False)))
         if _topology.enabled and _is_blocked:
             if _block_mode == "skip_and_queue":
                 # Nervous System Reflex (Manifesto §5 — survival supersedes
@@ -7600,8 +7617,8 @@ class CandidateGenerator:
         if not topology.enabled:
             return None
         ranked_models = topology.dw_models_for_route(provider_route)
-        fallback_tolerance = topology.fallback_tolerance_for_route(
-            provider_route,
+        fallback_tolerance = topology.fallback_for_op(
+            provider_route, is_read_only=bool(getattr(context, "is_read_only", False)),
         )
 
         # Slice 229 — exploration-floor driven route elevation. When this op
@@ -8959,34 +8976,30 @@ class CandidateGenerator:
 
     async def _asked_goal_tries_primary_first(self, context: OperationContext) -> bool:
         """True when this IMMEDIATE operation is a person's goal, the policy
-        says such goals take the cheapest lane first, both paid lanes are
-        allowed and priced, and the primary (DoubleWord) is forecast cheaper
-        than the fallback (Claude) for a call of this class. Anything unknown
-        keeps Claude direct. NEVER raises."""
+        says such goals take the cheapest lane first, and of the lanes that
+        can be used now (``lane_descriptor``: allowed, up and priced) the
+        primary (DoubleWord) is forecast cheapest to complete with. A lane
+        that cannot be used is not a candidate, so with Claude off or down the
+        primary goes first. With no candidate, Claude direct. NEVER raises."""
         try:
             from backend.core import spend_estimate
-            from backend.core.ouroboros.governance import metered_claude, paid_lanes
+            from backend.core.ouroboros.governance import lane_descriptor, metered_claude
 
             if spend_estimate.policy().immediate_asked_lanes != "cheapest_first":
                 return False
             if self._fallback is None or not metered_claude.asked_by_a_person(context):
                 return False
-            quotes = []
-            for lane, provider in (("doubleword", self._primary), ("claude", self._fallback)):
-                if not paid_lanes.allowed_verdict(lane).allowed:
-                    return False
-                quote = await spend_estimate.forecast(
-                    lane, str(getattr(provider, "_model", "") or ""), job=metered_claude.ledger_job())
-                if quote is None:
-                    return False
-                quotes.append(quote.usd)
-            cheaper = quotes[0] < quotes[1]
+            lanes = await lane_descriptor.describe(
+                [("doubleword", str(getattr(self._primary, "_model", "") or "")),
+                 ("claude", str(getattr(self._fallback, "_model", "") or ""))],
+                context, metered_claude.ledger_job())
+            first = lane_descriptor.cheapest(lanes)
             logger.info(
-                "[CandidateGenerator] IMMEDIATE asked goal: forecast doubleword=$%.4f "
-                "claude=$%.4f — %s first op=%s", quotes[0], quotes[1],
-                "doubleword" if cheaper else "claude", getattr(context, "op_id", "?")[:16],
+                "[CandidateGenerator] IMMEDIATE asked goal: %s — %s first op=%s",
+                " ".join(lane.said() for lane in lanes), first.name if first else "no lane usable, claude",
+                getattr(context, "op_id", "?")[:16],
             )
-            return cheaper
+            return first is lanes[0]
         except Exception:  # noqa: BLE001 — a ranking fault keeps the route as it was
             logger.debug("[CandidateGenerator] lane ranking skipped", exc_info=True)
             return False

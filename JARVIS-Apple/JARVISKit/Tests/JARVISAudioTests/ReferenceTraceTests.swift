@@ -8,6 +8,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite(.serialized) struct ReferenceTraceTests {
     @Test func anIdleMouthSaysItHasNothingToReadARateFrom() throws {
         let h = try Harness()
@@ -70,4 +71,5 @@ import Testing
         d.reference = nil
         #expect(AudioDaemon.encode(d)["reference"] == nil)  // a provider that cannot tell says nothing
     }
+}
 }

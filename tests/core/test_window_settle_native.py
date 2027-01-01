@@ -175,6 +175,16 @@ def test_the_python_reader_wraps_changes_without_a_pixel(ring):
 
 
 # ------------------------------------------------------------------ end to end
+@pytest.fixture(autouse=True)
+def no_sight_daemon(monkeypatch):
+    """The ring's writer is in this process (scripted): no sight daemon is started."""
+    from backend.vision.realtime.frame_pipeline import FramePipeline
+
+    async def none(_self):
+        pass
+    monkeypatch.setattr(FramePipeline, "_ready_sight", none)
+
+
 @pytest.fixture
 def pipeline_harness(monkeypatch, tmp_path):
     ext()

@@ -11411,7 +11411,7 @@ class ClaudeProvider:
         from backend.core.ouroboros.governance import metered_claude as _metered
         _phase = str(getattr(getattr(context, "phase", None), "name", "") or "")
         _metered.enter("repair" if repair_context is not None or _phase in ("GENERATE_RETRY", "VALIDATE_RETRY")
-                       else "generate", _metered.goal_of(context), asked=_metered.asked_by_a_person(context))
+                       else "generate", _metered.goal_of(context), asked=_metered.asked_by_a_person(context), ctx=context, touched=repair_context)
         _aegis_route_var.set(str(getattr(context, "provider_route", "") or "standard"))
 
         # PRD §26.6.2 — Layer 2 cost contract runtime gate. The

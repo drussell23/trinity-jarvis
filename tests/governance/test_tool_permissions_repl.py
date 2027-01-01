@@ -343,16 +343,12 @@ def test_expand_dispatcher_branches_p_prefix():
     on the ``p-`` prefix and route to ``_expand_permission_decision``.
     Drift here silently disables ``/expand p-N`` recovery."""
     src = _serpent_flow_src()
-    # Locate _handle_expand body.
-    idx = src.index("def _handle_expand")
+    # Locate /expand's routing table.
+    idx = src.index("def _expander_for")
     end = src.index("\n    def ", idx + 1)
     body = src[idx:end]
-    assert 'startswith("p-")' in body, (
-        "_handle_expand MUST branch on the p- prefix — Slice 2 "
-        "of v2.89 wires the 5th cross-substrate ref family"
-    )
-    assert "_expand_permission_decision" in body, (
-        "_handle_expand MUST route p-N refs to "
+    assert "ref_prefixes.PERMISSION: self._expand_permission_decision" in body, (
+        "/expand MUST route the permission prefix (p-N) to "
         "_expand_permission_decision"
     )
 

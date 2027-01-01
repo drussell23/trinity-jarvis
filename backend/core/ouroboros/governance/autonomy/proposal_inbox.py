@@ -38,7 +38,7 @@ import os
 import re
 import subprocess
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, Dict, Iterable, List, Optional, Sequence
 
@@ -114,11 +114,17 @@ class Proposal:
     score: float = 0.5                # the producer's grounded value, 0..1
     evidence: Dict[str, Any] = field(default_factory=dict)
     created_unix: float = 0.0
+    #: What the proposal is about, when its producer can name it apart from the
+    #: words (a sense's finding, ``sense_provenance.named``): those words carry
+    #: counts that grow while the work stays the same.
+    finding: str = ""
 
     @property
     def key(self) -> str:
-        """Same target + same task = same proposal, whoever proposed it."""
-        basis = f"{self.target_file.strip()}\n{' '.join(self.description.split()).lower()}"
+        """Same target + same task = same proposal, whoever proposed it. The
+        task is the named finding, or else what the description says."""
+        task = f"finding:{self.finding}" if self.finding else " ".join(self.description.split()).lower()
+        basis = f"{self.target_file.strip()}\n{task}"
         return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:16]
 
 
@@ -368,6 +374,14 @@ def _is_governance(target: str) -> bool:
     return rule(target)
 
 
+def _as_held(proposal: Proposal, target: str, evidence: Dict[str, Any], when: float) -> Proposal:
+    """*proposal* as the inbox keeps it: tidied, its score within 0..1, dated."""
+    return replace(
+        proposal, target_file=target, description=proposal.description.strip(),
+        rationale=(proposal.rationale or "").strip(), score=max(0.0, min(1.0, float(proposal.score))),
+        evidence=evidence, created_unix=when)
+
+
 def submit(
     proposal: Proposal,
     repo_root: Any,
@@ -391,15 +405,7 @@ def submit(
         ev = dict(proposal.evidence or {})
         if holder:
             ev["deferred_by"] = holder
-        item = Proposal(
-            producer=proposal.producer,
-            target_file=target,
-            description=proposal.description.strip(),
-            rationale=(proposal.rationale or "").strip(),
-            score=max(0.0, min(1.0, float(proposal.score))),
-            evidence=ev,
-            created_unix=when,
-        )
+        item = _as_held(proposal, target, ev, when)
         path = _resolved(inbox_path(repo_root))
         from backend.core.ouroboros.governance.cross_process_jsonl import flock_critical_section
         with flock_critical_section(path) as locked:

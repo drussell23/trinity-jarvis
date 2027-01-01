@@ -404,6 +404,12 @@ def clear_frame(image: Any) -> None:
     tainted_fields.clear_frame(frame_digest(image))
 
 
+def frame_is_cleared(image: Any) -> bool:
+    """Whether *image* was cleared (:func:`clear_frame`)."""
+    from backend.core import tainted_fields
+    return tainted_fields.frame_cleared(frame_digest(image))
+
+
 def carry_clearance(source: Any, derived: Any) -> None:
     """*derived* is *source* re-encoded or resized (the Mind's JPEG of a
     loop's PNG): cleared if *source* was."""
@@ -443,5 +449,5 @@ def _reset_for_tests() -> None:
 
 
 __all__ = ["Entry", "SEND_AWAY_SCHEMES", "SecretVault", "TOKEN", "Unsanitized", "carry_clearance", "clear_frame",
-           "current", "destination", "for_local_entry", "frame_digest", "frames_leave_unmasked", "has_tokens",
+           "current", "destination", "for_local_entry", "frame_digest", "frame_is_cleared", "frames_leave_unmasked", "has_tokens",
            "known_values", "readable", "same_secret", "speakable", "tokenized", "turn_scope"]

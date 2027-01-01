@@ -8,6 +8,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 @Suite struct LedgerAnchorTests {
     func anchor(_ url: URL? = nil) -> (LedgerAnchor, URL) {
         let u = url ?? FileManager.default.temporaryDirectory.appendingPathComponent("anchor-\(UUID().uuidString).json")
@@ -114,4 +115,5 @@ import Testing
             #expect(!signer.verify(sig, of: t.signedBytes, publicKey: pk))
         }
     }
+}
 }

@@ -1,0 +1,19 @@
+{
+  "schema": "letter_sounds.1",
+  "_": "How a word no pronunciation dictionary holds is read: the longest spelling that fits, left to right (backend/voice/phonemes.py). ^ marks a word's start, $ its end. ARPAbet; 0 marks a reduced vowel.",
+  "rules": {
+    "a": "AE", "e": "EH", "i": "IH", "o": "AA", "u": "AH", "y": "IH", "^y": "Y", "y$": "IY",
+    "a$": "AH0", "e$": "", "i$": "IY", "o$": "OW", "u$": "UW",
+    "ai": "EY", "ay": "EY", "au": "AO", "aw": "AO", "ee": "IY", "ea": "IY", "ei": "EY", "ey": "IY", "ie": "IY",
+    "oa": "OW", "oo": "UW", "ou": "AW", "ow": "OW", "oi": "OY", "oy": "OY", "ue": "UW", "ew": "Y UW", "eu": "Y UW",
+    "ar": "AA R", "er": "ER", "ir": "ER", "ur": "ER", "or": "AO R", "ear": "IH R", "eer": "IH R", "air": "EH R",
+    "igh": "AY", "tion": "SH AH0 N", "sion": "ZH AH0 N", "ture": "CH ER", "es$": "IH0 Z", "ed$": "D",
+    "b": "B", "bb": "B", "mb$": "M", "c": "K", "cc": "K", "ce": "S EH", "ce$": "S", "ci": "S IH", "cy": "S IY",
+    "ch": "CH", "ck": "K", "d": "D", "dd": "D", "dg": "JH", "f": "F", "ff": "F",
+    "g": "G", "gg": "G", "ge$": "JH", "gh": "G", "^gn": "N", "h": "HH", "j": "JH",
+    "k": "K", "kk": "K", "^kn": "N", "l": "L", "ll": "L", "m": "M", "mm": "M", "n": "N", "nn": "N", "ng": "NG",
+    "nk": "NG K", "p": "P", "pp": "P", "ph": "F", "qu": "K W", "q": "K", "r": "R", "rr": "R", "^wr": "R",
+    "s": "S", "ss": "S", "sh": "SH", "sch": "SH", "t": "T", "tt": "T", "tch": "CH", "th": "TH",
+    "v": "V", "vv": "V", "w": "W", "wh": "W", "x": "K S", "^x": "Z", "z": "Z", "zz": "Z"
+  }
+}

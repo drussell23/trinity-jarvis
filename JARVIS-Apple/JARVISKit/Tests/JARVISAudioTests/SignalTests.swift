@@ -22,6 +22,7 @@ struct Noise {
     mutating func block(_ n: Int, _ a: Float = 1) -> [Float] { (0..<n).map { _ in a * next() } }
 }
 
+extension OneAtATime {
 @Suite struct CaptureRingTests {
     @Test func wrapsAndReadsBack() {
         let r = CaptureRing(seconds: 1, sampleRate: 100, maxCallbackFrames: 10)   // 100 frames
@@ -58,7 +59,9 @@ struct Noise {
         #expect(r.copy(from: 15, count: 10).1 == Array(x[15..<25]))
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct PreRollTests {
     let g = VADGeometry(windowSamples: 4096, hopSamples: 4096, sampleRate: 16_000, onsetWindows: 1)
 
@@ -118,7 +121,9 @@ struct Noise {
         #expect(abs(r.onsetIndex - 6_000) <= 200)
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct EchoContaminationTests {
     let rate = 16_000.0
 
@@ -180,7 +185,9 @@ struct Noise {
         #expect(EchoContaminationEstimator.blockLength(maxDelayMs: 30, sampleRate: 16_000) == 2048)
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct WhisperLogMelTests {
     /// Values computed by transformers 4.57.6 `WhisperFeatureExtractor(chunk_length=8)`
     /// with `do_normalize=True` on this exact signal, left-padded to 8 s
@@ -207,7 +214,9 @@ struct Noise {
         #expect(abs(mean - -0.1427813) < 2e-3)
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct SplitTapProbeTests {
     /// The first live run read drift -1000 ppm (48050 vs 48002 frames/s), the
     /// second 0: a start-up burst inside a whole-run average. The probe fits
@@ -229,17 +238,6 @@ struct Noise {
         #expect(abs((rr / 48_000 - pr / 48_000) * 1e6) < 20)    // the burst no longer reads as drift
     }
 
-    @Test func theAlignmentLedgerIsPerDeviceAndLatestWins() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("s5T-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: dir) }
-        SplitTapLedger.append(directory: dir, device: "MacBook Pro Microphone", alignmentMs: -21, driftPpm: 0, correlation: 0.6)
-        SplitTapLedger.append(directory: dir, device: "AirPods", alignmentMs: -80, driftPpm: 0, correlation: 0.4)
-        SplitTapLedger.append(directory: dir, device: "MacBook Pro Microphone", alignmentMs: -20.5, driftPpm: 0, correlation: 0.5)
-        #expect(SplitTapLedger.latestAlignmentMs(directory: dir, device: "MacBook Pro Microphone") == -20.5)
-        #expect(SplitTapLedger.latestAlignmentMs(directory: dir, device: "AirPods") == -80)
-        #expect(SplitTapLedger.latestAlignmentMs(directory: dir, device: "USB mic") == nil)
-    }
-
     @Test func oneRawChannelIsTakenNeverAMix() {
         let ring = CaptureRing(seconds: 1, sampleRate: 100, maxCallbackFrames: 10)
         let sink = CaptureSink(ring: ring, channel: 1)
@@ -257,4 +255,5 @@ struct Noise {
         #expect(ring.copy(from: 0, count: 10).1 == [Float](repeating: 7, count: 10))   // channel 1 alone
         for b in bufs { b.deallocate() }
     }
+}
 }

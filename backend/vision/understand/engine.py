@@ -31,6 +31,8 @@ import time
 from dataclasses import dataclass
 from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional, Protocol, Sequence, Tuple, Union
 
+from backend.vision import outgoing_picture
+
 from . import bracket, crops, flow, hedge, lanes, policy, settle, spend
 
 logger = logging.getLogger(__name__)
@@ -150,6 +152,10 @@ class WindowTarget:
     def __init__(self, pid: int, window_id: Optional[int], bundle_id: str, ax_timeout_s: float) -> None:
         self.pid, self.window_id, self.bundle_id = int(pid), window_id, str(bundle_id)
         self._ax_timeout_s = float(ax_timeout_s)
+
+    async def picture(self, stream: Any) -> outgoing_picture.Painted:
+        """What *stream* shows now, painted. Raises ``NoPicture``."""
+        return await outgoing_picture.of(stream)
 
     async def read(self) -> Any:
         """One reading of the window: its controls, secure entry, its app (``FrameFacts`` without
@@ -355,7 +361,7 @@ class Understand:
                 break
             self.counts["toctou_retries"] += 1
             taken = picture
-        self._refused(picture.frame, verdict)
+        self._refused(picture.frame, verdict.reason.value)
         return None
 
     async def _attempt(self, taken: flow.Taken) -> Tuple[flow.Taken, Tuple[crops.Crop, ...], Any]:
@@ -367,7 +373,12 @@ class Understand:
         epoch, first = self._epoch(), await self._target.read()
         picture = self._picture(taken)
         frame = picture.frame
-        cut = tuple(await call_off_loop(crops.cut, frame.data, picture.regions, frame.scale_factor, self._b.crops))
+        try:
+            painted = await self._target.picture(self._pipeline)
+        except outgoing_picture.NoPicture as exc:
+            self._refused(frame, exc.reason)
+            return picture, (), None
+        cut = tuple(await call_off_loop(crops.cut, painted, picture.regions, frame.scale_factor, self._b.crops))
         if not cut:
             return picture, cut, None
         second = await self._target.read()
@@ -390,8 +401,7 @@ class Understand:
         self._asked_through = max(self._asked_through, (epoch, int(newest.frame_number)))
         return flow.joined(taken, newest, also, epoch)
 
-    def _refused(self, frame: Any, verdict: Any) -> None:
-        reason = verdict.reason.value
+    def _refused(self, frame: Any, reason: str) -> None:
         self.counts["refused"] += 1
         self.counts[f"refused_{reason}"] = self.counts.get(f"refused_{reason}", 0) + 1
         logger.info("[Understand] crops of frame %d withheld: %s", frame.frame_number, reason)

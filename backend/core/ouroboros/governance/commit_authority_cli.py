@@ -185,6 +185,35 @@ def _chain_project_hook(root: str) -> int:
     return 0
 
 
+#: The public repository firewall's commit seat (operator lock 2026-12-14): in
+#: a checkout with a public remote, staged changes pass the export gates before
+#: the commit exists. The module decides which remotes are public.
+_PUBLIC_GATE = "scripts.public_export.push_gate"
+
+
+def _public_commit_gate(root: str) -> int:
+    """0 when the checkout has no public remote or its staged changes pass.
+    A checkout without the module has nothing to enforce; the module failing
+    to run refuses the commit (fail closed)."""
+    module = Path(root).joinpath(*_PUBLIC_GATE.split(".")).with_suffix(".py")
+    if not module.is_file():
+        return 0
+    env = dict(os.environ, PYTHONPATH=os.pathsep.join(
+        p for p in (root, os.environ.get("PYTHONPATH")) if p))
+    try:
+        code = subprocess.run(
+            [sys.executable, "-m", _PUBLIC_GATE, "--root", root, "--index"],
+            cwd=root, env=env, stdin=subprocess.DEVNULL, check=False,
+        ).returncode
+    except Exception as exc:  # noqa: BLE001 -- fail closed
+        code = 2
+        sys.stderr.write(f"public gate could not run: {type(exc).__name__}\n")
+    if code != 0:
+        _refuse("public repository firewall refused the staged changes (above)",
+                "remove what it names; a reviewed finding goes in allowed_findings")
+    return code
+
+
 # ---------------------------------------------------------------------------
 # Subcommands
 # ---------------------------------------------------------------------------
@@ -263,7 +292,7 @@ def cmd_hook_pre_commit() -> int:
             )
             return 1
 
-    return _chain_project_hook(root)
+    return 1 if _public_commit_gate(root) else _chain_project_hook(root)
 
 
 # ---------------------------------------------------------------------------

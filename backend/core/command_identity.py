@@ -245,6 +245,8 @@ class Utterance:
     second_hearing: Any = None
     #: That turn read in context and checked (``contextual_arbiter.Reading``), or None.
     contextual_reading: Any = None
+    #: Why an unsure turn was hard to hear, as measured (``turn_clarity.Clarity``), or None.
+    clarity: Any = None
     #: The voice loop's id of the turn ("" outside it), and its acoustics
     #: (``recognition.acoustic_metrics``: numbers only), for what is kept of
     #: how its hearing turned out (``hearing_outcomes``).
@@ -280,7 +282,7 @@ class Utterance:
                 "A question about whether you hear them, or how, is answered from this.")
         if self.contaminated:
             line += " Some of that audio was your own voice coming back from the speakers."
-        for doubt in (self.second_hearing, self.contextual_reading):
+        for doubt in (self.second_hearing, self.contextual_reading, self.clarity):
             if doubt is None:
                 continue
             try:

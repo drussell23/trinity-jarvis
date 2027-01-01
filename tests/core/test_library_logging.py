@@ -78,8 +78,22 @@ def test_quieting_never_raises(clean, monkeypatch):
     def broken(level: int) -> None:
         raise RuntimeError("the library changed its API")
     monkeypatch.setitem(ll._OWN_VERBOSITY, "transformers", broken)
-    ll.quiet_libraries({"transformers": logging.ERROR, "a_plain_library": logging.ERROR, "": logging.ERROR})
+    ll.quiet_libraries({"transformers": logging.ERROR, "a_plain_library": logging.ERROR})
     assert logging.getLogger("a_plain_library").level == logging.ERROR
+
+
+@pytest.mark.parametrize("name", ["", "root"])
+def test_the_programs_own_logger_is_no_library(clean, name):
+    """``getLogger("")`` is the root: a level set there silences JARVIS itself
+    (and, in the suite, every later test's warnings)."""
+    root = logging.getLogger()
+    before = root.level
+    try:
+        ll.quiet_libraries({name: logging.CRITICAL, "a_plain_library": logging.ERROR})
+        assert root.level == before
+        assert logging.getLogger("a_plain_library").level == logging.ERROR
+    finally:
+        root.setLevel(before)
 
 
 def _levels_set_on_transformers(source: str) -> List[int]:

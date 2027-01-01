@@ -118,6 +118,30 @@ except Exception:
 # every other logger's. A StreamHandler here wrote past the terminal's one
 # writer, as "🔬 DIAG" lines, at every Ctrl+C (2026-11-14 23:32).
 
+
+def _shown(name: str, value: str) -> str:
+    """A variable's value as the forensics may hold it: a credential's is never written."""
+    try:
+        from backend.core.redaction.egress_redactor import is_secret_variable
+        return "<withheld>" if is_secret_variable(name, value) else value
+    except Exception:  # noqa: BLE001 -- not shown to be harmless: not written
+        return "<withheld>"
+
+
+def _stack(skip: int) -> str:
+    """Who called, outermost first, less the innermost *skip* frames: file,
+    line and function only, so no source file is read."""
+    frames = list(traceback.walk_stack(sys._getframe(1)))[skip:]
+    return "".join(f'  File "{f.f_code.co_filename}", line {line}, in {f.f_code.co_name}\n'
+                   for f, line in reversed(frames))
+
+
+def _write_forensics(data: Dict[str, Any]) -> None:
+    """The forensics file, private (0600) and whole."""
+    from backend.core.kernel_runtime_identity import write_private_json
+    write_private_json(_forensics_file, json.loads(json.dumps(data, default=str)))
+
+
 # =============================================================================
 # GLOBAL STATE TRACKING
 # =============================================================================
@@ -204,7 +228,7 @@ class ShutdownDiagnostics:
             "PYTHONPATH", "PATH", "HOME", "USER"
         )
         return {
-            k: v for k, v in os.environ.items()
+            k: _shown(k, v) for k, v in os.environ.items()
             if any(k.startswith(p) for p in relevant_prefixes)
         }
 
@@ -217,9 +241,9 @@ class ShutdownDiagnostics:
                     frame = frame.f_back
 
             if frame is not None:
-                info = inspect.getframeinfo(frame)
-                module = info.filename.split("/")[-1] if info.filename else "unknown"
-                return module, info.function, info.lineno
+                # The frame's own facts: inspect.getframeinfo reads and searches the source file.
+                code = frame.f_code
+                return os.path.basename(code.co_filename) or "unknown", code.co_name, frame.f_lineno
         except Exception:
             pass
         return "unknown", "unknown", 0
@@ -247,7 +271,7 @@ class ShutdownDiagnostics:
         source_module, source_function, source_line = self._get_caller_info(skip_frames)
 
         # Capture full stack trace
-        stack_trace = "".join(traceback.format_stack()[:-skip_frames])
+        stack_trace = _stack(skip_frames)
 
         event = ShutdownEvent(
             timestamp=now,
@@ -334,7 +358,7 @@ class ShutdownDiagnostics:
                 "initial_environment": self._initial_env,
                 "events": [],
             }
-            _forensics_file.write_text(json.dumps(header, indent=2))
+            _write_forensics(header)
         except Exception as e:
             _diag_logger.error(f"Failed to write forensics header: {e}")
 
@@ -351,7 +375,7 @@ class ShutdownDiagnostics:
             data["events"].append(asdict(event))
 
             # Write back
-            _forensics_file.write_text(json.dumps(data, indent=2, default=str))
+            _write_forensics(data)
         except Exception as e:
             _diag_logger.error(f"Failed to append forensics event: {e}")
 
@@ -397,7 +421,7 @@ class ShutdownDiagnostics:
                         "shutdown_trigger_info": self._shutdown_trigger_info,
                         "checkpoints": self._checkpoints,
                     }
-                    _forensics_file.write_text(json.dumps(data, indent=2, default=str))
+                    _write_forensics(data)
             except Exception:
                 pass
 

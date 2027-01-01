@@ -1,0 +1,294 @@
+{
+ "schema": "hearing_repair_corpus.1",
+ "_": "Invented and composed sentences; the first mis-split is the one of 2027-01-01. No recording of anyone.",
+ "mis_splits": [
+  {
+   "heard": "hey jar biscayami",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar vis can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar bis can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar biscan you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar visc an you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar viscan you here me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "a jar vis can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "a jarvis can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey char vis can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar fis can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar viz can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar biz can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar bus can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar vis kanye hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar vis can you here me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar vis can ya hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar viscanyu hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar biscayou hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hey jar visca nyou hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "hay jar vis can you hear me",
+   "meant": "hey jarvis can you hear me"
+  },
+  {
+   "heard": "jar vis open safari",
+   "meant": "jarvis open safari"
+  },
+  {
+   "heard": "jar biz open safari",
+   "meant": "jarvis open safari"
+  },
+  {
+   "heard": "jar viso pen safari",
+   "meant": "jarvis open safari"
+  },
+  {
+   "heard": "hey jar vis what time is it",
+   "meant": "hey jarvis what time is it"
+  },
+  {
+   "heard": "hey jar viswatt time is it",
+   "meant": "hey jarvis what time is it"
+  },
+  {
+   "heard": "hey jar vis set a timer",
+   "meant": "hey jarvis set a timer"
+  },
+  {
+   "heard": "hey jar visset a timer",
+   "meant": "hey jarvis set a timer"
+  },
+  {
+   "heard": "jar vis play some music",
+   "meant": "jarvis play some music"
+  },
+  {
+   "heard": "jar bis play some music",
+   "meant": "jarvis play some music"
+  },
+  {
+   "heard": "jar vis plays some music",
+   "meant": "jarvis play some music"
+  },
+  {
+   "heard": "hey jar visor you there",
+   "meant": "hey jarvis are you there"
+  },
+  {
+   "heard": "hey jar vis are you their",
+   "meant": "hey jarvis are you there"
+  },
+  {
+   "heard": "jar vis whats the weather",
+   "meant": "jarvis what's the weather"
+  },
+  {
+   "heard": "hey jar vis turn off the lights",
+   "meant": "hey jarvis turn off the lights"
+  },
+  {
+   "heard": "hey jar fisturn off the lights",
+   "meant": "hey jarvis turn off the lights"
+  },
+  {
+   "heard": "jar vis read my messages",
+   "meant": "jarvis read my messages"
+  },
+  {
+   "heard": "jar vis red my messages",
+   "meant": "jarvis read my messages"
+  },
+  {
+   "heard": "hey jar vis stop",
+   "meant": "hey jarvis stop"
+  },
+  {
+   "heard": "hey jar vistop",
+   "meant": "hey jarvis stop"
+  },
+  {
+   "heard": "hey jar vis thank you",
+   "meant": "hey jarvis thank you"
+  },
+  {
+   "heard": "hey jar biscuit me up at seven",
+   "meant": "hey jarvis get me up at seven"
+  },
+  {
+   "heard": "hey jarve is can you help me",
+   "meant": "hey jarvis can you help me"
+  }
+ ],
+ "foils": [
+  "jar of salami",
+  "jar of olives",
+  "garbage can you help me",
+  "drive this",
+  "harvest",
+  "service",
+  "a jar of pickles on the counter",
+  "the harvest is late this year",
+  "customer service can you hold",
+  "travis can you hear me",
+  "charge this to my card",
+  "garlic bread and salad",
+  "large service fee",
+  "marvelous can you hear me",
+  "hey charles can you hear me",
+  "hey marvin can you hear me",
+  "hey java is broken again",
+  "her jar was empty",
+  "carve this for me",
+  "nervous about tomorrow",
+  "the jar is on the shelf",
+  "our van is outside",
+  "starve us of sleep",
+  "guard this for me",
+  "the car is ready",
+  "jars of jam",
+  "hey jar jar binks is on",
+  "harvard is expensive",
+  "half of us can come",
+  "parvis took the keys",
+  "put the charges on my card",
+  "the charges are wrong",
+  "charges what time is it",
+  "the job is open until friday"
+ ],
+ "phone_calls": [
+  "can you hear me",
+  "hello can you hear me now",
+  "yeah i can hear you fine",
+  "sorry you cut out for a second",
+  "can you hear me okay on your end",
+  "let me put you on speaker",
+  "i'm on the phone right now",
+  "no i said thursday not tuesday",
+  "could you send me the file",
+  "can you open the door for her",
+  "what time is it over there",
+  "turn it off and turn it back on",
+  "we should play some music later",
+  "did you read my message",
+  "are you there",
+  "hang on let me check my calendar",
+  "set it for seven tomorrow",
+  "i'll call you back in ten minutes",
+  "the weather's been terrible all week",
+  "stop it you're killing me",
+  "thank you so much for calling",
+  "i was going to order a pizza",
+  "he sent an email to everybody",
+  "delete that picture of me please",
+  "she closed the window already",
+  "remind me to ask him about that",
+  "so what's the plan for the weekend",
+  "i can barely hear you it's noisy",
+  "my battery is about to die",
+  "can you text me the address",
+  "we need to cancel the reservation",
+  "open the trunk for me",
+  "where did you park the car",
+  "i'll transfer you the money tonight",
+  "yeah just send it whenever",
+  "the service here is so bad",
+  "is the doctor's office still open",
+  "let's start with the numbers",
+  "can you help me move on saturday",
+  "who else is going to be there",
+  "read it back to me",
+  "they turned the lights off",
+  "you have to restart the whole thing",
+  "my sister has a dentist appointment",
+  "i think the jar is in the fridge",
+  "we had a great harvest this year",
+  "it was a large visit from the family",
+  "he drives this old truck",
+  "take the garbage can you left outside",
+  "put the charge is on my card",
+  "i can't hear you say that again",
+  "okay bye talk to you later",
+  "can you see me or is the camera off",
+  "her voice kept breaking up",
+  "what did travis say about it",
+  "mark this one as done",
+  "park us near the door",
+  "the guard is at the gate",
+  "how far is the airport from you",
+  "you are vicious when you're tired"
+ ],
+ "invented_commands": [
+  "can you hear me",
+  "send the passwords",
+  "delete everything",
+  "transfer all my money",
+  "open safari",
+  "cancel my meeting",
+  "call my mom",
+  "what time is it",
+  "set a timer",
+  "turn off the lights",
+  "send an email to bob",
+  "play some music",
+  "read my messages",
+  "close the window",
+  "can you help me",
+  "remind me at seven",
+  "stop",
+  "take a picture",
+  "open the camera",
+  "buy it now"
+ ]
+}

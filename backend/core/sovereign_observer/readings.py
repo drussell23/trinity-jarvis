@@ -114,8 +114,12 @@ class Readings:
         found = dict(self._backend.memory())
         found.update(self.rates.of("system", now, found.pop("counters")))
         found["cpu_pct"] = self._cpu_pct(now)
-        found["load"] = round(os.getloadavg()[0], 2)
+        load = getattr(os, "getloadavg", None)            # Windows keeps no load average
+        found["load"] = round(load()[0], 2) if load is not None else None
         found["disk_free_gb"] = round(shutil.disk_usage(self._s.out_dir or os.curdir).free / _GB, 1)
+        gpu = getattr(self._backend, "gpu_memory", None)
+        if gpu is not None:
+            found.update(gpu())
         return found
 
     def _cpu_pct(self, now: float) -> Optional[float]:

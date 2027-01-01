@@ -59,6 +59,9 @@ _LOADING: Dict[Any, "asyncio.Future"] = {}
 _SAID: set = set()
 _WORDS = re.compile(r"[^\W_]+(?:['’][^\W_]+)*", re.UNICODE)
 
+#: Not heard again: the speech does not stand clear of the room.
+UNCLEAR = "speech not clear of the room"
+
 _KEYS = ("enabled", "low_tail_quantile", "min_records", "cold_min_word_confidence", "min_snr_db", "timeout_s",
          "model", "compute_type", "beam_size", "no_speech_prob_max", "compression_ratio_max", "language",
          "working_set_multiple")
@@ -128,12 +131,12 @@ def gate(recognition: Any, acoustics: Mapping[str, Any], found: Optional[Mapping
             return Gate(False, "off")
         if recognition is None or not getattr(recognition, "words", ()):
             return Gate(False, "no recognition evidence")
-        snr = acoustics.get("snr_db")
-        if not isinstance(snr, (int, float)) or snr < found["min_snr_db"]:
-            return Gate(False, "speech not clear of the room")
         threshold = unsure_below(found, records)
         if recognition.min_word_confidence >= threshold:
             return Gate(False, "sure", threshold)
+        snr = acoustics.get("snr_db")
+        if not isinstance(snr, (int, float)) or snr < found["min_snr_db"]:
+            return Gate(False, UNCLEAR, threshold)
         return Gate(True, "unsure", threshold)
     except Exception:  # noqa: BLE001
         logger.debug("[SecondHearing] gate not read", exc_info=True)
@@ -304,6 +307,12 @@ class Outcome:
     escalated: bool
     hearing: Optional[Hearing] = None
     reason: str = ""
+
+    @property
+    def unsure(self) -> bool:
+        """Were the words in doubt -- heard again for it, or not, because the
+        speech did not stand clear of the room?"""
+        return self.escalated or self.reason == UNCLEAR
 
     def metrics(self) -> Dict[str, Any]:
         """Numbers (and flags) for the turn trace: never a word of what was said."""

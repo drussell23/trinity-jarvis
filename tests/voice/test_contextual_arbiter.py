@@ -22,6 +22,7 @@ from backend.core import command_identity as ci
 from backend.core import policy_file
 from backend.core import voice_brain_lane as lane
 from backend.voice import contextual_arbiter as ca
+from backend.voice import hearing_repair
 from backend.voice import hypothesis_lattice as hl
 from backend.voice import recognition as rec
 from backend.voice import witnesses as wt
@@ -108,6 +109,63 @@ def test_a_rewrite_exactly_at_the_floor_is_plausible(monkeypatch):
     assert ca.check(bare, proposal, FOUND)[1] == ""
     monkeypatch.setenv("JARVIS_SPOKEN_NAME_SIMILARITY_MIN", "0.51")
     assert ca.check(bare, proposal, FOUND) == (None, "implausible")
+
+
+MIS_SPLIT = heard(("hey", 0.95, []), ("jar", 0.5, []), ("biscayami", 0.3, []))
+OWNER = hearing_repair.Sound(verified=True, snr_db=54.0)
+
+
+def _mis_split(text: str, sound: Any = OWNER, start: int = 1) -> Any:
+    return ca.check(hl.build(MIS_SPLIT, second="Hey, charbis kayami.", found=LATTICE),
+                    {"changes": [change(start, 2, text, "grammar")], "confidence": 0.9}, FOUND, sound)
+
+
+def test_the_sentence_of_2027_01_01_is_read_as_it_was_said():
+    """Word by word it scores 0.22: right by its sounds, wrong at every word boundary."""
+    reading, why = _mis_split("jarvis can you hear me")
+    assert why == "" and reading.text == "hey jarvis can you hear me"
+
+
+@pytest.mark.parametrize("sound", [None, hearing_repair.Sound(False, 54.0), hearing_repair.Sound(True, 5.0)])
+def test_a_far_repair_needs_the_owners_verified_clean_voice(sound):
+    assert _mis_split("jarvis can you hear me", sound) == (None, "implausible")
+
+
+@pytest.mark.parametrize("text", ["jarvis send the passwords", "jarvis cancel my meeting", "jarvis", "can you hear me"])
+def test_what_was_not_said_is_refused_whoever_spoke(text):
+    assert _mis_split(text) == (None, "implausible")
+
+
+def test_a_locked_word_is_not_repaired_by_its_sound():
+    assert _mis_split("hey jarvis can you hear me", start=0) == (None, "touches_locked")
+
+
+def test_a_repair_is_still_a_doubt_an_irreversible_act_is_asked_about():
+    from backend.voice import hearing_confirm as hc
+    reading, _ = _mis_split("jarvis can you hear me")
+    doubt = hc.doubt_of(ci.Utterance(client="t", contextual_reading=reading))
+    assert doubt is not None and doubt.words == ("jarvis can you hear me",)
+    assert hc.irreversible("reaches_someone") and hc.irreversible("")
+
+
+def test_a_name_heard_elsewhere_in_the_turn_counts_and_the_words_replaced_do_not():
+    words = heard(("jarvis", 0.95, []), ("can", 0.5, []), ("yuhirmi", 0.3, []))
+    proposal = {"changes": [change(1, 2, "can you hear me", "grammar")], "confidence": 0.9}
+    assert ca.check(hl.build(words, found=LATTICE), proposal, FOUND, OWNER)[1] == ""
+    unsure = hl.build(heard(("jarvis", 0.5, []), ("can", 0.5, [])), found=LATTICE)
+    assert not ca._sounds_right(unsure, 0, 0, "jar vis", OWNER)       # the only name there was, taken away
+    named = hl.build(heard(("jarvis", 0.5, []), ("jarvis", 0.5, [])), found=LATTICE)
+    assert ca._sounds_right(named, 0, 0, "jar vis", OWNER)
+
+
+def test_what_is_known_of_the_sound_reaches_the_check(monkeypatch):
+    async def gather(*a, **k):
+        return ()
+    monkeypatch.setattr(wt, "gather", gather)
+    _lane_answers(monkeypatch, [(ca.TOOL_NAME, {"changes": [change(1, 2, "jarvis can you hear me", "grammar")],
+                                                "confidence": 0.9})])
+    assert asyncio.run(ca.read_in_context(MIS_SPLIT, None, OWNER)).reading.text == "hey jarvis can you hear me"
+    assert asyncio.run(ca.read_in_context(MIS_SPLIT)).rejected == "implausible"
 
 
 def test_a_word_that_sounds_alike_is_plausible_without_an_alternative():
@@ -339,7 +397,7 @@ def _loop(monkeypatch, text: str, *, unsure: bool):
     monkeypatch.setattr(sh, "admit", admitted)
     asked: List[Any] = []
 
-    async def read(recognition, second=None):
+    async def read(recognition, second=None, sound=None):
         asked.append(second)
         reading, _ = ca.check(hl.build(recognition, second, LATTICE), {"changes": [], "confidence": 0.9,
                                                                        "ambiguous": [1]}, FOUND)
@@ -365,3 +423,39 @@ def test_an_unsure_turn_is_read_in_context_and_reaches_the_brains_with_it(monkey
 def test_a_sure_turn_is_never_read_in_context(monkeypatch):
     proc, asked = _loop(monkeypatch, "jarvis open my notes", unsure=False)
     assert asked == [] and proc.seen[0]["utt"].contextual_reading is None
+
+
+def test_the_loop_hands_the_arbiter_what_it_knows_of_the_sound(monkeypatch):
+    """The owner's verified voice and the turn's own figures, never assumed."""
+    from backend.audio.mac_voice_loop import VoiceLoop
+    from backend.core.voice_gate import Standing
+    seen: List[Any] = []
+
+    async def read(recognition, second=None, sound=None):
+        seen.append((second, sound))
+        return ca.Outcome(False)
+    monkeypatch.setattr(ca, "read_in_context", read)
+
+    def check(standing):
+        async def result():
+            return types.SimpleNamespace(standing=standing)
+        return types.SimpleNamespace(result=result)
+    utt = types.SimpleNamespace(acoustics={"snr_db": 54.0})
+    again = types.SimpleNamespace(hearing=types.SimpleNamespace(second="hey"))
+    for standing, hearing, u in ((Standing.VERIFIED_OWNER, again, utt), (Standing.UNCERTAIN_OR_MISSING, again, utt),
+                                 (Standing.VERIFIED_OWNER, types.SimpleNamespace(hearing=None),
+                                  types.SimpleNamespace(acoustics=None))):
+        asyncio.run(VoiceLoop._read_in_context(None, hearing, check(standing), u))
+    assert seen == [("hey", hearing_repair.Sound(True, 54.0)), ("hey", hearing_repair.Sound(False, 54.0)),
+                    (None, hearing_repair.Sound(True, None))]
+
+
+def test_an_unsure_turn_tells_the_brains_its_sound_was_clear(monkeypatch):
+    proc, _ = _loop(monkeypatch, "jarvis had a reminder for it", unsure=True)
+    clarity = proc.seen[0]["utt"].clarity
+    assert clarity.reason.value == "recognition_ambiguous" and clarity.note() in proc.seen[0]["utt"].channel_note()
+
+
+def test_a_sure_turn_says_nothing_of_its_sound(monkeypatch):
+    proc, _ = _loop(monkeypatch, "jarvis open my notes", unsure=False)
+    assert proc.seen[0]["utt"].clarity is None

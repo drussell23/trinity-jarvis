@@ -56,6 +56,7 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 from backend.core.module_identity import unify as _unify_module_identity
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 # One module under both import names (``core.pytorch_executor`` and
 # ``backend.core.pytorch_executor`` are both imported): one executor, one
@@ -309,7 +310,7 @@ class SystemResourceMonitor:
             memory_percent_used = mem.percent
 
             # CPU info
-            cpu_percent = psutil.cpu_percent(interval=0.1)
+            cpu_percent = machine_cpu_percent()
 
             # Load average (1-minute)
             try:

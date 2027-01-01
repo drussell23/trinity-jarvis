@@ -19,6 +19,10 @@ from enum import Enum
 import os
 import signal
 import numpy as np
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -157,8 +161,8 @@ class ResourceManager:
     def _take_snapshot(self) -> ResourceSnapshot:
         """Take a resource usage snapshot"""
         memory = psutil.virtual_memory()
-        cpu_percent = psutil.cpu_percent(interval=0.1)
-        cpu_per_core = psutil.cpu_percent(interval=0.1, percpu=True)
+        cpu_percent = machine_cpu_percent()
+        cpu_per_core = psutil.cpu_percent(interval=None, percpu=True)
         
         # Get JARVIS process memory
         try:

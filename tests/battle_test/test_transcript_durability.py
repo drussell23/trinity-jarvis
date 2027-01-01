@@ -579,15 +579,15 @@ def test_milestones_share_the_spine_order_with_everything_else(tmp_path):
 
         kinds = [(r.kind, r.ref) for r in spine]
         assert kinds == [
-            ("diff", "d-1"), ("milestone", "m-1"),
-            ("tool_body", "t-1"), ("milestone", "m-2"), ("milestone", "m-3"),
+            ("diff", "d-1"), ("milestone", "ms-1"),
+            ("tool_body", "t-1"), ("milestone", "ms-2"), ("milestone", "ms-3"),
         ]
-        verify = spine.resolve("m-2")
+        verify = spine.resolve("ms-2")
         assert verify is not None
         # The qualifier is carried verbatim: "4/4 passed" means something
         # different when the counts are repo-wide.
         assert verify.payload["scoped_to_applied_op"] is False
-        assert spine.resolve("m-3").payload["commit"] == "deadbeef"
+        assert spine.resolve("ms-3").payload["commit"] == "deadbeef"
         assert listener.recorded == 3 and listener.failures == 0
     finally:
         tm.uninstall()

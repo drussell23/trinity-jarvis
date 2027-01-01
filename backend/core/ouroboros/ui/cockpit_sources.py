@@ -10,6 +10,9 @@
   finished ops spent, and every reader -- this cockpit, the predictive
   budget, the soak breaker -- reads the same growing total.
 
+* **Backlog** (§9): ``backlog_store.view`` of the file intake reads -- the
+  count ``/backlog`` lists. Read again only when the file changed.
+
 Every reader here NEVER raises: a fact it cannot read is left as None, and
 the view model keeps the value it had.
 """
@@ -17,9 +20,10 @@ the view model keeps the value it had.
 from __future__ import annotations
 
 import logging
-from typing import Any, Optional, Tuple
+import os
+from typing import Any, Dict, Mapping, Optional, Tuple
 
-from backend.core.ouroboros.ui.cockpit_view_model import HintPriority, Spend
+from backend.core.ouroboros.ui.cockpit_view_model import HintPriority, Money, Spend
 
 logger = logging.getLogger(__name__)
 
@@ -75,6 +79,23 @@ def agent_tree_min_ops() -> Optional[int]:
         return None
 
 
+def sense_stages() -> Optional[Dict[str, Tuple[str, ...]]]:
+    """Each sense's own stages of a spoken turn, as ``sense_turns.senses``
+    declares them (through its reader): what the timeline under a sense's
+    line in a turn block is drawn from. A sense that reads a milestone has
+    none. None when the section does not hold (its reader says so once):
+    the view model keeps what it had."""
+    try:
+        from backend.core.ouroboros.governance import sense_turns
+        found = sense_turns.policy()
+        if found is None:
+            return None
+        return {sense: tuple(declared.stages) for sense, declared in found.senses.items() if declared.stages}
+    except Exception as exc:  # noqa: BLE001
+        logger.debug("[cockpit_sources] sense stages not read: %s", exc)
+        return None
+
+
 def current_mode() -> Optional[str]:
     """The effective rung's name, or None if it cannot be read."""
     try:
@@ -120,4 +141,77 @@ class SpendTally:
             return None
 
 
-__all__ = ["SpendTally", "agent_tree_min_ops", "current_mode", "hint_priority", "resting_mode"]
+def budget_hints() -> Optional[Dict[str, float]]:
+    """``cockpit.budget``; None (said once) when it does not hold: no money state is shown."""
+    from backend.core import policy_file
+    try:
+        raw = policy_file.section("cockpit")["budget"]
+        found = {name: float(raw[name]) for name in ("near_fraction", "spent_left_usd", "read_s")}
+        if not (0 < found["near_fraction"] < 1 and found["spent_left_usd"] > 0 and found["read_s"] > 0):
+            raise ValueError("a fraction between 0 and 1, and amounts above 0")
+        return found
+    except Exception as exc:  # noqa: BLE001
+        _say_once(f"cockpit.budget not read ({type(exc).__name__}: {exc}); no money state is shown")
+        return None
+
+
+def money_facts(reading: Any, rule: Optional[Mapping[str, float]]) -> Dict[str, Any]:
+    """The hint line's money facts for a ``spend_view.Reading``: none for what is not so, or not known."""
+    if reading is None or rule is None:
+        return {}
+    from backend.core import spend_view
+    facts: Dict[str, Any] = {}
+    share, left = reading.engine_limit_usd, reading.engine_left_usd
+    if left < rule["spent_left_usd"]:
+        facts["autonomous_spent_resumes"] = spend_view.clock_time(reading.new_day_at)
+    elif share - left >= rule["near_fraction"] * share:
+        facts["near_cap"] = Money(share - left, share)
+    if reading.used.month_usd > reading.allowed.month_soft_usd:
+        facts["month_past_soft"] = Money(reading.used.month_usd, reading.allowed.month_hard_usd)
+    return facts
+
+
+class BudgetFacts:
+    """The hint line's money facts now, from one reading of the ledger at a time. BLOCKS."""
+
+    def __init__(self, watch: Any = None) -> None:
+        self._watch = watch
+
+    def __call__(self) -> Dict[str, Any]:
+        rule = budget_hints()
+        if rule is None:
+            return {}
+        if self._watch is None:
+            from backend.core import spend_view
+            self._watch = spend_view.Watch(rule["read_s"])
+        return money_facts(self._watch(), rule)
+
+
+class BacklogCount:
+    """How many goals wait in the backlog, as ``/backlog`` lists them. The
+    file is read again only when it changed (its time and size)."""
+
+    def __init__(self, path: Optional[os.PathLike] = None) -> None:
+        self._path, self._seen, self._count = path, None, None
+
+    def pending(self) -> Optional[int]:
+        """The count now, or None if it cannot be read. BLOCKS."""
+        try:
+            from backend.core.ouroboros.governance import backlog_store
+            path = self._path if self._path is not None else backlog_store.default_path()
+            try:
+                found = os.stat(path)
+                seen: Tuple[int, ...] = (found.st_mtime_ns, found.st_size)
+            except OSError:
+                seen = ()                           # no file: an empty backlog
+            if seen != self._seen:
+                self._count, self._seen = int(backlog_store.view(path)["pending"]), seen
+            return self._count
+        except Exception as exc:  # noqa: BLE001
+            logger.debug("[cockpit_sources] backlog not read: %s", exc)
+            return None
+
+
+__all__ = ["BacklogCount", "BudgetFacts", "SpendTally", "agent_tree_min_ops", "budget_hints", "current_mode",
+           "hint_priority", "money_facts", "resting_mode",
+           "sense_stages"]

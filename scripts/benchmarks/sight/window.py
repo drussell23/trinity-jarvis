@@ -46,6 +46,8 @@ _FONTS: Dict[Tuple[str, float], Any] = {}
 def _make_font(font: str, size_pt: float) -> Any:
     if font == scenes.CODE:
         return AppKit.NSFont.monospacedSystemFontOfSize_weight_(size_pt, AppKit.NSFontWeightRegular)
+    if font != scenes.UI:
+        return AppKit.NSFont.fontWithName_size_(font, size_pt)      # a font's own name; None: load_fonts refuses
     return AppKit.NSFont.systemFontOfSize_(size_pt)
 
 

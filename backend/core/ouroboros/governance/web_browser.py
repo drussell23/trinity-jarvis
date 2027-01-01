@@ -531,118 +531,36 @@ def _flock_append(payload: Mapping[str, Any]) -> bool:
 
 
 async def _backend_search(
-    query: str,
+    query: str, op_id: str = "",
 ) -> Tuple[Tuple[SearchResultRecord, ...], str, str]:
-    """Compose web_research_service first (richer), fall back to
-    web_search.WebSearchCapability. Returns
+    """Governed search (``web_search.WebSearchCapability`` over
+    ``governance/web_research``): policy backends, allowlisted hosts, the
+    op tainted when results come back. Returns
     ``(results, backend_name, diagnostic)``. NEVER raises."""
-    # Primary: research_service.
+    from backend.core.ouroboros.governance.web_search import WebSearchCapability
     try:
-        from backend.intelligence.web_research_service import (  # noqa: E501
-            get_web_research_service,
-        )
-        svc = get_web_research_service()
-        raw = await asyncio.wait_for(
-            svc.search(query),
-            timeout=float(request_timeout_s()),
-        )
-        records: List[SearchResultRecord] = []
-        for r in raw or ():
-            try:
-                # research_service returns dicts
-                if isinstance(r, dict):
-                    title = str(r.get("title", "")).strip()
-                    url = str(r.get("url", "")).strip()
-                    snippet = str(r.get("snippet", "")).strip()
-                    domain = str(r.get("domain", "")).strip()
-                else:
-                    title = str(getattr(r, "title", "") or "")
-                    url = str(getattr(r, "url", "") or "")
-                    snippet = str(getattr(r, "snippet", "") or "")
-                    domain = str(getattr(r, "domain", "") or "")
-                if not url:
-                    continue
-                records.append(SearchResultRecord(
-                    title=title,
-                    url=url,
-                    snippet=snippet,
-                    domain=domain,
-                ))
-            except Exception:  # noqa: BLE001
-                continue
-        return (
-            tuple(records),
-            "web_research_service",
-            f"research_service returned {len(records)} result(s)",
-        )
-    except (ImportError, asyncio.TimeoutError, Exception):
-        pass
-    # Fallback: web_search.WebSearchCapability.
-    try:
-        from backend.core.ouroboros.governance.web_search import (  # noqa: E501
-            WebSearchCapability,
-        )
-        cap = WebSearchCapability()
-        resp = await asyncio.wait_for(
-            cap.search(query),
-            timeout=float(request_timeout_s()),
-        )
-        records2: List[SearchResultRecord] = []
-        for r in getattr(resp, "results", ()) or ():
-            try:
-                records2.append(SearchResultRecord(
-                    title=str(getattr(r, "title", "") or ""),
-                    url=str(getattr(r, "url", "") or ""),
-                    snippet=str(getattr(r, "snippet", "") or ""),
-                    domain=str(getattr(r, "domain", "") or ""),
-                ))
-            except Exception:  # noqa: BLE001
-                continue
-        return (
-            tuple(records2),
-            "web_search_capability",
-            f"web_search returned {len(records2)} result(s)",
-        )
+        resp = await WebSearchCapability().search(query, op_id=op_id)
     except Exception as exc:  # noqa: BLE001
-        return (), "none", f"both search backends unavailable: {exc!r}"[:200]
+        return (), "none", f"search failed: {exc!r}"[:200]
+    records = tuple(SearchResultRecord(title=r.title, url=r.url, snippet=r.snippet, domain=r.domain)
+                    for r in resp.results)
+    diagnostic = resp.error or f"web_search returned {len(records)} result(s)"
+    return records, "web_search_capability:" + resp.backend, diagnostic[:200]
 
 
-async def _backend_fetch_static(url: str) -> Tuple[str, str, str]:
-    """Compose web_research_service.read_page for static fetch.
-    Returns ``(body, backend_name, diagnostic)``. NEVER raises.
-
-    Bounded to ``max_fetch_bytes`` before return.
-    """
+async def _backend_fetch_static(url: str, op_id: str = "") -> Tuple[str, str, str]:
+    """Governed fetch (``web_research.research.web_fetch``): the guard on
+    every hop, the 0600 cache, scrubbed text, the op tainted. Returns
+    ``(body, backend_name, diagnostic)``. NEVER raises."""
+    from backend.core.ouroboros.governance.web_research import research
     try:
-        from backend.intelligence.web_research_service import (  # noqa: E501
-            get_web_research_service,
-        )
-        svc = get_web_research_service()
-        page = await asyncio.wait_for(
-            svc.read_page(url),
-            timeout=float(request_timeout_s()),
-        )
-        if page is None:
-            return "", "web_research_service", "empty page"
-        if isinstance(page, dict):
-            text = str(page.get("text", "") or page.get("body", ""))
-        else:
-            text = (
-                str(getattr(page, "text", ""))
-                or str(getattr(page, "body", ""))
-            )
-        cap = max_fetch_bytes()
-        if len(text) > cap:
-            text = text[:cap]
-        return (
-            text,
-            "web_research_service",
-            f"static fetch ok ({len(text)} bytes)",
-        )
+        finding = await research.web_fetch(op_id, url)
     except asyncio.TimeoutError:
-        return "", "web_research_service", "timeout"
+        return "", "web_research", "timeout"
     except Exception as exc:  # noqa: BLE001
-        return "", "web_research_service", f"fetch failed: {exc!r}"[:200]
+        return "", "web_research", f"fetch refused: {exc}"[:200]
+    text = finding.text[: max_fetch_bytes()]
+    return text, "web_research", f"static fetch ok ({len(text)} bytes)"
 
 
 async def _backend_fetch_js_render(
@@ -827,6 +745,34 @@ def _gate_and_classify_body(
 # ===========================================================================
 
 
+def _research_refusal(url: str) -> str:
+    """Why governed research refuses *url* (policy off, scheme, host,
+    address), or "" when it may be fetched."""
+    from backend.core.ouroboros.governance.web_research import guard, policy
+    found = policy.settings()
+    if found is None:
+        return f"{policy.SECTION} policy is off or does not hold"
+    try:
+        guard.check_url(url, found)
+    except guard.WebRefused as refused:
+        return str(refused)
+    return ""
+
+
+def _operator_refusal(host: str) -> str:
+    """Why the operator's own allowlist refuses *host*, or "" (an empty
+    list refuses nothing: the research allowlist is the floor)."""
+    if _matches_allowlist(host, operator_domain_allowlist()):
+        return ""
+    return (f"host {host!r} outside operator allowlist "
+            f"({_ENV_DOMAIN_ALLOWLIST}); set the env to allow this domain")
+
+
+def _taint(op_id: str) -> None:
+    from backend.core.ouroboros.governance.web_research import research
+    research.taint(op_id)
+
+
 async def perform_browsing_action(
     action: Any,
     *,
@@ -919,7 +865,7 @@ async def perform_browsing_action(
                 "missing query for SEARCH",
                 op_id=op_id, started_unix=started,
             )
-        records, backend, diagnostic = await _backend_search(q)
+        records, backend, diagnostic = await _backend_search(q, op_id)
         # Emit one consolidated body listing top results — caller
         # gets the URLs to follow via FOLLOW_LINK.
         body_lines = [
@@ -955,16 +901,13 @@ async def perform_browsing_action(
             op_id=op_id, started_unix=started,
         )
 
-    # Operator allowlist gate (composer side).
-    operator_list = operator_domain_allowlist()
-    if not _matches_allowlist(host, operator_list):
+    # Governed-research allowlist (https, policy hosts): the floor every
+    # O+V fetch stands on, the JS-render and screenshot paths included.
+    # The operator allowlist (composer side) only ever tightens it.
+    refused = _research_refusal(u) or _operator_refusal(host)
+    if refused:
         result = _build_failed_result(
-            coerced_action, u, host,
-            (
-                f"host {host!r} outside operator allowlist "
-                f"({_ENV_DOMAIN_ALLOWLIST}); set the env to "
-                "allow this domain"
-            ),
+            coerced_action, u, host, refused,
             verdict=BrowsingVerdict.OUT_OF_ALLOWLIST,
             op_id=op_id, started_unix=started,
         )
@@ -982,7 +925,9 @@ async def perform_browsing_action(
                 op_id=op_id, started_unix=started,
             )
         # Screenshot path replaces the body — no sanitize needed
-        # (image file already on disk under operator control).
+        # (image file already on disk under operator control). The
+        # picture is still outside content: the op is tainted.
+        _taint(op_id)
         result = BrowsingResult(
             action=BrowsingAction.EXTRACT_IMAGE,
             verdict=BrowsingVerdict.CLEAN,
@@ -1008,11 +953,13 @@ async def perform_browsing_action(
         and js_render
     ):
         body, backend, diagnostic = await _backend_fetch_js_render(u)
-        if not body and "disabled" in diagnostic:
+        if body:
+            _taint(op_id)
+        elif "disabled" in diagnostic:
             # Fall back to static fetch when JS render is off.
-            body, backend, diagnostic = await _backend_fetch_static(u)
+            body, backend, diagnostic = await _backend_fetch_static(u, op_id)
     else:
-        body, backend, diagnostic = await _backend_fetch_static(u)
+        body, backend, diagnostic = await _backend_fetch_static(u, op_id)
 
     if not body:
         verdict = (

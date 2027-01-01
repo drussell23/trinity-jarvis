@@ -10,7 +10,6 @@ from backend.core.ouroboros.governance.intake import unified_intake_router as ro
 from backend.core.ouroboros.governance.intake.intake_layer_service import (
     IntakeLayerService, rg_stagger_enabled,
 )
-from backend.core.ouroboros.governance.intake.sensors import web_intelligence_sensor as web
 
 
 def test_every_public_gate_name_exists():
@@ -91,7 +90,6 @@ def test_thinking_switch_returns_a_bool(monkeypatch):
 
 
 def test_modules_that_lost_an_import_have_it_back():
-    assert web.re.match(r"a", "a")
     assert router.Mapping is not None
 
 

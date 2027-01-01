@@ -37,6 +37,7 @@ from collections import deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Deque, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.ForegroundSession")
 
@@ -90,7 +91,7 @@ def sessions_dir() -> Path:
     return Path(raw) if raw else Path(".jarvis/sessions")
 
 
-_SESSION_ID_RE = re.compile(r"^s-[0-9a-f]{4,32}$")
+_SESSION_ID_RE = re.compile("^" + re.escape(ref_prefixes.SESSION) + "[0-9a-f]{4,32}$")
 
 
 def record_to_dict(record: Any) -> Optional[Dict[str, Any]]:
@@ -461,7 +462,7 @@ class SessionManager:
                          key=lambda s: s.created, default=None)
             if oldest is not None:
                 self._sessions.pop(oldest.id, None)
-        s = ForegroundSession(id=f"s-{uuid.uuid4().hex[:6]}", cockpit=cockpit or "", created=time.time())
+        s = ForegroundSession(id=f"{ref_prefixes.SESSION}{uuid.uuid4().hex[:6]}", cockpit=cockpit or "", created=time.time())
         self._sessions[s.id] = s
         self._attached[cockpit or ""] = s.id
         self._append(s, {"event": "open", "id": s.id, "cockpit": s.cockpit, "created": s.created})

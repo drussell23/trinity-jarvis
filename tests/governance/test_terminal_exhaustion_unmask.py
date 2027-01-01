@@ -84,7 +84,7 @@ def _deadline():
 class _BlockedTopology:
     enabled = True
 
-    def is_dw_blocked_for_route(self, route):  # noqa: ANN001
+    def is_dw_blocked_for_route(self, route, **known):  # noqa: ANN001
         # The exact dw_severed_queued shape: DW skip_and_queue-blocked for the route.
         return (True, "catalog purged: empty static list", "skip_and_queue")
 

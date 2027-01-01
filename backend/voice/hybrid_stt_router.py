@@ -31,6 +31,10 @@ from functools import wraps
 import psutil
 
 from .stt_config import ModelConfig, RoutingStrategy, STTEngine, get_stt_config
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -88,7 +92,7 @@ class DynamicTimeoutConfig:
     def _recalibrate_for_load(self):
         """Adjust timeouts based on current system load."""
         try:
-            cpu = psutil.cpu_percent(interval=0.1)
+            cpu = machine_cpu_percent()
             mem = psutil.virtual_memory()
 
             # High CPU (>80%) or low memory (<20% available) = extend timeouts
@@ -950,7 +954,7 @@ class HybridSTTRouter:
     def _get_system_resources(self) -> SystemResources:
         """Get current system resource availability"""
         mem = psutil.virtual_memory()
-        cpu_percent = psutil.cpu_percent(interval=0.1)
+        cpu_percent = machine_cpu_percent()
 
         # Check for GPU (Metal on macOS)
         gpu_available = False

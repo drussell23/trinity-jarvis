@@ -59,6 +59,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 AUTONOMY_METRICS_SCHEMA_VERSION = "autonomy.1"
 
@@ -400,7 +401,7 @@ def _read_sessions(
         if not root.is_dir():
             return facts, 0
         dirs = sorted(
-            (p for p in root.iterdir() if p.is_dir() and p.name.startswith("bt-")),
+            (p for p in root.iterdir() if p.is_dir() and p.name.startswith(ref_prefixes.BATTLE_SESSION)),
             key=lambda p: p.name, reverse=True,
         )[:scan_max]
     except Exception:  # noqa: BLE001

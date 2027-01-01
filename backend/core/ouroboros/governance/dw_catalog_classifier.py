@@ -122,6 +122,26 @@ def _reasoner_route_eligible(route: str) -> bool:
         return False
 
 
+def _max_out_price(route: str) -> Optional[float]:
+    """The dearest a model may be for *route* (USD per million output tokens):
+    the environment's word, else the policy's
+    (``doubleword_topology.routes.<route>.max_out_price_per_m``; null = no
+    limit). A policy that does not say, or does not hold, admits no priced
+    model. NEVER raises."""
+    said = os.environ.get(f"JARVIS_DW_CLASSIFIER_{route.upper()}_MAX_OUT_PRICE", "").strip()
+    try:
+        from backend.core import policy_file
+        found = float(said) if said else policy_file.section("doubleword_topology")["routes"][route]["max_out_price_per_m"]
+        if found is None:
+            return None
+        if isinstance(found, bool) or not 0 <= float(found) < float("inf"):
+            raise ValueError("a price is zero or more")
+        return float(found)
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[DwCatalog] no price limit holds for route %s (%s): no priced model is admitted", route, exc)
+        return 0.0
+
+
 def gate_for_route(route: str) -> EligibilityGate:
     """Read per-route env knobs. Defaults documented in spec §3.2.
     Read at call time so tests can monkeypatch."""
@@ -131,37 +151,17 @@ def gate_for_route(route: str) -> EligibilityGate:
             min_params_b=_env_float(
                 "JARVIS_DW_CLASSIFIER_COMPLEX_MIN_PARAMS_B", 30.0,
             ),
-            max_out_price_per_m=(
-                None
-                if os.environ.get(
-                    "JARVIS_DW_CLASSIFIER_COMPLEX_MAX_OUT_PRICE", "",
-                ).strip() == ""
-                else _env_float(
-                    "JARVIS_DW_CLASSIFIER_COMPLEX_MAX_OUT_PRICE", 0.0,
-                )
-            ),
+            max_out_price_per_m=_max_out_price(r),
         )
     if r == "standard":
         return EligibilityGate(
             min_params_b=_env_float(
                 "JARVIS_DW_CLASSIFIER_STANDARD_MIN_PARAMS_B", 14.0,
             ),
-            max_out_price_per_m=_env_float(
-                "JARVIS_DW_CLASSIFIER_STANDARD_MAX_OUT_PRICE", 2.0,
-            ),
+            max_out_price_per_m=_max_out_price(r),
         )
-    if r == "background":
-        return EligibilityGate(
-            max_out_price_per_m=_env_float(
-                "JARVIS_DW_CLASSIFIER_BACKGROUND_MAX_OUT_PRICE", 0.5,
-            ),
-        )
-    if r == "speculative":
-        return EligibilityGate(
-            max_out_price_per_m=_env_float(
-                "JARVIS_DW_CLASSIFIER_SPECULATIVE_MAX_OUT_PRICE", 0.1,
-            ),
-        )
+    if r in ("background", "speculative"):
+        return EligibilityGate(max_out_price_per_m=_max_out_price(r))
     if r == "voice":
         # A CEILING, not a floor — the inverse of every other route. Speech is
         # bounded by time-to-first-token, and active parameter count is the

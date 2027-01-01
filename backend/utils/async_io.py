@@ -86,6 +86,11 @@ from typing import Any, AsyncIterator, Callable, TypeVar, Union
 
 import psutil
 
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
+
 # Type variable for generic return type
 T = TypeVar("T")
 
@@ -121,7 +126,7 @@ async def run_sync(func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         result = await run_sync(my_func, arg1, arg2, kwarg1="value")
 
         # Wrap psutil blocking calls
-        cpu_percent = await run_sync(psutil.cpu_percent, interval=0.1)
+        disk = await run_sync(psutil.disk_usage, "/")
     """
     # asyncio.to_thread handles both args and kwargs properly
     # and runs the function in the default executor
@@ -426,26 +431,10 @@ async def get_net_connections(kind: str = "inet") -> list[Any]:
 # =============================================================================
 
 
-async def get_cpu_percent(interval: float = 0.1) -> float:
-    """
-    Get CPU usage percentage without blocking the event loop.
-
-    This is an async-safe wrapper around psutil.cpu_percent().
-    Uses a small default interval to minimize blocking time.
-
-    Args:
-        interval: Seconds to wait between CPU measurements.
-                  Smaller values are less accurate but faster.
-                  Default is 0.1 seconds.
-
-    Returns:
-        CPU usage percentage as a float (0.0 to 100.0)
-
-    Example:
-        cpu = await get_cpu_percent()
-        print(f"CPU usage: {cpu}%")
-    """
-    return await run_sync(psutil.cpu_percent, interval=interval)
+async def get_cpu_percent() -> float:
+    """The machine's CPU use, 0.0 to 100.0: the one reading every caller shares
+    (``backend.core.system_telemetry``). It answers at once and never sleeps."""
+    return machine_cpu_percent()
 
 
 async def get_virtual_memory() -> Any:

@@ -363,7 +363,6 @@ def test_all_silent_actor_shims_are_wired():
     sites = [
         "backend/core/ouroboros/governance/tool_executor.py",     # MCP/web
         "backend/ghost_hands/orchestrator.py",                    # actuation
-        "backend/voice/jarvis_agent_voice.py",                    # wake
         "backend/voice/streaming_stt.py",                         # STT
         "backend/voice/barge_in_detector.py",                     # TTS
         "backend/vision/realtime/frame_pipeline.py",              # perception

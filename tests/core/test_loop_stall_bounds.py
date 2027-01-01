@@ -24,7 +24,7 @@ import pytest
 from backend.core import file_watch
 from backend.hud import stall_sampler as st
 
-needs_kqueue = pytest.mark.skipif(not file_watch.available(), reason="kqueue is macOS/BSD")
+needs_file_watch = pytest.mark.skipif(not file_watch.available(), reason="no kqueue or inotify here")
 
 
 def append(path: Path, text: str = "x\n") -> None:
@@ -34,7 +34,7 @@ def append(path: Path, text: str = "x\n") -> None:
 
 # -- file_watch: the loop only wakes ------------------------------------------------------------------
 
-@needs_kqueue
+@needs_file_watch
 def test_a_drain_ends_while_its_file_is_still_being_written(tmp_path):
     """The old drain looped until the queue was empty: a file written faster
     than it is drained (another process, appending without pause) kept it
@@ -54,22 +54,17 @@ def test_a_drain_ends_while_its_file_is_still_being_written(tmp_path):
             deadline = time.monotonic() + 2.0
             while path.stat().st_size == 0 and time.monotonic() < deadline:
                 time.sleep(0.01)                            # the writer is writing
-            real_kq, takes = watch._kq, []
+            # The notifier's take (kqueue or inotify), counting the calls that TAKE events.
+            real_take, takes = watch._notifier.take, []
 
-            class Counted:
-                """The watch's kqueue, counting the calls that TAKE events."""
-                def control(self, changes: Any, maxevents: int, timeout: Any) -> Any:
-                    if changes is None:
-                        takes.append(maxevents)
-                    return real_kq.control(changes, maxevents, timeout)
-
-                def __getattr__(self, name: str) -> Any:
-                    return getattr(real_kq, name)
-            watch._kq = Counted()
+            def counted(watches: int) -> bool:
+                takes.append(watches)
+                return real_take(watches)
+            watch._notifier.take = counted
             started = time.monotonic()
             assert watch.drain() is True
             took = time.monotonic() - started
-            watch._kq = real_kq
+            watch._notifier.take = real_take
     finally:
         writer.kill()
         writer.wait()
@@ -80,7 +75,7 @@ def test_a_drain_ends_while_its_file_is_still_being_written(tmp_path):
     assert took < 0.5, f"drain ran {took:.2f}s while the file was written"
 
 
-@needs_kqueue
+@needs_file_watch
 def test_no_filesystem_work_of_a_follower_runs_on_the_loop(tmp_path, monkeypatch):
     path = tmp_path / "state.json"
     path.write_text("{}")
@@ -111,7 +106,7 @@ def test_no_filesystem_work_of_a_follower_runs_on_the_loop(tmp_path, monkeypatch
     assert on_loop and not any(on_loop)                    # construct and every re-arm: off the loop
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_slow_rearm_never_stalls_the_loop(tmp_path, monkeypatch):
     """Re-arming under paging can take seconds; the loop keeps ticking."""
     path = tmp_path / "grant.json"
@@ -154,7 +149,7 @@ def test_a_slow_rearm_never_stalls_the_loop(tmp_path, monkeypatch):
     assert len(armed) >= 2 and worst < 0.3, f"the loop went {worst:.2f}s without a tick"
 
 
-@needs_kqueue
+@needs_file_watch
 def test_changed_says_true_for_a_change_and_closes_its_watch(tmp_path, monkeypatch):
     path = tmp_path / "ledger.jsonl"
     path.write_text("")
@@ -170,7 +165,7 @@ def test_changed_says_true_for_a_change_and_closes_its_watch(tmp_path, monkeypat
     assert asyncio.run(go()) is True and made[0]._closed is True
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_wake_with_nothing_to_take_is_not_a_change(tmp_path, monkeypatch):
     """Readable but drained to nothing (another reader took it): keep waiting."""
     path = tmp_path / "f"
@@ -188,7 +183,7 @@ def test_a_wake_with_nothing_to_take_is_not_a_change(tmp_path, monkeypatch):
     assert asyncio.run(go()) is True
 
 
-@needs_kqueue
+@needs_file_watch
 def test_cancelling_during_a_drain_still_closes_the_watch(tmp_path, monkeypatch):
     path = tmp_path / "f"
     path.write_text("")
@@ -221,7 +216,7 @@ def test_cancelling_during_a_drain_still_closes_the_watch(tmp_path, monkeypatch)
     assert made[0]._closed is True
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_closed_watch_drains_nothing_and_closing_twice_is_harmless(tmp_path):
     path = tmp_path / "f"
     path.write_text("")
@@ -383,7 +378,7 @@ def _on_loop_recorder(monkeypatch) -> List[bool]:
     return on_loop
 
 
-@needs_kqueue
+@needs_file_watch
 def test_no_filesystem_work_of_a_single_wait_runs_on_the_loop(tmp_path, monkeypatch):
     path = tmp_path / "ledger.jsonl"
     path.write_text("")
@@ -398,7 +393,7 @@ def test_no_filesystem_work_of_a_single_wait_runs_on_the_loop(tmp_path, monkeypa
     assert len(on_loop) >= 2 and not any(on_loop)        # construct and the re-arm after the change
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_wake_with_nothing_to_take_does_not_end_a_single_wait(tmp_path, monkeypatch):
     path = tmp_path / "f"
     path.write_text("")
@@ -424,7 +419,7 @@ def test_a_wake_with_nothing_to_take_does_not_end_a_single_wait(tmp_path, monkey
     assert early is False and result is True
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_wake_with_nothing_to_take_does_not_wake_a_follower(tmp_path, monkeypatch):
     path = tmp_path / "f"
     path.write_text("")
@@ -458,7 +453,7 @@ def test_a_wake_with_nothing_to_take_does_not_wake_a_follower(tmp_path, monkeypa
     assert early == 1 and total == 2                       # only the first look, then the real change
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_follower_closed_after_waiting_leaves_no_reader(tmp_path):
     path = tmp_path / "f"
     path.write_text("")
@@ -480,7 +475,7 @@ def test_a_follower_closed_after_waiting_leaves_no_reader(tmp_path):
     assert asyncio.run(go()) is False
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_close_still_queued_when_its_caller_is_cancelled_again_still_runs(tmp_path, monkeypatch):
     """The off-loop pool may be busy: the close waits its turn. A second
     cancel then must not cancel the close itself, or the watch leaks."""
@@ -516,7 +511,7 @@ def test_a_close_still_queued_when_its_caller_is_cancelled_again_still_runs(tmp_
     assert asyncio.run(go()) is True
 
 
-@needs_kqueue
+@needs_file_watch
 def test_a_close_during_a_rearm_waits_for_it_and_leaves_nothing_open(tmp_path, monkeypatch):
     path = tmp_path / "f"
     path.write_text("")

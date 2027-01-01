@@ -9,6 +9,9 @@
 //    render thread(s)    CaptureSink.ingest → CaptureRing.write   (nothing else)
 //    audio-control queue Mouth: schedule / pause / stop / poll; graph build
 //    main actor          SpeechRenderer (AVSpeechSynthesizer + its delegate)
+//                        -- never waited on by the microphone: the voice is
+//                        warmed in its own task, and `voice.health` says how
+//                        that went (VoiceHealth.swift)
 //    Ears actor          ring → resample → VAD → Smart Turn → STT → events
 //    AudioDaemon actor   orchestration: commands in, events out, barge-in
 //    channel queue       ControlServer: socket I/O on dispatch sources
@@ -81,7 +84,11 @@ public actor AudioDaemon {
     public private(set) var config: AudioDaemonConfig
     public let control = DispatchQueue(label: "com.jarvis.audiod.control", qos: .userInteractive)
     private let server: ControlServer
-    private let renderer: SpeechRenderer
+    private let renderer: any VoiceRendering
+    /// Read once: asking the main actor for them again would let a voice
+    /// holding it hold the status, and with it the start.
+    private let voiceCatalog: VoiceCatalog
+    private let voiceInstalled: Bool
     private var models: ModelSet
     private var mouth: Mouth?
     private var graph: AudioGraph?
@@ -99,11 +106,16 @@ public actor AudioDaemon {
     /// in a row have failed (the backoff's exponent).
     private var rawRestarting = false
     private var rawRestartAttempt = 0
+    /// When the raw feed may be restarted at all, and what is said of it:
+    /// `ok`, `restarting`, `waiting` or `degraded`.
+    private lazy var rawBreaker = config.rawFeed.breaker
+    private var rawFeedState = "ok"
     /// Core Audio overloads (missed real-time deadlines) per device side:
     /// since the last report, and since the graph was built.
     private var overloadsPending: [String: Int] = [:]
     private var overloadsTotal: [String: Int] = [:]
-    private var warmSeconds: Double?
+    /// Whether Daniel can speak: his own state, never the microphone's.
+    public private(set) var voiceHealth: VoiceHealth
 
     // speech
     struct SpeakRequest { var requestId: String; var text: String; var arrived: UInt64; var cue = false }
@@ -158,13 +170,23 @@ public actor AudioDaemon {
     private let inboundCont: AsyncStream<Wire.Frame>.Continuation
     private var stopped = false
 
-    public init(config: AudioDaemonConfig, mode: Mode, models: ModelSet, key: SymmetricKey) async {
+    /// *voice*: the renderer to speak with (nil: the configured voice's own).
+    public init(config: AudioDaemonConfig, mode: Mode, models: ModelSet, key: SymmetricKey,
+                voice: (any VoiceRendering)? = nil) async {
         self.config = config
         self.mode = mode
         self.models = models
-        renderer = await SpeechRenderer(name: config.voiceName, language: config.voiceLanguage)
+        let speaker: any VoiceRendering
+        if let voice { speaker = voice } else {
+            speaker = await SpeechRenderer(name: config.voiceName, language: config.voiceLanguage,
+                                           policy: config.renderCompletion)
+        }
+        renderer = speaker
+        voiceCatalog = await speaker.catalog
+        voiceInstalled = await speaker.hasVoice
+        voiceHealth = VoiceHealth(installed: voiceInstalled)
         let hb = config.heartbeatMs, misses = config.heartbeatMisses
-        server = ControlServer(path: config.socketURL.path, key: key, maxFrameBytes: config.outboxMaxBytes + (1 << 20),
+        server = ControlServer(path: config.socketURL.path, key: key, identity: .audiod, maxFrameBytes: config.outboxMaxBytes + (1 << 20),
                                staleAfterSeconds: { hb / 1000 * Double(misses) })
         var c: AsyncStream<Wire.Frame>.Continuation!
         inbound = AsyncStream { c = $0 }
@@ -173,8 +195,10 @@ public actor AudioDaemon {
 
     // MARK: - lifecycle
 
-    /// Bind the socket (fails if another daemon serves it), warm Daniel, build
-    /// the graph, start listening. Returns once running.
+    /// Bind the socket (fails if another daemon serves it), build the graph,
+    /// start listening. Returns once running. Daniel is warmed beside it, in a
+    /// task of its own that nothing here waits for: a voice that is slow, or
+    /// never answers, costs the first reply some time and the microphone none.
     public func start() async throws {
         try server.start()
         let cont = inboundCont
@@ -185,9 +209,7 @@ public actor AudioDaemon {
             guard let self else { return }
             for await f in self.inbound { await self.handle(f) }
         })
-        if await renderer.hasVoice {
-            warmSeconds = await renderer.warm()
-        }
+        if voiceInstalled { tasks.append(Task { [weak self] in await self?.warmVoice() }) }
         await buildGraph()
         tasks.append(Task { [weak self] in await self?.heartbeatLoop() })
         #if canImport(AppKit)
@@ -199,6 +221,18 @@ public actor AudioDaemon {
             }
         }
         #endif
+    }
+
+    private func warmVoice() async {
+        let warmth = await renderer.warm()
+        let ending = await renderer.lastEnding
+        if voiceHealth.warmed(warmth, ending: ending) { await sendStatus() }
+    }
+
+    /// A line's render ended: what it says of the voice.
+    private func voiceRendered(failure: String?) async {
+        let ending = await renderer.lastEnding
+        if voiceHealth.rendered(ending: ending, failure: failure) { await sendStatus() }
     }
 
     public func shutdown(reason: String) async {
@@ -259,6 +293,7 @@ public actor AudioDaemon {
             graph = g
             restartAttempt = 0
             rawRestartAttempt = 0
+            rawFeedState = "ok"
             overloadsPending = [:]
             overloadsTotal = [:]
             await attach(surface: g.playback, processed: g.processed!.ring, raw: g.raw!.ring, format: f)
@@ -298,19 +333,12 @@ public actor AudioDaemon {
                      turnTiming: turnTiming, frontEndKey: frontEndKey)
         ears = e
         if let lexicon = turnLexicon { await e.setClauseLexicon(lexicon) }
-        // The raw-vs-processed alignment of THIS route: learned on it live
-        // (`TapAlignment.swift`), else the operator's `probe-split-tap` for the
-        // input device, else configured -- and learned from here on. The
-        // offline room has no processing delay, and nothing to learn.
-        if mode == .offline {
-            await e.setTapAlignment(ms: 0)
-        } else {
-            let dir = config.runtimeDirectory, route = format.routeKey
-            let (ms, basis) = TapAlignmentStore.starting(dir, route: route, inputDevice: format.inputDevice,
-                                                         configured: config.tapAlignmentMs)
-            await e.configureTapAlignment(route: route, ms: ms, basis: basis,
-                                          priorSeconds: format.rawInputLatency - format.processedInputLatency,
-                                          quantumFrames: format.maxFramesPerCallback)
+        // How far behind the raw feed of THIS route is: measured on it live
+        // (`RawFeed.swift`), from the configured start. The offline room has
+        // no processing delay, and nothing to measure.
+        if mode == .live {
+            await e.configureRawFeed(route: format.routeKey, transport: format.inputTransport,
+                                     priorSeconds: format.rawInputLatency - format.processedInputLatency)
         }
         earsTask?.cancel()
         earsTask = Task { [weak self] in
@@ -483,8 +511,8 @@ public actor AudioDaemon {
     private func sendStatus() async {
         var j: [String: Any] = [
             "type": "status", "state": state, "pid": Int(getpid()), "mode": mode == .live ? "live" : "offline",
-            "protocol": Wire.protocolName,
-            "voice": await voiceStatus(),
+            "protocol": LinkIdentity.audiod.protocolName,
+            "voice": voiceStatus(),
             "models": models.description,
         ]
         if let d = degraded { j["degraded"] = d }
@@ -507,17 +535,16 @@ public actor AudioDaemon {
                 j["aec"] = o
             }
             j["tap_alignment_ms"] = await e.tapAlignment * 1000
-            if let l = await e.tapAlignmentLearner {
-                j["tap_alignment"] = ["basis": l.basis.rawValue, "agreeing": l.recent.count, "refused": l.refused,
-                                      "prior_ms": (graphFormat.map { ($0.rawInputLatency - $0.processedInputLatency) * 1000 } ?? 0)]
-                    as [String: Any]
+            if let f = await e.feed {
+                j["raw_feed"] = ["state": rawFeedState, "lag_ms": f.lagMs, "measured": f.measured,
+                                 "baseline_ms": f.baselineMs ?? NSNull()] as [String: Any]
             }
             if let d = try? JSONEncoder().encode(await e.tapProgress), let o = try? JSONSerialization.jsonObject(with: d) {
                 j["taps"] = o
             }
             j["turn_timing"] = await e.turnTiming.snapshot(configured: config.turnCompleteProbability)
         }
-        if let w = warmSeconds { j["warm_ms"] = w * 1000 }
+        if let w = voiceHealth.warmMs { j["warm_ms"] = w }
         if let d = try? JSONEncoder().encode(RealtimeMemory.status), let o = try? JSONSerialization.jsonObject(with: d) {
             j["realtime_memory"] = o
         }
@@ -533,13 +560,14 @@ public actor AudioDaemon {
         if attached { sendNow(j) }
     }
 
-    private func voiceStatus() async -> [String: Any] {
-        let cat = await renderer.catalog
+    private func voiceStatus() -> [String: Any] {
+        let cat = voiceCatalog
         var v: [String: Any] = ["name": config.voiceName, "language": config.voiceLanguage,
                                 "installed": cat.variants.map { ["identifier": $0.identifier, "quality": $0.quality] }]
         if let b = cat.best { v["using"] = b.identifier; v["quality"] = b.quality }
         if cat.best?.quality != "premium" { v["install_help"] = VoiceCatalog.installHelp }
         if cat.best == nil { v["missing"] = true }
+        v["health"] = Self.json(voiceHealth) ?? NSNull()
         return v
     }
 
@@ -559,24 +587,17 @@ public actor AudioDaemon {
 
     // MARK: - inbound
 
-    private func handle(_ f: Wire.Frame) async {
+    func handle(_ f: Wire.Frame) async {
         let j = f.json
         switch f.type {
         case "configure":
-            if let c = j["config"] as? [String: Any] {
-                var o: [String: String] = [:]
-                for (k, v) in c { o[k] = "\(v)" }
-                config = config.applying(overrides: o)
-                await ears?.update(config: config)
-                if asrPhrases != nil { await applyAsrContext() }
-                await sendStatus()
-            }
+            if let c = j["config"] as? [String: Any] { await reconfigure(c) }
         case "speak":
             guard let rid = j["request_id"] as? String, let text = j["text"] as? String,
                   !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 emit(["type": "error", "code": "bad_speak", "message": "speak needs request_id and text"]); return
             }
-            guard await renderer.hasVoice else {
+            guard voiceInstalled else {
                 emit(["type": "speech_dropped", "request_id": rid, "reason": "voice_not_installed",
                       "help": VoiceCatalog.installHelp], precious: true); return
             }
@@ -690,21 +711,41 @@ public actor AudioDaemon {
                 emit(["type": "speech_dropped", "request_id": r.requestId, "reason": "stale", "age_ms": age], precious: true)
                 continue
             }
-            let track = await onControl { mouth.enqueue(requestId: r.requestId, text: r.text) }
-            for await piece in await renderer.render(r.text) {
-                switch piece {
-                case .format(let fmt):
-                    voiceFormat = fmt
-                    let ok: Bool = await onControl { (try? mouth.add(format: fmt, to: track)) != nil }
-                    if !ok { emit(["type": "error", "code": "format", "message": "player rejected \(fmt)"]) }
-                case .buffer(let b, let renderedAt): await onControl { mouth.add(buffer: b, to: track, renderedAt: renderedAt) }
-                case .word(let w): await onControl { mouth.add(word: w, to: track) }
-                case .done: await onControl { mouth.finishRender(track) }
-                case .failed(let why):
-                    emit(["type": "speech_dropped", "request_id": r.requestId, "reason": why], precious: true)
-                }
+            await speak(r, through: mouth)
+        }
+    }
+
+    /// One line, rendered into the mouth piece by piece; the voice's health
+    /// is told how it went.
+    private func speak(_ r: SpeakRequest, through mouth: Mouth) async {
+        let track = await onControl { mouth.enqueue(requestId: r.requestId, text: r.text) }
+        var failure: String?
+        for await piece in await renderer.render(r.text) {
+            switch piece {
+            case .format(let fmt):
+                voiceFormat = fmt
+                let ok: Bool = await onControl { (try? mouth.add(format: fmt, to: track)) != nil }
+                if !ok { emit(["type": "error", "code": "format", "message": "player rejected \(fmt)"]) }
+            case .buffer(let b, let renderedAt): await onControl { mouth.add(buffer: b, to: track, renderedAt: renderedAt) }
+            case .word(let w): await onControl { mouth.add(word: w, to: track) }
+            case .done: await onControl { mouth.finishRender(track) }
+            case .failed(let why):
+                failure = why
+                await onControl { mouth.drop(track, reason: why) }       // which reports it
             }
         }
+        await voiceRendered(failure: failure)
+    }
+
+    /// New settings from the backend, to everything that reads them.
+    private func reconfigure(_ c: [String: Any]) async {
+        var o: [String: String] = [:]
+        for (k, v) in c { o[k] = "\(v)" }
+        config = config.applying(overrides: o)
+        await ears?.update(config: config)
+        await renderer.update(policy: config.renderCompletion)
+        if asrPhrases != nil { await applyAsrContext() }
+        await sendStatus()
     }
 
     /// Play one cue through the mouth (CueTone), in the voice's own format.
@@ -857,10 +898,15 @@ public actor AudioDaemon {
                   "acoustics": Self.json(v.acoustics) ?? NSNull()],
                  PCM.data(v.raw16k), precious: true)
         case .tapAlignment(let a):
+            if !rawRestarting, await ears?.fault == nil { rawFeedState = "ok" }       // in step again by itself
             // Numbers only: no audio, no words. The route is device UIDs and transports.
-            emit(["type": "tap_alignment", "route": a.route, "alignment_ms": a.alignmentMs, "basis": a.basis.rawValue,
-                  "residual_ms": a.residualMs ?? NSNull(), "psr": a.psr ?? NSNull(), "at_edge": a.atEdge,
-                  "moved": a.moved, "agreeing": a.agreeing, "refused": a.refused, "prior_ms": a.priorMs])
+            emit(["type": "tap_alignment", "route": a.route, "alignment_ms": a.alignmentMs,
+                  "baseline_ms": a.baselineMs ?? NSNull(), "residual_ms": a.residualMs ?? NSNull(),
+                  "psr": a.psr ?? NSNull(), "prior_ms": a.priorMs,
+                  "raw": Self.json(a.raw) ?? NSNull(), "processed": Self.json(a.processed) ?? NSNull()])
+        case .rawFeedFault(let f):
+            await askForRawRestart(f.reason.rawValue, ["lag_ms": f.lagMs, "baseline_ms": f.baselineMs ?? NSNull(),
+                                                       "limit_ms": f.limitMs])
         case .voiceSampleMissing(let m):
             emit(["type": "voice_sample_missing", "utterance_id": m.utteranceId, "reason": m.reason,
                   "lost_frames": m.lostFrames, "raw_behind_ms": m.rawBehindMs ?? NSNull(),
@@ -871,7 +917,7 @@ public actor AudioDaemon {
             emit(["type": "raw_tap_stalled", "trails_ms": st.trailsMs ?? NSNull(), "silent_ms": st.silentMs ?? NSNull(),
                   "allowance_ms": st.allowanceMs,
                   "raw_frames": st.rawFrames, "processed_frames": st.processedFrames], precious: true)
-            await restartRawTap()
+            await askForRawRestart("stalled", ["silent_ms": st.silentMs ?? NSNull()])
         case .aec:
             await sendStatus()
         }
@@ -896,6 +942,33 @@ public actor AudioDaemon {
               "output_device": graphFormat?.outputDevice ?? NSNull()], precious: true)
     }
 
+    /// The one way to a raw feed's restart. Past the breaker's bounds none is
+    /// made: the voice samples are missing or late, turns go on without them,
+    /// and it is asked for again when it may be made.
+    private func askForRawRestart(_ reason: String, _ measured: [String: Any]) async {
+        guard mode == .live, !rawRestarting else { return }
+        switch rawBreaker.ask(HostClock.seconds(ofTicks: HostClock.now)) {
+        case .go:
+            sayRawFeed("restarting", reason, measured)
+            await restartRawTap()
+        case .wait(let s): askLater("waiting", reason, measured, seconds: s)
+        case .degraded(let s): askLater("degraded", reason, measured, seconds: s)
+        }
+    }
+
+    private func askLater(_ state: String, _ reason: String, _ measured: [String: Any], seconds: Double) {
+        sayRawFeed(state, reason, measured.merging(["retry_in_ms": seconds * 1000]) { a, _ in a })
+        tasks.append(Task { [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1e9))
+            await self?.ears?.askForRawFeedAgain()
+        })
+    }
+
+    private func sayRawFeed(_ state: String, _ reason: String, _ measured: [String: Any] = [:]) {
+        rawFeedState = state
+        emit(["type": "raw_feed", "state": state, "reason": reason].merging(measured) { a, _ in a }, precious: true)
+    }
+
     /// Warm restart of a starved raw tap: only the raw engine is rebuilt (on
     /// the audio-control queue, off this actor's critical path), its new ring
     /// handed to the ears; capture, STT and Daniel carry on. Single-flight. A
@@ -913,6 +986,7 @@ public actor AudioDaemon {
         case .success(let ring):
             await e.replaceRaw(ring)
             rawRestartAttempt = 0
+            rawFeedState = "ok"
             if let f = g.format { graphFormat = f }
             emit(["type": "raw_tap_restarted", "raw_rate": ring.sampleRate,
                   "input_device": g.format?.inputDevice ?? NSNull()], precious: true)

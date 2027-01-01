@@ -85,6 +85,10 @@ from .realtime_voice_communicator import (
     VoicePriority,
     get_voice_communicator,
 )
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 # Phase 5A: Bounded queue backpressure
 try:
@@ -728,7 +732,7 @@ class IntelligentActionOrchestrator:
         try:
             import psutil  # type: ignore[import-untyped]
 
-            context["system_cpu_percent"] = psutil.cpu_percent(interval=None)
+            context["system_cpu_percent"] = machine_cpu_percent()
             memory = psutil.virtual_memory()
             context["system_memory_percent"] = memory.percent
         except Exception:

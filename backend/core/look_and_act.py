@@ -364,16 +364,15 @@ class UserScreen(KeysToTheApp):
 
 
 async def _picture_of_the_display() -> Optional[str]:
-    """The main display as a base64 JPEG the model is sent; None when it
-    cannot be taken (sight paused, the display asleep)."""
-    from backend.intelligence.computer_use_refinements import screen_png
-    from backend.vision.local_vision_client import to_jpeg
+    """The main display as a base64 JPEG the model is sent, everything that
+    stays home painted out (``outgoing_picture``); None when there is none
+    (sight paused, the display asleep, the windows not known)."""
+    from backend.vision import outgoing_picture
 
     try:
-        png = await screen_png()
-        if not png:
-            return None
-        jpeg, _ = await asyncio.to_thread(to_jpeg, png, int(_env_number("JARVIS_SCREENSHOT_MAX_DIM", 1536, 256)))
+        painted = await outgoing_picture.of_main_display()
+        jpeg, _ = await asyncio.to_thread(outgoing_picture.encoded, painted, kind="JPEG",
+                                          longest=int(_env_number("JARVIS_SCREENSHOT_MAX_DIM", 1536, 256)))
         return base64.b64encode(jpeg).decode("ascii")
     except Exception as exc:  # noqa: BLE001 -- not seen is an outcome of its own
         logger.warning("[LookAndAct] no picture of the screen: %s", exc)

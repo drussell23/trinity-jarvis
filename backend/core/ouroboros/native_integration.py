@@ -120,6 +120,10 @@ from typing import (
     Union,
 )
 from collections import deque, defaultdict
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 try:
     import aiofiles
@@ -8395,7 +8399,7 @@ class SystemFeedbackLoop:
             metrics["memory_available_gb"] = memory.available / (1024**3)
 
             # CPU
-            metrics["cpu_percent"] = psutil.cpu_percent(interval=1)
+            metrics["cpu_percent"] = machine_cpu_percent()
 
             # Disk
             disk = psutil.disk_usage('/')

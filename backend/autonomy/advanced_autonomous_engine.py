@@ -59,6 +59,10 @@ from vision.intelligence.goal_inference_system import (
 # Import existing components
 from vision.workspace_analyzer import WorkspaceAnalysis
 from vision.window_detector import WindowInfo
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
 
@@ -1621,7 +1625,7 @@ class AdvancedAutonomousEngine:
         try:
             import psutil
             return {
-                'cpu': psutil.cpu_percent() / 100.0,
+                'cpu': machine_cpu_percent() / 100.0,
                 'memory': psutil.virtual_memory().percent / 100.0,
                 'disk': psutil.disk_usage('/').percent / 100.0
             }

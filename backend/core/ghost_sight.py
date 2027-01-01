@@ -44,7 +44,7 @@ import base64
 import logging
 import os
 from contextlib import asynccontextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any, AsyncIterator, Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
@@ -104,43 +104,86 @@ class Sight:
     generation: int = 0
 
 
-def _picture(frame: Any, *, changed: bool, encode: bool, generation: int) -> Sight:
-    """The frame as a Sight. ``encode=False``: no JPEG (``jpeg_b64`` empty,
-    ``sent`` the capture's own size) -- for a reader of the pixels alone
-    (OCR, a digest), which never pays for a picture no model is shown."""
+def _raw(frame: Any, *, changed: bool, generation: int) -> Sight:
+    """The frame as a Sight for a reader on this Mac (OCR, a digest): its pixels as captured, no JPEG
+    (``jpeg_b64`` empty, ``sent`` the capture's own size). Never to be sent."""
     captured = (int(frame.width), int(frame.height))
-    seq = int(getattr(frame, "frame_number", 0) or 0)
-    if not encode:
-        return Sight("", captured, captured, float(frame.timestamp), changed, frame.data, seq, generation)
-    from backend.vision.local_vision_client import to_jpeg
-
-    jpeg, sent = to_jpeg(frame.data, int(_num("JARVIS_SCREENSHOT_MAX_DIM", 1536, 256, 8192)))
-    return Sight(base64.b64encode(jpeg).decode("ascii"), tuple(sent), captured,
-                 float(frame.timestamp), changed, frame.data, seq, generation)
+    return Sight("", captured, captured, float(frame.timestamp), changed, frame.data,
+                 int(getattr(frame, "frame_number", 0) or 0), generation)
 
 
-async def _sight(frame: Any, *, changed: bool, encode: bool, generation: int) -> Sight:
-    """:func:`_picture`, its JPEG made off the event loop (a whole frame
-    resized and encoded: tens of ms, more under memory pressure)."""
-    if not encode:
-        return _picture(frame, changed=changed, encode=False, generation=generation)
+async def _painted(pipeline: Any) -> Any:
+    """What the display shows now, everything that stays home painted out (``outgoing_picture``)."""
+    from backend.vision import outgoing_picture
+    try:
+        return await outgoing_picture.of(pipeline)
+    except outgoing_picture.NoPicture as exc:
+        raise SightUnavailable(f"JARVIS's display cannot be shown to a model: {exc}") from exc
+
+
+async def _jpeg(painted: Any, box: Any = None) -> Tuple[bytes, Tuple[int, int]]:
     from backend.core.async_offload import call_off_loop
-    return await call_off_loop(_picture, frame, changed=changed, encode=True, generation=generation)
+    from backend.vision import outgoing_picture
+    return await call_off_loop(outgoing_picture.encoded, painted, box=box, kind="JPEG",
+                               longest=int(_num("JARVIS_SCREENSHOT_MAX_DIM", 1536, 256, 8192)))
+
+
+async def _sight(frame: Any, *, changed: bool, encode: bool, shared: "_Shared") -> Sight:
+    """The frame as a Sight. *encode*: as a model may be shown it -- a picture taken now, painted, and
+    ``pixels`` the painted ones, so what is read of it is what was sent."""
+    raw = _raw(frame, changed=changed, generation=shared.generation)
+    if not encode:
+        return raw
+    painted = await _painted(shared.pipeline)
+    jpeg, sent = await _jpeg(painted)
+    return replace(raw, jpeg_b64=base64.b64encode(jpeg).decode("ascii"), sent=tuple(sent),
+                   captured=painted.place.pixels, pixels=painted.pixels)
 
 
 class GhostEyes:
-    """A reader's handle on the stream of the ghost display."""
+    """A reader's handle on the stream of the ghost display. Each read is
+    its lease's use (``leases.Lease.touch``): a lease taken back (the reader
+    stopped reading for too long, or the display was preempted) raises
+    :class:`SightUnavailable` on the next read, never a stale frame."""
 
-    def __init__(self, shared: "_Shared") -> None:
+    def __init__(self, shared: "_Shared", lease: Any = None) -> None:
         self._shared = shared
+        self._lease = lease
+
+    def _reading(self) -> None:
+        if self._lease is None:
+            return
+        from backend.core.leases import LeaseRevokedError
+        try:
+            self._lease.touch()
+        except LeaseRevokedError as exc:
+            raise SightUnavailable(f"JARVIS's display is no longer watched: {exc}") from exc
+
+    def rest(self) -> None:
+        """Nothing to look at for now (the window is hidden): the lease is kept."""
+        if self._lease is not None:
+            self._lease.rest()
 
     @property
     def geometry(self) -> Any:
         return self._shared.geometry
 
+    async def to_send(self, rect: Any) -> bytes:
+        """The part of the display at *rect* (global points) as it is now, as a JPEG a model may be
+        shown. Raises :class:`SightUnavailable`: there is none, or all of it stays home (one flat
+        colour is taken as that: there is nothing in it to ask about)."""
+        from backend.core.window_presence import blank
+        self._reading()
+        painted = await _painted(self._shared.pipeline)
+        box = painted.place.to_pixels(rect)
+        if box is None or blank(painted.pixels[box[1]:box[3], box[0]:box[2]]):
+            raise SightUnavailable("nothing of that window may be shown to a model")
+        return (await _jpeg(painted, box))[0]
+
     def mark(self) -> Optional[Tuple[int, int]]:
         """``(generation, seq)`` of the latest frame, or None (no frame yet, or
         the stream failed). No wait, no picture."""
+        self._reading()
         pipeline = self._shared.pipeline
         latest = None if pipeline.failure else pipeline.latest_frame
         return None if latest is None else (self._shared.generation, int(getattr(latest, "frame_number", 0) or 0))
@@ -148,6 +191,7 @@ class GhostEyes:
     async def settled(self, at: float, *, quiet_s: float, first_ask_s: float) -> bool:
         """Whether the picture has stopped changing since the frame captured
         at *at* (see :func:`settled`)."""
+        self._reading()
         pipeline = self._shared.pipeline
 
         def newer() -> bool:
@@ -162,6 +206,7 @@ class GhostEyes:
         within it, an unchanged display is the latest picture with
         ``changed`` False. ``encode=False``: the pixels without a JPEG.
         Raises :class:`SightUnavailable`."""
+        self._reading()
         pipeline = self._shared.pipeline
         if pipeline.failure:
             raise SightUnavailable(f"JARVIS's display cannot be seen: {pipeline.failure}")
@@ -169,7 +214,7 @@ class GhostEyes:
         if after is None:
             if latest is None:
                 raise SightUnavailable("JARVIS's display has shown no frame yet")
-            return await _sight(latest, changed=True, encode=encode, generation=self._shared.generation)
+            return await _sight(latest, changed=True, encode=encode, shared=self._shared)
         from backend.core.adaptive_poll import until
 
         async def newer() -> Optional[Any]:
@@ -178,7 +223,7 @@ class GhostEyes:
         fresh = await until(newer, budget_s=float(budget_s if budget_s is not None else 0.0),
                             first_pause_s=_bounds().first_pause_s)
         if fresh is not None:
-            return await _sight(fresh, changed=True, encode=encode, generation=self._shared.generation)
+            return await _sight(fresh, changed=True, encode=encode, shared=self._shared)
         if pipeline.failure:
             raise SightUnavailable(f"JARVIS's display cannot be seen: {pipeline.failure}")
         # Nothing newer: unchanged -- or a stream that stopped delivering. Its
@@ -193,7 +238,7 @@ class GhostEyes:
         latest = pipeline.latest_frame
         if latest is None:
             raise SightUnavailable("JARVIS's display has shown no frame yet")
-        return await _sight(latest, changed=False, encode=encode, generation=self._shared.generation)
+        return await _sight(latest, changed=False, encode=encode, shared=self._shared)
 
 
 @dataclass
@@ -297,9 +342,10 @@ async def watching(geometry: Any) -> AsyncIterator[GhostEyes]:
     it cannot be seen."""
     if geometry is None:
         raise SightUnavailable("JARVIS's own display is not there")
-    async with _LEASES.hold(int(geometry.display_id), geometry) as shared:
+    async with _LEASES.holding(int(geometry.display_id), geometry) as lease:
+        shared = lease.resource
         shared.geometry = geometry                    # the latest reading of where it is
-        yield GhostEyes(shared)
+        yield GhostEyes(shared, lease)
 
 
 def _running(display_id: int) -> Optional[_Shared]:
@@ -313,15 +359,15 @@ def _running(display_id: int) -> Optional[_Shared]:
     return shared
 
 
-def peek(display_id: int, *, encode: bool = True) -> Optional[Sight]:
-    """The latest picture of *display_id* from a stream that is already
-    running -- None when none is, or it has shown no frame yet. Never starts
-    a stream and never waits: a reader that only looks while JARVIS already
-    looks. Raises :class:`SightUnavailable` when that stream failed."""
+def peek(display_id: int) -> Optional[Sight]:
+    """The latest frame of *display_id*, for a reader on this Mac, from a
+    stream that is already running -- None when none is, or it has shown no
+    frame yet. Never starts a stream and never waits: a reader that only looks
+    while JARVIS already looks. Raises :class:`SightUnavailable` when that
+    stream failed."""
     shared = _running(display_id)
     latest = None if shared is None else shared.pipeline.latest_frame
-    return None if latest is None else _picture(latest, changed=True, encode=encode,
-                                                generation=shared.generation)
+    return None if latest is None else _raw(latest, changed=True, generation=shared.generation)
 
 
 def running() -> Tuple[int, ...]:

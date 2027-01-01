@@ -5,21 +5,39 @@ the kernel's phase-2 gate skipped the same libraries below a 20 GB literal.
 Now both ask ``memory_budget_broker.may_load``: a module's cost (measured in
 the policy, then learned from each load, ``load_costs``) must fit the memory
 authority's admission on a reading taken when the loader reaches it.
+
+The literal itself is held out of every file of ``backend/`` and the kernel,
+however it is written (``20 << 30``, ``20 * GB``, ``21474836480``): the check
+used to read the kernel class's text for one spelling while four modules kept
+the same switch at import (2026-12-28). All four were one switch -- "a small
+machine prefers the GCP cloud" -- so whether there is a cloud to prefer is now
+the one switch's (``cloud_switch.gcp_enabled``), and a quantity of memory compared with a
+number written in the file (``total_gb < 20``) only ever goes down.
 """
 from __future__ import annotations
 
+import ast
 import asyncio
 import dataclasses
+import functools
+import json
+import logging
 import os
 import sys
 import time
 import types
+from pathlib import Path
+from typing import Any, Dict, List
 
 import pytest
 
-from backend.core import load_costs, memory_budget_broker as mbb, prewarm
+from backend.core import cloud_switch, load_costs, memory_budget_broker as mbb, prewarm
 from backend.core import memory_quantizer as mq
 from backend.core.memory_types import KernelPressure
+from backend.core.ouroboros.governance import function_length
+from tests import derived_cache
+from tests.core import memory_literals
+from tests.core.memory_literals import called as _called, folded as _folded, memory_bounds, ram_literals
 from tests.core.test_memory_authority import GB, broker, quantizer, vm  # noqa: F401 -- fixtures
 
 MB = 1024 * 1024
@@ -293,7 +311,306 @@ def test_the_kernel_applies_a_shim_only_to_an_admitted_library(monkeypatch):
     assert loaded == ["torch"] and shims == ["torch"]
 
 
-def test_no_loader_keeps_a_ram_literal():
-    import inspect
-    import unified_supervisor as us
-    assert "20 * 1024 ** 3" not in inspect.getsource(us.JarvisSystemKernel)
+# -- no file keeps the machine-size literal -----------------------------------------------------------
+# What is read out of a file is tests/core/memory_literals.py's; which files, and when one is read
+# again, is here.
+
+REPO = Path(__file__).resolve().parents[2]
+KERNEL = "unified_supervisor.py"
+#: The one module whose own numbers are the rule.
+RULE_MODULES = ("backend/core/memory_budget_broker.py",)
+Stamps = Dict[str, List[int]]
+
+
+def _guarded() -> List[str]:
+    files = function_length.all_files(REPO)
+    assert files is not None, "git lists the files this guard reads"
+    return [path for path in files if path == KERNEL or path.startswith("backend/")]
+
+
+def _stamps(paths: List[str]) -> Stamps:
+    """Each file's size and modification time; a file that is gone has none."""
+    found = {}
+    for path in paths:
+        try:
+            found[path] = derived_cache.stamp(REPO / path)
+        except OSError:
+            continue
+    return found
+
+
+def _read_all(paths: List[str], workers: int) -> List[Any]:
+    """The findings of every path, in order: in *workers* processes, or here when one or few."""
+    jobs = [(str(REPO), path) for path in paths]
+    if workers <= 1 or len(jobs) <= workers:
+        return [memory_literals.read_path(job) for job in jobs]
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor(max_workers=workers) as pool:
+        return list(pool.map(memory_literals.read_path, jobs, chunksize=max(1, len(jobs) // (workers * 8))))
+
+
+def _current(kept: Dict[str, Any], stamps: Stamps, workers: int) -> Dict[str, List[Any]]:
+    """path -> [stamp, findings]: the kept pair while the file is as it was, else read again."""
+    same = {path for path, stamp in stamps.items()
+            if isinstance(kept.get(path), list) and len(kept[path]) == 2 and kept[path][0] == stamp}
+    changed = [path for path in stamps if path not in same]
+    read = dict(zip(changed, _read_all(changed, workers)))
+    seen = {path: kept[path] if path in same else [stamps[path], read[path]] for path in stamps}
+    return {path: pair for path, pair in seen.items() if pair[1] is not None}
+
+
+@functools.lru_cache(maxsize=None)
+def _scanned() -> Dict[str, List[List[int]]]:
+    """Each guarded file's findings. A file is parsed again only when its size or modification time
+    is not the one its findings were kept under, or when the reader has changed: the answer is the
+    one a full read gives (tests/derived_cache.py). A first read of everything runs in as many
+    processes as the policy gives a full scan (engineering.function_length.full_scan_workers)."""
+    name = f"memory_literals-{derived_cache.digest(str(REPO))}"
+    key = ["memory_literals", 1, derived_cache.content(Path(memory_literals.__file__)), sys.version_info[:2]]
+    kept = derived_cache.load(name, key)
+    kept = kept if isinstance(kept, dict) else {}
+    seen = _current(kept, _stamps(_guarded()), function_length.rule().full_scan_workers)
+    if seen != kept:
+        derived_cache.store(name, key, seen)
+    return {path: pair[1] for path, pair in seen.items()}
+
+
+def test_no_file_of_the_backend_or_the_kernel_keeps_the_machine_size_literal():
+    scanned = _scanned()
+    assert KERNEL in scanned and len(scanned) > 1000             # the whole of it, not a handful
+    kept = {path: switch for path, (switch, _) in scanned.items() if switch}
+    assert kept == {}, "ask memory_budget_broker.may_load: the size of the machine is the authority's to judge"
+
+
+BOUNDS = Path(__file__).with_name("memory_bound_baseline.json")
+
+
+def _written_bounds(scanned: Dict[str, List[List[int]]]) -> Dict[str, int]:
+    """How many bounds each file writes. The rule module's own numbers are the rule: not counted."""
+    return {path: len(bounds) for path, (_, bounds) in scanned.items() if bounds and path not in RULE_MODULES}
+
+
+def test_the_rules_own_numbers_are_not_counted_and_a_file_without_a_bound_is_not_named():
+    scanned = {RULE_MODULES[0]: [[], [4, 9]], "backend/a.py": [[], [3, 8]], "backend/b.py": [[7], []]}
+    assert _written_bounds(scanned) == {"backend/a.py": 2}
+
+
+def test_memory_bounds_written_in_a_file_only_go_down():
+    baseline = json.loads(BOUNDS.read_text())
+    found = _written_bounds(_scanned())
+    grew = {path: (baseline.get(path, 0), n) for path, n in found.items() if n > baseline.get(path, 0)}
+    assert grew == {}, f"a bound on memory belongs to the policy (memory_sovereign), not to a number here: {grew}"
+    shrank = {path: (n, found.get(path, 0)) for path, n in baseline.items() if found.get(path, 0) < n}
+    assert shrank == {}, f"fewer written bounds than the baseline: lower {BOUNDS.name} to match: {shrank}"
+
+
+def test_the_bounds_baseline_names_only_files_that_exist_and_never_the_rule():
+    baseline = json.loads(BOUNDS.read_text())
+    assert all((REPO / path).is_file() and n > 0 for path, n in baseline.items())
+    assert not set(baseline) & set(RULE_MODULES)
+
+
+def test_a_file_is_read_again_only_when_it_changed(tmp_path, monkeypatch):
+    monkeypatch.setattr(sys.modules[__name__], "REPO", tmp_path)
+    (tmp_path / "a.py").write_text("x = total < 20 << 30\n")
+    (tmp_path / "bad.py").write_text("def (:\n")
+    first = _current({}, _stamps(["a.py", "bad.py", "gone.py"]), 1)
+    assert first == {"a.py": [derived_cache.stamp(tmp_path / "a.py"), [[1], []]]}      # unreadable: not kept
+    monkeypatch.setattr(memory_literals, "read_path", lambda job: pytest.fail(f"read again: {job}"))
+    assert _current(first, _stamps(["a.py"]), 1) == first                             # as it was: not read again
+    monkeypatch.undo()
+    monkeypatch.setattr(sys.modules[__name__], "REPO", tmp_path)
+    (tmp_path / "a.py").write_text("x = total_gb < 16  # now a bound\n")
+    now = _current(first, _stamps(["a.py"]), 1)
+    assert now["a.py"][1] == [[], [1]] and now["a.py"][0] != first["a.py"][0]
+    assert _current({"a.py": [now["a.py"][0]]}, _stamps(["a.py"]), 1) == now           # not a pair: read again
+
+
+def test_a_first_read_of_many_files_runs_in_one_pool_and_gives_what_one_process_gives(tmp_path, monkeypatch):
+    import concurrent.futures as futures
+    monkeypatch.setattr(sys.modules[__name__], "REPO", tmp_path)
+    names = [f"m{n}.py" for n in range(9)]
+    for n, name in enumerate(names):
+        (tmp_path / name).write_text("x = total < 20 << 30\n" if n % 2 else "x = total_gb < 16\n")
+    made, real = [], futures.ProcessPoolExecutor
+    monkeypatch.setattr(futures, "ProcessPoolExecutor", lambda **k: made.append(k) or real(**k))
+    here, pooled = _read_all(names, 1), _read_all(names, 2)
+    assert here == pooled == [[[1], []] if n % 2 else [[], [1]] for n in range(9)]
+    assert made == [{"max_workers": 2}]                              # one worker: read here; two: one pool
+    assert _read_all(names[:2], 2) == here[:2] and len(made) == 1    # no more files than workers: read here
+
+
+def test_the_scan_is_kept_once_and_neither_read_nor_written_again_while_nothing_changed(tmp_path, monkeypatch):
+    here = sys.modules[__name__]
+    (tmp_path / "a.py").write_text("x = total_gb < 16\n")
+    monkeypatch.setattr(here, "REPO", tmp_path)
+    monkeypatch.setattr(here, "_guarded", lambda: ["a.py"])
+    monkeypatch.setenv(derived_cache.ENV, str(tmp_path / "kept"))
+    stored, store = [], derived_cache.store
+    monkeypatch.setattr(derived_cache, "store", lambda *a: stored.append(a[0]) or store(*a))
+    scan = _scanned.__wrapped__                                      # past this process's own memo
+    assert scan() == {"a.py": [[], [1]]} and len(stored) == 1
+    monkeypatch.setattr(memory_literals, "read_path", lambda job: pytest.fail(f"read again: {job}"))
+    assert scan() == {"a.py": [[], [1]]} and len(stored) == 1
+
+
+@pytest.mark.parametrize("source, lines", [
+    ("if total_gb < 20:\n    pass\n", [1]),
+    ("if 20.0 > total_gb:\n    pass\n", [1]),
+    ("if self.total_ram_gb <= 16:\n    pass\n", [1]),
+    ("if cfg._available_memory_gb >= 2.5:\n    pass\n", [1]),
+    ("x = mem_gb < 8 or ram_gb < 8\n", [1, 1]),
+    ("x = 4 < available_gb < 12\n", [1]),
+    ("import psutil\nif psutil.virtual_memory().total / (1024 ** 3) < 20:\n    pass\n", [2]),
+    ("import psutil\nx = psutil.virtual_memory().available < 2 * 1024 ** 3\n", [2]),
+    ("x = round(total_gb, 1) < 20\n", [1]),
+    ("SMALL_GB = 16\nx = total_gb <= SMALL_GB\n", [2]),                  # a constant of the file is still written there
+    ("x = [g for g in sizes if g.memory_gb > 32]\n", [1]),
+    ("x = SYSTEM_RAM_GB < 24\n", [1]),
+])
+def test_a_quantity_of_memory_against_a_written_number_is_a_bound(source, lines):
+    assert memory_bounds(source) == lines
+
+
+@pytest.mark.parametrize("source", [
+    "x = timeout_s < 20\n",
+    "x = retries > 3 and age_s < 60\n",
+    "x = total_gb > 0\n",                                                # is there any: not a bound
+    "x = available_gb <= 0.0\n",
+    "x = total_gb < threshold_gb\n",                                     # two quantities: the bound is elsewhere
+    "x = total_gb < float(os.getenv('MIN_GB', '8'))\n",
+    "x = total_gb < settings.min_gb\n",
+    "x = disk_total_gb < 20\n",                                          # a disk's
+    "x = total_gbps < 20\n",
+    "x = total < 20\n",
+    "import psutil\nx = psutil.virtual_memory().percent > 85\n",        # a share, not a quantity
+    "import psutil\nx = psutil.disk_usage('/').total < 20\n",
+    "total_gb = 20\n",                                                   # given, not compared
+    "x = 'total_gb < 20'\n",
+])
+def test_nothing_else_is_a_bound_on_memory(source):
+    assert memory_bounds(source) == []
+
+
+# How the four modules spelled it on 2026-12-28, and every other way round a search for that text.
+_AS_KEPT = ("import psutil\nsmall = False\n"
+            "if psutil.virtual_memory().total < 20 * 1024 ** 3:  # < 20GB\n    small = True\n")
+
+
+@pytest.mark.parametrize("source, lines", [
+    (_AS_KEPT, [3]),
+    ("x = total < 20 << 30\n", [1]),
+    ("x = total < 21474836480\n", [1]),
+    ("x = total < 21_474_836_480\n", [1]),
+    ("x = total < 0x500000000\n", [1]),
+    ("x = total < 20 * 1024 * 1024 * 1024\n", [1]),
+    ("x = total < 1024 ** 3 * 20\n", [1]),
+    ("x = total < 20 * (1 << 30)\n", [1]),
+    ("x = total < 20 * 2 ** 30\n", [1]),
+    ("x = total < 5 << 32\n", [1]),
+    ("x = total < 20.0 * 1024 ** 3\n", [1]),
+    ("x = total < 20 * 1024 ** 3.0\n", [1]),
+    ("x = total < int(20 * 1024 ** 3)\n", [1]),
+    ("x = total < 21474836479 + 1\n", [1]),
+    ("x = total < (21 << 30) - (1 << 30)\n", [1]),
+    ("x = total < (40 << 30) // 2\n", [1]),
+    ("x = total < (20 << 31) >> 1\n", [1]),
+    ("GB = 1024 ** 3\nx = total < 20 * GB\n", [2]),
+    ("GIB: int = 1 << 30\nSMALL = 20 * GIB\n\ndef f(total):\n    return total < SMALL\n", [2, 5]),
+    ("class Config:\n    LIMIT = 20 * 1024 ** 3\n", [2]),
+    ("def f(total, limit=20 << 30):\n    return total < limit\n", [1]),
+    ("if (small := 20 << 30) > total:\n    pass\n", [1]),
+])
+def test_the_guard_finds_the_literal_however_it_is_written(source, lines):
+    assert ram_literals(source) == lines
+
+
+@pytest.mark.parametrize("source", [
+    "x = total < 16 * 1024 ** 3\n",
+    "x = total < 20 * 1024 ** 2\n",
+    "x = total < 20 * 1000 ** 3\n",
+    "x = total < 21474836481\n",
+    "x = 'under 20 * 1024 ** 3 bytes'\n",
+    "x = 1  # 20 * 1024 ** 3\n",
+    "GB = 1024 ** 3\nGB = 1000 ** 3\nx = total < 20 * GB\n",            # bound twice: not one number
+    "GB = 1024 ** 3\nGB *= 2\nx = total < 20 * GB\n",
+    "for GB in sizes:\n    x = total < 20 * GB\n",
+    "x = total < 20 * gb()\n",
+    "x = total < 20 * settings.gb\n",
+])
+def test_the_guard_leaves_every_other_number_alone(source):
+    assert ram_literals(source) == []
+
+
+@pytest.mark.parametrize("expression, value", [
+    ("3 * 4", 12), ("1 + 2", 3), ("10 - 3", 7), ("9 >> 1", 4), ("7 // 2", 3), ("2 ** 10", 1024),
+    ("1 << 79", 1 << 79), ("1 << 80", None), ("1 << 81", None), ("2 ** 81", None), ("2 ** -1", None),
+    ("1 << 10 ** 9", None), ("2 ** 2 ** 2 ** 2 ** 2", None),            # never worked out: they come back at once
+    ("7 // 0", None), ("1.5 << 2", None), ("True * 3", None), ("'a' * 3", None), ("4 / 2", None),
+    ("(0 - (1 << 79)) * 2", None), ("0 - (1 << 79)", -(1 << 79)), ("1e300 ** 80", None), ("4 ** 0.5", 2.0),
+])
+def test_a_constant_expression_is_worked_out_within_bounds(expression, value):
+    assert _folded(ast.parse(expression, mode="eval").body, {}) == value
+
+
+@pytest.mark.parametrize("right, worked_out", [(-1, False), (0, True), (80, True), (81, False), (10 ** 9, False)])
+def test_a_power_or_a_shift_is_worked_out_only_within_the_bits_a_size_of_ram_has(right, worked_out, monkeypatch):
+    asked = []
+    for op in (ast.Pow, ast.LShift):
+        monkeypatch.setitem(memory_literals._FOLDS, op, lambda left, by: asked.append(by) or 1)
+        assert memory_literals._applied(op, 2, right) == (1 if worked_out else None)
+    assert asked == [right, right] * worked_out                      # past the bits: never even started
+
+
+def test_the_old_search_for_one_spelling_would_have_passed_the_others():
+    for source in ("x = total < 20 << 30\n", "GB = 1024 ** 3\nx = total < 20 * GB\n"):
+        assert "20 * 1024 ** 3" not in source and ram_literals(source) != []
+
+
+# -- no default leans toward a cloud that is switched off ---------------------------------------------
+# The switch itself (cloud.gcp.enabled, backend/core/cloud_switch.py) is tests/core/test_cloud_switch.py's.
+
+@pytest.mark.parametrize("policy, cloud_first, hands_off", [
+    (True, False, True), (True, True, False), (False, False, False), (False, True, False),
+])
+def test_tight_memory_hands_the_ml_to_a_cloud_only_where_the_policy_has_one(policy, cloud_first, hands_off, monkeypatch):
+    from backend.voice_unlock.ml_engine_registry import MLConfig
+    monkeypatch.setattr(cloud_switch, "gcp_enabled", lambda: policy)
+    monkeypatch.setattr(MLConfig, "CLOUD_FIRST_MODE", cloud_first)
+    assert MLConfig.hands_off_to_cloud() is hands_off
+
+
+def test_tight_memory_and_no_cloud_in_the_policy_load_this_boots_engines_here(monkeypatch):
+    from backend.voice_unlock import ml_engine_registry as mer
+    monkeypatch.setattr(cloud_switch, "gcp_enabled", lambda: False)
+    monkeypatch.setattr(mer.MLEngineRegistry, "_instance", None)     # one per process: this test's is not left behind
+    monkeypatch.setattr(mer.MLConfig, "SKIP_PREWARM", False)
+    monkeypatch.setattr(mer.MLConfig, "CLOUD_FIRST_MODE", False)
+    monkeypatch.setattr(mer.MLConfig, "check_memory_pressure", classmethod(lambda cls: (True, 2.5, "Low RAM")))
+    registry, did = mer.MLEngineRegistry(), []
+
+    async def a_cloud(*a, **k):
+        raise AssertionError("a cloud was reached for")
+
+    async def here(timeout):
+        did.append("here")
+    for name in ("_activate_cloud_routing", "_verify_cloud_backend_ready", "_fallback_to_local_ecapa"):
+        monkeypatch.setattr(registry, name, a_cloud)
+    monkeypatch.setattr(registry, "_prewarm_parallel", here)
+    monkeypatch.setattr(registry, "_prewarm_sequential", here)
+    status = run(registry.prewarm_all_blocking(startup_decision=None))
+    assert did == ["here"] and status.prewarm_completed
+
+
+def _defaults(source: str, knob: str) -> List[Any]:
+    """What every ``getenv(knob, default)`` of *source* gives as its default (None: not a plain word)."""
+    calls = [node for node in ast.walk(ast.parse(source)) if _called(node) == "getenv" and len(node.args) == 2]
+    return [node.args[1].value if isinstance(node.args[1], ast.Constant) else None
+            for node in calls if getattr(node.args[0], "value", None) == knob]
+
+
+@pytest.mark.parametrize("path, knob, default", [
+    ("backend/voice_unlock/ml_engine_registry.py", "JARVIS_CLOUD_FIRST_ML", "false"),
+])
+def test_a_cloud_knob_has_one_written_default_and_not_the_one_that_reaches_for_the_cloud_first(path, knob, default):
+    assert _defaults((REPO / path).read_text(encoding="utf-8"), knob) == [default]

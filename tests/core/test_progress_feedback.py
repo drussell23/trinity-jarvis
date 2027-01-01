@@ -401,9 +401,10 @@ def test_the_policy_file_declares_the_cues(monkeypatch):
     monkeypatch.undo()
     monkeypatch.delenv("JARVIS_PROGRESS_EARCON_ENABLED", raising=False)
     found = pf.policy()
-    assert found.earcon is True and found.hedge_cue == "One second." and found.work_cue == "On it."
+    # No stock line (operator decision 2026-12-28): the pulse says "heard", the model's own words the rest.
+    assert found.earcon is True and found.hedge_cue == "" and found.work_cue == ""
     monkeypatch.setenv("JARVIS_PROGRESS_EARCON_ENABLED", "false")
-    assert pf.policy().earcon is False and pf.policy().work_cue == "On it."
+    assert pf.policy().earcon is False and pf.policy().work_cue == ""
 
 
 # ------------------------------------------------------------------ the fast brain's first word
@@ -474,11 +475,11 @@ def test_the_link_asks_the_daemon_for_a_cue():
 
     sent = []
 
-    async def _send(payload, binary=b""):
+    async def send(payload, binary=b""):
         sent.append(payload)
         return True
     link = AudioDaemonLink.__new__(AudioDaemonLink)
-    link._send = _send
+    link.send = send
     assert asyncio.run(link.cue("cue-audiod-1")) is True
     assert sent == [{"type": "cue", "request_id": "cue-audiod-1", "kind": "heard"}]
 
@@ -497,7 +498,7 @@ def test_installing_the_voice_loop_gives_the_ladder_its_player(monkeypatch):
         async def speak(self, key, text):
             return True
 
-        async def _send(self, payload, binary=b""):
+        async def send(self, payload, binary=b""):
             return True
 
         async def cue(self, request_id, kind="heard"):

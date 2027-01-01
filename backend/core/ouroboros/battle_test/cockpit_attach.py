@@ -976,6 +976,28 @@ class CockpitAttachBridge:
             outbox.release()
             return True
 
+    async def _first_frame(self, w: Any, resume: Any) -> bool:
+        """What a cockpit is given once it speaks: what it missed, then the
+        questions that still stand. False when its socket failed."""
+        if not await self._catch_up(w, resume):
+            return False
+        self._spoke.add(w)                               # it counts as here before anything else is read
+        await self._ask_again(w)
+        return True
+
+    async def _ask_again(self, w: Any) -> None:
+        """The budget questions nobody answered yet, to a cockpit that just
+        came: they were asked while it was away. NEVER raises."""
+        try:
+            from rich.markup import escape
+            from backend.core.ouroboros.battle_test.cockpit_outbox import CONTROL
+            from backend.core.ouroboros.governance import budget_ask_repl
+            for ask in await asyncio.to_thread(budget_ask_repl.open_questions, False):
+                msg = {"type": "markup", "addressed": True, "ts": time.time(), "text": escape(budget_ask_repl.question(ask))}
+                self._send(w, (json.dumps(msg, separators=(",", ":")) + "\n").encode(), CONTROL)
+        except Exception:  # noqa: BLE001
+            logger.debug("[CockpitAttach] the open budget questions were not shown", exc_info=True)
+
     def _release_unspoken(self, w: Any) -> None:
         """A subscriber that never said where it left off: send it live output
         unheld (no catch-up -- it asked for none)."""
@@ -2264,7 +2286,7 @@ class CockpitAttachBridge:
                 except (ValueError, TypeError):
                     continue
                 ftype = frame.get("type")
-                if writer not in self._spoke and not await self._catch_up(writer, frame.get("resume")):
+                if writer not in self._spoke and not await self._first_frame(writer, frame.get("resume")):
                     break
                 self._spoke.add(writer)
                 # Any frame may declare who is speaking. Bound before the

@@ -15,6 +15,7 @@ Covers:
 from __future__ import annotations
 
 import asyncio
+import dataclasses
 import logging
 import os
 import sqlite3
@@ -33,6 +34,7 @@ from backend.core.ouroboros.governance import landing_apply as la
 from backend.core.ouroboros.governance import main_promoter as mp
 from backend.core.ouroboros.governance import protected_zones as zones
 from backend.core.ouroboros.governance import ready_landings as rl
+from backend.core.ouroboros.governance import self_landing
 from backend.core.ouroboros.governance.autonomy import goal_discovery as gd
 from backend.core.ouroboros.governance.autonomy import proposal_inbox as pi
 from backend.core.ouroboros.governance.provider_topology import _load_topology
@@ -73,6 +75,14 @@ async def _no_record(*_a, **_kw):
 # ==============================================================================
 
 
+@pytest.fixture
+def code_waits_for_a_person(monkeypatch):
+    """The policy lets the engine land tests and documents by itself, and no code (self_landing)."""
+    found = dataclasses.replace(self_landing.rule(), code=("no/such/code",))
+    monkeypatch.setattr(self_landing, "rule", lambda: found)
+
+
+@pytest.mark.usefixtures("code_waits_for_a_person")
 def test_promotion_env_false_records_landings_without_fast_forwarding_main(tmp_path, monkeypatch):
     """When ov_sibling sets JARVIS_ACCUMULATION_PROMOTION_ENABLED=false, COMMIT_PHASE
     heartbeats still record auto_promotable and pending_operator_stamp landings in
@@ -139,6 +149,7 @@ def test_promotion_env_false_records_landings_without_fast_forwarding_main(tmp_p
     assert unstamped[0]["state"] == rl.PENDING_OPERATOR_STAMP
 
 
+@pytest.mark.usefixtures("code_waits_for_a_person")
 def test_runtime_defect_catch22_resolved_via_operator_stamp_and_protected_zone_never_bypassed(tmp_path, monkeypatch):
     """A runtime_defect cannot pass with tests alone, waits as pending_operator_stamp
     when touching production .py, applies cleanly via landing_apply once stamped, and

@@ -200,6 +200,7 @@ class _Pending:
     state: str = STATE_PENDING
     reviewer: str = ""
     reason: str = ""
+    plan_sha256: str = ""       # the digest of the plan asked about (plan_gate.plan_sha256)
     _timeout_task: Optional["asyncio.Task[None]"] = None
 
     @property
@@ -268,6 +269,7 @@ class PlanApprovalController:
             "reviewer": p.reviewer,
             "reason": p.reason,
             "plan": dict(p.plan),
+            "plan_sha256": p.plan_sha256,
         }
 
     # --- listener hooks -------------------------------------------------
@@ -307,8 +309,10 @@ class PlanApprovalController:
         plan: Mapping[str, Any],
         *,
         timeout_s: Optional[float] = None,
+        plan_sha256: str = "",
     ) -> "asyncio.Future[PlanApprovalOutcome]":
-        """Register a pending plan and return a Future.
+        """Register a pending plan and return a Future. *plan_sha256* is the
+        digest of the plan asked about: an answer is about that plan alone.
 
         Raises:
           PlanApprovalStateError on empty op_id or duplicate.
@@ -340,13 +344,9 @@ class PlanApprovalController:
                     "plan-approval registry at capacity ("
                     + str(self._max_pending) + "); reject older plans first",
                 )
-            pending = _Pending(
-                op_id=op_id,
-                plan=dict(plan),
-                created_ts=time.monotonic(),
-                timeout_s=effective_timeout,
-                future=future,
-            )
+            pending = _Pending(op_id=op_id, plan=dict(plan), created_ts=time.monotonic(),
+                               timeout_s=effective_timeout, future=future,
+                               plan_sha256=str(plan_sha256 or ""))
             self._pending[op_id] = pending
 
         # Timeout scheduled OUTSIDE the lock.

@@ -2,7 +2,7 @@
 
 The Mac audio daemon (`JARVIS-Apple/JARVISKit/Sources/jarvis-audiod`, engine in
 `JARVISAudio`) and the backend (`backend/audio/mac_audio_link.py`) talk over one
-local channel. The Swift framing is `JARVISAudio/Wire.swift`; both sides are
+local channel. The Swift framing is `JARVISLink/Wire.swift`; both sides are
 tested against the same vectors (`ChannelTests.sharedVector`,
 `tests/audio/test_mac_audio_link.py::test_shared_vector_matches_the_swift_side`).
 
@@ -76,7 +76,7 @@ is told `superseded`.
 
 | type | fields (+ binary) | meaning |
 |---|---|---|
-| `status` | `aec{armed, residual, windows, ready_at, suppressed_onsets, withheld_windows, mode: cold\|converged\|doubletalk\|inseparable, basis: none\|seeded\|learned, deviation, user_below, k, min_windows, min_fill, window_ms, window_basis: configured\|seed\|default, seed_device, seed_applied, seed_reason, user_onsets, echo_onsets, unknown_onsets, last_decision{…}, echo_path{residual_db, residual_above_db, gain_db, raw_residual_db, raw_residual_above_db, raw_gain_db, raw_fraction}}` (see *Double-talk*), `tap_alignment_ms`, `state: starting\|listening\|degraded\|stopping`, `degraded?`, `mode`, `pid`, `voice{name, language, using, quality, installed[], install_help?, missing?}`, `models`, `graph{processed_rate, raw_rate, input_device, output_device, max_frames_per_callback}`, `preroll{preroll_ms, structural_ms, inference_ms, srtt_ms, rttvar_ms, observations}`, `turn_timing{pauses, pause_mean_ms, pause_dev_ms, pause_bound_ms, went_on, went_on_p_mean, went_on_p_dev, finished, finished_p_mean, finished_p_dev, early_end_bar?, continuations, k}`, `warm_ms`, `asr_context{max_phrases, received, digest, weight_basis: configured\|calibrated\|default, active, phrases?, weight_per_token?, per_letter?, unsupported?}`, `rejected_config?` | Sent on attach and on every change. |
+| `status` | `aec{armed, residual, windows, ready_at, suppressed_onsets, withheld_windows, mode: cold\|converged\|doubletalk\|inseparable, basis: none\|seeded\|learned, deviation, user_below, k, min_windows, min_fill, window_ms, window_basis: configured\|seed\|default, seed_device, seed_applied, seed_reason, user_onsets, echo_onsets, unknown_onsets, last_decision{…}, echo_path{residual_db, residual_above_db, gain_db, raw_residual_db, raw_residual_above_db, raw_gain_db, raw_fraction}}` (see *Double-talk*), `tap_alignment_ms`, `raw_feed{state: ok\|restarting\|waiting\|degraded, lag_ms, measured, baseline_ms}`, `state: starting\|listening\|degraded\|stopping`, `degraded?`, `mode`, `pid`, `voice{name, language, using, quality, installed[], install_help?, missing?}`, `models`, `graph{processed_rate, raw_rate, input_device, output_device, max_frames_per_callback}`, `preroll{preroll_ms, structural_ms, inference_ms, srtt_ms, rttvar_ms, observations}`, `turn_timing{pauses, pause_mean_ms, pause_dev_ms, pause_bound_ms, went_on, went_on_p_mean, went_on_p_dev, finished, finished_p_mean, finished_p_dev, early_end_bar?, continuations, k}`, `warm_ms`, `asr_context{max_phrases, received, digest, weight_basis: configured\|calibrated\|default, active, phrases?, weight_per_token?, per_letter?, unsupported?}`, `rejected_config?` | Sent on attach and on every change. |
 | `heartbeat` | `t` | Every `JARVIS_AUDIOD_HEARTBEAT_MS`. |
 | `speech_started` / `speech_finished` | `request_id`; `speech_finished` adds `playback_gaps, playback_gap_ms, played_ms, cushion_ms, playback_gap_queued_ms, playback_gap_render_ms, playback_queue_wait_max_ms` | The first frame of the request was scheduled; its last frame has left the speaker. A gap is silence where speech was due. Of it, `playback_gap_queued_ms` is what the buffers spent waiting to be scheduled after they were rendered, and `playback_gap_render_ms` what the synthesizer was late for. `playback_queue_wait_max_ms` is the longest wait of any buffer. |
 | `speech_dropped` | `request_id, reason: stale\|voice_not_installed\|audio_unavailable\|backend_detached, help?` | The request was never spoken. |
@@ -373,14 +373,23 @@ rebuilds.
 
 ## Tap alignment
 
-The processed tap lags the raw one by the voice-processing delay. On the
-operator's Mac this measured -20.5 ms raw-minus-processed, stable across runs.
-`probe-split-tap` appends its measurement to `<runtime dir>/split_tap.jsonl`
-(schema `split_tap.1`, keyed by input device). The daemon applies the latest
-record for its device when it maps an utterance onto the raw tap; with no record
-it uses `JARVIS_AUDIOD_TAP_ALIGNMENT_MS`. Rates and drift are fitted over the
-probe's steady window, which is reported, with the start-up transient
-discarded.
+The processed tap lags the raw one by the voice-processing delay: about -20.5 ms
+raw-minus-processed on the operator's Mac. The daemon starts from
+`JARVIS_AUDIOD_TAP_ALIGNMENT_MS` and measures it after each turn on the user's
+own speech, within `raw_feed.search_ms` each way: the loudness curves find the
+place, GCC-PHAT the exact sample. `tap_alignment` reports each measurement with
+both taps' `DeliveryClock`. Nothing is kept on disk; older `tap_alignment.json`
+and `split_tap.jsonl` files are not read.
+
+A feed that has moved more than `max_drift_ms` from where it started, or past
+its transport's bound, is restarted between turns (`raw_feed` with `state`
+`restarting`). Past `restart_max_per_window` it is `degraded`: turns go on
+without voice samples until the window has moved on. A turn waits at most
+`turn_wait_timeout_ms` for its raw audio, and a cut that holds the room and not
+the speech is never sent (`voice_sample_missing`: `raw_wait_timeout`,
+`slice_misaligned` when the turn was not found in the raw feed, `sample_faint`
+when it was and still does not stand over the room). The last two are warnings
+only for a turn that has words.
 
 ## Contextual biasing
 

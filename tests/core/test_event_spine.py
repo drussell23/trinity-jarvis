@@ -431,6 +431,36 @@ def test_identifiers_count_up_per_family_and_are_never_reused(folder):
     assert other.take("op") == "o-9"                                    # after both reserved blocks
 
 
+_ITS_FIRST_KIND = {"finding": "finding.opened", "incident": "incident.opened", "op": "op.started",
+                   "turn": "turn.opened"}
+
+
+def _number(ref):
+    return int(ref.split("-", 1)[1])
+
+
+@pytest.mark.parametrize("lost", [False, True], ids=["counter_kept", "counter_lost"])
+@pytest.mark.parametrize("family", sorted(es.ID_PREFIX))
+def test_a_restarted_spine_never_issues_a_number_it_issued_before(folder, family, lost):
+    """Every family (o f i v): a spine that closed, and a new one over the
+    same folder -- with its ids.json kept, or lost -- issues above every
+    identifier the first one handed out and named on the stream."""
+    first = es.Spine("ov", S, folder)
+    first.start()
+    issued = [first.new_id(family) for _ in range(S.id_block + 2)]      # past one block: a refill too
+    assert first.publish(_ITS_FIRST_KIND[family], "named", id=issued[-1]) and first.flush(5)
+    first.close()
+    if lost:
+        (folder / "ids.json").unlink()
+    again = es.Spine("ov", S, folder)
+    again.start()
+    try:
+        after = again.new_id(family)
+    finally:
+        again.close()
+    assert after.startswith(es.ID_PREFIX[family] + "-") and _number(after) > max(map(_number, issued))
+
+
 def test_a_family_without_identifiers_is_refused(folder):
     ids = es.Ids(es.Ring(folder, S), [])
     with pytest.raises(es.SpineError, match="not a family"):
@@ -521,6 +551,14 @@ def test_a_published_event_is_written_with_its_role_and_its_words(spine):
                      "refs": ["f-3"], "say": "fix the flaky test", "data": {"n": 1}}
 
 
+def test_a_plans_wait_is_told_under_its_operations_identifier(spine):
+    assert spine.publish("plan.waiting", "its plan waits", id="o-3", data={"plan_sha256": "a" * 64})
+    assert spine.publish("plan.resolved", "plan: plan_approved", id="o-3") and spine.flush(5)
+    assert [(e["kind"], e["id"]) for e in spine.ring.read().events] == [("plan.waiting", "o-3"),
+                                                                        ("plan.resolved", "o-3")]
+    assert es.CARRIES == {"plan": "op"}
+
+
 def test_who_can_be_named_by_the_publisher(spine):
     assert spine.publish("finding.opened", "the mic went quiet", id="f-1", who="hearing") and spine.flush(5)
     assert spine.ring.read().events[0]["who"] == "hearing"
@@ -534,6 +572,8 @@ def test_who_can_be_named_by_the_publisher(spine):
     ("op.phase", {"id": "o-0"}),
     ("op.phase", {"id": 7}),
     ("backlog.filed", {"id": "o-1"}),                   # a family that carries none
+    ("plan.waiting", {}),                               # a plan's events carry its op's identifier
+    ("plan.resolved", {"id": "f-1"}),                   # ... and no other family's
     ("op.phase", {"id": "o-1", "refs": ["nope"]}),
     ("op.phase", {"id": "o-1", "refs": ["o-2", 5]}),
 ])
@@ -542,6 +582,15 @@ def test_an_event_outside_the_schema_is_refused_and_never_raised(spine, kind, fi
     assert spine.publish(kind, "words", **fields) is False
     assert spine.stats()["refused"] == 1 and spine.stats()["pending"] == 0 and "refused" in caplog.text
     assert spine.flush(1) and spine.ring.read().events == ()
+
+
+@pytest.mark.parametrize("kind", ["op.tool", "op.diff", "op.undone"])
+def test_what_an_op_did_on_the_way_is_said_under_its_identifier_or_refused(spine, kind):
+    assert kind in es.KINDS and spine.publish(kind, "words", id="o-1", data={"op_id": "op-a"}) and spine.flush(5)
+    (event,) = spine.ring.read().events
+    assert (event["kind"], event["id"], event["data"]) == (kind, "o-1", {"op_id": "op-a"})
+    assert spine.publish(kind, "words") is False and spine.publish(kind, "words", id="f-1") is False
+    assert spine.stats()["refused"] == 2
 
 
 @pytest.mark.parametrize("say", ["", "   \n ", None, 7, b"bytes"])

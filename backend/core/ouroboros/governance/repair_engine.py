@@ -679,6 +679,15 @@ class RepairEngine:
         """True iff ``run()`` is currently inside its loop."""
         return self._max_iterations_live > 0
 
+    @staticmethod
+    def _say_try(iteration: int, most: int, svr: Any) -> None:
+        """One try was tested: log it, and count it (whether the job is getting closer)."""
+        from backend.core.ouroboros.governance import finishing_money
+        _logger.info("\U0001f527 [L2 Repair] Iteration %d/%d tests: %s (rc=%s)", iteration, most,
+                     "\u2705 PASSED" if svr.passed else "\u274c FAILED", svr.returncode)
+        if not svr.passed:
+            finishing_money.tried(finishing_money.counted(svr.stdout, svr.returncode))
+
     async def run(
         self,
         ctx: Any,
@@ -1397,12 +1406,7 @@ class RepairEngine:
             # ----------------------------------------------------------------
             # CONVERGED?
             # ----------------------------------------------------------------
-            _logger.info(
-                "\U0001f527 [L2 Repair] Iteration %d/%d tests: %s (rc=%s)",
-                iteration, budget.max_iterations,
-                "\u2705 PASSED" if svr.passed else "\u274c FAILED",
-                svr.returncode,
-            )
+            self._say_try(iteration, budget.max_iterations, svr)
             # What the run said about the failure, derived ONCE from both
             # streams and used by every consumer below (log, prompt, epistemic
             # context, pivot). Reading raw ``svr.stderr`` / a 300-char slice of

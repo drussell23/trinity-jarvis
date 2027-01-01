@@ -1172,7 +1172,7 @@ class AGIOSCoordinator:
 
             # Ghost Display is synchronous — wrap in _init_one with is_async=False
             def _get_ghost_display():
-                from vision.yabai_space_detector import get_ghost_manager
+                from backend.vision.yabai_space_detector import get_ghost_manager
                 return get_ghost_manager()
 
             coros.append(_init_one(
@@ -1499,7 +1499,7 @@ class AGIOSCoordinator:
         # v237.4: Initialize Ghost Display with YabaiSpaceDetector
         if self._ghost_display:
             try:
-                from vision.yabai_space_detector import get_yabai_detector
+                from backend.vision.yabai_space_detector import get_yabai_detector
                 yabai_detector = get_yabai_detector(auto_start=False)
                 if yabai_detector and await self._ghost_display.initialize(yabai_detector):
                     logger.info("Ghost Display Manager initialized with %s",
@@ -1906,7 +1906,7 @@ class AGIOSCoordinator:
                 return self._ghost_hands
 
             elif name == "ghost_display":
-                from vision.yabai_space_detector import get_ghost_manager
+                from backend.vision.yabai_space_detector import get_ghost_manager
                 self._ghost_display = get_ghost_manager()
                 return self._ghost_display
 

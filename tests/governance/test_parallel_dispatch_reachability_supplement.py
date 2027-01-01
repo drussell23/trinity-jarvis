@@ -99,7 +99,7 @@ from backend.core.ouroboros.governance.posture import Posture
 # is_core_orchestration_path=False, 7 total importers, 100% test coverage.
 _SEED_TARGETS: Tuple[str, ...] = (
     "backend/core/ouroboros/roadmap/hypothesis_envelope_factory.py",
-    "backend/core/ouroboros/exploration_envelope_factory.py",
+    "backend/core/ouroboros/roadmap/snapshot.py",
     "backend/core/ouroboros/governance/context_memory_loader.py",
 )
 

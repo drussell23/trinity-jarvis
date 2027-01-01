@@ -52,6 +52,7 @@ import uuid
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.Moltbook")
 
@@ -80,7 +81,8 @@ _TABLE = "moltbook_posts"
 #: families with a queryable authority are VERIFIED here (m-: this
 #: store; d-: the DiffArchive); other families pass through untouched
 #: (their in-memory rings are process-local and self-healing).
-_REF_RE = re.compile(r"\b([md])-(\d{1,9})\b")
+_FENCED = (ref_prefixes.MOLT_POST, ref_prefixes.DIFF)
+_REF_RE = re.compile(r"\b(" + "|".join(re.escape(p[:-1]) for p in _FENCED) + r")-(\d{1,9})\b")
 
 #: U+2011 NON-BREAKING HYPHEN — visually identical, structurally inert:
 #: no \b[a-z]-\d+ expander pattern can ever match a neutralized ref.
@@ -133,7 +135,7 @@ class MoltPost:
 
     @property
     def ref(self) -> str:
-        return f"m-{self.seq}" if self.seq > 0 else ""
+        return f"{ref_prefixes.MOLT_POST}{self.seq}" if self.seq > 0 else ""
 
     def to_payload(self) -> Dict[str, Any]:
         """§33.5 symmetric projection for the broker. NEVER raises."""
@@ -429,9 +431,9 @@ async def neutralize_hallucinated_refs(
             family, num = m.group(1), m.group(2)
             ok = False
             try:
-                if family == "m":
+                if family + "-" == ref_prefixes.MOLT_POST:
                     ok = await st.ref_exists(int(num))
-                elif family == "d":
+                elif family + "-" == ref_prefixes.DIFF:
                     from backend.core.ouroboros.battle_test.diff_archive import (  # noqa: E501
                         get_default_archive,
                     )

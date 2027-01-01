@@ -73,10 +73,13 @@ def _owner(logger_name: str) -> str:
 
 def quiet_libraries(levels: Mapping[str, int]) -> None:
     """Quiet each library in *levels* (``{logger name: level}``) the way it
-    supports (module docstring)."""
+    supports (module docstring). The root logger is the program's own, not a
+    library's: its level is never set here."""
     own: Dict[str, int] = {}
     for logger_name, level in levels.items():
         try:
+            if logging.getLogger(logger_name) is logging.getLogger():
+                continue
             package = _owner(logger_name)
             if package:
                 own[package] = max(own.get(package, level), level)      # the quietest asked for

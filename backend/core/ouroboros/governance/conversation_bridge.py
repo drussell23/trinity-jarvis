@@ -796,8 +796,9 @@ def reset_default_bridge() -> None:
 # V1.2 — Voice transcript public wrapper (§40 Wave 3 #17)
 # ---------------------------------------------------------------------------
 #
-# The voice subsystem (``backend/voice/jarvis_voice_bridge.py``) calls this
-# wrapper when an ASR utterance terminates. Voice signals flow through the
+# For the voice subsystem to call when an ASR utterance terminates. Nothing
+# calls it today: its one caller ran only in the kernel's own engine, removed
+# 2026-12-29. Voice signals flow through the
 # canonical ``record_turn`` body — same Tier -1 sanitizer + secret
 # redaction + per-turn cap + ring buffer eviction policy as every other
 # signal source. The wrapper exists so voice consumers compose ONE public

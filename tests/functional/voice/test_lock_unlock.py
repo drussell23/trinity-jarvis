@@ -64,26 +64,6 @@ async def test_lock_unlock():
     except Exception as e:
         print(f"   ❌ Error: {e}")
 
-    # Test 4: Check JARVIS voice handler
-    print("\n4. Checking JARVIS voice handler routing...")
-    try:
-        # Check the code to see if our fix is in place
-        with open('backend/voice/jarvis_agent_voice.py', 'r') as f:
-            content = f.read()
-
-        if 'CHECK FOR LOCK/UNLOCK COMMANDS FIRST' in content:
-            print("   ✅ Lock/unlock bypass code is present")
-        else:
-            print("   ❌ Lock/unlock bypass code is missing")
-
-        if 'not any(word in text_lower for word in ["lock", "unlock"])' in content:
-            print("   ✅ Vision trigger exclusion is present")
-        else:
-            print("   ❌ Vision trigger exclusion is missing")
-
-    except Exception as e:
-        print(f"   ❌ Error: {e}")
-
     print("\n" + "=" * 60)
     print("TEST SUMMARY")
     print("=" * 60)
@@ -91,7 +71,6 @@ async def test_lock_unlock():
     print("1. Lock command works ✅")
     print("2. Commands are classified correctly")
     print("3. Handler processes commands successfully")
-    print("4. JARVIS voice handler has the bypass code")
     print("\nWhen you say 'lock my screen' to JARVIS, it should now:")
     print("- Skip vision analysis")
     print("- Execute the lock command immediately")

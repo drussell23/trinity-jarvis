@@ -30,6 +30,10 @@ from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 
 import psutil
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -591,7 +595,7 @@ class IntelligentComponentProfiler:
             ram_available_gb=mem.available / 1024**3,
             ram_total_gb=mem.total / 1024**3,
             ram_usage_percent=mem.percent,
-            cpu_usage_percent=psutil.cpu_percent(interval=0.1),
+            cpu_usage_percent=machine_cpu_percent(),
             active_components=list(self.local_components),
             components_on_gcp=list(self.offloaded_components),
             pressure_level=pressure_level,

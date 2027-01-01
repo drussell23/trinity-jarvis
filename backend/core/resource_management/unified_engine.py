@@ -46,6 +46,10 @@ from typing import (
     Union,
 )
 import uuid
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -1152,7 +1156,7 @@ class UnifiedResourceCoordinator:
 
             # CPU
             metrics.cpu_count = psutil.cpu_count() or 1
-            metrics.cpu_percent = psutil.cpu_percent(interval=0.1)
+            metrics.cpu_percent = machine_cpu_percent()
             load = os.getloadavg()
             metrics.cpu_load_1m = load[0]
             metrics.cpu_load_5m = load[1]

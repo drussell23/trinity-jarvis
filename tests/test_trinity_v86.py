@@ -448,6 +448,44 @@ class TestResourceAwareLaunchSequencer:
         assert "jarvis_body" in sequencer._ready_components
 
     @pytest.mark.asyncio
+    @pytest.mark.parametrize("finish", ["ready", "failed"])
+    async def test_finishing_a_launch_returns_its_whole_reservation(self, finish):
+        """Both endings come back, and hand back the memory and the CPU they held."""
+        sequencer = ResourceAwareLaunchSequencer()
+        await sequencer.initialize()
+        sequencer._state_coord = None
+        sequencer._reserved_memory_gb = sequencer._components["jarvis_body"].estimated_memory_usage_gb
+        sequencer._reserved_cpu_percent = sequencer._components["jarvis_body"].min_cpu_headroom / 2
+        await sequencer.mark_launched("jarvis_body")
+
+        ending = (sequencer.mark_ready("jarvis_body") if finish == "ready"
+                  else sequencer.mark_failed("jarvis_body", "no answer"))
+        await asyncio.wait_for(ending, timeout=5)
+
+        assert sequencer._reserved_memory_gb == 0
+        assert sequencer._reserved_cpu_percent == 0
+        assert ("jarvis_body" in sequencer._ready_components) is (finish == "ready")
+        assert ("jarvis_body" in sequencer._launched_components) is (finish == "ready")
+
+    @pytest.mark.asyncio
+    async def test_releasing_waits_for_whoever_holds_the_lock(self):
+        """The public release still takes the lock, and an unknown name changes nothing."""
+        sequencer = ResourceAwareLaunchSequencer()
+        await sequencer.initialize()
+        held = sequencer._components["jarvis_body"].estimated_memory_usage_gb
+        sequencer._reserved_memory_gb = held
+
+        await sequencer.release_reservation("nobody")
+        assert sequencer._reserved_memory_gb == held
+
+        async with sequencer._lock:
+            release = asyncio.ensure_future(sequencer.release_reservation("jarvis_body"))
+            await asyncio.sleep(0)
+            assert sequencer._reserved_memory_gb == held
+        await asyncio.wait_for(release, timeout=5)
+        assert sequencer._reserved_memory_gb == 0
+
+    @pytest.mark.asyncio
     async def test_launch_sequence_ordering(self):
         """Test launch sequence respects priority and dependencies."""
         sequencer = ResourceAwareLaunchSequencer()

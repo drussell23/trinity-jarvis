@@ -20,6 +20,7 @@ Decision algorithm:
 Zero hardcoding - all policies and scoring from config
 """
 
+import asyncio
 import logging
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Set, Tuple
@@ -81,15 +82,10 @@ class IntelligentModelSelector:
         self.registry = get_model_registry()
         self.lifecycle_manager = get_lifecycle_manager()
 
-        # Cached CAI instance — avoid re-opening SQLite on every _classify_intent call
-        self._cai: Optional[Any] = None
-        try:
-            from backend.intelligence.context_awareness_intelligence import (
-                ContextAwarenessIntelligence,
-            )
-            self._cai = ContextAwarenessIntelligence()
-        except Exception:
-            pass
+        # Cached CAI instance — avoid re-opening SQLite on every _classify_intent call.
+        # Owed, and made on first use, off the loop (_intent_model): importing it here
+        # held the event loop 2.7 s (2026-12-27), whoever built the selector.
+        self._cai_owed, self._cai_making = True, None
 
         # Scoring weights (from config or defaults)
         self.weights = {"quality": 0.35, "latency": 0.25, "cost": 0.25, "ram_efficiency": 0.15}
@@ -234,6 +230,37 @@ class IntelligentModelSelector:
             context_data=context,
         )
 
+    @property
+    def _cai(self) -> Optional[Any]:
+        """The cached CAI instance, or None: not made, or it cannot be."""
+        return self.__dict__.get("_cai_held")
+
+    @_cai.setter
+    def _cai(self, value: Optional[Any]) -> None:
+        # Whoever sets it has decided: None is "no CAI here" (keyword rules), never "make one".
+        self.__dict__.update(_cai_held=value, _cai_owed=False)
+
+    async def _intent_model(self) -> Optional[Any]:
+        """The cached CAI instance: imported and built once, off the event
+        loop, by whoever asks first -- the others wait for that one making.
+        None when it cannot be made (keyword rules then classify)."""
+        if getattr(self, "_cai_owed", False):
+            if self._cai_making is None:
+                self._cai_making = asyncio.ensure_future(self._make_intent_model())
+            await asyncio.shield(self._cai_making)
+        return self._cai
+
+    async def _make_intent_model(self) -> None:
+        made = None
+        try:
+            from backend.core.async_offload import call_off_loop, import_off_loop
+            build = await import_off_loop("backend.intelligence.context_awareness_intelligence",
+                                          "ContextAwarenessIntelligence")
+            made = await call_off_loop(build)
+        except Exception as exc:  # noqa: BLE001 -- keyword rules classify
+            logger.debug("[ModelSelector] CAI not available: %s", exc)
+        self._cai = made                                   # made or not, it is asked for once
+
     async def _classify_intent(self, query: str) -> str:
         """
         Classify query intent using CAI with keyword-matching fallback.
@@ -245,7 +272,7 @@ class IntelligentModelSelector:
         """
         # --- Primary: cached CAI intent prediction ---
         try:
-            if self._cai is not None:
+            if await self._intent_model() is not None:
                 result = self._cai.predict_intent(query)
                 confidence = result.get("confidence", 0.0)
                 intent = result.get("intent", "")

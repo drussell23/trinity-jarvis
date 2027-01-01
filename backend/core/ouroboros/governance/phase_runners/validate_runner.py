@@ -552,6 +552,77 @@ async def _regenerate_for_retry(
     return _fresh, "ok"
 
 
+def _retry_memory_kwargs(ctx: Any, episodic_memory: Optional[Any]) -> Dict[str, Any]:
+    """What the VALIDATE_RETRY context carries from this op's failed attempts:
+    the episodic memory's critique, appended to the strategic-memory prompt
+    when there is one. The ladder's own lines, moved here so it does not grow."""
+    kwargs: Dict[str, Any] = {}
+    if episodic_memory is not None and episodic_memory.has_failures():
+        context = episodic_memory.format_for_prompt()
+        if context:
+            existing = getattr(ctx, "strategic_memory_prompt", "") or ""
+            kwargs["strategic_memory_prompt"] = f"{existing}\n\n{context}" if existing else context
+    return kwargs
+
+
+# ---------------------------------------------------------------------------
+# Identical failure stops the lane (North Star design 2.5, ``identical_failure``)
+#
+# The ladder asked a lane again for as long as it had retries, and then L2 asked
+# it more, whatever the attempts had died of: three regenerations that each
+# failed the same tests with the same error class were three attempts and an L2
+# dispatch. The count and the bound live in ``identical_failure``; this is the
+# ONE seam that asks, once per iteration in which no candidate passed and no
+# sibling earned a terminal of its own -- BEFORE the micro-fix, the
+# VALIDATE_RETRY regeneration and L2, which are all further attempts on that
+# lane. The lane escalation the design names next (2.3) is not built, so the
+# refusal ends the operation with its reason.
+# ---------------------------------------------------------------------------
+
+def _identical_failure_terminal(ctx: Any, generation: Any, results: Sequence[Any]) -> Optional[_PendingTerminal]:
+    """The terminal for an attempt that failed the way this lane's earlier
+    attempts on the op did, or ``None`` (the first and second such failure, a
+    different one, or the rule off). *results* is the iteration's gathered
+    ``(candidate, validation, duration)`` triples; a sibling whose judging
+    raised has no verdict, and the attempt then has no signature. NEVER raises.
+    """
+    try:
+        from backend.core.ouroboros.governance import identical_failure  # noqa: PLC0415
+
+        verdicts = [None if isinstance(r, BaseException) else r[1] for r in results]
+        refusal = identical_failure.after_failed_attempt(
+            op_id=str(getattr(ctx, "op_id", "") or ""), generation=generation, validations=verdicts,
+        )
+        if refusal is None:
+            return None
+        return _PendingTerminal(
+            phase=OperationPhase.CANCELLED, reason_code=identical_failure.REASON,
+            validation=verdicts[-1], ledger=refusal.ledger(),
+        )
+    except Exception:  # noqa: BLE001 -- a rule that cannot be asked ends nothing
+        logger.debug("[IdenticalFailure] ladder seam degraded", exc_info=True)
+        return None
+
+
+def _judged(ctx: Any, generation: Any, results: Sequence[Any], best_candidate: Any,
+            pending: Optional[_PendingTerminal]) -> Optional[_PendingTerminal]:
+    """One attempt was judged: keep whether it passed (``lane_attempts``, the
+    track record lanes are ranked by), then the pending terminal -- the one
+    already held, or the identical-failure rule's when nothing passed. NEVER raises."""
+    try:
+        from backend.core.ouroboros.governance import lane_attempts  # noqa: PLC0415
+
+        lane_attempts.keep_soon(ctx, generation, [None if isinstance(r, BaseException) else r[1] for r in results])
+    except Exception:  # noqa: BLE001 -- a record that cannot be kept ends nothing
+        logger.debug("[LaneAttempts] ladder seam degraded", exc_info=True)
+    if best_candidate is None:
+        from backend.core.ouroboros.governance import finishing_money  # noqa: PLC0415
+        finishing_money.tried_candidates([r[1] for r in results if not isinstance(r, BaseException)])
+    if best_candidate is not None or pending is not None:
+        return pending
+    return _identical_failure_terminal(ctx, generation, results)
+
+
 # ---------------------------------------------------------------------------
 # L2 storm breaker (run a1-brain-20260705-233225): 60 background-route ops
 # each re-dispatched L2 on the IDENTICAL sticky stop reason
@@ -1084,6 +1155,10 @@ class VALIDATERunner(PhaseRunner):
                             )
                         except Exception:
                             logger.debug("[Orchestrator] Episodic/critique recording failed", exc_info=True)
+
+            # The lane failed this op the same way again: no further attempt on
+            # it is admitted (see ``_identical_failure_terminal``).
+            _pending_terminal = _judged(ctx, generation, _validation_results, best_candidate, _pending_terminal)
 
             if _pending_terminal is not None and best_candidate is None:
                 # Committed NOW, when it is known no candidate passed: the
@@ -1726,14 +1801,7 @@ class VALIDATERunner(PhaseRunner):
                     f"exc_class={type(_repair_exc).__name__}",
                 )
 
-            _vr_kwargs = {}
-            if _episodic_memory is not None and _episodic_memory.has_failures():
-                _vr_context = _episodic_memory.format_for_prompt()
-                if _vr_context:
-                    _existing_vr = getattr(ctx, "strategic_memory_prompt", "") or ""
-                    _vr_kwargs["strategic_memory_prompt"] = (
-                        f"{_existing_vr}\n\n{_vr_context}" if _existing_vr else _vr_context
-                    )
+            _vr_kwargs = _retry_memory_kwargs(ctx, _episodic_memory)
             _fsm_log("retry_advance_pre")
             _pre_ctx_id = id(ctx)
             ctx = ctx.advance(OperationPhase.VALIDATE_RETRY, **_vr_kwargs)

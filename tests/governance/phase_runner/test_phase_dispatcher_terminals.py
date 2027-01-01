@@ -51,6 +51,7 @@ from backend.core.ouroboros.governance.risk_engine import (
     RiskClassification,
     RiskTier,
 )
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 
 _FIXED_TS = datetime(2026, 3, 7, 12, 0, tzinfo=timezone.utc)
@@ -556,6 +557,9 @@ async def test_artifact_risk_tier_mutation_gate_to_approve(monkeypatch):
     NOT gate on approval."""
     # Use JARVIS_MIN_RISK_TIER to force SAFE_AUTO → APPROVAL_REQUIRED upgrade
     monkeypatch.setenv("JARVIS_MIN_RISK_TIER", "approval_required")
+    # ... for a change the policy does not let the engine land by itself (self_landing).
+    from backend.core.ouroboros.governance import self_landing
+    monkeypatch.setattr(self_landing, "rule", lambda: None)
 
     # With no approval provider, APPROVAL_REQUIRED → approval_required_but_no_provider
     out_off, out_on = await _run_both_paths(

@@ -40,7 +40,7 @@ import time
 from collections import deque
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Awaitable, Callable, Deque, Optional, Set, Tuple
+from typing import Any, Awaitable, Callable, Deque, List, Optional, Sequence, Set, Tuple
 
 logger = logging.getLogger("Ouroboros.MainPromoter")
 
@@ -266,12 +266,63 @@ def _checkout_root_or_none(mgr: Any) -> Optional[Path]:
     return Path(raw) if raw is not None else None
 
 
+async def _changed_files(root: Path, base: str, sha: str) -> Tuple[List[str], List[str]]:
+    """``(every file the change touches, those it deletes)``. A rename is a
+    deletion and a new file: both names are asked about. Raises when git
+    cannot say (the caller holds the landing)."""
+    from backend.core.ouroboros.governance import protected_zones as zones
+    out: List[List[str]] = []
+    for only in ((), ("--diff-filter=D",)):
+        code, names, _ = await zones._git(root, "diff", "--no-renames", "--name-only", *only, "-z", base, sha)
+        if code != 0:
+            raise RuntimeError("the landing's change could not be read")
+        out.append([n for n in names.decode(errors="replace").split("\0") if n])
+    return out[0], out[1]
+
+
+def _held_by_what_it_changes(changed: Sequence[str], deleted: Sequence[str] = (), *, this_repo: bool,
+                             stamped: bool) -> Optional[Tuple[str, str]]:
+    """Why a person has to see a landing of these files, or None. What the
+    engine may land by itself needs nobody (``self_landing``); the rest, and
+    any deletion, needs the operator's stamp or the allowlist."""
+    from backend.core.ouroboros.governance import protected_zones as zones
+    from backend.core.ouroboros.governance import self_landing
+    if this_repo and (stamped or not deleted and self_landing.lands_by_itself(changed)):
+        return None
+    production = zones.is_production_code(changed)
+    if this_repo and production and _all_allowlisted(production, _auto_apply_allowlist()):
+        return None
+    if deleted:
+        return "needs_human_review", "a deleted file is reviewed by a person: " + ", ".join(deleted[:8])
+    if production:
+        return "needs_human_review", ("this code is reviewed by a person, never promoted by the "
+                                      "engine: " + ", ".join((self_landing.needs_a_person(changed) or production)[:8]))
+    if not this_repo:
+        # A sibling's repository: its ratchet tests do not run there,
+        # so nothing of it -- not even tests -- is promoted unseen.
+        return "needs_human_review", "a sibling repository's landing is reviewed by a person"
+    return "needs_human_review", ("a test that guards something is reviewed by a person: "
+                                  + ", ".join(self_landing.needs_a_person(changed)[:8]))
+
+
+async def _held_by_its_goal(root: Path, base: str, sha: str) -> Optional[Tuple[str, str]]:
+    """A landing without production code whose goal was a runtime defect is held."""
+    from backend.core.ouroboros.governance import protected_zones as zones
+    code, log, _ = await zones._git(root, "log", "--format=%B%x00", f"{base}..{sha}")
+    kinds = {line.split(":", 1)[1].strip() for line in log.decode(errors="replace").splitlines()
+             if line.startswith(zones.GOAL_KIND_TRAILER + ":")}
+    if any(_kind_requires_production(k) for k in kinds):
+        return "needs_production_fix", ("a runtime defect is not fixed by tests alone: the landing "
+                                        "changes no production code")
+    return None
+
+
 async def _held_for_a_person(mgr: Any, target: str, sha: str) -> Optional[Tuple[str, str]]:
     """Why the landing *sha* may not be promoted onto *target* without a
     person (``(state, detail)``), or None. Read in a checkout of exactly the
     landing; a change that cannot be read is held."""
     from backend.core.ouroboros.governance import protected_zones as zones
-    from backend.core.ouroboros.governance import ready_landings
+    from backend.core.ouroboros.governance import ready_landings, self_landing
 
     try:
         checkout_root = _checkout_root_or_none(mgr)
@@ -291,38 +342,35 @@ async def _held_for_a_person(mgr: Any, target: str, sha: str) -> Optional[Tuple[
             storm = boot_recovery_quarantine.storm()
             if storm and not (checkout_root is not None and ready_landings.is_approved(checkout_root, sha)):
                 return "needs_human_review", storm
-            code, names, _ = await zones._git(Path(root), "diff", "--name-only", "-z", base, sha)
-            if code != 0:
-                return "unreadable_change", "the landing's change could not be read"
-            changed = [n for n in names.decode(errors="replace").split("\0") if n]
+            changed, deleted = await _changed_files(Path(root), base, sha)
             this_repo = zones.holds_this_manifest(Path(root))
-            production = zones.is_production_code(changed)
-            if production:
-                stamped = (
-                    this_repo
-                    and checkout_root is not None
-                    and ready_landings.is_approved(checkout_root, sha)
-                )
-                allowlisted = this_repo and _all_allowlisted(production, _auto_apply_allowlist())
-                if not stamped and not allowlisted:
-                    return "needs_human_review", (
-                        "production code is reviewed by a person, never promoted by the "
-                        "engine: " + ", ".join(production[:8])
-                    )
-                return None
-            if not this_repo:
-                # A sibling's repository: its ratchet tests do not run there,
-                # so nothing of it -- not even tests -- is promoted unseen.
-                return "needs_human_review", "a sibling repository's landing is reviewed by a person"
-            code, log, _ = await zones._git(Path(root), "log", "--format=%B%x00", f"{base}..{sha}")
-            kinds = {line.split(":", 1)[1].strip() for line in log.decode(errors="replace").splitlines()
-                     if line.startswith(zones.GOAL_KIND_TRAILER + ":")}
-            if any(_kind_requires_production(k) for k in kinds):
-                return "needs_production_fix", ("a runtime defect is not fixed by tests alone: the landing "
-                                                "changes no production code")
+            stamped = this_repo and checkout_root is not None and ready_landings.is_approved(checkout_root, sha)
+            held = _held_by_what_it_changes(changed, deleted, this_repo=this_repo, stamped=stamped)
+            if held or self_landing.changes_code(changed):
+                return held
+            return await _held_by_its_goal(Path(root), base, sha)
     except Exception as exc:  # noqa: BLE001 -- unread: held
         return "unreadable_change", f"{exc!r}"[:200]
     return None
+
+
+#: The verdict state of a landing set aside, or built on one that is (``landing_quarantine``).
+HELD_FAILED_BOOT = "held_failed_boot"
+
+
+async def _held_for_a_failed_boot(mgr: Any, target: str, sha: str, branch: str) -> Optional[Tuple[str, str]]:
+    """``(state, why)`` when *sha* broke a boot or contains a landing that did,
+    else None. It is written down as ready, so approving it is enough."""
+    from backend.core.ouroboros.governance import landing_apply, landing_quarantine, ready_landings
+    root = _checkout_root_or_none(mgr)
+    if root is None:
+        return None
+    held = await asyncio.to_thread(landing_quarantine.why_held, root, [sha], landing_apply._reached(root))
+    if sha not in held:
+        return None
+    if not any(row["sha"] == sha for row in await asyncio.to_thread(ready_landings.all_records, root)):
+        await asyncio.to_thread(ready_landings.keep, root, sha=sha, target=target, branch=branch, why=held[sha])
+    return HELD_FAILED_BOOT, held[sha]
 
 
 #: The verdict state of a landing held because a kernel runs from the target's checkout.
@@ -346,8 +394,25 @@ async def _kernel_holding(mgr: Any) -> str:
     return f"{holder.said()}: applied when it stops" if holder is not None else ""
 
 
-async def promote_landing(sha: str, *, manager: Any = None) -> LandingPromotion:
-    """Verify ``sha`` and fast-forward the target onto it. NEVER raises."""
+async def _waits_for_a_restart(mgr: Any, target: str, sha: str, at_restart: bool) -> str:
+    """Why a change of the files JARVIS starts with waits for the next restart
+    ("" when it need not): only a restart watches the start on it and puts it
+    back (``core.restart_landings``)."""
+    from backend.core.ouroboros.governance import self_landing
+    if at_restart:
+        return ""
+    root = _checkout_root(mgr)
+    from backend.core.ouroboros.governance import protected_zones as zones
+    code, out, _ = await zones._git(root, "merge-base", target, sha)
+    base = out.decode().strip() if code == 0 and out.strip() else f"{sha}^"
+    changed, _deleted = await _changed_files(root, base, sha)
+    files = self_landing.startup_files(changed)
+    return f"JARVIS starts with {files[0]}: applied at the next restart, which is watched" if files else ""
+
+
+async def promote_landing(sha: str, *, manager: Any = None, at_restart: bool = False) -> LandingPromotion:
+    """Verify ``sha`` and fast-forward the target onto it. NEVER raises.
+    *at_restart*: asked by an apply (``landing_apply``), not while the engine works."""
     from backend.core.ouroboros.governance.accumulation_promotion_gate import (  # noqa: PLC0415
         PromotionVerdict, promote_accumulation_commit,
     )
@@ -367,7 +432,7 @@ async def promote_landing(sha: str, *, manager: Any = None) -> LandingPromotion:
         # Never past a person: the landing's change, as git records it, against
         # the protected zones and the ratchet tests; and production code is
         # never promoted by the engine itself -- it waits for review.
-        stopped = await _held_for_a_person(mgr, target, sha)
+        stopped = await _held_for_a_person(mgr, target, sha) or await _held_for_a_failed_boot(mgr, target, sha, branch)
         if stopped:
             if stopped[0] == "needs_human_review":
                 root_for_ledger = _checkout_root_or_none(mgr)
@@ -388,7 +453,7 @@ async def promote_landing(sha: str, *, manager: Any = None) -> LandingPromotion:
         # checked out, and a fast-forward there changes the code of a kernel
         # that is running from it. The landing stays on its branch, written
         # down as ready (ready_landings); it is applied when the kernel stops.
-        holder = await _kernel_holding(mgr)
+        holder = await _kernel_holding(mgr) or await _waits_for_a_restart(mgr, target, sha, at_restart)
         if holder:
             from backend.core.ouroboros.governance import ready_landings  # noqa: PLC0415
             await asyncio.to_thread(ready_landings.keep, _checkout_root(mgr), sha=sha, target=target,

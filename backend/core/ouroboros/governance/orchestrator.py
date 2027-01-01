@@ -91,6 +91,8 @@ from backend.core.ouroboros.governance.productivity_detector import (
     productivity_content_hash,
 )
 from backend.core.ouroboros.governance import op_events as _op_events
+from backend.core.ouroboros.governance import security_reviewer
+from backend.core.ouroboros.governance.preemption import OperationPreemptedError
 from backend.core.ouroboros.governance.op_context import (
     GenerationResult,
     OperationContext,
@@ -180,6 +182,12 @@ L2_HARD_STOP_PREFIXES: Tuple[str, ...] = (
     "non_retryable_env",
     "environmental_unsatisfiable",
 )
+
+
+def _touches_closed_supervisor(paths) -> bool:
+    """A supervisor file among *paths* that the policy does not open to the engine (``self_landing``)."""
+    from backend.core.ouroboros.governance.self_landing import startup_open
+    return any("supervisor" in str(p).lower() and not startup_open([p]) for p in paths)
 
 
 def _touches_dependency_manifest(paths: Any, root: Any = None) -> bool:
@@ -788,7 +796,9 @@ _NONRETRYABLE_TERMINAL_REASONS: "frozenset[str]" = frozenset({
     "plan_rejected",                 # human/plan-review rejected the plan
     "plan_required_unavailable",     # plan mandatory but generator unavailable
     "plan_review_unavailable",       # plan-review mandatory but unavailable
+    "plan_policy_unreadable",        # plan-review policy does not hold (fail closed)
     "plan_approval_expired",         # approval window elapsed
+    "deferred_approval_channel",     # nobody there to ask: put off, never generated
     "swebp_repo_root_rejected",      # repo-root boundary rejection
     "validation_infra_failure",      # infra-class VALIDATE failure (non-retry)
     "validation_budget_exhausted",   # VALIDATE budget gone
@@ -2531,6 +2541,15 @@ class GovernedOrchestrator:
         except Exception:  # noqa: BLE001 — a doubt about provenance blocks it
             return True
 
+    @staticmethod
+    async def _security_review(ctx: Any, tier: Any, candidate: Any, written: Any) -> Tuple[Any, str]:
+        """``(tier, why)`` after the security review: the inline GATE's half of ``GATERunner._security_review``."""
+        paths = [path for path, _old, _new in written] or list(ctx.target_files)
+        if candidate is None or tier.value >= RiskTier.BLOCKED.value or not security_reviewer.wanted(paths, ctx.review_demands):
+            return tier, ""
+        floor, why = await security_reviewer.settled(ctx.op_id, written, ctx.description)
+        return (tier if floor is None else floor), why
+
     async def _apply_review_gate(
         self, ctx: Any, best_candidate: Any, risk_tier: Any,
     ) -> Any:
@@ -3697,7 +3716,10 @@ class GovernedOrchestrator:
                 _phase8_terminal_ctx = ctx
                 return ctx
         finally:
-            _op_events.ended(_phase8_terminal_ctx if _phase8_terminal_ctx is not None else ctx, sys.exc_info()[1])
+            # An op that steps aside to resume later (for money, for the user) has
+            # not ended: nothing below may say it did, and its goal stays its own.
+            _paused = isinstance(sys.exc_info()[1], OperationPreemptedError)
+            _op_events.left(_phase8_terminal_ctx if _phase8_terminal_ctx is not None else ctx, sys.exc_info()[1])
             # Goal reconciliation: EVERY op exit — complete, no-op, shed,
             # unhandled — releases its signed goal (only a landing keeps it
             # out, as a `satisfied` binding). The outcome-seam record stays
@@ -3711,7 +3733,7 @@ class GovernedOrchestrator:
                 _gr_exit_gid, _ = _gr_exit_binding(
                     getattr(_gr_exit_ctx, "intake_evidence_json", "") or ""
                 )
-                if _gr_exit_gid:
+                if _gr_exit_gid and not _paused:
                     await _gr_exit_terminal(
                         goal_id=_gr_exit_gid,
                         op_id=str(getattr(_gr_exit_ctx, "op_id", "") or ""),
@@ -3744,21 +3766,22 @@ class GovernedOrchestrator:
                 _phase8_record_latency(
                     "OP_TERMINAL", _phase8_elapsed_s,
                 )
-                await _phase8_record_decision_async(
-                    op_id=getattr(_phase8_final_ctx, "op_id", ""),
-                    phase="OP_TERMINAL",
-                    decision=_phase8_final_phase_name,
-                    factors={
-                        "terminal_reason": (
-                            getattr(
-                                _phase8_final_ctx,
-                                "terminal_reason_code", "",
-                            ) or ""
-                        ),
-                        "elapsed_s": round(_phase8_elapsed_s, 3),
-                    },
-                    rationale="op terminal",
-                )
+                if not _paused:
+                    await _phase8_record_decision_async(
+                        op_id=getattr(_phase8_final_ctx, "op_id", ""),
+                        phase="OP_TERMINAL",
+                        decision=_phase8_final_phase_name,
+                        factors={
+                            "terminal_reason": (
+                                getattr(
+                                    _phase8_final_ctx,
+                                    "terminal_reason_code", "",
+                                ) or ""
+                            ),
+                            "elapsed_s": round(_phase8_elapsed_s, 3),
+                        },
+                        rationale="op terminal",
+                    )
             except Exception:
                 logger.debug(
                     "[Phase8Wiring] terminal hooks failed", exc_info=True,
@@ -3774,20 +3797,21 @@ class GovernedOrchestrator:
                     record_outcome as _traj_record_outcome,
                 )
                 _traj_final_ctx = _phase8_terminal_ctx
-                _traj_record_outcome(
-                    op_id=str(
-                        getattr(_traj_final_ctx, "op_id", "") or ""
-                    ),
-                    terminal_phase=(
-                        _traj_final_ctx.phase.name
-                        if hasattr(_traj_final_ctx, "phase") else ""
-                    ),
-                    terminal_reason=str(
-                        getattr(
-                            _traj_final_ctx, "terminal_reason_code", "",
-                        ) or ""
-                    ),
-                )
+                if not _paused:
+                    _traj_record_outcome(
+                        op_id=str(
+                            getattr(_traj_final_ctx, "op_id", "") or ""
+                        ),
+                        terminal_phase=(
+                            _traj_final_ctx.phase.name
+                            if hasattr(_traj_final_ctx, "phase") else ""
+                        ),
+                        terminal_reason=str(
+                            getattr(
+                                _traj_final_ctx, "terminal_reason_code", "",
+                            ) or ""
+                        ),
+                    )
             except Exception:
                 logger.debug(
                     "[TrajectoryRecorder] terminal emit degraded",
@@ -3802,11 +3826,8 @@ class GovernedOrchestrator:
                     logger.info(
                         "[Orchestrator] Cost summary op=%s phase=%s "
                         "spent=$%.4f / cap=$%.4f (%d calls)",
-                        ctx.op_id,
-                        ctx.phase.name,
-                        _cost_final.get("cumulative_usd", 0.0),
-                        _cost_final.get("cap_usd", 0.0),
-                        _cost_final.get("call_count", 0),
+                        ctx.op_id, ctx.phase.name, _cost_final.get("cumulative_usd", 0.0),
+                        _cost_final.get("cap_usd", 0.0), _cost_final.get("call_count", 0),
                     )
             except Exception:
                 logger.debug(
@@ -8687,9 +8708,9 @@ class GovernedOrchestrator:
         # Wave 2 (5) Slice 4a.2 - GATERunner delegation gate.
         # Flag JARVIS_PHASE_RUNNER_GATE_EXTRACTED (default true — graduated;
         # the extracted runner is the shipping GATE path) routes
-        # the 600-line GATE block (can_write + SecurityReviewer +
+        # the 600-line GATE block (can_write +
         # SimilarityGate + frozen_tier + risk ceiling + SemanticGuardian
-        # + REVIEW shadow + MutationGate + MIN_RISK_TIER floor + 5a green
+        # + REVIEW shadow + MutationGate + MIN_RISK_TIER floor + security review + 5a green
         # preview + 5b NOTIFY_APPLY yellow) through the extracted runner.
         # risk_tier mutates at up to 6 sites inside GATE and is threaded
         # back via PhaseResult.artifacts["risk_tier"] so APPROVE inline
@@ -8766,64 +8787,6 @@ class GovernedOrchestrator:
                     {"reason": f"gate_blocked:{reason}"},
                 )
                 return ctx
-
-            # ---- Security Review (LLM-as-a-Judge) before APPROVE gate ----
-            try:
-                from backend.core.ouroboros.governance.security_reviewer import SecurityReviewer, SecurityVerdict
-                # Only wire SecurityReviewer with a genuine PrimeClient — the
-                # former fallback passed CandidateGenerator / provider objects
-                # whose generate(context, deadline) signature crashes SecurityReviewer
-                # (TypeError: generate() got an unexpected keyword argument 'prompt').
-                # See orchestrator battle test bt-2026-04-10-184157 postmortem.
-                _sec_client = getattr(self._stack, "prime_client", None)
-                _sec_reviewer = SecurityReviewer(prime_client=_sec_client)
-                if _sec_reviewer.is_enabled and best_candidate is not None:
-                    _sec_result = await _sec_reviewer.review(
-                        candidate=best_candidate,
-                        target_files=list(ctx.target_files),
-                        description=ctx.description,
-                    )
-                    if _sec_result.verdict == SecurityVerdict.BLOCK:
-                        logger.warning(
-                            "[Orchestrator] Security review BLOCKED: %s [%s]",
-                            _sec_result.summary, ctx.op_id,
-                        )
-                        ctx = ctx.advance(
-                            OperationPhase.CANCELLED,
-                            terminal_reason_code="security_review_blocked",
-                        )
-                        await self._record_ledger(
-                            ctx, OperationState.BLOCKED,
-                            {"reason": "security_review_blocked", "summary": _sec_result.summary},
-                        )
-                        return ctx
-                    elif _sec_result.verdict == SecurityVerdict.WARN:
-                        logger.info(
-                            "[Orchestrator] Security review WARN: %s [%s]",
-                            _sec_result.summary, ctx.op_id,
-                        )
-                        # Emit proactive alert for security warnings (Manifesto §7)
-                        try:
-                            _warn_msg = type("_Msg", (), {
-                                "payload": {
-                                    "proactive_alert": True,
-                                    "alert_title": "Security Review Warning",
-                                    "alert_body": _sec_result.summary or "Potential security concern detected.",
-                                    "alert_severity": "warning",
-                                    "alert_source": "SecurityReviewer",
-                                },
-                                "op_id": ctx.op_id,
-                                "msg_type": type("_T", (), {"value": "HEARTBEAT"})(),
-                            })()
-                            for _t in getattr(self._stack.comm, "_transports", []):
-                                try:
-                                    await _t.send(_warn_msg)
-                                except Exception:
-                                    pass
-                        except Exception:
-                            pass
-            except Exception:
-                logger.debug("[Orchestrator] SecurityReviewer not available", exc_info=True)
 
             # ---- Diff-Aware Similarity Gate (Sub-project C) ----
             if best_candidate is not None:
@@ -8985,6 +8948,7 @@ class GovernedOrchestrator:
             # Pure-deterministic, no LLM, ~10ms per candidate. Master switch
             # JARVIS_SEMANTIC_GUARD_ENABLED (default on).
             _guardian_findings: list = []
+            _pairs: list = []
             if best_candidate is not None:
                 try:
                     from backend.core.ouroboros.governance.semantic_guardian import (
@@ -8996,7 +8960,6 @@ class GovernedOrchestrator:
                     # multi-file candidates the orchestrator already has
                     # _iter_candidate_files; we replicate its unpacking here
                     # so we don't need to thread ctx through.
-                    _pairs: list = []
                     _candidate_files = best_candidate.get("files") if isinstance(
                         best_candidate.get("files"), list,
                     ) else None
@@ -9364,7 +9327,7 @@ class GovernedOrchestrator:
                 # the infinite-regress risk where an autonomous proposer
                 # could modify the cage layer without operator review.
                 _op_id = getattr(ctx, "op_id", "") or ""
-                _target_files = getattr(ctx, "target_files", ()) or ()
+                _target_files = ctx.effective_targets()
                 _effective, _applied = apply_floor_to_name(
                     _cur_name,
                     op_id=_op_id,
@@ -9404,6 +9367,11 @@ class GovernedOrchestrator:
             risk_tier = _order2_classifier.apply_order2_floor_safe(
                 risk_tier, list(ctx.target_files), op_id=ctx.op_id,
             )
+            risk_tier, _sec_why = await self._security_review(ctx, risk_tier, best_candidate, _pairs)
+            if _sec_why.startswith(security_reviewer.BLOCKED):
+                ctx = ctx.advance(OperationPhase.CANCELLED, terminal_reason_code=_sec_why)
+                await self._record_ledger(ctx, OperationState.BLOCKED, {"reason": _sec_why})
+                return ctx
 
             # ── Slice 101 Phase 5: Proof Carrier (pre-APPLY proof artifact) ──
             # Single-source seam (Slice 1 drift repair): the shared
@@ -12295,6 +12263,7 @@ class GovernedOrchestrator:
             OperationPhase.COMPLETE, generation=generation,
             terminal_reason_code="no_op_mode_veto",
         )
+        _op_events.vetoed(ctx.op_id, veto.position)
         await self._record_mode_veto(done, {
             "reason": "no_op_mode_veto", "position": veto.position,
             "before": phase, "candidates": n_cands,
@@ -12470,6 +12439,7 @@ class GovernedOrchestrator:
                 COMMIT_KEY,
             )
             durable = self._terminal_durability(committed_hash, promo)
+            _op_events.landed(op_id, committed_hash if durable else "", getattr(promo, "shas", ()))
             await self._stack.comm.emit_decision(
                 op_id=op_id,
                 outcome="applied",
@@ -12631,9 +12601,7 @@ class GovernedOrchestrator:
         target_paths = [Path(f) for f in ctx.target_files]
 
         # Conservative heuristics for profile fields
-        touches_supervisor = any(
-            "supervisor" in str(p).lower() for p in target_paths
-        )
+        touches_supervisor = _touches_closed_supervisor(target_paths)
         touches_security = any(
             any(kw in str(p).lower() for kw in ("auth", "secret", "cred", "token", "encrypt"))
             for p in target_paths
@@ -14572,10 +14540,8 @@ class GovernedOrchestrator:
             failed_tests=_failed_tests,
             test_total=_test_total,
             test_failed=_test_failed,
-            failed_node_ids=tuple(dict.fromkeys(
-                str(t) for r in multi.adapter_results
-                for t in (getattr(r.test_result, "failed_tests", ()) or ()) if str(t)
-            )),
+            failed_node_ids=ValidationResult.reported_failures(multi.adapter_results),
+            error_class=str(getattr(_digest, "error_class", "") or ""),
             timed_out=any(
                 bool(getattr(r.test_result, "timed_out", False)) for r in multi.adapter_results
             ),
@@ -15292,6 +15258,7 @@ class GovernedOrchestrator:
         ctx: OperationContext,
         state: OperationState,
         data: Dict[str, Any],
+        entry_id: Optional[str] = None,
     ) -> None:
         """Append a ledger entry, logging errors without raising.
 
@@ -15312,11 +15279,7 @@ class GovernedOrchestrator:
         when off, the publish is a no-op and behavior is byte-
         identical to pre-B.2.0.5.
         """
-        entry = LedgerEntry(
-            op_id=ctx.op_id,
-            state=state,
-            data=data,
-        )
+        entry = LedgerEntry(op_id=ctx.op_id, state=state, data=data, entry_id=entry_id)
         written = False
         try:
             written = await self._stack.ledger.append(entry)

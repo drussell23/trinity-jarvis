@@ -869,7 +869,7 @@ async def test_wait_until_done_waits_on_unchanged_ghost_display_with_zero_models
         async def __aexit__(self, *a):
             return False
 
-        async def look(self, *, after=None, budget_s=None):
+        async def look(self, *, after=None, budget_s=None, encode=True):
             nonlocal calls
             calls += 1
             await asyncio.sleep(0.03)

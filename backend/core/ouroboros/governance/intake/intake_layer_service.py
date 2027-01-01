@@ -1,5 +1,5 @@
 """
-IntakeLayerService — Supervisor Zone 6.9 lifecycle manager.
+IntakeLayerService — the intake's lifecycle manager, run by `ov`.
 
 Owns UnifiedIntakeRouter, all 4 sensors, and the A-narrator (salience-gated
 preflight awareness). Mirrors GovernedLoopService pattern: no side effects in
@@ -279,7 +279,7 @@ class IntakeNarrator:
 
 
 class IntakeLayerService:
-    """Lifecycle manager for router + sensors + A-narrator (Zone 6.9).
+    """Lifecycle manager for router + sensors + A-narrator.
 
     Constructor is side-effect free. All async setup in start().
     """
@@ -1027,21 +1027,6 @@ class IntakeLayerService:
                 logger.info("[IntakeLayer] RuntimeHealthSensor added (autonomous dependency monitoring)")
             except Exception as exc:
                 logger.debug("[IntakeLayer] RuntimeHealthSensor skipped: %s", exc)
-
-        # ---- WebIntelligenceSensor (P1: proactive CVE/advisory monitoring) ----
-        try:
-            from backend.core.ouroboros.governance.intake.sensors.web_intelligence_sensor import (
-                WebIntelligenceSensor,
-            )
-            _web_sensor = WebIntelligenceSensor(
-                repo="jarvis",
-                router=self._router,
-                project_root=self._config.project_root,
-            )
-            self._sensors.append(_web_sensor)
-            logger.info("[IntakeLayer] WebIntelligenceSensor added (proactive CVE monitoring)")
-        except Exception as exc:
-            logger.debug("[IntakeLayer] WebIntelligenceSensor skipped: %s", exc)
 
         # ---- PerformanceRegressionSensor (P2: continuous benchmarking) ----
         try:

@@ -346,7 +346,7 @@ def test_install_wires_the_link_and_the_voice_loop() -> None:
             self.contexts.append((phrases, digest))
             return True
 
-        async def _send(self, p: Dict[str, Any]) -> bool:
+        async def send(self, p: Dict[str, Any]) -> bool:
             return True
 
     loop_registry: List[AsrContextRegistry] = []
@@ -378,7 +378,7 @@ def test_the_link_sends_an_asr_context_frame() -> None:
     async def fake(p: Dict[str, Any], binary: bytes = b"") -> bool:
         sent.append(p)
         return True
-    link._send = fake  # type: ignore[assignment]
+    link.send = fake  # type: ignore[assignment]
     assert run(link.set_asr_context(["hey jarvis", "safari"], "abc"))
     assert sent == [{"type": "asr_context", "phrases": ["hey jarvis", "safari"], "digest": "abc"}]
     assert run(AudioDaemonLink().set_asr_context(["x"], "d")) is False     # not attached

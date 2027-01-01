@@ -13,7 +13,6 @@ try:
     from backend.core.state_dirs import get as _state_dirs
 except ModuleNotFoundError:  # imported with only backend/ on sys.path (as core.*)
     from core.state_dirs import get as _state_dirs  # type: ignore[no-redef]
-from backend.core import capture_gate
 import asyncio
 import hashlib
 import json
@@ -6209,12 +6208,10 @@ class UnifiedCommandProcessor:
         """Capture screen and describe it via J-Prime vision.
 
         Pipeline:
-          screencapture (subprocess.run in thread) → base64 encode
+          the display painted (outgoing_picture) → base64 encode
           → prime_client.send_vision_request() → TTS narration → return result
         """
         import base64
-        import subprocess
-        import tempfile as _tf
 
         try:
             from backend.core.interactive_brain_router import get_interactive_brain_router
@@ -6224,34 +6221,15 @@ class UnifiedCommandProcessor:
         except Exception:
             vision_model = "llava-v1.5-7b"
 
-        # Capture screen to a temp PNG.
-        # subprocess.run(["screencapture", ...]) — argument list, never a shell string,
-        # input is entirely hard-coded constants (no user data in the argv).
-        tmp_path: Optional[str] = None
+        # The main display with everything that stays home painted out, at full size, before it is
+        # made small (outgoing_picture): the only picture the screen gate lets leave.
         try:
-            with _tf.NamedTemporaryFile(suffix=".png", delete=False) as f:
-                tmp_path = f.name
-
-            _timeout_cap = 8.0
-            if deadline is not None:
-                _timeout_cap = max(2.0, deadline - time.monotonic() - 5.0)
-
-            # v307: async subprocess avoids fork crash (SIGABRT) when
-            # native C extensions (sounddevice, numpy) are loaded.
-            _cap_proc = await asyncio.create_subprocess_exec(
-                capture_gate.screencapture(), "-x", "-t", "png", tmp_path,
-                stdout=asyncio.subprocess.DEVNULL,
-                stderr=asyncio.subprocess.DEVNULL,
-            )
-            await asyncio.wait_for(
-                _cap_proc.wait(),
-                timeout=_timeout_cap,
-            )
-
-            with open(tmp_path, "rb") as f:
-                img_bytes = f.read()
-            img_b64 = base64.b64encode(img_bytes).decode()
-
+            from backend.vision import outgoing_picture
+            _timeout_cap = 8.0 if deadline is None else max(2.0, deadline - time.monotonic() - 5.0)
+            painted = await asyncio.wait_for(outgoing_picture.of_main_display(), timeout=_timeout_cap)
+            png, _size = await asyncio.to_thread(outgoing_picture.encoded, painted,
+                                                 longest=int(os.getenv("JARVIS_SCREENSHOT_MAX_DIM", "1536")))
+            img_b64 = base64.b64encode(png).decode()
         except Exception as exc:
             logger.warning("[vision] Screen capture failed: %s", exc)
             return {
@@ -6260,13 +6238,6 @@ class UnifiedCommandProcessor:
                 "command_type": "screen_observation",
                 "error": str(exc),
             }
-        finally:
-            if tmp_path:
-                try:
-                    import os as _os
-                    _os.unlink(tmp_path)
-                except Exception:
-                    pass
 
         # Send to J-Prime vision
         description = ""

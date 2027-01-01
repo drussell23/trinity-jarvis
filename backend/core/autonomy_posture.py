@@ -97,6 +97,8 @@ FIELDS: Tuple[Field, ...] = (
     Field("first_contact_rung", RUNGS, "JARVIS_PROACTIVE_MODE_FIRST_CONTACT", policy_only=True),
     Field("opportunity_miner", BOOL, "JARVIS_OPPORTUNITY_MINER_SENSOR_ENABLED", policy_only=True),
     Field("runtime_health", BOOL, "JARVIS_RUNTIME_HEALTH_SENSOR_ENABLED", policy_only=True),
+    Field("signed_goals", BOOL, "JARVIS_DELEGATED_PROVENANCE_ENABLED", policy_only=True),
+    Field("idle_cascade", BOOL, "JARVIS_TOPOLOGY_IDLE_CASCADE_ARMED", policy_only=True),
 )
 _BY_KEY: Dict[str, Field] = {f.key: f for f in FIELDS}
 

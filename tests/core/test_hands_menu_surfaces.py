@@ -24,6 +24,7 @@ from backend.core import ghost_mode
 from backend.core.ghost_geometry import GhostGeometry
 from backend.ghost_hands import ax_windows as axw
 from tests.core.test_app_hands import Actuator, Gate, brain_says, run
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 DOC, NEW, PANEL = 7000, 7100, 7200
 

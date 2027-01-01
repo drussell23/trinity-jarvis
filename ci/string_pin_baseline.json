@@ -803,7 +803,6 @@
     "tests/ui/test_theme_guard.py": 1,
     "tests/unit/backend/test_contract_enforcement.py": 4,
     "tests/unit/backend/test_ghost_display_bounded_cli.py": 1,
-    "tests/unit/backend/test_import_diag_pytest_safe.py": 1,
     "tests/unit/backend/test_lifecycle_engine.py": 2,
     "tests/unit/backend/test_notification_preferences_state.py": 1,
     "tests/unit/core/test_infra_orchestrator_defaults.py": 2,
@@ -831,5 +830,5 @@
     "tests/voice/test_weather_route_precision.py": 3,
     "tests/voice_unlock/test_keychain_opening.py": 1
   },
-  "total": 2747
+  "total": 2746
 }

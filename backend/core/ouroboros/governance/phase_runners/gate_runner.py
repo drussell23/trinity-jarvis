@@ -11,7 +11,7 @@ this runner IS the shipping GATE path).
 ## GATE body composition (ORDER MATTERS for approval semantics)
 
 1. ``self._stack.can_write`` policy check (hard terminal on deny)
-2. SecurityReviewer (LLM-as-a-Judge) — BLOCK terminal or WARN alert
+2. (the security review: 10b)
 3. Diff-Aware Similarity Gate — escalates to APPROVAL_REQUIRED
 4. Frozen autonomy tier ("observe" → APPROVAL_REQUIRED)
 5. JARVIS_RISK_CEILING env floor (REPL /risk)
@@ -24,13 +24,15 @@ this runner IS the shipping GATE path).
     paths from governance/meta/order2_manifest.yaml escalate to the
     Order-2 tier, strictly above BLOCKED). Default-off behind the
     dual flag (Slice 1 manifest + Slice 2 risk-class).
+10b. Security review (``security_reviewer``) of everything written, when no check above
+    has asked for a person: a warning or no clear answer asks one, a block ends the op
 11. Phase 5a-green: SAFE_AUTO diff preview + cancel-check window
 12. Phase 5b: NOTIFY_APPLY diff preview + cancel-check window
 
 ## Four terminal exit paths
 
 * ``gate_blocked:<reason>`` (can_write denied)
-* ``security_review_blocked`` (SecurityReviewer BLOCK verdict)
+* ``gate_blocked:security_review_blocked: <why>`` (the tier settled at BLOCKED)
 * ``user_rejected_safe_auto_preview`` (5a green cancel)
 * ``user_rejected_notify_apply`` (5b yellow cancel)
 
@@ -324,6 +326,17 @@ class GATERunner(PhaseRunner):
         return (verdict.tier, f"{why}:{verdict.reason_code}",
                 bool(getattr(verdict, "requires_human", False)))
 
+    async def _security_review(self, ctx: OperationContext, tier: RiskTier, candidate: Any, written: list) -> "tuple[Any, str]":
+        """The floor the security review (``security_reviewer``) sets, and why: asked
+        last, over everything the op wrote, and only while no other check has
+        asked for a person or ended the op."""
+        from backend.core.ouroboros.governance import security_reviewer
+        paths = [path for path, _old, _new in written] or list(ctx.target_files)
+        if (candidate is None or tier.value >= RiskTier.BLOCKED.value
+                or not security_reviewer.wanted(paths, [*ctx.review_demands, *self._review_demands])):
+            return None, ""
+        return await security_reviewer.settled(ctx.op_id, written, ctx.description)
+
     def _stamp_evidence(
         self, ctx: OperationContext, *, guardian_status: str,
         guardian_findings: Any, inspected_paths: Any,
@@ -461,62 +474,6 @@ class GATERunner(PhaseRunner):
                 artifacts={"risk_tier": risk_tier, "best_candidate": best_candidate},
             )
 
-        # ---- Security Review (LLM-as-a-Judge) before APPROVE gate ----
-        try:
-            from backend.core.ouroboros.governance.security_reviewer import SecurityReviewer, SecurityVerdict
-            _sec_client = getattr(orch._stack, "prime_client", None)
-            _sec_reviewer = SecurityReviewer(prime_client=_sec_client)
-            if _sec_reviewer.is_enabled and best_candidate is not None:
-                _sec_result = await _sec_reviewer.review(
-                    candidate=best_candidate,
-                    target_files=list(ctx.target_files),
-                    description=ctx.description,
-                )
-                if _sec_result.verdict == SecurityVerdict.BLOCK:
-                    logger.warning(
-                        "[Orchestrator] Security review BLOCKED: %s [%s]",
-                        _sec_result.summary, ctx.op_id,
-                    )
-                    ctx = ctx.advance(
-                        OperationPhase.CANCELLED,
-                        terminal_reason_code="security_review_blocked",
-                    )
-                    await orch._record_ledger(
-                        ctx, OperationState.BLOCKED,
-                        {"reason": "security_review_blocked", "summary": _sec_result.summary},
-                    )
-                    return PhaseResult(
-                        next_ctx=ctx, next_phase=None, status="fail",
-                        reason="security_review_blocked",
-                        artifacts={"risk_tier": risk_tier, "best_candidate": best_candidate},
-                    )
-                elif _sec_result.verdict == SecurityVerdict.WARN:
-                    logger.info(
-                        "[Orchestrator] Security review WARN: %s [%s]",
-                        _sec_result.summary, ctx.op_id,
-                    )
-                    try:
-                        _warn_msg = type("_Msg", (), {
-                            "payload": {
-                                "proactive_alert": True,
-                                "alert_title": "Security Review Warning",
-                                "alert_body": _sec_result.summary or "Potential security concern detected.",
-                                "alert_severity": "warning",
-                                "alert_source": "SecurityReviewer",
-                            },
-                            "op_id": ctx.op_id,
-                            "msg_type": type("_T", (), {"value": "HEARTBEAT"})(),
-                        })()
-                        for _t in getattr(orch._stack.comm, "_transports", []):
-                            try:
-                                await _t.send(_warn_msg)
-                            except Exception:
-                                pass
-                    except Exception:
-                        pass
-        except Exception:
-            logger.debug("[Orchestrator] SecurityReviewer not available", exc_info=True)
-
         # ---- Diff-Aware Similarity Gate (Sub-project C) ----
         if best_candidate is not None:
             try:
@@ -595,6 +552,7 @@ class GATERunner(PhaseRunner):
         # (``_stamp_evidence``). Only "ran" is evidence about the code.
         _guardian_status = "no_candidate"
         _inspected_paths: list = []
+        _written: list = []                                  # the same files, as (path, before, after)
         if best_candidate is not None:
             try:
                 from backend.core.ouroboros.governance.semantic_guardian import (
@@ -693,6 +651,7 @@ class GATERunner(PhaseRunner):
 
                 _guardian_status = "ran" if guardian_enabled() else "disabled"
                 _inspected_paths.extend(_p for (_p, _o, _n) in _pairs)
+                _written.extend(_pairs)
                 _floor_name = recommend_tier_floor(_guardian_findings)
                 if _floor_name is not None:
                     risk_tier = self._settle(
@@ -854,6 +813,7 @@ class GATERunner(PhaseRunner):
                     _nc_findings = _guardian.inspect_batch(_noncandidate_pairs)
                     _guardian_findings = _guardian_findings + _nc_findings
                     _inspected_paths.extend(_p for (_p, _o, _n) in _noncandidate_pairs)
+                    _written.extend(_noncandidate_pairs)
                     # Apply same tier-escalation logic as the candidate pass.
                     _nc_floor_name = recommend_tier_floor(_nc_findings)
                     if _nc_floor_name is not None:
@@ -999,7 +959,7 @@ class GATERunner(PhaseRunner):
             # The floor itself -- what it demands of the lowest tier -- so an
             # op already at the floor is still recorded as put to a person
             # when the floor is orange.
-            _effective, _applied = apply_floor_to_name(RiskTier.SAFE_AUTO.name.lower())
+            _effective, _applied = apply_floor_to_name("safe_auto", target_files=[*ctx.effective_targets(), *_inspected_paths])
             if _applied is not None:
                 _mrt_before = risk_tier
                 risk_tier = self._settle(
@@ -1047,6 +1007,7 @@ class GATERunner(PhaseRunner):
             ctx, orch, _inspected_paths)
         risk_tier = self._settle(risk_tier, _write_floor, _write_why,
                                  asks_human=_write_asks, at_least=True)
+        risk_tier = self._settle(risk_tier, *await self._security_review(ctx, risk_tier, best_candidate, _written), at_least=True)
 
         # Every floor has run: the tier is settled. Carry what GATE saw to
         # whoever approves the op, then say where it settled, and why.

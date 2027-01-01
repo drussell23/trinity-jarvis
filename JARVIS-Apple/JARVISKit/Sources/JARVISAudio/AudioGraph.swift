@@ -63,11 +63,12 @@ public final class CaptureSink: @unchecked Sendable {
 
     /// The render-thread entry point (also driven directly by tests).
     @inline(__always)
-    public func ingest(_ abl: UnsafePointer<AudioBufferList>, frames: UInt32, hostTime: UInt64) {
+    public func ingest(_ abl: UnsafePointer<AudioBufferList>, frames: UInt32, hostTime: UInt64, sampleTime: Double = .nan) {
         let list = UnsafeMutableAudioBufferListPointer(UnsafeMutablePointer(mutating: abl))
         guard list.count > 0 else { return }
         let n = Int(frames)
         ring.noteDelivery(frames: n)
+        ring.noteClock(frames: n, sampleTime: sampleTime, hostTime: hostTime, arrived: HostClock.now)
         if list.count > 1 {
             // Deinterleaved: one buffer per channel.
             let b = list[min(channel, list.count - 1)]
@@ -233,7 +234,7 @@ public final class AudioGraph: @unchecked Sendable {
         let seconds = config.maxUtteranceSeconds + config.preRollCeilingMs / 1000 + 2
         let pSink = CaptureSink(ring: CaptureRing(seconds: seconds, sampleRate: pFmt.sampleRate, maxCallbackFrames: max(1, quantum)))
         let pNode = AVAudioSinkNode { ts, frames, abl in
-            pSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime)
+            pSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime, sampleTime: ts.pointee.mSampleTime)
             return noErr
         }
         processedEngine.attach(pNode)
@@ -307,7 +308,7 @@ public final class AudioGraph: @unchecked Sendable {
         let rSink = CaptureSink(ring: CaptureRing(seconds: ringSeconds, sampleRate: rFmt.sampleRate, maxCallbackFrames: quantum),
                                 channel: min(config.rawChannel, Int(rFmt.channelCount) - 1))
         let rNode = AVAudioSinkNode { ts, frames, abl in
-            rSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime)
+            rSink.ingest(abl, frames: frames, hostTime: ts.pointee.mHostTime, sampleTime: ts.pointee.mSampleTime)
             return noErr
         }
         engine.attach(rNode)

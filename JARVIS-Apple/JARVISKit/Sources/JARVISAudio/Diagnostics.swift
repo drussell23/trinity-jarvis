@@ -84,9 +84,6 @@ public enum SplitTapProbe {
             "agc": config.voiceProcessingAGC,
             "reading": "sample-aligned ⇔ |drift_ppm| ≈ 0 and a stable raw_minus_processed_ms across runs; raw_processed_correlation well below 1 shows the raw tap is unprocessed.",
         ]
-        .merging(SplitTapLedger.append(directory: config.runtimeDirectory, device: fmt.inputDevice,
-                                        alignmentMs: Double(lag) / 16.0, driftPpm: (rRate / r.sampleRate - pRate / p.sampleRate) * 1e6,
-                                        correlation: peak)) { a, _ in a }
     }
 
     /// (index of the first steady sample, processed rate, raw rate) — rates by
@@ -137,40 +134,6 @@ public enum SplitTapProbe {
 
 extension Array {
     subscript(safe i: Int) -> Element? { indices.contains(i) ? self[i] : nil }
-}
-
-/// The measured raw-vs-processed alignment, per input device: an append-only
-/// ledger (`<runtime dir>/split_tap.jsonl`, schema `split_tap.1`) written by
-/// `probe-split-tap` and read by the daemon when it builds its graph.
-public enum SplitTapLedger {
-    public static let name = "split_tap.jsonl"
-    public static let schema = "split_tap.1"
-
-    @discardableResult
-    public static func append(directory: URL, device: String, alignmentMs: Double, driftPpm: Double,
-                              correlation: Double) -> [String: Any] {
-        let rec: [String: Any] = ["schema": schema, "at": ISO8601DateFormatter().string(from: Date()),
-                                  "input_device": device, "raw_minus_processed_ms": alignmentMs,
-                                  "drift_ppm": driftPpm, "correlation": correlation]
-        let url = directory.appendingPathComponent(name)
-        guard let d = try? JSONSerialization.data(withJSONObject: rec, options: [.sortedKeys]) else { return [:] }
-        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-        if !FileManager.default.fileExists(atPath: url.path) { FileManager.default.createFile(atPath: url.path, contents: nil) }
-        if let h = try? FileHandle(forWritingTo: url) { h.seekToEndOfFile(); h.write(d); h.write(Data("\n".utf8)); try? h.close() }
-        return ["split_tap_ledger": url.path]
-    }
-
-    /// The latest alignment measured on `device`, or nil.
-    public static func latestAlignmentMs(directory: URL, device: String) -> Double? {
-        guard let text = try? String(contentsOf: directory.appendingPathComponent(name), encoding: .utf8) else { return nil }
-        for line in text.split(separator: "\n").reversed() {
-            guard let o = (try? JSONSerialization.jsonObject(with: Data(line.utf8))) as? [String: Any],
-                  o["schema"] as? String == schema, o["input_device"] as? String == device,
-                  let ms = o["raw_minus_processed_ms"] as? Double, ms.isFinite else { continue }
-            return ms
-        }
-        return nil
-    }
 }
 
 public enum ModelBench {

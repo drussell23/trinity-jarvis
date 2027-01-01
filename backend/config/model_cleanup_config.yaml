@@ -24,13 +24,6 @@ models_to_keep:
         - "tiny"  # Fast wake word detection
       purpose: "Speech-to-text processing"
 
-  critical_ml:
-    - name: "Wake Word Neural Network"
-      type: "Custom PyTorch"
-      files:
-        - "backend/voice/ml_enhanced_voice_system.py"
-      purpose: "Personalized wake word detection"
-
 models_to_remove:
   vision:
     - name: "Sentence Transformers (Vision)"
@@ -67,12 +60,6 @@ models_to_remove:
       reason: "Claude Vision can read text from images directly"
 
   duplicates:
-    - name: "Wav2Vec2 (Duplicate)"
-      keep_in: "backend/voice/ml_enhanced_voice_system.py"
-      remove_from:
-        - "backend/voice/voice_ml_trainer.py"
-      reason: "Same model loaded twice"
-    
     - name: "Sentence Transformers (Duplicates)"
       keep_in: "backend/utils/domain_knowledge.py"
       remove_from:

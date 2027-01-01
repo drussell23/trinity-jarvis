@@ -632,18 +632,6 @@ def test_validate_detects_the_type_checker_off_the_loop():
     assert "_lsp.detect_checker_sync()" not in src
 
 
-def test_web_intel_discovers_and_parses_off_the_loop():
-    # #70742 (d7ad560c9f) replaced _check_pypi_advisories with per-release
-    # reads through _get_json; the PyPI document is fetched there, so that is
-    # where the parse must stay off the loop (no resp.json on the loop).
-    from backend.core.ouroboros.governance.intake.sensors import web_intelligence_sensor as wis
-    scan = _direct_calls(wis.WebIntelligenceSensor.scan_once)
-    fetch = _direct_calls(wis.WebIntelligenceSensor._get_json)
-    assert "offload" in scan and "_installed_packages" not in scan
-    assert "installed_distributions" not in scan and "read_manifests" not in scan
-    assert "offload" in fetch and "json" not in fetch and "loads" not in fetch
-
-
 @pytest.mark.asyncio
 async def test_work_orders_read_the_roadmap_off_the_loop(monkeypatch):
     from backend.core.ouroboros.governance import delegated_provenance as dp

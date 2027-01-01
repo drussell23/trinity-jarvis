@@ -68,9 +68,11 @@ asked_var: ContextVar[bool] = ContextVar("ouroboros_claude_asked", default=False
 
 
 @contextlib.contextmanager
-def purpose(name: str) -> Iterator[None]:
+def purpose(name: str, ctx: Any = None, *, after_a_failed_check: bool = False) -> Iterator[None]:
     """Name what the enclosed Claude calls are FOR (a phase, a tool): their
-    job in the spend ledger is ``ouroboros:<name>``."""
+    job in the spend ledger is ``ouroboros:<name>``. *ctx*, the operation's
+    context, and whether it repairs, decide which models may do it (``cheaper_model``)."""
+    _note_work(ctx, after_a_failed_check)
     token = _purpose.set(" ".join(str(name or "").split()))
     try:
         yield
@@ -78,15 +80,25 @@ def purpose(name: str) -> Iterator[None]:
         _purpose.reset(token)
 
 
+def _note_work(ctx: Any, failed: bool, repairs: Any = None) -> None:
+    """*repairs*: the ``RepairContext`` of a repair; its file may not be one of *ctx*'s."""
+    from backend.core.ouroboros.governance import cheaper_model
+    if failed:
+        cheaper_model.check_failed()
+    if ctx is not None:
+        cheaper_model.working_on(ctx, getattr(repairs, "current_candidate_file_path", "") or "")
+
+
 def job() -> str:
     return f"{JOB_PREFIX}:{_purpose.get() or _DEFAULT_PURPOSE}"
 
 
-def enter(phase: str, goal: str = "", *, asked: Optional[bool] = None) -> None:
+def enter(phase: str, goal: str = "", *, asked: Optional[bool] = None, ctx: Any = None, touched: Any = None) -> None:
     """The enclosing task's calls are for *phase* (plan, generate, review,
     repair, ...) of *goal*, from here on (task-local, like the engine's other
     per-operation context). An empty *goal* leaves the goal as it was;
-    *asked*: whether a person asked for this work now."""
+    *asked*: whether a person asked for this work now. *ctx* and *touched*: as :func:`purpose`."""
+    _note_work(ctx, phase == "repair", touched)
     _purpose.set(" ".join(str(phase or "").split()))
     if goal:
         goal_var.set(str(goal))
@@ -253,15 +265,34 @@ def _words(kwargs: Dict[str, Any]) -> Dict[str, Any]:
     return payload
 
 
+def _session_allowance(provider: str, model: str) -> Callable[[Any], None]:
+    """The session's own allowance, asked with the built call's prediction:
+    the same number the ledger then holds (one estimate, spend_estimate)."""
+    def admit(predicted: Any) -> None:
+        from backend.core.ouroboros.governance import session_budget_authority
+        session_budget_authority.admit_call(provider_name=provider, model=model,
+                                            estimated_cost_usd=predicted.usd, basis=predicted.basis)
+    return admit
+
+
+def _held(paid: Any, entry: Any) -> None:
+    """The ledger holds *paid*: whoever follows the spending is told."""
+    from backend.core.ouroboros.governance import budget_desk, finishing_money
+    paid.preemption = entry                        # a stream handed back says how it is stopped
+    budget_desk.held()
+    finishing_money.used(paid.hold)
+
+
 @contextlib.asynccontextmanager
 async def _paid(kwargs: Dict[str, Any], *, payload: Any = None, max_output_tokens: Optional[int] = None,
                 mode: str = "realtime", ttl_s: Optional[float] = None, provider: str = PROVIDER,
-                publish: bool = True) -> Any:
+                publish: bool = True, finishing: bool = False) -> Any:
     """One paid call for this request -- inside its goal's task budget when
     the goal is known and its pool names a profile for one (``spend_pools``):
     the ledger then holds every call made for that goal to one cap. A batch
     names its own *payload*, output cap, *mode* and hold *ttl_s*; another
-    provider's engine call (metered_doubleword) its *provider*."""
+    provider's engine call (metered_doubleword) its *provider*. *finishing*:
+    what the goal's own money does not cover may come out of its finishing money."""
     from backend.core import spend_pools, task_budget
     from backend.core.ouroboros.governance import live_preemption, preemption
     from backend.core.voice_brain_lane import BrainFault, paid_call
@@ -282,16 +313,9 @@ async def _paid(kwargs: Dict[str, Any], *, payload: Any = None, max_output_token
         if goal and profile and task_budget.current() is None:
             # ONE task id for the goal: the ledger sums every hold made under
             # it, whichever operation, phase, worker or process made it.
-            stack.enter_context(task_budget.task_scope(f"{JOB_PREFIX}:{goal}", profile))
+            stack.enter_context(task_budget.task_scope(f"{JOB_PREFIX}:{goal}", profile, finishing=finishing))
         entry = stack.enter_context(live_preemption.inflight()) if yields else None
         model = str(kwargs.get("model") or "")
-
-        def admit(predicted: Any) -> None:
-            # The session's own allowance, asked with the built call's prediction:
-            # the same number the ledger then holds (one estimate, spend_estimate).
-            from backend.core.ouroboros.governance import session_budget_authority
-            session_budget_authority.admit_call(provider_name=provider, model=model,
-                                                estimated_cost_usd=predicted.usd, basis=predicted.basis)
 
         try:
             async with paid_call(provider, model, job=held_as,
@@ -299,8 +323,8 @@ async def _paid(kwargs: Dict[str, Any], *, payload: Any = None, max_output_token
                                  max_output_tokens=int(kwargs.get("max_tokens") or 0) if max_output_tokens is None
                                  else max_output_tokens,
                                  tools=kwargs.get("tools"), mode=mode, ttl_s=ttl_s, publish=publish,
-                                 admit=admit) as paid:
-                paid.preemption = entry            # a stream handed back says how it is stopped
+                                 admit=_session_allowance(provider, model)) as paid:
+                _held(paid, entry)
                 yield paid
         except BrainFault as fault:
             if yields and fault.kind == "yield_to_live":
@@ -310,6 +334,41 @@ async def _paid(kwargs: Dict[str, Any], *, payload: Any = None, max_output_token
             swap = live_preemption.yielded(entry, exc)
             if swap is not None:
                 raise swap from None                                       # settled at what it used, above
+            raise
+
+
+#: What a limit on spending says (``BrainFault.kind``).
+_OUT_OF_MONEY = ("spend_cap", "task_budget_exhausted")
+
+
+@contextlib.asynccontextmanager
+async def _affordable(kwargs: Dict[str, Any], *, publish: bool = True) -> Any:
+    """:func:`_paid` for this request or, when a spending limit refuses it,
+    for the next cheaper model that may do it (``cheaper_model``), and last
+    from the job's finishing money when it is getting closer
+    (``finishing_money``): yields the call and the request as it is to be sent."""
+    from backend.core.ouroboros.governance import cheaper_model, finishing_money
+    from backend.core.voice_brain_lane import BrainFault
+    name = job()
+    asked, entered = cheaper_model.same_model(kwargs, name), False
+    finishing = False
+    while True:
+        try:
+            async with _paid(asked, publish=publish, finishing=finishing) as paid:
+                entered = True
+                cheaper_model.used(name)
+                yield paid, asked
+            return
+        except BrainFault as fault:
+            lower = None if entered or asked_var.get() else cheaper_model.instead(asked, fault, name)
+            if lower is not None:
+                asked = lower
+                continue
+            if not entered and not finishing and fault.kind in _OUT_OF_MONEY and await finishing_money.may_use():
+                finishing = True
+                continue
+            if not entered:
+                await cheaper_model.wait_if_halted(fault)
             raise
 
 
@@ -387,6 +446,30 @@ def _refuse(what: str) -> Any:
     return BrainFault("not_configured", f"{what} is not metered for Ouroboros: nothing is sent unseen")
 
 
+async def _leaving(sent: Dict[str, Any], paid: Any) -> Dict[str, Any]:
+    """*sent* as it leaves now, under a lease of what the ledger holds for it:
+    its price, and the most its whole output cap can cost. A lease that is
+    refused raises before the call counts as sent: its hold is released."""
+    from backend.core.ouroboros.governance.aegis_provider_bridge import size_call_lease
+    sized = await size_call_lease(sent, estimated_cost_usd=paid.estimate.usd, max_cost_usd=paid.estimate.ceiling_usd)
+    paid.sent()
+    return sized
+
+
+def _cut_off(exc: Any) -> Any:
+    """The spending limit that ended an answer early (``aegis.forwarding``
+    says so in the stream), as the fault the engine waits for money on; else None."""
+    body = getattr(exc, "body", None)
+    said = body.get("error") if isinstance(body, dict) else None
+    if not isinstance(said, dict):
+        return None
+    from backend.core.ouroboros.aegis.forwarding import COST_CUT
+    from backend.core.voice_brain_lane import BrainFault
+    if said.get("type") != COST_CUT:
+        return None
+    return BrainFault("spend_cap", str(said.get("message") or COST_CUT))
+
+
 class _MeteredStream:
     """``async with client.messages.stream(...) as stream``: the SDK's own
     stream, opened inside one paid call and settled when it is left."""
@@ -399,13 +482,12 @@ class _MeteredStream:
         self._stream: Any = None
 
     async def __aenter__(self) -> Any:
-        self._paid_cm = _paid(self._kwargs, publish=False)     # its block is the caller's body: never theirs
-        self._paid = await self._paid_cm.__aenter__()
+        self._paid_cm = _affordable(self._kwargs, publish=False)     # its block is the caller's body: never theirs
+        self._paid, self._kwargs = await self._paid_cm.__aenter__()
         try:
             from backend.core.claude_lane_transport import cache_marked
             sent, self._marked = cache_marked({**self._kwargs, **self._paid.payload})
-            self._inner = self._open(sent)
-            self._paid.sent()
+            self._inner = self._open(await _leaving(sent, self._paid))
             self._stream = await self._inner.__aenter__()
         except BaseException as exc:
             # Not opened: the hold is released (or settled, had it left) and the error is the caller's.
@@ -434,6 +516,9 @@ class _MeteredStream:
                 await self._paid_cm.__aexit__(None, None, None)
             else:
                 await self._paid_cm.__aexit__(exc_type, exc, tb)
+        fault = None if suppressed else _cut_off(exc)
+        if fault is not None:
+            raise fault from exc
         return suppressed
 
 
@@ -451,11 +536,11 @@ def metered_class() -> Any:
             kwargs = as_tiered(kwargs)
             from backend.core.claude_lane_transport import cache_marked, note_cache_outcome
 
-            async with _paid(kwargs) as paid:
-                paid.sent()
+            async with _affordable(kwargs) as (paid, kwargs):
                 # Marked for the prompt cache AFTER the seam sanitized the words:
                 # what is cached is what is sent.
                 sent, marked = cache_marked({**kwargs, **paid.payload})
+                sent = await _leaving(sent, paid)
                 response = await AsyncMessages.create(self, **sent)
                 counted = _usage(getattr(response, "usage", None))
                 if counted is not None:

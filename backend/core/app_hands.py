@@ -105,7 +105,8 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple, cast
 
-from backend.core import direct_dispatch, prompt_layout, step_speech
+from backend.core import direct_dispatch, hands_words, prompt_layout, step_speech
+from backend.core.egress_verdict import CLEAN, Verdict
 
 logger = logging.getLogger(__name__)
 
@@ -475,6 +476,10 @@ class _Run:
     #: None: not opened yet; False: it could not be (the policy unread).
     ledger: Any = None
     turn: int = 0
+    #: The whole name of one control to press where no model may be told the window's words.
+    press: str = ""
+    #: Whether the app's words may leave this Mac (``hands_words``): read once, None until then.
+    words: Optional[Verdict] = None
     #: The app worked in: a task dispatched directly keeps one ledger per app
     #: for every hands run of it (``core.direct_dispatch.ledger_for``), so a
     #: run the planner starts after a hand-over knows what is done for good.
@@ -650,14 +655,15 @@ def _said(op: Dict[str, Any], element: Optional[Dict[str, Any]], app: str) -> st
 async def operate(app_name: str, goal: str, *, actuator: Any = None, gate: Any = None,
                   brain: Optional[Brain] = None, on_ghost: bool = False,
                   replay: Optional[Dict[str, Any]] = None, window_id: Optional[int] = None,
-                  own: Any = None) -> HandsOutcome:
+                  own: Any = None, press: str = "") -> HandsOutcome:
     """Carry out *goal* inside *app_name* through its controls -- on JARVIS's
     own display when the app's window is there (*on_ghost*: ONLY there;
     a window elsewhere is refused). *window_id*: work in THAT window only
     (JARVIS's own, in a background task) -- every read and keystroke is for
     it, never another of the app's windows; *own* (``ghost_mode.OwnWindows``):
     the newest of the task's own windows still open, followed when the app
-    replaces one. Never raises (a stop of the caller does)."""
+    replaces one. *press*: the whole name of one control, pressed without a
+    model where the app's words stay on this Mac (``hands_words``). Never raises (a stop of the caller does)."""
     from backend.core import desktop_open
 
     started = time.monotonic()
@@ -685,7 +691,7 @@ async def operate(app_name: str, goal: str, *, actuator: Any = None, gate: Any =
     from backend.core.screen_lease import acting
     async with acting(f"the hands in {app}"), power_leases.get().hold("ghost_hands", app):
         return await _operate_alone(app, goal, actuator, gate, brain, deadline, steps, ended, on_ghost,
-                                    replay, trace, window_id, own)
+                                    replay, trace, window_id, own, press)
 
 
 async def _operate_alone(app: str, goal: str, actuator: Any, gate: Any, brain: Optional[Brain],
@@ -693,7 +699,7 @@ async def _operate_alone(app: str, goal: str, actuator: Any, gate: Any, brain: O
                          ended: Callable[[str, str, str], HandsOutcome], on_ghost: bool = False,
                          replay: Optional[Dict[str, Any]] = None,
                          trace: Optional[Dict[str, Any]] = None,
-                         window_id: Optional[int] = None, own: Any = None) -> HandsOutcome:
+                         window_id: Optional[int] = None, own: Any = None, press: str = "") -> HandsOutcome:
     from backend.core import desktop_open, ghost_mode
 
     if actuator is None:
@@ -709,7 +715,7 @@ async def _operate_alone(app: str, goal: str, actuator: Any, gate: Any, brain: O
     showing = ""
     if on_ghost and not workspace.ghost:
         return ended(REFUSED, f"I can't work on that out of your sight: {workspace.why}.", app)
-    run = _Run(workspace, app=app)
+    run = _Run(workspace, app=app, press=press)
     if workspace.ghost:
         # Never opened in front, never brought forward: the window is already
         # on JARVIS's display, and the user's app stays theirs.
@@ -750,9 +756,9 @@ async def _operate_alone(app: str, goal: str, actuator: Any, gate: Any, brain: O
         _note_run(run, goal, outcome)
         return outcome
     except CommandInterrupted:
-        done = [s for s in steps if s.endswith(": done") or ": done " in s]
-        return ended(STOPPED, "Stopped as you asked" + (f" -- already done: {'; '.join(done)}." if done else
-                                                          ", before anything was done."), app)
+        return ended(STOPPED, _stopped(run, steps), app)
+    finally:
+        _keep_words(run, steps)
 
 
 async def _open_their_conversation(actuator: Any, app: str, run: _Run, steps: List[str]) -> None:
@@ -809,6 +815,33 @@ async def _open_their_conversation(actuator: Any, app: str, run: _Run, steps: Li
                  "in the window)")
 
 
+def _read_or_judged(app: str, view: Dict[str, Any], *, acted: bool) -> Tuple[Dict[str, Any], str]:
+    """What a reading with NO controls means: (the view to go on with, why
+    the app cannot be worked through its controls -- "" when it can).
+
+    Before anything is done it means the app is not readable through
+    Accessibility: said (``NO_CONTROLS``), and remembered -- what sight is
+    for, on JARVIS's display too (``sight_on_ghost``), never the user's
+    screen. AFTER an operation (*acted*) it is what the operation did -- a
+    window going full screen is on its way to its own Space and reads empty
+    -- so the brain is shown that and judges, as it is for a window that
+    closed; and the app, read through its controls a moment ago, is not
+    remembered as unreadable (2026-12-27: a full-screen press that worked
+    was reported failed, and a sight step planned for a thing already done)."""
+    if view.get("gone"):
+        return view, ""
+    readable = bool(view.get("elements"))
+    if readable or not acted:
+        from backend.core import app_readability
+        app_readability.note(app, readable)
+    if readable:
+        return view, ""
+    if not acted:
+        return view, f"{app} shows no controls I can read through Accessibility."
+    return {**view, "elements": [], "gone": f"{app}'s window shows no controls after the last operation "
+                                            "(it may have closed, moved or still be changing)"}, ""
+
+
 async def _turns(app: str, goal: str, actuator: Any, gate: Any, brain: Brain, deadline: float,
                  steps: List[str], ended: Callable[[str, str, str], HandsOutcome],
                  run: Optional[_Run] = None, replay: Optional[Dict[str, Any]] = None,
@@ -861,14 +894,9 @@ async def _turns(app: str, goal: str, actuator: Any, gate: Any, brain: Brain, de
             # After an operation, no window (or no app) can be the goal done --
             # "close Notes" closes it: the brain is shown that and judges.
             view = {"ok": True, "window": "", "elements": [], "gone": str(view.get("error") or "")}
-        if not view.get("gone"):
-            from backend.core import app_readability
-            # What sight is for: an app not readable -- on JARVIS's display too:
-            # there sight looks at that display and acts under the ghost rules
-            # (backend.core.sight_on_ghost), never at the user's screen.
-            app_readability.note(app, bool(view.get("elements")))
-        if not view.get("elements") and not view.get("gone"):
-            return ended(NO_CONTROLS, f"{app} shows no controls I can read through Accessibility.", app)
+        view, unreadable = _read_or_judged(app, view, acted=bool(steps))
+        if unreadable:
+            return ended(NO_CONTROLS, unreadable, app)
         if turn == 0:
             # Before the brain is asked anything: the same goal already failed
             # in this command on this same window (or as often as allowed) --
@@ -888,6 +916,7 @@ async def _turns(app: str, goal: str, actuator: Any, gate: Any, brain: Brain, de
             unchanged = 0
         last_digest = digest
 
+        words = await _words(app, view, run)        # before a remembered way too: its steps are handed on
         structure = structure_of(view)
         replayed_ops: Optional[List[Dict[str, Any]]] = None
         if remembered:
@@ -910,24 +939,14 @@ async def _turns(app: str, goal: str, actuator: Any, gate: Any, brain: Brain, de
                 return ended(ending[0], ending[1], app)
             continue
 
-        user = [f"App: {app}", f"Goal: {goal}"]
-        where = run.workspace.note(app)     # per turn: the system prompt and tool stay the same
-        if where:
-            user.append(where)
-        if steps:
-            user.append("Done so far:\n" + "\n".join(f"- {s}" for s in steps[-history_steps():]))
-        if notes:
-            user.append("\n".join(notes))
-            notes = []
-        signals = _signals(run)
-        if signals:
-            user.append(signals)
-        user.append(WINDOW_HEADING + "\n" + describe_view(view))
+        if words != CLEAN:
+            return ended(*await _by_name(app, goal, view, run, words.reason, actuator, gate, deadline), app)
+        user, notes = _asked(app, goal, run, steps, notes, view), []
         asked = time.monotonic()
         try:
             # The brain changes nothing: a stop cuts it off at once.
             _, final = await race(brain([{"role": "system", "content": prompt_layout.compose(_SYSTEM)},
-                                         {"role": "user", "content": "\n\n".join(user)}],
+                                         {"role": "user", "content": user}],
                                         [step_tool()], f"hands-{turn}"))
         except asyncio.CancelledError:
             raise
@@ -954,6 +973,56 @@ async def _turns(app: str, goal: str, actuator: Any, gate: Any, brain: Brain, de
         if ending is not None:
             return ended(ending[0], ending[1], app)
     return ended(LIMIT, f"I stopped after {max_steps()} operations in {app}.", app)
+
+
+def _asked(app: str, goal: str, run: _Run, steps: List[str], notes: List[str], view: Dict[str, Any]) -> str:
+    """The turn's message to the brain: the one place a window's words go to it, once they may."""
+    user = [f"App: {app}", f"Goal: {goal}",
+            run.workspace.note(app),        # per turn: the system prompt and tool stay the same
+            "Done so far:\n" + "\n".join(f"- {s}" for s in steps[-history_steps():]) if steps else "",
+            "\n".join(notes), _signals(run), WINDOW_HEADING + "\n" + describe_view(view)]
+    return "\n\n".join(part for part in user if part)
+
+
+async def _words(app: str, view: Dict[str, Any], run: _Run) -> Verdict:
+    """Whether the app's words may leave this Mac, asked once a run."""
+    if run.words is None:
+        run.words = await hands_words.verdict(app, view.get("pid"))
+    return run.words
+
+
+async def _by_name(app: str, goal: str, view: Dict[str, Any], run: _Run, why: str, actuator: Any, gate: Any,
+                   deadline: float) -> Tuple[str, str]:
+    """How the goal ends where no model is told the window's words: the one control named whole
+    (``run.press``) pressed on this Mac, or nothing done and why."""
+    if not run.press:
+        return REFUSED, (f"What {app} shows stays on this Mac ({why}), so its steps "
+                         "can't be planned. One control can be pressed there by its exact name.")
+    control = hands_words.named(view, run.press)
+    if control is None:
+        return REFUSED, f'{app} has no single control named exactly "{run.press}"; nothing was pressed.'
+    done: List[Dict[str, Any]] = []
+    ending, _ = await _carry_out(actuator, gate, app, goal, view, [{"op": "press", "id": control["id"]}], [], [],
+                                 deadline, budget=1, run=run, done_ops=done)
+    if ending is not None:
+        return ending
+    if done and _key(control) not in run.unpressable:
+        return DONE, f'Pressed "{run.press}" in {app}.'
+    return FAILED, f'Pressing "{run.press}" in {app} did nothing that could be seen.'
+
+
+def _stopped(run: _Run, steps: List[str]) -> str:
+    """What the user's stop is answered with: what was already done, in words that may be handed on."""
+    done = [s for s in steps if s.endswith(": done") or ": done " in s]
+    if done and run.words not in (None, CLEAN):
+        return f"Stopped as you asked, after {len(done)} step(s) in {run.app}."
+    return "Stopped as you asked" + (f" -- already done: {'; '.join(done)}." if done else ", before anything was done.")
+
+
+def _keep_words(run: _Run, steps: List[str]) -> None:
+    """*steps*, as they are handed on, without the words of a window that stays on this Mac."""
+    if steps and run.words not in (None, CLEAN):
+        steps[:] = [f"({len(steps)} step(s) in {run.app}: what it showed stays on this Mac)"]
 
 
 #: What stands over the window in every turn's message: its text is the

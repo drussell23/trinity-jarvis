@@ -109,6 +109,30 @@ def test_a_frame_carries_when_it_was_displayed_beside_when_it_arrived(ring):
     assert (change["capture_ns"], change["display_time_ns"]) == (1_000, 400)
 
 
+# ------------------------------------------------------------------ a picture taken because it was asked for
+def test_a_picture_on_request_says_when_it_was_asked_for_and_when_it_came_and_is_no_change(ring):
+    """Whatever the source said of it: its display time is the asking, and it is content nobody waits for."""
+    writer, reader = ring()
+    writer.write(px(1), 1_000, status=0, dirty=[(0, 0, 4, 4)], display_time_ns=900)
+    _frame, first = reader.read_latest(0)
+    writer.write(px(2), 5_000, status=1, display_time_ns=4_900, asked_ns=3_000)
+    frame, info = reader.read_latest(0)
+    assert (info["display_time_ns"], info["capture_ns"]) == (3_000, 5_000) and frame[0, 0, 0] == 2
+    assert info["counter"] == first["counter"] + 1 and info["content_seq"] == first["content_seq"]
+    assert info["status"] == 0                                 # complete: a whole picture, whatever came with it
+
+
+def test_a_rings_first_picture_is_new_even_on_request(ring):
+    writer, reader = ring()
+    writer.write(px(2), 5_000, status=1, asked_ns=3_000)       # (a source calls an unchanged screen idle)
+    _frame, info = reader.read_latest(0)
+    assert info["status"] == 0
+    assert info["content_seq"] == 1 and info["display_time_ns"] == 3_000
+    writer.write(px(3), 9_000, asked_ns=8_000)                 # nothing said of it: it is still said to be whole
+    _frame, info = reader.read_latest(0)
+    assert info["status_given"] is True and info["content_seq"] == 1
+
+
 # ------------------------------------------------------------------ what a ring stream's statistics are
 def test_a_writer_counts_what_it_committed_and_how_long_each_frame_took(ring):
     writer, _reader = ring()

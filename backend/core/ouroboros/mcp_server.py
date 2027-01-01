@@ -490,7 +490,7 @@ async def _tool_list_sensors() -> Dict[str, Any]:
             "sensors": [
                 "TestFailure", "VoiceCommand", "OpportunityMiner",
                 "CapabilityGap", "Scheduled", "Backlog", "RuntimeHealth",
-                "WebIntelligence", "PerformanceRegression", "DocStaleness",
+                "PerformanceRegression", "DocStaleness",
                 "GitHubIssue", "ProactiveExploration", "CrossRepoDrift",
                 "TodoScanner", "IntentDiscovery",
             ],

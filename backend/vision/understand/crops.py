@@ -9,9 +9,10 @@ of it is placed on the screen by one mapping (pixels = points x pixels per point
 """
 from __future__ import annotations
 
-import io
 from dataclasses import dataclass
 from typing import Any, List, Mapping, Optional, Sequence, Tuple
+
+from backend.vision.outgoing_picture import Painted, encoded
 
 from . import policy
 
@@ -72,21 +73,14 @@ def resolution(box: Box, per_point: float, bounds: Settings, confidence: Optiona
     return PIXELS if short or unsure else POINTS
 
 
-def _encode(part: Any, scale: float, quality: int) -> Tuple[bytes, Tuple[int, int]]:
-    from PIL import Image
-
-    picture = Image.fromarray(part)
-    if scale < 1.0:
-        size = (max(1, round(picture.width * scale)), max(1, round(picture.height * scale)))
-        picture = picture.resize(size, Image.LANCZOS)
-    out = io.BytesIO()
-    picture.convert("RGB").save(out, format="JPEG", quality=quality)
-    return out.getvalue(), (picture.width, picture.height)
+def _encode(picture: Painted, box: Box, scale: float, quality: int) -> Tuple[bytes, Tuple[int, int]]:
+    size = (max(1, round((box[2] - box[0]) * scale)), max(1, round((box[3] - box[1]) * scale)))
+    return encoded(picture, box=box, size=size, kind="JPEG", quality=quality)
 
 
-def cut(pixels: Any, regions: Sequence[Box], per_point: float, bounds: Settings,
+def cut(picture: Painted, regions: Sequence[Box], per_point: float, bounds: Settings,
         confidence: Optional[float] = None) -> List[Crop]:
-    """The crops of *regions* (boxes in *pixels*' own pixels) of the frame *pixels* (H x W x 3)."""
+    """The crops of *regions* (boxes in *picture*'s own pixels) of *picture*, painted already."""
     boxes = [b for b in regions if b[2] > b[0] and b[3] > b[1]]
     if len(boxes) > bounds.max_crops:
         boxes = [hull(boxes)]
@@ -94,7 +88,7 @@ def cut(pixels: Any, regions: Sequence[Box], per_point: float, bounds: Settings,
     out = []
     for box in boxes:
         how = resolution(box, per_point, bounds, confidence)
-        jpeg, size = _encode(pixels[box[1]:box[3], box[0]:box[2]], 1.0 if how == PIXELS else 1.0 / per_point,
+        jpeg, size = _encode(picture, box, 1.0 if how == PIXELS else 1.0 / per_point,
                              bounds.jpeg_quality)
         out.append(Crop(box, tuple(v / per_point for v in box), how, size, jpeg))   # type: ignore[arg-type]
     return out

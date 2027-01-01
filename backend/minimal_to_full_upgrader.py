@@ -18,6 +18,10 @@ import aiohttp
 import signal
 from enum import Enum
 import statistics
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -542,7 +546,7 @@ class MinimalToFullUpgrader:
         
     async def _check_system_performance(self) -> Dict[str, Any]:
         """Check system performance metrics."""
-        cpu_percent = psutil.cpu_percent(interval=1)
+        cpu_percent = machine_cpu_percent()
         memory = psutil.virtual_memory()
         disk = psutil.disk_usage(str(self.backend_dir))
         
@@ -561,7 +565,7 @@ class MinimalToFullUpgrader:
         
         # CPU check
         logger.info("  Checking CPU usage...")
-        cpu_percent = psutil.cpu_percent(interval=1)
+        cpu_percent = machine_cpu_percent()
         cpu_count = psutil.cpu_count()
         
         if cpu_percent < 50:

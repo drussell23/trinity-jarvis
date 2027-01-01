@@ -21,6 +21,7 @@ from backend.core import spend_ledger as sl
 from backend.core import voice_brain_lane as lane
 from backend.core.ouroboros.governance import paid_lanes
 from tests.support import fake_credentials as fake
+from tests.support.painted_stand_in import recorded
 
 REPO = Path(__file__).resolve().parents[2]
 M = 1_000_000
@@ -104,7 +105,7 @@ def test_a_claude_answer_goes_through_the_seam_and_is_settled_to_its_usage(ledge
         content=[SimpleNamespace(type="text", text="A spreadsheet is open.")],
         usage={"input_tokens": 900, "output_tokens": 30, "cache_read_input_tokens": 0}))
     stand_in(monkeypatch, messages)
-    image = png(1440, 900)
+    image = recorded(png(1440, 900))                          # painted first: the gate asks
 
     async def go():
         from backend.core import frame_gate

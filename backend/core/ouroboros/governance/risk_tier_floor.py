@@ -57,6 +57,8 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, Optional, Sequence, Tuple
 
+from backend.core.ouroboros.governance.self_landing import eased
+
 logger = logging.getLogger("Ouroboros.RiskFloor")
 
 _ENV_MIN_TIER = "JARVIS_MIN_RISK_TIER"
@@ -654,7 +656,8 @@ def recommended_floor(
     explicit = _env_floor()
     candidates: list = []
     if explicit is not None:
-        candidates.append(explicit)
+        # What the engine may land without a person is eased (self_landing).
+        candidates.append(eased(explicit, target_files))
     if paranoia_mode_enabled():
         candidates.append("notify_apply")
     if quiet_hours_active(now):

@@ -78,6 +78,7 @@ from typing import (
     TypeVar,
     Union,
 )
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 try:
     import aiohttp
@@ -655,7 +656,7 @@ class ResourceMonitor:
         return ResourceUsage(
             memory_mb=memory.used / (1024 * 1024),
             disk_free_mb=disk.free / (1024 * 1024),
-            cpu_percent=psutil.cpu_percent(interval=0.1),
+            cpu_percent=machine_cpu_percent(),
             active_tasks=len(asyncio.all_tasks()) if _has_running_loop() else 0,
         )
 

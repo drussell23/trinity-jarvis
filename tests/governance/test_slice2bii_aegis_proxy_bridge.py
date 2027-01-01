@@ -73,6 +73,7 @@ import pytest
 # it's a CONSUMER of aegis.client (which holds credentials), not part of
 # the Aegis substrate. Aegis's own AST pin forbids any anthropic/openai
 # SDK import under aegis/ (credential-confiscation invariant).
+from backend.core.ouroboros.aegis import client as aegis_client_mod
 from backend.core.ouroboros.governance import aegis_provider_bridge as provider_bridge
 
 
@@ -357,6 +358,13 @@ def _on_the_paid_seam(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None:
     price_stand_ins(monkeypatch, tmp_path, "claude", "claude-opus-4-7")
 
 
+class _Sizes:
+    """The daemon, where a lease is sized to its built call."""
+
+    async def resize_lease(self, token: str, **_priced: float) -> str:
+        return f"sized:{token}"
+
+
 @pytest.fixture
 def aegis_enabled_env(monkeypatch: pytest.MonkeyPatch) -> str:
     """Set the env vars that ``aegis.client.is_enabled()`` checks.
@@ -368,6 +376,10 @@ def aegis_enabled_env(monkeypatch: pytest.MonkeyPatch) -> str:
     # leaked to the constructed client.
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-real-anthropic-key-DO-NOT-LEAK")
     monkeypatch.setenv("DOUBLEWORD_API_KEY", "sk-real-dw-key-DO-NOT-LEAK")
+
+    async def get() -> _Sizes:
+        return _Sizes()
+    monkeypatch.setattr(aegis_client_mod.AegisClient, "get", staticmethod(get))
     return url
 
 
@@ -523,7 +535,7 @@ async def test_lease_header_present_per_call_with_distinct_tokens(
 
     assert len(captured) == 3
     headers = [r.headers.get("x-jarvis-lease") for r in captured]
-    assert headers == ["lease-A", "lease-B", "lease-C"], (
+    assert headers == ["sized:lease-A", "sized:lease-B", "sized:lease-C"], (
         f"leases not distinct per-call: {headers}"
     )
 
@@ -572,7 +584,7 @@ async def test_streaming_path_carries_lease_header(
         await http_client.aclose()
 
     assert len(captured) >= 1
-    assert captured[0].headers.get("x-jarvis-lease") == "stream-lease-7", (
+    assert captured[0].headers.get("x-jarvis-lease") == "sized:stream-lease-7", (
         f"streaming request missing/wrong lease: "
         f"{captured[0].headers.get('x-jarvis-lease')!r}"
     )

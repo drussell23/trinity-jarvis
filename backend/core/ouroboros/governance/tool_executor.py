@@ -299,6 +299,40 @@ def _extract_salient_arg(tool_name: str, arguments: Dict[str, Any]) -> str:
         return ""
 
 
+def _say_tool_call(op_id: str, tc: "ToolCall", result: "ToolResult", elapsed_ns: int) -> None:
+    """Say one executed tool call on the event spine (``op_events.tool``): the
+    tool, what it was aimed at, how long it took and how many lines came back.
+    What it was aimed at is the FIRST argument the tool's manifest declares (a
+    path, a command, a pattern) -- never a later one, which may be a file's new
+    text -- and a tool with no manifest (MCP), or none of the cockpit's
+    descriptors, is said by name alone. The output never leaves here; only
+    its size does. An enqueue; NEVER raises."""
+    try:
+        from backend.core.ouroboros.governance import op_events
+        manifest = _L1_MANIFESTS.get(tc.name)
+        first = next(iter(manifest.arg_schema), None) if manifest is not None else None
+        aimed_at = (tc.arguments or {}).get(first, "") if first else ""
+        if isinstance(aimed_at, (list, tuple)):
+            aimed_at = " ".join(str(part) for part in aimed_at)
+        output = result.output or ""
+        lines = output.count("\n") + (not output.endswith("\n")) if output else 0
+        op_events.tool(op_id, tc.name, aimed_at, duration_s=elapsed_ns / 1e9, out_lines=lines)
+    except Exception:  # noqa: BLE001 -- reporting never fails the tool loop
+        logger.debug("[ToolLoop] tool call not said on the spine", exc_info=True)
+
+
+def _narrated_outcome(result: "ToolResult", preview_chars: int) -> Tuple[str, str]:
+    """How one tool result is narrated: its status word and what is shown of it
+    (the timeout, the error or the output), cut to *preview_chars*."""
+    if result.status == ToolExecStatus.TIMEOUT:
+        status, shown = "timeout", "timeout"
+    elif result.error:
+        status, shown = "error", str(result.error)
+    else:
+        status, shown = "success", result.output or ""
+    return status, _clip_preview(shown, preview_chars)
+
+
 def _attach_tool_records(
     exc: BaseException, records: Any,
 ) -> BaseException:
@@ -864,16 +898,17 @@ _L1_MANIFESTS: Dict[str, ToolManifest] = {
     ),
     "web_fetch": ToolManifest(
         name="web_fetch", version="1.0",
-        description="Fetch a URL and return text content (HTML stripped)",
+        description="Fetch an https URL on the research allowlist and return its text (scripts and tags stripped)",
         arg_schema={"url": {"type": "string"}},
         capabilities=frozenset({"network"}),
     ),
     "web_search": ToolManifest(
-        name="web_search", version="1.0",
-        description="Search the web via DuckDuckGo, return titles/URLs/snippets from developer docs",
+        name="web_search", version="1.1",
+        description=("Search developer documentation on the web (policy-ordered backends, allowlisted hosts). "
+                     "Name a PyPI package in `package` to read its own records and GitHub release notes first."),
         arg_schema={
-            "query":       {"type": "string"},
-            "max_results": {"type": "integer", "default": 5},
+            "query":   {"type": "string"},
+            "package": {"type": "string", "default": ""},
         },
         capabilities=frozenset({"network"}),
     ),
@@ -4428,55 +4463,34 @@ class AsyncProcessToolBackend:
                 status=ToolExecStatus.EXEC_ERROR,
             )
 
-    async def _run_web_tool(self, call: ToolCall, timeout: float, cap: int) -> ToolResult:
-        """web_search / web_fetch through their circuit breakers.
-
-        The client is always closed (it leaked on a timeout before), and a
-        fetch that fails says WHY: an empty string let the model read a
-        refused domain as an empty page. A domain refused by the allowlist is
-        policy, not a broken server, and does not count against the breaker.
-        """
+    async def _run_web_tool(self, call: ToolCall, timeout: float, cap: int, op_id: str = "") -> ToolResult:
+        """web_search / web_fetch through governed web research
+        (``governance/web_research``: policy budget, Tier 0 first, the guard
+        on every request, scrubbed text, the op tainted ``external_web``)
+        and their circuit breakers. A refusal says WHY -- an empty string
+        would read as an empty web -- and, being policy rather than a broken
+        server, does not count against the breaker."""
         from urllib.parse import urlparse
         from backend.core.ouroboros.governance.external_breaker import guard
+        from backend.core.ouroboros.governance.web_research import research
+        args = call.arguments or {}
         if call.name == "web_search":
-            from backend.core.ouroboros.governance.web_search import WebSearchCapability
-            ws = WebSearchCapability()
-            try:
-                outcome = await guard(
-                    "web:search", lambda: ws.search(call.arguments.get("query", "")),
-                    timeout=timeout)
-                output = ws.format_for_prompt(outcome.value) if outcome.ok else ""
-            finally:
-                await ws.close()
+            key = "web:search"
+            work = lambda: research.web_search(op_id, str(args.get("query", "") or ""),  # noqa: E731
+                                               package=str(args.get("package", "") or ""))
         else:
-            from backend.core.ouroboros.governance.doc_fetcher import DocFetcher
-            url = str(call.arguments.get("url", "") or "")
-            fetcher = DocFetcher()
-            try:
-                outcome = await guard(
-                    f"web:fetch:{urlparse(url).hostname or 'invalid'}",
-                    lambda: fetcher.fetch_urls([url]), timeout=timeout,
-                    valid=lambda r: isinstance(r, (list, tuple)))
-            finally:
-                await fetcher.close()
-            output = ""
-            if outcome.ok:
-                fetched = [r for r in outcome.value if getattr(r, "success", False)]
-                output = "\n".join(r.text for r in fetched)
-                if not fetched:
-                    why = "; ".join(str(getattr(r, "error", "") or "no content")
-                                    for r in outcome.value) or "no content"
-                    return ToolResult(tool_call=call, output="",
-                                      error=f"web_fetch {url!r}: {why}",
-                                      status=ToolExecStatus.EXEC_ERROR)
+            url = str(args.get("url", "") or "")
+            key = f"web:fetch:{urlparse(url).hostname or 'invalid'}"
+            work = lambda: research.web_fetch(op_id, url)  # noqa: E731
+        outcome = await guard(key, lambda: research.refusal_as_value(work()), timeout=timeout)
         if not outcome.ok:
-            return ToolResult(
-                tool_call=call, output="",
-                error=f"{call.name} unavailable: {outcome.reason}",
-                status=(ToolExecStatus.TIMEOUT if outcome.reason == "timeout"
-                        else ToolExecStatus.EXEC_ERROR))
-        return ToolResult(tool_call=call, output=output[:cap],
-                          status=ToolExecStatus.SUCCESS)
+            return ToolResult(tool_call=call, output="", error=f"{call.name} unavailable: {outcome.reason}",
+                              status=(ToolExecStatus.TIMEOUT if outcome.reason == "timeout"
+                                      else ToolExecStatus.EXEC_ERROR))
+        if isinstance(outcome.value, Exception):
+            return ToolResult(tool_call=call, output="", error=f"{call.name} refused: {outcome.value}",
+                              status=ToolExecStatus.EXEC_ERROR)
+        return ToolResult(tool_call=call, output=outcome.value.text[:cap], status=ToolExecStatus.SUCCESS)
 
     async def _run_async_native_tool(
         self, call: ToolCall, policy_ctx: PolicyContext, timeout: float, cap: int,
@@ -4490,7 +4504,7 @@ class AsyncProcessToolBackend:
         try:
             output = ""
             if call.name in ("web_search", "web_fetch"):
-                return await self._run_web_tool(call, timeout, cap)
+                return await self._run_web_tool(call, timeout, cap, policy_ctx.op_id)
 
             elif call.name in ("web_browse", "web_follow", "web_cite"):
                 # §41.5 WebBrowser composer entry point. Routes through
@@ -7317,20 +7331,12 @@ class ToolLoopCoordinator:
                         error_class=(tool_result.error if tool_result.error else None),
                         status=tool_result.status,
                     ))
+                    _say_tool_call(op_id, tc, tool_result, ended_ns - started_ns)
                     # Notify callback with result — covers SUCCESS / TIMEOUT /
                     # EXEC_ERROR distinctly so SerpentFlow can distinguish
                     # "failed" from "timed out" in the display.
                     _dur_ms = (ended_ns - started_ns) / 1_000_000
-                    if tool_result.status == ToolExecStatus.TIMEOUT:
-                        _nstatus = "timeout"
-                        _preview = "timeout"
-                    elif tool_result.error:
-                        _nstatus = "error"
-                        _preview = str(tool_result.error)
-                    else:
-                        _nstatus = "success"
-                        _preview = tool_result.output or ""
-                    _preview = _clip_preview(_preview, self._narration_preview_chars)
+                    _nstatus, _preview = _narrated_outcome(tool_result, self._narration_preview_chars)
                     self._notify_tool_call(
                         op_id=op_id,
                         tool_name=tc.name,

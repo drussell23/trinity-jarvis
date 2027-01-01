@@ -15,6 +15,7 @@ Slice 1 — dark substrate. Master flag ``JARVIS_AEGIS_ENABLED`` default
   * ``POST /session/establish``   — bootstrap PSK -> scoped session token
   * ``POST /lease/acquire``       — session token -> lease (cap-checked)
   * ``POST /lease/redeem``        — lease + actual cost -> reconciled verdict
+  * ``POST /lease/resize``        — unused lease + its call's price -> lease of that size
 
 Slice 1 contains **no** ``/v1/*`` upstream proxy routes. AST-pinned.
 Provider forwarding lands in Slice 2.

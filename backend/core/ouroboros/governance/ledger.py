@@ -60,6 +60,8 @@ class OperationState(Enum):
     ROLLED_BACK = "rolled_back"
     FAILED = "failed"
     BLOCKED = "blocked"
+    #: Not terminal: no lane can pay for it now (budget_desk).
+    WAITING_FOR_BUDGET = "waiting_for_budget"
 
     # Iteration Mode lifecycle checkpoints
     BUDGET_CHECKPOINT = "budget_checkpoint"

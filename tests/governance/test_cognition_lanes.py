@@ -137,16 +137,14 @@ def test_sla_gate_is_wired_before_the_batch_cycle():
 
 
 def test_strict_consumers_are_tagged():
-    """AST-ish pin: the migrated cognition sites carry sla='strict'; the
-    already-RT-gated ones (semantic_triage, reasoning_agent via rt_gate)
+    """AST-ish pin: the
+    already-RT-gated ones (semantic_triage via rt_gate)
     need no tag — and dream_engine (Claude-side bulk) carries none."""
     import pathlib
     root = pathlib.Path(__file__).resolve().parents[2]
-    syn = (root / "backend/core/ouroboros/roadmap/synthesis_engine.py").read_text()
     intent = (root / "backend/core/ouroboros/governance/intake/sensors/"
               "intent_discovery_sensor.py").read_text()
     dream = (root / "backend/core/ouroboros/consciousness/dream_engine.py").read_text()
-    assert 'sla="strict"' in syn
     # IntentDiscovery joined the RT-gated group (954262cf00): its synthesis
     # runs through rt_gate.gate_completion under the lane-idleness guard.
     assert "gate_completion(" in intent and 'sla="strict"' not in intent

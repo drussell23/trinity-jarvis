@@ -53,6 +53,7 @@ func echoPath(_ r: [Float], gain: Float) -> [Float] {
 
 func add(_ a: [Float], _ b: [Float]) -> [Float] { zip(a, b).map { $0 + $1 } }
 
+extension OneAtATime {
 @Suite struct DoubleTalkTests {
     static let rate = 16_000.0
     static let env: [String: String] = ["HOME": "/tmp"]
@@ -471,4 +472,5 @@ func add(_ a: [Float], _ b: [Float]) -> [Float] { zip(a, b).map { $0 + $1 } }
         p.observe(delay: 0.4); p.observe(delay: 0.2)
         #expect(p.srtt == e.mean && p.rttvar == e.deviation && p.observations == 2)
     }
+}
 }

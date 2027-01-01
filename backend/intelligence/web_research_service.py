@@ -15,11 +15,9 @@ Designed to be reused by both:
 from __future__ import annotations
 
 import asyncio
-import ipaddress
 import logging
 import os
 import re
-import socket
 import time
 from dataclasses import dataclass
 from datetime import datetime
@@ -97,8 +95,11 @@ class WebResearchConfig:
     request_timeout_seconds: float = _env_float("JARVIS_WEBSEARCH_REQUEST_TIMEOUT", 20.0, minimum=1.0)
     connect_timeout_seconds: float = _env_float("JARVIS_WEBSEARCH_CONNECT_TIMEOUT", 6.0, minimum=0.5)
     use_ouroboros_backend: bool = _env_bool("JARVIS_WEBSEARCH_USE_OUROBOROS_BACKEND", True)
-    allow_private_networks: bool = _env_bool("JARVIS_WEBSEARCH_ALLOW_PRIVATE_NETWORKS", False)
-    dns_rebind_protection: bool = _env_bool("JARVIS_WEBSEARCH_DNS_REBIND_PROTECTION", True)
+    # A page read follows at most this many redirects, each one checked
+    # like the first (governance/web_research/guard.py), and reads at most
+    # this many bytes of the body.
+    max_redirects: int = _env_int("JARVIS_WEBSEARCH_MAX_REDIRECTS", 5, minimum=0)
+    max_page_bytes: int = _env_int("JARVIS_WEBSEARCH_MAX_PAGE_BYTES", 2097152, minimum=4096)
     user_agent: str = os.getenv(
         "JARVIS_WEBSEARCH_USER_AGENT",
         "JARVIS-WebResearch/1.0 (+https://jarvis.local)",
@@ -112,13 +113,6 @@ class WebResearchConfig:
 
 class WebResearchService:
     """Async web research pipeline with secure fetch and structured synthesis."""
-
-    _LOCAL_HOSTS: Set[str] = {
-        "localhost",
-        "localhost.localdomain",
-        "127.0.0.1",
-        "::1",
-    }
 
     def __init__(self, config: Optional[WebResearchConfig] = None):
         self.config = config or WebResearchConfig()
@@ -160,7 +154,10 @@ class WebResearchService:
                 total=self.config.request_timeout_seconds,
                 connect=self.config.connect_timeout_seconds,
             )
-            connector = aiohttp.TCPConnector(limit=max(self.config.max_parallel_reads * 2, 8))
+            from backend.core.ouroboros.governance.web_research.guard import connector as guarded_connector
+            # Only public addresses, decided by the resolver the connection
+            # itself uses: no check-then-resolve-again window (DNS rebinding).
+            connector = guarded_connector(limit=max(self.config.max_parallel_reads * 2, 8))
 
             self._session = aiohttp.ClientSession(
                 timeout=timeout,
@@ -241,45 +238,36 @@ class WebResearchService:
         url: str,
         max_chars: Optional[int] = None,
     ) -> Dict[str, Any]:
-        """Fetch and extract text content from a web page safely."""
+        """Fetch and extract a page's text through the web guard: every hop
+        (the first URL and each redirect) is checked for scheme, this
+        reader's domain list and a public address, and the body is bounded.
+        Raises ``PermissionError`` for a refused URL."""
+        from backend.core.ouroboros.governance.web_research import guard
         await self.initialize()
         if self._session is None:
             raise RuntimeError("WebResearchService session not initialized")
-
         target_url = (url or "").strip()
         if not target_url:
             raise ValueError("Missing required url")
-
-        await self._validate_url(target_url)
-        limit_chars = max_chars or self.config.max_page_chars
         start = time.perf_counter()
         self._metrics["page_reads"] += 1
-
         async with self._read_semaphore:
             try:
-                async with self._session.get(target_url, allow_redirects=True) as response:
-                    body = await response.text(errors="ignore")
-                    final_url = str(response.url)
-                    content_type = response.headers.get("Content-Type", "")
-                    # Parsing a page is CPU work (the stall dumps of 2026-11-17 caught
-                    # bs4 at 0.63 s on the loop): on a worker thread, never the loop.
-                    title, extracted = await _call_off_loop(self._extract_text, body)
-                    extracted = extracted[:limit_chars]
-                    self._update_latency_metric("avg_read_latency_ms", start)
-                    return {
-                        "url": target_url,
-                        "final_url": final_url,
-                        "status_code": response.status,
-                        "content_type": content_type,
-                        "title": title,
-                        "content": extracted,
-                        "content_chars": len(extracted),
-                        "fetched_at": datetime.utcnow().isoformat(),
-                    }
+                got = await guard.fetch(self._session, target_url,
+                                        guard.Limits(self.config.max_redirects, self.config.max_page_bytes),
+                                        rule=guard.open_web(tuple(self.config.allowed_domains)))
+                # Parsing a page is CPU work (the stall dumps of 2026-11-17 caught
+                # bs4 at 0.63 s on the loop): on a worker thread, never the loop.
+                title, extracted = await _call_off_loop(self._extract_text, got.body.decode("utf-8", "ignore"))
+            except guard.WebRefused as refused:
+                self._metrics["page_read_failures"] += 1
+                raise PermissionError(str(refused)) from refused
             except Exception:
                 self._metrics["page_read_failures"] += 1
-                self._update_latency_metric("avg_read_latency_ms", start)
                 raise
+            finally:
+                self._update_latency_metric("avg_read_latency_ms", start)
+        return _page(target_url, got, title, extracted[: max_chars or self.config.max_page_chars])
 
     async def research(
         self,
@@ -738,70 +726,6 @@ class WebResearchService:
                 return unquote(uddg[0])
         return url
 
-    async def _validate_url(self, url: str) -> None:
-        parsed = urlparse(url)
-        if parsed.scheme not in {"http", "https"}:
-            raise PermissionError(f"Unsupported URL scheme: {parsed.scheme}")
-
-        host = (parsed.hostname or "").lower()
-        if not host:
-            raise PermissionError("URL host is required")
-
-        if self.config.allowed_domains:
-            if not any(host == domain or host.endswith(f".{domain}") for domain in self.config.allowed_domains):
-                raise PermissionError(f"Domain not allowed by policy: {host}")
-
-        if self.config.allow_private_networks:
-            return
-
-        if host in self._LOCAL_HOSTS:
-            raise PermissionError(f"Blocked local host: {host}")
-
-        ip_obj: Optional[ipaddress._BaseAddress] = None
-        try:
-            ip_obj = ipaddress.ip_address(host)
-        except ValueError:
-            ip_obj = None
-
-        if ip_obj is not None and self._is_restricted_ip(ip_obj):
-            raise PermissionError(f"Blocked private or unsafe IP target: {host}")
-
-        if self.config.dns_rebind_protection:
-            await self._enforce_dns_public_resolution(host)
-
-    async def _enforce_dns_public_resolution(self, host: str) -> None:
-        """Reject hostnames that resolve to private or local addresses."""
-        try:
-            loop = asyncio.get_running_loop()
-            addr_info = await loop.getaddrinfo(host, None, type=socket.SOCK_STREAM)
-        except socket.gaierror:
-            return
-        except Exception:
-            return
-
-        for entry in addr_info:
-            sockaddr = entry[4]
-            if not sockaddr:
-                continue
-            resolved = sockaddr[0]
-            try:
-                ip_obj = ipaddress.ip_address(resolved)
-            except ValueError:
-                continue
-            if self._is_restricted_ip(ip_obj):
-                raise PermissionError(f"Blocked hostname resolving to private address: {host}")
-
-    @staticmethod
-    def _is_restricted_ip(ip_obj: ipaddress._BaseAddress) -> bool:
-        return any([
-            ip_obj.is_private,
-            ip_obj.is_loopback,
-            ip_obj.is_link_local,
-            ip_obj.is_multicast,
-            ip_obj.is_reserved,
-            ip_obj.is_unspecified,
-        ])
-
     def _update_latency_metric(self, metric_name: str, start_time: float) -> None:
         elapsed_ms = (time.perf_counter() - start_time) * 1000.0
         current = float(self._metrics.get(metric_name, 0.0))
@@ -813,6 +737,13 @@ class WebResearchService:
         denominator = max(1, int(self._metrics.get(count_key_map.get(metric_name, ""), 1)))
         updated = ((current * (denominator - 1)) + elapsed_ms) / denominator
         self._metrics[metric_name] = round(updated, 3)
+
+
+def _page(url: str, got: Any, title: str, content: str) -> Dict[str, Any]:
+    """``read_page``'s answer for one guarded fetch."""
+    return {"url": url, "final_url": got.url, "status_code": got.status,
+            "content_type": got.headers.get("Content-Type", ""), "title": title, "content": content,
+            "content_chars": len(content), "fetched_at": datetime.utcnow().isoformat()}
 
 
 _service_instance: Optional[WebResearchService] = None

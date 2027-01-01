@@ -58,7 +58,7 @@ def test_the_weight_rides_in_the_links_one_configuration():
         def on(self, kind: str, handler: Any) -> None:
             self.handlers.setdefault(kind, []).append(handler)
 
-        async def _send(self, frame: Dict[str, Any]) -> bool:
+        async def send(self, frame: Dict[str, Any]) -> bool:
             self.sent.append(frame)
             return True
     link = Link()

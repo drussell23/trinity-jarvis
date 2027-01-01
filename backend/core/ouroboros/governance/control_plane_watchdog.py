@@ -418,6 +418,32 @@ class ControlPlaneWatchdog:
 
     # ---- lifecycle ----
 
+    @staticmethod
+    def _arm_samplers() -> None:
+        """What looks at this loop from outside it while it is gone. NEVER raises."""
+        # Co-arm the out-of-band sampler. Same lifecycle by
+        # construction: a tick sink with nothing reading it is a
+        # capability that looks armed and reports nothing, and this
+        # tree has enough of those. Never fatal to the watchdog.
+        try:
+            from backend.core.ouroboros.governance.stall_attribution import (  # noqa: E501,PLC0415
+                all_thread_sampler,
+                get_default_attributor,
+            )
+            get_default_attributor().start()
+            # ...and every OTHER thread's stack while the loop is gone
+            # (the kernel's sampler, on this loop's tick): a main thread
+            # found idle in its selector names no culprit by itself.
+            all_thread_sampler().start()
+            # ...and, in a measured run, a row for every stall (core.loop_timeline).
+            from backend.core.loop_timeline import start_if_measured  # noqa: PLC0415
+            start_if_measured("ov_engine")
+        except Exception:  # noqa: BLE001
+            logger.debug(
+                "[ControlPlaneWatchdog] stall attributor unavailable",
+                exc_info=True,
+            )
+
     def start(self) -> bool:
         """Spawn the watchdog task. No-op when master flag is
         FALSE or no running loop. Returns True when the task was
@@ -440,25 +466,7 @@ class ControlPlaneWatchdog:
                 "threshold_ms=%.0f",
                 self._interval_s, self._threshold_ms,
             )
-            # Co-arm the out-of-band sampler. Same lifecycle by
-            # construction: a tick sink with nothing reading it is a
-            # capability that looks armed and reports nothing, and this
-            # tree has enough of those. Never fatal to the watchdog.
-            try:
-                from backend.core.ouroboros.governance.stall_attribution import (  # noqa: E501,PLC0415
-                    all_thread_sampler,
-                    get_default_attributor,
-                )
-                get_default_attributor().start()
-                # ...and every OTHER thread's stack while the loop is gone
-                # (the kernel's sampler, on this loop's tick): a main thread
-                # found idle in its selector names no culprit by itself.
-                all_thread_sampler().start()
-            except Exception:  # noqa: BLE001
-                logger.debug(
-                    "[ControlPlaneWatchdog] stall attributor unavailable",
-                    exc_info=True,
-                )
+            self._arm_samplers()
             return True
         except RuntimeError:
             logger.debug(

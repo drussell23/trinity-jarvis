@@ -52,6 +52,9 @@ public final class CaptureRing: @unchecked Sendable {
     /// delivery; 0 until each happens. Bit patterns of UInt64 host times.
     private let armedHost: UnsafeMutablePointer<jarvis_atomic_i64>
     private let firstHost: UnsafeMutablePointer<jarvis_atomic_i64>
+    /// The deliveries' own clocks (`DeliveryClock`), one slot each.
+    private let clock: UnsafeMutablePointer<jarvis_atomic_i64>
+    private enum Slot: Int, CaseIterable { case deliveries, frames, age, oldest, missing, expected }
     /// The ring's samples and anchors are pinned in RAM (`RealtimeMemory`):
     /// the render thread writes them, and a page evicted under memory
     /// pressure would stall it past its deadline. False: the kernel refused.
@@ -84,6 +87,8 @@ public final class CaptureRing: @unchecked Sendable {
         armedHost = .allocate(capacity: 1)
         jarvis_atomic_init(armedHost, 0)
         firstHost = .allocate(capacity: 1)
+        clock = .allocate(capacity: Slot.allCases.count)
+        for s in Slot.allCases { jarvis_atomic_init(clock + s.rawValue, 0) }
         jarvis_atomic_init(firstHost, 0)
         _ = maxCallbackFrames
         let pinned = [RealtimeMemory.pin(storage, bytes: capacity * MemoryLayout<Float>.stride),
@@ -110,6 +115,7 @@ public final class CaptureRing: @unchecked Sendable {
         largestDelivery.deallocate()
         armedHost.deallocate()
         firstHost.deallocate()
+        clock.deallocate()
     }
 
     // MARK: - Writer (render thread)
@@ -149,6 +155,25 @@ public final class CaptureRing: @unchecked Sendable {
         }
     }
 
+    /// Note when a delivery's audio was captured (the device's own sample
+    /// count, and its host time) and when it reached us. Audio that waited
+    /// somewhere before this callback shows as age; audio dropped before it,
+    /// as missing frames. RENDER-THREAD SAFE: loads and stores, single writer.
+    @inline(__always)
+    public func noteClock(frames: Int, sampleTime: Double, hostTime: UInt64, arrived: UInt64) {
+        let n = Int64(frames), age = Int64(bitPattern: arrived &- hostTime)
+        store(.deliveries, load(.deliveries) + 1)
+        store(.frames, n)
+        store(.age, age)
+        store(.oldest, max(age, load(.oldest)))
+        guard let at = Int64(exactly: sampleTime.rounded()) else { return }          // none given, or none that is a count
+        if load(.deliveries) > 1 { store(.missing, load(.missing) + max(0, at - load(.expected))) }
+        store(.expected, at + n)
+    }
+
+    @inline(__always) private func load(_ s: Slot) -> Int64 { jarvis_atomic_load_acquire(clock + s.rawValue) }
+    @inline(__always) private func store(_ s: Slot, _ v: Int64) { jarvis_atomic_store_release(clock + s.rawValue, v) }
+
     // MARK: - Readers (any thread)
 
     /// The longest single delivery this tap has made, in seconds (0 before
@@ -157,6 +182,13 @@ public final class CaptureRing: @unchecked Sendable {
     /// is that bound, as measured on this device, not assumed.
     public var largestDeliverySeconds: Double {
         Double(jarvis_atomic_load_acquire(largestDelivery)) / sampleRate
+    }
+
+    /// What this tap's deliveries have said about their own time so far.
+    public var deliveryClock: DeliveryClock {
+        let ms = { (s: Slot) in Double(self.load(s)) / Double(HostClock.ticks(ofSeconds: 1)) * 1000 }
+        return DeliveryClock(deliveries: load(.deliveries), frames: load(.frames), ageMs: ms(.age), oldestMs: ms(.oldest),
+                             queuedFrames: Int64((ms(.age) / 1000 * sampleRate).rounded()), missingFrames: load(.missing))
     }
 
     /// Frames written since the ring was created (monotonic).
@@ -261,30 +293,17 @@ public final class CaptureRing: @unchecked Sendable {
     }
 }
 
-/// Mach host time ↔ seconds, from the kernel's own timebase.
-public enum HostClock {
-    private static let timebase: (numer: UInt32, denom: UInt32) = {
-        var info = mach_timebase_info_data_t()
-        mach_timebase_info(&info)
-        return (info.numer, info.denom)
-    }()
-
-    public static var now: UInt64 { mach_absolute_time() }
-
-    public static func seconds(ofTicks ticks: UInt64) -> Double {
-        Double(ticks) * Double(timebase.numer) / Double(timebase.denom) / 1e9
-    }
-
-    public static func ticks(ofSeconds s: Double) -> UInt64 {
-        UInt64(max(0, s) * 1e9 * Double(timebase.denom) / Double(timebase.numer))
-    }
-
-    /// `b - a` in seconds (negative when b precedes a).
-    public static func seconds(from a: UInt64, to b: UInt64) -> Double {
-        b >= a ? seconds(ofTicks: b - a) : -seconds(ofTicks: a - b)
-    }
-
-    public static func add(seconds s: Double, to t: UInt64) -> UInt64 {
-        s >= 0 ? t &+ ticks(ofSeconds: s) : t &- ticks(ofSeconds: -s)
+/// How a tap's audio reached its ring (numbers only). `ageMs` is how long the
+/// latest delivery had waited since its host time, `queuedFrames` that in
+/// frames; `missingFrames` what the device counted and never delivered.
+public struct DeliveryClock: Sendable, Codable, Equatable {
+    public var deliveries: Int64
+    public var frames: Int64
+    public var ageMs: Double
+    public var oldestMs: Double
+    public var queuedFrames: Int64
+    public var missingFrames: Int64
+    enum CodingKeys: String, CodingKey {
+        case deliveries, frames, ageMs = "age_ms", oldestMs = "oldest_ms", queuedFrames = "queued_frames", missingFrames = "missing_frames"
     }
 }

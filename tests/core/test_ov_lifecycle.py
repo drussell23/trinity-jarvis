@@ -253,7 +253,7 @@ def test_an_ending_another_path_noticed_first_is_handled_once(world, started):
         proc = started.procs[0]                                            # type: ignore[attr-defined]
         proc.kill()
         proc.wait()                                                        # dead before the loop hears of it
-        await sibling.on_pressure(PressureTier.CRITICAL)
+        await sibling._act_on_pressure(PressureTier.CRITICAL)              # on_pressure's own task, already running
         await asyncio.sleep(0.3)                                           # the system's word arrives
         yields, state = list(sibling._yields), sibling.status.state
         await sibling.stop()

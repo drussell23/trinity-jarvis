@@ -501,7 +501,19 @@ def test_every_write_of_words_into_the_memory_file_passes_the_scrubber():
     seen = {fn.name for fn in ast.walk(tree) if isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef))
             and (_calls(fn) & _SCRUBBERS)}
     assert {"_record_turn", "_amend_turn", "_settle_orphans", "_record_activity", "_keep_plan", "_remember",
-            "_index", "_scrub_store", "_apply_fact"} <= seen
+            "_index", "_scrub_turns", "_scrub_activities", "_scrub_facts", "_scrub_plans", "_scrub_tasks",
+            "_apply_fact"} <= seen
+
+
+def test_every_write_of_a_tasks_words_passes_the_gate_that_scrubs():
+    """One function writes the ``tasks`` table; whatever calls it asks ``refused``, which scrubs."""
+    tree = ast.parse((REPO / "backend/core/task_memory.py").read_text(encoding="utf-8"))
+    functions = [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]
+    writers = {fn.name for fn in functions if "INSERT INTO tasks" in " ".join(_strings(fn))}
+    callers = {fn.name: _calls(fn) for fn in functions if "_put" in _calls(fn)}
+    assert writers == {"_put"} and set(callers) >= {"_keep", "_finish"}
+    assert [name for name, calls in callers.items() if "refused" not in calls and name != "change"] == []
+    assert "scrub" in next(_calls(fn) for fn in functions if fn.name == "refused")
 
 
 def test_the_reading_sees_a_write_that_goes_round_the_scrubber():

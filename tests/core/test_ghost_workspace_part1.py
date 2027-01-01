@@ -313,7 +313,7 @@ def test_the_capture_extension_is_a_kernel_artifact_built_for_this_interpreter()
     assert art.env["JARVIS_CAPTURE_PYTHON"]
     assert art.command[-1].endswith("backend/native_extensions/build_capture_stream.sh")
     names = {p.name for p in native_build.source_files(art)}
-    assert {"fast_capture_stream.mm", "python_stream_bindings.cpp", "shm_frame_bridge.h", "fast_capture_stream.h",
+    assert {"fast_capture_stream.mm", "python_stream_bindings.cpp", "shm_frame_bridge.h", "fast_capture_stream.h", "capture_scope.h",
             "CMakeLists.txt", "build_capture_stream.sh"} <= names
     assert "fast_capture.mm" not in names                                     # not compiled into it
     product = art.product()
@@ -321,13 +321,13 @@ def test_the_capture_extension_is_a_kernel_artifact_built_for_this_interpreter()
 
 
 def test_the_native_stream_chooses_its_display_by_id_and_never_guesses_a_size():
-    mm = (ROOT / "backend/native_extensions/src/fast_capture_stream.mm").read_text()
+    mm = (ROOT / "JARVIS-Apple/JARVISKit/Sources/CSightCapture/fast_capture_stream.mm").read_text()
     assert "find_main_display" not in mm and "displays[0]" not in mm
     assert "display.displayID == want" in mm and "CGMainDisplayID()" in mm
     assert "width > 1600" not in mm                                           # the "retina" guess
     assert "mainScreen" not in mm and ": 1920" not in mm and ": 1080" not in mm
-    assert "shm_writer(cfg.shm_name)" in mm
-    bridge = (ROOT / "backend/native_extensions/src/shm_frame_bridge.h").read_text()
+    assert "shm_writer(cfg.shm_name, cfg.wake_dir)" in mm
+    bridge = (ROOT / "JARVIS-Apple/JARVISKit/Sources/CSightCapture/shm_frame_bridge.h").read_text()
     assert "shm_open(name_.c_str(), O_CREAT | O_EXCL | O_RDWR, 0600)" in bridge      # created exclusively
     cmake = (ROOT / "backend/native_extensions/CMakeLists.txt").read_text()
     assert "DESTINATION ${CMAKE_CURRENT_SOURCE_DIR}/../" not in cmake

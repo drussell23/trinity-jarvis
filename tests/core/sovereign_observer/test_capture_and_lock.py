@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import os
-import stat
 import time
 
 import pytest
@@ -11,13 +10,27 @@ import pytest
 from backend.core.sovereign_observer import lock
 from backend.core.sovereign_observer.capture import PREFIX, SUFFIX, Capture, captures, create_private, prune
 
-
-def _mode(path) -> int:
-    return stat.S_IMODE(os.stat(path).st_mode)
+from .conftest import private
 
 
-def test_a_capture_is_0600_from_its_first_byte_whatever_the_umask(tmp_path):
-    old = os.umask(0)
+def test_a_capture_opens_where_the_os_has_no_fchmod(tmp_path, monkeypatch):
+    """Windows: ``os.fchmod`` is missing there, and every capture failed on it."""
+    monkeypatch.delattr(os, "fchmod", raising=False)
+    os.close(create_private(str(tmp_path / "new")))
+    with pytest.raises(FileExistsError):
+        create_private(str(tmp_path / "new"))
+
+
+def test_a_row_is_one_line_feed_on_every_os(tmp_path):
+    fd = create_private(str(tmp_path / "new"))
+    os.write(fd, b"{}\n")
+    os.close(fd)
+    assert (tmp_path / "new").read_bytes() == b"{}\n"
+
+
+@pytest.mark.parametrize("umask", [0, 0o277])
+def test_a_capture_is_0600_from_its_first_byte_whatever_the_umask(tmp_path, umask):
+    old = os.umask(umask)
     try:
         c = Capture(str(tmp_path), max_active_mb=1, max_files=5, max_total_mb=10)
         path = c.open()
@@ -25,7 +38,7 @@ def test_a_capture_is_0600_from_its_first_byte_whatever_the_umask(tmp_path):
         c.close()
     finally:
         os.umask(old)
-    assert _mode(path) == 0o600
+    assert private(path)
     assert [json.loads(line) for line in open(path)] == [{"a": 1}]
 
 
@@ -46,7 +59,7 @@ def test_past_the_active_bound_the_session_continues_in_a_new_part(tmp_path):
     parts = captures(str(tmp_path))
     assert first == parts[0] and len(parts) == 2 and parts[-1] == c.path      # 3 rows cross 200 bytes
     rows = [json.loads(line)["i"] for path in parts for line in open(path)]
-    assert rows == [0, 1, 2, 3, 4] and all(_mode(p) == 0o600 for p in parts)
+    assert rows == [0, 1, 2, 3, 4] and all(private(p) for p in parts)
 
 
 def test_a_write_to_a_closed_capture_is_refused(tmp_path):
@@ -99,7 +112,7 @@ def test_one_holder_at_a_time_and_it_says_who_it_is(tmp_path):
     path = str(tmp_path / "observer.lock")
     assert lock.holder(path) is None
     fd = lock.hold(path, {"observer_pid": 7, "kernel_pid": 8})
-    assert fd is not None and _mode(path) == 0o600
+    assert fd is not None and private(path)
     assert lock.hold(path, {"observer_pid": 9}) is None
     assert lock.holder(path) == {"observer_pid": 7, "kernel_pid": 8}
     os.close(fd)
@@ -113,7 +126,8 @@ def test_one_holder_at_a_time_and_it_says_who_it_is(tmp_path):
 def test_an_unreadable_holder_is_still_a_holder(tmp_path, body):
     path = str(tmp_path / "observer.lock")
     fd = lock.hold(path, {})
-    os.pwrite(fd, body, 0)
+    os.lseek(fd, 0, os.SEEK_SET)
+    os.write(fd, body)
     os.ftruncate(fd, len(body))
     assert lock.holder(path) == {}
     os.close(fd)

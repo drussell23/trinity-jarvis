@@ -96,6 +96,38 @@ def _reached(root: Path) -> Callable[[str, str], Optional[bool]]:
     return reached
 
 
+def _waiting(root: Path) -> Tuple[List[Dict[str, Any]], str]:
+    """The landings to apply, and what to say of those set aside. What broke
+    the last boot is written down first (``landing_quarantine``): when that
+    cannot be done, this raises and nothing is applied."""
+    from backend.core.ouroboros.governance import boot_repair, landing_quarantine, ready_landings
+    landing_quarantine.learn(root)
+    boot_repair.note(root)
+    return ready_landings.pending(root, _reached(root)), _aside(root)
+
+
+def _aside(root: Path) -> str:
+    from backend.core.ouroboros.governance import landing_quarantine
+    n = len(landing_quarantine.set_aside(root, _reached(root)))
+    return f"; {n} set aside after a failed start (/landings)" if n else ""
+
+
+def _take_back(root: Path, record: Dict[str, Any]) -> Tuple[bool, str]:
+    """Move the target back, and set aside what that took off it. The way
+    back itself is the boot witness's (core.landing_boot_watch: one function,
+    standard library only, so the witness can run it without importing the
+    code it is judging)."""
+    from backend.core import landing_boot_watch
+    from backend.core.ouroboros.governance import landing_quarantine
+    good, target, tip = str(record["sha"]), str(record.get("target") or ""), str(record.get("tip") or "")
+    _, now = _git(root, "rev-parse", "--verify", f"refs/heads/{target}")
+    done, said = landing_boot_watch.roll_back_to(root, target=target, good=good, tip=tip, git=_git)
+    if done and now != good:
+        landing_quarantine.taken_back(record.get("applied") or [], target)
+        said += f", {landing_boot_watch.SET_ASIDE}"
+    return done, said
+
+
 def apply_ready(repo_root: Any, *, promote: Optional[Callable[[str], Any]] = None,
                 clock: Callable[[], float] = time.time) -> Report:
     """Promote every ready landing, oldest first, while no kernel holds the
@@ -107,10 +139,9 @@ def apply_ready(repo_root: Any, *, promote: Optional[Callable[[str], Any]] = Non
         held = _kernel_holds(root)
         if held:
             return Report(False, f"nothing applied: {held}")
-        from backend.core.ouroboros.governance import ready_landings
-        waiting = ready_landings.pending(root, _reached(root))
+        waiting, aside = _waiting(root)
         if not waiting:
-            return Report(True, "no landing is waiting")
+            return Report(True, "no landing is waiting" + aside)
         targets = {str(row.get("target") or "") for row in waiting}
         if len(targets) != 1 or "" in targets:
             return Report(False, f"nothing applied: the waiting landings name {sorted(targets)} as targets, not one")
@@ -152,7 +183,7 @@ def _promote(sha: str) -> Tuple[str, str]:
     prev = os.environ.get("JARVIS_ACCUMULATION_PROMOTION_ENABLED")
     os.environ["JARVIS_ACCUMULATION_PROMOTION_ENABLED"] = "true"
     try:
-        outcome = asyncio.run(promote_landing(sha))
+        outcome = asyncio.run(promote_landing(sha, at_restart=True))
     finally:
         if prev is None:
             os.environ.pop("JARVIS_ACCUMULATION_PROMOTION_ENABLED", None)
@@ -165,8 +196,8 @@ def _promote(sha: str) -> Tuple[str, str]:
 
 def roll_back(repo_root: Any) -> Report:
     """Return the target to its last known good commit (module docstring's
-    three conditions). What was applied is still on its accumulation branch
-    and still written down as ready."""
+    three conditions). What was applied is still on its accumulation branch,
+    set aside until the operator approves it again (``landing_quarantine``)."""
     root = Path(os.path.realpath(str(repo_root)))
     try:
         held = _kernel_holds(root)
@@ -175,16 +206,11 @@ def roll_back(repo_root: Any) -> Report:
         record = last_known_good(root)
         if record is None:
             return Report(False, "not rolled back: no last known good commit is recorded")
-        good, target, tip = str(record["sha"]), str(record.get("target") or ""), str(record.get("tip") or "")
-        # The way back itself is the boot witness's (core.landing_boot_watch:
-        # one function, standard library only, so the witness can run it
-        # without importing the code it is judging).
-        from backend.core import landing_boot_watch
-        done, said = landing_boot_watch.roll_back_to(root, target=target, good=good, tip=tip, git=_git)
+        done, said = _take_back(root, record)
         if not done:
             return Report(False, f"not rolled back: {said}")
         logger.warning("[LandingApply] %s", said)
-        return Report(True, said, last_known_good=good)
+        return Report(True, said, last_known_good=str(record["sha"]))
     except Exception as exc:  # noqa: BLE001
         logger.warning("[LandingApply] rollback failed", exc_info=True)
         return Report(False, f"rollback failed: {type(exc).__name__}: {exc}")
@@ -213,6 +239,7 @@ def status(repo_root: Any) -> Report:
         said = f"{len(waiting)} landing(s) waiting for the kernel to stop"
         if unstamped:
             said += f"; {len(unstamped)} awaiting operator stamp"
+        said += _aside(root)
         report = Report(True, said, last_known_good=str(record.get("sha") or ""))
         report.waiting = [(str(r["sha"]), str(r.get("why") or "")) for r in waiting]
         return report

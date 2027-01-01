@@ -1,7 +1,7 @@
 """HUD Governance Boot — boots the Ouroboros pipeline for HUD mode.
 
-Encapsulates the Zone 6.8/6.9 boot sequence from unified_supervisor.py
-into a focused, fault-isolated function for the HUD FastAPI lifespan.
+Starts one only where this deployment gives the engine to the supervisor
+(lifecycle_ownership); `ov` owns it by default.
 
 Progressive Readiness: each step is independently fault-isolated.
 If governance fails, HUD still serves API and CU tasks.
@@ -24,6 +24,8 @@ class HudGovernanceContext:
     stack: Optional[Any]
     gls: Optional[Any]
     intake: Optional[Any]
+    #: By design, not a failure: another process owns the engine.
+    owned_elsewhere: bool = False
 
     @property
     def is_active(self) -> bool:
@@ -33,16 +35,36 @@ class HudGovernanceContext:
         state = getattr(self.gls, "state", None)
         return state is not None and state.name in ("ACTIVE", "DEGRADED")
 
+    def report(self, log: logging.Logger) -> None:
+        """How the boot ended, once. Another owner's engine is no fault here
+        and was already said."""
+        if self.is_active:
+            log.info("[HUD] Ouroboros governance ACTIVE — full pipeline operational")
+        elif not self.owned_elsewhere:
+            log.warning("[HUD] Ouroboros governance DEGRADED — partial pipeline")
+
+
+def _left_to_its_owner() -> bool:
+    """Asked before anything is imported or built: `ov` holding the engine
+    while this process started another is the dual ownership
+    ``lifecycle_ownership`` exists to end."""
+    from backend.core.ouroboros.governance.lifecycle_ownership import (
+        OWNER_SUPERVISOR, bypass_note, supervisor_owns_governance,
+    )
+    if supervisor_owns_governance():
+        return False
+    logger.info("[HUD-Gov] %s", bypass_note(OWNER_SUPERVISOR))
+    return True
+
 
 async def start_hud_governance(project_root: Path) -> HudGovernanceContext:
     """Boot the Ouroboros governance stack for HUD mode.
 
-    Mirrors unified_supervisor.py Zones 6.8/6.9 but fault-isolated:
-    partial failure returns a degraded context, never raises.
+    Partial failure returns a degraded context, never raises.
     """
-    stack = None
-    gls = None
-    intake = None
+    if _left_to_its_owner():
+        return HudGovernanceContext(stack=None, gls=None, intake=None, owned_elsewhere=True)
+    stack = gls = intake = None
 
     # safe_say for narrator injection
     _say_fn = None
@@ -76,7 +98,7 @@ async def start_hud_governance(project_root: Path) -> HudGovernanceContext:
         logger.warning("[HUD-Gov] GovernanceStack failed (governance disabled): %s", exc)
         return HudGovernanceContext(stack=None, gls=None, intake=None)
 
-    # Step 2: GovernedLoopService (Zone 6.8)
+    # Step 2: GovernedLoopService
     try:
         # Off-loop: the worst measured stall in the process. This import pulls
         # governed_loop_service:89 -> oracle.py:73 -> networkx, and blocked the
@@ -147,7 +169,7 @@ async def start_hud_governance(project_root: Path) -> HudGovernanceContext:
                        describe_exception(exc))
         return HudGovernanceContext(stack=stack, gls=None, intake=None)
 
-    # Step 3: IntakeLayerService (Zone 6.9)
+    # Step 3: IntakeLayerService
     try:
         from backend.core.ouroboros.governance.intake.intake_layer_service import (
             IntakeLayerConfig,

@@ -7,6 +7,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 /// The mixer → output connection is made with a FRESH standard format built
 /// from the hardware's rate and channel count: under voice processing the
 /// implicit connection (which uses the output node's reported format object)
@@ -48,7 +49,9 @@ import Testing
         q.sync { g.stopPump() }
     }
 }
+}
 
+extension OneAtATime {
 /// The input device is reported by its Core Audio UID and transport (the
 /// acoustic domain voiceprint evidence is keyed by), not only its name.
 @Suite struct CaptureDeviceTests {
@@ -78,7 +81,9 @@ import Testing
         }
     }
 }
+}
 
+extension OneAtATime {
 @Suite struct WordTimelineTests {
     func fmt() -> AVAudioFormat { AVAudioFormat(standardFormatWithSampleRate: 22_050, channels: 1)! }
 
@@ -110,6 +115,7 @@ import Testing
         #expect(t.heard(atUtteranceFrame: -1).heardText.isEmpty)
         #expect(t.heard(atUtteranceFrame: 9_999).completeWordIndex == 3)
     }
+}
 }
 
 /// Drives an OfflineGraph by hand with a simulated host clock.
@@ -174,6 +180,7 @@ final class Harness: @unchecked Sendable {
     }
 }
 
+extension OneAtATime {
 @Suite(.serialized) struct MouthTests {
     /// "Was he audible since t?" -- answered from his own playback, in O(1):
     /// yes over what he played, no once he has been silent since t.
@@ -450,7 +457,9 @@ final class Harness: @unchecked Sendable {
         #expect(h.q.sync { m.currentRequestId } == nil)
     }
 }
+}
 
+extension OneAtATime {
 @Suite(.serialized) struct EarsTests {
     /// A user who starts speaking 1.000 s into the run and talks for 1.2 s.
     static let onsetFrame: Int64 = 48_000
@@ -691,34 +700,6 @@ final class Harness: @unchecked Sendable {
         }
     }
 
-    /// `turns` one-second turns two seconds apart, the processed tap delayed
-    /// `delayMs` behind the raw (as VPIO's processing is); the alignment
-    /// starts at `startMs` and is learned from the turns.
-    func alignmentRun(delayMs: Double, turns: Int, startMs: Double = 0) async throws -> (Box, Ears, URL) {
-        let bursts: [(start: Int64, end: Int64)] = (0..<turns).map { (k: Int) -> (start: Int64, end: Int64) in
-            (start: Int64(48_000 + k * 96_000), end: Int64(96_000 + k * 96_000))
-        }
-        let h = try Harness(voice: SpeechNoiseRoom(bursts: bursts))
-        h.q.sync { h.g.processedDelayFrames = Int((delayMs / 1000 * h.g.rate).rounded()) }
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tapalign-live-\(UUID().uuidString)")
-        let env = ["HOME": "/tmp", "JARVIS_AUDIOD_TURN_MAX_SILENCE_MS": "600", "JARVIS_AUDIOD_RUNTIME_DIR": dir.path]
-        let ears = Ears(config: AudioDaemonConfig.load(environment: env), vad: EnergyVAD(), turn: FixedTurn(probability: 0.1),
-                        stt: CountingTranscriber(), processed: h.g.processed.ring, raw: h.g.raw.ring,
-                        echo: MouthReference(mouth: h.mouth))
-        await ears.configureTapAlignment(route: "test-route", ms: startMs, basis: .configured, priorSeconds: 0,
-                                         quantumFrames: h.g.quantum)
-        let (task, box) = collect(ears)
-        await drive(h, ears, seconds: Double(turns) * 2 + 1.5)
-        // The estimates are off the actor, at utility priority (a turn arriving
-        // while one is being made is passed over, as live): waited for.
-        for _ in 0..<1_000 where await ears.tapAlignmentLearner?.basis != .learned {
-            try await Task.sleep(nanoseconds: 10_000_000)
-        }
-        try await Task.sleep(nanoseconds: 100_000_000)
-        task.cancel()
-        return (box, ears, dir)
-    }
-
     /// While JARVIS plays, the processed tap has his echo removed and the raw
     /// has it: no turn spoken over him teaches the alignment.
     @Test func aTurnSpokenOverJarvisTeachesNothing() async throws {
@@ -728,11 +709,11 @@ final class Harness: @unchecked Sendable {
         let h = try Harness(voice: SpeechNoiseRoom(bursts: [(start: 168_000, end: 225_600)]))
         h.q.sync { h.g.processedDelayFrames = 984 }
         let env = ["HOME": "/tmp", "JARVIS_AUDIOD_TURN_MAX_SILENCE_MS": "600", "JARVIS_AUDIOD_AEC_MIN_WINDOWS": "2",
-                   "JARVIS_AUDIOD_RUNTIME_DIR": FileManager.default.temporaryDirectory.appendingPathComponent("ta-\(UUID())").path]
+                   "JARVIS_AUDIOD_RAW_FEED_SEARCH_MS": "300", "JARVIS_AUDIOD_RUNTIME_DIR": FileManager.default.temporaryDirectory.appendingPathComponent("ta-\(UUID())").path]
         let ears = Ears(config: AudioDaemonConfig.load(environment: env), vad: EnergyVAD(), turn: FixedTurn(probability: 0.1),
                         stt: CountingTranscriber(), processed: h.g.processed.ring, raw: h.g.raw.ring,
                         echo: MouthReference(mouth: h.mouth))
-        await ears.configureTapAlignment(route: "r", ms: 0, basis: .configured, priorSeconds: 0, quantumFrames: h.g.quantum)
+        await ears.configureRawFeed(route: "r", transport: "built_in", priorSeconds: 0)
         let (task, box) = collect(ears)
         _ = h.voiceTone(seconds: 6, id: "jarvis")
         await drive(h, ears, seconds: 7.5)
@@ -745,43 +726,6 @@ final class Harness: @unchecked Sendable {
 
     func reports(_ b: Box) -> [TapAlignmentReport] {
         b.all.compactMap { if case .tapAlignment(let r) = $0 { return r }; return nil }
-    }
-
-    /// The MacBook microphone's measured -20.5 ms, from a 0 ms start: learned
-    /// on the user's speech, agreed by the policy's turns, kept for the route.
-    @Test func theTapAlignmentIsLearnedFromTheUsersOwnSpeech() async throws {
-        let (box, ears, dir) = try await alignmentRun(delayMs: 20.5, turns: 8)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let ms = await ears.tapAlignment * 1000
-        #expect(abs(ms - -20.5) < 0.5, "learned \(ms) ms; reports \(reports(box))")
-        let basis = await ears.tapAlignmentLearner?.basis
-        let tolerance = await ears.tapAlignmentLearner?.toleranceMs
-        #expect(basis == .learned && tolerance == 10)                          // one capture quantum: 480 frames at 48 kHz
-        #expect(abs((reports(box).first?.residualMs ?? 0) - -20.5) < 0.5)       // the first turn's, against the 0 ms start
-        #expect(reports(box).filter(\.moved).count == 1 && reports(box).allSatisfy { $0.route == "test-route" })
-        try await Task.sleep(nanoseconds: 200_000_000)                                  // the store's write is off the actor
-        let kept = try #require(TapAlignmentStore.alignment(dir, route: "test-route"))
-        #expect(abs(kept - -20.5) < 0.5)
-    }
-
-    /// A Bluetooth route's 314 ms (an AirPods restart logged the raw tap that
-    /// far off): found on the sample itself, whatever Core Audio reports.
-    @Test func aLargeOffsetIsFoundOnTheSampleItself() async throws {
-        let (box, ears, dir) = try await alignmentRun(delayMs: 314, turns: 8)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let ms = await ears.tapAlignment * 1000
-        #expect(abs(ms - -314) < 0.5, "learned \(ms) ms; reports \(reports(box))")
-    }
-
-    /// Already right: the turns find nothing left between the taps, and the
-    /// configured value is confirmed as learned (and kept), unchanged.
-    @Test func aRightAlignmentIsConfirmedUnchanged() async throws {
-        let (box, ears, dir) = try await alignmentRun(delayMs: 20.5, turns: 8, startMs: -20.5)
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let ms = await ears.tapAlignment * 1000
-        let basis = await ears.tapAlignmentLearner?.basis
-        #expect(abs(ms - -20.5) < 0.01 && basis == .learned, "\(ms) \(String(describing: basis))")
-        #expect(!reports(box).isEmpty && reports(box).allSatisfy { abs($0.residualMs ?? 99) < 0.5 }, "\(reports(box))")
     }
 
     /// The runs, clipped to the sample, as offsets at the model rate.
@@ -976,6 +920,25 @@ final class Harness: @unchecked Sendable {
         #expect(snap.observations == 1)
     }
 
+    /// The room a turn learns is the SOUND before the speech -- not the digital
+    /// silence before that sound. Ears hands the trace its silence bound
+    /// (`noise_floor.digital_silence_dbfs`): without it the oldest quarter of
+    /// the span is the near-silence, the reading is no room, and nothing is
+    /// learned (2026-12-27: readings down to -379 dBFS dragged a floor to -150).
+    @Test func theRoomIsLearnedFromTheSoundBeforeTheSpeechNotTheSilenceBeforeThat() async throws {
+        let h = try Harness(voice: StagedRoom())
+        let cfg = AudioDaemonConfig.load(environment: ["HOME": "/tmp", "JARVIS_AUDIOD_TURN_MAX_SILENCE_MS": "600"])
+        let ears = Ears(config: cfg, vad: EnergyVAD(), turn: FixedTurn(probability: 0.1), stt: CountingTranscriber(),
+                        processed: h.g.processed.ring, raw: h.g.raw.ring, echo: MouthReference(mouth: h.mouth))
+        let (task, box) = collect(ears)
+        await drive(h, ears, seconds: 4)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        task.cancel()
+        #expect(box.all.contains { if case .turnEnd = $0 { return true }; return false })
+        let learned = try #require(await ears.frontEndState.energyFloorDb)
+        #expect(abs(learned - StagedRoom.roomDb) < 4, "learned \(learned) dBFS, the room is \(StagedRoom.roomDb)")
+    }
+
     /// The turn's events in order: the sample (or why it is missing) and the turn end.
     func turnEvents(_ b: Box) -> [String] {
         b.all.compactMap {
@@ -1121,6 +1084,22 @@ final class Harness: @unchecked Sendable {
         #expect(s.count == 1)
         let st = try #require(s.first)
         #expect((st.silentMs ?? 0) > st.allowanceMs && st.allowanceMs > 0 && st.processedFrames > st.rawFrames)
+    }
+
+    /// A restart that had to wait is asked for again, while it is still silent.
+    @Test func aStalledRawTapIsToldAgainWhenARestartMayBeMade() async throws {
+        let h = try Harness(voice: SilentRoom())
+        let e = Ears(config: AudioDaemonConfig.load(environment: ["HOME": "/tmp"]), vad: EnergyVAD(), turn: FixedTurn(probability: 0.1), stt: CountingTranscriber(),
+                     processed: h.g.processed.ring, raw: h.g.raw.ring, echo: MouthReference(mouth: h.mouth))
+        let (task, box) = collect(e)
+        await drive(h, e, seconds: 0.5)
+        h.q.sync { h.g.rawStalled = true }
+        await drive(h, e, seconds: 1)
+        await e.askForRawFeedAgain()
+        await drive(h, e, seconds: 0.2)
+        try await Task.sleep(nanoseconds: 50_000_000)
+        task.cancel()
+        #expect(stalls(box).count == 2)
     }
 
     /// A raw tap that never delivers is judged against this device's measured
@@ -1628,5 +1607,27 @@ final class Harness: @unchecked Sendable {
                         turn: FixedTurn(), stt: SaidTranscriber("and"), processed: h.g.processed.ring,
                         raw: h.g.raw.ring, echo: MouthReference(mouth: h.mouth))
         #expect(await ears.setClauseLexicon(other) == false)
+    }
+}
+}
+
+/// What a microphone hands over before a turn, in three stretches: a tone far
+/// below anything a room makes (the near-digital-silence a device emits while
+/// it starts), then the room's own hum, then a voice.
+struct StagedRoom: RoomVoice {
+    static let roomFrom: Int64 = 33_600                  // 0.7 s at 48 kHz
+    static let amplitude: (hush: Float, room: Float) = (3e-9, 2e-4)
+    /// The room's level: a sine of amplitude a has mean square a^2 / 2.
+    static let roomDb = 10 * log10(Double(amplitude.room * amplitude.room) / 2)
+    /// The voice starts 1.000 s into the run and talks for 1.2 s (EarsTests.onsetFrame).
+    let voice = BurstVoice(startFrame: 48_000, endFrame: 48_000 + 57_600, amplitude: 0.1)
+
+    func fill(_ dst: UnsafeMutablePointer<Float>, frame: Int64, count: Int, rate: Double) {
+        voice.fill(dst, frame: frame, count: count, rate: rate)
+        for i in 0..<count {
+            let f = frame + Int64(i)
+            let level = f < Self.roomFrom ? Self.amplitude.hush : Self.amplitude.room
+            dst[i] += level * Float(sin(2 * .pi * 220 * Double(f) / rate))
+        }
     }
 }

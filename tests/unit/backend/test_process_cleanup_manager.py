@@ -7,6 +7,7 @@ from enum import Enum
 from types import SimpleNamespace
 from unittest.mock import Mock
 
+import psutil
 import pytest
 
 from backend.process_cleanup_manager import (
@@ -167,3 +168,48 @@ async def test_trigger_gcp_spot_vm_with_cpu_context_escalates_urgency(monkeypatc
     assert captured["request_vm"]["trigger"] == "cpu_pressure"
     assert captured["request_vm"]["urgency"] == "critical"
     assert captured["request_vm"]["memory_percent"] == 60.0
+
+
+class _Proc:
+    """A stand-in process: its second reading is its CPU use since the first."""
+
+    def __init__(self, pid, cpu, gone_at=None):
+        self.pid, self.cpu, self.gone_at, self.asked = pid, cpu, gone_at, []
+
+    def cpu_percent(self, interval):
+        self.asked.append(interval)
+        if len(self.asked) == self.gone_at:
+            raise psutil.NoSuchProcess(self.pid)
+        return 0.0 if len(self.asked) == 1 else self.cpu
+
+    def __getattr__(self, name):
+        answers = {"name": "p", "cmdline": ["p"], "create_time": 0.0, "memory_percent": 1.0,
+                   "memory_info": SimpleNamespace(rss=1024 * 1024)}
+        if name not in answers:
+            raise AttributeError(name)
+        return lambda: answers[name]
+
+
+@pytest.mark.parametrize("scan", ["_find_high_cpu_processes", "_find_jarvis_processes"])
+def test_a_scan_waits_one_interval_however_many_processes_there_are(monkeypatch, tmp_path, scan):
+    procs = [_Proc(1, 90.0), _Proc(2, 80.0, gone_at=1), _Proc(3, 70.0, gone_at=2)]
+    procs += [_Proc(pid, 60.0) for pid in range(4, 50)]
+    slept = []
+    monkeypatch.setattr("backend.process_cleanup_manager.time.sleep", slept.append)
+    monkeypatch.setattr("backend.process_cleanup_manager.psutil.process_iter", lambda *_a: iter(procs))
+    manager = _make_manager(tmp_path)
+    manager.config = {"cpu_threshold_single": 50.0}
+    monkeypatch.setattr(manager, "_is_jarvis_process", lambda proc: True)
+    found = {p["pid"]: p["cpu_percent"] for p in getattr(manager, scan)()}
+    assert found == {1: 90.0, **{pid: 60.0 for pid in range(4, 50)}}
+    assert slept == [0.1]
+    assert all(set(p.asked) == {None} for p in procs)
+
+
+def test_a_scan_that_finds_nothing_waits_for_nothing(monkeypatch, tmp_path):
+    slept = []
+    monkeypatch.setattr("backend.process_cleanup_manager.time.sleep", slept.append)
+    monkeypatch.setattr("backend.process_cleanup_manager.psutil.process_iter", lambda *_a: iter([_Proc(1, 90.0)]))
+    manager = _make_manager(tmp_path)
+    monkeypatch.setattr(manager, "_is_jarvis_process", lambda proc: False)
+    assert manager._find_jarvis_processes() == [] and slept == []

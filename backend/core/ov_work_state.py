@@ -85,6 +85,48 @@ def read(path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
         return None
 
 
+# -- how long O+V needs to end ----------------------------------------------------------------------------
+#
+# O+V composes its own teardown budget from the work its teardown is configured to do. The kernel must not
+# import the engine to ask, so O+V says it here once it is up, and the kernel's deadline rests on it
+# (``core.ov_stop``). ``pid`` is O+V itself, not the tether the kernel holds.
+
+TEARDOWN_NAME = "teardown.json"
+
+
+def teardown_path() -> Path:
+    """Beside the work state (StateDirs ``data``)."""
+    return state_path().parent / TEARDOWN_NAME
+
+
+def publish_teardown(budget_s: float, *, path: Optional[Path] = None) -> bool:
+    """O+V says how long its own teardown may take. Blocking. True when written. NEVER raises."""
+    try:
+        import os
+        from backend.core.kernel_runtime_identity import write_private_json
+        if not _number(budget_s) or not 0 < budget_s < float("inf"):
+            raise ValueError(f"not a teardown budget: {budget_s!r}")
+        write_private_json(path if path is not None else teardown_path(),
+                           {"budget_s": float(budget_s), "pid": os.getpid(), "at": time.time()})
+        return True
+    except Exception:  # noqa: BLE001 -- the kernel then uses the policy's own value
+        logger.debug("[OvWorkState] teardown budget not published", exc_info=True)
+        return False
+
+
+def read_teardown(path: Optional[Path] = None) -> Optional[Dict[str, Any]]:
+    """What O+V last published, or None (nothing, unreadable, not of the shape). Blocking."""
+    import json
+    try:
+        found = json.loads(Path(path if path is not None else teardown_path()).read_text())
+        budget, pid, at = found.get("budget_s"), found.get("pid"), found.get("at")
+        if not _number(budget) or not 0 < budget < float("inf") or not _whole(pid, 1) or not _number(at):
+            return None
+        return {"budget_s": float(budget), "pid": pid, "at": float(at)}
+    except Exception:  # noqa: BLE001
+        return None
+
+
 # -- the kernel's answer: the burst grant ---------------------------------------------------------------
 #
 # What the kernel did with O+V's request, the other way across the same
@@ -256,10 +298,7 @@ class WorkState:
 
     def _say(self, count: int, epoch: int) -> None:
         """Write *count* off the event loop when one runs here, else now."""
-        try:
-            asyncio.get_running_loop().run_in_executor(None, self._write, count, epoch)
-        except RuntimeError:
-            self._write(count, epoch)
+        _off_the_loop(self._write, count, epoch)
 
     def start(self) -> None:
         """Say that nothing works yet: a fresh O+V's first word."""
@@ -302,11 +341,22 @@ class WorkState:
 _INSTALLED: Optional[WorkState] = None
 
 
-def install() -> Optional[WorkState]:
+def _off_the_loop(write: Callable[..., Any], *args: Any) -> None:
+    """Call *write* on a worker when an event loop runs here, else now."""
+    try:
+        asyncio.get_running_loop().run_in_executor(None, write, *args)
+    except RuntimeError:
+        write(*args)
+
+
+def install(*, teardown_s: Optional[float] = None) -> Optional[WorkState]:
     """In O+V's process: observe every operation's phase and say the work
-    state (module docstring). Once per process; None when the policy does
-    not hold. NEVER raises."""
+    state (module docstring), and how long its teardown may take
+    (*teardown_s*, :func:`publish_teardown`). Once per process; None when the
+    policy does not hold. NEVER raises."""
     global _INSTALLED
+    if teardown_s is not None:
+        _off_the_loop(publish_teardown, teardown_s)
     if _INSTALLED is not None:
         return _INSTALLED
     try:

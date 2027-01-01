@@ -44,6 +44,7 @@ func reverberant(_ x: [Float], taps: [(Int, Float)]) -> [Float] {
     return y
 }
 
+extension OneAtATime {
 struct TapAlignmentTests {
     @Test(arguments: [0, 48, -48, 330, -330, 5_024])                      // 0, ±3 ms, ±20.6 ms, 314 ms
     func theDelayBetweenTheTapsIsFoundWhereItIs(_ d: Int) {
@@ -81,6 +82,24 @@ struct TapAlignmentTests {
         #expect(e?.atEdge == true || (e?.psr ?? 0) < 6, "\(String(describing: e))")
     }
 
+    /// A click, and the same click 100 samples on, in 128: the transform must
+    /// have room for the search, or 100 late reads as 28 early.
+    @Test(arguments: [1, 128]) func aLongSearchNeverWrapsRound(_ count: Int) {
+        var early = [Float](repeating: 0, count: count), late = [Float](repeating: 0, count: 128)
+        early[0] = 0.001; late[100] = 0.001                               // and however quiet
+        #expect(GccPhat.estimate(reference: early, signal: late, maxLag: 100)?.lag == 100)
+    }
+
+    /// A delay between two samples is shared by two neighbours: neither counts
+    /// against the other, and a frequency the click does not have says nothing.
+    @Test func aDelayBetweenTwoSamplesIsOnePeak() {
+        var late = [Float](repeating: 0, count: 64)
+        late[10] = 1; late[11] = 1
+        let e = GccPhat.estimate(reference: [1], signal: late, maxLag: 20)
+        #expect(e?.lag == 10 || e?.lag == 11)
+        #expect(abs((e?.psr ?? 0) - 10.94) < 0.2, "\(String(describing: e))")
+    }
+
     @Test func silenceOrTooLittleAudioSaysNothing() {
         let quiet = [Float](repeating: 0, count: 16_000)
         #expect(GccPhat.estimate(reference: quiet, signal: quiet, maxLag: 100) == nil)
@@ -92,7 +111,7 @@ struct TapAlignmentTests {
     /// Two taps with nothing in common -- headphones (the speech never
     /// reached this microphone), a mute, the TV on one side only: the PSR of
     /// unrelated audio. The policy's bar (`tap_alignment_min_psr`) sits above
-    /// this null; the learner never moves on it.
+    /// this null.
     @Test func unrelatedAudioStaysUnderThePolicyBar() {
         var worst = 0.0
         for seed in 1...40 {
@@ -120,56 +139,6 @@ struct TapAlignmentTests {
         print("TAP_ALIGNMENT_REAL_PSR noise=\(noise) psr=\(e?.psr ?? -1)")
     }
 
-    // MARK: the learner
-
-    func learner(agreeing: Int = 3, alignmentMs: Double = 0, basis: TapAlignmentBasis = .configured) -> TapAlignmentLearner {
-        TapAlignmentLearner(policy: TapAlignmentPolicy(minPsr: 10, agreeing: agreeing), toleranceMs: 2,
-                            alignmentMs: alignmentMs, basis: basis)
-    }
-
-    func est(_ lagMs: Double, psr: Double = 40, edge: Bool = false) -> GccPhat.Estimate {
-        GccPhat.Estimate(lag: Int((lagMs * 16).rounded()), psr: psr, atEdge: edge)
-    }
-
-    @Test func theAlignmentMovesOnlyWhenEnoughTurnsAgree() {
-        var l = learner()
-        #expect(l.observe(est(-20), sampleRate: 16_000) == nil)
-        #expect(l.observe(est(-21), sampleRate: 16_000) == nil)
-        #expect(l.observe(est(-20.5), sampleRate: 16_000) == -20.5)
-        #expect(l.alignmentMs == -20.5 && l.basis == .learned && l.recent.isEmpty)
-    }
-
-    @Test func turnsThatDisagreeOrAreUnsureMoveNothing() {
-        var l = learner()
-        _ = l.observe(est(-20), sampleRate: 16_000)
-        _ = l.observe(est(140), sampleRate: 16_000)                       // noise fits land anywhere
-        #expect(l.observe(est(-20), sampleRate: 16_000) == nil && l.alignmentMs == 0)
-        #expect(l.observe(est(-20, psr: 3), sampleRate: 16_000) == nil && l.refused == 1)
-        #expect(l.recent.count == 3)
-    }
-
-    @Test func aResidualIsAddedToTheAlignmentItWasCutWith() {
-        var l = learner(agreeing: 2, alignmentMs: -300, basis: .probe)
-        _ = l.observe(est(-14), sampleRate: 16_000)
-        #expect(l.observe(est(-14), sampleRate: 16_000) == -314)
-    }
-
-    @Test func aDriftedRouteIsLearnedAgainAndASteadyOneIsLeftAlone() {
-        var l = learner(agreeing: 2, alignmentMs: -20, basis: .learned)
-        _ = l.observe(est(0.5), sampleRate: 16_000)
-        #expect(l.observe(est(0.5), sampleRate: 16_000) == nil)          // within half the tolerance: settled
-        _ = l.observe(est(-12), sampleRate: 16_000)
-        #expect(l.observe(est(-12), sampleRate: 16_000) == -32)          // moved (a Bluetooth reconnect)
-    }
-
-    @Test func aPeakAtTheEdgeOfTheSampleIsNoMeasurement() {
-        var l = learner(agreeing: 1)
-        #expect(l.observe(est(-500, psr: 400, edge: true), sampleRate: 16_000) == nil)
-        #expect(l.refused == 1 && l.recent.isEmpty && l.alignmentMs == 0)
-        #expect(l.observe(est(-20), sampleRate: 16_000) == -20)                 // one agreeing turn is enough here
-        #expect(TapAlignmentPolicy(minPsr: 1, agreeing: 0).agreeing == 1)       // never fewer than one
-    }
-
     // MARK: the route
 
     @Test func aRouteIsBothDevicesTheirTransportsAndBothRates() {
@@ -183,38 +152,5 @@ struct TapAlignmentTests {
                         inputDevice: "Mic", outputDevice: "Speakers")
         #expect(f.routeKey == "Mic||Speakers||48000|48000")                         // no UID: the names
     }
-
-    // MARK: the store
-
-    @Test func aRouteStartsFromWhatWasLearnedThenTheProbeThenTheConfiguration() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tapalign-start-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let start = { TapAlignmentStore.starting(dir, route: "r", inputDevice: "Mic", configured: -1) }
-        #expect(start() == (-1, .configured))
-        SplitTapLedger.append(directory: dir, device: "Mic", alignmentMs: -20.5, driftPpm: 0, correlation: 0.3)
-        SplitTapLedger.append(directory: dir, device: "Other", alignmentMs: -99, driftPpm: 0, correlation: 0.3)
-        #expect(start() == (-20.5, .probe))
-        TapAlignmentStore.save(dir, route: "r", alignmentMs: -21, turns: 3)
-        TapAlignmentStore.save(dir, route: "elsewhere", alignmentMs: -314, turns: 3)
-        #expect(start() == (-21, .learned))
-    }
-
-    @Test func eachRouteKeepsItsOwnAlignmentOwnerOnly() throws {
-        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("tapalign-\(UUID().uuidString)")
-        defer { try? FileManager.default.removeItem(at: dir) }
-        #expect(TapAlignmentStore.alignment(dir, route: "a") == nil)
-        #expect(TapAlignmentStore.save(dir, route: "a", alignmentMs: -20.5, turns: 3))
-        #expect(TapAlignmentStore.save(dir, route: "b", alignmentMs: -314, turns: 4))
-        #expect(TapAlignmentStore.save(dir, route: "a", alignmentMs: -21, turns: 5))
-        #expect(TapAlignmentStore.alignment(dir, route: "a") == -21 && TapAlignmentStore.alignment(dir, route: "b") == -314)
-        let mode = try FileManager.default.attributesOfItem(atPath: TapAlignmentStore.url(dir).path)[.posixPermissions] as? Int
-        #expect(mode == 0o600)
-        let left = try FileManager.default.contentsOfDirectory(atPath: dir.path).filter { $0.hasPrefix(".") }
-        #expect(left.isEmpty)                                              // no temporary file left behind
-        try Data("not json".utf8).write(to: TapAlignmentStore.url(dir))
-        #expect(TapAlignmentStore.load(dir).isEmpty)
-        try Data(#"{"schema":"tap_alignment.0","routes":{"a":{"raw_minus_processed_ms":-5,"turns":3,"at":"x"}}}"#.utf8)
-            .write(to: TapAlignmentStore.url(dir))
-        #expect(TapAlignmentStore.load(dir).isEmpty)                         // another schema is not this one
-    }
+}
 }

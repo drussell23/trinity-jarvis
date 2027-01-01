@@ -427,7 +427,7 @@ def test_source_dw_models_for_route_consults_holder_first() -> None:
         ProviderTopology,
     )
     src = inspect.getsource(ProviderTopology.dw_models_for_route)
-    holder_idx = src.index("get_dynamic_catalog")
+    holder_idx = src.index("_catalog_ranked(")
     yaml_idx = src.index("self.routes.get")
     assert holder_idx < yaml_idx, (
         "dynamic catalog branch must fire before YAML fallback"

@@ -23,6 +23,9 @@ run loop and writes one JSON line per change:
   {"event":"displays_changed","displays":[{"id":1,"name":"Built-in Retina Display",
    "frame":[x,y,w,h],"visible":[x,y,w,h],"main":true,"scale":2.0}, ...]}   (also in "state")
 
+  {"event":"ax_on"|"ax_refused"|"ax_changed"|"ax_found"|"ax_slow", ...}   the Accessibility reader, off until
+                                     the kernel turns it on (``ax_desk``)
+
 Where each comes from -- nothing here polls:
   * NSWorkspace notifications: an app activated, launched, terminated; the
     active Space changed.
@@ -131,6 +134,33 @@ def _num_env(name: str, default: float) -> float:
         return default
 
 
+def displays_info() -> List[Dict[str, Any]]:
+    """Every display: its id, NAME (JARVIS's own virtual display is told
+    apart by it), frame and the part not under the menu bar or Dock -- in
+    global points with a top-left origin, as window frames are."""
+    import Quartz
+    from AppKit import NSScreen
+
+    screens = list(NSScreen.screens() or ())
+    if not screens:
+        return []
+    top = screens[0].frame().size.height        # the primary screen: the origin's display
+    main = int(Quartz.CGMainDisplayID())
+    out = []
+    for screen in screens:
+        number = screen.deviceDescription().get("NSScreenNumber")
+        f, v = screen.frame(), screen.visibleFrame()
+        flip = lambda r: [int(r.origin.x), int(top - (r.origin.y + r.size.height)),  # noqa: E731
+                          int(r.size.width), int(r.size.height)]
+        out.append({"id": int(number) if number is not None else None,
+                    "name": str(screen.localizedName() or ""), "frame": flip(f), "visible": flip(v),
+                    "main": int(number or 0) == main,
+                    # Pixels per point, as the display renders now (a HiDPI
+                    # mode is 2.0, a 1x virtual screen 1.0): read, never assumed.
+                    "scale": float(screen.backingScaleFactor())})
+    return out
+
+
 def main() -> None:  # noqa: C901 -- one run loop, its handlers beside it
     try:
         import objc
@@ -176,31 +206,8 @@ def main() -> None:  # noqa: C901 -- one run loop, its handlers beside it
         return {"app": str(app.localizedName() or ""), "pid": int(app.processIdentifier()),
                 "bundle": str(app.bundleIdentifier() or "")}
 
+    from backend.ghost_hands.ax_desk import AxDesk, Running
     from backend.ghost_hands.ax_windows import describe
-    from AppKit import NSScreen
-
-    def displays_info() -> List[Dict[str, Any]]:
-        """Every display: its id, NAME (JARVIS's own virtual display is told
-        apart by it), frame and the part not under the menu bar or Dock -- in
-        global points with a top-left origin, as window frames are."""
-        screens = list(NSScreen.screens() or ())
-        if not screens:
-            return []
-        top = screens[0].frame().size.height        # the primary screen: the origin's display
-        main = int(Quartz.CGMainDisplayID())
-        out = []
-        for screen in screens:
-            number = screen.deviceDescription().get("NSScreenNumber")
-            f, v = screen.frame(), screen.visibleFrame()
-            flip = lambda r: [int(r.origin.x), int(top - (r.origin.y + r.size.height)),  # noqa: E731
-                              int(r.size.width), int(r.size.height)]
-            out.append({"id": int(number) if number is not None else None,
-                        "name": str(screen.localizedName() or ""), "frame": flip(f), "visible": flip(v),
-                        "main": int(number or 0) == main,
-                        # Pixels per point, as the display renders now (a HiDPI
-                        # mode is 2.0, a 1x virtual screen 1.0): read, never assumed.
-                        "scale": float(screen.backingScaleFactor())})
-        return out
 
     def front_window(pid: Optional[int]) -> Dict[str, Any]:
         """The front app's window: title, frame and id (``ax_windows.describe``,
@@ -303,6 +310,10 @@ def main() -> None:  # noqa: C901 -- one run loop, its handlers beside it
             state["displays_said"] = displays
             emit({"event": "displays_changed", "displays": displays})
 
+    ax = AxDesk(emit, AppHelper.callAfter, lambda: [
+        Running(int(a.processIdentifier()), str(a.bundleIdentifier() or ""), a.activationPolicy() == 0 and not a.isHidden())
+        for a in workspace.runningApplications()], trusted)
+
     class Watcher(NSObject):
         def activated_(self, note: Any) -> None:
             app = note.userInfo().get("NSWorkspaceApplicationKey")
@@ -312,6 +323,7 @@ def main() -> None:  # noqa: C901 -- one run loop, its handlers beside it
             # Its window may be ordered in only after it activated: looked at
             # again once things are quiet (said only if it changed).
             schedule_window_event()
+            ax.look(info["pid"])
 
         def launched_(self, note: Any) -> None:
             emit({"event": "app_launched", **describe_app(note.userInfo().get("NSWorkspaceApplicationKey"))})
@@ -320,9 +332,11 @@ def main() -> None:  # noqa: C901 -- one run loop, its handlers beside it
             info = describe_app(note.userInfo().get("NSWorkspaceApplicationKey"))
             unwatch(info["pid"])
             emit({"event": "app_terminated", **info})
+            ax.look()
 
         def spaceChanged_(self, note: Any) -> None:
             emit({"event": "space_changed"})
+            ax.look()
 
         def screensSlept_(self, note: Any) -> None:
             emit({"event": "screens_slept"})
@@ -339,6 +353,7 @@ def main() -> None:  # noqa: C901 -- one run loop, its handlers beside it
         def windowQuiet_(self, timer: Any) -> None:
             state["pending"] = None
             emit_window("window_changed", front())
+            ax.look()
 
     watcher = Watcher.alloc().init()
 
@@ -392,10 +407,14 @@ def main() -> None:  # noqa: C901 -- one run loop, its handlers beside it
             elif cmd.get("cmd") in ("watch_app", "unwatch_app") and isinstance(cmd.get("pid"), int):
                 act, pid = (watch if cmd["cmd"] == "watch_app" else unwatch), cmd["pid"]
                 AppHelper.callAfter(lambda act=act, pid=pid: act(pid))
+            else:
+                AppHelper.callAfter(ax.take, cmd)
         os._exit(0)
 
     threading.Thread(target=commands, name="desktop-watcher-stdin", daemon=True).start()
-    observe(describe_app(workspace.frontmostApplication())["pid"])
+    in_front = describe_app(workspace.frontmostApplication())["pid"]
+    observe(in_front)
+    ax.look(in_front)
     emit(state_event())
     AppHelper.runEventLoop(installInterrupt=False)
 

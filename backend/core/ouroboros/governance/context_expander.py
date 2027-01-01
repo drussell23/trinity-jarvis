@@ -213,7 +213,7 @@ class ContextExpander:
             external_docs = self._parse_doc_requests(raw)
             if external_docs and self._doc_fetcher is not None:
                 try:
-                    doc_results = await self._doc_fetcher.fetch_package_docs(external_docs)
+                    doc_results = await self._doc_fetcher.fetch_package_docs(external_docs, op_id=ctx.op_id)
                     _doc_texts = []
                     for dr in doc_results:
                         if dr.success and dr.text:
@@ -245,7 +245,7 @@ class ContextExpander:
             if search_queries and self._web_search is not None:
                 try:
                     for query in search_queries[:2]:  # Max 2 searches per round
-                        search_response = await self._web_search.search_and_fetch(query)
+                        search_response = await self._web_search.search_and_fetch(query, op_id=ctx.op_id)
                         if search_response.results:
                             _search_text = self._web_search.format_for_prompt(search_response)
                             _existing = getattr(ctx, "strategic_memory_prompt", "") or ""

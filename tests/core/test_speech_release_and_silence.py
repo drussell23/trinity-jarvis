@@ -277,3 +277,16 @@ def test_every_step_is_watched_and_released_by_the_same_contract():
     assert "action_speech.watch()" in before and "await action_speech.cleared()" in before
     after = source[source.index("async def after_step"):]
     assert after.index("action_speech.unwatch()") < after.index("rec = self._rec(index)")
+
+
+async def test_the_cue_is_in_the_turns_trace_as_the_watchdogs():
+    """What reads the reply later tells a line said DURING the work from the answer."""
+    speech, said = gate()
+    async with tt.turn("audiod-cue-1", text="look at my screen"):
+        with sp.bound(speech):
+            await speech.cleared()
+            speech.watch()
+            await asyncio.sleep(0.4)
+        kept = tt.as_record(tt._of("audiod-cue-1"))["feedback"]
+    assert said == ["Still working on that."]
+    assert [(c["stage"], c["said"], c["text"]) for c in kept] == [(sp.WORKING, True, said[0])]

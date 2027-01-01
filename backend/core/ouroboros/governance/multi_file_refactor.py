@@ -29,6 +29,7 @@ Environment Variables
     Overall timeout for a refactor execution (default: 120).
 """
 from __future__ import annotations
+from backend.core import ref_prefixes
 
 try:
     from backend.core.state_dirs import get as _state_dirs
@@ -245,7 +246,7 @@ class _CheckpointStore:
 
         Returns the checkpoint ID.
         """
-        cp_id = f"cp-{plan_id[:12]}-{int(time.time())}"
+        cp_id = f"{ref_prefixes.REFACTOR_CHECKPOINT}{plan_id[:12]}-{int(time.time())}"
         cp_dir = self._base_dir / cp_id
         cp_dir.mkdir(parents=True, exist_ok=True)
 

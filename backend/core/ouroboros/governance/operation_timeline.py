@@ -83,6 +83,7 @@ from typing import Any, Dict, List, Mapping, Optional, Tuple
 from backend.core.ouroboros.governance.cross_process_jsonl import (
     flock_append_line,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.OperationTimeline")
 
@@ -101,7 +102,7 @@ TIMELINE_SCHEMA_VERSION: str = "timeline.1"
 #: Monotonic operator-facing ref handle prefix. Free prefix per the §42
 #: ref-table (t-/d-/o-/n-/p-/q-/b- are taken). Never reused; the counter
 #: is never reset within a process lifetime.
-REF_PREFIX: str = "r-"
+REF_PREFIX: str = ref_prefixes.TIMELINE
 
 OPERATION_TIMELINE_ENABLED_ENV_VAR: str = "JARVIS_OPERATION_TIMELINE_ENABLED"
 OPERATION_TIMELINE_PATH_ENV_VAR: str = "JARVIS_OPERATION_TIMELINE_PATH"

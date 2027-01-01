@@ -273,12 +273,10 @@ class RiskEngine:
         # added under governance/ hereafter. Refactor-proof by construction.
         "ouroboros/governance/",
         # Kernel-adjacent lifecycle modules that live OUTSIDE the governance
-        # package but are still O+V's own body.
+        # package but are still O+V's own body. The daemon engine is gone
+        # (2026-12-29); the prefix still covers daemon_narrator.py, and
+        # keeps a candidate from writing a second engine under the old name.
         "ouroboros/daemon",
-        "ouroboros/vital_scan",
-        "ouroboros/spinal_cord",
-        "ouroboros/rem_sleep",
-        "ouroboros/rem_epoch",
         # The operator's surfaces, also O+V's own body: battle_test holds the
         # approval path (the Sentinel consult, the Iron Gate prompt) and cli
         # arms Sentinel mode. A candidate editing either reaches for the hand
@@ -369,6 +367,17 @@ class RiskEngine:
             self._ENV_EXTRA_KERNEL
         )
 
+    def _kernel_closed(self, file_strs) -> bool:
+        """Whether a change of *file_strs* touches the kernel and is blocked
+        for it. A sentinel the environment adds always blocks."""
+        if self._matches_any(file_strs, self._env_extra_sentinels(self._ENV_EXTRA_KERNEL)):
+            return True
+        hits = [f for f in file_strs if self._matches_any([f], self._KERNEL_SENTINELS_BASE)]
+        if not hits:
+            return False
+        from backend.core.ouroboros.governance.self_landing import startup_open
+        return not startup_open(hits)
+
     def _self_mod_sentinels(self) -> tuple:
         return self._SELF_MOD_SENTINELS_BASE + self._env_extra_sentinels(
             self._ENV_EXTRA_SELF_MOD
@@ -455,8 +464,10 @@ class RiskEngine:
         Returns a :class:`RiskClassification` when the op touches the immune
         surface, else ``None`` (fall through to the ordinary rules).
         """
-        # Kernel — unconditionally BLOCKED for EVERY source.
-        if self._matches_any(file_strs, self._kernel_sentinels()):
+        # Kernel — BLOCKED for EVERY source, but for the files JARVIS starts
+        # with that the operator's policy opens while a broken start is put
+        # back (self_landing.startup_open, 2026-12-31).
+        if self._kernel_closed(file_strs):
             return RiskClassification(
                 tier=RiskTier.BLOCKED,
                 reason_code=self._selfmod_reason(source, "touches_kernel"),

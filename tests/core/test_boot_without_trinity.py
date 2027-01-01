@@ -173,21 +173,14 @@ def test_each_complexity_is_answered_by_its_own_policy_job() -> None:
 #: through the seam. Measured 2026-12-16 after prime_router left it.
 UNHELD_CLIENT_BUILDERS = frozenset({
     "backend/autonomy/autonomous_agent.py",
-    "backend/autonomy/hardware_control.py",
-    "backend/chatbots/claude_chatbot.py",
-    "backend/chatbots/claude_vision_chatbot.py",
     "backend/context_intelligence/handlers/predictive_query_handler.py",
     "backend/context_intelligence/managers/ocr_strategy_manager.py",
     "backend/intelligence/unified_model_serving.py",
-    "backend/system_control/claude_command_interpreter.py",
     "backend/vision/claude_vision_analyzer_main.py",
     "backend/vision/memory_efficient_vision_analyzer.py",
     "backend/vision/omniparser_core.py",
     "backend/vision/optimized_claude_vision.py",
     "backend/vision/screen_capture_fallback.py",
-    "backend/voice/jarvis_voice.py",
-    "backend/voice/ml_enhanced_voice_system.py",
-    "backend/voice/voice_ml_trainer.py",
     "backend/voice_unlock/security/visual_context_integration.py",
 })
 

@@ -154,7 +154,7 @@ def test_background_excludes_above_max_price(
 ) -> None:
     snap = _snapshot(
         _card("v/cheap-7B", params_b=7.0, out_price=0.30),
-        _card("v/medium-7B", params_b=7.0, out_price=0.80),  # over $0.50
+        _card("v/medium-7B", params_b=7.0, out_price=2.80),  # over $2.50 (the policy's limit)
     )
     outcome = DwCatalogClassifier().classify(snap, isolated_ledger)
     assert "v/cheap-7B" in outcome.for_route("background")

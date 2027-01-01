@@ -17,12 +17,43 @@ from backend.core.ouroboros.battle_test.op_block_buffer import (
 )
 
 
+def _fresh_state():
+    from backend.core import event_spine
+    from backend.core.ouroboros.governance import op_events
+    reset_default_buffer_for_tests()
+    event_spine.reset_for_tests()
+    op_events.reset_for_tests()
+
+
 @pytest.fixture(autouse=True)
-def clean(monkeypatch: pytest.MonkeyPatch):
+def clean(monkeypatch: pytest.MonkeyPatch, tmp_path, request):
+    """Every o-N comes from the event spine's counter (the only minter of
+    o- numbers), so a test of numbered blocks runs on a real spine over a
+    folder of its own; a test named ``..._without_a_spine_...`` runs
+    without one."""
+    from backend.core import event_spine
     monkeypatch.delenv(BUFFER_SIZE_ENV_VAR, raising=False)
-    reset_default_buffer_for_tests()
+    _fresh_state()
+    if "without_a_spine" not in request.node.name:
+        monkeypatch.setattr(event_spine, "directory", lambda: tmp_path / "event_spine")
+        assert event_spine.attach("ov") is not None
     yield
-    reset_default_buffer_for_tests()
+    _fresh_state()
+
+
+def test_without_a_spine_a_block_is_named_by_its_op_id_never_an_invented_number():
+    buf = OpBlockBuffer(capacity=10)
+    assert buf.start_op("op-x").ref == "op-x"
+    assert buf.lookup("op-x") is not None and buf.lookup("o-1") is None
+
+
+def test_without_a_spine_an_op_that_writes_again_replaces_its_own_block():
+    buf = OpBlockBuffer(capacity=10)
+    buf.start_op("op-x")
+    buf.commit("op-x", summary_line="first")
+    again = buf.start_op("op-x")
+    assert again.ref == "op-x" and [b.ref for b in buf.find_by_op_id("op-x")] == ["op-x"]
+    assert buf.lookup("op-x").state is OpBlockState.BUFFERING
 
 
 # ===========================================================================

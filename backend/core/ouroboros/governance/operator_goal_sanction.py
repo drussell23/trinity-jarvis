@@ -482,6 +482,23 @@ def withdraw_goal(
 # ---------------------------------------------------------------------------
 
 
+def refusal_of(goal_id: str, target_files: Sequence[str]) -> str:
+    """Why the signed goal *goal_id* may not run over *target_files* now ("" when
+    it may), in the word of the cage's own verifier. NEVER raises."""
+    try:
+        from backend.core.ouroboros.governance.delegated_provenance import (
+            CLAIM_KIND_ROADMAP_READER, verify_provenance_claim,
+        )
+        gid, targets = str(goal_id or "").strip(), normalize_target_files(target_files)
+        if not gid or not targets:
+            return "no_goal_or_files"
+        found = verify_provenance_claim({"kind": CLAIM_KIND_ROADMAP_READER, "goal_id": gid},
+                                        source="roadmap", file_strs=targets)
+        return "" if found.valid else (found.reason or "refused")
+    except Exception as exc:  # noqa: BLE001
+        return f"verifier_fault:{type(exc).__name__}"
+
+
 def build_scoped_envelope(
     *,
     goal_id: str,
@@ -508,39 +525,20 @@ def build_scoped_envelope(
     injection then does not happen and the cockpit says why, rather than
     submitting an op the cage will silently block. NEVER raises."""
     try:
-        gid = str(goal_id or "").strip()
-        targets = normalize_target_files(target_files)
-        if not gid or not targets:
+        # Fail closed at INJECTION, not silently at classify: only an envelope
+        # the cage's OWN verifier accepts for THESE files is built.
+        gid, targets = str(goal_id or "").strip(), normalize_target_files(target_files)
+        refused = refusal_of(gid, targets)
+        if refused:
+            logger.warning("[OperatorGoalSanction] goal %s was not started: %s", gid or "?", refused)
             return None
-        from backend.core.ouroboros.governance.delegated_provenance import (
-            claim_for_goal,
-            verify_provenance_claim,
-        )
-        from backend.core.ouroboros.governance.intake.intent_envelope import (
-            make_envelope,
-        )
-        claim = claim_for_goal(gid)
-        if claim is None:
-            # Feature off or empty id — no pointer to present, so a governance
-            # target would be refused. Fail closed.
-            return None
-        # Fail-closed at INJECTION, not silently at classify: only build the
-        # envelope if the cage's OWN verifier accepts this claim for THESE
-        # files. A goal that was never signed, expired, or whose scope does
-        # not cover a target is rejected here so the cockpit can say why,
-        # rather than dispatching an op that dies three phases downstream.
-        _v = verify_provenance_claim(claim, source="roadmap", file_strs=targets)
-        if not getattr(_v, "valid", False):
-            logger.info(
-                "[OperatorGoalSanction] inject refused goal=%s reason=%s",
-                gid, getattr(_v, "reason", "?"),
-            )
-            return None
+        from backend.core.ouroboros.governance.delegated_provenance import claim_for_goal
+        from backend.core.ouroboros.governance.intake.intent_envelope import make_envelope
         evidence: Dict[str, Any] = dict(extra_evidence or {})
         evidence.update({
             "operator_goal": True,
             "goal_id": gid,
-            "provenance": claim,
+            "provenance": claim_for_goal(gid),
         })
         return make_envelope(
             source="roadmap",
@@ -655,5 +653,6 @@ __all__ = [
     "build_scoped_envelope",
     "cockpit_signing_enabled",
     "normalize_target_files",
+    "refusal_of",
     "withdraw_goal",
 ]

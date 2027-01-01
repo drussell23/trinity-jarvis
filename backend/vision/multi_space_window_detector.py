@@ -160,7 +160,7 @@ class MultiSpaceWindowDetector:
 
         # Try Yabai first for most accurate data
         try:
-            from .yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
 
             yabai_detector = get_yabai_detector()
             if yabai_detector.is_available():
@@ -314,7 +314,7 @@ class MultiSpaceWindowDetector:
             Comprehensive window information across all spaces
         """
         try:
-            from .yabai_space_detector import parallel_workspace_query_async
+            from backend.vision.yabai_space_detector import parallel_workspace_query_async
 
             # Use the new parallel async query
             yabai_summary = await parallel_workspace_query_async(
@@ -490,13 +490,13 @@ class MultiSpaceWindowDetector:
         """
         visible_space_ids = []
         try:
-            from .yabai_space_detector import get_shadow_display_index
+            from backend.vision.yabai_space_detector import get_shadow_display_index
             ghost_display_index = get_shadow_display_index()
         except ImportError:
             ghost_display_index = int(os.getenv("JARVIS_SHADOW_DISPLAY", "2"))
 
         try:
-            from .yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
 
             yabai_detector = get_yabai_detector()
             if yabai_detector.is_available():
@@ -569,13 +569,13 @@ class MultiSpaceWindowDetector:
         """
         visible_space_ids = []
         try:
-            from .yabai_space_detector import get_shadow_display_index
+            from backend.vision.yabai_space_detector import get_shadow_display_index
             ghost_display_index = get_shadow_display_index()
         except ImportError:
             ghost_display_index = int(os.getenv("JARVIS_SHADOW_DISPLAY", "2"))
 
         try:
-            from .yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
 
             yabai_detector = get_yabai_detector()
             if yabai_detector.is_available():
@@ -633,7 +633,7 @@ class MultiSpaceWindowDetector:
         displays = {}
 
         try:
-            from .yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
 
             yabai_detector = get_yabai_detector()
             if yabai_detector.is_available():

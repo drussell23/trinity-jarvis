@@ -59,6 +59,8 @@ class Policy:
     cold_prompt_tokens: int = 0
     cold_widen: float = 1.0
     immediate_asked_lanes: str = ""
+    #: A call is held at its predicted cost times this, never above its ceiling; it settles at what it cost.
+    reserve_safety_factor: float = 1.0
     #: Jobs (a name, or its prefix before a colon) always held at their ceiling: speculative or
     #: preemptible calls whose cancelled leg must never be held below what it can cost.
     hold_at_ceiling: Tuple[str, ...] = ()
@@ -106,11 +108,13 @@ def policy() -> Policy:
             cold_output_tokens=int(cold["output_tokens"]),
             cold_prompt_tokens=int(cold["prompt_tokens"]),
             cold_widen=float(cold["widen"]),
+            reserve_safety_factor=float(raw["reserve_safety_factor"]),
             immediate_asked_lanes=str(raw.get("immediate_asked_lanes") or ""),
             hold_at_ceiling=tuple(str(j) for j in (raw.get("hold_at_ceiling") or ()) if str(j)),
         )
         sound = (0.0 < read.reserve_quantile <= 1.0 and read.min_samples >= 1 and read.history >= read.min_samples
-                 and read.cold_output_tokens > 0 and read.cold_prompt_tokens >= 0 and read.cold_widen >= 1.0)
+                 and read.cold_output_tokens > 0 and read.cold_prompt_tokens >= 0 and read.cold_widen >= 1.0
+                 and 1.0 <= read.reserve_safety_factor < math.inf)
         return read if sound else Policy()
     except Exception:  # noqa: BLE001 -- no policy: nothing is predicted
         return Policy()
@@ -224,7 +228,7 @@ async def estimate(price: Any, *, job: str, prompt_tokens: int, max_output_token
     usd = price.upper_bound(prompt_tokens, output, mode, cache_write_ttl)
     if usd is None:
         return whole
-    return Estimate(price.provider, price.model, wanted, usd, ceiling, prompt_tokens, output, max_output_tokens,
+    return Estimate(price.provider, price.model, wanted, min(ceiling, usd * pol.reserve_safety_factor), ceiling, prompt_tokens, output, max_output_tokens,
                     basis, samples)
 
 

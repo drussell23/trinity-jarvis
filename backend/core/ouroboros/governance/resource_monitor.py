@@ -199,8 +199,8 @@ class ResourceMonitor:
         The host readings (``/proc`` via psutil, an import-spec probe) are
         taken in ONE call on the shared thread pool -- they ran inline on
         every op's admission (90 ms of the loop, py-spy 2026-10-20). A thread,
-        not a process: ``cpu_percent(interval=None)`` measures since THIS
-        process's previous call. The loop latency is measured on the loop,
+        not a process: the CPU reading (``system_telemetry``) is THIS
+        process's own view. The loop latency is measured on the loop,
         which is what it measures."""
         from backend.core.ouroboros.governance.cooperative_fs_io import (  # noqa: PLC0415
             is_offload_error, offload,
@@ -243,12 +243,10 @@ class ResourceMonitor:
             return 0.0
 
     def _get_cpu_percent(self) -> float:
-        """Get current CPU usage percentage."""
-        try:
-            import psutil
-            return psutil.cpu_percent(interval=None)
-        except ImportError:
-            return 0.0
+        """The machine's CPU use, from the one reading every caller shares
+        (``backend.core.system_telemetry``); 0.0 while nothing is known."""
+        from backend.core import system_telemetry  # noqa: PLC0415
+        return system_telemetry.cpu_percent()
 
     async def _get_event_loop_latency(self) -> float:
         """Measure async event loop latency in milliseconds."""

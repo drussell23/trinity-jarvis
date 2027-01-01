@@ -1,25 +1,27 @@
 """Exercise 12.7 — monotonic refs over drop-oldest rings, the op-block lifecycle, and /expand (§92.5).
 
 Three cockpit stores share one design: a bounded FIFO keyed by a ref ``<prefix><N>`` whose
-counter never goes back. Reimplement it once and build two of the stores on it (jarvis
-9d0399add4):
+counter never goes back. Reimplement it once and build the stores on it. The lines are at
+jarvis 8204e1fb54:
 
-* ``BoundedBodyStore`` (backend/core/ouroboros/battle_test/tool_render_store.py:209-352), refs
-  ``t-N``, capacity from ``JARVIS_TOOL_RENDER_STORE_SIZE`` (:74-80, parsed at :159-184);
-* ``OpBlockBuffer`` (battle_test/op_block_buffer.py:395-960), refs ``o-N``, the three-state
-  lifecycle ``OpBlockState`` (:108-134), ``start_op`` / ``append`` / ``commit`` /
-  ``mark_expanded`` / ``discard_active`` (:557-707), ``find_by_op_id`` (:724-733) and the
-  eviction that prunes the active index (:950-960), capacity ``JARVIS_OP_BLOCK_BUFFER_SIZE``
-  (:92-100, :304-316);
-* ``DiffArchive`` (battle_test/diff_archive.py:377-691), refs ``d-N``, with the frozen-once-terminal
-  ``mark_applied`` (:516-563) over ``DiffOutcome`` (:96-129), capacity ``JARVIS_DIFF_ARCHIVE_SIZE``
-  (:80-88, :320-336);
-* and the prefix router of the ``/expand`` REPL verb (battle_test/serpent_flow.py:8923-8958,
-  op-id fallback :9244-9257).
+* ``BoundedBodyStore`` (backend/core/ouroboros/battle_test/tool_render_store.py:210-353), refs
+  ``t-N``, capacity from ``JARVIS_TOOL_RENDER_STORE_SIZE`` (:75-81, parsed at :160-185);
+* ``OpBlockBuffer`` (battle_test/op_block_buffer.py:395-985), the three-state
+  lifecycle ``OpBlockState`` (:109-135), ``start_op`` / ``append`` / ``commit`` /
+  ``mark_expanded`` / ``discard_active`` (:582-732), ``find_by_op_id`` (:748-757) and the
+  eviction that prunes the active index (:974-985), capacity ``JARVIS_OP_BLOCK_BUFFER_SIZE``
+  (:93-101, :304-316);
+  Its blocks are named by ``_next_ref`` (:555-580) with the event spine's ``o-N``, or with the
+  operation's own id when no number can be had;
+* ``DiffArchive`` (battle_test/diff_archive.py:378-692), refs ``d-N``, with the frozen-once-terminal
+  ``mark_applied`` (:517-564) over ``DiffOutcome`` (:97-130), capacity ``JARVIS_DIFF_ARCHIVE_SIZE``
+  (:81-89, :321-337);
+* and the prefix router of the ``/expand`` REPL verb (battle_test/serpent_flow.py:8568-8636,
+  op-id fallback :8917-8930).
 
 Left out: the fan-out fields and ``register_parent`` of the op buffer, the transcript spine each
 store notifies, summaries, lexers, timestamps, verify outcomes and the review branch of a diff,
-and the five other ref families ``/expand`` routes (``n-``, ``p-``, ``q-``, ``b-``, ``s-``).
+and the five other ref families ``/expand`` routes (``n-``, ``p-``, ``q-``, ``b-``, ``a-``).
 
 Run the tests with
     pytest docs/architecture/paper_assets/exercises/part-xii -k ex_12_7
@@ -37,7 +39,7 @@ OP_SIZE = (50, 1, 5_000)
 
 BUFFERING, COMMITTED, EXPANDED = "buffering", "committed", "expanded"
 DIFF_OUTCOMES = ("pending", "applied", "rejected", "superseded", "failed")
-OTHER_PREFIXES = ("n-", "p-", "q-", "b-", "s-")
+OTHER_PREFIXES = ("n-", "p-", "q-", "b-", "a-")
 
 
 def capacity_from_env(raw: Optional[str], default: int, lo: int, hi: int) -> int:
@@ -54,7 +56,7 @@ class RefRing:
 
     ``capacity`` below 1 is raised to 1. ``on_evict(ref, value)``, if given, is called for each
     entry evicted for capacity (not for ``pop`` or ``clear``). The counter is never reset, not even
-    by ``clear``, so a ref, once issued, names its original entry or nothing.
+    by ``clear``, so a ref that ``add`` issued names its original entry or nothing.
     """
 
     def __init__(self, prefix: str, capacity: int,
@@ -62,8 +64,14 @@ class RefRing:
         raise NotImplementedError
 
     def add(self, value: Any) -> str:
-        """Insert at the newest end under a fresh ref, then evict oldest entries until the size is
-        at most ``capacity`` (so the new value always survives). Return the ref. O(1) amortised."""
+        """``put`` the value under a fresh ref and return the ref. O(1) amortised."""
+        raise NotImplementedError
+
+    def put(self, ref: str, value: Any) -> str:
+        """Insert at the newest end under a name the caller chose, then evict oldest entries until the
+        size is at most ``capacity`` (so the new value always survives). An entry already under that
+        name is removed first, without ``on_evict``. The counter does not move. Return ``ref``.
+        O(1) amortised."""
         raise NotImplementedError
 
     def get(self, ref: Any) -> Any:
@@ -95,22 +103,42 @@ class RefRing:
         raise NotImplementedError
 
 
+class OpNumbers:
+    """The event spine's ``o-`` numbers as the op buffer sees them: ``op_events.ref_for``
+    (governance/op_events.py:85) over ``event_spine.new_id``. One counter, never reset. An op keeps the
+    number it was first given, for the newest ``remember`` ops (the one numbered first is forgotten first).
+    """
+
+    def __init__(self, remember: int = 512) -> None:
+        raise NotImplementedError
+
+    def new(self) -> str:
+        """The next ``o-N``. O(1)."""
+        raise NotImplementedError
+
+    def ref_for(self, op_id: str) -> Optional[str]:
+        """The op's ``o-N``, given on first asking; None for an empty id. O(1)."""
+        raise NotImplementedError
+
+
 class OpBlocks:
-    """``OpBlockBuffer`` on a RefRing with prefix ``o-``.
+    """``OpBlockBuffer`` on a RefRing whose refs come from ``numbers`` (None: this process has no spine).
 
     A block is the dict ``{"ref", "op_id", "lines": tuple, "summary": str, "state": str}``.
     The active index maps an op id to the ref of its BUFFERING block. Blocks are immutable to
     callers: return copies (or treat the dicts as frozen) and update by ``replace``.
     """
 
-    def __init__(self, capacity: int = OP_SIZE[0]) -> None:
+    def __init__(self, capacity: int = OP_SIZE[0], numbers: Optional[OpNumbers] = None) -> None:
         raise NotImplementedError
 
     def start(self, op_id: Any) -> Optional[str]:
         """Begin buffering. The op id is ``str(op_id)`` (None -> ""); an empty one -> None.
         Every method of this class converts op ids the same way. If the op already has a BUFFERING
         block, return its ref (idempotent). Otherwise add a new BUFFERING block, index it, and
-        return its new ref. Evicting a BUFFERING block whose op still indexes *that* ref removes
+        return its ref. Its ref is the op's ``numbers.ref_for``; if a block is still resident under that,
+        ``numbers.new()``. With no numbers, or when that name is taken too, it is the op id itself, and an
+        earlier block of that name is replaced. Never invent an ``o-N`` here. Evicting a BUFFERING block whose op still indexes *that* ref removes
         the op from the active index (its later ``append`` returns False)."""
         raise NotImplementedError
 
@@ -120,7 +148,7 @@ class OpBlocks:
 
     def commit(self, op_id: Any, summary: Any) -> Optional[Dict[str, Any]]:
         """Remove the op from the active index and make its block COMMITTED with ``summary``;
-        return the block, or None if the op was not active. A later ``start`` mints a new ref."""
+        return the block, or None if the op was not active. A later ``start`` opens a new block."""
         raise NotImplementedError
 
     def discard(self, op_id: Any) -> Optional[Dict[str, Any]]:

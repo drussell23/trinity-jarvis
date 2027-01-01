@@ -408,7 +408,8 @@ class HealthCortex:
                 pressure="NORMAL",
             )
         try:
-            cpu = _psutil.cpu_percent(interval=None)
+            from backend.core import system_telemetry  # the one CPU reading
+            cpu = system_telemetry.cpu_percent()
             ram = _psutil.virtual_memory().percent
             disk = _psutil.disk_usage("/").percent
             pressure = self._derive_pressure(cpu, ram, disk)

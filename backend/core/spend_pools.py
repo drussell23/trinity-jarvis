@@ -16,7 +16,7 @@ table:
   every provider;
 * ``keeps_for_live_usd`` -- the protected runway: a call of this pool is
   refused when it would leave less than this of its provider's cap for the
-  day unspent. Spending that waits never takes the last of what a spoken
+  day unspent, or of the whole day's allowance (``spend_allowance``). Spending that waits never takes the last of what a spoken
   turn needs;
 * ``yields_to_live_s`` -- the pool spends only while the user is not being
   served: not while a live session says it is under way (:func:`live_now`),

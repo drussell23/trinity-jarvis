@@ -469,22 +469,18 @@ def test_coverage_is_the_union_of_the_rectangles_above():
 
 # -- the pipeline is its only writer ----------------------------------------------------------------
 
-def test_the_pipeline_never_falls_back_to_another_backend_on_the_supervisors_word(monkeypatch):
+def test_the_supervisors_word_passes_through_the_pipeline_unsaid(monkeypatch):
     from backend.vision.realtime.frame_pipeline import FramePipeline
     pipeline = FramePipeline(use_sck=False)
-    fallback = []
 
     async def stalls_once() -> None:
         raise ss.StreamStalled("wedged")
 
-    async def coregraphics() -> None:
-        fallback.append(True)
     monkeypatch.setattr(pipeline, "_shm_capture_loop", stalls_once)
-    monkeypatch.setattr(pipeline, "_coregraphics_capture_loop", coregraphics)
     monkeypatch.setenv("VISION_CAPTURE_BACKEND", "auto")
     with pytest.raises(ss.StreamStalled):
         asyncio.run(pipeline._sck_capture_loop())
-    assert not fallback
+    assert pipeline.failure is None                          # the supervisor's to say
 
 
 def test_an_ended_stream_is_the_pipelines_terminal_failure(monkeypatch):

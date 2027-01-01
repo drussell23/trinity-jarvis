@@ -54,6 +54,7 @@ from tests.test_ouroboros_governance.test_orchestrator import (
     _mock_generator,
     _mock_stack,
 )
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 
 _AUTO_COMMITTER_PATH = (

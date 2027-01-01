@@ -140,10 +140,7 @@ class MinimalSpaceSwitcher:
 
     def _nav(self) -> Any:
         if self._navigator is None:
-            try:
-                from .yabai_space_detector import get_yabai_detector
-            except ImportError:
-                from yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
             self._navigator = get_yabai_detector()
         return self._navigator
 

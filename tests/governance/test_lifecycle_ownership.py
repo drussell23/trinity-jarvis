@@ -11,12 +11,9 @@ Neither owner was wrong; having two was.
 """
 from __future__ import annotations
 
-import ast
-from pathlib import Path
+import logging
 
 from backend.core.ouroboros.governance import lifecycle_ownership as lo
-
-REPO = Path(__file__).resolve().parents[2]
 
 
 class TestTheDeclaredOwner:
@@ -75,66 +72,24 @@ class TestTheDeclaredOwner:
         assert lo.ENV_VAR in note and lo.OWNER_SUPERVISOR in note
 
 
-class TestBothClaimantsRouteThroughOnePredicate:
-    """A wiring pin, and honest about being one: it proves the two
-    construction sites CONSULT the predicate, while the tests above prove
-    what the predicate answers. Gating only one site would leave the race
-    intact on whichever boot path won that particular boot — and the
-    supervisor cannot be imported to check this behaviourally, because
-    importing it re-execs the interpreter (`_ensure_venv_python` fires at
-    import, not just under `__main__`).
-    """
+class TestWhereTheEngineIsSaid:
+    """The kernel carries no engine since 2026-12-29
+    (tests/core/test_no_engine_outside_ov.py); its boot says where it is."""
 
     @staticmethod
-    def _kernel_class() -> ast.ClassDef:
-        tree = ast.parse((REPO / "unified_supervisor.py").read_text(
-            encoding="utf-8", errors="replace"))
-        for node in ast.walk(tree):
-            if isinstance(node, ast.ClassDef) and node.name == "JarvisSystemKernel":
-                return node
-        raise AssertionError("JarvisSystemKernel not found")
+    def _said(monkeypatch, caplog, owner):
+        monkeypatch.setenv(lo.ENV_VAR, owner)
+        with caplog.at_level(logging.INFO, logger="t"):
+            lo.report_engine_home(logging.getLogger("t"))
+        (record,) = caplog.records
+        return record
 
-    def test_every_governed_loop_construction_is_gated(self):
-        kernel = self._kernel_class()
-        # Each `GovernedLoopService(...)` call, and the guard that must
-        # dominate it somewhere in its enclosing function.
-        constructing = []
-        for fn in ast.walk(kernel):
-            if not isinstance(fn, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            builds = any(
-                isinstance(n, ast.Call)
-                and getattr(n.func, "id", "") == "GovernedLoopService"
-                for n in ast.walk(fn))
-            if not builds:
-                continue
-            gated = any(
-                isinstance(n, ast.Call)
-                and getattr(n.func, "attr", "") == "_owns_governance_loop"
-                for n in ast.walk(fn))
-            constructing.append((fn.name, gated))
+    def test_ov_owning_it_is_no_warning(self, monkeypatch, caplog):
+        record = self._said(monkeypatch, caplog, lo.OWNER_OV)
+        assert record.levelno == logging.INFO
+        assert lo.OWNER_OV in record.getMessage()
 
-        assert constructing, "no GovernedLoopService construction found"
-        ungated = [name for name, gated in constructing if not gated]
-        assert not ungated, (
-            f"these construct the governed loop without consulting "
-            f"_owns_governance_loop: {ungated} — one ungated site restores "
-            f"the dual ownership this closes")
-
-    def test_the_predicate_delegates_rather_than_reimplementing(self):
-        """A second spelling of the rule is a second rule. The supervisor
-        must ASK `lifecycle_ownership`, not parse the env itself."""
-        kernel = self._kernel_class()
-        pred = next(
-            f for f in kernel.body
-            if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
-            and f.name == "_owns_governance_loop")
-        imported = {
-            alias.name
-            for n in ast.walk(pred) if isinstance(n, ast.ImportFrom)
-            for alias in n.names
-        }
-        assert "supervisor_owns_governance" in imported
-        assert not any(
-            isinstance(n, ast.Attribute) and n.attr == "environ"
-            for n in ast.walk(pred)), "reads the environment directly"
+    def test_giving_it_to_the_supervisor_is_a_warning(self, monkeypatch, caplog):
+        record = self._said(monkeypatch, caplog, lo.OWNER_SUPERVISOR)
+        assert record.levelno == logging.WARNING
+        assert "start `ov`" in record.getMessage()

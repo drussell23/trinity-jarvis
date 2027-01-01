@@ -21,6 +21,7 @@ from backend.core import recipient_resolution as rr
 # autouse, applies here too (it opened the operator's Messages before,
 # tests/desktop_guard.py).
 from tests.core.test_app_hands import _opened  # noqa: F401
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 
 @pytest.fixture(autouse=True)

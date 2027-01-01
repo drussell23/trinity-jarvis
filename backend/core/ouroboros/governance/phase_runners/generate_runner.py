@@ -315,6 +315,21 @@ def economic_terminal(exc: BaseException, route: str) -> Optional[Tuple[str, Dic
         return None
 
 
+async def end_unless_it_waits(orch: Any, ctx: Any, exc: BaseException, terminal: Tuple[str, Any]) -> Tuple[str, Any]:
+    """*terminal*, how the op ends; or raises ``budget_desk.WaitForBudget`` --
+    recorded as the op's state -- when it can be paid for later."""
+    from backend.core.ouroboros.governance import budget_desk  # noqa: PLC0415
+    try:
+        await budget_desk.instead_of_ending(exc)
+    except budget_desk.WaitForBudget as wait:
+        job = wait.job
+        await orch._record_ledger(ctx, OperationState.WAITING_FOR_BUDGET,
+                                  {"reason": job.reason, "resume_at": job.resume_at, "est_usd": job.est_usd},
+                                  entry_id=f"wait:{int(job.resume_at or 0)}:{time.time_ns()}")
+        raise
+    return terminal
+
+
 # ──────────────────────────────────────────────────────────────────────────
 # Slice 12O — Foreground macro-cooldown helper
 # ──────────────────────────────────────────────────────────────────────────
@@ -2283,7 +2298,7 @@ class GENERATERunner(PhaseRunner):
                 # was left so the cockpit can show it.
                 _econ_terminal = economic_terminal(exc, _route)
                 if _econ_terminal is not None:
-                    _econ_reason, _econ_record = _econ_terminal
+                    _econ_reason, _econ_record = await end_unless_it_waits(orch, ctx, exc, _econ_terminal)
                     logger.warning(
                         "[Orchestrator] ECONOMIC ADMISSION — op ended, nothing "
                         "sent [%s] %s", ctx.op_id, _econ_reason,

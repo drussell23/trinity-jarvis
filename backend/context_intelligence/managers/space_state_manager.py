@@ -51,7 +51,7 @@ async def _yabai_query(kind: str) -> List[Dict[str, Any]]:
     from vision.windows_desktop import space_backend
 
     if space_backend() == "windows_agent":
-        from vision.yabai_space_detector import get_yabai_detector
+        from backend.vision.yabai_space_detector import get_yabai_detector
 
         return await get_yabai_detector().query_raw_async(kind)
 

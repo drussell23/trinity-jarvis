@@ -70,6 +70,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Collection, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.ReplInputPolish")
 
@@ -331,7 +332,7 @@ def format_title(
     if isinstance(op_id, str) and op_id:
         # Truncate op_id tail to 8 chars for compact display
         tail = op_id.split("-")[-1][:8] if "-" in op_id else op_id[:8]
-        parts.append(f"op-{tail}")
+        parts.append(f"{ref_prefixes.OPERATION_ID}{tail}")
     if cost_budget > 0.0:
         parts.append(f"${cost_used:.2f}/${cost_budget:.2f}")
     elif cost_used > 0.0:

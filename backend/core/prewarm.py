@@ -88,7 +88,6 @@ DEFAULT_PREWARM: Tuple[str, ...] = (
     # `ai_loader.discover_engines` probes. Warmed at the voice-model
     # initializer too, but that is late; this is the same graph, earlier.
     "safetensors.torch",
-    "voice_unlock.ml.quantized_models",
     # `experience_queue._check_reactor_health` constructs this; the class is
     # cached now, the module import is not.
     "backend.core.trinity_ipc",

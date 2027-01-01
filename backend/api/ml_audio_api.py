@@ -49,6 +49,7 @@ import psutil
 
 from backend.core.secure_logging import sanitize_for_log
 from backend.core.websocket_close import close_after_error, ended
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -250,7 +251,7 @@ class MLAudioSystemState:
         
         # Dynamic chunk size based on system load
         active_count = len(self.active_streams)
-        cpu_percent = psutil.cpu_percent(interval=0.1)
+        cpu_percent = machine_cpu_percent()
         
         if cpu_percent > 80 or active_count > 5:
             recommended_chunk = 1024  # Larger chunks for high load
@@ -970,7 +971,7 @@ def generate_recommendations(issues: List[str], quality_score: float, client_id:
 def get_dynamic_config(request: Request) -> Dict[str, Any]:
     """Generate dynamic configuration based on current system state"""
     # Get system info
-    cpu_percent = psutil.cpu_percent(interval=0.1)
+    cpu_percent = machine_cpu_percent()
     memory = psutil.virtual_memory()
     
     # Get network info
@@ -1529,7 +1530,7 @@ async def get_ml_metrics():
 async def get_ml_audio_status():
     """Get comprehensive ML audio system status"""
     # Get real system metrics
-    cpu_percent = psutil.cpu_percent(interval=0.1)
+    cpu_percent = machine_cpu_percent()
     memory = psutil.virtual_memory()
     disk = psutil.disk_usage('/')
     

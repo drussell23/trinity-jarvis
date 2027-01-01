@@ -3,11 +3,15 @@
 Auto-discovered by the REPL dispatch registry (``dispatch_senses_command``),
 so it works in the ``ov`` cockpit and on an attached session alike.
 
-  /senses            the mode (``senses.mode`` in the policy file: observe |
-                     propose | act) and, per sense: declared, enabled, its
-                     last pass, how many systematic findings, what was proposed
+  /senses            the mode IN FORCE (``senses.mode`` in the policy file:
+                     observe | propose | act; a declared act is capped at
+                     propose until an owner scope is verified, and said so)
+                     and, per sense: declared, enabled, its last pass, how
+                     many systematic findings, what was proposed
   /senses findings   each finding of the last pass, as the sense describes it
                      (its shape and counts; never the user's words)
+  /senses shadow     what each sense would have proposed while it may only
+                     observe, against the bar for proposing (``senses.shadow``)
   /senses effects    post-landing sequential proof-of-effect cohorts grouped
                      by sense
   /senses calibration per-microphone voiceprint calibration status (structure
@@ -44,14 +48,22 @@ def _ago(at: Any, now: float) -> str:
         f"last pass {minutes} min ago" if minutes else f"last pass {seconds} s ago")
 
 
+def _mode_line(found_mode: str, capped: str) -> str:
+    """The mode in force and, when the declared mode is capped, why."""
+    if capped:
+        return f"senses: mode {found_mode} ({capped})"
+    return f"senses: mode {found_mode}" + (
+        "" if found_mode != "observe" else " (findings are reported; nothing is proposed)")
+
+
 def render(statuses: List[Dict[str, Any]], found_mode: str, *, findings: bool, now: float,
            declared: Sequence[str] = (), refused: Optional[Dict[str, str]] = None,
-           problems: Sequence[str] = ()) -> str:
-    """Every DECLARED sense (``sense_registry``), whether or not its sensor
-    runs in this process, then any running sensor the registry does not
-    declare, then each declaration that does not hold."""
-    lines = [f"senses: mode {found_mode}"
-             + ("" if found_mode != "observe" else " (findings are reported; nothing is proposed)")]
+           problems: Sequence[str] = (), capped: str = "") -> str:
+    """The mode in force (*capped*: why the declared one is not, when it is
+    not), then every DECLARED sense (``sense_registry``), whether or not its
+    sensor runs in this process, then any running sensor the registry does
+    not declare, then each declaration that does not hold."""
+    lines = [_mode_line(found_mode, capped)]
     by_sense = {str(st["sense"]): st for st in statuses}
     order = list(declared) + sorted(name for name in by_sense if name not in declared)
     if not order:
@@ -148,6 +160,21 @@ def _dependency_audit() -> str:
         return f"dependency security audit: unknown ({type(exc).__name__})"
 
 
+def _web_research() -> str:
+    """Each search backend's health from the governed-research canary: a
+    scraper whose page stopped parsing, or that rate-limited, says so here
+    (degraded, and for how long it rests) instead of reading as an empty web."""
+    try:
+        from backend.core.ouroboros.governance.web_research import policy
+        from backend.core.ouroboros.governance.web_research.canary import canary
+        found = policy.settings()
+        if found is None:
+            return "web research: off (policy web_research is off or does not hold)"
+        return "\n".join(canary().lines(list(found.backend_order)))
+    except Exception as exc:  # noqa: BLE001
+        return f"web research: unknown ({type(exc).__name__})"
+
+
 def dispatch_senses_command(
     line: str,
     *,
@@ -157,9 +184,12 @@ def dispatch_senses_command(
     """Show what the sense sensors found and proposed, and the mode they run in."""
     parts = str(line or "").strip().lstrip("/").split()
     sub = parts[1].lower() if len(parts) > 1 else ""
-    if sub not in ("", "findings", "effects", "calibration"):
-        return SensesDispatchResult(False, "usage: /senses [findings | effects | calibration]")
+    if sub not in ("", "findings", "shadow", "effects", "calibration"):
+        return SensesDispatchResult(False, "usage: /senses [findings | shadow | effects | calibration]")
     try:
+        if sub == "shadow":
+            from backend.core.ouroboros.governance import sense_shadow
+            return SensesDispatchResult(True, sense_shadow.render())
         if sub == "effects":
             return SensesDispatchResult(True, render_effects(poe_override_dir=poe_override_dir))
         if sub == "calibration":
@@ -169,7 +199,8 @@ def dispatch_senses_command(
         statuses = [s.status() for s in sense_sensor.live()]
         text = render(statuses, sense_sensor.mode(), findings=sub == "findings", now=time.time(),
                       declared=sense_registry.ids(), refused=sense_registry.intake_refuses(),
-                      problems=sense_registry.problems())
-        return SensesDispatchResult(True, f"{text}\n{_dependency_audit()}" if text else _dependency_audit())
+                      problems=sense_registry.problems(), capped=sense_sensor.capped())
+        tail = f"{_dependency_audit()}\n{_web_research()}"
+        return SensesDispatchResult(True, f"{text}\n{tail}" if text else tail)
     except Exception as exc:  # noqa: BLE001
         return SensesDispatchResult(False, f"/senses failed: {type(exc).__name__}: {exc}")

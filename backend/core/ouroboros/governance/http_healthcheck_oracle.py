@@ -14,10 +14,8 @@ Works against any healthcheck-style endpoint:
 Why this oracle is load-bearing for the arc:
   * Proves the Production Oracle Protocol supports network adapters
     (the substrate is offline-only without it).
-  * Mirrors the existing urllib.request pattern from
-    ``boot_handshake.py`` -- no new HTTP client dependency, same
-    ``urllib.error.URLError`` handling, same async-via-executor
-    discipline.
+  * Uses stdlib ``urllib.request`` off the event loop -- no new HTTP
+    client dependency.
   * Future Sentry/Datadog/Prometheus adapters are siblings of this
     oracle, NOT extensions of it -- vendor-specific JSON parsing,
     auth header construction, and rate-limit handling diverge enough
@@ -152,7 +150,6 @@ def _do_blocking_get(url: str, timeout_s: float) -> Tuple[int, str, str]:
 
     ``status_code`` is 0 on network error / timeout; ``error_summary``
     is empty on success and a short string otherwise.
-    Mirrors :func:`boot_handshake._fetch_urllib`.
     """
     import urllib.request
     import urllib.error

@@ -321,7 +321,9 @@ gates:
     local_planning_min_ram_gb: 2.0
 
   cost_gate:
-    daily_budget_usd: 0.50
+    # What the engine may spend in a day before a heavy job is held: its pool's own share
+    # (spend_pools.pools.ouroboros_autonomous.daily_cap_usd is this figure; operator, 2026-12-31).
+    daily_budget_usd: &engine_day_usd 2.00
     claude_fallback_budget_usd: 0.40
     budget_exceeded_action: "queue"
     # The spend record is not set here: brain_selector keeps it at
@@ -438,7 +440,9 @@ doubleword_topology:
   #   * STANDARD/COMPLEX cascade to Claude until DISCOVERY is re-enabled
   #
   # The fields BELOW (dw_allowed, block_mode, reason, fallback_tolerance)
-  # are POLICY, not catalog. They encode operator-controlled cost
+  # and max_out_price_per_m (the dearest a DoubleWord model may be for the route,
+  # USD per million output tokens at its realtime price; null = no limit; a value
+  # that does not hold admits no priced model) are POLICY, not catalog. They encode operator-controlled cost
   # contract decisions and stay YAML-authored. Only the *which models*
   # decision is dynamic.
   schema_version: "topology.2"
@@ -457,6 +461,7 @@ doubleword_topology:
       fallback_tolerance: "cascade_to_claude"
     complex:
       dw_allowed: false
+      max_out_price_per_m: null   # no price limit of its own
       block_mode: "cascade_to_claude"
       reason: "Catalog-driven (Phase 12). Static list purged; ranking authority is dw_catalog_classifier with per-route eligibility gates (default min_params_b=30B). When discovery is off, this empty list cascades per fallback_tolerance."
       # PURGED 2026-04-27 — see header note
@@ -464,22 +469,25 @@ doubleword_topology:
       fallback_tolerance: "cascade_to_claude"
     standard:
       dw_allowed: false
+      max_out_price_per_m: 2.00
       block_mode: "cascade_to_claude"
-      reason: "Catalog-driven (Phase 12). Static list purged; ranking authority is dw_catalog_classifier (default min_params_b=14B, max_out_price=$2/M). When discovery is off, this empty list cascades per fallback_tolerance."
+      reason: "Catalog-driven (Phase 12). Static list purged; ranking authority is dw_catalog_classifier (default min_params_b=14B; max_out_price_per_m above). When discovery is off, this empty list cascades per fallback_tolerance."
       # PURGED 2026-04-27
       dw_models: []
       fallback_tolerance: "cascade_to_claude"
     background:
       dw_allowed: false
+      max_out_price_per_m: 2.50   # operator, 2026-12-31 (was 0.50: under every general model DoubleWord sold by then)
       block_mode: "skip_and_queue"
-      reason: "Catalog-driven (Phase 12). Static list purged; ranking authority is dw_catalog_classifier (default max_out_price=$0.5/M). fallback_tolerance: queue preserves the project_bg_spec_sealed.md contract — BG NEVER cascades to Claude on full DW failure."
+      reason: "Catalog-driven (Phase 12). Static list purged; ranking authority is dw_catalog_classifier (max_out_price_per_m above). fallback_tolerance: queue preserves the project_bg_spec_sealed.md contract — BG NEVER cascades to Claude on full DW failure."
       # PURGED 2026-04-27
       dw_models: []
       fallback_tolerance: "queue"
     speculative:
       dw_allowed: false
+      max_out_price_per_m: 0.10
       block_mode: "skip_and_queue"
-      reason: "Catalog-driven (Phase 12). Static list purged; ranking authority is dw_catalog_classifier (default max_out_price=$0.1/M). Same queue fallback contract as BACKGROUND. Zero-Trust §3.6 quarantine lands ambiguous-metadata models here."
+      reason: "Catalog-driven (Phase 12). Static list purged; ranking authority is dw_catalog_classifier (max_out_price_per_m above). Same queue fallback contract as BACKGROUND. Zero-Trust §3.6 quarantine lands ambiguous-metadata models here."
       # PURGED 2026-04-27
       dw_models: []
       fallback_tolerance: "queue"
@@ -1058,6 +1066,23 @@ vision_loop:
   # and the stream stops with its last holder.
   main_display:
     linger_s: 30.0                   # how long the stream outlives its last holder (task after task, one stream)
+  # Which places are held back (backend/vision/sight_hidden.py). A window's answer about password fields is
+  # kept this long, and asked for again from recheck_ms on, before it ends. Provisional until measured.
+  hidden: {check_ttl_ms: 2000, recheck_ms: 1000}
+  # Which button or field changed, or holds a place on the screen, read through Accessibility in the
+  # desktop watcher's process (backend/vision/sight_controls.py, backend/ghost_hands/ax_desk.py), for the apps
+  # capture may see and no other. PROVISIONAL until the sight measurements. Missing or malformed: nothing is
+  # read, and which number is said.
+  controls:
+    notifications: [AXValueChanged, AXFocusedUIElementChanged, AXSelectedTextChanged, AXCreated, AXLayoutChanged]
+    probe_points: [[0.5, 0.5], [0.1, 0.1], [0.9, 0.9]]   # parts of a place's width and height, asked in this order
+    max_climb: 8                     # parents asked, at most, for one that holds all of a place
+    resolve_budget_ms: 40            # all the questions of one place together; past it the app is slow
+    messaging_timeout_ms: 250        # one answer of an app; past it the app is slow
+    max_value_chars: 500
+    max_observed_apps: 6             # the front app always, then the ones focused most recently
+    queue_places: 32                 # waiting for one app; past it the oldest is let go, and that is said
+    answer_timeout_ms: 1000          # what JARVIS waits for one place, before it is "not known"
   # What counts as a change in a captured frame (backend/vision/change_notice.py): the regions the
   # capture source says changed, merged only while the merged box is mostly changed pixels, padded to
   # whole text lines, less the source's noise and a blinking caret. Missing or malformed: no frame is
@@ -1070,13 +1095,46 @@ vision_loop:
     noise_levels: 2              # a region within this many levels (of 255) of the last kept frame is noise
     caret_max_pt2: 800.0         # a region at most this large (points squared, padded) may be a blinking caret
     caret_memory: 64             # places a caret is watched at, at most (the least recently seen forgotten)
+  # What jarvis-sightd tells of the screen (JARVISSight's EventSettings, backend/vision/sight_events.py).
+  # The merging of boxes and the source's noise are notice.max_waste and notice.noise_levels above.
+  # Every size is a part of its window, never pixels. PROVISIONAL until the sight measurements.
+  # Missing or malformed: a stream asked to tell its changes does not open, and says which number.
+  events:
+    outbox:                          # what may wait for a slow reader; past it the oldest is let go, and that is said
+      max_events: 256
+      max_bytes: 262144              # below capture.daemon.max_frame_bytes: it is one message
+    hidden:                          # places whose content is held back: password fields, protected apps' windows
+      max_age_ms: 250                # one reading of them speaks for pictures this much later; then it is read again
+      answer_ms: 500                 # a picture waits this long for that, and is then held back
+    burst:
+      quiet_frames: 3                # this many frame times without a change: the window is still
+      max_ms: 500                    # a window that never stops changing is told as settled this often
+    regions:
+      match_overlap: 0.6             # shared part of the union for a place to be the one seen before
+      max_regions: 64                # places remembered for a stream, the least recently seen let go
+      max_hashes: 32                 # pictures remembered for a place
+    cycle:                           # carets and spinners: pictures shown before, again and again
+      horizon_s: 5.0
+      min_repeats: 2
+    periodic:                        # clocks and tickers: changes on a steady beat
+      max_spread: 0.15               # standard deviation over mean of the time between changes
+      max_off_beat: 0.25             # one change further off the beat than this is content
+      min_events: 5
+      reset_after_s: 90
+      report_hz: 0.1
+    media:                           # video and animation: large, fast, and always new
+      min_window_fraction: 0.05
+      min_unseen_fraction: 0.6
+      min_fps: 8
+      exit_fps: 4                    # it stays media down to here
+      sustain_s: 2.0
+      report_hz: 0.2
   # How often a capture stream may deliver a frame. One resolver reads it for every
   # ScreenCaptureKit stream and for the sight benchmark (backend/vision/capture_rate.py); the
   # stream's rate is changed in place (SCStream updateConfiguration), never by a restart.
-  # coregraphics_fps and windows_desktop_fps are other capture paths (one subprocess or one
+  # windows_desktop_fps is another capture path (one
   # composite per frame), outside the envelope.
   capture:
-    coregraphics_fps: 3              # the screencapture fallback: one subprocess per frame
     windows_desktop_fps: 1           # Windows: one PrintWindow composite from the desktop agent per frame
     buffer_frames: 3                 # frames a native stream may hold before it drops the oldest
     # The rate envelope (operator locks 2026-12-11 and 2026-12-15). A stream asks for
@@ -1109,6 +1167,29 @@ vision_loop:
         fps: 15
         thermal: critical
         memory_pressure_level: 4
+    # A stream that has shown nothing yet (jarvis-sightd, Lifecycle.swift). macOS gives a picture
+    # only when the screen changes, so a still screen is asked for one through the same filter:
+    # this long after the filter is confirmed (at once when the new filter hides something), and
+    # without one by the timeout the stream fails and says so. PROVISIONAL: not measured yet.
+    seed_frame_timeout_ms: 1500
+    post_filter_seed_delay_ms: 150
+    # jarvis-sightd, the process that owns the screen stream (backend/vision/sight_daemon.py).
+    # PROVISIONAL until the sight measurements. Missing or malformed: no stream starts.
+    daemon:
+      heartbeat_ms: 500              # how often JARVIS says it is there
+      stale_after_ms: 3000           # silent this long, JARVIS is presumed gone and every stream ends
+      exit_deadline_ms: 2000         # the longest an ordered stop may take once JARVIS is gone
+      handshake_timeout_ms: 3000     # each step of proving who is at the other end
+      ready_timeout_ms: 10000        # from its start until it serves
+      reply_timeout_ms: 2000         # an answer, beyond what macOS itself is given for the request
+      reconnect_base_ms: 20          # the first pause before connecting again (then doubling)
+      reconnect_cap_ms: 500
+      restart_base_ms: 250           # the same, before starting it again after it ended
+      restart_cap_ms: 10000
+      crash_loop_limit: 5            # this many starts within the window: not started again until it passes
+      crash_loop_window_ms: 60000
+      max_frame_bytes: 1048576       # one message (pictures go through shared memory, never here)
+      max_streams: 4                 # the main display, JARVIS's own display, and two windows
     # The capture scope (backend/vision/capture_scope.py): a stream captures ONLY the windows of the
     # running apps NAMED in allowed_apps. An app nobody named is never captured. Denial wins: an app
     # that is protected (protected_apps: the fixed denylist, the sensitive classes in
@@ -1116,7 +1197,10 @@ vision_loop:
     # While a change of the filter is in flight no frame is kept (capture_filter_gate.h).
     # Missing or malformed: the stream does not start. An empty list: nothing is captured.
     scope:
-      mode: allowlist                # the one mode there is; anything else stops every stream
+      # allowlist, or whole_desktop: every window, protected ones too. whole_desktop is locked in code
+      # (capture_scope.SENDING_RULE_ENFORCED) until protected pages are kept from being sent; asked
+      # for before that, or any other value: no stream starts.
+      mode: allowlist
       # Exact bundle ids (any case), never a pattern. The operator's list (2026-12-11). No browser is
       # on it: a browser window can show a bank or a mailbox, so browsers wait for the per-window
       # exclusion of protected pages (Privacy Layer 1b).
@@ -1152,6 +1236,9 @@ vision_loop:
                     web.telegram.org]
       list_timeout_ms: 2000          # the longest the capture source may take to say what is running
       update_timeout_ms: 2000        # the longest it may take to confirm a changed filter (then: no frames)
+      # Apps that start or quit together are one change of the filter, this long after the first.
+      # What must be hidden never waits. PROVISIONAL: not measured yet.
+      filter_debounce_ms: 150
   stagnation:
     stall_repeats: 3                 # the same screen this many turns running (A-A-A)
     cycle_repeats: 2                 # two screens alternating, each seen this often (A-B-A-B)
@@ -1225,7 +1312,7 @@ vision_loop:
   # When the loop's capture finds no live stream (backend/vision/lean_loop.py tier 2), the main
   # display's stream is started by its one owner (VisionActivator) and read again once its first
   # frame is in the ring: asked first after first_ask_s, then each time twice as late, for at most
-  # first_frame_wait_s; then the screencapture fallback. Missing or malformed: not started.
+  # first_frame_wait_s; then nothing is seen, and why is said. Missing or malformed: not started.
   stream_start:
     first_frame_wait_s: 5.0
     first_ask_s: 0.05
@@ -1235,6 +1322,9 @@ vision_loop:
 vision_egress:
   mask_gate:
     # A profile is the checks it runs, in order; the first that refuses is the verdict.
+    #   painted_first           the picture was not made by backend/vision/outgoing_picture.py, the one
+    #                           place that paints out every window that stays home and only then makes
+    #                           the picture small (backend/core/painted_pictures.py)
     #   tainted_fields          a field a turn typed a secret into may show, unmasked (secret_vault)
     #   ax_failure_fail_closed  the window's controls could not be read in full
     #   any_secure_field        a password field (AXSecureTextField) is on screen
@@ -1247,21 +1337,25 @@ vision_egress:
       strict: [tainted_fields, ax_failure_fail_closed, any_secure_field, secure_input_active,
                sensitive_app_class, toctou_generation_check]
       tainted_fields: [tainted_fields]
+      # The same two for a picture of the screen bound for a model.
+      strict_sent: [painted_first, tainted_fields, ax_failure_fail_closed, any_secure_field, secure_input_active,
+                    sensitive_app_class, toctou_generation_check]
+      sent: [painted_first, tainted_fields]
     # Who gets which. The Mind keeps today's rule (a login screen stays visible to a task JARVIS
     # was asked to do); the O+V vision sensor gets every check. An unnamed caller gets the default.
     callers:
-      mind: tainted_fields
+      mind: sent
       vision_sensor: strict
       ghost_watch: strict                 # a watch reads JARVIS's display for a condition: every check
-      sight_understand: strict            # crops of the operator's screen bound for a cloud model: every check
+      sight_understand: strict_sent       # crops of the operator's screen bound for a cloud model: every check
       # Screenshots a task the operator gave sends (image_egress.callers below): today's rule, a
       # field a turn typed a secret into must be masked out. Tighten to strict to refuse login screens.
-      computer_use: tainted_fields
-      screen_observation: tainted_fields
-      native_control_act: tainted_fields
+      computer_use: sent
+      screen_observation: sent
+      native_control_act: sent
       sight_bench: tainted_fields         # the sight benchmark's rendered cases (never the screen)
-      visual_verify: tainted_fields       # O+V's pre/post-APPLY captures (no window facts with a stored file)
-    default_unknown_caller: strict
+      visual_verify: sent                 # O+V's pre/post-APPLY captures
+    default_unknown_caller: strict_sent
     # Apps whose windows are never read, beside protected_apps.py's fixed denylist (bundle ids;
     # * matches any run of characters). Read by protected_apps, the one answer for every reader
     # (the screen gate, the activity timeline, the desktop's truth); malformed: every app protected.
@@ -1273,6 +1367,61 @@ vision_egress:
                             com.apple.notificationcenterui, com.apple.UserNotificationCenter,
                             com.apple.SecurityAgent, com.apple.LocalAuthentication.UIAgent,
                             com.apple.NetAuthAgent, com.apple.loginwindow]
+  # What is seen on this Mac but never sent from it (backend/vision/sending_rule.py; operator rule
+  # W2(a), 2026-12-29: banking, sign-in, mail and password managers stay home).
+  sending:
+    # Beside protected_apps (password managers, Apple's Mail and Messages, Signal, system prompts) and
+    # protected web pages: other mail and messaging apps, and iPhone Mirroring, which can show any of
+    # them. Bundle ids, * matches any run of characters. A mail app that is not named here is still
+    # known by what it says it opens. Missing or empty: nothing is sent.
+    private_app_classes: [com.microsoft.Outlook, org.mozilla.thunderbird, com.readdle.*, ch.protonmail.*,
+                          net.whatsapp.*, ru.keepcoder.Telegram, org.telegram.*, com.apple.ScreenContinuity]
+    # How much of one window is read for its pages and password fields, how long one app's windows
+    # may take together, and how many apps are read side by side. Cut short: it stays home.
+    jpeg_quality: 90                    # of a picture sent as a JPEG, where its sender does not say
+    window_read: {max_elements: 2000, app_budget_s: 0.5, side_by_side: 4}   # provisional until measured
+  # The proof that a picture shows the windows read around it (backend/vision/capture_bracket.py): the
+  # longest the two readings and the picture between them may take; how long after the first reading
+  # the screen must have been drawn (one refresh at 60 Hz: a window's new place is known before it is
+  # shown); how many pictures are tried; how often the ring is asked whether the picture has come
+  # (backend/vision/ring_shot.py). Provisional until measured on the operator's Mac.
+  bracket: {max_bracket_ms: 150, compose_ms: 17, attempts: 3, poll_ms: 2}
+  # The user's permission to read ONE web site for ONE task (backend/core/site_permission.py; operator
+  # locks, 2026-12-29). A site is scheme, host and port together (backend/core/site_origin.py).
+  site_permission:
+    require_explicit_confirm: false     # true: always ask, even for a site named in the request
+    idle_timeout_s: 600                 # without a read, it ends
+    max_lifetime_s: 3600                # and it ends then whatever is read
+    max_reads_per_task: 200
+    # One read of the page (backend/ghost_hands/page_reader.py). settle_ms: a browser says a new tab's
+    # address a moment after it shows the tab, so the second look at it waits this long. All
+    # PROVISIONAL until the tab-switch probe is run on the operator's Mac.
+    page_read: {max_elements: 5000, budget_s: 2.0, settle_ms: 250, max_chars: 20000}
+    # The probe that measures settle_ms (scripts/benchmarks/sight/tab_probe.py): how long each tab
+    # stays, how often its address is asked, how long an address is waited for, and what is added
+    # to the slowest one seen.
+    tab_probe: {hold_ms: [50, 100, 200, 350, 500], flips: 16, poll_ms: 2, give_up_ms: 2000, margin: 1.5,
+                start_s: 20}
+    answer_max_tokens: 600
+    max_bracket_ms: 3000                # the longest a whole read may take
+    schemes: [https]
+    # This Mac and the home network are not sites. Take one out to opt in.
+    private_networks: [0.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12,
+                       192.168.0.0/16]
+    private_names: [localhost, local, internal, home.arpa]
+    # Beside protected_domains (above): a page with one of these as a whole step of its path stays
+    # home on any site, also one the user allowed.
+    private_steps: [login, log-in, signin, sign-in, signup, sign-up, sso, oauth, oauth2, auth, authorize, mfa, 2fa,
+                    otp, password, passwords, reset-password, forgot-password, checkout, billing, payment, payments,
+                    api-keys, secrets]
+  # What a window's level on the screen says about sending it (backend/vision/system_layers.py). Levels
+  # as macOS names them (kCG...WindowLevelKey); owners as Apple's own signature names them. The first
+  # rule that holds a window's level answers: judge (like any app's window), send, or keep_home. A level
+  # that is not here is unknown, and its windows are not sent.
+  system_layers:
+    wallpaper: {below: desktop_icon, owners: [com.apple.WindowManager, com.apple.WindowServer], then: send}
+    apps: {at: [desktop_icon, normal, floating, modal_panel], then: judge}
+    menu_bar: {at: [main_menu, status], then: keep_home}
   # What one observation of JARVIS's display may hold and keep (backend/vision/ghost_observation.py).
   observation:
     display_scope: ghost_only          # JARVIS's own display; never the user's screen
@@ -1396,14 +1545,19 @@ cockpit:
   # one applies and another state won, the line carries "+N alert".
   hint_priority:
     left: [needs_you, jarvis_listening, away, agents, working, idle]
-    right: [credit_low, autonomous_spent, grant_ceiling, close_to_cap, memory_tight, grant,
+    right: [credit_low, autonomous_spent, grant_ceiling, close_to_cap, memory_tight, month_soft, grant,
             hearing_live, agents, ops, idle]
     left_alerts: [needs_you]
-    right_alerts: [credit_low, autonomous_spent, grant_ceiling, close_to_cap, memory_tight]
+    right_alerts: [credit_low, autonomous_spent, grant_ceiling, close_to_cap, memory_tight, month_soft]
   # The agent tree under the prompt (spec section 6) shows while at least this many ops run, or
   # while any op runs more than one parallel worker; at most one single-worker op, its Task block
   # says it all.
   agent_tree_min_ops: 2
+  # The hint line's money states, from the operator's allowance (`allowance` below) and the spend ledger
+  # (core/spend_view.py). near_fraction: "close to the cap" once the engine's own work used this much of
+  # its share of the day. spent_left_usd: its budget is spent once less than this is left of it (a call
+  # is refused before the last cent goes). read_s: how old a reading may be.
+  budget: {near_fraction: 0.8, spent_left_usd: 0.02, read_s: 5}
   # Which cockpit draws (strangler fig, operator 2026-12-08). legacy: the view-model cockpit is not
   # built. shadow: it is built live in the daemon from the real sources and rendered off-screen,
   # checked against what the legacy cockpit shows (mode, spend, ops; a difference is logged once
@@ -1418,10 +1572,24 @@ cockpit:
   status_poll_max_s: 8
   # The newest transcript blocks a cockpit gets when it attaches or asks for the whole model.
   snapshot_entries: 200
+  # A spoken turn's block (spec section 18.1) leaves the live region for the transcript once the
+  # turn has settled and every sense line it has is there (each line says how many: `of`). Lines
+  # that never come (sense_turns off, O+V's reader behind, events lost) must not hold it there:
+  # this many seconds after the turn settled, its block is shown as it stands. A starting value,
+  # not yet measured on a live run.
+  turn_commit_s: 5
+  # "While you were away" (spec sections 4.1 and 5): told once when a terminal attaches after none
+  # was for at least min_s (a shorter gap is a dropped connection), and said in the hint line for
+  # hint_s after that. Starting values, not yet tried on a live run.
+  away: {min_s: 120, hint_s: 300}
   # The width the shadow cockpit renders at, off-screen.
   shadow_width: 120
   # A spend difference up to this many dollars is rounding, not a divergence.
   parity_spend_usd: 0.005
+  # The live region (running ops, spinner, frame, hint line) takes at most this share of the
+  # terminal's rows (spec section 17 L5): above 0, at most 1. The frame is never cut; the running
+  # ops' blocks give way, whole blocks first, then one line each.
+  max_live_region_ratio: 0.5
   # The five-sense snake on the input frame (spec section 15 feature 1, section 17 L3). It is posed
   # from semantic state only and moves only while O+V works; idle, needing you, or under
   # reduced_motion it rests still and no timer is armed.
@@ -1614,7 +1782,9 @@ micro_ack:
   # than max_delay_s; never said once a first token has arrived.
   # JARVIS_MICRO_ACK_ENABLED overrides `enabled`.
   enabled: true
-  phrase: "On it."
+  # No stock line (operator decision 2026-12-28: "On it." sounded canned). Empty: nothing
+  # is judged, timed or said; a phrase set here is said as before.
+  phrase: ""
   min_delay_s: 0.45
   max_delay_s: 0.6
 
@@ -1681,11 +1851,15 @@ hedging:
 #   work_cue   said when the fast brain's first substantive event is a tool call.
 # At most one spoken cue a turn, never over or straight after another line.
 # An empty cue is not said. JARVIS_PROGRESS_EARCON_ENABLED overrides the earcon.
+# Both cues are empty (operator decision 2026-12-28): "One second." was said in 229
+# and "On it." in 109 of 1,054 recorded turns, and both sounded canned. The earcon
+# says "heard"; what is said next is the fast brain's own words for that request
+# (the "say" of its hand-over, voice_two_brain). The hedge's second request is still made.
 progress_feedback:
   earcon:
     enabled: true
-  hedge_cue: "One second."
-  work_cue: "On it."
+  hedge_cue: ""
+  work_cue: ""
 
 # How a voice-lane call is asked of a Claude model (core.claude_lane_transport: a
 # hedge's second request when hedging.secondary names provider claude, and the
@@ -1720,6 +1894,37 @@ model_profiles:
   claude-sonnet-4-6: {thinking: [adaptive, enabled, disabled], thinking_off: disabled, default_effort: high,
                       sampling: true, forced_tool_choice: true}
 
+# The self-development engine's models, by role: the one place each is named. The engine's jobs
+# (claude_lane.jobs below) and what a job may drop to (budget.downgrade) say only the role.
+model_roles: {tier_high: &tier_high claude-opus-5-5, tier_mid: &tier_mid claude-sonnet-5-5, tier_fast: &tier_fast claude-haiku-5-5}
+
+# When a spending limit refuses a step of the engine's own (governance/cheaper_model.py): a cheaper
+# model, else it waits, else the owner is asked (allowance.wait, allowance.ask).
+#   allowed: by effective risk (the operation's, or its riskiest file's), the roles from dearest to
+#     cheapest. Only these two tiers may be named: what needs approval never drops.
+#   safe_files: "safe" is these only; other code the risk engine calls safe drops as notify_apply does.
+#   guard_words: a file with one of these in its name counts as needing approval.
+#   max_failed_attempts_before_halt: this many failed checks of a cheaper model's work, and that
+#     operation drops no more.
+# A section that does not hold means no model is ever replaced.
+budget:
+  downgrade:
+    allowed:
+      safe_auto: [tier_high, tier_mid, tier_fast]
+      notify_apply: [tier_high, tier_mid]
+    safe_files: ["docs/*", "reports/*.md", "README.md", "*/README.md", "tests/*"]
+    guard_words: &guard_words
+                 [auth, secret, cred, token, encrypt, privacy, private, security, safety, redact, sanitiz, guard,
+                  protected, permission, approval, risk, gate]
+    max_failed_attempts_before_halt: 1
+
+# The security review (governance/security_reviewer.py): the review tier reads what an operation wrote
+# before it may land without a person. What it cannot read whole, or has no clear answer to, asks one.
+#   max_chars: the longest change (as a diff) it is given.  answer_tokens: its answer's limit, thinking
+#   included.  timeout_s: how long an answer is waited for. A section that does not hold reviews nothing,
+#   and every such change waits for a person.
+security_review: {max_chars: 60000, answer_tokens: 8000, timeout_s: 180}
+
 claude_lane:
   cache_lifetime_s: 300
   # How long a Message Batch's hold waits for its results (metered_claude): Anthropic
@@ -1752,27 +1957,31 @@ claude_lane:
     #   expand    choosing what to read        fast
     #   generate  routine scaffolding/patches  fast
     #   repair    a fix after a failed check   fast, then frontier
-    ouroboros: &ouroboros_base {model: claude-sonnet-5-5, effort: medium, thinking: adaptive}
+    ouroboros: &ouroboros_base {model: *tier_mid, effort: medium, thinking: adaptive}
     "ouroboros:triage": {provider: local}
     # max_tokens: the room a phase gets, its adaptive thinking included (the tier
     # sets it; a phase that names none keeps the caller's -- generation sizes its
     # own per target file). A short answer's cap (512) cut plans and reviews off.
-    "ouroboros:plan": {model: claude-opus-5-5, effort: high, thinking: adaptive, max_tokens: 16000}
-    "ouroboros:review": &ouroboros_review {model: claude-opus-5-5, effort: high, thinking: adaptive,
+    "ouroboros:plan": {model: *tier_high, effort: high, thinking: adaptive, max_tokens: 16000}
+    "ouroboros:review": &ouroboros_review {model: *tier_high, effort: high, thinking: adaptive,
                                            max_tokens: 8000}
     # The traceback-guided micro-fix (interactive_repair): one small window rewritten.
     "ouroboros:micro_repair": {<<: *ouroboros_base, max_tokens: 4000}
     # The live self-critique (self_critique.GateCritiqueProvider -> claude_fallback,
     # job ouroboros:self_critique) IS the review: the same tier, not a second one.
     "ouroboros:self_critique": *ouroboros_review
-    "ouroboros:expand": {model: claude-sonnet-5-5, effort: low, thinking: adaptive, max_tokens: 4000}
-    "ouroboros:generate": {model: claude-sonnet-5-5, effort: medium, thinking: adaptive}
+    # The security review of what an operation wrote (security_reviewer): the review tier too.
+    "ouroboros:security_review": *ouroboros_review
+    "ouroboros:expand": {model: *tier_mid, effort: low, thinking: adaptive, max_tokens: 4000}
+    "ouroboros:generate": {model: *tier_mid, effort: medium, thinking: adaptive}
     "ouroboros:repair":
-      model: claude-sonnet-5-5
+      model: *tier_mid
       effort: medium
       thinking: adaptive
       escalate: {after_failures: 1, to: "ouroboros:repair_escalated"}
-    "ouroboros:repair_escalated": {model: claude-opus-5-5, effort: high, thinking: adaptive}
+    # Why JARVIS could not start on a landing (boot_repair).
+    "ouroboros:boot_repair": {model: *tier_high, effort: high, thinking: adaptive, max_tokens: 8000}
+    "ouroboros:repair_escalated": {model: *tier_high, effort: high, thinking: adaptive}
 
 # The conversational brain's decision call asked of two models on recorded turns
 # (core.brain_benchmark). Every call is paid: a run stops once budget_usd is spent.
@@ -1875,12 +2084,31 @@ runtime_sandbox:
 # Production code requires `/landings approve <sha>` (`pending_operator_stamp` ->
 # `operator_approved_ready`) unless matched by `auto_apply_allowlist` (earned
 # non-protected modules; protected_zones.yaml ALWAYS stands over this list).
+#   by_itself: what the engine lands without a person, shown and then applied (governance/self_landing.py;
+#     operator, 2026-12-31, changing the rule of 2026-12-07): a change whose every file is one of
+#     `documents`, `tests` or `code` and holds none of `guard_words` in its path. Everything else waits
+#     as `resting_floor` says, and so does, whatever is listed here: a protected zone, the
+#     engine's own body, a dependency file, a deletion, more files than the risk engine allows, and
+#     what a test run is made of (conftest.py, helpers): it decides which tests run at all.
+#     `startup`: the files JARVIS starts with that the engine may change too (operator, 2026-12-31), only
+#     at a restart and only while apply_at_restart and start_again_when_put_back hold. []: none.
+#   boot_repair: a landing JARVIS could not start on (governance/boot_repair.py). attempts: corrected
+#     fixes that may break the start before the engine leaves those files to a person. asks: how often
+#     the strong model (claude_lane.jobs "ouroboros:boot_repair") is asked about one broken start.
+#     error_chars, diff_chars: how much of the start's last output and of the change it is shown.
+#     answer_tokens: its answer's limit. goal_weight: how strongly the repair is chosen (0.4 to 1.0).
 #   apply_at_restart: at a restart, after the old kernel has exited and before the new one loads any
 #     code, the ready landings are applied and the kernel starts over on them
 #     (backend/core/restart_landings.py). false: they stay held until `landing_apply apply` by hand.
 #   boot_settle_window_s: how long the kernel has, on newly applied code, to say its boot settled. A
-#     kernel that dies before saying so has the code put back to its last known good; one still
-#     running and silent past this is reported and left alone (nothing changes under a live kernel).
+#     kernel that dies before saying so has the code put back to its last known good; so does one
+#     still silent past this, which is ended first (operator, 2026-12-31).
+#   start_again_when_put_back: JARVIS is started again on the last known good, once. false: a silent
+#     kernel is only reported, and a put-back one waits for the next start by hand.
+#   boot_last_words_bytes: how much of the end of a broken start's log is kept for its repair.
+#   boot_hold_s: how long after settling a kernel that stops BY ITSELF still counts as broken by the
+#     applied code (put back, set aside: governance/landing_quarantine.py). One that was asked to stop
+#     never does. 0: settling is enough.
 # held_landings_notice -- JARVIS says, once and at a quiet moment, that improvements O+V verified are
 # held for the next restart or wait for the operator's stamp (backend/core/held_landings_notice.py).
 #   quiet_s: how long neither the user nor JARVIS has been audible before it is said.
@@ -1902,8 +2130,24 @@ held_landings_notice:
 
 landing_promotion:
   auto_apply_allowlist: []
+  by_itself:
+    documents: ["docs/**/*.md", "reports/**/*.md", "README.md", "**/README.md"]
+    tests: ["tests/**/test_*.py"]
+    code: ["**/*.py", "**/*.js", "**/*.jsx", "**/*.ts", "**/*.tsx", "**/*.css", "**/*.html", "**/*.sh", "**/*.swift"]
+    guard_words: *guard_words
+    startup: ["unified_supervisor.py", "backend/core/supervisor/elite_dashboard.py"]
+  boot_repair:
+    attempts: 2
+    asks: 2
+    error_chars: 6000
+    diff_chars: 24000
+    answer_tokens: 8000
+    goal_weight: 0.95
   apply_at_restart: true
   boot_settle_window_s: 300
+  boot_hold_s: 300
+  start_again_when_put_back: true
+  boot_last_words_bytes: 20000
 
 # proof_of_effect -- sequential Wald SPRT + Beta-Binomial exposure verification for
 # landed changes (backend/core/ouroboros/governance/proof_of_effect.py). Idle wall-clock
@@ -1972,6 +2216,41 @@ untrusted_input_thinking:
     - "untrusted_content"
     - "external_tool_output"
 
+# The operator's allowance: what may be spent in all, whoever spends it (backend/core/spend_allowance.py;
+# North Star design 6, operator lock 2026-12-06). Every paid call of every JARVIS process is checked
+# against it in the spend ledger before it leaves, over all providers together, beside each provider's
+# own cap and each pool's share below; Aegis takes its hourly cap from the same line. O+V may not change it.
+#   day_zone: a budget day starts at midnight here (operator, 2026-12-29), wherever the Mac is.
+#   per_day_usd: one budget day.  per_hour_usd: any 60 minutes, so a runaway is cut within the hour.
+#   per_op_usd: one operation of the self-development engine.
+#   per_month_usd: one calendar month. Past soft the owner is told; past hard nothing is sent.
+#   owner_direct_reserve_usd: the part of the day the engine's own work must leave (its pool's
+#     keeps_for_live_usd below is this figure). Work a person asked for draws on the whole day.
+allowance:
+  day_zone: America/Los_Angeles
+  per_day_usd: 5.00
+  per_hour_usd: 1.50
+  per_op_usd: 1.00
+  per_month_usd: {soft: 50.00, hard: 75.00}
+  owner_direct_reserve_usd: 2.00
+  # The owner's yes to one job of the engine's own (backend/core/spend_grant.py): that job may draw on
+  # the reserve above, up to the quote times drift_factor and never past a limit above; then it is
+  # asked about again. ttl_s: how long a yes stands. drift_factor is at least allocator.reserve_safety_factor.
+  grant: {drift_factor: 1.5, ttl_s: 86400}
+  # Finishing money (backend/core/spend_finish.py; operator, 2026-12-31): a job whose latest try failed
+  # fewer tests than the one before, or that repairs a failed JARVIS start, may use this much more
+  # without asking, once, out of the reserve above. So one job costs at most per_op_usd + extra_usd,
+  # which must fit in per_hour_usd. Who is getting closer: governance/finishing_money.py.
+  finish: {extra_usd: 0.50}
+  # The question that yes answers (backend/core/spend_ask.py, `/budget list` in the cockpit).
+  # max_pending_prompts: this many stand unanswered at most; the next is asked when one is answered.
+  ask: {max_pending_prompts: 3}
+  # Jobs that wait until they can be paid for (governance/budget_wait.py). max_waiting_jobs: beyond it a
+  # job ends as before. longest_sleep_s: the wall clock is read again at least this often (a timer
+  # stands still while the Mac sleeps). retry_s: after a ledger or pool that could not answer.
+  # max_waits_per_job: a job refused more often than this ends as before.
+  wait: {max_waiting_jobs: 16, longest_sleep_s: 60, retry_s: 5, max_waits_per_job: 8}
+
 spend_pools:
   default: live_interactive
   # Operator daily provider ceiling when JARVIS_<PROVIDER>_DAILY_CAP_USD is unset:
@@ -2013,7 +2292,7 @@ spend_pools:
       keeps_for_live_usd: 1.00
     ouroboros_autonomous:
       jobs: [ouroboros]
-      daily_cap_usd: 2.00
+      daily_cap_usd: *engine_day_usd
       keeps_for_live_usd: 2.00
       yields_to_live_s: 120
       task_profile: ouroboros_goal
@@ -2036,6 +2315,8 @@ allocator:
   enabled: true
   # The quantile of a class's reported output (and prompt, for a forecast) a call is held at.
   reserve_quantile: 0.9
+  # A call is held at that prediction times this, never above its ceiling, and settles at what it cost.
+  reserve_safety_factor: 1.25
   # A class is calibrated once this many of its calls have settled with a usage report;
   # the narrowest slice that has them wins (class + model, job + model, job).
   min_samples: 5
@@ -2058,6 +2339,25 @@ allocator:
   # preemptible (sight's hedge leg, a look cancelled by a newer change), and a leg cut off before
   # its provider reports usage is settled at its hold.
   hold_at_ceiling: [sight_understand]
+  # A lane that fails one operation the same way again (governance/identical_failure.py; North
+  # Star design 2.5). A failed attempt is known by the validator's verdict, the error class and
+  # the failing tests. Once that signature has recurred `recurrences` times on one operation and
+  # lane -- the design's "recurs twice" -- no further attempt on that lane is admitted for it
+  # (no retry, micro-fix or L2), and the operation ends `identical_failure`: the escalation to
+  # the next lane (2.3) is not built. With this block absent or unsound nothing is refused.
+  identical_failure:
+    recurrences: 2
+    # Seconds an operation's counts are kept after its last failed attempt.
+    ttl_s: 3600
+  # Whether each judged attempt passed, per model and class (governance/lane_attempts.py; North
+  # Star design 2.5): the track record that turns one call's forecast into the expected cost to
+  # complete, by which `cheapest_first` ranks lanes. A model with fewer than `min_samples` kept
+  # attempts has none, and lanes are then ranked by one call. With this block absent or unsound
+  # nothing is kept.
+  attempts:
+    max_records: 600
+    max_age_s: 1209600
+    min_samples: 5
 
 task_budget:
   task_soft_cap_usd: 0.50
@@ -2073,7 +2373,7 @@ task_budget:
     benchmark: {task_soft_cap_usd: 0.02, task_hard_cap_usd: 0.05, max_cloud_calls: 2}
     # One goal of the self-development engine (spend_pools.ouroboros_autonomous): every
     # Claude call made for one operation, together.
-    ouroboros_goal: {task_soft_cap_usd: 0.50, task_hard_cap_usd: 0.75, max_cloud_calls: 40}
+    ouroboros_goal: {task_soft_cap_usd: 0.75, task_hard_cap_usd: 1.00, max_cloud_calls: 40}
     # The sight benchmark (scripts/benchmarks/sight/budget.py). Operator lock 2026-12-11:
     # $1.50 for one level 3 run, $5.00 for the whole baseline -- a run is a frame inside its
     # baseline's frame, so a call is refused (nothing sent, the run ends `capped`) before it
@@ -2237,7 +2537,164 @@ sight_bench:
     size_slack: 0.02             # a frame may differ from the window's size by this share (a window captured mid-zoom)
     phase2b_ax_timeout_s: 1.0    # --design phase2b: how long the test window's controls may take to read (the screen gate's fact)
   full_display:
-    levels: [0, 1, 2]
+    levels: [0, 1, 2, 5]         # 5 is phase0, and of its probes only `desktop` looks past the test window
+  # phase0 -- what Tier 1 sight is built on, measured before any of it is built
+  # (scripts/benchmarks/sight/phase0; operator locks 2026-12-28). One probe a run:
+  #   python -m scripts.benchmarks.sight phase0 coords|layouts|ocr|ax|browser|desktop|observers|memory|overlays --condition quiet
+  # Every value a probe uses is here: one that is missing is a refusal that names it.
+  # Never run beside a live JARVIS or another benchmark (refuse_beside, above).
+  phase0:
+    quantiles: [0.5, 0.95, 0.99]
+    # coords: one rectangle through every space a frame passes, at each ring scale.
+    coords:
+      scenes: [dialog, burst]      # changes of a known place, with known text
+      ring_scales: [1.0, 2.0]      # the ring's pixels per point
+      # What a wrong unit would be off by. The factor that makes what the source said agree with
+      # the pixels that changed is reported: 1.0 says the units already agree.
+      factors: [0.5, 1.0, 2.0]
+      level: accurate              # the recogniser's level for where it puts a text
+      pictures: 3                  # of each scene's steps, how many have their texts placed
+    # layouts: what each way of holding the screen costs.
+    layouts:
+      fps: 60
+      skip_idle_frames: [true]
+      ring_slots: 5                # the production ring's (shm_frame_bridge.h RING_SIZE)
+      queue_depth: 8               # the production stream's (fast_capture_stream.mm)
+      crops_per_s: 10              # PROVISIONAL: how often a crop is cut from the live surface
+      compiler: [swiftc, -O]
+      build_timeout_s: 180
+      scenes: {still: static, video: video}
+      layouts:
+        ring_points: {via: production, scale: 1.0}
+        ring_pixels: {via: production, scale: 2.0}
+        probe_ring_points: {via: probe, mode: ring, scale: 1.0}
+        probe_ring_pixels: {via: probe, mode: ring, scale: 2.0}
+        probe_ring_points_one_surface: {via: probe, mode: surface_crop, scale: 1.0, surface_scale: 2.0}
+      # PROVISIONAL bars (Tier 1 spec T8): the capturing process's CPU as a share of one core,
+      # and its footprint. A row says within or over; these are locked from the numbers measured.
+      bars: {still_cpu_pct: 1.0, video_cpu_pct: 6.0, footprint_mb: 120}
+    # ocr: error rates, latency and compute device, on text set as each allowed app sets it.
+    ocr:
+      seconds: 2                   # how long each page is shown before its settled frame is read
+      repeats: 20
+      device_repeats: 10
+      # A device is named as the one in use only when the next closest forced time is farther from
+      # the time left to the OS by more than this share of it; otherwise the row says indistinct.
+      device_apart: 0.15
+      regions: [window, crop]
+      # PROVISIONAL bars (Tier 1 spec): p95 of a crop's recognition, per level.
+      bars: {regions: [crop], fast_p95_ms: 30, accurate_p95_ms: 100}
+      # A compute device's class, by the name a row gives it.
+      devices: {cpu: MLCPUComputeDevice, gpu: MLGPUComputeDevice, neural_engine: MLNeuralEngineComputeDevice}
+      # Each app's own text: its font (ui: the system font; code: the system's fixed-width font;
+      # else a font's own name), the kind of lines, and the sizes. Read on this Mac 2026-12-28:
+      # Terminal's default profile is Homebrew (Andale Mono); VS Code and Sublime Text use their
+      # default face (Menlo). The apps are not driven: the recogniser is measured on their typography.
+      apps:
+        terminal: {font: AndaleMono, lines: code, sizes_pt: [11, 12, 13, 14]}
+        vscode: {font: Menlo-Regular, lines: code, sizes_pt: [11, 12, 13, 14]}
+        sublime_text: {font: Menlo-Regular, lines: code, sizes_pt: [11, 12, 13, 14]}
+        finder: {font: ui, lines: names, sizes_pt: [11, 12, 13, 14]}
+    # ax: how long Accessibility takes to say what has the keyboard, per allowed app. The apps are
+    # the capture scope's own allowed_apps plus `also`; only those running are measured (none is
+    # started). AXManualAccessibility is never set.
+    ax:
+      also: [com.microsoft.VSCode]
+      messaging_timeout_s: 1.5     # the bound on any one Accessibility read (as the hands use)
+      read_repeats: 50
+      read_interval_s: 0.05
+      hit_test_grid: [3, 3]        # columns, rows of points inside the focused window
+      watch_s: 60                  # how long each app is watched while the operator uses it
+      poll_s: 0.005                # how often the focused element is asked for: the lag's resolution
+      pair_within_s: 0.5           # a notification this near a change seen by asking is that change's
+      notifications: [AXFocusedUIElementChanged, AXFocusedWindowChanged, AXMainWindowChanged,
+                      AXApplicationActivated, AXValueChanged, AXTitleChanged, AXWindowCreated,
+                      AXUIElementDestroyed]
+      mask_on: [AXFocusedUIElementChanged, AXFocusedWindowChanged]
+      secret_subroles: [AXSecureTextField]
+    # browser: what Accessibility says about a page, and how fast. NO capture is started and no
+    # address or title is written (a state, a listed scheme and a keyed same-as-before digest only).
+    browser:
+      apps: {safari: com.apple.Safari, chrome: com.google.Chrome}
+      watch_s: 90
+      poll_s: 0.02
+      pair_within_s: 1.0
+      web_area_depth: 12           # how far under a window its web area is looked for
+      web_area_nodes: 400          # and at most this many elements read looking
+      mark_every_ticks: 25         # the window's marks are read on one tick in this many
+      mark_depth: 4
+      mark_nodes: 60
+      mark_attributes: [AXTitle, AXIdentifier, AXDescription, AXRoleDescription, AXSubrole]
+      # CANDIDATES being measured, not a rule: whether any of these, on any of the attributes
+      # above, is set on every private window and on no ordinary one (phase0 private-verdict).
+      private_marks: {private: '(?i)private', incognito: '(?i)incognito'}
+      schemes: [https, http, file, about]
+      notifications: [AXTitleChanged, AXFocusedUIElementChanged, AXFocusedWindowChanged,
+                      AXMainWindowChanged, AXLoadComplete, AXLayoutComplete, AXSelectedChildrenChanged,
+                      AXValueChanged]
+    # desktop: what seeing every app costs beside today's allow-list filter (Tier 1 spec, W1). It
+    # captures the WHOLE display: only with --allow-full-display; no pixel is written or sent. The
+    # rate, the ring, the crops, the scenes and the bars are layouts' own (above). The scene plays in
+    # the test window; the rest of the desktop is as it was left.
+    desktop:
+      repeats: 3                   # all of it, this many times over: what drifts falls on both filters
+      layouts:
+        today_production: {via: production, filter: allowlist, scale: 1.0}
+        today_filter: {via: probe, filter: allowlist, mode: surface_crop, scale: 1.0, surface_scale: 2.0}
+        whole_desktop: {via: probe, filter: whole_desktop, mode: surface_crop, scale: 1.0, surface_scale: 2.0}
+      compare: [whole_desktop, today_filter]     # the price is the first less the second
+    # observers: what hearing every regular app with a window on screen costs (Tier 1 spec, 13.2).
+    # The notifications, the asking interval and how near a pair must be are ax's own (above).
+    observers:
+      pool_sizes: [0, 1, 4, 8, 12]   # PROVISIONAL: the largest is the candidate for ax.max_observed_apps; 0 is the baseline
+      quiet_s: 20                  # per pool size, nothing touched
+      used_s: 60                   # the largest pool, the Mac in use
+      lag_s: 60                    # the largest pool, focus changes asked for as well as heard
+      wait_s: 1.0                  # the longest wait of a window in which nothing is asked for
+      burst_s: 1.0                 # the busiest stretch of this length is reported
+      lag_on: [AXFocusedUIElementChanged, AXFocusedWindowChanged, AXApplicationActivated]
+    # memory: the parts of sight's budget a picture's size does not say (Tier 1 spec, 13.6).
+    memory:
+      stage_timeout_s: 180         # the longest a helper may take to its next stage
+      top_timeout_s: 15            # other users' processes are read by one `top` a stage
+      text_px: 26                  # the drawn text's size: 13 points at two pixels a point
+      # Processes read beside the helper, by executable name. One not running holds nothing; more than
+      # one of a name are added up (another app may be encoding: the count is in the row).
+      watch:
+        vision: [aned, ANECompilerService]
+        encoder: [VTEncoderXPCService, WindowServer]
+        surface: [WindowServer, replayd]
+      vision:
+        repeats: 20
+        pictures_px: {crop: [800, 200], screen: [2880, 1800]}    # a crop at the display's pixels; the whole display
+        levels: {fast: [fast], accurate: [accurate], both: [fast, accurate]}
+      encoder:
+        picture_px: [1280, 800]    # the filmstrip's (Tier 1 spec, 12.3)
+        frames: 12
+        fps: 2
+        quality: 0.5
+        key_every: 1               # every picture stands alone, so the oldest can be dropped first
+        codecs: {hevc: hvc1, h264: avc1, jpeg: jpeg}             # CANDIDATES: the spec names none
+        bar_strip_mb: 8            # the filmstrip's provisional limit (Tier 1 spec, 12.7)
+      surface:
+        scene: video               # the stream needs a screen that changes
+        fps: 30
+        scale: 2.0
+        queue_depth: 8
+        hold: [1, 6]               # surfaces kept; each count under queue_depth, or the stream stops giving
+        charged_share: 0.5         # who grows by at least this much of each surface more is who pays
+    # overlays: which process owns each thing that must stay on the Mac (Tier 1 spec, 13.3). The
+    # operator brings each up, or skips it; the probe opens none. No picture, title or text is read.
+    overlays:
+      watch_s: 45                  # how long windows are watched for each kind
+      poll_s: 0.05                 # no public event covers every process's windows: the list is asked for this often
+      # kind -> what the operator is told to do.
+      kinds:
+        notification_banner: "Let any notification banner arrive (a message to yourself, or a timer that ends). Leave it until it goes."
+        password_prompt: "Bring up a system password prompt (unlock a locked pane in System Settings, or show a password in Keychain Access), then press Cancel. Type no password."
+        autofill_popover: "In your browser, click into the user name field of a sign-in page until the password suggestion shows, then press Escape. Choose nothing."
+      # The largest share of the main display's area each class covers.
+      size_classes: {small: 0.05, medium: 0.4, large: 1.0}
 
 # ---------------------------------------------------------------------------
 # command_policy -- what a shell command (run_command, core.headless_command) may never
@@ -2460,6 +2917,38 @@ spawn:
   # (SpawnRefusedByPolicyError). module:attribute; one that cannot load is said once and skipped.
   policy_hooks:
     - backend.core.gcp_spawn_policy:refuses
+
+# embedder -- the one process that turns text into vectors, for the kernel and O+V (backend/core/embedder/;
+# design: reports/2026-12-29-shared-embedder-spec.md, signed off by the operator 2026-12-29). Nothing uses it
+# yet. A block that is missing or malformed is no embedder, said once: callers then search by words alone.
+#   space: which vectors these are; the model and tokenizer files' own digest is added when they are read.
+#   idle_unload_s: with no request for this long the process ends, and its memory goes back.
+#   lanes.*.timeout_ms: how long a caller of that lane waits, a cold start included, before "not available".
+#   background_slice_ms: background work is cut into batches of about this long, by the speed measured.
+#   terminate_over_ms: a voice request lets a running slice finish, unless that would take longer than this:
+#     then it is ended and done again. 0: always ended.
+#   max_terminations: work ended this often is let finish.
+#   max_batch_tokens: counted padded (texts x the longest); it also bounds memory. At least space.max_tokens.
+embedder:
+  enabled: true
+  space: {model_id: BAAI/bge-small-en-v1.5, dim: 384, normalized: true, max_tokens: 512, pooling: cls}
+  weights_repo: qdrant/bge-small-en-v1.5-onnx-q   # names the model's folder in fastembed's download cache
+  idle_unload_s: 120
+  start_timeout_s: 5
+  handshake_timeout_s: 2
+  stop_grace_s: 2
+  link: {reconnect_base_s: 0.01, reconnect_cap_s: 0.05, heartbeat_s: 30}
+  restart: {base_s: 0.5, cap_s: 30, limit: 5, window_s: 300}
+  lanes:
+    interactive: {timeout_ms: 400}
+    background: {timeout_ms: 5000}
+  background_slice_ms: 25
+  terminate_over_ms: 25
+  max_terminations: 3
+  max_batch_size: 32
+  max_batch_tokens: 1024
+  max_frame_bytes: 4194304
+  cache_bytes: 2097152
 
 # gcp_account -- what the kernel believes about the GCP project as a whole (backend/core/gcp_account_state.py,
 # backend/core/gcp_spawn_policy.py). Capture 2 (2026-12-06): a project with billing disabled; each boot learned
@@ -2689,6 +3178,12 @@ asr_bias:
     short_letters: 3
     dense_neighbours: 8
     damp_at: 0.75
+  # What the tiers remember of the dictionary (a word's neighbours, its letters, its spelling): at most
+  # this many answers, the one unused longest dropped first, each kept under what the vocabulary HOLDS
+  # so a rebuilt list is answered from it (2026-12-28: kept under id() of a set that was new every
+  # rebuild -- no lookup ever hit, 8 MB a rebuild kept for good). An answer is a few hundred bytes.
+  # Missing or not a whole number above 0: no tiers (said why), and nothing is kept.
+  cache_max_entries: 4096
   # A weight is applied only to a list it was measured on (backend/voice/asr_bias_calibration.py):
   # the live list may be at most max_list_size_ratio times the measured one, with at most
   # max_unmeasured_fraction of its phrases never measured. Past either, the weight is
@@ -2771,15 +3266,82 @@ audio_frontend:
   # and who is speaking is judged while they still speak. At least the
   # verifier's shortest audio (JARVIS_VOICE_VERIFY_MIN_S).
   voice_sample_window_ms: 3000
-  # How far the raw tap is behind the processed one (VPIO's own delay), learned
-  # live on the user's speech (JARVIS-Apple .../TapAlignment.swift): a turn's
-  # GCC-PHAT estimate counts at a peak-to-sidelobe ratio of at least
-  # tap_alignment_min_psr, and the alignment moves when tap_alignment_agreeing
-  # counted turns agree within one capture quantum. Measured
-  # (TapAlignmentTests): unrelated audio peaks at PSR 5.9 over 40 pairs; the
-  # speech through a reverberant room with noise scores 76-148.
+  # How far the raw tap is behind the processed one is measured on the user's
+  # own speech after each turn (JARVIS-Apple .../TapAlignment.swift). The exact
+  # delay counts at a peak-to-sidelobe ratio of at least tap_alignment_min_psr.
+  # Measured (TapAlignmentTests): unrelated audio peaks at PSR 5.9 over 40
+  # pairs; speech through a reverberant room with noise scores 76-148.
   tap_alignment_min_psr: 20
-  tap_alignment_agreeing: 3
+  # The raw feed's health (JARVIS-Apple .../RawFeed.swift). On 2026-12-27 it
+  # fell behind in steps of 64 ms, to 3 s, inside one run: voice checks were
+  # cut late and every turn waited that long. Each restart put it back at
+  # -20.7 ms. Nothing measured here is written to disk.
+  raw_feed:
+    max_drift_ms: 120             # from where the feed started: two 64 ms steps restart it
+    transport_max_ms:             # and never further behind than this, by how the microphone is connected
+      built_in: 100
+      usb: 200
+      bluetooth: 600              # an AirPods route measured 314
+      other: 600
+    baseline_readings: 5          # the start is the median of this many of the latest steady readings
+    mad_factor: 4                 # a reading is steady within this many median deviations of it,
+    steady_ms: 10                 # and always within this
+    search_ms: 4000               # how far each way a turn is looked for in the raw feed
+    envelope_hop_ms: 10           # one step of the loudness curve it is looked for by
+    min_corr_psr: 3.5             # how far the best place must stand above the others
+    turn_wait_timeout_ms: 500     # a turn waits no longer for its raw audio; without it nothing private is allowed
+    min_snr_db: 10                # a cut is speech when its voiced part stands this far above the room,
+    min_speech_fraction: 0.3      # or when this much of the voiced part does; else it is the room, and not scored
+    restart_max_per_window: 3     # at most this many restarts in restart_window_s; then the feed is "degraded"
+    restart_window_s: 600
+    restart_backoff_base_s: 2     # the wait after the first restart, doubled each time
+    restart_backoff_cap_s: 120
+  # What the room's energy floor may be, dBFS mean square (JARVIS-Apple
+  # .../AdaptiveFrontEnd.swift NoiseFloorBounds). The floor is read once a turn
+  # from the onset trace, kept per microphone, and everything loudness is
+  # judged by stands on it: the near-field start bar (near_field_db above it),
+  # a turn's SNR, the clipped-onset check.
+  # Live 2026-12-27 a turn reported an SNR of 219 dB: the oldest part of a
+  # trace's span lay before the capture began (zeros: -379 dBFS), the tracker
+  # falls fast, one microphone's floor went to -240 dBFS, was saved, and came
+  # back about 2 dB a turn for the rest of the run.
+  # Measured over that day's 383 turns: rooms read -125 to -54 dBFS (median
+  # -88), nothing between -130 and -150, and every reading under -150 was the
+  # dragged floor; speech read -37 dBFS at its 5th percentile.
+  #   min_dbfs / max_dbfs: no room is quieter or louder. A reading outside is
+  #     taken at the bound -- when observed AND when a saved baseline is read,
+  #     so a floor saved by an earlier build heals at the next start; the first
+  #     turn that holds sound then replaces a bound outright.
+  #   digital_silence_dbfs: under this a frame, or a reading, is no room at all
+  #     (the capture never held it, or the device was muted): it teaches the
+  #     floor nothing. 24-bit quantisation noise is -144 dBFS.
+  #   max_step_db_per_turn: the most one turn moves the floor, either way. At
+  #     6 dB, two outlier turns cannot make an ordinary room near-field, and a
+  #     room that really went 40 dB quieter is followed in seven turns.
+  noise_floor:
+    min_dbfs: -130
+    max_dbfs: -40
+    digital_silence_dbfs: -140
+    max_step_db_per_turn: 6
+
+# jarvis-audiod's own speech, and its own end (JARVISAudio/RenderCompletion.swift,
+# ParentTether.swift), passed to the daemon by mac_audio_daemon.speech_env.
+# macOS 27.3.1 no longer sends the empty buffer that closed a rendered line, only
+# the delegate's didFinish (measured 2026-12-27 over 12 lines of 4-600 characters:
+# didFinish at most 0.1 ms after the last buffer, none after it, at most 12 ms
+# between two buffers). A line ends when both come, or
+# tts_post_finish_quiesce_ms after didFinish with no audio since (audio in that
+# time starts it again), or at max(tts_watchdog_min_s, characters /
+# tts_watchdog_min_chars_per_s + tts_watchdog_startup_grace_s) when neither comes
+# (measured: 600 characters render in 0.8 s, about 730 a second).
+# parent_exit_deadline_ms: how long the daemon may take to stop in order once the
+# JARVIS that started it has died, before it is ended where it stands.
+audio_speech:
+  tts_post_finish_quiesce_ms: 40
+  tts_watchdog_min_s: 8
+  tts_watchdog_min_chars_per_s: 20
+  tts_watchdog_startup_grace_s: 5
+  parent_exit_deadline_ms: 25
 
 # What the recogniser nearly heard (backend/voice/recognition_ledger.py): per
 # word its confidence and alternatives, for turns ADDRESSED to JARVIS whose
@@ -2960,17 +3522,44 @@ github_cli:
 #   mode: observe -- clusters are found and reported, nothing is proposed;
 #         propose -- proposals go through the inbox and Goal Discovery's gate;
 #         act     -- as propose; what then runs unattended is the Sentinel's ceiling.
-#   A value that is not one of these is observe. Operator decision 2026-11-28: ships in observe.
+#   A value that is not one of these is observe. Operator decision 2026-11-28: ships in observe;
+#   2026-12-31: propose -- what the senses notice is the engine's to-do list.
 #   settle_s: a sense wakes when its ledger file changes (never on a channel from the runtime); it
 #     reads once the file has been quiet this long, so a conversation's records are one pass. Each
 #     sense's own poll_interval_s is the backstop.
+#   shadow: what each sense would have proposed while it may only observe (governance/sense_shadow.py), and
+#     the bar for observe -> propose, per sense and kind of work. It is shown (/senses shadow) and decides
+#     nothing: the mode above stays the operator's. Operator decision 2026-12-29: 5 solid findings, 2 runs.
+#       min_findings / min_runs: findings that came back in a later run, and the separate runs they did in.
+#       quiet_runs: a finding not seen in this many later runs, its file unchanged, was a false alarm.
+#       max_repeat_rate / max_false_alarm_rate: "few" duplicates and false alarms.
+#       keep: at most this many findings are kept, newest first.
+#   findings: each sense's findings as f-N events in the cockpit (governance/sense_findings.py).
+#       open_max: at most this many are open per sense, the heaviest first; the rest wait their turn.
+#       quiet_runs: a finding not seen in this many finished runs closes (and an old one never opens).
+#       refs_max: the newest turns (v-N) that formed a finding, named on it.
+#       goal_weight: how strongly a finding's fix is chosen among discovered work (goal_discovery): from
+#         just above "this module has no test" (0.4) up to this, by the finding's own score. A failing
+#         test is 1.0 and stays first. A finding is measured, so it outranks what a model only thought of.
 #   declared: THE list of JARVIS's senses (governance/sense_registry.py): each sense's id, the class
 #     that declares it to the engine (module:Class; its `name` must be the id, its `source` is the
 #     intake source its proposals carry) and its own policy section. The intake layer starts a sensor
 #     for each; proof of effect, the promoter and /senses know a sense only by this list.
 senses:
-  mode: observe
+  mode: propose
   settle_s: 20
+  shadow:
+    min_findings: 5
+    min_runs: 2
+    quiet_runs: 5
+    max_repeat_rate: 0.2
+    max_false_alarm_rate: 0.2
+    keep: 500
+  findings:
+    open_max: 5
+    quiet_runs: 5
+    refs_max: 10
+    goal_weight: 0.9
   declared:
     hearing:
       declaration: backend.core.ouroboros.governance.intake.sensors.mishearing_sensor:HearingSense
@@ -3040,6 +3629,169 @@ body_sense:
 stall_ledger:
   max_records: 400
   max_age_s: 1209600
+# measured_run -- one measured run of a live JARVIS: memory, freezes, voice and sight together
+# (scripts/benchmarks/body; what arms inside JARVIS is backend/core/measured_run.py). The run adds only
+# what no other instrument keeps; it reads the memory observer's capture (memory_sovereign.observer), the
+# turn traces and gc-pauses.jsonl for the rest. Missing or malformed: the run does not start, and says what.
+#   queue: each instrument's rows wait here for their writer thread; past keep the oldest is dropped, counted.
+#   loop: a stall is the gap between two ticks of the loop, less heartbeat_interval_ms. At or over
+#     stall_threshold_ms it is a row; its place is looked at every sample_interval_ms while it lasts.
+#   heartbeat: the loop marks each tick in <run>/loop-heartbeat-<process> (a shared mapping, no system call).
+#     The guide calls JARVIS alive while its process exists AND its loop ticked within stale_s; a process
+#     that exists with a loop silent for longer is reported as hung and the guide stops, saying which.
+#   imports: a module whose import cost at least this much time OR memory is a row.
+#   preflight: what a clean start is. refuse: the run does not start (--allow-dirty starts it, and every
+#     report of it says DIRTY). warn: said in the report. apps_mb: one app over this is named.
+#     beside: a process whose command line matches is named and the run refused.
+#     cpu_ms_per_s: an app using at least this much CPU during sample_s is named.
+#   compressed: how often each process's compressed memory is read (one `top` a reading, outside JARVIS).
+#   profiles: phases in order, seconds each; `say` is shown to the operator, evenly spaced. A phase named
+#     `boot` ends when the kernel marks `complete`, or at its seconds.
+#   growth: a part's memory once the boot is over (after_boot_s). mb_per_hour is the settled slope:
+#     from the end of the first settle_turns turns on (what is loaded at its first use is loaded by
+#     then), over at least min_minutes, the median of the slopes between every two of max_points
+#     readings evenly spaced in time -- which one late load does not move. warm_up_mb is what it
+#     grew since the boot that this slope does not account for: loaded once.
+#   baseline: the run every report is compared with: its capture (memory observer folder) and turn session.
+measured_run:
+  queue: {keep: 4096, flush_every_s: 2, max_bytes: 67108864}
+  loop: {heartbeat_interval_ms: 25, stall_threshold_ms: 75, sample_interval_ms: 10, max_pending: 512}
+  heartbeat: {stale_s: 15}
+  imports: {record_over_ms: 5, record_over_mb: 0.5}
+  preflight:
+    sample_s: 3
+    refuse: {swap_used_mb: 1024, pressure_level: 2, load_per_cpu: 1.0}
+    warn: {uptime_hours: 24, swap_used_mb: 256, load_per_cpu: 0.5, apps_mb: 1500, cpu_ms_per_s: 300}
+    # System services whose CPU is always written into the reading, busy or not. They run as their own
+    # users, so the memory reader cannot read them and `busy` never named them; ps can. audiomxd spins
+    # on Bluetooth routing changes on macOS 27.3 (operator, 2026-12-27).
+    watch: [audiomxd, coreaudiod]
+    beside:
+      live_jarvis: 'unified_supervisor\.py'
+      comparison_engine: '(^|\s)-m\s+cmp\.engine(\s|$)'
+      mutation_run: 'hand_mut|(^|/)mutants\.py'
+      tests: '(^|\s)-m\s+pytest(\s|$)|(^|/)pytest(\s|$)'
+      renders: 'Blender(\s.*)?--background'
+  compressed: {every_s: 60, top: 12, timeout_s: 15}
+  profiles:
+    benchmark:
+      - {phase: boot, seconds: 180, say: []}
+      - {phase: idle, seconds: 120, say: []}
+      - phase: voice
+        seconds: 150
+        say: ["Hey JARVIS, what time is it?", "Hey JARVIS, tell me a one sentence fact about the moon.",
+              "Hey JARVIS, what is seventeen times six?", "Hey JARVIS, what time is it?",
+              "Hey JARVIS, tell me a one sentence fact about the sea."]
+      - phase: sight_and_action
+        seconds: 120
+        say: ["Hey JARVIS, what's on my screen?", "Hey JARVIS, open the Calculator.",
+              "Hey JARVIS, what's on my screen?"]
+      - phase: apps_open
+        seconds: 150
+        say: ["(open Chrome and VS Code now, and leave them open)", "Hey JARVIS, what time is it?",
+              "Hey JARVIS, what's on my screen?"]
+    soak:
+      - {phase: boot, seconds: 180, say: []}
+      - {phase: work, seconds: 2400, say: []}
+    # One block for each kind of turn, with a deep look at every boundary (memory_attribution), so
+    # each kind's MB a turn is its own figure. Nothing here asks for an approval.
+    attribution:
+      - {phase: boot, seconds: 180, say: []}
+      - {phase: settle, seconds: 60, say: []}
+      - phase: voice
+        seconds: 240
+        say: ["Hey JARVIS, what time is it?", "Hey JARVIS, tell me a one sentence fact about the moon.",
+              "Hey JARVIS, what is seventeen times six?", "Hey JARVIS, tell me a one sentence fact about the sea.",
+              "Hey JARVIS, what day of the week is it?", "Hey JARVIS, what is a hundred and forty four divided by twelve?",
+              "Hey JARVIS, tell me a one sentence fact about Mars.", "Hey JARVIS, what time is it?"]
+      - phase: sight
+        seconds: 320
+        say: ["Hey JARVIS, what's on my screen?", "Hey JARVIS, what is the title of the front window?",
+              "Hey JARVIS, what's on my screen?", "Hey JARVIS, what apps can you see on my screen?",
+              "Hey JARVIS, what's on my screen?", "Hey JARVIS, describe the front window in one sentence.",
+              "Hey JARVIS, how many windows can you see on my screen?", "Hey JARVIS, what's on my screen?"]
+      - phase: web_and_apps
+        seconds: 400
+        say: ["Hey JARVIS, look up the height of Mount Everest.", "Hey JARVIS, open the Calculator.",
+              "Hey JARVIS, look up who wrote The Hobbit.", "Hey JARVIS, switch to Terminal.",
+              "Hey JARVIS, look up the boiling point of water in Fahrenheit.", "Hey JARVIS, switch to the Calculator.",
+              "Hey JARVIS, look up the population of Iceland.", "Hey JARVIS, switch to Terminal."]
+      - {phase: idle, seconds: 180, say: []}
+      - phase: voice_again
+        seconds: 300
+        say: ["Hey JARVIS, what time is it?", "Hey JARVIS, tell me a one sentence fact about the sun.",
+              "Hey JARVIS, what is nine times eight?", "Hey JARVIS, what day of the week is it?",
+              "Hey JARVIS, tell me a one sentence fact about Jupiter.", "Hey JARVIS, what is eighty one divided by nine?",
+              "Hey JARVIS, tell me a one sentence fact about rivers.", "Hey JARVIS, what time is it?"]
+      # Time for the last block's deep look to be written before JARVIS is stopped.
+      - {phase: wrap_up, seconds: 45, say: []}
+  growth: {after_boot_s: 120, min_minutes: 5, settle_turns: 3, max_points: 240}
+  # What a turn may leave behind once the kernel has settled: the kernel's footprint at the end of
+  # each turn after growth.after_boot_s, fitted by least squares against the turn's number. Every
+  # report says it; over the bound it says OVER. PROVISIONAL (2026-12-27: the soak measured ~20 MB a
+  # turn): to be locked once the leak is fixed and a clean soak says what a healthy turn leaves.
+  memory: {max_mb_per_turn_steady_state: 2.0, min_turns: 8}
+  # Memory attribution in two tiers (backend/core/memory_attribution.py).
+  #   TIER A, always on in a run that asks for it, hooks nothing (no allocation is traced): at every
+  #   turn the OS's footprint; at every phase the guide marks and every deep_every_turns of a phase,
+  #   a LOOK -- a collection, then the objects alive that were not at the look before, the containers
+  #   that hold more, the new native buffers, who holds the largest of each, and the block's footprint
+  #   split into Python's part and the rest.
+  #   tier_a: a container counts as grown when it holds min_container_len_growth more than at the
+  #     look before (0 then, if it was made since) -- the plain dicts the collector does not list
+  #     included, so a cache of strings is seen with nothing traced. What its new entries weigh is
+  #     read from its newest sample_entries. One that has grown at min_growth_looks settled looks in
+  #     a row is "growing": a cache that fills once is not, a leak is.
+  #   enabled / profiles: off in every run but one whose profile is listed (or enabled: true). Off,
+  #     no thread exists and no turn is heard.
+  #   top_types / top_stacks: rows reported.
+  #   big_bytes_kb: a bytes or bytearray this large is counted as a buffer.
+  #   max_regions: the most memory regions walked in one look.
+  #   census_chunk: objects read in one step (one hold of the interpreter).
+  #   native_trigger_mb_per_turn: when what a block kept is mostly NOT Python's and over this a turn,
+  #     the look also writes the memory regions that grew, by who asked the OS for them (malloc_large,
+  #     iosurface, coregraphics_data, ioaccelerator, sqlite ...) -- read in-process, never by vmmap.
+  #   retainers: target_types new types (the heaviest) and as many grown containers are asked "who
+  #     holds this?", samples_per_type instances of each and as many of the largest new buffers of
+  #     each kind. The walk goes max_depth holders up, follows width holders a step, for budget_s in
+  #     all; a dict over scan_items is not searched for the key; skip_types are never asked about.
+  #   TIER B (tier_b) is Python's allocation tracer, which slows every allocation while it is on
+  #   (measured 2026-12-28: a first soupsieve selector 0.05 s untraced, 1.5 s traced 1 frame deep,
+  #   21 s traced 4 deep). So it is off, and a window opens only after a look that closed a block
+  #   which began at or after min_settled_turn of its phase (first-use loads are over), kept more
+  #   than trigger_mb_per_turn, with holders named for less than min_resolved_share of what it
+  #   kept. A window lasts max_turns turns of that phase at
+  #   frame_depth frames, max_windows times a run. The breaker, checked every poll_ms from the
+  #   worker thread, ends it at once when the event loop is away over max_stall_ms at a time
+  #   (LoopSentinel's heartbeat) or the worker's own work with the tracer on is over max_overhead_ms;
+  #   after that no window opens again in the run (the row says tier_b_tripped). The look that closes
+  #   a window reads the tracer's table once and stops it before anything else is made: the rest of
+  #   that look is off the loop and untraced, and is said apart (post_ms).
+  #   A phase needs (the first look that closes a settled block) + max_turns turns for a window to
+  #   fit inside it -- 8 with these values: every phase of the attribution profile that has lines
+  #   has that many (tests/benchmarks/test_body_attribution.py holds the two together).
+  memory_attribution:
+    enabled: false
+    profiles: [attribution]
+    top_stacks: 15
+    top_types: 20
+    deep_every_turns: 3
+    phase_poll_s: 1
+    big_bytes_kb: 256
+    max_regions: 100000
+    census_chunk: 2000
+    native_trigger_mb_per_turn: 1.0
+    tier_a: {min_container_len_growth: 32, min_growth_looks: 2, sample_entries: 32}
+    retainers: {target_types: 8, samples_per_type: 3, max_depth: 14, width: 64, budget_s: 30,
+                scan_items: 20000, label_chars: 80, skip_types: []}
+    tier_b: {min_settled_turn: 3, max_turns: 2, max_windows: 2, frame_depth: 4, trigger_mb_per_turn: 2.0,
+             min_resolved_share: 0.5, max_stall_ms: 500, max_overhead_ms: 3000, poll_ms: 100}
+  report: {rows: 15}
+  baseline:
+    name: "2026-12-06"
+    capture: sovereign-20261206-190537-58491-1.jsonl
+    session: d0d3742cc6633235
+    stalls: {over_ms: 250, count: 107, worst_ms: 3220, minutes: 40}   # loop_sentinel's count, from that log
 # hands_ledger -- what the kernel keeps of each operation its hands close in an app, for the hands'
 # sense to read in O+V's process (backend/core/hands_ledger.py): structure only (the operation, its
 # outcome, the control's Accessibility role, the app's bundle identifier, whose display, how long
@@ -3199,6 +3951,10 @@ promise_sense:
 #                       refuses CLASSIFY, so arming the ladder alone would stop all work).
 #   opportunity_miner,  widen the supply of work, under the sensor governor; every op they raise still
 #   runtime_health      needs a person at the floor above (runtime_health's audit: its own section).
+#   signed_goals        a goal in the signed roadmap may enter the intake (delegated_provenance). Off, every
+#                       goal O+V signs for itself is refused before it starts (live run, 2026-12-31).
+#   idle_cascade        background work DoubleWord has no model for goes to Claude while the user is idle
+#                       (doubleword_topology.idle_cascade says when; the spending limits stand).
 # A saved dial (/trust, Shift+Tab: .jarvis/proactive_mode.json) still wins when it is stricter.
 autonomy_defaults: &autonomy_defaults
   proactive_mode: true
@@ -3206,6 +3962,8 @@ autonomy_defaults: &autonomy_defaults
   first_contact_rung: approval_required
   opportunity_miner: true
   runtime_health: true
+  signed_goals: true
+  idle_cascade: true
 
 autonomy_presets:
   production_soak:
@@ -3392,6 +4150,74 @@ memory_authority:
 #   roles: a process whose command line a pattern matches is JARVIS's, with its descendants.
 #   library_families: patterns over mapped file paths.
 memory_sovereign:
+  # The one memory verdict (schema sovereign_state.v1; contract in sovereign_observer/verdict.py,
+  # readers in backend/core/sovereign_state.py). The observer publishes it to
+  # <state_dir>/runtime/memory/<file_name> after each sample; every judge reads it. Bands are in MB
+  # of headroom on this 16 GB Mac; initial values, to be fitted to the observer's captures.
+  state:
+    file_name: sovereign_state.json
+    # A verdict is good for this many of the observer's longest intervals (observer.calm_interval_s);
+    # after that readers take stale_posture.
+    lease_missed_samples: 3
+    stale_posture: DEGRADED_STALE
+    # Headroom = the sum of these fields of the OS backend's memory reading, per OS: what the
+    # kernel can hand out without compressing or swapping. macOS: its page lists (purgeable is
+    # left out: those pages are also counted in the active and inactive lists). Linux and
+    # Windows: the kernel's own estimate (MemAvailable; MEMORYSTATUSEX.ullAvailPhys).
+    headroom_terms:
+      darwin: [free_mb, inactive_mb, speculative_mb]
+      linux: [available_mb]
+      win32: [available_mb]
+    calm_tier: GREEN
+    # Mildest first. Entered at once when headroom falls below enter_below_mb; left (one rung down)
+    # only after headroom stayed above exit_above_mb for min_dwell_s.
+    tiers:
+      - {name: ELEVATED, enter_below_mb: 3072, exit_above_mb: 4096}
+      - {name: HIGH, enter_below_mb: 1536, exit_above_mb: 2560}
+      - {name: CRITICAL, enter_below_mb: 768, exit_above_mb: 1280}
+    min_dwell_s: 30
+    # The falling rate is smoothed (EWMA); falling faster than attack_mb_s takes the next rung at once.
+    ewma_alpha: 0.3
+    attack_mb_s: 200
+    # The swapping alarm (sovereign_observer/swap_watch.py); it changes no tier. off | record (written into
+    # the memory recording only) | hold (and, while it is on, the verdict asks that no new work starts: O+V's
+    # next job waits at governance/burst_gate.py, and what it began goes on; operator, 2027-01-01).
+    # On when swap-outs average above swapouts_mb_s over window_s while the OS's pressure level is above
+    # pressure_above (macOS: 1 normal, 2 warn, 4 critical); off after clear_s below that. 15.625 MB/s is 1,000 of this Mac's pages a second.
+    swapping:
+      mode: hold
+      swapouts_mb_s: 15.625
+      window_s: 15
+      clear_s: 30
+      pressure_above: 1
+    # Windows only: how long a reader or the writer waits for the other's open file before giving up.
+    busy_wait_ms: 250
+  # The judges that read the verdict, and the tier each acts at. A judge given the stale posture
+  # (no trustworthy verdict) frees nothing: an unload needs evidence.
+  judges:
+    model_lifecycle:
+      # Unload loaded local models, least recently used first, until the tier's exit band is met.
+      free_at_tier: HIGH
+      # Let the idle-model sweep unload a local model that has been idle past its limit.
+      unload_idle_at_tier: ELEVATED
+    memory_pressure_gate:
+      # O+V's fan-out gate (governance/memory_pressure_gate.py): the level each tier sets. While no
+      # fresh verdict exists (no observer for that process's machine) the gate's own probe decides.
+      warn_at_tier: ELEVATED
+      high_at_tier: HIGH
+      critical_at_tier: CRITICAL
+    embedder:
+      # The shared embedder (backend/core/embedder/service.py) ends after the batch in hand, and is
+      # not started, from this tier on. Searches go by words meanwhile. No fresh verdict: it stays.
+      shed_at_tier: HIGH
+    memory_quantizer:
+      # backend/core/memory_quantizer.py (and the budget broker, which admits loads from its
+      # snapshot): the tier each of its steps starts at. Calm reads OPTIMAL (ABUNDANT where its own
+      # percentage says so); the kernel's CRITICAL and measured thrashing still raise it. While no
+      # fresh verdict exists its host percentage decides.
+      elevated_at_tier: ELEVATED
+      constrained_at_tier: HIGH
+      critical_at_tier: CRITICAL
   loads:
     priority: BOOT_OPTIONAL
     margin: 0.25
@@ -3422,6 +4248,7 @@ memory_sovereign:
       backend.system: 64
       backend.core.trinity_ipc: 15
       backend.core.ouroboros.battle_test.repl_dispatch_registry: 12
+      backend.core.embedder.service: 372   # a process of its own, asked for at each start; busy Mac, 2026-12-30
   observer:
     enabled: true
     backend: python_bridge
@@ -3458,6 +4285,8 @@ memory_sovereign:
       aegis: 'ouroboros\.aegis\.daemon'
       sentinel: 'sentinel_daemon'
       audiod: 'jarvis-audiod'
+      sight: 'jarvis-sightd'
+      embedder: 'backend\.core\.embedder\.service'
       hands_worker: 'cgevent_worker'
       desktop_watcher: 'desktop_watcher'
       ollama: '(^|/)ollama(\s|$)'
@@ -3475,6 +4304,170 @@ memory_sovereign:
       pyobjc: '/objc/|/pyobjc|_objc\.'
       sqlalchemy_db: '/sqlalchemy/|/asyncpg/'
       model_weights: '\.(mlmodelc|mlpackage|onnx|safetensors|gguf|bin|pt|ckpt)(/|$)'
+
+# voice_memory: JARVIS's one memory file (backend/core/voice_memory.py; tasks: backend/core/task_memory.py).
+#   max_ram_bytes: the vectors of what is remembered held in memory at once, least recently used let go
+#     first; the file holds them all (a 384-number vector is 1536 bytes).
+#   recency_half_life_s: a conversation or a task's outcome counts half as much in recall after this
+#     long. A fact stands until it is forgotten: it does not fade.
+#   tasks: what a task keeps. task_working is its scratchpad: never recalled, gone when the task ends or
+#     after working_ttl_s. task_outcome is what it came to: recalled by voice and by later tasks.
+#     max_entries_per_namespace / max_bytes_per_namespace: past either, the least recently used goes.
+#     max_record_bytes: a longer record is not kept.
+#     write_timeout_s / query_timeout_s: how long a task waits on its memory before going on without it.
+voice_memory:
+  max_ram_bytes: 8388608
+  recency_half_life_s: 2592000
+  tasks:
+    max_entries_per_namespace: {task_working: 256, task_outcome: 500}
+    max_bytes_per_namespace: {task_working: 1048576, task_outcome: 1048576}
+    max_record_bytes: 8192
+    working_ttl_s: 3600
+    write_timeout_s: 2.0
+    query_timeout_s: 0.4
+
+# voice_catalog: the system's list of voices (`say -v ?`, backend/core/system_voices.py), read once per
+# process. timeout_s: how long one lookup may take (JARVIS_VOICE_CATALOG_TIMEOUT_S overrides it). A lookup
+# that runs out of it is NOT "no voices": it is made again retry_first_s later, then retry_backoff times
+# longer for each one in a row that went unanswered, at most every retry_max_s. On 2026-12-27 one lookup
+# timed out during a busy boot and was kept as the answer: Daniel "was not installed" for the session.
+voice_catalog:
+  timeout_s: 3
+  retry_first_s: 2
+  retry_backoff: 2.0
+  retry_max_s: 60
+
+# cloud: ONE switch for everything GCP (backend/core/cloud_switch.py). While `enabled` is false every name in
+# `flags` reads "false" in every JARVIS process -- whatever .env, .env.gcp or the shell says -- so no VM manager,
+# Spot VM attempt, orphan clean-up, health check or cost monitor runs, and none of their client libraries is
+# imported. While it is true the flags say which parts run, as before. A flag that switches a part of GCP on
+# and is not listed here fails tests/core/test_cloud_switch.py.
+cloud:
+  gcp:
+    enabled: false
+    flags:
+      - GCP_ENABLED
+      - GCP_VM_ENABLED
+      - GCP_SPOT_VM_ENABLED
+      - GCP_VM_PROVISIONING_ENABLED
+      - GCP_TRAINING_ENABLED
+      - GCP_FALLBACK_ENABLED
+      - GCP_METRICS_COLLECTION_ENABLED
+      - JARVIS_GCP_ENABLED
+      - JARVIS_GCP_STT_ENABLED
+      - JARVIS_SPOT_VM_ENABLED
+      - JARVIS_PRIME_CLOUD_RUN_ENABLED
+
+# kernel_health: a kernel that does not answer its health request -- is it working, or stuck?
+# (backend/core/process_cpu.py). Its CPU clock is read before the request and again after it, and nothing
+# sleeps for the answer: the request's own time is the window. Two looks closer than min_sample_window_s are
+# closer than the clock's tick (a request refused at once), so the rest of that window is waited out first;
+# two further apart than max_sample_window_s (longer than the request can take) say nothing. At or above
+# min_active_cpu_percent of one core it is working ("degraded"); below it, stuck ("unresponsive"). A figure
+# that cannot be had -- access denied, the pid gone to another process, a clock that went backwards, a window
+# outside these two -- is "degraded", never "unresponsive". 0.05 is the old rule (any CPU at all, to one
+# decimal); it has not been re-measured.
+kernel_health:
+  min_sample_window_s: 0.2
+  max_sample_window_s: 30.0
+  min_active_cpu_percent: 0.05
+
+# voice_readiness: the checklist's "Voice" line is not a verdict for the session (backend/core/voice_readiness.py).
+# While it has not passed it is exercised again -- at once when the audio service says its voice changed
+# state, otherwise retry_first_s later, then retry_backoff times longer each time, at most every retry_max_s --
+# and the moment it passes the one statement of health (health_snapshot) and the terminal say so.
+voice_readiness:
+  retry_first_s: 2
+  retry_backoff: 2.0
+  retry_max_s: 60
+
+# teardown: how long each step of stopping JARVIS may take, in seconds (backend/core/teardown.py; a run's
+# override is JARVIS_TEARDOWN_<KEY>). Measured 2026-12-27 13:51:44: a stop took 30 s before it hung -- 15 s
+# waiting for the in-process server, which was itself waiting for the HUD's live stream to end. The streams
+# are now ended first (device_stream_manager.end_all), so these are bounds, not waits.
+#   backend_stop_s: the in-process server's own stop, after which it is cancelled;
+#   backend_cancel_s: how long that cancellation is waited for;
+#   thread_cleanup_s: the final thread cleanup as a whole (executors, third-party threads, stragglers);
+#   thread_exit_wait_s: a thread asked to exit that has not: after this the request is withdrawn
+#     (thread_manager.force_terminate_thread -- never left pending: that hung three stops of three).
+#
+# The farewell ("Shutting down.") is said WHILE the kernel stops, not before it. Measured 2026-12-27: said
+# first, it held a closed-terminal stop 1.9 s and a Ctrl-C stop the whole 5 s it was then allowed (the voice
+# was busy with a turn).
+#   farewell_wait_s: how long after it BEGAN the farewell may still be finishing when the voice is stopped;
+#     what is left of it then is cut. 2.5 = the 1.9 s it takes to say, with room, inside a 5 s stop.
+#   unattended_reasons: the stops nobody is there to hear -- a closed terminal (SIGHUP). For these nothing
+#     that is only said is waited for at all.
+#
+# Every other key is the bound of ONE step of the stop: how long the step is waited for before the stop
+# goes on without it. They were numbers written at each step in unified_supervisor.py (cleanup, the
+# graceful half, and _emergency_shutdown, the second half that runs after it); the values are the ones
+# those steps had, moved here unchanged -- except where the two halves bounded the same step differently
+# (vm_stop_s 15/10, cross_repo_stop_s 15/10, event_bus_stop_s 5/3): the graceful half's value holds.
+# A step's old JARVIS_*_TIMEOUT variable, where it had one, still overrides its key.
+#   loose_tasks_stop_s: fire-and-forget tasks are cancelled and given this long to take it. (They were
+#     WAITED for this long first -- the waiting task among them -- then cancelled, the waiting task too:
+#     the second half of the stop never got past this step, in 0 of 17 kept logs.)
+#   remaining_tasks_wait_s / remaining_tasks_cancel_s: after that, whatever task is left gets the first to
+#     end by itself (a native teardown under way is not interrupted) and the second once cancelled.
+#     The first was 3 and had never run (the step before it ended the shutdown). Run, it was a pure wait:
+#     in two measured stops (2026-12-27 16:53, 16:54) no task ended in it -- all ten were service loops
+#     nobody stops (websocket sender, voice workers, health monitors ...) -- and each stop paid all 3 s.
+#     0.5 keeps the courtesy for a teardown that is really under way.
+teardown:
+  backend_stop_s: 5
+  backend_cancel_s: 2
+  thread_cleanup_s: 5
+  thread_exit_wait_s: 1
+  farewell_wait_s: 2.5
+  unattended_reasons: [SIGHUP]
+  # -- the graceful half (cleanup), in the order the steps run
+  narrator_queue_stop_s: 2
+  readiness_monitor_stop_s: 2
+  service_stop_each_s: 5
+  services_stop_s: 60
+  elite_dashboard_stop_s: 3
+  lifecycle_narrator_stop_s: 3
+  telemetry_feed_stop_s: 3
+  telemetry_bus_stop_s: 3
+  awareness_stop_s: 5
+  consciousness_stop_s: 10
+  governance_stack_stop_s: 30
+  agi_os_stop_s: 45
+  event_bus_stop_s: 5
+  event_stream_stop_s: 5
+  hybrid_orchestrator_stop_s: 10
+  model_lifecycle_stop_s: 10
+  background_tasks_stop_s: 10
+  audio_task_stop_s: 2
+  audio_bus_stop_s: 5
+  vm_stop_s: 15
+  cross_repo_stop_s: 15
+  backend_process_stop_s: 10
+  # -- the second half (_emergency_shutdown): the steps only it has
+  display_pressure_stop_s: 5
+  ghost_display_task_stop_s: 2
+  gcp_bridge_stop_s: 5
+  startup_resilience_stop_s: 5
+  recovery_task_stop_s: 2
+  permission_monitor_stop_s: 3
+  n_optic_stop_s: 5
+  ghost_hands_stop_s: 5
+  agent_runtime_stop_s: 5
+  heartbeat_stop_s: 1
+  ws_router_stop_s: 5
+  health_loops_stop_s: 3
+  loose_tasks_stop_s: 2
+  remaining_tasks_wait_s: 0.5
+  remaining_tasks_cancel_s: 5
+  websocket_stop_s: 5
+  infrastructure_cleanup_s: 60
+  task_manager_stop_s: 15
+  lock_manager_stop_s: 5
+  model_serving_stop_s: 10
+  prime_router_stop_s: 5
+  vm_manager_stop_s: 10
+  progress_reporter_stop_s: 3
 
 # ov_cockpit -- the window in which the operator watches the O+V that JARVIS started
 # (backend/core/ov_cockpit.py). Opened once that O+V is ready, and only when no cockpit is attached
@@ -3568,7 +4561,10 @@ ov_cockpit:
 #   memory_mb: what the authority is asked for (background priority). An estimate of the organism's
 #     resident size until its measured peak replaces it; refused, O+V is not started.
 #   grant_ttl_s: how long the grant may stay uncommitted (the spawn itself).
-#   stop_grace_s: how long its process tree gets to end before it is killed.
+#   standby: how long a stop waits. O+V alone is asked to end; the kernel waits for the teardown budget O+V
+#     itself published, plus ipc_slack_s, then ends whatever is left (core.ov_stop). teardown_fallback_s is
+#     used, and said, only until O+V has published its own budget. ipc_slack_s is also how long a process
+#     that outlived O+V gets to end before it is killed.
 #   yield_at / resume_below: memory_types.PressureTier names.
 #   autonomy: the posture it is started in (backend/core/autonomy_posture.py: the same keys a preset
 #     declares, resolved by the same function). Every key here is SET on it, whatever the kernel's shell
@@ -3605,11 +4601,27 @@ ov_cockpit:
 #     the kernel holds a second grant, the work burst: the footprint.quantile of what O+V was measured to hold
 #     WHILE WORKING, with headroom, beyond the start grant -- which is sized from what it held while idle.
 #     seed_mb is the burst asked for before a working measurement exists. Returned the moment the work ends.
+#   power_change_debounce_s: a word from the power authority that does not STOP it (a restart in another
+#     posture, a return) is acted on only once it has held this long. A stop is never delayed. Low Power Mode
+#     follows the charger on this Mac (on for battery only): each time the charger went in or out O+V was
+#     stopped and a fresh 2-3 GB one started (13:05:15, 13:06:15, 13:09:13 on 2026-12-27). 0 = act at once.
+# Once the kernel's shutdown begins nothing starts it (ov_sibling.refuse_starts): no key, never optional.
 ov_sibling:
   start: true
   memory_mb: 1500
   grant_ttl_s: 120
-  stop_grace_s: 20
+  standby:
+    # Watched, not acted on (core/ov_standby.py): "observe" marks O+V's grant and work in the memory
+    # recording; `python -m backend.core.ov_standby CAPTURE` says when it would have gone on standby.
+    mode: observe
+    enter_at_tier: CRITICAL
+    # The recorder's roles (memory_sovereign.observer.roles) that are O+V; what they start counts with them.
+    counted_roles: [ov_engine, aegis, sentinel]
+    # The report also says how long it idled, and what closing it after each of these would have freed.
+    idle_tried_s: [60, 300, 900]
+    teardown_fallback_s: 90
+    ipc_slack_s: 5
+  power_change_debounce_s: 120
   yield_at: CRITICAL
   resume_below: CONSTRAINED
   autonomy:
@@ -3786,6 +4798,57 @@ recurring_failure:
   # Failures in a row after which the loop is reported degraded.
   degraded_after: 3
 
+# Governed web research (O+V, operator spec 2026-12-07; governance/web_research/). Read-only:
+# nothing here can change the repository. Everything fetched is outside text: it is scrubbed,
+# and an op that read it is tainted "external_web" and held for a human at GATE.
+web_research:
+  enabled: true
+  # Searches one op may run; the next is refused with this budget named.
+  max_queries_per_op: 6
+  # Bytes read from one response; the rest is never read.
+  max_fetch_bytes: 524288
+  # One request, connect to last byte.
+  timeout_s: 10
+  # Redirects followed by hand; every hop is checked again (scheme, host, address).
+  max_redirects: 3
+  # A fetched page is reused this long; after it, an ETag/Last-Modified revalidates it.
+  cache_ttl_s: 86400
+  # Search backends, tried in this order; one without its key is skipped, one the canary is
+  # resting is skipped. Each endpoint's host is reachable for that backend's own request only.
+  backend_order: [brave, duckduckgo]
+  backends:
+    brave:
+      endpoint: "https://api.search.brave.com/res/v1/web/search"
+      key_env: BRAVE_SEARCH_API_KEY
+    duckduckgo:
+      endpoint: "https://html.duckduckgo.com/html/"
+  # Results kept from one search (after the allowlist), and the text kept from each.
+  max_results: 3
+  max_snippet_chars: 2000
+  max_page_chars: 6000
+  user_agent: "JARVIS-Trinity/1.0 (governed web research)"
+  # Tier 0: structured sources, asked before any search when the question names a package.
+  tier0:
+    pypi_json: "https://pypi.org/pypi/{package}/json"
+    github_releases: "https://api.github.com/repos/{owner}/{repo}/releases?per_page={count}"
+    releases_count: 5
+  # Hosts (and their subdomains). tier1 is trusted documentation; tier2 is community writing,
+  # tagged as such. Only these are fetched. A search result elsewhere is dropped unless
+  # snippets_from_other_hosts, and even then only its snippet is shown, never fetched.
+  allowlist:
+    tier1: [pypi.org, api.github.com, github.com, raw.githubusercontent.com, gist.github.com,
+            docs.python.org, peps.python.org, readthedocs.io, readthedocs.org, stackoverflow.com,
+            stackexchange.com, fastapi.tiangolo.com, docs.pydantic.dev, docs.aiohttp.org,
+            pytorch.org, numpy.org, scikit-learn.org, redis.io, docs.sqlalchemy.org,
+            flask.palletsprojects.com, click.palletsprojects.com, cloud.google.com,
+            docs.aws.amazon.com, docs.anthropic.com, doc.rust-lang.org, pkg.go.dev, nodejs.org,
+            docs.npmjs.com, developer.mozilla.org]
+    tier2: [dev.to, realpython.com, testdriven.io, blog.rust-lang.org, go.dev, huggingface.co,
+            docs.docker.com, kubernetes.io, www.postgresql.org, wiki.python.org]
+    snippets_from_other_hosts: false
+  # The canary: a backend whose page no longer parses, or that rate-limits, is shown degraded
+  # in /senses and rested by loop_guard's backoff (site web_research.<backend>).
+
 # Recurring-loop pacing (backend/core/loop_guard.py). A loop that works out its wait before sleeping
 # can never spin: a wait that fails to compute, or is not a positive finite number, is said through
 # recurring_failure (K6) and waited out with jittered exponential backoff. Read each tick. Missing or
@@ -3805,6 +4868,41 @@ loop_guard:
   min_interval_s:
     governed_loop.health_probe: 5
     governed_loop.transport_breaker_probe: 5
+
+# Leased resources (backend/core/leases.py, watched by backend/core/lease_watch.py): Sight's
+# streams of the main display (VisionActivator) and of JARVIS's own display (GhostSight). A
+# lease ends with the task that took it; these bounds catch a task that lives on and stops reading.
+# Only registries that look (sight=True) are watched: a worker pool's lease is never read.
+# Each crossing is said once (through recurring_failure, K6). Missing or malformed: that check is
+# off and said once -- without a valid no_progress_revoke_s nothing is ever revoked (warn only).
+leases:
+  watch:
+    # A hold this long that is still reading is said, and never cut off (a long task is real work).
+    long_hold_warn_s: 600
+    # Not read for this long: said. A vision step waits on the model (up to ~50 s a step on the
+    # local brain), so this is a few steps with no frame read.
+    no_progress_warn_s: 120
+    # Not read for this long: said and revoked (its reader let go; the holder's next read raises
+    # LeaseRevokedError). Must be past no_progress_warn_s.
+    no_progress_revoke_s: 600
+  preempt:
+    # memory_pressure_gate level (ok | warn | high | critical) at or above which a registry that
+    # is not Tier 0 lets go now and refuses new leases until it falls. A look that is part of a
+    # command still running finishes first (operator lock M4, 2026-12-29); background sight does not.
+    pressure_level: critical
+    # How often the level is read while a registry holds anything (no in-process pressure event
+    # exists yet; nothing is read while nothing is leased).
+    pressure_check_s: 5
+  registries:
+    # The user's main display: nothing on a sleeping screen can be seen.
+    VisionActivator:
+      display_sleep: true
+      tier0: false
+    # JARVIS's own (virtual) display, where it works while the user is away: not stopped by the
+    # user's screens sleeping.
+    GhostSight:
+      display_sleep: false
+      tier0: false
 
 # Frontend hot reload (kernel audit K3, backend/core/frontend_rebuild.py). Armed only by
 # JARVIS_HOT_RELOAD=true with the kernel in dev mode. The system says when a source file changes
@@ -4080,6 +5178,13 @@ shared_resources:
 # Accounts under it: device_id, device_secret, vercel_url.
 security:
   device_secret_keychain_service: com.jarvis.brainstem
+
+# kernel_observers -- the host observer and the tendril manager
+# (backend/core/topology/kernel_observers.py). Off: they never ran beside `ov`, and turning
+# them on is the operator's decision.
+kernel_observers:
+  enabled: false
+  start_timeout_s: 5
 
 # ci -- continuous integration (GitHub Actions).
 ci:

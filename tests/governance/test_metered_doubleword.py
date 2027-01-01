@@ -449,3 +449,26 @@ def test_a_batch_carrying_a_picture_nobody_cleared_is_refused_before_its_file_is
         run(fake, scenario)
     assert refused.value.kind == "image_refused" and fake.seen == []
     assert [state for state, *_ in holds(ledger)] == ["released"]              # nothing was spent
+
+
+# ================================================================== the finishing money
+@pytest.mark.parametrize("closer", [True, False])
+def test_a_request_says_whether_its_job_is_getting_closer(ledger, monkeypatch, closer):
+    from backend.core.ouroboros.governance import finishing_money
+    said, real = [], sl.reserve
+
+    async def may():
+        return closer
+
+    async def reserve(*args, task=None, **more):
+        said.append(task.finishing)
+        return await real(*args, task=task, **more)
+    monkeypatch.setattr(finishing_money, "may_use", may)
+    monkeypatch.setattr(sl, "reserve", reserve)
+
+    async def scenario(session, base):
+        mc.enter("repair", "goal:g1", asked=False)
+        async with session.post(f"{base}/chat/completions", json=chat_body()) as resp:
+            return resp.status
+    assert run(FakeDoubleWord(), scenario) == 200
+    assert said == [closer]

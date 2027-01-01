@@ -37,10 +37,13 @@ isinstance-check it, so the two roots cannot disagree about a class.
 from __future__ import annotations
 
 import json
+import logging
 import re
 import unicodedata
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+
+logger = logging.getLogger(__name__)
 
 from backend.core.module_identity import unify as _unify_module_identity
 
@@ -122,6 +125,23 @@ def mentions(text: Any, name: Any) -> bool:
     return any(run == key for run in _runs(_tokens(text), len(key)))
 
 
+def _shape(value: Any) -> str:
+    if isinstance(value, (str, bytes, list, tuple, dict, set, frozenset)):
+        return f"{type(value).__name__}[{len(value)}]"
+    return "None" if value is None else type(value).__name__
+
+
+def shapes(values: Any) -> str:
+    """What was given, for a log: each argument's name, type and size, in
+    name order -- never a value. A url carries tokens, a path a person's
+    name; what a failure needs to be understood is WHICH arguments came and
+    of what kind (2026-12-27: a browser's name given as ``path`` was only
+    ever deduced, because nothing said which arguments the planner gave)."""
+    if not isinstance(values, dict):
+        return _shape(values)
+    return " ".join(f"{name}={_shape(values[name])}" for name in sorted(map(str, values)) if name in values)
+
+
 def names_match(asked: Any, got: Any) -> bool:
     """Whether *got* names what *asked* asked for: every word of the shorter
     is a word of the longer ("Chrome" / "Google Chrome", "Safari" /
@@ -155,6 +175,11 @@ class ActionContract:
     optional: Dict[str, Any] = field(default_factory=dict)
     #: At least one of these arguments must be given (each is in ``optional``).
     one_of: Tuple[str, ...] = ()
+    #: Groups of arguments of which AT MOST one may be given: each says the
+    #: same thing another way (what to open: a url, or a path), the handler
+    #: follows one and drops the rest, and the postcondition then looks for
+    #: the dropped one in the result -- a done thing reported as failed.
+    exclusive: Tuple[Tuple[str, ...], ...] = ()
     #: What the result carries, in words (for the planner).
     returns: str = ""
     #: The postcondition: argument -> result field that must NAME what the
@@ -228,6 +253,8 @@ class ActionContract:
                                "required": sorted(k for k in self.requires if k != GOAL)}
         if self.one_of:
             out["at_least_one_of"] = list(self.one_of)
+        if self.exclusive:
+            out["only_one_of"] = [list(group) for group in self.exclusive]
         if self.returns:
             out["returns"] = self.returns
         if self.continues:
@@ -261,19 +288,48 @@ class ActionContract:
         if self.one_of and not any(
                 str(values.get(k) or "").strip() for k in self.one_of):
             found.append(f"one of {', '.join(repr(k) for k in self.one_of)} must be given")
-        if not found and self.preflight is not None:
-            try:
-                refused = str(self.preflight(values) or "")
-            except Exception as exc:  # noqa: BLE001 -- what cannot be checked is not run
-                refused = f"{self.name} could not be checked ({type(exc).__name__})"
-            if refused:
-                found.append(refused)
+        found += self._conflicts(values)
+        if not found:
+            found += self._preflight_refusal(values)
+        if found:
+            logger.info("[ActionContract] %s not admitted (%s): %s", self.name,
+                        shapes(supplied if supplied is not None else values), "; ".join(found))
         return found
+
+    def _conflicts(self, values: Dict[str, Any]) -> List[str]:
+        """One problem for each ``exclusive`` group with more than one argument given."""
+        found = []
+        for group in self.exclusive:
+            given = [k for k in group if str(values.get(k) if values.get(k) is not None else "").strip()]
+            if len(given) > 1:
+                found.append(f"{' and '.join(repr(k) for k in given)} cannot both be given: they are two ways "
+                             "to say what to act on, and only one would be followed")
+        return found
+
+    def _preflight_refusal(self, values: Dict[str, Any]) -> List[str]:
+        """The action's own refusal, read ahead ([] when it would run or declares none)."""
+        if self.preflight is None:
+            return []
+        try:
+            refused = str(self.preflight(values) or "")
+        except Exception as exc:  # noqa: BLE001 -- what cannot be checked is not run
+            refused = f"{self.name} could not be checked ({type(exc).__name__})"
+        return [refused] if refused else []
 
     # -- after it ran ---------------------------------------------------------
     def unmet(self, values: Dict[str, Any], result: Any) -> str:
         """Why *result* does not meet this action's postcondition for the
-        request *values*; "" when it does (or nothing was asked to confirm)."""
+        request *values*; "" when it does (or nothing was asked to confirm).
+        An unmet one is logged with the shapes of what was asked and of what
+        came back (:func:`shapes`: never a value)."""
+        why = self._unmet(values, result)
+        if why:
+            asked = {arg: values.get(arg) for arg in self.arguments if values.get(arg) is not None}
+            logger.info("[ActionContract] %s postcondition unmet; asked (%s), came back (%s)",
+                        self.name, shapes(asked), shapes(result))
+        return why
+
+    def _unmet(self, values: Dict[str, Any], result: Any) -> str:
         for arg, key in self.confirms.items():
             asked = values.get(arg)
             if asked is None or (isinstance(asked, str) and not asked.strip()):
@@ -291,14 +347,16 @@ def agent_action(name: str, *, summary: str = "", requires: Optional[Dict[str, A
                  optional: Optional[Dict[str, Any]] = None, one_of: Any = (),
                  returns: str = "", confirms: Optional[Dict[str, str]] = None,
                  reflex: bool = False, continues: bool = False, names: Optional[Dict[str, str]] = None,
-                 quantities: Any = (), preflight: Optional[Callable[[Dict[str, Any]], str]] = None) -> Callable:
+                 quantities: Any = (), preflight: Optional[Callable[[Dict[str, Any]], str]] = None,
+                 exclusive: Any = ()) -> Callable:
     """Declare that the decorated handler carries out action *name*."""
     def wrap(fn: Callable) -> Callable:
         contract = ActionContract(
             name=str(name).strip().lower(),
             summary=summary or _first_line(getattr(fn, "__doc__", "")),
             requires=dict(requires or {}), optional=dict(optional or {}),
-            one_of=tuple(one_of or ()), returns=returns, confirms=dict(confirms or {}),
+            one_of=tuple(one_of or ()), exclusive=tuple(tuple(group) for group in exclusive or ()),
+            returns=returns, confirms=dict(confirms or {}),
             reflex=bool(reflex), continues=bool(continues), names=dict(names or {}),
             quantities=tuple(quantities or ()), preflight=preflight)
         clash = RESERVED & set(contract.arguments)
@@ -315,6 +373,9 @@ def agent_action(name: str, *, summary: str = "", requires: Optional[Dict[str, A
         missing = [k for k in contract.one_of if k not in contract.optional]
         if missing:
             raise ValueError(f"{contract.name}: one_of {missing} must be optional arguments")
+        stray = sorted({k for group in contract.exclusive for k in group} - set(contract.optional))
+        if stray:
+            raise ValueError(f"{contract.name}: exclusive {stray} must be optional arguments")
         setattr(fn, ATTR, tuple(getattr(fn, ATTR, ())) + (contract,))
         return fn
     return wrap

@@ -181,7 +181,7 @@ async def mount_service_surface(app: Any, *,
 
     * the device SSE + websocket router, mounted by identity;
     * ``converged_headless.default_subsystems()`` — the same hydration DAG
-      the converged app runs (O+V telemetry bridge → OuroborosDaemon), driven
+      the converged app runs (the O+V telemetry bridge), driven
       by the same ``HydrationOrchestrator``. Listing those subsystems again
       here would be a second definition of the boot, and the two would drift
       the first time one was extended.

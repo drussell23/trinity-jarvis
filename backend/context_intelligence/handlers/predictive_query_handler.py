@@ -469,7 +469,7 @@ class PredictiveQueryHandler:
         """Get screenshot for analysis"""
         try:
             # Try to get from vision system
-            from vision.yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
 
             yabai = get_yabai_detector()
             if not yabai.is_available():

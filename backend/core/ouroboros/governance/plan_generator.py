@@ -698,7 +698,7 @@ class PlanGenerator:
             # cancel.
             # Root-cause planning: the policy's "plan" tier (metered_claude).
             from backend.core.ouroboros.governance.metered_claude import purpose as _purpose
-            with _purpose("plan"):
+            with _purpose("plan", ctx):
                 raw_response = await asyncio.wait_for(
                     self._generator.plan(prompt, _plan_deadline),
                     timeout=_plan_budget_s + _wait_for_grace_s,

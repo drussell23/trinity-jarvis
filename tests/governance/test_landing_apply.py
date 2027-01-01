@@ -152,7 +152,7 @@ def test_a_rollback_returns_the_target_and_keeps_the_operators_uncommitted_file(
     assert report.ok and report.said.startswith(f"main is back at its last known good {base[:12]}")
     assert git(root, "rev-parse", "main") == base and (root / "a.txt").read_text() == "one\n"
     assert (root / "notes.txt").read_text() == "the operator's own, uncommitted\n"
-    assert [sha for sha, _ in la.status(root).waiting] == [two, three]        # still on their branch, still ready
+    assert la.status(root).waiting == [] and git(root, "rev-parse", "acc") == three   # on their branch, set aside
     assert la.roll_back(root).said == f"main is already at its last known good {base[:12]}"
 
 
@@ -223,10 +223,10 @@ def test_one_landing_goes_through_the_promoter_itself(monkeypatch):
     from types import SimpleNamespace
     from backend.core.ouroboros.governance import main_promoter
 
-    async def promoted(sha):
+    async def promoted(sha, *, at_restart):
         return SimpleNamespace(verdict=SimpleNamespace(promoted=True, state="promoted", detail=""))
 
-    async def refused(sha):
+    async def refused(sha, *, at_restart):
         return SimpleNamespace(verdict=SimpleNamespace(promoted=False, state="needs_human_review", detail="a person"))
     monkeypatch.setattr(main_promoter, "promote_landing", promoted)
     assert la._promote("a" * 40) == ("promoted", "")

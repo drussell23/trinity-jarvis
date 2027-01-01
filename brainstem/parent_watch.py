@@ -608,15 +608,18 @@ class ParentWatch:
         """Independent backstop: reparenting and an existence probe.
 
         Two conditions, because each covers a hole in the other. A changed
-        PPID is definitive but only observable while we are a direct child;
-        the existence probe still answers if the declared parent was never
-        our immediate parent (a relaunch through a helper, say).
+        PPID is definitive, but only while the declared parent IS our
+        immediate parent; the existence probe answers when it never was (a
+        start through a helper, say). That helper leaving is not the parent
+        leaving: O+V may start the shared embedder for the kernel, and O+V's
+        exit must not end it.
         """
+        direct = self.original_ppid == self.parent_pid
         while not self._fired.is_set():
             if self._fired.wait(self.poll_s):
                 return
             try:
-                if os.getppid() != self.original_ppid:
+                if direct and os.getppid() != self.original_ppid:
                     self._fire(
                         f"reparented: ppid {self.original_ppid} -> {os.getppid()}")
                     return

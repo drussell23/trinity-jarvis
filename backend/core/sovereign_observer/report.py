@@ -162,8 +162,9 @@ def _first_after(found: List[Row], mono_ns: int) -> Optional[Row]:
 def stages(rows: List[Row]) -> str:
     """Each boot stage the kernel marked: when it began (seconds from the
     first sample), the kernel's footprint then, and its growth until the
-    next stage began (the last stage: until the capture ends)."""
-    marks = sorted((r for r in rows if r["kind"] == "marker"), key=lambda r: r["at_mono_ns"])
+    next stage began (the last stage: until the capture ends). A marker with
+    a colon is a fact about something else (``core.ov_standby``), not a stage."""
+    marks = sorted((r for r in rows if r["kind"] == "marker" and ":" not in r["stage"]), key=lambda r: r["at_mono_ns"])
     found = sorted((r for r in samples(rows) if isinstance(r.get("mono_ns"), int)), key=lambda r: r["mono_ns"])
     if not found or not marks:                      # captures from before markers have neither
         return table("Boot stages (kernel MB)", ("stage", "began s", "kernel MB", "grew MB"), [])
@@ -175,6 +176,18 @@ def stages(rows: List[Row]) -> str:
         grew = round(then - at, 1) if at is not None and then is not None else None
         body.append((here["stage"], round((here["at_mono_ns"] - start) / 1e9, 1), at, grew))
     return table("Boot stages (kernel MB)", ("stage", "began s", "kernel MB", "grew MB"), body)
+
+
+def alarms(rows: List[Row]) -> str:
+    """Each time the swapping alarm came on (``swap_watch``), and how long the swapping went on ("-": to the end)."""
+    first, body = next((r["mono_ns"] for r in samples(rows) if isinstance(r.get("mono_ns"), int)), None), []
+    changes = [r for r in rows if r["kind"] == "alarm"] if first is not None else []
+    for here, after in zip(changes, [*changes[1:], {}]):
+        if here["on"]:
+            body.append((round((here["mono_ns"] - first) / 1e9, 1), after.get("lasted_s"),
+                         here["swapouts_mb_s"], here["pressure_level"], "yes" if here.get("holds") else "no"))
+    return table("Swapping alarms",
+                 ("began s", "lasted s", "MB/s", "level", "new work held"), body)
 
 
 def threads(rows: List[Row]) -> str:
@@ -200,7 +213,7 @@ def threads(rows: List[Row]) -> str:
                  ("role", "thread", "median", "peak", "readings"), body)
 
 
-SECTIONS = (by_role, stages, system, cadence, threads, libraries, other_apps, ending)
+SECTIONS = (by_role, stages, system, alarms, cadence, threads, libraries, other_apps, ending)
 
 
 def report(rows: List[Row], path: str) -> str:

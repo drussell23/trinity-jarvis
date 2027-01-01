@@ -15,6 +15,10 @@ from datetime import datetime, timedelta
 import json
 
 from .optimization_config import OptimizationConfig, OPTIMIZATION_CONFIG
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -119,7 +123,7 @@ class ResourceMonitor:
         """Get current resource snapshot"""
         try:
             # System resources
-            cpu_percent = psutil.cpu_percent(interval=0.1)
+            cpu_percent = machine_cpu_percent()
             memory = psutil.virtual_memory()
             swap = psutil.swap_memory()
             

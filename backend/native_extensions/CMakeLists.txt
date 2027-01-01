@@ -60,7 +60,11 @@ if(APPLE)
 endif()
 
 # Include directories
-include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
+# The capture engine has one copy, in the Swift package whose sight daemon
+# runs it; this extension compiles the same files.
+get_filename_component(SIGHT_CAPTURE_DIR
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../JARVIS-Apple/JARVISKit/Sources/CSightCapture" ABSOLUTE)
+include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include ${SIGHT_CAPTURE_DIR})
 
 # Source files for fast_capture module
 set(FAST_CAPTURE_SOURCES
@@ -71,7 +75,7 @@ set(FAST_CAPTURE_SOURCES
 # Source files for fast_capture_stream module
 # Note: Does NOT include fast_capture.mm to avoid duplicate symbols
 set(FAST_CAPTURE_STREAM_SOURCES
-    src/fast_capture_stream.mm
+    ${SIGHT_CAPTURE_DIR}/fast_capture_stream.mm
     src/python_stream_bindings.cpp
 )
 
@@ -84,7 +88,7 @@ if(APPLE)
     set_source_files_properties(src/fast_capture.mm PROPERTIES
         COMPILE_FLAGS "-x objective-c++"
     )
-    set_source_files_properties(src/fast_capture_stream.mm PROPERTIES
+    set_source_files_properties(${SIGHT_CAPTURE_DIR}/fast_capture_stream.mm PROPERTIES
         COMPILE_FLAGS "-x objective-c++"
     )
 endif()

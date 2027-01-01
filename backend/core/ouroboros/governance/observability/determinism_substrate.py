@@ -166,6 +166,24 @@ def canonical_hash(obj: Any) -> str:
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
 
 
+def domain_hash(domain: str, obj: Any) -> str:
+    """sha256 of ``obj`` under the domain tag *domain*: the canonical JSON of
+    ``[domain, obj]``, so the tag leads the hashed bytes and a digest made
+    for one purpose (``jarvis.plan.v1``) can never stand for another. The
+    one digest a signed approval binds to (Item 6a ``payload_sha256``).
+    ``"error:<reason>"`` when the tag is not a non-empty string or ``obj``
+    is not canonical (see :func:`is_digest`). NEVER raises."""
+    if not isinstance(domain, str) or not domain.strip():
+        return f"error:ValueError:the domain tag is a non-empty string, not {domain!r}"[:200]
+    return canonical_hash([domain, obj])
+
+
+def is_digest(value: Any) -> bool:
+    """Whether *value* is a digest (64 lowercase hex), not an ``error:`` sentinel."""
+    return (isinstance(value, str) and len(value) == 64
+            and all(c in "0123456789abcdef" for c in value))
+
+
 # ---------------------------------------------------------------------------
 # Decision Hash
 # ---------------------------------------------------------------------------
@@ -422,6 +440,8 @@ __all__ = [
     "PromptHasher",
     "canonical_hash",
     "canonical_serialize",
+    "domain_hash",
+    "is_digest",
     "get_decisional_temperature",
     "get_default_hasher",
     "is_substrate_enabled",

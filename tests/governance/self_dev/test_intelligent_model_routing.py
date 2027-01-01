@@ -143,8 +143,8 @@ def test_32b_fallback_is_14b():
 
 def test_cost_gate_queues_heavy_task_when_budget_exceeded():
     bs = BrainSelector()
-    # Simulate exceeding budget
-    bs._daily_spend_gcp = 0.60
+    # The day's budget is spent, whatever the policy says it is
+    bs._daily_spend_gcp = bs._policy["gates"]["cost_gate"]["daily_budget_usd"]
     bs._cost_date = __import__("time").strftime("%Y-%m-%d")
     result = bs.select(
         "refactor the entire auth system",

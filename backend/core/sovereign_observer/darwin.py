@@ -10,20 +10,29 @@ swap. The struct layouts and numbers below are the OS's ABI
 
 The interface every backend offers (``platform_backend``): ``all_pids``,
 ``child_pids``, ``info``, ``argv``, ``exe_path``, ``usage``, ``threads``, ``memory``,
-``power``, ``mapped_files``, ``Watch``.
+``power``, ``mapped_files``, ``Watch``. Two more read the calling process alone, for the per-turn memory
+attribution of a measured run (``memory_attribution``): ``own_memory`` and ``regions``.
 """
 from __future__ import annotations
 
 import ctypes
 import select
 import struct
-from typing import Any, Dict, List, NamedTuple, Optional, Set
+import os
+from typing import Any, Dict, List, NamedTuple, Optional, Sequence, Set
 
 NAME = "darwin"
 
 _SYSTEM_LIBRARY = "/usr/lib/libSystem.B.dylib"
 _OBJC_LIBRARY = "/usr/lib/libobjc.A.dylib"
 _FOUNDATION = "/System/Library/Frameworks/Foundation.framework/Foundation"
+_IOKIT = "/System/Library/Frameworks/IOKit.framework/IOKit"
+_CORE_FOUNDATION = "/System/Library/Frameworks/CoreFoundation.framework/CoreFoundation"
+_CF_UTF8 = 0x08000100                                    # kCFStringEncodingUTF8
+_CF_SINT64 = 4                                           # kCFNumberSInt64Type
+#: The GPU driver's own count of the unified memory it has in use
+#: (IOAccelerator's PerformanceStatistics; the number ``ioreg`` shows).
+_GPU_STATS, _GPU_IN_USE = b"PerformanceStatistics", b"In use system memory"
 
 _PIDTBSDINFO, _BSDINFO_SIZE = 3, 136                    # proc_bsdinfo
 _BSD_PPID_AT, _BSD_COMM_AT, _BSD_START_AT = 16, 48, 120
@@ -57,6 +66,28 @@ _VM_FIELDS = (
     "external", "internal", "uncompressed",
 )
 _CTL_KERN, _KERN_PROCARGS2 = 1, 49
+_TASK_VM_INFO, _TASK_VM_WORDS = 22, 128                 # task_vm_info, asked for with room for a longer one
+_TASK_VM_FORMAT = "Qii17Q"                              # through phys_footprint (its revision 1)
+_TASK_VM_FIELDS = (
+    "virtual_size", "region_count", "page_size", "resident_size", "resident_size_peak", "device",
+    "device_peak", "internal", "internal_peak", "external", "external_peak", "reusable", "reusable_peak",
+    "purgeable_volatile_pmap", "purgeable_volatile_resident", "purgeable_volatile_virtual", "compressed",
+    "compressed_peak", "compressed_lifetime", "phys_footprint",
+)
+_PIDREGIONINFO, _REGIONINFO_SIZE = 7, 96                # proc_regioninfo: every region, with who asked for it
+_REGIONINFO_FORMAT = "4IQ14IQQ"
+_REGION_TAG_AT, _REGION_RESIDENT_AT, _REGION_SWAPPED_AT, _REGION_DIRTIED_AT = 7, 8, 10, 11
+#: VM_MEMORY_* of <mach/vm_statistics.h>: the tag a region was asked for under. One not named here
+#: is reported by its number.
+_REGION_TAGS = {
+    0: "untagged", 1: "malloc", 2: "malloc_small", 3: "malloc_large", 4: "malloc_huge", 7: "malloc_tiny",
+    8: "malloc_large_reusable", 9: "malloc_large_reused", 11: "malloc_nano", 12: "malloc_medium",
+    21: "iokit", 30: "stack", 32: "shared_pmap", 33: "dylib", 35: "unshared_pmap", 40: "appkit",
+    41: "foundation", 42: "coregraphics", 52: "cgimage", 54: "coregraphics_data", 57: "cg_backingstores",
+    60: "dyld", 61: "dyld_malloc", 62: "sqlite", 68: "coreimage", 70: "imageio", 73: "os_alloc_once",
+    74: "libdispatch", 75: "accelerate", 82: "swift_runtime", 83: "swift_metadata", 88: "iosurface",
+    90: "audio", 100: "ioaccelerator",
+}
 _HOST_CPU_LOAD_INFO, _CPU_STATE_MAX = 3, 4
 _CPU_STATES = ("user", "system", "idle", "nice")      # host_cpu_load_info, in CPU_STATE_* order
 _MB = 1024 * 1024
@@ -98,6 +129,25 @@ def _libc() -> Any:
         lib.proc_pid_rusage.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
         lib.mach_host_self.restype = ctypes.c_uint32
         _cache["libc"] = lib
+    return lib
+
+
+def _libc_holding_the_lock() -> Any:
+    """The same library through a handle that KEEPS the interpreter lock for
+    the call. For a call of a few microseconds: a ``CDLL`` call offers the
+    lock to any thread waiting for it, so a caller that asks often (the
+    import ledger: twice an import, thousands in a boot) is parked that
+    often behind whoever took it. On 2026-12-27 the event loop's thread was
+    found here 17 times, 0.5 to 1.8 s each, behind threads loading torch and
+    transformers -- for a read that takes 3.5 us.
+
+    This removes the offer, not the wait: a thread that keeps the lock in
+    native code still parks every other thread at its next switch point."""
+    lib = _cache.get("libc_held")
+    if lib is None:
+        lib = ctypes.PyDLL(_SYSTEM_LIBRARY)
+        lib.proc_pid_rusage.argtypes = [ctypes.c_int, ctypes.c_int, ctypes.c_void_p]
+        _cache["libc_held"] = lib
     return lib
 
 
@@ -179,7 +229,7 @@ def usage(pid: int) -> Optional[Usage]:
     """Footprint (what Activity Monitor calls Memory), resident size, CPU,
     page-ins, wake-ups and disk; None when the process is gone or not ours."""
     raw = ctypes.create_string_buffer(struct.calcsize(_RUSAGE_FORMAT))
-    if _libc().proc_pid_rusage(pid, _RUSAGE_INFO_V4, raw) != 0:
+    if _libc_holding_the_lock().proc_pid_rusage(pid, _RUSAGE_INFO_V4, raw) != 0:
         return None
     f = dict(zip(_RUSAGE_V4, struct.unpack_from(_RUSAGE_FORMAT, raw.raw)))
     if f["proc_exit_abstime"]:
@@ -275,6 +325,58 @@ def memory() -> Dict[str, Any]:
             "counters": {name: pages[name] for name in ("pageins", "pageouts", "swapins", "swapouts")}}
 
 
+def boot_session() -> str:
+    """This boot's id (``kern.bootsessionuuid``): a new one at every boot."""
+    return _sysctl("kern.bootsessionuuid", 64).split(b"\0", 1)[0].decode("ascii")
+
+
+def _iokit() -> Any:
+    """IOKit and CoreFoundation with the calls :func:`gpu_memory` makes, typed once."""
+    if "iokit" not in _cache:
+        io, cf, ptr = ctypes.CDLL(_IOKIT), ctypes.CDLL(_CORE_FOUNDATION), ctypes.c_void_p
+        io.IOServiceMatching.restype = ptr
+        io.IOServiceGetMatchingServices.argtypes = [ctypes.c_uint32, ptr, ctypes.POINTER(ctypes.c_uint32)]
+        io.IOIteratorNext.restype = ctypes.c_uint32
+        io.IORegistryEntryCreateCFProperty.argtypes = [ctypes.c_uint32, ptr, ptr, ctypes.c_uint32]
+        io.IORegistryEntryCreateCFProperty.restype = ptr
+        cf.CFStringCreateWithCString.argtypes, cf.CFStringCreateWithCString.restype = [ptr, ctypes.c_char_p,
+                                                                                        ctypes.c_uint32], ptr
+        cf.CFDictionaryGetValue.argtypes, cf.CFDictionaryGetValue.restype = [ptr, ptr], ptr
+        cf.CFNumberGetValue.argtypes = [ptr, ctypes.c_int, ptr]
+        cf.CFRelease.argtypes = [ptr]
+        keys = [cf.CFStringCreateWithCString(None, key, _CF_UTF8) for key in (_GPU_STATS, _GPU_IN_USE)]
+        _cache["iokit"] = (io, cf, keys)
+    return _cache["iokit"]
+
+
+def _in_use(io: Any, cf: Any, keys: List[int], service: int) -> int:
+    stats = io.IORegistryEntryCreateCFProperty(service, keys[0], None, 0)
+    if not stats:
+        return 0
+    try:
+        number, value = cf.CFDictionaryGetValue(stats, keys[1]), ctypes.c_int64(0)
+        return value.value if number and cf.CFNumberGetValue(number, _CF_SINT64, ctypes.byref(value)) else 0
+    finally:
+        cf.CFRelease(stats)
+
+
+def gpu_memory() -> Dict[str, float]:
+    """The unified memory the GPU drivers have in use, in MB (wired: not
+    reclaimable while in use, and not in any process's footprint)."""
+    io, cf, keys = _iokit()
+    found = ctypes.c_uint32(0)
+    if io.IOServiceGetMatchingServices(0, io.IOServiceMatching(b"IOAccelerator"), ctypes.byref(found)) != 0:
+        raise OSError("IOServiceGetMatchingServices refused")
+    total = 0
+    try:
+        while service := io.IOIteratorNext(found):
+            total += _in_use(io, cf, keys, service)
+            io.IOObjectRelease(service)
+    finally:
+        io.IOObjectRelease(found)
+    return {"gpu_in_use_mb": round(total / _MB, 1)}
+
+
 def _process_info() -> Any:
     """``NSProcessInfo.processInfo`` and a message sender, made once."""
     if "objc" not in _cache:
@@ -296,11 +398,60 @@ def power() -> Dict[str, Any]:
             "thermal_state": int(as_long(shared, objc.sel_registerName(b"thermalState")))}
 
 
+def own_memory() -> Optional[Dict[str, int]]:
+    """This process's own ``footprint``, ``compressed`` and ``internal`` bytes; None when the task will
+    not say. A process may read its own compressed size (TASK_VM_INFO); another's needs a privilege."""
+    lib = _libc()
+    lib.task_info.argtypes = [ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p, ctypes.POINTER(ctypes.c_uint32)]
+    raw, words = ctypes.create_string_buffer(_TASK_VM_WORDS * 4), ctypes.c_uint32(_TASK_VM_WORDS)
+    task = ctypes.c_uint32.in_dll(lib, "mach_task_self_").value
+    if lib.task_info(task, _TASK_VM_INFO, raw, ctypes.byref(words)) != 0:
+        return None
+    if words.value * 4 < struct.calcsize(_TASK_VM_FORMAT):
+        return None                                     # a kernel older than the footprint field
+    f = dict(zip(_TASK_VM_FIELDS, struct.unpack_from(_TASK_VM_FORMAT, raw.raw)))
+    return {"footprint": f["phys_footprint"], "compressed": f["compressed"], "internal": f["internal"]}
+
+
+def _past(asked: int, start: int, span: int, page: int) -> int:
+    """Where a walk over regions goes on: past the region just read, and always forward by a page at
+    least -- a region the OS reports with no size, or one that starts below where it was asked, is
+    never read twice. (A region unmapped meanwhile needs nothing: the OS answers with the next one
+    at or above the address, and with nothing at the end.)"""
+    return max(start + span, asked + page)
+
+
+def regions(max_regions: int) -> Optional[Dict[str, Dict[str, int]]]:
+    """This process's memory by who asked for it (``malloc_large``, ``iosurface`` ...): bytes ``dirty``
+    (written, in memory), ``swapped`` (written, compressed or paged out) and ``virtual``, with the
+    ``count`` of regions. None when it cannot be read. One call a region into libproc: never a child
+    process (``vmmap`` would stop this one while it read)."""
+    found: Dict[str, Dict[str, int]] = {}
+    raw, address, lib, page = ctypes.create_string_buffer(_REGIONINFO_SIZE), 0, _libc(), os.sysconf("SC_PAGE_SIZE")
+    for walked in range(max_regions):
+        if lib.proc_pidinfo(os.getpid(), _PIDREGIONINFO, address, raw, _REGIONINFO_SIZE) <= 0:
+            return found if walked else None
+        f = struct.unpack_from(_REGIONINFO_FORMAT, raw.raw)
+        _tally(found, f, page)
+        address = _past(address, f[-2], f[-1], page)
+    return found
+
+
+def _tally(found: Dict[str, Dict[str, int]], f: Sequence[int], page: int) -> None:
+    """Add one region (the fields of its ``proc_regioninfo``) to its kind in *found*."""
+    kind = found.setdefault(_REGION_TAGS.get(f[_REGION_TAG_AT], f"tag_{f[_REGION_TAG_AT]}"),
+                            {"dirty": 0, "swapped": 0, "virtual": 0, "count": 0})
+    kind["dirty"] += f[_REGION_DIRTIED_AT] * page
+    kind["swapped"] += f[_REGION_SWAPPED_AT] * page
+    kind["virtual"] += f[-1]
+    kind["count"] += 1
+
+
 def mapped_files(pid: int, max_regions: int) -> Optional[Set[str]]:
     """The files mapped into *pid* (libraries, model weights), read from its
     file-backed regions; None when it cannot be read. At most *max_regions*."""
     found: Set[str] = set()
-    raw, address, lib = ctypes.create_string_buffer(_REGION_SIZE), 0, _libc()
+    raw, address, lib, page = ctypes.create_string_buffer(_REGION_SIZE), 0, _libc(), os.sysconf("SC_PAGE_SIZE")
     for walked in range(max_regions):
         if lib.proc_pidinfo(pid, _PIDREGIONPATHINFO2, address, raw, _REGION_SIZE) <= 0:
             return found if walked else None
@@ -308,7 +459,7 @@ def mapped_files(pid: int, max_regions: int) -> Optional[Set[str]]:
         path = raw.raw[_REGION_PATH_AT:].split(b"\0")[0]
         if path:
             found.add(path.decode(errors="replace"))
-        address = start + span
+        address = _past(address, start, span, page)
     return found
 
 

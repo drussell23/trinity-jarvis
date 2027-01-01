@@ -352,13 +352,18 @@ def operator_built() -> Tuple[str, ...]:
     return tuple(str(name) for name in raw) if isinstance(raw, (list, tuple)) else ()
 
 
+def built_on_this_system() -> bool:
+    """Whether this system is one native parts are built on at all: the Mac."""
+    return sys.platform == "darwin"
+
+
 def can_build(artifact: Artifact) -> str:
     """Why the kernel cannot build *artifact* here, or '' when it can."""
     if artifact.name in operator_built():
         return "the operator builds and signs it (owner_authority.operator_built_artifacts)"
     if build_mode() == MODE_OFF:
         return f"{MODE_ENV}=off"
-    if sys.platform != "darwin":
+    if not built_on_this_system():
         return "native parts are built on the Mac"
     if not artifact.cwd.is_dir() or not source_files(artifact):
         return f"its sources are not here ({artifact.cwd})"
@@ -1104,36 +1109,56 @@ def repo_root() -> Path:
     return Path(__file__).resolve().parents[2]
 
 
-def audio_daemon() -> Artifact:
-    """``jarvis-audiod``: the Swift package in JARVIS-Apple/JARVISKit, built
-    in the configuration ``JARVIS_AUDIOD_BUILD_CONFIGURATION`` names."""
+def _swift_daemon(name: str, title: str, targets: Sequence[str], configuration_env: str,
+                  extra: Sequence[str] = ()) -> Artifact:
+    """A daemon of the Swift package in JARVIS-Apple/JARVISKit: the executable
+    *name*, made of the package's *targets* (and *extra* parts of it), built in
+    the configuration *configuration_env* names. Its sources are its own
+    targets, so one daemon's change does not make another one stale."""
     package = repo_root() / "JARVIS-Apple" / "JARVISKit"
-    configuration = (os.environ.get("JARVIS_AUDIOD_BUILD_CONFIGURATION") or "").strip() or "release"
+    configuration = (os.environ.get(configuration_env) or "").strip() or "release"
 
     def expected() -> Path:
-        return package / ".build" / configuration / "jarvis-audiod"
+        return package / ".build" / configuration / name
 
     def product() -> Optional[Path]:
         built = expected()
         return built if built.is_file() and os.access(built, os.X_OK) else None
 
     return Artifact(
-        name="jarvis-audiod", title="the audio daemon", product=product,
+        name=name, title=title, product=product,
         # Package.resolved is tracked and the build may only READ it
         # (--only-use-versions-from-resolved-file): every machine builds the
         # dependency versions it pins, and a manifest change that needs a new
         # resolution fails the build instead of resolving afresh. Once the
         # build wrote it (git-ignored), which made the first build's record
         # stale the moment that build finished; it no longer can.
-        # Vendor/: the ONNX Runtime bindings compiled into it (VENDORED.md).
-        sources=(package / "Sources", package / "Vendor", package / "Package.swift", package / "Package.resolved"),
-        command=("swift", "build", "--only-use-versions-from-resolved-file", "-c", configuration,
-                 "--product", "jarvis-audiod"), jobs_option=("-j",),
-        cwd=package, tools=("swift",), suffixes=(".swift", ".h", ".c", ".m", ".mm", ".cpp"), expected=expected,
-        # The identifier the linker gives it: the Keychain's voiceprint ledger
-        # anchor (LedgerAnchor.swift) trusts this program by it and its team.
-        signing_identifier="jarvis-audiod",
+        sources=(*(package / "Sources" / target for target in (*targets, name)), *(package / part for part in extra),
+                 package / "Package.swift", package / "Package.resolved"),
+        command=("swift", "build", "--only-use-versions-from-resolved-file", "-c", configuration, "--product", name),
+        jobs_option=("-j",), cwd=package, tools=("swift",), expected=expected,
+        suffixes=(".swift", ".h", ".c", ".m", ".mm", ".cpp", ".plist"),
+        # The identifier the linker gives it: what macOS and the Keychain know
+        # the program by, with its team.
+        signing_identifier=name,
     )
+
+
+def audio_daemon() -> Artifact:
+    """``jarvis-audiod``. Vendor/: the ONNX Runtime bindings compiled into it
+    (VENDORED.md). The Keychain's voiceprint ledger anchor (LedgerAnchor.swift)
+    trusts it by its signing identifier."""
+    return _swift_daemon("jarvis-audiod", "the audio daemon",
+                         ("JARVISKit", "JARVISLink", "JARVISAudioRT", "JARVISAudio"),
+                         "JARVIS_AUDIOD_BUILD_CONFIGURATION", extra=("Vendor",))
+
+
+def sight_daemon() -> Artifact:
+    """``jarvis-sightd``: the screen stream's owner, with the capture engine
+    (CSightCapture) compiled into it."""
+    return _swift_daemon("jarvis-sightd", "the sight daemon",
+                         ("JARVISKit", "JARVISLink", "CSightCapture", "JARVISSight"),
+                         "JARVIS_SIGHTD_BUILD_CONFIGURATION")
 
 
 def hud() -> Artifact:
@@ -1166,6 +1191,7 @@ def capture_stream() -> Artifact:
     CMake compiles into it."""
     import sysconfig
     ext = repo_root() / "backend" / "native_extensions"
+    engine = repo_root() / "JARVIS-Apple" / "JARVISKit" / "Sources" / "CSightCapture"
     script = ext / "build_capture_stream.sh"
     built = ext / f"fast_capture_stream{sysconfig.get_config_var('EXT_SUFFIX') or '.so'}"
 
@@ -1174,8 +1200,10 @@ def capture_stream() -> Artifact:
 
     return Artifact(
         name="fast-capture-stream", title="the screen capture extension", product=product,
-        sources=(ext / "src" / "fast_capture_stream.mm", ext / "src" / "python_stream_bindings.cpp",
-                 ext / "src" / "shm_frame_bridge.h", ext / "src" / "capture_filter_gate.h", ext / "include", ext / "CMakeLists.txt", script),
+        sources=(engine / "fast_capture_stream.mm", engine / "fast_capture_stream.h", engine / "shm_frame_bridge.h",
+                 engine / "frame_change.h",
+                 engine / "capture_filter_gate.h", engine / "capture_scope.h", engine / "window_info.h",
+                 ext / "src" / "python_stream_bindings.cpp", ext / "include", ext / "CMakeLists.txt", script),
         # pybind11: CMakeLists.txt finds it through the interpreter it builds for.
         command=("bash", str(script)), cwd=ext, tools=("cmake",), modules=("pybind11",),
         tools_hint="install CMake, and the build's Python packages: pip install -r requirements-native-build.txt",
@@ -1210,7 +1238,8 @@ def dsp_core() -> Artifact:
     )
 
 
-ARTIFACTS: Dict[str, Callable[[], Artifact]] = {"jarvis-audiod": audio_daemon, "jarvis-hud": hud,
+ARTIFACTS: Dict[str, Callable[[], Artifact]] = {"jarvis-audiod": audio_daemon, "jarvis-sightd": sight_daemon,
+                                                "jarvis-hud": hud,
                                                 "fast-capture-stream": capture_stream,
                                                 "jarvis-dsp-core": dsp_core}
 

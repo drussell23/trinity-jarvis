@@ -171,6 +171,7 @@ def _mock_plan_result(*, skipped: bool = False, complexity: str = "simple"):
     m.risk_factors = []
     m.test_strategy = ""
     m.approach = ""
+    m.architectural_notes = ""          # every field PlanResult has (the gate digests them)
     m.planning_duration_s = 0.1
     m.skip_reason = "trivial_op" if skipped else ""
     m.to_prompt_section = MagicMock(return_value="# Plan")

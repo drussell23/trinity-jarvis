@@ -272,6 +272,13 @@ class Client:
                                 usage={})
 
 
+def sent(pixels):
+    """The window as a model may be shown it (``GhostEyes.to_send``): these pixels."""
+    async def go():
+        return pixels
+    return go
+
+
 def judge(condition, *, detector=None, client=None, acts=False, hint="auto", paid=True, policy=POLICY,
           learned=None, tmp_path=None, monkeypatch=None):
     monkeypatch.setattr(gw, "_paid_looks_allowed", lambda: paid)
@@ -307,7 +314,8 @@ def fresh(monkeypatch):
 
 def test_the_windows_own_text_settles_a_text_condition_without_ocr(monkeypatch, tmp_path):
     j, out = judge("'build passed'", monkeypatch=monkeypatch, tmp_path=tmp_path)
-    seen = asyncio.run(j.frame(px(1), frame={}, window_text="Status: BUILD PASSED", settled=yes))
+    seen = asyncio.run(j.frame(px(1), frame={}, window_text="Status: BUILD PASSED", settled=yes,
+                               to_send=sent(px(1))))
     assert seen and j.detector.reads == 0 and out.ax_reads == 1 and j.signals[0].startswith("ax:")
     assert j.learned.modality("com.t", ladder.canonical_key("'build passed'"), dataclasses.replace(
         POLICY, promote_after=1)) == ladder.TEXT_SETTLEABLE
@@ -318,24 +326,56 @@ def test_two_watches_of_one_frame_read_it_once(monkeypatch, tmp_path):
     first, _ = judge("'ok'", detector=detector, monkeypatch=monkeypatch, tmp_path=tmp_path)
     second, _ = judge("'ok'", detector=detector, monkeypatch=monkeypatch, tmp_path=tmp_path)
     shared = {}
-    assert asyncio.run(first.frame(px(3), frame=shared, window_text="", settled=yes))
-    assert asyncio.run(second.frame(px(3), frame=shared, window_text="", settled=yes))
+    assert asyncio.run(first.frame(px(3), frame=shared, window_text="", settled=yes,
+                               to_send=sent(px(3))))
+    assert asyncio.run(second.frame(px(3), frame=shared, window_text="", settled=yes,
+                               to_send=sent(px(3))))
     assert detector.reads == 1
 
 
 def test_an_unknown_condition_works_on_the_free_rungs_with_the_paid_lane_off(monkeypatch, tmp_path):
     j, out = judge("Build passed", detector=Detector(hits={4}), paid=False, monkeypatch=monkeypatch, tmp_path=tmp_path)
-    assert asyncio.run(j.frame(px(4), frame={}, window_text="", settled=yes)) and out.looks == 0
+    assert asyncio.run(j.frame(px(4), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(4)))) and out.looks == 0
 
 
 def test_an_unknown_condition_the_free_rungs_miss_is_looked_at_only_once_settled(monkeypatch, tmp_path):
     client = Client(seen={5})
     j, out = judge("Build passed", client=client, monkeypatch=monkeypatch, tmp_path=tmp_path)
-    assert asyncio.run(j.frame(px(5), frame={}, window_text="", settled=no)) is False and client.asked == 0
-    assert asyncio.run(j.frame(px(5), frame={}, window_text="", settled=yes)) and client.asked == 1
+    assert asyncio.run(j.frame(px(5), frame={}, window_text="", settled=no,
+                               to_send=sent(px(5)))) is False and client.asked == 0
+    assert asyncio.run(j.frame(px(5), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(5)))) and client.asked == 1
     key = ladder.canonical_key("Build passed")
     assert j.learned._data["conditions"]["com.t"][key]["visual"] == 1                     # only a look saw it
     assert j.learned.counts("T")["ocr_missed"] == 1
+
+
+def test_a_window_that_stays_home_is_never_looked_at_and_the_free_rungs_go_on(monkeypatch, tmp_path):
+    client = Client(seen={5})
+    j, out = judge("Build passed", client=client, monkeypatch=monkeypatch, tmp_path=tmp_path)
+
+    async def stays_home():
+        raise ghost_sight.SightUnavailable("nothing of that window may be shown to a model")
+    assert asyncio.run(j.frame(px(5), frame={}, window_text="", settled=yes, to_send=stays_home)) is False
+    assert client.asked == 0 and out.looks == 0
+    assert asyncio.run(j.frame(px(6), frame={}, window_text="Build passed", settled=yes, to_send=stays_home)) is True
+
+
+def test_what_one_look_says_is_kept_only_for_the_moment_and_learned_as_what_it_was(monkeypatch, tmp_path):
+    def looked(free_hit, seen, condition="'deploy done'", hint="auto"):
+        j, _out = judge(condition, acts=True, hint=hint, learned=gw.Learned(tmp_path / f"{free_hit}{seen}{hint}.json"),
+                        monkeypatch=monkeypatch, tmp_path=tmp_path)
+        j.signals.append("ocr: 'deploy done' (0.95)")
+        agreed = j._looked("key", free_hit, seen, "a banner")
+        rows = j.learned._data.get("conditions", {}).get("com.t", {}).get(j.condition_key, {})
+        return agreed, j.signals, bool(rows.get("visual")), bool(j.learned.counts("T").get("ocr_missed"))
+    assert looked(True, False) == (False, [], False, False)              # one no: nothing agrees with it later
+    ocr = "ocr: 'deploy done' (0.95)"
+    assert looked(True, True) == (True, [ocr, "look: a banner"], False, False)
+    assert looked(False, True) == (True, [ocr, "look: a banner"], True, True)
+    assert looked(None, True, hint=ladder.VISUAL_FIRST)[2:] == (True, False)
+    assert gw._JUDGED.get("key") == (False, "look: a banner")
 
 
 def test_a_condition_learned_visual_goes_straight_to_a_look(monkeypatch, tmp_path):
@@ -343,7 +383,8 @@ def test_a_condition_learned_visual_goes_straight_to_a_look(monkeypatch, tmp_pat
     detector, client = Detector(), Client(seen={6})
     j, out = judge("the bar is full", detector=detector, client=client, hint=ladder.VISUAL_FIRST,
                    learned=learned, monkeypatch=monkeypatch, tmp_path=tmp_path)
-    assert asyncio.run(j.frame(px(6), frame={}, window_text="", settled=yes))
+    assert asyncio.run(j.frame(px(6), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(6))))
     assert detector.reads == 0 and out.ax_reads == 0 and client.asked == 1
     assert learned._data["conditions"]["com.t"]["the bar is full"]["visual"] == 1
 
@@ -354,7 +395,8 @@ def test_a_look_over_the_shared_budget_is_deferred_and_counted(monkeypatch, tmp_
     j, out = judge("Build passed", client=client, policy=dataclasses.replace(POLICY, budget_looks=0),
                    monkeypatch=monkeypatch, tmp_path=tmp_path)
     caplog.set_level(logging.INFO)
-    assert asyncio.run(j.frame(px(7), frame={}, window_text="", settled=yes)) is False
+    assert asyncio.run(j.frame(px(7), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(7)))) is False
     assert client.asked == 0 and out.deferred_looks == 1 and ladder.BUDGET.deferred == 1
     assert any("look_budget_deferred" in r.getMessage() for r in caplog.records)
 
@@ -364,8 +406,10 @@ def test_a_look_inside_its_apps_interval_is_not_a_deferral(monkeypatch, tmp_path
     j, out = judge("Build passed", client=client, policy=dataclasses.replace(POLICY, look_interval_s=60,
                                                                              look_interval_max_s=60),
                    monkeypatch=monkeypatch, tmp_path=tmp_path)
-    asyncio.run(j.frame(px(1), frame={}, window_text="", settled=yes))
-    asyncio.run(j.frame(px(2), frame={}, window_text="", settled=yes))
+    asyncio.run(j.frame(px(1), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(1))))
+    asyncio.run(j.frame(px(2), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(2))))
     assert client.asked == 1 and out.deferred_looks == 0
 
 
@@ -373,15 +417,18 @@ def test_an_acting_watch_confirms_a_free_sighting_with_one_look(monkeypatch, tmp
     client = Client(seen={8})
     j, out = judge("'deploy done'", detector=Detector(hits={8}), client=client, acts=True,
                    monkeypatch=monkeypatch, tmp_path=tmp_path)
-    assert asyncio.run(j.frame(px(8), frame={}, window_text="", settled=yes))
+    assert asyncio.run(j.frame(px(8), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(8))))
     assert client.asked == 1 and {s.split(":")[0] for s in j.signals} == {"ocr", "look"}
 
 
 def test_a_text_condition_ocr_reads_here_is_not_looked_at_when_absent(monkeypatch, tmp_path):
     client = Client(seen={9})
     j, out = judge("'deploy done'", client=client, monkeypatch=monkeypatch, tmp_path=tmp_path)
-    assert asyncio.run(j.frame(px(9), frame={}, window_text="", settled=yes)) is False and client.asked == 0
-    assert asyncio.run(j.frame(px(9), frame={}, window_text="", settled=yes)) is False             # from memory
+    assert asyncio.run(j.frame(px(9), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(9)))) is False and client.asked == 0
+    assert asyncio.run(j.frame(px(9), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(9)))) is False             # from memory
     assert j.detector.reads == 1
 
 
@@ -390,7 +437,8 @@ def test_a_watch_never_looks_past_its_own_cap(monkeypatch, tmp_path):
     j, out = judge("Build passed", client=client, policy=dataclasses.replace(POLICY, looks_per_watch=1),
                    monkeypatch=monkeypatch, tmp_path=tmp_path)
     for value in (1, 2, 3):
-        asyncio.run(j.frame(px(value), frame={}, window_text="", settled=yes))
+        asyncio.run(j.frame(px(value), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(value))))
     assert client.asked == 1
 
 
@@ -410,8 +458,12 @@ class Eyes:
                                      self.seq, 1)
         self.t += 1.0
         self.seq += 1
-        return ghost_sight.Sight("", (10, 10), (1920, 1080), self.t, True,
-                                 np.full((1080, 1920, 3), value or 0, np.uint8), self.seq, 1)
+        self.shown = np.full((1080, 1920, 3), value or 0, np.uint8)
+        return ghost_sight.Sight("", (10, 10), (1920, 1080), self.t, True, self.shown, self.seq, 1)
+
+    async def to_send(self, rect):
+        x, y, w, h = (int(v) for v in rect)
+        return self.shown[y:y + h, x - GHOST.frame[0]:x - GHOST.frame[0] + w]
 
     def mark(self):
         return (1, self.seq)
@@ -717,8 +769,10 @@ def test_a_learned_row_missing_a_count_counts_none(tmp_path):
 def test_with_the_paid_lane_off_an_acting_watch_needs_the_free_rungs_on_two_frames(monkeypatch, tmp_path):
     j, out = judge("'build passed'", detector=Detector(hits={7, 8}), acts=True, paid=False, tmp_path=tmp_path,
                    monkeypatch=monkeypatch)
-    assert asyncio.run(j.frame(px(7), frame={}, window_text="", settled=yes)) is False
-    assert asyncio.run(j.frame(px(8), frame={}, window_text="", settled=yes)) is True
+    assert asyncio.run(j.frame(px(7), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(7)))) is False
+    assert asyncio.run(j.frame(px(8), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(8)))) is True
     assert out.ocr_reads == 2
 
 
@@ -727,12 +781,15 @@ def test_a_newer_frame_voids_the_look_owed_to_the_last(monkeypatch, tmp_path):
     client = Client(seen=())
     j, out = judge("build passes", detector=Detector(hits={9}), client=client, policy=paced, tmp_path=tmp_path,
                    monkeypatch=monkeypatch)
-    assert asyncio.run(j.frame(px(1), frame={}, window_text="", settled=yes)) is False and client.asked == 1
-    assert asyncio.run(j.frame(px(2), frame={}, window_text="", settled=yes)) is False
+    assert asyncio.run(j.frame(px(1), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(1)))) is False and client.asked == 1
+    assert asyncio.run(j.frame(px(2), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(2)))) is False
     owed = j.retry_in()
     assert owed is not None and 9.0 < owed <= 10.0                       # owed, after the interval
     assert asyncio.run(j.retry()) is False and client.asked == 1         # not yet: nothing asked
-    assert asyncio.run(j.frame(px(9), frame={}, window_text="", settled=yes)) is True   # the free rungs read it
+    assert asyncio.run(j.frame(px(9), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(9)))) is True   # the free rungs read it
     assert j.retry_in() is None                                          # the owed look went with the old frame
 
 
@@ -740,7 +797,8 @@ def test_the_windows_own_text_stops_the_ocr_for_that_frame(monkeypatch, tmp_path
     detector = Detector(hits={7})
     j, out = judge("'build passed'", detector=detector, client=Client(seen={7}), acts=True, tmp_path=tmp_path,
                    monkeypatch=monkeypatch)
-    assert asyncio.run(j.frame(px(7), frame={}, window_text="Build passed", settled=yes)) is True
+    assert asyncio.run(j.frame(px(7), frame={}, window_text="Build passed", settled=yes,
+                               to_send=sent(px(7)))) is True
     assert detector.reads == 0 and out.ax_reads == 1                     # read in the window: no OCR
     assert j.learned.counts("T")["ocr_settled"] == 1                     # the look agreed with the free rung
 
@@ -750,7 +808,8 @@ def test_a_visual_condition_a_look_saw_is_learned_visual(monkeypatch, tmp_path):
     for value in (3, 4):
         j, _ = judge("the progress bar is full now", client=Client(seen={value}), learned=learned,
                      tmp_path=tmp_path, monkeypatch=monkeypatch)
-        assert asyncio.run(j.frame(px(value), frame={}, window_text="", settled=yes)) is True
+        assert asyncio.run(j.frame(px(value), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(value)))) is True
     assert learned.modality("com.t", ladder.canonical_key("the progress bar is full now"), POLICY) == (
         ladder.VISUAL_REQUIRED)
 
@@ -858,8 +917,10 @@ def test_a_learned_row_missing_a_count_counts_none_even_at_a_low_promotion_mark(
 def test_an_acting_watch_of_a_visual_condition_is_confirmed_by_two_looks(monkeypatch, tmp_path):
     j, out = judge("the progress bar is full now", client=Client(seen={3, 4}), acts=True, tmp_path=tmp_path,
                    monkeypatch=monkeypatch)
-    assert asyncio.run(j.frame(px(3), frame={}, window_text="", settled=yes)) is False     # one look: not yet
-    assert asyncio.run(j.frame(px(4), frame={}, window_text="", settled=yes)) is True
+    assert asyncio.run(j.frame(px(3), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(3)))) is False     # one look: not yet
+    assert asyncio.run(j.frame(px(4), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(4)))) is True
     assert out.looks == 2
 
 
@@ -867,8 +928,10 @@ def test_an_owed_look_once_taken_is_not_owed_again(monkeypatch, tmp_path):
     paced = dataclasses.replace(POLICY, look_interval_s=0.05, look_interval_max_s=0.05)
     client = Client(seen=())
     j, _ = judge("build passes", client=client, policy=paced, tmp_path=tmp_path, monkeypatch=monkeypatch)
-    asyncio.run(j.frame(px(1), frame={}, window_text="", settled=yes))
-    asyncio.run(j.frame(px(2), frame={}, window_text="", settled=yes))
+    asyncio.run(j.frame(px(1), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(1))))
+    asyncio.run(j.frame(px(2), frame={}, window_text="", settled=yes,
+                               to_send=sent(px(2))))
     assert j.retry_in() is not None and client.asked == 1
 
     async def later():

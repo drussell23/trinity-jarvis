@@ -28,6 +28,7 @@ from backend.core import desktop_open, direct_dispatch, task_budget
 from backend.vision import causal_ledger as cl
 from backend.vision.loop_state import Signature
 from tests.core.test_app_hands import Actuator, Gate, brain_says
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 EFFECTS = {"read_only_actions": ["screenshot"], "side_effect_keys": ["return"], "side_effect_words": ["send"],
            "max_failed_attempts": 2, "max_failures": 4}

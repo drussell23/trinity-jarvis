@@ -999,7 +999,7 @@ class GATERunner(PhaseRunner):
             # The floor itself -- what it demands of the lowest tier -- so an
             # op already at the floor is still recorded as put to a person
             # when the floor is orange.
-            _effective, _applied = apply_floor_to_name(RiskTier.SAFE_AUTO.name.lower())
+            _effective, _applied = apply_floor_to_name("safe_auto", target_files=[*ctx.effective_targets(), *_inspected_paths])
             if _applied is not None:
                 _mrt_before = risk_tier
                 risk_tier = self._settle(

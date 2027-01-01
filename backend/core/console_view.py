@@ -29,6 +29,7 @@ import threading
 import time
 from collections import deque
 from typing import Callable, Deque, Dict, List, Optional, Set, Tuple
+from backend.core import ref_prefixes
 
 #: Ordered quietest first; ``cycle_verbosity`` walks this order.
 VERBOSITIES: Tuple[str, ...] = ("summary", "ops", "debug")
@@ -181,17 +182,29 @@ _store_lock = threading.Lock()
 _expanded: set = set()
 
 
+def _fold_prefix() -> str:
+    """The fold store's prefix: the registry's. ``JARVIS_CONSOLE_FOLD_PREFIX``
+    no longer sets it -- a prefix chosen at run time could name another
+    kind of reference -- and is said once when set."""
+    if os.environ.get("JARVIS_CONSOLE_FOLD_PREFIX", "").strip():
+        logging.getLogger(__name__).warning(
+            "[console] JARVIS_CONSOLE_FOLD_PREFIX no longer sets anything: folded texts are %sN "
+            "(backend/core/ref_prefixes.py)", ref_prefixes.CONSOLE_FOLD)
+    return ref_prefixes.CONSOLE_FOLD
+
+
 def fold_store():
     """This terminal's parked texts: a BoundedBodyStore with its own ref
-    family (``JARVIS_CONSOLE_FOLD_PREFIX``) and capacity
-    (``JARVIS_CONSOLE_FOLD_STORE_SIZE``), outside the cockpit's spine."""
+    family (``ref_prefixes.CONSOLE_FOLD``: it used ``r-``, the operation
+    timeline's) and capacity (``JARVIS_CONSOLE_FOLD_STORE_SIZE``), outside
+    the cockpit's spine."""
     global _store
     with _store_lock:
         if _store is None:
             from backend.core.ouroboros.battle_test.tool_render_store import BoundedBodyStore
             _store = BoundedBodyStore(
                 capacity=_env_int("JARVIS_CONSOLE_FOLD_STORE_SIZE", 50, floor=1),
-                ref_prefix=os.environ.get("JARVIS_CONSOLE_FOLD_PREFIX", "").strip() or "r-",
+                ref_prefix=_fold_prefix(),
                 spine_kind=None)
         return _store
 
@@ -682,6 +695,10 @@ class ConsoleKeys:
         self._poll_s = poll_s
         self._stop = threading.Event()
         self._thread: Optional[threading.Thread] = None
+        #: A stop reaches a listener that is waiting for a key (POSIX): a pipe
+        #: the wait also watches, so stopping never costs a poll.
+        self._wake: Optional[Tuple[int, int]] = None
+        self._wake_lock = threading.Lock()           # the pipe is never written once closed
 
     def start(self) -> bool:
         stdin = sys.stdin
@@ -691,6 +708,8 @@ class ConsoleKeys:
             interactive = False
         if not interactive:
             return False
+        self._stop.clear()
+        self._wake = os.pipe() if os.name != "nt" else None
         self._thread = threading.Thread(target=self._run, name="console_keys", daemon=True)
         self._thread.start()
         if self._bindings is None:
@@ -699,10 +718,14 @@ class ConsoleKeys:
 
     def stop(self) -> None:
         self._stop.set()
-        if self._thread is not None:
-            self._thread.join(timeout=max(1.0, 2 * self._poll_s))
-            if self._bindings is None:
-                _listening.clear()
+        thread = self._thread
+        with self._wake_lock:
+            if self._wake is not None:
+                _write_quietly(self._wake[1], b"x")
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(timeout=max(1.0, 2 * self._poll_s))
+        if thread is not None and self._bindings is None:
+            _listening.clear()
         self._thread = None
 
     def _current(self) -> Dict[str, Callable[[], object]]:
@@ -717,27 +740,83 @@ class ConsoleKeys:
                 pass
 
     def _run(self) -> None:
-        if os.name == "nt":
-            import msvcrt
-            while not self._stop.is_set():
-                if msvcrt.kbhit():
-                    self.handle(msvcrt.getwch())
-                else:
-                    self._stop.wait(self._poll_s)
-            return
-        import select
+        """Until stopped, or until the terminal is gone: then nothing answers
+        keys here, and that is said (``keys_listening``)."""
+        try:
+            if os.name == "nt":
+                self._listen_windows()
+            else:
+                self._listen_posix()
+        except (OSError, ValueError):               # no terminal to listen on
+            pass
+        finally:
+            with self._wake_lock:
+                wake, self._wake = self._wake, None
+                for fd in wake or ():
+                    _close_quietly(fd)
+            if self._bindings is None:
+                _listening.clear()
+
+    def _listen_windows(self) -> None:
+        import msvcrt
+        while not self._stop.is_set():
+            if msvcrt.kbhit():
+                self.handle(msvcrt.getwch())
+            else:
+                self._stop.wait(self._poll_s)
+
+    def _listen_posix(self) -> None:
         import termios
         import tty
         fd = sys.stdin.fileno()
         saved = termios.tcgetattr(fd)
+        # NOW, both times, never "once the output has drained": a terminal
+        # whose output nobody reads (paused with Ctrl-S; a pty left unread)
+        # never drains, and this thread waited there for good -- no key was
+        # answered, and stop() waited out its join and left the thread behind
+        # (measured 2026-12-27; the other threads go on).
         try:
-            tty.setcbreak(fd)
-            while not self._stop.is_set():
-                ready, _, _ = select.select([fd], [], [], self._poll_s)
-                if ready:
-                    self.handle(os.read(fd, 1).decode(errors="ignore"))
+            tty.setcbreak(fd, termios.TCSANOW)
+            while not self._stop.is_set() and self._answer(fd):
+                pass
         finally:
-            termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+            try:
+                termios.tcsetattr(fd, termios.TCSANOW, saved)
+            except (termios.error, OSError, ValueError):   # the terminal is gone: nothing to put back
+                pass
+
+    def _answer(self, fd: int) -> bool:
+        """One wait for a key, answered. False when the terminal is gone (its
+        window closed, the pty hung up): a read of it then returns nothing, at
+        once, for ever -- until 2026-12-27 the listener asked again each time
+        and held a core until the shutdown deadline ended the process."""
+        import select
+        wake = self._wake[0] if self._wake is not None else None
+        try:
+            ready, _, _ = select.select([fd] + ([wake] if wake is not None else []), [], [], self._poll_s)
+            if fd not in ready:
+                return True
+            pressed = os.read(fd, 1)
+        except (OSError, ValueError):
+            return False
+        if not pressed:
+            return False
+        self.handle(pressed.decode(errors="ignore"))
+        return True
+
+
+def _write_quietly(fd: int, data: bytes) -> None:
+    try:
+        os.write(fd, data)
+    except (OSError, ValueError):
+        pass
+
+
+def _close_quietly(fd: int) -> None:
+    try:
+        os.close(fd)
+    except (OSError, ValueError):
+        pass
 
 
 def seconds(value: float) -> str:

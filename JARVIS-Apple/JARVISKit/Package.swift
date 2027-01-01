@@ -27,6 +27,10 @@ let package = Package(
         // `JARVISKit` alone and never resolve a model runtime into their build.
         .library(name: "JARVISAudio", targets: ["JARVISAudio"]),
         .executable(name: "jarvis-audiod", targets: ["jarvis-audiod"]),
+        // The Mac-side sight engine: it owns the screen stream. No model
+        // runtime and no audio is linked into it.
+        .library(name: "JARVISSight", targets: ["JARVISSight"]),
+        .executable(name: "jarvis-sightd", targets: ["jarvis-sightd"]),
     ],
     dependencies: [
         // Pinned EXACTLY. A model runtime that moves under a daemon is a
@@ -41,6 +45,23 @@ let package = Package(
     ],
     targets: [
         .target(name: "JARVISKit"),
+        // What every JARVIS daemon needs and none owns: the authenticated
+        // channel, the parent tether, the host clock.
+        .target(name: "JARVISLink", dependencies: ["JARVISKit"]),
+        // The capture engine: ScreenCaptureKit into the shared-memory ring. Its
+        // only copy; the Python extension compiles these files too
+        // (backend/native_extensions/CMakeLists.txt). It releases by hand.
+        .target(
+            name: "CSightCapture",
+            exclude: ["xxhash/LICENSE", "xxhash/VENDORED.md"],
+            cxxSettings: [.unsafeFlags(["-fno-objc-arc"], .when(platforms: [.macOS]))],
+            linkerSettings: ["AppKit", "CoreMedia", "CoreVideo", "ImageIO", "Metal", "ScreenCaptureKit",
+                             "UniformTypeIdentifiers"].map { .linkedFramework($0, .when(platforms: [.macOS])) }
+        ),
+        .target(name: "JARVISSight", dependencies: [
+            "JARVISLink",
+            .target(name: "CSightCapture", condition: .when(platforms: [.macOS])),
+        ]),
         // C11 atomics for the render thread. Swift's `Synchronization.Atomic`
         // needs macOS 15 and this package deploys to 14.
         .target(name: "JARVISAudioRT", path: "Sources/JARVISAudioRT"),
@@ -68,6 +89,7 @@ let package = Package(
             name: "JARVISAudio",
             dependencies: [
                 "JARVISKit",
+                "JARVISLink",
                 "JARVISAudioRT",
                 .product(name: "FluidAudio", package: "FluidAudio",
                          condition: .when(platforms: [.macOS])),
@@ -90,6 +112,19 @@ let package = Package(
                 ]),
             ]
         ),
+        .executableTarget(
+            name: "jarvis-sightd",
+            dependencies: ["JARVISSight", "JARVISLink"],
+            exclude: ["Info.plist"],
+            linkerSettings: [
+                // Its name for macOS's permissions, as jarvis-audiod's above.
+                .unsafeFlags([
+                    "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT",
+                    "-Xlinker", "__info_plist",
+                    "-Xlinker", "Sources/jarvis-sightd/Info.plist",
+                ]),
+            ]
+        ),
         .testTarget(
             name: "JARVISKitTests",
             dependencies: ["JARVISKit"],
@@ -101,6 +136,7 @@ let package = Package(
                 ]),
             ] : []
         ),
+        .testTarget(name: "JARVISSightTests", dependencies: ["JARVISSight", "JARVISLink"]),
         .testTarget(
             name: "JARVISAudioTests",
             dependencies: ["JARVISAudio"],

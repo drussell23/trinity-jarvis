@@ -90,7 +90,7 @@ def test_caps_applied_when_env_unset(
     # --cost-cap 1.00 + Aegis lease overhead.
     import os
     assert os.environ["JARVIS_AEGIS_SESSION_CAP_USD"] == "2.00"
-    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == "2.00"
+    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == battle_test_defaults.hourly_burn_default()
 
 
 # ──────────────────────────────────────────────────────────────────────
@@ -112,7 +112,7 @@ def test_operator_session_cap_preserved(
     assert result.hourly_burn_cap_source == "default"
     import os
     assert os.environ["JARVIS_AEGIS_SESSION_CAP_USD"] == "0.50"
-    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == "2.00"
+    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == battle_test_defaults.hourly_burn_default()
 
 
 def test_operator_hourly_burn_cap_preserved(
@@ -168,7 +168,7 @@ def test_empty_string_env_treated_as_unset(
     assert result.hourly_burn_cap_source == "default"
     import os
     assert os.environ["JARVIS_AEGIS_SESSION_CAP_USD"] == "2.00"
-    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == "2.00"
+    assert os.environ["JARVIS_AEGIS_HOURLY_BURN_CAP_USD"] == battle_test_defaults.hourly_burn_default()
 
 
 # ──────────────────────────────────────────────────────────────────────

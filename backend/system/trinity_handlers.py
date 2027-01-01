@@ -24,6 +24,7 @@ USAGE:
 """
 
 import asyncio
+import importlib
 import logging
 from typing import Any, Callable, Dict, Optional
 
@@ -51,17 +52,17 @@ except ImportError:
         TRINITY_AVAILABLE = False
         logger.warning("[Trinity] ReactorBridge not available")
 
-get_yabai_detector = None
-YABAI_AVAILABLE = False
-try:
-    from backend.vision.yabai_space_detector import get_yabai_detector
-    YABAI_AVAILABLE = True
-except ImportError:
+
+def _sight(module: str, getter: str) -> Any:
+    """What *getter* of ``backend.vision.<module>`` returns, or None where it cannot be imported.
+
+    Imported when asked, never at the top: the detector imports this package while it is itself
+    half loaded, and a second try under the short name made a second detector (2026-12-29)."""
     try:
-        from vision.yabai_space_detector import get_yabai_detector
-        YABAI_AVAILABLE = True
+        return getattr(importlib.import_module(f"backend.vision.{module}"), getter)()
     except ImportError:
-        pass
+        return None
+
 
 get_cryostasis_manager = None
 CRYOSTASIS_AVAILABLE = False
@@ -84,18 +85,6 @@ except ImportError:
     try:
         from system.phantom_hardware_manager import get_phantom_manager
         PHANTOM_AVAILABLE = True
-    except ImportError:
-        pass
-
-get_persistence_manager = None
-PERSISTENCE_AVAILABLE = False
-try:
-    from backend.vision.ghost_persistence_manager import get_persistence_manager
-    PERSISTENCE_AVAILABLE = True
-except ImportError:
-    try:
-        from vision.ghost_persistence_manager import get_persistence_manager
-        PERSISTENCE_AVAILABLE = True
     except ImportError:
         pass
 
@@ -184,25 +173,25 @@ async def handle_bring_back_window(command: TrinityCommand) -> None:
             logger.warning(f"[Trinity] Thaw error (continuing): {e}")
 
     # Use persistence manager to bring back windows
-    if PERSISTENCE_AVAILABLE and get_persistence_manager:
-        try:
-            pm = get_persistence_manager()
-            result = await pm.restore_windows_async(app_filter=app_name)
+    try:
+        pm = _sight("ghost_persistence_manager", "get_persistence_manager")
+        if pm is None:
+            await _send_nack(command, "GhostPersistenceManager not available")
+            return
+        result = await pm.restore_windows_async(app_filter=app_name)
 
-            if result.get("success"):
-                count = result.get("restored_count", 0)
-                logger.info(f"[Trinity] Restored {count} windows for {app_name or 'all'}")
-                await _send_ack(command, f"Restored {count} windows")
-            else:
-                error = result.get("error", "Unknown error")
-                logger.error(f"[Trinity] Bring back failed: {error}")
-                await _send_nack(command, error)
+        if result.get("success"):
+            count = result.get("restored_count", 0)
+            logger.info(f"[Trinity] Restored {count} windows for {app_name or 'all'}")
+            await _send_ack(command, f"Restored {count} windows")
+        else:
+            error = result.get("error", "Unknown error")
+            logger.error(f"[Trinity] Bring back failed: {error}")
+            await _send_nack(command, error)
 
-        except Exception as e:
-            logger.error(f"[Trinity] BRING_BACK_WINDOW error: {e}")
-            await _send_nack(command, str(e))
-    else:
-        await _send_nack(command, "GhostPersistenceManager not available")
+    except Exception as e:
+        logger.error(f"[Trinity] BRING_BACK_WINDOW error: {e}")
+        await _send_nack(command, str(e))
 
 
 async def handle_exile_window(command: TrinityCommand) -> None:
@@ -213,12 +202,11 @@ async def handle_exile_window(command: TrinityCommand) -> None:
 
     logger.info(f"[Trinity] Executing EXILE_WINDOW: app={app_name}")
 
-    if not YABAI_AVAILABLE or get_yabai_detector is None:
-        await _send_nack(command, "Yabai detector not available")
-        return
-
     try:
-        yabai = get_yabai_detector()
+        yabai = _sight("yabai_space_detector", "get_yabai_detector")
+        if yabai is None:
+            await _send_nack(command, "Yabai detector not available")
+            return
         result = await yabai.teleport_window_to_ghost_async(
             app_name=app_name,
             window_title=window_title,

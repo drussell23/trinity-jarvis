@@ -30,6 +30,7 @@ import pytest
 from backend.core.ouroboros.governance import fsm_checkpoint as CK
 from backend.core.ouroboros.governance import phase_runway_gate as PRG
 from backend.core.ouroboros.governance.op_context import OperationContext, OperationPhase
+from tests.governance.owned_worktrees import make_owned
 
 
 # ---------------------------------------------------------------------------
@@ -42,16 +43,9 @@ def _git(repo, *args):
 
 
 @pytest.fixture()
-def repo(tmp_path):
-    d = str(tmp_path / "wt")
-    os.makedirs(d)
-    _git(d, "init", "-q")
-    _git(d, "config", "user.email", "t@t")
-    _git(d, "config", "user.name", "t")
-    (tmp_path / "wt" / "code.py").write_text("def foo():\n    return 1\n")
-    _git(d, "add", "-A")
-    _git(d, "commit", "-qm", "base")
-    return d
+def repo(tmp_path, monkeypatch):
+    monkeypatch.delenv("JARVIS_AUTO_COMMIT_WORKSPACE", raising=False)
+    return str(make_owned(tmp_path)[1])      # snapshots are taken in O+V's own worktree only
 
 
 def _dirty(repo, content="def foo():\n    return 42  # EDIT\n"):
@@ -271,7 +265,7 @@ def test_predictive_suspend_dirty_tree_stashes_and_restores(stash_env, repo, tmp
     # Clean the tree (simulate the boundary) then hydrate-restore the delta.
     _clean(repo)
     assert "EDIT" not in _read(repo)
-    assert CK.restore_workspace_stash(cp.workspace_stash_ref) is True
+    assert CK.restore_workspace_stash(cp) is True
     assert "EDIT" in _read(repo)
 
 
@@ -387,7 +381,7 @@ def test_gate_end_to_end_suspends_and_stashes(stash_env, monkeypatch, repo, tmp_
 
     # The atomic stash restores the dirty delta across a cleaned boundary.
     _clean(repo)
-    assert CK.restore_workspace_stash(cp.workspace_stash_ref) is True
+    assert CK.restore_workspace_stash(cp) is True
     assert "EDIT" in _read(repo)
 
 

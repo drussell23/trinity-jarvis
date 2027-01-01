@@ -5,11 +5,11 @@ The operator surface for :mod:`side_channel`. Auto-discovered by
 ``btw_repl.py`` → verb ``btw`` → ``/btw`` routes with zero edits to any
 dispatch ladder.
 
-    /btw <question>       ask; returns an s-N ticket IMMEDIATELY
+    /btw <question>       ask; returns an a-N ticket IMMEDIATELY
     /btw                  the ledger — what was asked, and where it got to
     /btw status           the lane itself: depth, spend, admission signals
-    /btw cancel <s-N>     withdraw one; cancels its provider call if running
-    /btw <s-N>            re-read one (same rendering as `/expand s-N`)
+    /btw cancel <a-N>     withdraw one; cancels its provider call if running
+    /btw <a-N>            re-read one (same rendering as `/expand a-N`)
     /btw help             this text (always available, master-flag or not)
 
 Why the grammar refuses to guess
@@ -42,6 +42,7 @@ import logging
 import re
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.BtwRepl")
 
@@ -50,15 +51,15 @@ BTW_REPL_SCHEMA_VERSION: str = "btw_repl.v1"
 
 
 #: A ticket handle, and nothing that merely looks like one. Anchored so
-#: ``s-1 and also why`` is a question, not a lookup.
-_REF_RE = re.compile(r"^s-\d+$", re.IGNORECASE)
+#: ``a-1 and also why`` is a question, not a lookup.
+_REF_RE = re.compile("^" + re.escape(ref_prefixes.ASIDE) + r"\d+$", re.IGNORECASE)
 
 
 _HELP = (
     "[bold]/btw[/bold] [dim]— ask a side question without interrupting "
     "the work[/dim]\n"
     "\n"
-    "  [bold]/btw <question>[/bold]      ask; you get an [bold]s-N[/bold] "
+    "  [bold]/btw <question>[/bold]      ask; you get an [bold]a-N[/bold] "
     "ticket back immediately and\n"
     "                             keep your prompt. The answer arrives "
     "when the\n"
@@ -68,9 +69,9 @@ _HELP = (
     "where it got to\n"
     "  [bold]/btw status[/bold]          the lane: depth, spend, why "
     "anything is waiting\n"
-    "  [bold]/btw cancel <s-N>[/bold]    withdraw one (kills its provider "
+    "  [bold]/btw cancel <a-N>[/bold]    withdraw one (kills its provider "
     "call if running)\n"
-    "  [bold]/btw <s-N>[/bold]           re-read one\n"
+    "  [bold]/btw <a-N>[/bold]           re-read one\n"
     "  [bold]/btw help[/bold]            this text\n"
     "\n"
     "[dim]Answers are grounded in what O+V is doing right now — the "
@@ -374,7 +375,7 @@ def register_verbs(registry: Any) -> int:
             name="/btw",
             one_line=(
                 "Ask a side question without interrupting the work: "
-                "returns an s-N ticket immediately; the answer arrives "
+                "returns an a-N ticket immediately; the answer arrives "
                 "out-of-band when the organism has room."
             ),
             category="introspection",

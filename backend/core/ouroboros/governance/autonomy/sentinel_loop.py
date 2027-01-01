@@ -371,6 +371,13 @@ class SentinelLoop:
 
     # -- one pass ---------------------------------------------------------
 
+    async def _candidates(self, gd: Any) -> Any:
+        """The work there is, best first. A landing JARVIS could not start on
+        becomes work before the work is ranked (``boot_repair``)."""
+        from backend.core.ouroboros.governance import boot_repair
+        await boot_repair.propose(self._repo_root)
+        return await gd.discover(repo_root=self._repo_root, watcher=self._watcher, cooldown=self._cooldown)
+
     async def run_once(self) -> PassOutcome:
         """Discover → sanction → dispatch → outcome. NEVER raises."""
         started = time.monotonic()
@@ -389,11 +396,7 @@ class SentinelLoop:
         #
         # Cheap: two lines per pass, and a pass is minutes.
         logger.warning("[Sentinel] pass %d starting — discovering", self.passes + 1)
-        candidates = await gd.discover(
-            repo_root=self._repo_root,
-            watcher=self._watcher,
-            cooldown=self._cooldown,
-        )
+        candidates = await self._candidates(gd)
         logger.warning(
             "[Sentinel] pass %d discovery returned %d candidate(s) in %.1fs",
             self.passes + 1, len(candidates), time.monotonic() - started,

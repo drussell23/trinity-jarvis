@@ -41,6 +41,7 @@ from backend.core.ouroboros.ui.boot_labels import ui_label as _ui_label
 from backend.core.ouroboros.ui.semantic_tokens import (  # noqa: E402
     role_palette as _role_palette,
 )
+from backend.core import ref_prefixes
 
 _SEM = _role_palette()
 
@@ -948,7 +949,7 @@ def _slug_from_desc(desc: str) -> str:
     import re as _r
     words = _r.findall(r"[a-z0-9]+", (desc or "").lower())
     slug = "-".join(words[:6]) or "goal"
-    return f"op-{slug}"[:64]
+    return f"{ref_prefixes.OPERATION_ID}{slug}"[:64]
 
 
 def _roadmap_goal(goal_id: str):
@@ -1035,7 +1036,7 @@ class BattleTestHarness:
 
         # Session identity
         ts = datetime.now(tz=timezone.utc).strftime("%Y-%m-%d-%H%M%S")
-        self._session_id = f"bt-{ts}"
+        self._session_id = f"{ref_prefixes.BATTLE_SESSION}{ts}"
 
         # Session directories. Honor a driver-dictated JARVIS_ACTIVE_SESSION_LOG so
         # every artifact (summary.json, WAL, debug.log) colocates where the auditor
@@ -3835,7 +3836,9 @@ class BattleTestHarness:
             # process's memory (core.ov_work_state: the work burst).
             try:
                 from backend.core import ov_work_state
-                ov_work_state.install()
+                # And how long this process's own teardown may take: the
+                # kernel waits that long when it stops it (core.ov_stop).
+                ov_work_state.install(teardown_s=self._teardown_budget_s())
             except Exception as exc:  # noqa: BLE001 -- never a reason the organism does not boot
                 logger.debug("work state not installed: %s", exc)
 
@@ -5559,7 +5562,8 @@ class BattleTestHarness:
         view-model cockpit (``cockpit.mode``), as one task. None when no loop
         runs. NEVER raises."""
         async def _both() -> None:
-            await asyncio.gather(self._attach_heartbeat_loop(bridge), self._cockpit_live_loop(bridge))
+            await asyncio.gather(self._attach_heartbeat_loop(bridge), self._cockpit_live_loop(bridge),
+                                 self._budget_questions_loop())
         try:
             return asyncio.get_running_loop().create_task(_both())
         except Exception:  # noqa: BLE001
@@ -6960,7 +6964,7 @@ class BattleTestHarness:
 
     async def _plane_cancel(self, envelope: Any) -> None:
         """``/cancel`` (Esc sends it): stop THIS surface's running background
-        commands first (``command_plane.background``; ``/cancel t-N`` names
+        commands first (``command_plane.background``; ``/cancel bg-N`` names
         one) -- an ``/ask`` waiting on a provider is stopped there, its stream
         with it. With none running, it is the operator's operation, as before
         (``SerpentREPL._cancel_operation``: ``/cancel [op-id] [--immediate|-i]``).
@@ -6968,7 +6972,7 @@ class BattleTestHarness:
         import re as _re
         from backend.core.ouroboros.battle_test import command_plane
         args = envelope.args
-        named = args if _re.fullmatch(r"t-\d+", args) else ""
+        named = args if _re.fullmatch(_re.escape(ref_prefixes.BACKGROUND_COMMAND) + r"\d+", args) else ""
         if named or not args:
             stopped = command_plane.background().cancel(envelope.session, named)
             if stopped:
@@ -7035,17 +7039,62 @@ class BattleTestHarness:
             return
         self._repl_cmd_memory(envelope.line)
 
-    def _repl_cmd_budget(self, line: str) -> None:
+    def _print_allowance(self) -> None:
+        """What is spent of the operator's allowance (``core.spend_view``), read off the policy and the ledger."""
+        from backend.core import spend_view
+        found = spend_view.read()
+        for row in spend_view.lines(found) if found is not None else ["the allowance could not be read"]:
+            self._repl_print(f"[dim]{row}[/dim]")
+
+    async def _answer_budget(self, line: str) -> None:
+        """``/budget yes|wait|drop <number>`` and ``list`` (``budget_ask_repl``)."""
+        from rich.markup import escape
+        from backend.core.ouroboros.governance import budget_ask_repl
+        said = await budget_ask_repl.dispatch(line)
+        self._repl_print(escape(said.text) if said.ok else f"[{_SEM['death']}]{escape(said.text)}[/]")
+
+    def _show_budget_question(self, ask: Any) -> None:
+        """A new question, to every terminal attached now; one that attaches
+        later is shown it then (``cockpit_attach._ask_again``)."""
+        from rich.markup import escape
+        from backend.core.ouroboros.governance import budget_ask_repl
+        from backend.core.ouroboros.ui import cockpit_live
+        if cockpit_live.terminals():
+            self._repl_print(escape(budget_ask_repl.question(ask)))
+
+    async def _budget_questions_loop(self) -> None:
+        """Show the questions that stand, then each new one, until cancelled."""
+        from backend.core.ouroboros.governance import budget_ask_repl, budget_desk
+        stop = budget_desk.on_question(self._show_budget_question)
+        try:
+            for ask in await asyncio.to_thread(budget_ask_repl.open_questions, False):
+                self._show_budget_question(ask)
+            await asyncio.Event().wait()
+        except Exception:  # noqa: BLE001 -- the loops beside it go on
+            logger.warning("[Cockpit] the budget questions are not shown", exc_info=True)
+        finally:
+            stop()
+
+    def _repl_cmd_budget(self, line: str) -> Any:
         """Adjust the session budget mid-run: the ceiling the cost tracker
         ENFORCES, the one the status line SHOWS, and the one the posture
         reads (``OUROBOROS_BATTLE_COST_CAP``) -- one change. The terminal's
-        own copy moved only the shown ceiling (audit 2026-12-01)."""
+        own copy moved only the shown ceiling (audit 2026-12-01). An answer to
+        a budget question is awaited by the command plane."""
+        from backend.core.ouroboros.governance import budget_ask_repl
+        if budget_ask_repl.mine(line):
+            return self._answer_budget(line)
         parts = line.replace("/budget", "budget", 1).split(None, 1)
         if len(parts) < 2:
             self._repl_print(
                 f"[dim]💰 ${self._cost_tracker.total_spent:.4f} / "
                 f"${self._config.cost_cap_usd:.2f}[/dim]"
             )
+            self._print_allowance()
+            asks = budget_ask_repl.open_questions()
+            if asks:
+                from rich.markup import escape
+                self._repl_print(escape(budget_ask_repl.listed(asks)))
             return
         try:
             amount = float(parts[1].strip().lstrip("$"))
@@ -7655,50 +7704,40 @@ class BattleTestHarness:
                 target_files=tuple(target_files or ()),
                 target_symbols=_symbols,
             )
-            if not _verdict.ok:
-                _col = _SEM["death"] if enforcement_enabled() else _SEM["heal"]
-                self._repl_print(f"[{_col}]{_verdict.render()}[/]")
-                for _name, _passed in sorted(_verdict.checks.items()):
-                    if _passed:
-                        continue
-                    self._repl_print(
-                        f"  [{_SEM['dim']}]⎿[/{_SEM['dim']}]  "
-                        f"[{_col}]{_name}[/{_col}] "
-                        f"[{_SEM['dim']}]{_verdict.detail.get(_name, '')}"
-                        f"[/{_SEM['dim']}]")
-                if enforcement_enabled():
-                    self._repl_print(
-                        f"[{_SEM['death']}]NOT dispatched[/] [dim]— the op would "
-                        f"have run below the capability the envelope declares. "
-                        f"Fix the flag(s) above, or set "
-                        f"JARVIS_CAPABILITY_ASSURANCE_ENFORCE=false to run "
-                        f"degraded on purpose.[/dim]")
-                    return
-                self._repl_print(
-                    f"[{_SEM['heal']}]dispatching DEGRADED[/] [dim]— enforcement "
-                    f"is off; this run is not comparable to a full-capability "
-                    f"one.[/dim]")
-            else:
-                self._repl_print(
-                    f"[{_SEM['dim']}]⎿  {_verdict.render()}[/{_SEM['dim']}]")
+            self._say_preflight(_verdict, enforced=enforcement_enabled())
+            if not _verdict.ok and enforcement_enabled():
+                return
         except Exception:  # noqa: BLE001 — assurance must never eat the verb
-            logger.warning("[OperatorGoal] capability assurance degraded",
-                           exc_info=True)
+            logger.warning("[OperatorGoal] capability assurance degraded", exc_info=True)
+        op_id = self._inject_sanctioned_goal(goal_id=goal_id, description=description, target_files=target_files,
+                                             operator_origin=True)
+        self._say_dispatched(op_id, goal_id, tuple(target_files))
 
-        op_id = self._inject_sanctioned_goal(
-            goal_id=goal_id, description=description, target_files=target_files,
-            operator_origin=True,
-        )
+    def _say_preflight(self, verdict: Any, *, enforced: bool) -> None:
+        """What capability assurance found, and what follows from it."""
+        dim = _SEM["dim"]
+        if verdict.ok:
+            self._repl_print(f"[{dim}]⎿  {verdict.render()}[/{dim}]")
+            return
+        col = _SEM["death"] if enforced else _SEM["heal"]
+        self._repl_print(f"[{col}]{verdict.render()}[/]")
+        for name in sorted(n for n, passed in verdict.checks.items() if not passed):
+            self._repl_print(f"  [{dim}]⎿[/{dim}]  [{col}]{name}[/{col}] [{dim}]{verdict.detail.get(name, '')}[/{dim}]")
+        self._repl_print(
+            f"[{col}]NOT dispatched[/] [dim]— the op would have run below the capability the envelope declares. Fix the "
+            "flag(s) above, or set JARVIS_CAPABILITY_ASSURANCE_ENFORCE=false to run degraded on purpose.[/dim]" if enforced else
+            f"[{col}]dispatching DEGRADED[/] [dim]— enforcement is off; this run is not comparable to a full-capability "
+            "one.[/dim]")
+
+    def _say_dispatched(self, op_id: Optional[str], goal_id: str, files: tuple) -> None:
+        """The receipt of a signed goal: its op, or why it did not start."""
         if op_id:
-            self._repl_print(
-                f"[{_SEM['success']}]dispatched[/] [dim]op={op_id} "
-                f"scope={len(tuple(target_files))} file(s) · APPROVAL_REQUIRED "
-                f"ceiling (a verified goal never auto-applies)[/dim]")
-        else:
-            self._repl_print(
-                f"[{_SEM['death']}]not dispatched — the cage refused the claim "
-                f"(unsigned / expired / out-of-scope) or intake was "
-                f"unreachable; see logs[/]")
+            self._repl_print(f"[{_SEM['success']}]dispatched[/] [dim]op={op_id} scope={len(files)} file(s) · "
+                             "APPROVAL_REQUIRED ceiling (a verified goal never auto-applies)[/dim]")
+            return
+        from backend.core.ouroboros.governance.operator_goal_sanction import refusal_of
+        why = refusal_of(goal_id, files) or "the intake did not take it; see the log"
+        self._repl_print(f"[{_SEM['death']}]not dispatched[/] [dim]— {why}[/dim]")
 
     def _inject_sanctioned_goal(self, *, goal_id: str, description: str,
                                 target_files,
@@ -8834,7 +8873,8 @@ class BattleTestHarness:
         -------
         /undo                  → undo last 1 auto-commit
         /undo N                → undo last N auto-commits (N ≤ MAX_BATCH)
-        /undo preview [N]      → dry-run: plan + safety check, no git mutation
+        /undo o-12             → undo that one piece of work, wherever it is
+        /undo preview [N|o-12] → dry-run: plan + safety check, no git mutation
         /undo --hard N         → reset --hard (history rewrite, unpushed only)
 
         Safety gate (all must pass before execute):
@@ -8851,16 +8891,18 @@ class BattleTestHarness:
                 UndoPlanner,
                 parse_undo_args,
                 render_plan,
+                split_undo_ref,
             )
         except Exception:
             self._repl_print(f"[{_SEM['death']}]Undo module unavailable.[/]")
             return
 
-        n, mode, parse_err = parse_undo_args(line)
+        ref, rest = split_undo_ref(line)
+        n, mode, parse_err = parse_undo_args(rest)
         if parse_err:
             self._repl_print(
                 f"[{_SEM['death']}]/undo: {parse_err}[/]\n"
-                f"[dim]usage: /undo [N] | /undo preview [N] | /undo --hard N[/dim]"
+                f"[dim]usage: /undo [N | o-12] | /undo preview [N | o-12] | /undo --hard N[/dim]"
             )
             return
 
@@ -8869,7 +8911,7 @@ class BattleTestHarness:
             repo_root=repo_root,
             governed_loop_service=self._governed_loop_service,
         )
-        plan = planner.plan(n, mode=mode)
+        plan = planner.plan_ref(ref, n=n, mode=mode) if ref else planner.plan(n, mode=mode)
 
         # Render + print the plan so the operator sees the verdict
         # before any mutation (and always for preview mode).
@@ -8886,11 +8928,7 @@ class BattleTestHarness:
             return
 
         # Execute the mutation.
-        comm = None
-        try:
-            comm = getattr(self._governance_stack, "comm", None)
-        except Exception:
-            comm = None
+        comm = getattr(getattr(self, "_governance_stack", None), "comm", None)
 
         executor = UndoExecutor(repo_root=repo_root, comm=comm)
         result = await executor.execute(plan)

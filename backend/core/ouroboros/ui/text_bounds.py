@@ -88,4 +88,17 @@ def clip_words(text: object, limit: int) -> str:
         return str(text or "")[: max(0, limit)]
 
 
-__all__ = ["CLIP_MARKER_RE", "body_max_chars", "clip_lines", "clip_words", "is_clip_marker"]
+#: Build and packing marks at the end of a model id: they say how it was packed, not which model it is.
+_BUILD_MARK = re.compile(r"-(?:(?:nv)?fp\d+|dottxt|instruct)$", re.IGNORECASE)
+
+
+def trim_model_id(model: object) -> str:
+    """A model id as a person reads it: ``Qwen/Qwen3.5-397B-A17B-FP8-dottxt``
+    -> ``Qwen3.5-397B-A17B``. Purely subtractive, never a table of names."""
+    text = str(model or "").strip().rsplit("/", 1)[-1]
+    while _BUILD_MARK.search(text):
+        text = _BUILD_MARK.sub("", text)
+    return text
+
+
+__all__ = ["trim_model_id", "CLIP_MARKER_RE", "body_max_chars", "clip_lines", "clip_words", "is_clip_marker"]

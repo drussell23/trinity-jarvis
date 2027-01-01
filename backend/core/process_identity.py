@@ -44,7 +44,7 @@ import sys
 import threading
 from pathlib import Path
 from contextvars import ContextVar
-from typing import FrozenSet, Iterable, List, Optional, Set
+from typing import Dict, FrozenSet, Iterable, List, Optional, Set
 
 logger = logging.getLogger(__name__)
 
@@ -718,6 +718,109 @@ def kill_process_tree(pid: int, timeout: float = 5.0) -> bool:
     except Exception as exc:  # noqa: BLE001
         logger.error("Error killing process tree %s: %s", pid, exc)
         return False
+
+
+# -- a tree recorded before it is asked to stop (backend.core.ov_stop) -----------------------------------
+#
+# A helper that starts its own session leaves its launcher's group, and one whose launcher has exited is
+# no longer anyone's descendant. So what a process had started is written down BEFORE it is asked to stop,
+# each entry as pid -> start time: a pid the system hands out again afterwards is not the same process.
+
+def recorded_tree(pid: int) -> Dict[int, float]:
+    """*pid* and every process it started, directly or not. Blocking. NEVER raises."""
+    try:
+        import psutil
+
+        root = psutil.Process(pid)
+        found = [root] + root.children(recursive=True)
+    except Exception:  # noqa: BLE001 -- gone, or not readable: nothing to record
+        return {}
+    out: Dict[int, float] = {}
+    for proc in found:
+        started = process_started_at(proc.pid)
+        if started is not None:
+            out[proc.pid] = started
+    return out
+
+
+def only_child(pid: int) -> Optional[int]:
+    """The one process *pid* itself started, or None when there is not exactly one."""
+    try:
+        import psutil
+
+        children = psutil.Process(pid).children()
+        return children[0].pid if len(children) == 1 else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def group_led_by(pid: int) -> Optional[int]:
+    """The process group *pid* leads, or None (it leads none; no groups here; it is this process's own)."""
+    try:
+        group = os.getpgid(pid)
+        return group if group == pid and group != os.getpgrp() else None
+    except (OSError, AttributeError):
+        return None
+
+
+def group_members(group: Optional[int], since: float) -> Dict[int, float]:
+    """Live members of *group* that started no earlier than its leader
+    (*since*). A group id is never reused while a member lives. Blocking."""
+    if group is None:
+        return {}
+    import psutil
+
+    out: Dict[int, float] = {}
+    for pid in psutil.pids():
+        try:
+            if os.getpgid(pid) != group:
+                continue
+        except OSError:
+            continue
+        started = process_started_at(pid)
+        if started is not None and (started >= since or _same_start(started, since)):
+            out[pid] = started
+    return out
+
+
+def still_running(recorded: Dict[int, float]) -> Dict[int, float]:
+    """The entries of *recorded* not shown to be gone: still the very process
+    recorded, or alive with a start time that cannot be read. One that has
+    exited and waits to be reaped is gone (:func:`pid_alive`)."""
+    out: Dict[int, float] = {}
+    for pid, started in recorded.items():
+        same = is_same_process(pid, started)
+        if same or (same is None and pid_alive(pid)):
+            out[pid] = started
+    return out
+
+
+def end_recorded(recorded: Dict[int, float], grace_s: float) -> Dict[int, float]:
+    """Terminate, then kill after *grace_s*, exactly the processes in
+    *recorded* (each checked again just before it is signalled). Returns those
+    still running. Blocking. The caller owns them: it recorded them while
+    their root was its own child."""
+    import psutil
+
+    token = _authorized_tree.set(frozenset(recorded))
+    try:
+        for method in ("terminate", "kill"):
+            procs = []
+            for pid, started in still_running(recorded).items():
+                if not is_same_process(pid, started):
+                    continue                  # alive, and not known to be the one recorded: never signalled
+                try:
+                    proc = psutil.Process(pid)
+                    getattr(proc, method)()
+                    procs.append(proc)
+                except psutil.NoSuchProcess:
+                    continue
+                except (psutil.Error, OSError) as exc:
+                    logger.warning("[ProcessIdentity] PID %s could not be ended: %s", pid, exc)
+            psutil.wait_procs(procs, timeout=grace_s)
+        return still_running(recorded)
+    finally:
+        _authorized_tree.reset(token)
 
 
 def spawn_detached(argv: List[str], **popen_kwargs):

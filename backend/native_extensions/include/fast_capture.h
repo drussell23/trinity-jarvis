@@ -12,6 +12,7 @@
 #ifndef JARVIS_FAST_CAPTURE_H
 #define JARVIS_FAST_CAPTURE_H
 
+#include "window_info.h"
 #include <vector>
 #include <string>
 #include <memory>
@@ -31,28 +32,10 @@ namespace jarvis {
 namespace vision {
 
 // Forward declarations
-struct WindowInfo;
 struct CaptureConfig;
 struct CaptureResult;
 struct PerformanceMetrics;
 class FastCaptureEngine;
-
-/**
- * Dynamic window information - no hardcoded values
- */
-struct WindowInfo {
-    uint32_t window_id = 0;
-    std::string app_name;
-    std::string window_title;
-    std::string bundle_identifier;  // com.apple.Safari, etc.
-    int x = 0, y = 0, width = 0, height = 0;
-    bool is_visible = false;
-    bool is_minimized = false;
-    bool is_fullscreen = false;
-    int layer = 0;  // Window layer/z-order
-    float alpha = 1.0f;  // Window transparency
-    std::unordered_map<std::string, std::string> metadata;  // Extensible metadata
-};
 
 /**
  * Dynamic capture configuration

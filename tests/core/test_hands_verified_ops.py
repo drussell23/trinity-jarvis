@@ -22,6 +22,7 @@ from backend.core import desktop_open, ghost_mode
 from backend.ghost_hands import cgevent_worker as worker
 from tests.core.test_app_hands import Actuator, Gate, brain_says, run
 from tests.core.test_ax_view_fields import _FakeAX, _Node
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 
 @pytest.fixture(autouse=True)

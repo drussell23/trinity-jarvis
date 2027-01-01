@@ -25,6 +25,17 @@ _SYSTEM_MESSAGE: str = (
     "Return valid JSON matching the requested schema. No markdown wrapping."
 )
 
+#: For a caller that asked for words (no ``response_format``): its own prompt
+#: says what to write. Told to return JSON, the model wrapped a greeting in
+#: ``{"answer": ...`` and the cockpit showed the code (2026-12-31).
+_PLAIN_MESSAGE: str = "Answer in the form the message asks for."
+
+
+def system_message(response_format: Optional[dict]) -> str:
+    """What the model is told about its answer's form: JSON only when the
+    caller asked for JSON."""
+    return _SYSTEM_MESSAGE if response_format else _PLAIN_MESSAGE
+
 
 async def claude_inference(
     prompt: str,
@@ -42,9 +53,8 @@ async def claude_inference(
     caller_id:
         Logical identifier of the calling subsystem (for logging).
     response_format:
-        Reserved for future use (JSON schema hint). Currently unused by the
-        Anthropic messages API but accepted for call-site symmetry with the
-        Doubleword ``prompt_only()`` signature.
+        What the caller wants back: anything here means JSON, None means
+        words (:func:`system_message`).
     max_tokens:
         Maximum number of tokens in the response.
     model:
@@ -95,7 +105,7 @@ async def claude_inference(
             response = await client.messages.create(
                 model=model or default_model(),
                 max_tokens=max_tokens,
-                system=_SYSTEM_MESSAGE,
+                system=system_message(response_format),
                 messages=messages,
                 extra_headers=_aegis_merge_lease(None, _aegis_lease),
             )

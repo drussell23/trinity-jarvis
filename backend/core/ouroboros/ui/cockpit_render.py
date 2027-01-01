@@ -34,7 +34,7 @@ from typing import Dict, List, Optional, Sequence, Tuple
 
 from backend.core.ouroboros.ui.audio_scope import _ascii_cell, cell_for
 from backend.core.ouroboros.ui.cockpit_view_model import (
-    ACTIVE_VOICE, LISTENING_QUIET, MIC_OFF, STREAM_UNAVAILABLE, AudioScopeView, CockpitViewModel, Entry,
+    ACTIVE_VOICE, LISTENING_QUIET, MIC_OFF, STREAM_UNAVAILABLE, TURN_ENTRY, AudioScopeView, CockpitViewModel, Entry,
 )
 from backend.core.ouroboros.ui.theme import Token
 
@@ -184,6 +184,9 @@ def _entry_lines(entry: Entry, width: int, vm: CockpitViewModel) -> List[Line]:
     if entry.kind == "op_end" and vm.op(entry.ref) is not None:
         from backend.core.ouroboros.ui import cockpit_blocks  # it builds on this module
         return cockpit_blocks.finished_task(vm.op(entry.ref), vm, width)
+    if entry.kind == TURN_ENTRY:
+        from backend.core.ouroboros.ui import cockpit_blocks  # it builds on this module
+        return cockpit_blocks.turn_entry(entry, vm, width)
     if entry.kind == "echo":
         body = relative_paths(entry.text, vm.repo_root, vm.home)
         rows = wrap(body, width, TEXT_COL)
@@ -265,19 +268,33 @@ def _fit(fields: Sequence[str], budget: int) -> str:
     return text
 
 
+def _beside_an_alert(left: Sequence[str], right: Sequence[str], budget: int) -> Sequence[str]:
+    """As much of *left* (all, its first field, none) as leaves an alert room
+    for its first two fields, where the count of hidden alerts is."""
+    alert = cells(FIELD_SEP.join(right[:2])) + _MIN_GAP
+    return next((part for part in (left, left[:1]) if cells(FIELD_SEP.join(part)) + alert <= budget), ())
+
+
+#: The left states drawn amber: something needs a person, or is wrong.
+_ALERTS = ("needs_you", "trouble")
+
+
 def hint_line(vm: CockpitViewModel, width: int) -> Line:
     """The hint line: its left side at column 2 (as Claude Code's), its
     right side ending at the last column."""
     from backend.core.ouroboros.ui import cockpit_hints  # it builds on this module
     indent = " " * min(TEXT_COL, width)
-    state, left_fields, _, right_fields = cockpit_hints.hint_state(vm)
+    state, left_fields, right_state, right_fields = cockpit_hints.hint_state(vm)
+    if state not in _ALERTS and right_state in vm.hint_priority.right_alerts:
+        left_fields = _beside_an_alert(left_fields, right_fields, width - len(indent))
     left = _fit(left_fields, width - len(indent))
     used = len(indent) + cells(left)
     right = _fit(right_fields, width - used - (_MIN_GAP if left else 0))
     if not left and not right:
         return ()
     gap = " " * (width - used - cells(right)) if right else ""
-    return tuple(s for s in (("text", indent), ("hint.alert" if state == "needs_you" else "hint", left), ("text", gap), ("hint.right", right)) if s[1])
+    style = "hint.alert" if state in _ALERTS else "hint"
+    return tuple(s for s in (("text", indent), (style, left), ("text", gap), ("hint.right", right)) if s[1])
 
 
 # -- the audio scope ---------------------------------------------------------
@@ -319,34 +336,37 @@ def scope_segments(view: AudioScopeView, width: int, unicode: bool = True, reduc
 
 
 def scope_line(vm: CockpitViewModel, width: int, unicode: bool = True) -> Optional[Line]:
-    """The scope above the snake rule, or None when the cockpit has no scope
-    (no audio plane, or no ``audio_scope`` policy)."""
-    if vm.audio_scope is None:
+    """The scope above the snake rule while the microphone listens or its
+    stream is broken, or None: with the microphone off there is nothing to
+    say, nor when the cockpit has no scope (no audio plane or policy)."""
+    if vm.audio_scope is None or vm.audio_scope.state == MIC_OFF:
         return None
     return scope_segments(vm.audio_scope, width, unicode, vm.reduced_motion)
 
 
-def _frame(vm: CockpitViewModel, width: int, unicode: bool, now: Optional[float]) -> List[Line]:
-    """The spinner line (while O+V works), the top rule with the snake, the
-    input, the bottom rule, the hint line, and the agent list (§6)."""
+def _frame(vm: CockpitViewModel, width: int, unicode: bool,
+           now: Optional[float]) -> Tuple[List[Line], List[Line], List[Line]]:
+    """The frame in three parts: above the input (the spinner line while O+V
+    works, the scope, the top rule with the snake); the input and its closing
+    rule; below it (the hint line and the agent list, §6)."""
     from backend.core.ouroboros.ui import cockpit_blocks  # it builds on this module
+    from backend.core.ouroboros.ui import cockpit_hints  # it builds on this module
     spinner = cockpit_blocks.spinner_line(vm, width, now)
     scope = scope_line(vm, width, unicode)
     bottom: Line = (("rule", _GLYPHS[bool(unicode)][0] * width),)
-    from backend.core.ouroboros.ui import cockpit_hints  # it builds on this module
-    return [line for line in (spinner, scope) if line] + [
-        top_rule(vm, width, unicode), *_input_lines(vm, width), bottom, hint_line(vm, width),
-        *cockpit_hints.agent_lines(vm, width, now)]
+    above = [line for line in (spinner, scope) if line] + [top_rule(vm, width, unicode)]
+    below = [hint_line(vm, width), *cockpit_hints.agent_lines(vm, width, now)]
+    return above, [*_input_lines(vm, width), bottom], below
 
 
-def _tasks(vm: CockpitViewModel, width: int, budget: Optional[int]) -> List[Line]:
-    """Every running op's Task block, a blank line after each, in at most
-    *budget* lines: whole blocks if they fit, else one line of each, else
-    the newest that fit after a count of the rest."""
+def _tasks(vm: CockpitViewModel, width: int, budget: Optional[int], now: Optional[float] = None) -> List[Line]:
+    """Every live block -- the running ops' Task blocks and the spoken turns
+    not yet whole (``cockpit_blocks.live_blocks``) -- a blank line after
+    each, in at most *budget* lines: whole blocks if they fit, else one line
+    of each, else the newest that fit after a count of the rest."""
     from backend.core.ouroboros.ui import cockpit_blocks  # it builds on this module
-    live = vm.live_ops
     for compact in (False, True):
-        blocks = [cockpit_blocks.live_task(op, vm, width, compact=compact) + [()] for op in live]
+        blocks = cockpit_blocks.live_blocks(vm, width, compact, now)
         if budget is None or sum(len(b) for b in blocks) <= budget:
             return [line for block in blocks for line in block]
     kept: List[List[Line]] = []
@@ -356,16 +376,29 @@ def _tasks(vm: CockpitViewModel, width: int, budget: Optional[int]) -> List[Line
     return more + [line for block in kept for line in block]
 
 
-def render_live(vm: CockpitViewModel, width: int, unicode: bool = True, *, rows: Optional[int] = None,
-                now: Optional[float] = None) -> Tuple[Line, ...]:
-    """The live region: the running ops' Task blocks above the frame. With
-    *rows*, it is at most ``floor(rows * vm.max_live_ratio)`` lines
-    (L5); the frame is never cut, the Task blocks give way."""
-    frame = _frame(vm, width, unicode, now)
+def live_parts(vm: CockpitViewModel, width: int, unicode: bool = True, *, rows: Optional[int] = None,
+               now: Optional[float] = None) -> Tuple[Tuple[Line, ...], Tuple[Line, ...], Tuple[Line, ...]]:
+    """The live region (:func:`render_live`) in three parts, for a screen that
+    draws around its own prompt: what goes above the input, down to the top
+    rule; the input and its closing rule; the hint line and what is under it."""
+    above, own, below = _frame(vm, width, unicode, now)
     budget = None
     if rows is not None:
-        budget = max(0, math.floor(max(0, int(rows)) * float(vm.max_live_ratio)) - len(frame))
-    return tuple(_tasks(vm, width, budget) + frame)
+        frame = len(above) + len(own) + len(below)
+        budget = max(0, math.floor(max(0, int(rows)) * float(vm.max_live_ratio)) - frame)
+    return tuple(_tasks(vm, width, budget, now) + above), tuple(own), tuple(below)
+
+
+def render_live(vm: CockpitViewModel, width: int, unicode: bool = True, *, rows: Optional[int] = None,
+                now: Optional[float] = None, prompt: bool = True) -> Tuple[Line, ...]:
+    """The live region: the running ops' Task blocks above the frame. With
+    *rows*, it is at most ``floor(rows * vm.max_live_ratio)`` lines
+    (L5); the frame is never cut, the Task blocks give way. With *prompt*
+    false the input and its closing rule are left out, for a terminal whose
+    own prompt draws them; their rows stay counted, since that prompt takes
+    them."""
+    above, own, below = live_parts(vm, width, unicode, rows=rows, now=now)
+    return above + (own if prompt else ()) + below
 
 
 def _clipped(line: Line, width: int) -> Line:
@@ -395,5 +428,5 @@ def render(vm: CockpitViewModel, width: int, *, unicode: bool = True, rows: Opti
 
 
 __all__ = ["MUTED", "BLOCK_GLYPH", "Line", "RESULT_COL", "RESULT_GLYPH", "Segment", "TEXT_COL", "cells",
-           "hint_fields", "hint_line", "plain", "relative_paths", "render", "render_live",
+           "hint_fields", "hint_line", "live_parts", "plain", "relative_paths", "render", "render_live",
            "render_transcript", "scope_line", "scope_segments", "shorten_path", "top_rule", "wrap"]

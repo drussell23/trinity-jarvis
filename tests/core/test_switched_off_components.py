@@ -93,14 +93,34 @@ def test_a_switched_off_component_is_never_degraded_for_a_silent_heartbeat(refus
     assert "never succeeded" not in " ".join(r.getMessage() for r in caplog.records)
 
 
-def test_a_component_still_in_service_is_judged_as_before(open_account, vbi):
+def _after_silence(vbi, *beats, failed=False):
+    """The system's health once a component that sent *beats*, and that nothing has used, went quiet."""
     async def go():
-        monitor = await _monitor(vbi)
-        health = monitor._component_health[vbi.ComponentType.ECAPA_CLIENT]
+        monitor, ct = vbi.VBIHealthMonitor(), vbi.ComponentType.SQLITE
+        for level in beats:
+            await monitor.record_heartbeat(component=ct, health_level=level)
+        health = monitor._component_health[ct]
         health.grace_period_seconds = 0
-        await monitor._handle_stale_heartbeat(vbi.ComponentType.ECAPA_CLIENT)
-        return health.health_level
-    assert asyncio.run(go()) == vbi.HealthLevel.DEGRADED                  # never succeeded: capped, as before
+        if failed:
+            health.record_failure("locked")
+        await monitor._handle_stale_heartbeat(ct)
+        return monitor._component_health[ct].health_level, (await monitor.get_system_health())["overall_health_raw"]
+    return asyncio.run(go())
+
+
+def test_a_component_registered_well_and_never_used_is_not_degraded(open_account, vbi, caplog):
+    """Live 2026-12-31 22:36: healthy -> degraded, for a database registered at boot that no turn had needed."""
+    with caplog.at_level(logging.INFO, logger="jarvis.vbi_health_monitor"):
+        assert _after_silence(vbi, vbi.HealthLevel.HEALTHY) == (vbi.HealthLevel.HEALTHY, "healthy")
+    assert "never succeeded" not in " ".join(r.getMessage() for r in caplog.records)
+
+
+def test_a_component_registered_unwell_or_gone_quiet_after_beating_is_degraded(open_account, vbi):
+    fine, poor = vbi.HealthLevel.HEALTHY, vbi.HealthLevel.DEGRADED
+    assert _after_silence(vbi, vbi.HealthLevel.UNKNOWN)[0] == poor        # it never said it was well
+    assert _after_silence(vbi, fine, fine)[0] == poor                     # it was beating, and stopped
+    assert _after_silence(vbi)[0] == poor                                 # it said nothing at all
+    assert _after_silence(vbi, fine, failed=True)[0] == vbi.HealthLevel.UNHEALTHY     # it was used, and failed
 
 
 def test_switched_off_components_do_not_count_in_the_systems_health(refused, vbi):

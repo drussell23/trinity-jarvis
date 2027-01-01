@@ -349,11 +349,23 @@ _SPOKEN = {
 }
 
 
+@dataclass(frozen=True)
+class Wanted:
+    """The paid call a spending limit refused, as it was asked of the ledger."""
+
+    provider: str
+    model: str
+    job: str
+    task_id: str
+    usd: float
+
+
 class BrainFault(Exception):
     """A brain could not serve: *kind* (a key of the spoken lines), *detail*
     for the log. Never raised for a user's stop (CommandInterrupted)."""
 
-    def __init__(self, kind: str, detail: str = "", status: int = 0, *, waits_s: float = 0.0) -> None:
+    def __init__(self, kind: str, detail: str = "", status: int = 0, *, waits_s: float = 0.0,
+                 wanted: Optional[Wanted] = None) -> None:
         super().__init__(f"{kind}: {detail}" if detail else kind)
         self.kind = kind
         self.detail = detail
@@ -361,6 +373,8 @@ class BrainFault(Exception):
         self.status = status
         #: ``yield_to_live``: about how long until the call may be made.
         self.waits_s = waits_s
+        #: ``spend_cap``: what was asked for.
+        self.wanted = wanted
 
     @property
     def request_refused(self) -> bool:
@@ -501,10 +515,26 @@ def _images(node: Any, found: List[Any]) -> List[Any]:
     return found
 
 
-def _outbound_now(payload: Any) -> Any:
+def _screen_text_opened(payload: Any, tools: Any) -> Any:
+    """*payload* with the screen text that may leave opened as fenced data
+    (``screen_text.for_prompt``). What may not leave refuses the whole
+    request; a tool's schema, which is priced and never read, holds none."""
+    from backend.core import screen_text
+    from backend.core.secret_vault import Unsanitized
+
+    if screen_text.carries(tools):
+        raise Unsanitized(screen_text.Refusal.MISPLACED.value)
+    try:
+        return screen_text.for_prompt(payload, _OPAQUE_KEYS)
+    except screen_text.ScreenTextRefused as refused:
+        raise Unsanitized(refused.reason.value) from None
+
+
+def _outbound_now(payload: Any, tools: Any = None) -> Any:
     from backend.core import synthetic_audio
     from backend.core.secret_vault import Unsanitized, frames_leave_unmasked, known_values
 
+    payload = _screen_text_opened(payload, tools)
     # Audio leaves only as JARVIS's own sealed synthetic probe: the owner's
     # voice is biometric, and ``data`` (opaque to the scrub below) would
     # otherwise carry microphone bytes out unread.
@@ -523,15 +553,16 @@ def _outbound_now(payload: Any) -> Any:
     return _sanitized(payload, known_values(*words))
 
 
-async def outbound(payload: Any) -> Any:
+async def outbound(payload: Any, tools: Any = None) -> Any:
     """*payload* (messages, a system prompt, any request part) as it may
     leave the machine: keys removed, spoken secrets swapped for this turn's
     placeholders (secret_vault), on a worker thread that carries the turn's
     context. Deterministic within a turn, so a cached prompt prefix stays the
-    same. Raises ``secret_vault.Unsanitized`` when it cannot be read."""
+    same. Raises ``secret_vault.Unsanitized`` when it cannot be read, or when
+    it (or *tools*) holds screen text that may not leave."""
     from backend.core.async_offload import call_off_loop
 
-    return await call_off_loop(_outbound_now, payload)
+    return await call_off_loop(_outbound_now, payload, tools)
 
 
 #: Anthropic bills an image at (width x height) / 750 tokens, at most -- its
@@ -686,7 +717,7 @@ async def paid_call(provider: str, model: str, *, job: str, payload: Any, max_ou
     elif not decision.allowed:
         raise BrainFault("lane_off", decision.reason)
     try:
-        clean = await outbound(payload)
+        clean = await outbound(payload, tools)
     except Unsanitized as exc:
         raise BrainFault("unsanitized", str(exc)) from exc
     lane = paid_lanes.lane_for(provider)
@@ -713,13 +744,12 @@ async def paid_call(provider: str, model: str, *, job: str, payload: Any, max_ou
         if task is not None:
             task.conserve([exc.task_id])   # that frame's loops wrap up instead of asking again
         raise BrainFault("task_budget_exhausted", str(exc)) from exc
-    except spend_ledger.PoolExhausted as exc:
-        if exc.waits_s > 0:
+    except spend_ledger.BudgetExhausted as exc:
+        if getattr(exc, "waits_s", 0.0) > 0:
             # Nothing is wrong but timing: the pool yields to the user being served.
             raise BrainFault("yield_to_live", str(exc), waits_s=exc.waits_s) from exc
-        raise BrainFault("spend_cap", str(exc)) from exc
-    except spend_ledger.BudgetExhausted as exc:
-        raise BrainFault("spend_cap", str(exc)) from exc
+        wanted = Wanted(provider, model, job, task.task_id if task is not None else "", predicted.usd)
+        raise BrainFault("spend_cap", str(exc), wanted=wanted) from exc
     except Exception as exc:  # noqa: BLE001 -- fail closed: unchecked spend is not spent
         raise BrainFault("ledger", f"{type(exc).__name__}: {exc}") from exc
     if hold.conserve and task is not None:
@@ -750,10 +780,10 @@ async def paid_call(provider: str, model: str, *, job: str, payload: Any, max_ou
         fault = classify(exc) if isinstance(exc, Exception) else None
         # A stall is a request that left and went quiet: it may be billed.
         sent = call.was_sent or (fault is not None and fault.kind == "stall")
-        # Refused by the provider (it answered with a status before generating)
+        # Refused by the provider (a status, and no usage counted: it had not begun)
         # or never sent: not billed. Otherwise it may have been: settled at its
         # usage when there is one, else at what it reserved.
-        refused = fault is not None and bool(fault.status) and call.usage is None
+        refused = fault is not None and bool(fault.status) and call.usage is None and call.input_usage is None
         if not sent or refused:
             await _close_quietly(spend_ledger.release(hold, fault.kind if fault else type(exc).__name__))
         else:

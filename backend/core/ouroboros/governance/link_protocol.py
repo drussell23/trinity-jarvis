@@ -74,6 +74,7 @@ import threading
 import time
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.LinkProtocol")
 
@@ -286,7 +287,7 @@ def ensure_frame_envelope(record: Dict[str, Any]) -> Dict[str, Any]:
         raise ValueError(
             f"frame requires an integer seq >= 1 (got {seq!r}); "
             "seq=0 is reserved for 'nothing yet'")
-    out.setdefault("ref", f"l-{seq}")
+    out.setdefault("ref", f"{ref_prefixes.LINK_FRAME}{seq}")
     return out
 
 

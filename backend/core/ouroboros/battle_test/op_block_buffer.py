@@ -77,6 +77,7 @@ import time
 from collections import OrderedDict
 from dataclasses import dataclass, replace
 from typing import Dict, Optional, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.OpBlockBuffer")
 
@@ -97,7 +98,7 @@ _MIN_BUFFER_SIZE: int = 1
 _MAX_BUFFER_SIZE: int = 5_000
 
 
-REF_PREFIX: str = "o-"
+REF_PREFIX: str = ref_prefixes.OP
 
 
 # ===========================================================================
@@ -252,7 +253,6 @@ class BufferSnapshot:
 
     capacity: int
     size: int
-    next_seq: int
     buffering_count: int
     committed_count: int
     expanded_count: int
@@ -419,7 +419,6 @@ class OpBlockBuffer:
         self._capacity: int = cap
         self._items: "OrderedDict[str, OpBlock]" = OrderedDict()
         self._active_op_ids: Dict[str, str] = {}  # op_id → ref
-        self._next_seq: int = 1
         self._lock = threading.RLock()
 
     # ---- introspection -----------------------------------------------
@@ -445,7 +444,6 @@ class OpBlockBuffer:
             return BufferSnapshot(
                 capacity=self._capacity,
                 size=len(self._items),
-                next_seq=self._next_seq,
                 buffering_count=buffering,
                 committed_count=committed,
                 expanded_count=expanded,
@@ -559,9 +557,14 @@ class OpBlockBuffer:
         so the journal, the supervisor's log and ``/replay`` name the
         operation alike. An operation whose block is already kept here (it
         was committed and is writing again) gets another number from the
-        same shared counter. With no spine in this process it is this
-        buffer's own next number, kept above every number already shown
-        here. A reference is never shown twice. Lock held. NEVER raises."""
+        same shared counter.
+
+        The spine's counter is the only minter of ``o-`` numbers. With no
+        number to be had (no spine in this process, or none issued), the
+        block is named by the operation's own id -- a number invented here
+        would be a second ``o-N`` for some other operation. An operation
+        named that way that writes again replaces its own earlier block.
+        ``/expand`` finds a block by either name. Lock held. NEVER raises."""
         ref = None
         try:
             from backend.core import event_spine
@@ -572,8 +575,8 @@ class OpBlockBuffer:
         except Exception:  # noqa: BLE001
             ref = None
         if ref is None or ref in self._items:
-            ref = f"{REF_PREFIX}{self._next_seq}"
-        self._next_seq = max(self._next_seq, int(ref[len(REF_PREFIX):]) + 1)
+            ref = op_id
+            self._items.pop(ref, None)
         return ref
 
     def start_op(self, op_id: object) -> Optional[OpBlock]:

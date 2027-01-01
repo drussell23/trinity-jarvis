@@ -1779,12 +1779,6 @@ class AdvancedModelCapabilityRegistry:
         except Exception:
             pass
 
-        # Note: We don't check the GCPHybridPrimeRouter here because:
-        # 1. get_gcp_hybrid_prime_router() is async and we're in a sync context
-        # 2. The environment variables and cloud_lock.json are the authoritative
-        #    sources that the router also checks
-        # This avoids circular dependencies and async/sync mixing issues.
-
         return False
 
     def _get_cloud_mode_reason(self) -> Optional[str]:
@@ -1809,9 +1803,6 @@ class AdvancedModelCapabilityRegistry:
         except Exception:
             pass
 
-        # Note: We don't check the GCPHybridPrimeRouter here because
-        # get_gcp_hybrid_prime_router() is async and we're in a sync context.
-
         return None
 
     def _get_cloud_discovery_endpoint(self) -> Optional[str]:
@@ -1819,17 +1810,12 @@ class AdvancedModelCapabilityRegistry:
         v152.0: Get the GCP endpoint for cloud model discovery.
 
         Checks in order:
-        1. GCPHybridPrimeRouter.get_active_discovery_endpoint()
-        2. JARVIS_PRIME_CLOUD_RUN_URL environment variable
-        3. Construct from GCP_PROJECT_ID + GCP_REGION
+        1. JARVIS_PRIME_CLOUD_RUN_URL environment variable
+        2. Construct from GCP_PROJECT_ID + GCP_REGION
 
         Returns:
             GCP endpoint URL if available, None otherwise
         """
-        # Note: We don't check the GCPHybridPrimeRouter here because
-        # get_gcp_hybrid_prime_router() is async and we're in a sync context.
-        # The environment variables are the authoritative sources anyway.
-
         # Priority 1: Direct environment variable
         cloud_run_url = os.getenv("JARVIS_PRIME_CLOUD_RUN_URL")
         if cloud_run_url:
@@ -1838,7 +1824,7 @@ class AdvancedModelCapabilityRegistry:
                 cloud_run_url = cloud_run_url.rstrip('/') + '/v1'
             return cloud_run_url
 
-        # Priority 3: Construct from GCP project info
+        # Priority 2: Construct from GCP project info
         gcp_project = os.getenv("GCP_PROJECT_ID", os.getenv("GOOGLE_CLOUD_PROJECT", ""))
         gcp_region = os.getenv("GCP_REGION", "us-central1")
         if gcp_project:

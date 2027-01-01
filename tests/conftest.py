@@ -326,6 +326,27 @@ def _no_cache_floor_learned_from_another_test():
 
 
 @pytest.fixture(autouse=True)
+def _hermetic_memory_pressure(monkeypatch):
+    """No test reads the host's memory pressure through a lease watch
+    (backend/core/lease_watch.py): its one reading, ``memory_rank``, is pinned
+    to the gate's OK level, so a busy test machine at CRITICAL can never
+    preempt a test's Sight streams. A test that drives pressure patches
+    ``memory_rank`` itself (its patch comes later and wins); the real reader
+    stays reachable as ``memory_rank.real``. The module is stdlib-only at
+    import, so loading it here costs nothing."""
+    from backend.core import lease_watch
+
+    real = getattr(lease_watch.memory_rank, "real", lease_watch.memory_rank)
+
+    def pinned_ok() -> int:
+        from backend.core.ouroboros.governance import memory_pressure_gate as mpg
+        return mpg._LEVEL_RANK[mpg.PressureLevel.OK]
+    pinned_ok.real = real  # type: ignore[attr-defined]
+    monkeypatch.setattr(lease_watch, "memory_rank", pinned_ok)
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _hermetic_posture(request, monkeypatch):
     """Each test gets its OWN posture directory and a fresh posture store
     singleton, so a test that records a posture cannot be read by the next.

@@ -95,6 +95,7 @@ from uuid import uuid4
 import websockets
 from websockets.server import serve, WebSocketServerProtocol
 from websockets.client import connect, WebSocketClientProtocol
+from backend.core import ref_prefixes
 
 logger = logging.getLogger(__name__)
 
@@ -186,7 +187,7 @@ class WebSocketCoordinator:
             config: Configuration settings
         """
         self.mode = mode
-        self.client_id = client_id or f"ws-{uuid4().hex[:8]}"
+        self.client_id = client_id or f"{ref_prefixes.WEBSOCKET_REQUEST}{uuid4().hex[:8]}"
         self.config = config or WebSocketConfig()
 
         # Server state (if mode == "server")

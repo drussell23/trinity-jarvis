@@ -30,8 +30,12 @@ BILLING = "This API method requires billing to be enabled. Please enable billing
 
 
 @pytest.fixture
-def account():
+def account(monkeypatch):
+    """The remembered account state, with GCP switched ON: what the account refuses is only asked
+    while the one switch (cloud.gcp.enabled) lets anything ask at all."""
+    from backend.core import cloud_switch
     from backend.core import gcp_account_state as state
+    monkeypatch.setattr(cloud_switch, "gcp_enabled", lambda: True)
     state.reset()
     yield state
     state.reset()

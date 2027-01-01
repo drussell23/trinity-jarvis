@@ -43,6 +43,9 @@ class OperationPreemptedError(BaseException):
     the survivor is re-ingested, not terminated. finally-blocks still run, so
     resources release cleanly."""
 
+    #: What the cockpit says the op is in while it is aside.
+    phase = "PAUSED"
+
     def __init__(self, op_id: str) -> None:
         self.op_id = op_id
         super().__init__(f"operation preempted by human override: {op_id}")

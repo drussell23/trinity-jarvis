@@ -89,8 +89,8 @@ def test_blocks_are_the_lives_and_the_backlog_not_the_phases():
                         _ev(5, "op.completed", "o-1", "completed")]
     vm = fold(CockpitViewModel(), events)
     assert [(e.ref, e.text) for e in vm.entries] == [
-        ("o-1", "fix the stall"), ("", "filed a goal"), ("o-1", "completed")]
-    assert [e.kind for e in vm.entries] == ["event", "event", "op_end"]
+        ("", "filed a goal"), ("o-1", "completed")]
+    assert [e.kind for e in vm.entries] == ["event", "op_end"]
 
 
 def test_a_backlog_block_says_whether_the_goal_was_filed_or_taken():
@@ -242,5 +242,5 @@ def test_an_undo_with_no_reason_says_so():
 def test_status_refuses_a_fact_it_does_not_know():
     with pytest.raises(TypeError):
         with_status(CockpitViewModel(), ops=())
-    vm = with_status(CockpitViewModel(), expanded=True, tokens={"op-1": 5}, thinking={"op-1": "t"})
-    assert (vm.expanded, vm.tokens, vm.thinking) == (True, {"op-1": 5}, {"op-1": "t"})
+    vm = with_status(CockpitViewModel(), expanded=True, waiting=5, thinking={"op-1": "t"})
+    assert (vm.expanded, vm.waiting, vm.thinking) == (True, 5, {"op-1": "t"})

@@ -33,7 +33,7 @@ import asyncio
 import logging
 import threading
 from pathlib import Path
-from typing import Any, Dict, Optional, Tuple
+from typing import Any, Callable, Dict, Optional, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -238,6 +238,28 @@ async def follow() -> None:
         watch.close()
 
 
+_LISTENERS: Dict[object, Callable[[], None]] = {}
+
+
+def on_change(tell: Callable[[], None]) -> Callable[[], None]:
+    """Call *tell* (on the follow's loop) after each change of the file that
+    parsed; returns how to stop. Nothing is told where the file is not followed."""
+    mark = object()
+    _LISTENERS[mark] = tell
+
+    def stop() -> None:
+        _LISTENERS.pop(mark, None)
+    return stop
+
+
+def tell_changed() -> None:
+    for tell in list(_LISTENERS.values()):
+        try:
+            tell()
+        except Exception:  # noqa: BLE001 -- one listener's fault is its own
+            logger.debug("[PolicyFile] a listener failed", exc_info=True)
+
+
 def _mark_followed(token: object, followed: bool) -> None:
     """Readers take the parsed copy as it stands (*followed*), or look at the
     disk themselves; a follow clears only its own mark."""
@@ -246,9 +268,12 @@ def _mark_followed(token: object, followed: bool) -> None:
             _READ["followed"] = token
         elif _READ.get("followed") is token:
             del _READ["followed"]
+    if followed:
+        tell_changed()
 
 
 def reset_for_tests() -> None:
+    _LISTENERS.clear()
     with _GUARD:
         _READ.clear()
     task = _FOLLOW.pop("task", None)
@@ -259,4 +284,4 @@ def reset_for_tests() -> None:
             pass                                        # its loop is already closed
 
 
-__all__ = ["DuplicatePolicyKeyError", "parse_strict", "refresh", "section", "sections", "switch"]
+__all__ = ["DuplicatePolicyKeyError", "on_change", "parse_strict", "refresh", "section", "sections", "switch", "tell_changed"]

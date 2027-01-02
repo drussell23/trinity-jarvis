@@ -28,15 +28,10 @@ from typing import Any, Callable, Dict, List, Optional, Tuple, Awaitable
 
 _log = logging.getLogger(__name__)
 
-# GCP Operation status constants — resolved once at module load.
-# Falls back to plain strings if the library is not installed.
-try:
-    from google.cloud.compute_v1 import Operation as _GcpOperation
-    _OP_STATUS_DONE = _GcpOperation.Status.DONE
-    _OP_STATUS_ABORTING = _GcpOperation.Status.ABORTING
-except (ImportError, AttributeError):
-    _OP_STATUS_DONE = "DONE"      # type: ignore[assignment]
-    _OP_STATUS_ABORTING = "ABORTING"  # type: ignore[assignment]
+# GCP Operation status names. The library's enum has no ABORTING, so reading both
+# from it always ended here, after loading all of it.
+_OP_STATUS_DONE = "DONE"
+_OP_STATUS_ABORTING = "ABORTING"
 
 # ---------------------------------------------------------------------------
 # Exceptions

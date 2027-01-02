@@ -69,7 +69,7 @@ CAUSES = (LOOP, SPAWN)
 
 #: The code that WATCHES the loop, or only passes work through to a child, is never where it was blocked.
 _WATCHERS = tuple(os.path.abspath(p) for p in (__file__,)) + ("loop_sentinel.py", "stall_sampler.py",
-                                                              "spawn_seam.py")
+                                                              "spawn_seam.py", "loop_timeline.py", "import_ledger.py")
 #: A program as a spawn names it: its file name, never its arguments.
 _PROGRAM = re.compile(r"[A-Za-z0-9._+-]{1,64}\Z")
 
@@ -106,23 +106,29 @@ def _watcher(path: str) -> bool:
     return absolute in _WATCHERS or os.path.basename(absolute) in _WATCHERS
 
 
-def where(frame: Any) -> Optional[str]:
+def own_frame(frame: Any) -> Optional[Tuple[Any, str]]:
     """The innermost frame of this repository's code from *frame* (a thread's
-    current frame) outwards, as ``path in function``; None when the thread
-    is in no code of the repository (or in the watchers' own). A frame with
-    no name a fix could go in (a lambda, a comprehension) is charged to the
-    named code that holds it, further out."""
-    try:
-        while frame is not None:
-            path = frame.f_code.co_filename
-            if in_repository(path) and not _watcher(path):
-                found = place(path, frame.f_code.co_name)
-                if PLACE.match(found):
-                    return found
-            frame = frame.f_back
-    except Exception:  # noqa: BLE001
-        pass
+    current frame) outwards, and its place (``path in function``); None when
+    the thread is in no code of the repository (or in the watchers' own). A
+    frame with no name a fix could go in (a lambda, a comprehension) is
+    charged to the named code that holds it, further out."""
+    while frame is not None:
+        path = frame.f_code.co_filename
+        if in_repository(path) and not _watcher(path):
+            found = place(path, frame.f_code.co_name)
+            if PLACE.match(found):
+                return frame, found
+        frame = frame.f_back
     return None
+
+
+def where(frame: Any) -> Optional[str]:
+    """:func:`own_frame`'s place alone, as the ledger keeps it. NEVER raises."""
+    try:
+        found = own_frame(frame)
+        return found[1] if found is not None else None
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def called_from() -> Optional[str]:

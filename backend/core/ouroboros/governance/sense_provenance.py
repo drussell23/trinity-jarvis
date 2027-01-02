@@ -146,6 +146,21 @@ def goal_id_of(proposal: Any) -> str:
     return model_proposal_work(proposal).goal_id
 
 
+def named(proposal: Any, *, sense_id: str, cluster: Any, override_dir: Optional[Path] = None) -> Any:
+    """*proposal*, named for the finding it is about, so the finding is one
+    piece of work however often it recurs: its description counts the
+    occurrences, and was a new proposal and a new goal each time they grew.
+
+    A goal that landed is never selected again, so the name changes when a fix
+    for the finding is judged not to have worked: the finding may then be
+    proposed once more. While a fix is still being judged, or once it held, the
+    name stays. Blocking (it reads proof of effect's ledger)."""
+    from backend.core.ouroboros.governance import proof_of_effect
+    fingerprint = str(getattr(cluster, "fingerprint", ""))
+    failed = proof_of_effect.failed_fixes(str(sense_id), fingerprint, override_dir=override_dir)
+    return dataclasses.replace(proposal, finding=":".join((str(sense_id), fingerprint, *failed)))
+
+
 def _ledger(override_dir: Optional[Path]) -> Path:
     from backend.core.ouroboros.governance import proof_of_effect
     return proof_of_effect.ledger_path(override_dir, name=LEDGER_FILENAME)
@@ -153,21 +168,22 @@ def _ledger(override_dir: Optional[Path]) -> Path:
 
 def stamp(proposal: Any, *, sense_id: str, cluster: Any, records: Sequence[Any], envelope: Any,
           override_dir: Optional[Path] = None) -> Any:
-    """*proposal* with its provenance in its evidence, written down first.
-    Unwritable: the proposal as it was (it still goes; it is only unprovable),
-    said. Blocking. NEVER raises."""
+    """*proposal*, :func:`named`, with its provenance in its evidence, written down first.
+    Unwritable: the proposal as it was, unnamed too (it still goes; it is only
+    unprovable, and a fixed name whose fix is never judged would never change), said. Blocking. NEVER raises."""
     try:
+        kept = named(proposal, sense_id=sense_id, cluster=cluster, override_dir=override_dir)
         rate, exposures = baseline(records, cluster)
         record = SenseProvenance(
             sense_id=str(sense_id), cluster_fingerprint=str(getattr(cluster, "fingerprint", "")),
-            goal_id=goal_id_of(proposal), baseline_defect_rate=round(rate, 6),
+            goal_id=goal_id_of(kept), baseline_defect_rate=round(rate, 6),
             baseline_exposure_count=int(exposures),
             target_files=tuple(str(f) for f in getattr(envelope, "target_files", ()) or ()),
             capability_contract_hash=contract_hash(envelope))
         from backend.core.ouroboros.governance import proof_of_effect
         if not proof_of_effect._append_event(record.as_dict(), override_dir=override_dir, name=LEDGER_FILENAME):
             raise OSError("the provenance ledger could not be written")
-        return dataclasses.replace(proposal, evidence={**dict(proposal.evidence or {}), EVIDENCE_KEY: record.as_dict()})
+        return dataclasses.replace(kept, evidence={**dict(kept.evidence or {}), EVIDENCE_KEY: record.as_dict()})
     except Exception as exc:  # noqa: BLE001
         logger.warning("[SenseProvenance] %s's proposal carries no provenance (%s: %s): its landing cannot be "
                        "judged by proof of effect", sense_id, type(exc).__name__, exc)
@@ -257,4 +273,4 @@ def from_commit(repo_root: Any, sha: str, *, override_dir: Optional[Path] = None
 
 __all__ = ["DIGEST_TRAILER", "EVIDENCE_KEY", "FINGERPRINT_TRAILER", "GOAL_ID_TRAILER", "LEDGER_FILENAME", "SCHEMA",
            "SENSE_ID_TRAILER", "SenseProvenance", "TRAILERS", "baseline", "by_digest", "by_goal", "contract_hash",
-           "for_commit", "from_commit", "from_mapping", "goal_id_of", "stamp", "trailers_of"]
+           "for_commit", "from_commit", "from_mapping", "goal_id_of", "named", "stamp", "trailers_of"]

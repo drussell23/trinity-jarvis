@@ -1337,12 +1337,6 @@ class LoadingServer:
         try:
             from backend.vision.yabai_space_detector import get_ghost_display_status
             ghost_display_data = get_ghost_display_status()
-        except ImportError:
-            try:
-                from vision.yabai_space_detector import get_ghost_display_status
-                ghost_display_data = get_ghost_display_status()
-            except ImportError:
-                pass
         except Exception:
             pass
 

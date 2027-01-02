@@ -61,6 +61,7 @@ class Reason(str, Enum):
     """Why a picture was refused (or that it was not). Closed: nothing else is ever said."""
     ALLOWED = "allowed"
     TAINTED_FIELD = "tainted_field_visible"
+    NOT_PAINTED = "not_painted_first"            # not made by the one place that paints, then shrinks
     AX_UNAVAILABLE = "ax_unavailable"
     SECURE_TEXT_FIELD = "secure_text_field"
     SECURE_INPUT = "secure_input_active"
@@ -106,6 +107,13 @@ def _tainted(facts: FrameFacts, gate: "_Gate") -> Outcome:
     from backend.core.secret_vault import frames_leave_unmasked
     held = frames_leave_unmasked(facts.images)
     return (Reason.TAINTED_FIELD, held) if held else None
+
+
+def _painted_first(facts: FrameFacts, gate: "_Gate") -> Outcome:
+    from backend.core.painted_pictures import all_painted
+    if all_painted(facts.images):
+        return None
+    return Reason.NOT_PAINTED, "the picture was not made by the one place that paints out what stays home"
 
 
 def _readable(view: Optional[Mapping[str, Any]]) -> bool:
@@ -155,6 +163,7 @@ def _toctou(facts: FrameFacts, gate: "_Gate") -> Outcome:
 
 #: Every atomic check, by the name the policy composes profiles from.
 CHECKS: Dict[str, Callable[[FrameFacts, "_Gate"], Outcome]] = {
+    "painted_first": _painted_first,
     "tainted_fields": _tainted,
     "ax_failure_fail_closed": _ax_failure,
     "any_secure_field": _secure_field,
@@ -290,6 +299,7 @@ def require_payload_egress(caller: str, payload: P) -> P:
 
 #: The reason a check refuses under when it cannot be made at all.
 _FAILED_AS: Dict[str, Reason] = {
+    "painted_first": Reason.NOT_PAINTED,
     "tainted_fields": Reason.TAINTED_FIELD,
     "ax_failure_fail_closed": Reason.AX_UNAVAILABLE,
     "any_secure_field": Reason.AX_UNAVAILABLE,

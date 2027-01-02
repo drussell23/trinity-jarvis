@@ -51,6 +51,7 @@ from tests.governance.phase_runner.test_gate_runner_parity import (
     _gate_ctx,
     _orch,
 )
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 PROD = "backend/api/clean_vision_response.py"
 CAGE = "backend/core/ouroboros/governance/risk_engine.py"

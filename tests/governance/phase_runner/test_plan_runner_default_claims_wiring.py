@@ -232,7 +232,7 @@ def test_seven_distinct_exit_reasons_in_source() -> None:
     assert "_capture_default_claims_at_plan_exit(_gated, exit_reason=_reason)" in src
     from backend.core.ouroboros.governance.plan_gate import Verdict
     endings = [v.value for v in Verdict if v is not Verdict.APPROVED]
-    assert len(set(endings)) == len(endings) == 5
+    assert len(set(endings)) == len(endings) == 6
 
 
 # ---------------------------------------------------------------------------

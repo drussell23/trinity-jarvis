@@ -67,7 +67,7 @@ import os
 import threading
 import time
 from dataclasses import dataclass
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 logger = logging.getLogger("Ouroboros.ForegroundCooldown")
 
@@ -446,6 +446,17 @@ def reset_default_policy() -> None:
 # ============================================================================
 
 
+async def _asked_within(asked: Any, seconds: float) -> bool:
+    """Wait *seconds*, or until *asked* (a coroutine) ends: did it?"""
+    waiting = asyncio.ensure_future(asked)
+    try:
+        done, _ = await asyncio.wait({waiting}, timeout=seconds)
+        return bool(done)
+    finally:
+        waiting.cancel()
+        await asyncio.gather(waiting, return_exceptions=True)
+
+
 async def sleep_cooldown(
     backoff_s: float,
     *,
@@ -455,8 +466,8 @@ async def sleep_cooldown(
     """Cancellation-aware async sleep for the cooldown window.
 
     Slice 12O Phase 3 cancellation discipline. This is a thin
-    wrapper over ``asyncio.sleep`` which is natively
-    cancellation-aware: when the parent task is cancelled (e.g.
+    wait that a shutdown asked for (``cooperative_shutdown``) ends
+    at once, as a cancellation does: when the parent task is cancelled (e.g.
     Layer-2 graceful shutdown nudge), this sleep wakes
     immediately and the ``CancelledError`` propagates so the
     asyncio cancel cascade can complete cleanly. The orchestrator
@@ -481,7 +492,9 @@ async def sleep_cooldown(
         op_id or "?", label or "?", backoff_s,
     )
     try:
-        await asyncio.sleep(backoff_s)
+        from backend.core.ouroboros.governance import cooperative_shutdown
+        if await _asked_within(cooperative_shutdown.wait_async(), backoff_s):
+            raise asyncio.CancelledError(f"shutdown: {cooperative_shutdown.reason()}")
     except asyncio.CancelledError:
         elapsed = time.monotonic() - started_at
         logger.info(

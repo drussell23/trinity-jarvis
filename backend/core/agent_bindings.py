@@ -296,6 +296,20 @@ _DEFAULT_BINDINGS: List[Dict[str, Any]] = [
         "capabilities": ["look_at_screen", "vision"],
     },
     {
+        # The page of ONE site the user allowed for this task, read as words on
+        # this Mac and never as a picture (backend.core.site_question).
+        "agent_id": "site_question",
+        "desktop": "reads",
+        "module": "backend.core.site_question",
+        "class_name": "",
+        "agent_type": "route",
+        "route": "read_site",
+        "delivers": "told",
+        "effect": "reads_personal",
+        "platforms": ["darwin"],
+        "capabilities": ["read_site"],
+    },
+    {
         # Watch an app's window on JARVIS's own display until it shows
         # something (backend.core.ghost_watch.begin: the display attached
         # when it is not, the app placed there -- naming it is the consent --

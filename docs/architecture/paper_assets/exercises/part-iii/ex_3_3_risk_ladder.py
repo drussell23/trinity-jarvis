@@ -1,16 +1,16 @@
 """Exercise 3.3 — the CLASSIFY rule ladder, first match wins (§9.3).
 
-``RiskEngine.classify`` (risk_engine.py:532) assigns a tier by evaluating rules in a fixed order
+``RiskEngine.classify`` (risk_engine.py:549) assigns a tier by evaluating rules in a fixed order
 and returning on the first that matches. Self-protection comes first
-(``_self_protection_verdict``, risk_engine.py:436), then two source rules, then thirteen
-general rules (risk_engine.py:596-712). The live phase feeds it the profile built by
-``Orchestrator._build_profile`` (orchestrator.py:12624 at ``6cb13aea1b``; the other lines are
-those of the exercise's first commit).
+(``_self_protection_verdict``, risk_engine.py:451), then two source rules, then thirteen
+general rules (risk_engine.py:633-733). The live phase feeds it the profile built by
+``Orchestrator._build_profile`` (orchestrator.py:12594). All lines are at ``8204e1fb54``.
 
 Left out: the delegated-provenance branch (off by default, and it needs a signed roadmap), env
 knobs that add sentinels or change thresholds, and the disk check ``_guards_the_cage``
-(risk_engine.py:401) and the dependency-manifest check ``_touches_dependency_manifest``
-(orchestrator.py:185), which you receive as callables instead.
+(risk_engine.py:412), the dependency-manifest check ``_touches_dependency_manifest``
+(orchestrator.py:193) and ``startup_open`` (self_landing.py:95), which reads the operator's policy.
+You receive those three as callables instead.
 
 Run the tests with
     pytest docs/architecture/paper_assets/exercises/part-iii -k ex_3_3
@@ -21,15 +21,14 @@ Use only the standard library.
 from dataclasses import dataclass
 from typing import Callable, Optional, Sequence, Tuple
 
-# Tiers in severity order (RiskTier, risk_engine.py:40-72; ORDER_2_GOVERNANCE is never assigned here).
+# Tiers in severity order (RiskTier, risk_engine.py:42; ORDER_2_GOVERNANCE is never assigned here).
 TIERS = ("SAFE_AUTO", "NOTIFY_APPLY", "APPROVAL_REQUIRED", "BLOCKED", "ORDER_2_GOVERNANCE")
-CHANGE_TYPES = ("CREATE", "MODIFY", "DELETE", "RENAME")         # ChangeType, risk_engine.py:96
+CHANGE_TYPES = ("CREATE", "MODIFY", "DELETE", "RENAME")         # ChangeType, risk_engine.py:98
 
-# Substring sentinels (risk_engine.py:264-315). Matching is case-sensitive ``sentinel in path``.
+# Substring sentinels (risk_engine.py:266-315). Matching is case-sensitive ``sentinel in path``.
 KERNEL_SENTINELS = ("unified_supervisor",)
 SELF_MOD_SENTINELS = (
-    "ouroboros/governance/", "ouroboros/daemon", "ouroboros/vital_scan", "ouroboros/spinal_cord",
-    "ouroboros/rem_sleep", "ouroboros/rem_epoch", "ouroboros/battle_test/", "ouroboros/cli/", ".jarvis/",
+    "ouroboros/governance/", "ouroboros/daemon", "ouroboros/battle_test/", "ouroboros/cli/", ".jarvis/",
 )
 SECURITY_SENTINELS = ("auth/", "credential", "secret", "token", ".env")
 SANCTIONED_SELF_MOD_SOURCES = ("architecture",)                 # risk_engine.py:325
@@ -40,7 +39,7 @@ BLAST_RADIUS_THRESHOLD = 5        # OUROBOROS_BLAST_RADIUS_THRESHOLD default
 MAX_FILES_THRESHOLD = 2           # OUROBOROS_MAX_FILES_THRESHOLD default
 TEST_CONFIDENCE_THRESHOLD = 0.75  # OUROBOROS_TEST_CONFIDENCE_THRESHOLD default
 
-# The live profile builder's lower-cased keyword lists (orchestrator.py:12911-12921).
+# The live profile builder's lower-cased keyword lists (orchestrator.py:12604-12612).
 PROFILE_SUPERVISOR_KEYWORD = "supervisor"
 PROFILE_SECURITY_KEYWORDS = ("auth", "secret", "cred", "token", "encrypt")
 PROFILE_CORE_KEYWORDS = ("router", "controller", "engine", "orchestrator")
@@ -48,7 +47,7 @@ PROFILE_CORE_KEYWORDS = ("router", "controller", "engine", "orchestrator")
 
 @dataclass(frozen=True)
 class Profile:
-    """OperationProfile (risk_engine.py:124) with paths as strings and change_type as a name."""
+    """OperationProfile (risk_engine.py:127) with paths as strings and change_type as a name."""
     files: Tuple[str, ...]
     change_type: str
     blast_radius: int
@@ -63,7 +62,7 @@ class Profile:
 
 @dataclass(frozen=True)
 class Verdict:
-    """RiskClassification (risk_engine.py:177) without the policy version."""
+    """RiskClassification (risk_engine.py:180) without the policy version."""
     tier: str
     reason_code: str
     requires_human: bool = False
@@ -74,24 +73,30 @@ class Verdict:
 
 
 def build_profile(paths: Sequence[str],
-                  touches_manifest: Callable[[Sequence[str]], bool] = lambda paths: False) -> Profile:
+                  touches_manifest: Callable[[Sequence[str]], bool] = lambda paths: False,
+                  startup_open: Callable[[Sequence[str]], bool] = lambda paths: False) -> Profile:
     """The live profile for an op targeting ``paths`` (``_build_profile`` with provenance off).
 
     ``change_type="MODIFY"``, ``blast_radius=len(paths)``, no repo crossing,
-    ``test_scope_confidence=0.8``, ``source=""``. ``is_dependency_change`` is ``touches_manifest(paths)``. ``touches_supervisor``, ``touches_security_surface``
-    and ``is_core_orchestration_path`` are true when any LOWER-CASED path contains the keyword
-    (or any of the keywords) above. O(len(paths)).
+    ``test_scope_confidence=0.8``, ``source=""``. ``is_dependency_change`` is
+    ``touches_manifest(paths)``. ``touches_security_surface`` and ``is_core_orchestration_path`` are
+    true when any LOWER-CASED path contains any of the keywords above. ``touches_supervisor`` is true
+    when some path, lower-cased, contains its keyword and ``startup_open([path])``, asked with that
+    one path as written, is false (orchestrator.py:187). O(len(paths)).
     """
     raise NotImplementedError
 
 
-def classify(profile: Profile, guards_the_cage: Callable[[Sequence[str]], bool] = lambda files: False) -> Verdict:
+def classify(profile: Profile, guards_the_cage: Callable[[Sequence[str]], bool] = lambda files: False,
+             startup_open: Callable[[Sequence[str]], bool] = lambda files: False) -> Verdict:
     """The tier for ``profile``, first match wins. ``source`` is stripped before use.
 
     Self-protection, on the file strings:
-      S1 any kernel sentinel -> BLOCKED; S2 any security sentinel -> BLOCKED. Their reason is
+      S1 some files match a kernel sentinel and ``startup_open`` of exactly those files, in order, is
+         false -> BLOCKED (``_kernel_closed``, risk_engine.py:370). When it is true, S1 passes and every
+         later rule still applies. S2 any security sentinel -> BLOCKED. Their reason is
          ``touches_kernel`` / ``touches_security``, prefixed ``exploration_`` for an untrusted source
-         and ``architecture_`` for the sanctioned one (``_selfmod_reason``, risk_engine.py:522).
+         and ``architecture_`` for the sanctioned one (``_selfmod_reason``, risk_engine.py:539).
       S3 any self-mod sentinel, or ``guards_the_cage(files)``:
          sanctioned source -> APPROVAL_REQUIRED ``architecture_self_modification``, requires_human;
          untrusted source -> BLOCKED ``exploration_self_modification``;
@@ -109,7 +114,7 @@ def classify(profile: Profile, guards_the_cage: Callable[[Sequence[str]], bool] 
       APPROVAL_REQUIRED [low_test_confidence]; CREATE -> NOTIFY_APPLY [new_file_created]; more than
       1 file -> NOTIFY_APPLY [multi_file_change]; core path -> NOTIFY_APPLY [core_path_modification];
       otherwise SAFE_AUTO [all_checks_passed].
-    ``guards_the_cage`` is called at most once, and only when no kernel/security sentinel matched
+    ``guards_the_cage`` is called at most once, and only when S1 and S2 passed
     and no self-mod sentinel matched (``or`` short-circuits). O(files x sentinels).
     """
     raise NotImplementedError
@@ -117,5 +122,5 @@ def classify(profile: Profile, guards_the_cage: Callable[[Sequence[str]], bool] 
 
 def merge_review_demands(existing: Sequence[str], new: Sequence[str]) -> Tuple[str, ...]:
     """``existing`` (as strings, empties dropped) then each non-empty new demand not already present,
-    in order: the add-only union of op_context.py:1069. O(n^2) is acceptable at this size."""
+    in order: the add-only union of op_context.py:1165. O(n^2) is acceptable at this size."""
     raise NotImplementedError

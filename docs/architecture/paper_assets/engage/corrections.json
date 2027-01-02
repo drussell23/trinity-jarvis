@@ -363,7 +363,15 @@
     "### §115.13 Failure Modes",
     "### §115.15 What Would Make the Standard True",
     "### §115.17 Summary",
-    "### §117.4 The Limiter, Equation by Equation"
+    "### §117.4 The Limiter, Equation by Equation",
+    "### §120.19 What This Does Not Show",
+    "### §120.20 Corrections and Changes to Front Matter",
+    "### §120.12 The Memory Sovereign: What It Designs",
+    "### §120.10 The North Star: All 54 Items",
+    "### §120.13 The Memory Sovereign: All 77 Items",
+    "### §120.4 The Cockpit: All 81 Original Items",
+    "### §120.5 The 27 Cockpit Items Added Later",
+    "### §120.21 What Comes Next, in Dependency Order"
   ],
   "corrections": [
     {
@@ -7239,6 +7247,136 @@
         {
           "heading": "### §117.4 The Limiter, Equation by Equation",
           "quote": "acts in every mode, so silence never suspends it"
+        }
+      ]
+    },
+    {
+      "id": "AJ1",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.19 What This Does Not Show",
+          "quote": "The senses only observe."
+        }
+      ]
+    },
+    {
+      "id": "AJ2",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.19 What This Does Not Show",
+          "quote": "Tool calls, diffs, commits and tokens are drawn only from fixtures."
+        }
+      ]
+    },
+    {
+      "id": "AJ3",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.19 What This Does Not Show",
+          "quote": "#71326 is not merged."
+        }
+      ]
+    },
+    {
+      "id": "AJ4",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.19 What This Does Not Show",
+          "quote": "Governed web research is not committed."
+        }
+      ]
+    },
+    {
+      "id": "AJ5",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.20 Corrections and Changes to Front Matter",
+          "quote": "No envelope, trust ledger, quarantine, tier or governor exists."
+        }
+      ]
+    },
+    {
+      "id": "AJ6",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.12 The Memory Sovereign: What It Designs",
+          "quote": "No fourth capture is recorded, so none of the changes merged since has a measured effect."
+        }
+      ]
+    },
+    {
+      "id": "AJ7",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.10 The North Star: All 54 Items",
+          "quote": "Off by setting only."
+        }
+      ]
+    },
+    {
+      "id": "AJ8",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.13 The Memory Sovereign: All 77 Items",
+          "quote": "K1 one boot memory rule (#71249)"
+        }
+      ]
+    },
+    {
+      "id": "AJ9",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.4 The Cockpit: All 81 Original Items",
+          "quote": "§2 grid contract (columns, wrapping, one dim echo)"
+        }
+      ]
+    },
+    {
+      "id": "AJ10",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.4 The Cockpit: All 81 Original Items",
+          "quote": "fix 1: one mode, cycled with shift+tab"
+        }
+      ]
+    },
+    {
+      "id": "AJ11",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.5 The 27 Cockpit Items Added Later",
+          "quote": "Same-subject check only, not all senses."
+        }
+      ]
+    },
+    {
+      "id": "AJ12",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.4 The Cockpit: All 81 Original Items",
+          "quote": "Browses session phases, not a spine ID."
+        }
+      ]
+    },
+    {
+      "id": "AJ13",
+      "target": "### §122.8 Corrections to §120",
+      "anchors": [
+        {
+          "heading": "### §120.21 What Comes Next, in Dependency Order",
+          "quote": "#71326 after its Windows check; #71288 and #71311 after a rebase"
         }
       ]
     }

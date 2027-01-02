@@ -19,10 +19,11 @@ SOAK = "autonomy_presets.production_soak"
 SENTINEL_FLAGS = ("JARVIS_SENTINEL_MODE_ENABLED", "JARVIS_GOAL_DISCOVERY_ENABLED")
 #: Autonomy stage 1 (operator, 2026-12-07): declared in both postures.
 STAGE_1 = {"proactive_mode": True, "resting_floor": "approval_required", "first_contact_rung": "approval_required",
-           "opportunity_miner": True, "runtime_health": True}
+           "opportunity_miner": True, "runtime_health": True, "signed_goals": True, "idle_cascade": True}
 STAGE_1_ENV = {"JARVIS_PROACTIVE_MODE_ENABLED": "true", "JARVIS_MIN_RISK_TIER": "approval_required",
                "JARVIS_PROACTIVE_MODE_FIRST_CONTACT": "approval_required",
-               "JARVIS_OPPORTUNITY_MINER_SENSOR_ENABLED": "true", "JARVIS_RUNTIME_HEALTH_SENSOR_ENABLED": "true"}
+               "JARVIS_OPPORTUNITY_MINER_SENSOR_ENABLED": "true", "JARVIS_RUNTIME_HEALTH_SENSOR_ENABLED": "true",
+               "JARVIS_DELEGATED_PROVENANCE_ENABLED": "true", "JARVIS_TOPOLOGY_IDLE_CASCADE_ARMED": "true"}
 
 
 def args() -> SimpleNamespace:

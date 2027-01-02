@@ -45,6 +45,7 @@ from backend.core.ouroboros.governance.risk_engine import (
     RiskClassification,
     RiskTier,
 )
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 
 # ---------------------------------------------------------------------------
@@ -1759,6 +1760,15 @@ class TestOracleUpdateLock:
         )
 
 
+@pytest.fixture
+def no_security_review(monkeypatch):
+    """GATE cannot see what a cross-repo candidate wrote (its patches are per repo), so such an op
+    waits for a person (test_security_review.py). For a test of what follows a yes."""
+    from backend.core.ouroboros.governance import security_reviewer
+    monkeypatch.setattr(security_reviewer, "wanted", lambda paths, demands=(): False)
+
+
+@pytest.mark.usefixtures("no_security_review")
 @pytest.mark.asyncio
 async def test_cross_repo_execution_graph_materializes_into_saga_patches() -> None:
     from backend.core.ouroboros.governance.autonomy.subagent_types import (

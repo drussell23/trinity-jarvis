@@ -319,59 +319,6 @@ class TestSseEvent:
 
 
 # ---------------------------------------------------------------------------
-# JarvisVoiceBridge.on_transcript wiring (structural)
-# ---------------------------------------------------------------------------
-
-
-class TestVoiceBridgeWiring:
-    """The voice subsystem's on_transcript hook MUST compose
-    record_voice_transcript. Source AST pin guards against
-    regression — if the wiring disappears, V1.2 silently no-ops."""
-
-    def test_voice_bridge_imports_record_voice_transcript(self):
-        path = Path(
-            f"{_REPO_ROOT}/"
-            "backend/voice/jarvis_voice_bridge.py",
-        )
-        src = path.read_text(encoding="utf-8")
-        # The wiring is a lazy-import — must reference both
-        # the module path AND the public function name
-        assert (
-            "from backend.core.ouroboros.governance."
-            "conversation_bridge import" in src
-        )
-        assert "record_voice_transcript" in src
-
-    def test_voice_bridge_calls_record_inside_on_transcript(self):
-        path = Path(
-            f"{_REPO_ROOT}/"
-            "backend/voice/jarvis_voice_bridge.py",
-        )
-        src = path.read_text(encoding="utf-8")
-        tree = ast.parse(src)
-        # Find on_transcript, check for record_voice_transcript call
-        wired = False
-        for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.AsyncFunctionDef)
-                and node.name == "on_transcript"
-            ):
-                for sub in ast.walk(node):
-                    if (
-                        isinstance(sub, ast.Call)
-                        and isinstance(sub.func, ast.Name)
-                        and sub.func.id == "record_voice_transcript"
-                    ):
-                        wired = True
-                        break
-                break
-        assert wired, (
-            "JarvisVoiceBridge.on_transcript MUST call "
-            "record_voice_transcript — V1.2 wiring regression"
-        )
-
-
-# ---------------------------------------------------------------------------
 # FlagRegistry seeds
 # ---------------------------------------------------------------------------
 

@@ -11,7 +11,7 @@ OP_SIZE = (50, 1, 5_000)
 
 BUFFERING, COMMITTED, EXPANDED = "buffering", "committed", "expanded"
 DIFF_OUTCOMES = ("pending", "applied", "rejected", "superseded", "failed")
-OTHER_PREFIXES = ("n-", "p-", "q-", "b-", "s-")
+OTHER_PREFIXES = ("n-", "p-", "q-", "b-", "a-")
 
 
 def capacity_from_env(raw: Optional[str], default: int, lo: int, hi: int) -> int:
@@ -37,6 +37,10 @@ class RefRing:
     def add(self, value: Any) -> str:
         ref = f"{self._prefix}{self._next}"
         self._next += 1                      # never reused: the safety contract of /expand
+        return self.put(ref, value)
+
+    def put(self, ref: str, value: Any) -> str:
+        self._items.pop(ref, None)           # an earlier entry of this name goes, and is not "evicted"
         self._items[ref] = value
         while len(self._items) > self._cap:
             old_ref, old = self._items.popitem(last=False)
@@ -74,8 +78,37 @@ def _s(x: Any) -> str:
     return "" if x is None else str(x)
 
 
+class OpNumbers:
+    """The event spine's ``o-`` numbers as the op buffer sees them: ``op_events.ref_for``
+    (governance/op_events.py:85) over ``event_spine.new_id``. One counter, never reset. An op keeps the
+    number it was first given, for the newest ``remember`` ops (the one numbered first is forgotten first).
+    """
+
+    def __init__(self, remember: int = 512) -> None:
+        self._next = 1
+        self._remember = remember
+        self._refs: "OrderedDict[str, str]" = OrderedDict()
+
+    def new(self) -> str:
+        """The next ``o-N``. O(1)."""
+        ref = f"{OP_PREFIX}{self._next}"
+        self._next += 1
+        return ref
+
+    def ref_for(self, op_id: str) -> Optional[str]:
+        """The op's ``o-N``, given on first asking; None for an empty id. O(1)."""
+        if not op_id:
+            return None
+        if op_id not in self._refs:
+            self._refs[op_id] = self.new()
+            while len(self._refs) > self._remember:
+                self._refs.popitem(last=False)
+        return self._refs.get(op_id)
+
+
 class OpBlocks:
-    def __init__(self, capacity: int = OP_SIZE[0]) -> None:
+    def __init__(self, capacity: int = OP_SIZE[0], numbers: Optional[OpNumbers] = None) -> None:
+        self._numbers = numbers
         self._active: Dict[str, str] = {}
         self._ring = RefRing(OP_PREFIX, capacity, on_evict=self._evicted)
 
@@ -93,11 +126,17 @@ class OpBlocks:
             cur = self._ring.get(ref)
             if cur is not None and cur["state"] == BUFFERING:
                 return ref
-        new = {"ref": f"{OP_PREFIX}{self._ring.next_seq}", "op_id": op_id, "lines": (),
-               "summary": "", "state": BUFFERING}
-        self._active[op_id] = new["ref"]     # index first: eviction inside add may consult it
-        ref = self._ring.add(new)
-        return ref
+        ref = self._name(op_id)
+        self._active[op_id] = ref            # index first: eviction inside put may consult it
+        return self._ring.put(ref, {"ref": ref, "op_id": op_id, "lines": (), "summary": "", "state": BUFFERING})
+
+    def _name(self, op_id: str) -> str:
+        if self._numbers is None:
+            return op_id                     # never a number of our own: it could be another op's
+        ref = self._numbers.ref_for(op_id)
+        if ref is not None and self._ring.get(ref) is not None:
+            ref = self._numbers.new()        # its first block is still here: a second number
+        return op_id if ref is None or self._ring.get(ref) is not None else ref
 
     def append(self, op_id: Any, line: Any) -> bool:
         ref = self._active.get(_s(op_id))

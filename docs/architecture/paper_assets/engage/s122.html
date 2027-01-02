@@ -1,0 +1,100 @@
+<!-- ENDBLOCK s122 -->
+#### Check your understanding: §122 — Nine Days Later: What Moved, What O+V Weighs, and Twelve Ideas Not Yet Built
+
+<div class="engage" id="engage-s122">
+<p class="engage-kicker">Conceptual questions</p>
+<details class="cq"><summary>1. Merged rose by 27 items in nine days. Why does this section refuse to call O+V 27 items more capable?</summary>
+<p>Merged means that production code reaches the behaviour. The money limits, the proposals and the rollback have passed tests and no real run, and the newest landing of O+V's own found on <code>main</code> is from 22 October. Items also differ in size. See §122.3 and §122.9.</p>
+</details>
+<details class="cq"><summary>2. The memory authority admitted O+V on a figure, and O+V exceeded it by 83 %. Was the authority wrong?</summary>
+<p>It answered the question it was asked: is there room to start? Nothing then held O+V to the answer. Steps 7 and 10 add the two missing questions, one before each large load and one before each merge. See §122.4 and §122.5.</p>
+</details>
+<details class="cq"><summary>3. Why should none of the twelve ideas start before one ordinary job has landed?</summary>
+<p>Each claims to improve a loop from a finding to a proven change. Until that loop has closed once, there is no baseline to compare an improvement with. See §122.7.</p>
+</details>
+<p class="engage-kicker">Quiz</p>
+<div class="quiz" id="quiz-s122">
+<div class="mcq" data-answer="2">
+<p class="mcq-q">1. What is the largest named part of O+V's memory?</p>
+<ol class="mcq-options" type="A">
+<li>The code map</li>
+<li>One small text model loaded several times</li>
+<li>Start-up and PyTorch</li>
+<li>The unexplained jump</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> About 2.3 GB, because each caller built its own copy. See §122.4.</p>
+</details>
+</div>
+<div class="mcq" data-answer="3">
+<p class="mcq-q">2. Which change lets O+V's senses start work?</p>
+<ol class="mcq-options" type="A">
+<li><code>cockpit.mode: v2</code></li>
+<li>The <code>act</code> cap</li>
+<li><code>senses.mode: propose</code></li>
+<li>The landing quarantine</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>C.</strong> It was switched on by #71460 on 31 December. See §122.3.</p>
+</details>
+</div>
+<div class="mcq" data-answer="2">
+<p class="mcq-q">3. Why is the grid of idea 4 limited to non-test entries?</p>
+<ol class="mcq-options" type="A">
+<li>Tests cannot be reached</li>
+<li>The grid grows with the square of the entries</li>
+<li>Tests are already in memory</li>
+<li>The map has no tests</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>B.</strong> 9,913 entries need 12.3 MB and 155,841 would need 3.0 GB. See §122.7.</p>
+</details>
+</div>
+<div class="mcq" data-answer="1">
+<p class="mcq-q">4. With a 30-day half-life and two good landings a week, where does the trust count settle?</p>
+<ol class="mcq-options" type="A">
+<li>Near 12</li>
+<li>Near 59</li>
+<li>Near 104 after a year</li>
+<li>It grows without limit</li>
+</ol>
+<details class="mcq-why"><summary>Show answer</summary>
+<p><strong>A.</strong> The rate times the half-life over ln 2 is 12.4, far below the 59 that a 95 % bar needs. See §122.7.</p>
+</details>
+</div>
+</div>
+<p class="engage-kicker">Problem set</p>
+<div class="pset" id="pset-s122">
+<div class="problem">
+<p class="problem-q"><strong>Problem 1 (calculate).</strong> Suppose steps 5 and 6 work as hoped. Take the 2.3 GB of repeated text models and the 0.7 to 1 GB code map off the 5.55 GB peak, and add back the 395 MB total that the shared-model test measured. What peak would you predict, and why should you distrust it?</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>The parts and the peak come from different runs, and the 395 MB includes O+V's own 47 MB.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>5.55 − 2.3 − (0.7 to 1) + 0.395 = 2.65 to 2.95 GB. That is just under the 3.04 GB it was admitted on.</p>
+<p>Distrust it for three reasons. The parts are estimates from a run that peaked near 5.2 GB. The map's own helper needs some memory while it is open. And memory freed in one place is often taken by another. The plan asks for a run before and after for this reason. See §122.4 and §122.5.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 2 (apply).</strong> A judge calls 7 of 10 real changes "better". It also calls 3 of 10 placebos "better". Estimate the share of real changes that truly helped, and say how sure you are.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>Use (p − f)/(1 − f).</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>(0.7 − 0.3)/(1 − 0.3) = 0.57.</p>
+<p>Not sure at all. With ten of each, both rates could easily be off by 0.25 either way, so the estimate could fall close to zero. It also assumes that the judge's false praise is as common for real changes as for placebos. See §122.7.</p>
+</details>
+</div>
+<div class="problem">
+<p class="problem-q"><strong>Problem 3 (design).</strong> Choose one of the twelve ideas and write the sentence that would make you abandon it. It must name a measurement, a number and a date.</p>
+<details class="problem-hint"><summary>Hint</summary>
+<p>"Dies if" in §122.7 gives the measurement. Supply the number before you see any data.</p>
+</details>
+<details class="problem-sol"><summary>Worked solution</summary>
+<p>One answer for idea 3: "If, by the end of the first tagged test job, less than half of any jump above 300 MB carries a name, stop."</p>
+<p>It works because the number was fixed first, the run is one that must happen anyway, and a failure still teaches something: the memory was not made by a tagged load. See §122.7.</p>
+</details>
+</div>
+</div>
+</div>
+<!-- END -->

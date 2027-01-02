@@ -1896,7 +1896,7 @@ class _Subscriber:
 
     sub_id: int
     op_id_filter: Optional[str]
-    queue: "asyncio.Queue[StreamEvent]"
+    queue: "asyncio.Queue[Optional[StreamEvent]]"     # None: the stream ends here
     loop: asyncio.AbstractEventLoop
     maxsize: int
     drop_count: int = 0
@@ -2268,7 +2268,7 @@ class StreamEventBroker:
             self._next_sub_id += 1
             sub_id = self._next_sub_id
             loop = asyncio.get_event_loop()
-            queue: "asyncio.Queue[StreamEvent]" = asyncio.Queue(
+            queue: "asyncio.Queue[Optional[StreamEvent]]" = asyncio.Queue(
                 maxsize=self._default_queue_maxsize,
             )
             sub = _Subscriber(
@@ -2355,6 +2355,8 @@ class StreamEventBroker:
                         )
                     else:
                         event = await sub.queue.get()
+                    if event is None:                     # :meth:`end`
+                        return
                     # Clear lag-pending flag when the queue drains past
                     # the lag frame itself.
                     if event.event_type == EVENT_TYPE_STREAM_LAG:
@@ -2372,6 +2374,14 @@ class StreamEventBroker:
             raise
         finally:
             self.unsubscribe(sub)
+
+    def end(self, sub: "_Subscriber") -> None:
+        """End *sub*'s stream from this side: what is queued is still sent
+        (the oldest event makes room when the queue is full), then
+        :meth:`stream_iter` ends. Call it on the subscriber's own loop."""
+        if sub.queue.full():
+            sub.queue.get_nowait()
+        sub.queue.put_nowait(None)
 
     def unsubscribe(self, sub: "_Subscriber") -> None:
         """Remove a subscriber and release its queue. Idempotent."""
@@ -2709,12 +2719,23 @@ class IDEStreamRouter:
     ) -> None:
         self._broker = broker
         self._rate_tracker: Dict[str, List[float]] = {}
+        self._open: Dict[int, _Subscriber] = {}              # the streams this router is sending now
+        self._ending = False                                 # its server is stopping
 
     def _get_broker(self) -> StreamEventBroker:
         return self._broker or get_default_broker()
 
     def register_routes(self, app: "web.Application") -> None:
         app.router.add_get("/observability/stream", self._handle_stream)
+        app.on_shutdown.append(self._end_streams)
+
+    async def _end_streams(self, _app: "web.Application") -> None:
+        """The server is stopping: end every stream this router sends. A
+        listener never hangs up by itself, and the server waits for it --
+        60 s by default, O+V's whole teardown budget."""
+        self._ending = True
+        for sub in list(self._open.values()):
+            self._get_broker().end(sub)
 
     def _client_key(self, request: "web.Request") -> str:
         peer = getattr(request, "remote", "") or "unknown"
@@ -2760,6 +2781,37 @@ class IDEStreamRouter:
             except re.error:
                 continue
         return {}
+
+    async def _send(self, resp: Any, broker: StreamEventBroker, sub: _Subscriber) -> None:
+        """Send *sub*'s events until it ends, or its listener goes."""
+        self._open[sub.sub_id] = sub
+        if self._ending:                                     # it came while the server was stopping
+            broker.end(sub)
+        try:
+            # Optional initial comment line — some SSE clients drop the
+            # first empty read; a comment frame kicks the parser.
+            await resp.write(b": ok\n\n")
+            async for event in broker.stream_iter(sub):
+                try:
+                    await resp.write(event.to_sse_frame())
+                except (ConnectionResetError, asyncio.CancelledError):
+                    raise
+                except Exception:  # noqa: BLE001 — client write path
+                    logger.debug(
+                        "[Stream] write exception sub=%d", sub.sub_id,
+                        exc_info=True,
+                    )
+                    break
+        except asyncio.CancelledError:
+            # Client disconnected — stream_iter's finally will call
+            # unsubscribe(). Re-raise so aiohttp can complete the
+            # response lifecycle.
+            raise
+        except ConnectionResetError:
+            pass
+        finally:
+            self._open.pop(sub.sub_id, None)
+            broker.unsubscribe(sub)
 
     async def _handle_stream(self, request: "web.Request") -> Any:
         """The SSE handler.
@@ -2828,31 +2880,7 @@ class IDEStreamRouter:
             resp.headers[k] = v
         await resp.prepare(request)
 
-        try:
-            # Optional initial comment line — some SSE clients drop the
-            # first empty read; a comment frame kicks the parser.
-            await resp.write(b": ok\n\n")
-            async for event in broker.stream_iter(sub):
-                try:
-                    await resp.write(event.to_sse_frame())
-                except (ConnectionResetError, asyncio.CancelledError):
-                    raise
-                except Exception:  # noqa: BLE001 — client write path
-                    logger.debug(
-                        "[Stream] write exception sub=%d", sub.sub_id,
-                        exc_info=True,
-                    )
-                    break
-        except asyncio.CancelledError:
-            # Client disconnected — stream_iter's finally will call
-            # unsubscribe(). Re-raise so aiohttp can complete the
-            # response lifecycle.
-            raise
-        except ConnectionResetError:
-            pass
-        finally:
-            broker.unsubscribe(sub)
-
+        await self._send(resp, broker, sub)
         return resp
 
 

@@ -675,11 +675,9 @@ class TestOrchestratorIntegration:
     def test_orchestrator_resolves_target_files(self):
         from backend.core.ouroboros.governance import orchestrator
         src = Path(orchestrator.__file__).read_text(encoding="utf-8")
-        # The integration MUST read from ctx.target_files
-        assert (
-            '_target_files = getattr(ctx, "target_files", ()) or ()'
-            in src
-        )
+        # Every file the operation declares or its candidate brought along
+        # (OperationContext.effective_targets), not only ctx.target_files.
+        assert "_target_files = ctx.effective_targets()" in src
 
 
 # ---------------------------------------------------------------------------

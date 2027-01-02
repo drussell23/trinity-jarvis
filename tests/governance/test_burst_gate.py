@@ -636,3 +636,163 @@ def test_every_entry_into_heavy_work_waits_and_after_apply_it_never_ends_the_ope
         assert verify
         for at in verify:
             assert '_burst_checkpoint(ctx, "continue")' in module[at - 200:at]
+
+
+# ------------------------------------------------------------------ while the machine swaps heavily
+WHY = "this machine is swapping heavily"
+
+
+@pytest.fixture
+def machine(monkeypatch, tmp_path):
+    """The memory verdict this O+V reads, published for real; ``say(why)`` holds new work, ``say("")`` does not."""
+    from backend.core import sovereign_state as ss
+    from backend.core.sovereign_observer import verdict
+    s, where, seq = ss.settings(), tmp_path / "verdict" / "sovereign_state.json", [0]
+    monkeypatch.setattr(ss, "path", lambda _s: where)
+    monkeypatch.setattr(ss, "boot_session", lambda: "boot-x")
+    monkeypatch.setattr(ss, "_here", {})
+
+    def say(why: str, ttl_s: float = 60.0) -> None:
+        seq[0] += 1
+        held = [{"action": verdict.HOLD_NEW_WORK, "tier": 2, "why": why}] if why else []
+        ss.publish(ss.SovereignState(1, ss.clock(), seq[0], os.getpid(), "boot-x", ss.now_ns(), int(ttl_s * 1e9),
+                                     s.calm_tier, 0.0, None, 0.0, 9000.0, held), str(where))
+    return say
+
+
+def own() -> bg.BurstGate:
+    """This test's gate; ``reset_for_tests`` closes it."""
+    bg._GATE = bg.BurstGate(owner_pid=os.getpid())
+    return bg._GATE
+
+
+async def _ends(task: Any) -> bool:
+    return await until(task.done)
+
+
+def test_no_new_work_starts_while_the_machine_swaps_and_it_starts_when_that_ends(world, machine):
+    async def main():
+        machine(WHY)
+        grant()
+        task = asyncio.ensure_future(own().checkpoint(op("new")))
+        assert await until(lambda: [w["why"] for w in bg._GATE.snapshot()["waiting"]] == [f"no new work starts: {WHY}"])
+        await asyncio.sleep(0.05)
+        assert not task.done()
+        machine("")                                                        # only the verdict changed
+        assert await _ends(task)
+        task.result()
+    run(main())
+
+
+def test_a_hold_whose_writer_died_ends_with_its_lease(world, machine):
+    async def main():
+        machine(WHY, ttl_s=0.4)
+        grant()
+        task = asyncio.ensure_future(own().checkpoint(op("new")))
+        await asyncio.sleep(0.1)
+        assert not task.done() and await _ends(task)
+    run(main())
+
+
+def test_work_already_begun_goes_on_even_after_it_waited_for_a_person(world, machine):
+    async def main():
+        gate = own()
+        machine("")
+        grant()
+        await gate.checkpoint(op("begun"))
+        gate._held("begun", True)                                          # it made room while a person decided
+        machine(WHY)
+        await asyncio.wait_for(gate.checkpoint(op("begun")), 3)
+        gate._phase_changed("begun", "COMPLETE")                           # over: the same name would be new work
+        assert not gate._begun
+    run(main())
+
+
+def test_work_that_left_a_heavy_phase_but_has_not_ended_is_still_begun(world, machine):
+    async def main():
+        gate = own()
+        machine("")
+        grant()
+        await gate.checkpoint(op("begun"))
+        gate._phase_changed("begun", "GATE")
+        assert gate._begun == {"begun"}
+    run(main())
+
+
+def test_an_applied_change_is_verified_while_the_machine_swaps(world, machine):
+    async def main():
+        machine(WHY)
+        grant()
+        await asyncio.wait_for(own().checkpoint(op("applied"), bg.CONTINUE), 3)
+    run(main())
+
+
+def test_a_hold_longer_than_the_wait_defers_the_work_and_says_why(world, machine):
+    async def main():
+        machine(WHY)
+        grant()
+        world.policy["wait_timeout_s"] = 0.2
+        with pytest.raises(bg.BurstWaitEnded, match=WHY) as ended:
+            await asyncio.wait_for(own().checkpoint(op("new")), 3)
+        assert ended.value.reason == bg.DEFERRED_REASON
+    run(main())
+
+
+def test_a_verdict_that_cannot_be_read_holds_nothing(world, machine, monkeypatch):
+    from backend.core import sovereign_state as ss
+
+    def broken():
+        raise RuntimeError("no")
+    monkeypatch.setattr(ss, "held_work", broken)
+
+    async def main():
+        machine(WHY)
+        grant()
+        await asyncio.wait_for(own().checkpoint(op("new")), 3)
+    run(main())
+
+
+def test_the_hold_is_said_once_when_it_begins_and_once_when_it_ends(world, machine, caplog):
+    def said() -> List[str]:
+        return [r.getMessage() for r in caplog.records if "new work" in r.getMessage()]
+
+    async def main():
+        with caplog.at_level("INFO", logger=bg.logger.name):
+            machine("")
+            grant()
+            await own().checkpoint(op("first"))
+            for why, wanted in ((""  , 0), (WHY, 1), (WHY, 1), ("", 2), ("", 2)):
+                await asyncio.sleep(0.15)
+                machine(why)
+                await asyncio.sleep(0.15)
+                assert await until(lambda: len(said()) >= wanted) and len(said()) == wanted
+        assert said() == [f"[BurstGate] no new work starts: {WHY}", "[BurstGate] new work may start again"]
+    run(main())
+
+
+def test_an_operation_keeps_its_place_through_its_heavy_phases_only(world, monkeypatch):
+    gate = own()
+    gate._admitted["a"] = bg.OTHER
+    gate._phase_changed("a", "GENERATE")
+    assert "a" in gate._admitted
+    monkeypatch.setattr(ows, "working_phases", lambda: None)               # the policy does not hold
+    gate._phase_changed("a", "GENERATE")
+    assert "a" not in gate._admitted
+
+
+@pytest.mark.parametrize("turns", range(5))
+def test_work_cancelled_as_it_is_woken_does_not_go_on_waiting(world, machine, turns):
+    async def main():
+        gate = own()
+        machine(WHY)
+        grant()
+        task = asyncio.ensure_future(gate.checkpoint(op("new")))
+        assert await until(lambda: gate.snapshot()["waiting"] and WHY in gate.snapshot()["waiting"][0]["why"])
+        await asyncio.sleep(0.1)
+        gate._changed.set()
+        for _ in range(turns):
+            await asyncio.sleep(0)
+        task.cancel()
+        done, _ = await asyncio.wait([task], timeout=3)
+        assert done and task.cancelled() and gate.snapshot()["waiting"] == []
+    run(main())

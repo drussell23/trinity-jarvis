@@ -460,12 +460,25 @@ async def readline_off_loop(proc: subprocess.Popen, *, timeout_s: float) -> byte
         raise
 
 
+async def set_within(event: asyncio.Event, timeout_s: Optional[float]) -> bool:
+    """Wait until *event* is set, at most *timeout_s* (None: for as long as it takes); whether it is. Not
+    ``wait_for``: before Python 3.12 it loses a cancel that lands as the event is set, and a loop around it
+    then never ends."""
+    waiting = asyncio.ensure_future(event.wait())
+    try:
+        await asyncio.wait([waiting], timeout=timeout_s)
+    finally:
+        waiting.cancel()
+    return event.is_set()
+
+
 __all__ = [
     "ENV_ENABLED",
     "ENV_IMPORT_WORKERS",
     "ENV_CALL_WORKERS",
     "ENV_SLOW_MS",
     "call_off_loop",
+    "set_within",
     "import_off_loop",
     "offload_enabled",
     "readline_off_loop",

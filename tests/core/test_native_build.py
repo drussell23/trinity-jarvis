@@ -291,6 +291,11 @@ def test_the_kernels_artifacts_are_the_native_parts() -> None:
     assert any(p.name == "TurnTiming.swift" for p in nb.source_files(daemon))
     assert any(p.name == "ort_session.mm" for p in nb.source_files(daemon))       # the vendored ONNX Runtime API
     assert not any(".build" in p.parts for p in nb.source_files(daemon))
+    sight = nb.sight_daemon()                           # the screen stream's owner, its engine compiled into it
+    assert "--only-use-versions-from-resolved-file" in sight.command and resolved in nb.source_files(sight)
+    names = {p.name for p in nb.source_files(sight)}
+    assert {"fast_capture_stream.mm", "capture_filter_gate.h", "SightService.swift", "Wire.swift", "Info.plist"} <= names
+    assert "TurnTiming.swift" not in names and "ort_session.mm" not in names      # an audio change never rebuilds it
     assert hud.command == ("bash", str(nb.repo_root() / "scripts" / "hud" / "build_hud.sh"))   # the one HUD build
     names = {p.name for p in nb.source_files(hud)}
     assert {"JARVISHUDApp.swift", "Info.plist", "project.pbxproj", "build_hud.sh"} <= names
@@ -298,7 +303,7 @@ def test_the_kernels_artifacts_are_the_native_parts() -> None:
     assert capture.command[0] == "bash" and capture.cwd.name == "native_extensions"
     dsp = nb.dsp_core()                                 # the audio DSP extension (Rust, through maturin)
     assert dsp.command[0] == "bash" and dsp.cwd.name == "native_extensions" and dsp.tools == ("cargo", "maturin")
-    assert set(nb.ARTIFACTS) == {daemon.name, hud.name, capture.name, dsp.name}
+    assert set(nb.ARTIFACTS) == {daemon.name, sight.name, hud.name, capture.name, dsp.name}
     assert nb.main(["nonesuch"]) == 64
 
 
@@ -919,3 +924,19 @@ def test_a_forbidden_product_still_restores(tmp_path: Path, monkeypatch) -> None
 def test_only_the_products_named_are_forbidden(monkeypatch, value: str, forbidden: bool) -> None:
     monkeypatch.setenv(nb.FORBID_REBUILD_ENV, value)
     assert nb.rebuild_forbidden("thing") is forbidden
+
+
+def test_a_build_under_way_is_known_by_its_artifact_until_it_ends(tmp_path, monkeypatch):
+    artifact, other = make(tmp_path), nb.hud()
+    seen = []
+
+    async def go():
+        async def building(_artifact):
+            seen.append((nb.building(artifact), nb.building(other)))
+            return nb.BuildResult(True, True, "built")
+        monkeypatch.setattr(nb.get_builder(), "_ensure", building)
+        seen.append(nb.building(artifact))
+        await nb.ensure(artifact)
+        seen.append(nb.building(artifact))
+    asyncio.run(go())
+    assert seen == [False, (True, False), False]

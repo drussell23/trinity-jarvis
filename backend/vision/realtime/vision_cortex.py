@@ -4,6 +4,13 @@ VisionCortex -- adaptive real-time screen awareness coordinator.
 Wires Ferrari Engine (FramePipeline) -> MemoryAwareScreenAnalyzer -> MultiSpaceMonitor
 into a unified perception system with adaptive throttle.
 
+It starts no stream. The main display has ONE stream and one owner
+(``backend.vision.vision_activator``): where this host's frame pipeline has a
+native capture backend, the perception loop holds that stream as a lease
+while it runs -- beside whatever else is looking, never a second pipeline --
+and the operator's "stop looking" stops it like every other reader
+(``backend.core.leases``).
+
 Manifesto alignment:
     ss1 Unified Organism: single coordinator, discoverable via singleton
     ss2 Progressive Awakening: Phase 1 local-first, Phase 2 when GCP arrives
@@ -99,7 +106,8 @@ class VisionCortex:
 
         # Subsystem references -- populated in awaken()
         self._frame_pipeline = None
-        self._owns_frame_pipeline = False  # started here
+        self._reads_main_stream = False  # the perception loop holds the main display's stream (its owner's)
+        self._stream_problem = ""        # why that stream could not be had (said once)
         self._analyzer = None
         self._monitor = None
 
@@ -139,14 +147,22 @@ class VisionCortex:
         than the current perception interval: the cortex slows that interval
         only while the screen is quiet, so a frame within it still shows the
         screen as it is."""
-        pipeline = self._frame_pipeline
-        frame = getattr(pipeline, "latest_frame", None) if pipeline is not None else None
+        frame = self._newest_frame()
         if frame is None:
             return None
         if time.time() - frame.timestamp > self.perception_interval:
             return None
         from PIL import Image
         return Image.fromarray(frame.data)
+
+    def _newest_frame(self) -> Optional[Any]:
+        """The pipeline's newest frame; None with no pipeline, or one that
+        has stopped (its owner stopped it: its last frame is not the screen
+        as it is)."""
+        pipeline = self._frame_pipeline
+        if pipeline is None or not getattr(pipeline, "is_running", True):
+            return None
+        return getattr(pipeline, "latest_frame", None)
 
     # ------------------------------------------------------------------
     # Adaptive throttle
@@ -198,7 +214,7 @@ class VisionCortex:
         await self._start_monitor()
         logger.info(
             "[VisionCortex] Awake (pipeline=%s, analyzer=%s, monitor=%s)",
-            self._frame_pipeline is not None,
+            self._frame_pipeline is not None or self._reads_main_stream,
             self._analyzer is not None,
             self._monitor is not None,
         )
@@ -222,13 +238,10 @@ class VisionCortex:
                 await self._monitor.stop_monitoring()
             except Exception as exc:
                 logger.debug("[VisionCortex] Monitor stop error: %s", exc)
-        if self._owns_frame_pipeline and self._frame_pipeline is not None:
-            try:
-                await self._frame_pipeline.stop()
-            except Exception as exc:  # noqa: BLE001
-                logger.debug("[VisionCortex] Frame pipeline stop error: %s", exc)
+        if self._reads_main_stream:
+            # The loop's lease ended with its task: the stream's owner stops
+            # it once nothing else holds it. Nothing here stops a stream.
             self._frame_pipeline = None
-            self._owns_frame_pipeline = False
         if VisionCortex._instance is self:
             VisionCortex._instance = None
         logger.info("[VisionCortex] Shutdown complete")
@@ -241,7 +254,7 @@ class VisionCortex:
         """Discover existing organs via singleton lookups. No hard imports.
 
         Subsystem discovery order:
-        1. A frame pipeline of its own, where the host has a native capture backend
+        1. The main display's stream, from its one owner, where the host has a native capture backend
         2. VisionCommandHandler → real Phase 2 analysis (Claude Vision / LLaVA)
         3. MemoryAwareScreenAnalyzer → continuous screen monitoring
 
@@ -250,21 +263,15 @@ class VisionCortex:
         always None -- and the loop is gone, with the scene-graph feed that
         only ever had that fabric to write to.)
         """
-        # 1. On a host whose frame pipeline has a native
-        # capture backend (Windows: the desktop agent): own a pipeline. The
-        # fallback below -- the analyzer's own `screencapture` loop -- is
-        # macOS's, so on Windows there was no Ferrari Engine and no fallback.
+        # 1. On a host whose frame pipeline has a native capture backend
+        # (Windows: the desktop agent) the perception loop reads the main
+        # display's stream: the ONE its owner runs (VisionActivator), held as
+        # a lease while the loop runs (_hold_main_stream). The cortex used to
+        # start a second pipeline of its own beside that one. The fallback
+        # below -- the analyzer's own `screencapture` loop -- is macOS's, so
+        # on Windows there was no Ferrari Engine and no fallback.
         if self._frame_pipeline is None:
-            try:
-                from backend.vision.realtime.frame_pipeline import FramePipeline
-                if FramePipeline.native_capture_available():
-                    pipeline = FramePipeline(use_sck=True)
-                    await pipeline.start()
-                    self._frame_pipeline = pipeline
-                    self._owns_frame_pipeline = True
-                    logger.info("[VisionCortex] Own frame pipeline started (native capture)")
-            except Exception as exc:  # noqa: BLE001 -- perception degrades, boot does not
-                logger.warning("[VisionCortex] Own frame pipeline unavailable: %s", exc)
+            self._reads_main_stream = _native_capture()
 
         # 2. Create analyzer with NullVisionHandler IMMEDIATELY (non-blocking).
         # The real VisionCommandHandler is heavy to construct (ML models, API
@@ -287,7 +294,7 @@ class VisionCortex:
             asyncio.ensure_future(self._upgrade_vision_handler())
 
         # Fallback: if no Ferrari Engine, start analyzer's own monitoring loop
-        if self._frame_pipeline is None and self._analyzer is not None:
+        if self._frame_pipeline is None and not self._reads_main_stream and self._analyzer is not None:
             if await self._analyzer.start_monitoring():
                 logger.info("[VisionCortex] No Ferrari Engine -- the analyzer captures the screen itself")
             else:
@@ -343,8 +350,9 @@ class VisionCortex:
     # ------------------------------------------------------------------
 
     def _start_perception_loop(self) -> None:
-        # Only start if we have Ferrari Engine
-        if self._frame_pipeline is None:
+        # Only start if we have Ferrari Engine: a pipeline given to the
+        # cortex, or the main display's stream, which the loop itself holds.
+        if self._frame_pipeline is None and not self._reads_main_stream:
             return
         self._perception_task = asyncio.ensure_future(
             self._perception_loop(),
@@ -356,19 +364,51 @@ class VisionCortex:
             try:
                 interval = self.perception_interval
                 await asyncio.sleep(interval)
-                await self._run_one_perception_cycle()
+                await self._perceive()
             except asyncio.CancelledError:
                 break
             except Exception as exc:
                 logger.warning("[VisionCortex] Perception cycle error: %s", exc)
 
+    async def _perceive(self) -> None:
+        """One turn: the main display's stream where this host reads it, then one cycle."""
+        if self._reads_main_stream:
+            await self._hold_main_stream()
+        await self._run_one_perception_cycle()
+
+    async def _hold_main_stream(self) -> None:
+        """The main display's stream from its owner (VisionActivator), held
+        by the calling task until it ends. Asked each turn -- a task holds it
+        once -- so a stream that failed or was stopped is replaced by the
+        owner's next one. No stream (sight stopped by the operator, a start
+        that failed): said once per reason, and this turn reads nothing."""
+        try:
+            from backend.vision.vision_activator import VisionActivator
+            self._frame_pipeline = await VisionActivator.get_instance().stream()
+            self._stream_problem = ""
+        except Exception as exc:  # noqa: BLE001 -- perception waits; the loop asks again next turn
+            self._frame_pipeline = None
+            self._say_no_stream(exc)
+
+    def _say_no_stream(self, exc: BaseException) -> None:
+        """Why the main display's stream is not read, once per reason. The
+        operator's own "stop looking" is said, and is not a problem."""
+        from backend.core.leases import SightPaused
+
+        why = f"{type(exc).__name__}: {exc}"
+        if why == self._stream_problem:
+            return
+        self._stream_problem = why
+        say = logger.info if isinstance(exc, SightPaused) else logger.warning
+        say("[VisionCortex] The main display's stream is not read: %s", why)
+
     async def _run_one_perception_cycle(self) -> None:
         """Single perception cycle: read frame, inject, update throttle.
         Does NOT append to _change_history -- callbacks do that to avoid double-counting.
         """
-        if self._frame_pipeline is None or self._analyzer is None:
+        if self._analyzer is None:
             return
-        frame = self._frame_pipeline.latest_frame
+        frame = self._newest_frame()
         if frame is None:
             return
 
@@ -442,7 +482,7 @@ class VisionCortex:
     def _force_immediate_capture(self) -> None:
         """Schedule an immediate perception cycle (space switched = new content)."""
         if self._running and self._perception_task is not None:
-            asyncio.ensure_future(self._run_one_perception_cycle())
+            asyncio.ensure_future(self._perceive())
 
     async def _narrate_event(self, event_type: str, data: dict) -> None:
         if not _narration_enabled():
@@ -453,6 +493,16 @@ class VisionCortex:
 # ---------------------------------------------------------------------------
 # Module-level helpers
 # ---------------------------------------------------------------------------
+
+def _native_capture() -> bool:
+    """This host's frame pipeline has a native capture backend (not known: said, and no)."""
+    try:
+        from backend.vision.realtime.frame_pipeline import FramePipeline
+        return bool(FramePipeline.native_capture_available())
+    except Exception as exc:  # noqa: BLE001 -- perception degrades, boot does not
+        logger.warning("[VisionCortex] Frame pipeline unavailable: %s", exc)
+        return False
+
 
 async def _safe_say(event_type: str, data: dict) -> None:
     """Voice narration for vision events. Dynamically builds message from event data."""

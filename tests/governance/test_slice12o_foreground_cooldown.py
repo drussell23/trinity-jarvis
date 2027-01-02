@@ -607,9 +607,9 @@ def test_ast_pin_cooldown_decision_frozen() -> None:
     pytest.fail("CooldownDecision class not found")
 
 
-def test_ast_pin_sleep_cooldown_uses_asyncio_sleep() -> None:
-    """sleep_cooldown MUST use asyncio.sleep (cancellation-aware).
-    A refactor to time.sleep would re-introduce the wedge."""
+def test_ast_pin_sleep_cooldown_never_blocks_the_loop() -> None:
+    """sleep_cooldown MUST wait on the loop (cancellation-aware) and hear a
+    shutdown. A refactor to time.sleep would re-introduce the wedge."""
     tree = _load_ast(_FC_PATH)
     for node in ast.walk(tree):
         if not isinstance(node, ast.AsyncFunctionDef):
@@ -617,7 +617,7 @@ def test_ast_pin_sleep_cooldown_uses_asyncio_sleep() -> None:
         if node.name != "sleep_cooldown":
             continue
         src = ast.unparse(node)
-        assert "asyncio.sleep" in src
+        assert "await _asked_within(cooperative_shutdown.wait_async()" in src
         # No blocking time.sleep
         for sub in ast.walk(node):
             if isinstance(sub, ast.Call) and \

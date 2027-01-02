@@ -9,6 +9,9 @@ from backend.core import spend_ledger as sl
 from backend.core import task_budget
 from backend.core.ouroboros.governance import paid_lanes
 from scripts.benchmarks.sight import budget
+from backend.core.spend_allowance import Allowance
+
+UNLIMITED = Allowance(*[float("inf")] * 5, 0.0)
 
 MODEL = "claude-haiku-5-5"
 
@@ -19,7 +22,8 @@ def ledger(tmp_path, monkeypatch):
     monkeypatch.setattr(sl, "ledger_path", lambda: path)
     for env in ("JARVIS_CLAUDE_ENABLED", "JARVIS_PROVIDER_CLAUDE_DISABLED", paid_lanes.MASTER_ENV):
         monkeypatch.delenv(env, raising=False)
-    monkeypatch.setenv("JARVIS_CLAUDE_DAILY_CAP_USD", "1000")     # the day's cap is not what is tested here
+    monkeypatch.setenv("JARVIS_CLAUDE_DAILY_CAP_USD", "1000")     # neither the day's cap nor the
+    monkeypatch.setattr("backend.core.spend_allowance.current", lambda: UNLIMITED)    # allowance is what is tested here
     yield path
     asyncio.run(sl.close_ledger())
 

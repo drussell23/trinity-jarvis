@@ -280,7 +280,7 @@ class InteractiveRepairLoop:
                 from datetime import datetime, timedelta, timezone
                 deadline = datetime.now(timezone.utc) + timedelta(seconds=_micro_timeout_s())
                 from backend.core.ouroboros.governance.metered_claude import purpose
-                with purpose("micro_repair"):            # asked as its own tier (claude_lane.jobs)
+                with purpose("micro_repair", after_a_failed_check=True):         # asked as its own tier (claude_lane.jobs)
                     raw = await self._provider.plan(prompt, deadline)
                 fix = self._parse_micro_fix(raw, file_path, current, window=self._window(current, err))
             except Exception as exc:

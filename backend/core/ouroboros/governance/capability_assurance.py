@@ -508,6 +508,32 @@ def record_degradation(ctx: Any, verdict: "CapabilityVerdict") -> None:
 # ---------------------------------------------------------------------------
 
 
+def _preflight_checks(files: Sequence[str], symbols: Sequence[str], require_symbols: bool) -> Dict[str, Tuple[bool, str]]:
+    """Each precondition of full capability: whether it holds, and the flag or the finding behind it."""
+    from backend.core.ouroboros.governance.providers import single_file_diff_schema_enabled  # noqa: PLC0415
+    from backend.core.ouroboros.governance.remote_push_guard import airgap_engaged  # noqa: PLC0415
+    from backend.core.ouroboros.governance.target_symbol_resolver import holds_symbols  # noqa: PLC0415
+    return {
+        # FALSE means every candidate is a whole-file re-emission: the fidelity
+        # ceiling, and where the mangle lives.
+        "diff_schema": (bool(single_file_diff_schema_enabled()), "JARVIS_SINGLE_FILE_DIFF_SCHEMA_ENABLED"),
+        # Off, the parent-inheritance path engages only when an authoritative
+        # multi-node PLAN DAG drives it.
+        "fanout": (_flag("JARVIS_WAVE3_PARALLEL_DISPATCH_ENABLED"), "JARVIS_WAVE3_PARALLEL_DISPATCH_ENABLED"),
+        # Without a declared symbol a hallucinated no-op cannot be refused:
+        # there is nothing the candidate is required to have CHANGED. A
+        # document has no symbols to declare.
+        "declared_symbols": (bool(symbols) or not require_symbols or (bool(files) and not any(map(holds_symbols, files))),
+                             f"{len(symbols)} declared" if symbols else "NONE declared"),
+        # A PRECONDITION of the diff schema (single_file_diff_requested
+        # refuses len(target_files) != 1).
+        "single_file_scope": (len(files) == 1, f"{len(files)} target file(s)"),
+        # An op that can reach origin from an interactive session is not the
+        # op the operator asked for.
+        "airgap": (bool(airgap_engaged()), "JARVIS_REMOTE_PUSH_AIRGAP"),
+    }
+
+
 def preflight_verdict(
     *,
     target_files: Sequence[str] = (),
@@ -522,60 +548,18 @@ def preflight_verdict(
     try:
         files = tuple(str(f) for f in (target_files or ()) if str(f).strip())
         symbols = tuple(str(s) for s in (target_symbols or ()) if str(s).strip())
-
-        checks: Dict[str, bool] = {}
-        detail: Dict[str, str] = {}
-
-        # 1. The output schema. FALSE means every candidate is a whole-file
-        #    re-emission — the fidelity ceiling, and where the mangle lives.
-        from backend.core.ouroboros.governance.providers import (  # noqa: PLC0415
-            single_file_diff_schema_enabled,
-        )
-        checks["diff_schema"] = bool(single_file_diff_schema_enabled())
-        detail["diff_schema"] = "JARVIS_SINGLE_FILE_DIFF_SCHEMA_ENABLED"
-
-        # 2. The L3 fan-out. Off, the parent-inheritance path engages only
-        #    when an authoritative multi-node PLAN DAG drives it.
-        checks["fanout"] = _flag("JARVIS_WAVE3_PARALLEL_DISPATCH_ENABLED")
-        detail["fanout"] = "JARVIS_WAVE3_PARALLEL_DISPATCH_ENABLED"
-
-        # 3. The AST-signature anchor: a goal that declares no symbol cannot
-        #    have a hallucinated no-op refused, because there is nothing the
-        #    candidate is required to have CHANGED.
-        checks["declared_symbols"] = bool(symbols) or not require_symbols
-        detail["declared_symbols"] = (
-            f"{len(symbols)} declared" if symbols else "NONE declared"
-        )
-
-        # 4. Single-file scope is a PRECONDITION of the diff schema
-        #    (single_file_diff_requested refuses len(target_files) != 1).
-        checks["single_file_scope"] = len(files) == 1
-        detail["single_file_scope"] = f"{len(files)} target file(s)"
-
-        # 5. The air-gap is a capability too — an op that can reach origin
-        #    from an interactive session is not the op the operator asked for.
-        from backend.core.ouroboros.governance.remote_push_guard import (  # noqa: PLC0415
-            airgap_engaged,
-        )
-        checks["airgap"] = bool(airgap_engaged())
-        detail["airgap"] = "JARVIS_REMOTE_PUSH_AIRGAP"
-
-        failed = sorted(k for k, v in checks.items() if not v)
+        found = _preflight_checks(files, symbols, require_symbols)
+        checks = {name: held for name, (held, _) in found.items()}
+        detail = {name: why for name, (_, why) in found.items()}
+        failed = sorted(name for name, held in checks.items() if not held)
         if failed:
-            return CapabilityVerdict(
-                False,
-                "degraded: " + ", ".join(
-                    f"{k} ({detail.get(k, '')})" for k in failed
-                ),
-                checks, detail,
-            )
+            said = "degraded: " + ", ".join(f"{name} ({detail[name]})" for name in failed)
+            return CapabilityVerdict(False, said, checks, detail)
         return CapabilityVerdict(True, "full capability", checks, detail)
     except Exception as exc:  # noqa: BLE001
         # An assurance that cannot run is itself a failure — fail CLOSED.
         logger.warning("[CapabilityAssurance] preflight degraded: %r", exc)
-        return CapabilityVerdict(
-            False, f"assurance_unavailable:{type(exc).__name__}",
-        )
+        return CapabilityVerdict(False, f"assurance_unavailable:{type(exc).__name__}")
 
 
 # ---------------------------------------------------------------------------

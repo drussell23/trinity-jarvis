@@ -25,6 +25,7 @@ from backend.core import spend_estimate as se
 from backend.core import spend_ledger as sl
 from backend.core import voice_brain_lane as lane
 from backend.core.ouroboros.governance import candidate_generator as cg
+from backend.core.ouroboros.governance import claude_circuit_breaker as ccb
 from backend.core.ouroboros.governance import economic_admission as ea
 from backend.core.ouroboros.governance import metered_claude as mc
 from backend.core.ouroboros.governance import paid_lanes
@@ -34,12 +35,15 @@ from backend.core.ouroboros.governance.phase_runners.generate_runner import econ
 M = 1_000_000
 SONNET, GLM = "claude-sonnet-5-5", "zai-org/GLM-5.3"
 WORDS = [{"role": "user", "content": "x" * 4000}]
+SAFETY = 1.25                           # allocator.reserve_safety_factor
 COLD_OUTPUT = 3072                      # allocator.cold_start: 2048 tokens x 1.5
 
 
 @pytest.fixture(autouse=True)
 def gates(tmp_path, monkeypatch):
     path = tmp_path / "spend" / "ledger.db"
+    ccb.reset_singleton_for_tests()                          # another test may have left Claude's breaker open
+    monkeypatch.setenv("JARVIS_DW_SURFACE_HEALTH_PATH", str(tmp_path / "dw_surface_health.json"))
     monkeypatch.setattr(sl, "ledger_path", lambda: path)
     for env in ("JARVIS_CLAUDE_DAILY_CAP_USD", "JARVIS_DW_DAILY_CAP_USD", "JARVIS_CLAUDE_ENABLED", "JARVIS_DW_ENABLED",
                 paid_lanes.MASTER_ENV, "JARVIS_PROVIDER_CLAUDE_DISABLED", "JARVIS_PROVIDER_DOUBLEWORD_DISABLED"):
@@ -101,7 +105,7 @@ PROMPT = lane.prompt_ceiling_tokens(WORDS)
 def test_cold_start_holds_the_policy_prior_widened_not_the_output_cap():
     paid = run(call(output=300))
     assert (paid.estimate.basis, paid.estimate.output_tokens) == (se.PRIOR, COLD_OUTPUT)
-    assert paid.hold.reserved_usd == pytest.approx(glm(PROMPT, COLD_OUTPUT))
+    assert paid.hold.reserved_usd == pytest.approx(SAFETY * glm(PROMPT, COLD_OUTPUT))
     assert paid.estimate.ceiling_usd == pytest.approx(glm(PROMPT, 16000)) and paid.hold.reserved_usd < paid.estimate.ceiling_usd
 
 
@@ -120,7 +124,7 @@ def test_a_class_with_history_is_held_at_the_policy_quantile_of_what_it_reported
     paid = run(scenario())
     assert paid.estimate.basis == "calibrated:class" and paid.estimate.samples == 10
     assert paid.estimate.output_tokens == 900            # the 0.9 quantile (nearest rank), not the max or the mean
-    assert paid.hold.reserved_usd == pytest.approx(glm(PROMPT, 900))
+    assert paid.hold.reserved_usd == pytest.approx(SAFETY * glm(PROMPT, 900))
 
 
 def test_too_little_history_is_still_cold(monkeypatch):
@@ -563,7 +567,7 @@ def test_when_no_lane_can_be_paid_for_it_ends_typed_once_and_blames_no_provider(
         (ea.ALLOWANCE_INSUFFICIENT, "doubleword", GLM), (ea.ALLOWANCE_INSUFFICIENT, "claude", SONNET)]
     assert refused.value.refusal.model == GLM and "$0.0005 left" in refused.value.operator_message
     assert refused.value.refusals[0].needed_usd == pytest.approx(
-        glm(lane.prompt_ceiling_tokens({"messages": WORDS}), COLD_OUTPUT))
+        SAFETY * glm(lane.prompt_ceiling_tokens({"messages": WORDS}), COLD_OUTPUT))
     assert "all_providers_exhausted" not in str(refused.value)
     assert (stack.dw.calls, stack.claude.calls) == (1, 1)                # asked once each: no retry storm
     assert stack.untouched() and rows(gates) == []                       # nothing held, nothing sent

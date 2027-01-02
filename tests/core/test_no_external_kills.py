@@ -143,6 +143,12 @@ def test_no_kill_names_an_app_jarvis_does_not_own():
         assert not any(b in word for b in banned for word in command), (site, command)
 
 
+def test_nothing_removes_what_the_users_programs_share():
+    """``ipcrm`` takes System V semaphores, shared memory and queues away from whoever uses them. Five places ran it on
+    everything of the user's at start-up, shutdown and under memory pressure; JARVIS makes none of these (2027-01-01)."""
+    assert [rel for rel, _ in _sources(("ipcrm",))] == []
+
+
 def test_the_detector_sees_every_call_shape():
     """What the ledger is checked against: a kill in each shape is found, and
     a kill only named in a string (a blocklist, a message) is not."""

@@ -48,6 +48,7 @@ from tests.governance.phase_runner import (  # noqa: E402
     test_generate_runner_parity as _np,
     test_slice4b_runner_parity as _sp,
 )
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 
 # ===========================================================================

@@ -25,11 +25,20 @@ DECLARATION handed to it (:class:`Sense`):
 MODE
 ----
 ``senses.mode`` in the policy file is the operator's: ``observe`` (clusters
-are found and reported -- :attr:`SenseSensor.findings`, the log -- and
-NOTHING is proposed), ``propose`` and ``act`` (proposals are routed; what may
-then run unattended is the Sentinel's ceiling, not this module's). A mode
+are found and reported -- :attr:`SenseSensor.findings`, the log -- what each
+would have proposed is written down (``sense_shadow``), and NOTHING is
+proposed), ``propose`` (proposals are routed; what may then run
+unattended is the Sentinel's ceiling, not this module's) and ``act``. A mode
 that does not hold is ``observe``, said once: the engine fails toward doing
 less.
+
+THE ACT LOCK: ``act`` is in force only with an owner scope the owner
+authority verified (North Star 1: "Autonomous ``act`` is locked behind Item
+6"; the ladder "tops out at ``propose`` until then"). Item 6a's signed scope
+is not built, so nothing can verify one: a declared ``act`` is ``propose``,
+said once in the log and wherever the mode is shown (``/senses``, the
+cockpit's header). :func:`mode_in_force` alone decides it, and its
+``owner_scope`` is the ONE seam a verified scope will come through.
 
 A sense whose own policy does not hold proposes nothing (its ``policy()``
 returns None and says why). The loop NEVER raises, and polls at the sense's
@@ -68,6 +77,12 @@ logger = logging.getLogger("Ouroboros.SenseSensor")
 OBSERVE, PROPOSE, ACT = "observe", "propose", "act"
 MODES = (OBSERVE, PROPOSE, ACT)
 
+#: No owner scope is verified: what :func:`mode_in_force` is given until Item 6a's
+#: signed scope exists. Nothing in this module can make it True.
+NO_OWNER_SCOPE = False
+#: Why a declared ``act`` is not in force: said once in the log, and wherever the mode is shown.
+ACT_CAPPED = "act is declared, capped at propose: no owner scope is verified, Item 6a is not built"
+
 #: The sense sensors of this process (``/senses`` reads them); a sensor dropped is forgotten.
 _LIVE: "weakref.WeakSet[SenseSensor]" = weakref.WeakSet()
 
@@ -81,19 +96,56 @@ def _say_once(problem: str) -> None:
         logger.warning("[SenseSensor] %s", problem)
 
 
-def mode() -> str:
-    """``senses.mode``: what a sense sensor may do with what it finds. Not in
-    the policy, unreadable or not a mode: ``observe`` (said once). NEVER raises."""
+def mode_in_force(declared: Any, owner_scope: bool = NO_OWNER_SCOPE) -> str:
+    """Which mode is in force for a *declared* ``senses.mode``. Pure.
+
+    ``act`` is in force only when *owner_scope* is True: the owner authority
+    verified a scope (module docstring, THE ACT LOCK). Nothing passes one yet
+    and nothing here verifies one, so ``act`` is ``propose``. A value that is
+    not a mode is ``observe``, the strictest."""
+    found = declared.strip().lower() if isinstance(declared, str) else ""
+    if found not in MODES:
+        return OBSERVE
+    if found == ACT and owner_scope is not True:
+        return PROPOSE
+    return found
+
+
+def declared_mode() -> Optional[str]:
+    """``senses.mode`` as the policy says it (trimmed, lower case; "" when it
+    is not there). None when the policy cannot be read, said once. NEVER raises."""
     try:
         from backend.core import policy_file
-        declared = str((policy_file.section("senses") or {}).get("mode") or "").strip().lower()
+        return str((policy_file.section("senses") or {}).get("mode") or "").strip().lower()
     except Exception as exc:  # noqa: BLE001
         _say_once(f"senses.mode could not be read ({type(exc).__name__}): observing only")
-        return OBSERVE
-    if declared not in MODES:
+        return None
+
+
+def _is_capped(declared: Optional[str], found: str) -> bool:
+    """Was ``act`` declared, and is *found* -- the mode in force -- less?"""
+    return declared == ACT and found != ACT
+
+
+def capped() -> str:
+    """Why the declared mode is not the one in force (:data:`ACT_CAPPED`), for
+    whatever shows the mode; "" when nothing caps it. NEVER raises."""
+    declared = declared_mode()
+    return ACT_CAPPED if _is_capped(declared, mode_in_force(declared)) else ""
+
+
+def mode() -> str:
+    """The mode in force (:func:`mode_in_force` of ``senses.mode``): what a
+    sense sensor may do with what it finds. Not in the policy, unreadable or
+    not a mode: ``observe``; a capped ``act``: ``propose``. Each is said once.
+    NEVER raises."""
+    declared = declared_mode()
+    found = mode_in_force(declared)
+    if declared is not None and declared not in MODES:
         _say_once(f"senses.mode is {declared!r}, not one of {', '.join(MODES)}: observing only")
-        return OBSERVE
-    return declared
+    elif _is_capped(declared, found):
+        _say_once(f"senses.mode: {ACT_CAPPED}")
+    return found
 
 
 def settle_s() -> float:
@@ -303,6 +355,24 @@ class SenseSensor:
                 "enabled": bool(found and found.get("enabled")), "mode": self.last_mode or mode(),
                 "last_pass": self.last_pass, "woken_by": self.woken_by, "findings": list(self.findings), "proposed": dict(self.proposed)}
 
+    async def _found(self, clusters: Sequence[SenseCluster], records: Sequence[Any], found: Mapping[str, Any]) -> None:
+        """What a pass found, reported, and said on the event spine under each
+        finding's ``f-N`` (``sense_findings``), whatever the mode."""
+        sense = self.sense
+        self.findings = [{"sense": sense.name, "fingerprint": c.fingerprint, "rank": round(c.rank, 3),
+                          "recurrence": c.recurrence, "sessions": len(c.sessions),
+                          "said": sense.describe(c)} for c in clusters]
+        from backend.core.ouroboros.governance import sense_findings
+        await asyncio.to_thread(sense_findings.note, sense, clusters, records, found)
+
+    async def _observed(self, clusters: Sequence[SenseCluster], records: Sequence[Any], found: Mapping[str, Any]) -> None:
+        """An observing pass: each finding is reported, and what it would have
+        proposed is written down (``sense_shadow``). Nothing is routed."""
+        for finding in self.findings:
+            logger.info("[SenseSensor] observed (%s, not proposed): %s", self.last_mode, finding["said"])
+        from backend.core.ouroboros.governance import sense_shadow
+        await asyncio.to_thread(sense_shadow.note, self.sense, clusters, records, found, root=self._root, repo=self._repo)
+
     async def scan_once(self) -> List[str]:
         """One pass: the routed results (``inboxed``, ``duplicate``, ...). NEVER
         raises, but for a cancellation (a ``BaseException``: no handler here holds it)."""
@@ -319,17 +389,15 @@ class SenseSensor:
         try:
             found_clusters = sense.clusters(records, found)
             self.last_mode, self.last_pass = mode(), time.time()
-            self.findings = [{"sense": sense.name, "fingerprint": c.fingerprint, "rank": round(c.rank, 3),
-                              "recurrence": c.recurrence, "sessions": len(c.sessions),
-                              "said": sense.describe(c)} for c in found_clusters]
+            await self._found(found_clusters, records, found)
             if not proposes(self.last_mode):
-                for finding in self.findings:
-                    logger.info("[SenseSensor] observed (%s, not proposed): %s", self.last_mode, finding["said"])
+                await self._observed(found_clusters, records, found)
             else:
                 from backend.core.ouroboros.governance import sense_provenance
-                from backend.core.ouroboros.governance.autonomy.proposal_inbox import route_proposal
+                from backend.core.ouroboros.governance.autonomy.proposal_inbox import DUPLICATE, route_proposal
                 for cluster in found_clusters:
-                    if len(results) >= found["max_proposals"]:
+                    # One already in the inbox takes no place: the next finding has its turn.
+                    if sum(r != DUPLICATE for r in results) >= found["max_proposals"]:
                         break
                     proposal = await asyncio.to_thread(sense.proposal, cluster, found)
                     if proposal is None:
@@ -465,5 +533,6 @@ def live() -> List[SenseSensor]:
     return sorted(_LIVE, key=lambda s: s.sense.name)
 
 
-__all__ = ["ACT", "MODES", "OBSERVE", "PROPOSE", "PlacedCluster", "Sense", "SenseCluster", "SenseSensor",
-           "clustered", "fix_target", "live", "mode", "proposes", "saturating_score", "settle_s", "split_place"]
+__all__ = ["ACT", "ACT_CAPPED", "MODES", "NO_OWNER_SCOPE", "OBSERVE", "PROPOSE", "PlacedCluster", "Sense",
+           "SenseCluster", "SenseSensor", "capped", "clustered", "declared_mode", "fix_target", "live", "mode",
+           "mode_in_force", "proposes", "saturating_score", "settle_s", "split_place"]

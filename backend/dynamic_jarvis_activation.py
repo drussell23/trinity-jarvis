@@ -19,6 +19,10 @@ import numpy as np
 from dataclasses import dataclass
 from enum import Enum
 import psutil
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
 
@@ -243,7 +247,7 @@ class DynamicJARVISActivation:
             len(self.available_capabilities) / 20,  # Normalized
             self.performance_tracker['recovery_success'] / max(1, self.performance_tracker['recovery_success'] + 1),
             0.0,  # native accelerator: none (slot kept, the model takes 20 inputs)
-            psutil.cpu_percent() / 100,
+            machine_cpu_percent() / 100,
             psutil.virtual_memory().percent / 100,
             time.time() % 3600 / 3600,  # Hour of day normalized
             1.0,  # Always-on feature
@@ -374,10 +378,10 @@ class DynamicJARVISActivation:
         try:
             # Dynamic initialization based on service name
             if service_name == 'voice_engine':
-                # Try to initialize voice components
-                from voice.ml_enhanced_voice_system import MLEnhancedVoiceSystem
-                engine = MLEnhancedVoiceSystem()
-                health.capabilities = ['voice_recognition', 'wake_word_detection', 'ml_enhancement']
+                # The voice engine is the speech-to-text router
+                from voice.hybrid_stt_router import get_hybrid_router
+                get_hybrid_router()
+                health.capabilities = ['voice_recognition']
                 health.health_score = 1.0
                 
             elif service_name == 'ml_processor':

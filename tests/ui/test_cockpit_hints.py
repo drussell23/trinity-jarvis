@@ -10,9 +10,9 @@ import pytest
 
 from backend.core.ouroboros.ui import cockpit_sources
 from backend.core.ouroboros.ui.cockpit_hints import (
-    LEFT_RULES, RIGHT_RULES, agent_lines, hint_state, pause_targets, ranked, tree_shown,
+    LEFT_RULES, RIGHT_RULES, agent_lines, hint_state, pause_targets, ranked, tab_title, tree_shown,
 )
-from backend.core.ouroboros.ui.cockpit_render import RESULT_COL, TEXT_COL, cells, hint_line, plain, render_live
+from backend.core.ouroboros.ui.cockpit_render import RESULT_COL, TEXT_COL, _beside_an_alert, cells, hint_line, plain, render_live
 from backend.core.ouroboros.ui.cockpit_view_model import (
     CockpitViewModel, ExecutionNode, HintFacts, HintPriority, Money, OpView, with_status,
 )
@@ -48,12 +48,12 @@ def test_the_policy_file_declares_the_order():
 
 ROWS = [
     ("idle", _vm(backlog=4, hints={"senses_watched": 5}), "left",
-     ("? for shortcuts",), ("watching 5 senses", "4 in backlog")),
-    ("working", _vm(ops=LIVE[:1]), "left", ("esc to steer", "ctrl+o to expand"), ("1 op",)),
+     ("watching for work", "? for help"), ()),
+    ("working", _vm(ops=LIVE[:1]), "left", ("esc to steer", "ctrl+o for details"), ("1 job",)),
     ("agents", _vm(ops=TREE_OPS, workers=WORKERS, backlog=4), "left",
-     ("↓ to view agents", "esc to steer"), ("5 agents", "4 in backlog")),
+     ("↓ to view agents", "esc to steer"), ("5 agents",)),
     ("jarvis_listening", _vm(hints={"talking": True}), "left", ("JARVIS is listening",), ("Hearing live",)),
-    ("needs_you", _vm(hints={"needs_you": 1}), "left", ("1 needs you", "tab to review"), None),
+    ("needs_you", _vm(hints={"needs_you": 1}), "left", ("1 thing needs you", "tab to see it"), None),
     ("away", _vm(hints={"away_landed": 2, "away_needs_you": 1}), "left",
      ("while you were away: 2 landed", "1 needs you"), None),
     ("autonomous_spent", _vm(hints={"autonomous_spent_resumes": "00:00"}), "right",
@@ -83,15 +83,15 @@ def test_the_policy_names_every_state_and_no_other():
 
 
 def test_one_of_each_is_singular():
-    assert hint_state(_vm(ops=LIVE[:1]))[3] == ("1 op",)
+    assert hint_state(_vm(ops=LIVE[:1]))[3] == ("1 job",)
     assert hint_state(_vm(hints={"memory_shed": 1}))[3] == ("memory tight", "1 optional part shed")
-    assert hint_state(_vm(hints={"senses_watched": 1}))[3] == ("watching 1 sense",)
+    assert hint_state(_vm(expanded=True, hints={"senses_watched": 1}))[3] == ("watching 1 sense",)
 
 
 def test_an_unknown_fact_shows_nothing():
     """A source that could not answer leaves its fact at the default: no
     invented figure (L1)."""
-    assert hint_state(_vm()) == ("idle", ("? for shortcuts",), "", ())
+    assert hint_state(_vm()) == ("idle", ("watching for work", "? for help"), "", ())
 
 
 # -- priority: the policy's order, alerts never hidden ------------------------------
@@ -159,8 +159,8 @@ def test_the_tree_shows_for_enough_ops_or_parallel_workers(ops, workers, min_ops
 
 def test_the_order_is_the_policys_not_the_codes():
     flipped = HintPriority(left=("idle", "needs_you"), right=("idle", "credit_low"))
-    _, left, _, right = hint_state(_vm(priority=flipped, backlog=4, hints={"needs_you": 1, "credit_low": "x"}))
-    assert left == ("? for shortcuts",) and right == ("4 in backlog",)
+    _, left, _, right = hint_state(_vm(priority=flipped, expanded=True, backlog=4, hints={"needs_you": 1, "credit_low": "x"}))
+    assert left == ("watching for work", "? for help") and right == ("4 in backlog",)
 
 
 def test_a_state_the_policy_forgets_still_shows_after_the_named_ones():
@@ -189,13 +189,43 @@ def test_routine_states_are_not_counted_as_alerts():
 def test_the_badge_survives_a_narrow_line():
     vm = _vm(hints={"credit_low": "top up in Console", "memory_shed": 2})
     assert "+1 alert" in plain(hint_line(vm, 40))
+    assert "? for help" in plain(hint_line(vm, 120))                   # with room for both, both
+
+
+def test_an_alert_takes_only_the_room_it_needs():
+    vm = _vm(hints={"memory_shed": 2})                                # "memory tight · 2 optional parts shed" is 36 cells
+    shown = lambda width: plain(hint_line(vm, width)).split("memory")[0].strip()
+    assert shown(2 + 30 + 2 + 36) == "watching for work · ? for help"
+    assert shown(2 + 30 + 2 + 35) == "watching for work"
+    assert plain(hint_line(vm, 2 + 17 + 2 + 36)).startswith("  watching for work ")
+    assert plain(hint_line(vm, 2 + 17 + 2 + 35)).strip() == "memory tight · 2 optional parts shed"
+
+
+def test_an_alert_is_owed_room_for_its_first_two_fields_alone():
+    assert _beside_an_alert(("left", "more"), ("aaaa", "bbbb", "cccc"), 4 + 2 + 11) == ("left",)
+    assert _beside_an_alert(("left", "more"), ("aaaa", "bbbb", "cccc"), 4 + 2 + 10) == ()
+
+
+def test_a_goal_uses_all_the_room_its_row_has():
+    row = plain(agent_lines(_vm(ops=(dataclasses.replace(TREE_OPS[0], say="x" * 400), TREE_OPS[1])), 100, NOW)[1])
+    assert cells(row) == 100 and "x…   checking" in row
+
+
+def test_what_needs_you_never_gives_way():
+    vm = _vm(hints={"needs_you": 1, "memory_shed": 2})
+    assert plain(hint_line(vm, 40)).startswith("  1 thing needs you · tab to see it")
+
+
+def test_a_narrow_line_cuts_what_is_no_alert_from_the_right():
+    vm = _vm(hints={"today": Money(0.34, 3.0)})
+    assert plain(hint_line(vm, 40)) == "  watching for work · ? for help"
 
 
 def test_the_mode_leads_only_off_its_resting_rung():
     resting = _vm(mode="safe_auto", resting_mode="safe_auto", hints={"needs_you": 1})
     moved = _vm(mode="explore", resting_mode="safe_auto", hints={"needs_you": 1})
-    assert hint_state(resting)[1][0] == "1 needs you"
-    assert hint_state(moved)[1][:3] == ("explore", "shift+tab to cycle", "1 needs you")
+    assert hint_state(resting)[1][0] == "1 thing needs you"
+    assert hint_state(moved)[1][:3] == ("explore", "shift+tab to cycle", "1 thing needs you")
 
 
 # -- the line: amber, cut at field boundaries ------------------------------------
@@ -232,8 +262,19 @@ def test_one_row_per_op_under_a_blank_line_collapsed():
     assert lines[0] == () and len(lines) == 3
     first = plain(lines[1])
     assert first.startswith(" " * TEXT_COL + "⏺ o-82  Body · move redaction off the event loop · 3 workers")
-    assert first.endswith("verifying · 1m 10s") and cells(first) == 90
+    assert first.endswith("checking · 1m 10s") and cells(first) == 90
     assert plain(lines[2]).rstrip().endswith("planning · 22s")
+
+
+@pytest.mark.parametrize("width,rows", [(40, 3), (60, 2), (100, 1), (120, 1)])
+def test_a_long_goal_is_cut_to_its_row_until_it_is_selected(width, rows):
+    wordy = dataclasses.replace(TREE_OPS[0], say="word " * 80)
+    vm = _vm(ops=(wordy,), workers=WORKERS)
+    shown = [plain(line) for line in agent_lines(vm, width, NOW)[1:]]
+    assert len(shown) <= rows and all(cells(row) <= width for row in shown)
+    assert "word… · 3 workers" in " ".join(" ".join(shown).split()) and ("checking · 1m 10s" in shown[0]) is (rows < 3)
+    chosen = agent_lines(dataclasses.replace(vm, agent_cursor="o-82"), width, NOW)
+    assert " ".join(map(plain, chosen)).count("word") == 80
 
 
 def test_each_row_names_the_sense_that_started_it():
@@ -245,7 +286,7 @@ def test_the_selected_row_opens_its_workers_nested():
     lines = agent_lines(_tree(agent_cursor="o-82"), 90, NOW)
     texts = [plain(line) for line in lines[1:]]
     assert lines[1][0][0] == "agent.selected" and lines[-1][0][0] == "glyph"
-    assert texts[1].startswith(" " * RESULT_COL + "⎿ w-1  stream 1") and texts[1].rstrip().endswith("weaving · 10s")
+    assert texts[1].startswith(" " * RESULT_COL + "⎿ w-1  stream 1") and texts[1].rstrip().endswith("writing the change · 10s")
     assert texts[2].startswith(" " * RESULT_COL + "⎿ w-2")
     assert texts[3].startswith(" " * (RESULT_COL + 2) + "⎿ w-3  subagent")
     assert texts[4].lstrip().startswith("⏺ o-83")
@@ -258,7 +299,7 @@ def test_ops_without_workers_draw_no_tree():
 
 
 def test_without_a_clock_the_time_is_left_out():
-    assert plain(agent_lines(_tree(), 100)[1]).rstrip().endswith("verifying")
+    assert plain(agent_lines(_tree(), 100)[1]).rstrip().endswith("checking")
 
 
 @pytest.mark.parametrize("width", range(16, 100, 3))
@@ -269,13 +310,21 @@ def test_rows_fit_and_wrap_at_their_text(width):
 
 def test_when_narrow_the_doing_part_goes_before_the_purpose_is_cut():
     rows = " ".join(plain(line).strip() for line in agent_lines(_tree(), 30, NOW)[1:])
-    assert "verifying" not in rows and "move redaction off the event loop" in rows
+    assert "checking" not in rows and "move redaction off the event loop" in rows
 
 
 def test_the_tree_is_drawn_under_the_hint_line():
     live = [plain(line) for line in render_live(_tree(), 90, now=NOW)]
     hint = next(i for i, t in enumerate(live) if "↓ to view agents" in t)
     assert [i for i, t in enumerate(live) if "⏺ o-8" in t and i > hint] == [hint + 2, hint + 3]
+
+
+def test_a_terminal_that_draws_its_own_prompt_keeps_the_whole_tree():
+    whole = render_live(_tree(), 90, now=NOW)
+    at = next(i for i, line in enumerate(whole) if any(style == "prompt" for style, _ in line))
+    bare = render_live(_tree(), 90, now=NOW, prompt=False)
+    assert bare == whole[:at] + whole[at + 2:]                 # the input and its closing rule, nothing else
+    assert len(whole[at + 2:]) == 4                            # the hint line, a blank, a row per op
 
 
 # -- pause cascades -----------------------------------------------------------------
@@ -322,9 +371,27 @@ def test_the_source_never_raises_when_the_file_cannot_be_read(monkeypatch):
 def test_a_raw_phase_name_reads_as_its_verb():
     node = ExecutionNode("w-9", say="look around", phase="CONTEXT_EXPANSION", started_at=165.0)
     vm = _vm(ops=TREE_OPS[:1], workers={"o-82": (node, ExecutionNode("w-10"))}, agent_cursor="o-82")
-    assert plain(agent_lines(vm, 90, NOW)[2]).rstrip().endswith("gathering · 5s")
+    assert plain(agent_lines(vm, 90, NOW)[2]).rstrip().endswith("reading the code · 5s")
 
 
 def test_a_finished_op_leaves_the_tree():
     done = dataclasses.replace(TREE_OPS[1], state="completed")
     assert [n.ref for n in _vm(ops=(TREE_OPS[0], done), workers=WORKERS).execution_tree] == ["o-82"]
+
+
+
+# -- the tab's title (spec §14 row 18, §15 feature 3) --------------------------------------------------------
+
+
+@pytest.mark.parametrize("root, ops, needs, want", [
+    ("/work/jarvis", (), 0, "O+V · jarvis"),
+    ("", (), 0, "O+V"),
+    ("/work/jarvis/", LIVE[:1], 0, "O+V · jarvis · 1 job"),
+    ("/work/jarvis", LIVE, 0, "O+V · jarvis · 2 jobs"),
+    ("/work/jarvis", LIVE[:1], 1, "● O+V · jarvis · 1 job · 1 needs you"),
+    ("/work/jarvis", (), 3, "● O+V · jarvis · 3 needs you"),
+    ("C:\\work\\jarvis\\", (), 0, "O+V · jarvis"),                # the daemon's path, read on another system
+])
+def test_the_tab_says_who_where_and_what_waits(root, ops, needs, want):
+    vm = dataclasses.replace(_vm(ops=ops, hints={"needs_you": needs}), repo_root=root)
+    assert tab_title(vm) == want

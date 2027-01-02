@@ -209,7 +209,12 @@ def test_with_no_identity_the_product_stays_ad_hoc_untouched(tmp_path: Path, mon
 
 def test_the_audio_daemon_is_signed_as_the_identifier_its_keychain_item_trusts() -> None:
     assert nb.audio_daemon().signing_identifier == "jarvis-audiod"
-    assert all(not nb.ARTIFACTS[n]().signing_identifier for n in nb.ARTIFACTS if n != "jarvis-audiod")
+
+
+def test_only_the_daemons_macos_gives_permissions_to_are_signed_each_as_itself() -> None:
+    """A build signed otherwise is another program to macOS: its permissions would be asked for again."""
+    signed = {n: nb.ARTIFACTS[n]().signing_identifier for n in nb.ARTIFACTS if nb.ARTIFACTS[n]().signing_identifier}
+    assert signed == {"jarvis-audiod": "jarvis-audiod", "jarvis-sightd": "jarvis-sightd"}
 
 
 def _signed_artifact(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> nb.Artifact:

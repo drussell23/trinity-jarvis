@@ -119,7 +119,7 @@ def truth_with(yabai, monkeypatch, listing):
         return None
     source = dt.DesktopTruthSource(ask=ask, watch=Watch(State()), restart=restart)
     monkeypatch.setattr(source, "_heal", lambda status: asyncio.sleep(0))
-    return asyncio.run(source._build(source._generation))
+    return asyncio.run(source._build())
 
 
 def test_with_the_window_manager_down_the_truth_lists_the_window_servers_windows(monkeypatch):

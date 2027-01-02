@@ -181,6 +181,13 @@ def reason(code: object) -> str:
     return entry.replace("{detail}", detail).strip()
 
 
+def source(code: object) -> str:
+    """The kind of signal that started a job, as why it was started; a kind
+    the table does not name is its own words, and none is ""."""
+    key = str(code or "").strip()
+    return str(_table("sources").get(key.lower()) or words(key))
+
+
 def _by_segment(table_name: str, code: object) -> Optional[Tuple[str, str]]:
     """``(entry, detail)`` for the first ``:``-separated segment of ``code``
     the table names, with the rest of the code in words; None when no
@@ -440,5 +447,5 @@ class Repeats:
 __all__ = [
     "PHRASEBOOK_ENV", "REPEAT_MEMORY_ENV", "SENTENCE_CHARS_ENV", "Repeats",
     "because", "count", "gate_choices", "kind", "name_files", "name_path", "opening", "phrase", "phrasebook",
-    "plain", "reason", "say", "sentence_chars", "unspecified", "words",
+    "plain", "reason", "say", "sentence_chars", "source", "unspecified", "words",
 ]

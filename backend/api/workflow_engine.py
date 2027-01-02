@@ -17,6 +17,10 @@ import numpy as np
 from collections import defaultdict, deque
 
 from .workflow_parser import Workflow, WorkflowAction, ActionType
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ImportError:  # started from inside backend/
+    from core.system_telemetry import cpu_percent as machine_cpu_percent
 
 # Import managed executor for clean shutdown
 try:
@@ -743,7 +747,7 @@ class WorkflowExecutionEngine:
         try:
             # Simplified - in production, use proper system metrics
             import psutil
-            return psutil.cpu_percent(interval=0.1) / 100.0
+            return machine_cpu_percent() / 100.0
         except Exception:
             return 0.5  # Default medium load
             

@@ -2432,5 +2432,37 @@
   "year": 2012,
   "title": "CAN with Flexible Data-Rate",
   "venue": "Proceedings of the 13th international CAN Conference (iCC 2012), CAN in Automation; the CiA link was dead on 2026-12-23 and the paper was read through the Internet Archive"
+ },
+ {
+  "key": "necula-1997",
+  "url": "https://doi.org/10.1145/263699.263712",
+  "authors": "Necula, G. C.",
+  "year": 1997,
+  "title": "Proof-Carrying Code",
+  "venue": "Proceedings of the 24th ACM SIGPLAN-SIGACT Symposium on Principles of Programming Languages (POPL ’97), 106–119"
+ },
+ {
+  "key": "huang-1995",
+  "url": "https://doi.org/10.1109/FTCS.1995.466961",
+  "authors": "Huang, Y.; Kintala, C.; Kolettis, N.; Fulton, N. D.",
+  "year": 1995,
+  "title": "Software Rejuvenation: Analysis, Module and Applications",
+  "venue": "Twenty-Fifth International Symposium on Fault-Tolerant Computing, 381–390"
+ },
+ {
+  "key": "forrest-1994",
+  "url": "https://doi.org/10.1109/RISP.1994.296580",
+  "authors": "Forrest, S.; Perelson, A. S.; Allen, L.; Cherukuri, R.",
+  "year": 1994,
+  "title": "Self-Nonself Discrimination in a Computer",
+  "venue": "Proceedings of the 1994 IEEE Computer Society Symposium on Research in Security and Privacy, 202–212"
+ },
+ {
+  "key": "howard-1966",
+  "url": "https://doi.org/10.1109/TSSC.1966.300074",
+  "authors": "Howard, R. A.",
+  "year": 1966,
+  "title": "Information Value Theory",
+  "venue": "IEEE Transactions on Systems Science and Cybernetics 2(1):22–26"
  }
 ]

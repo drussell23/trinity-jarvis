@@ -49,6 +49,10 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Dict, Optional, Union
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
 
@@ -303,11 +307,7 @@ def _get_yabai_detector():
         from backend.vision.yabai_space_detector import get_yabai_detector
         return get_yabai_detector()
     except ImportError:
-        try:
-            from vision.yabai_space_detector import get_yabai_detector
-            return get_yabai_detector()
-        except ImportError:
-            return None
+        return None
 
 
 async def _get_trinity_bridge_adapter():
@@ -435,33 +435,6 @@ async def _shutdown_cross_repo_neural_mesh():
     await shutdown_cross_repo_neural_mesh()
 
 
-async def _get_gcp_hybrid_prime_router():
-    """Lazy import and initialization of GCPHybridPrimeRouter."""
-    try:
-        from backend.core.gcp_hybrid_prime_router import get_gcp_hybrid_prime_router
-        return await get_gcp_hybrid_prime_router()
-    except ImportError:
-        try:
-            from core.gcp_hybrid_prime_router import get_gcp_hybrid_prime_router
-            return await get_gcp_hybrid_prime_router()
-        except ImportError:
-            logger.warning("[Trinity] GCPHybridPrimeRouter not available")
-            return None
-
-
-async def _shutdown_gcp_hybrid_prime_router():
-    """Shutdown GCPHybridPrimeRouter."""
-    try:
-        from backend.core.gcp_hybrid_prime_router import shutdown_gcp_hybrid_prime_router
-    except ImportError:
-        try:
-            from core.gcp_hybrid_prime_router import shutdown_gcp_hybrid_prime_router
-        except ImportError:
-            return
-
-    await shutdown_gcp_hybrid_prime_router()
-
-
 # =============================================================================
 # INITIALIZATION
 # =============================================================================
@@ -570,25 +543,13 @@ async def initialize_trinity(app=None) -> bool:
         except Exception as e:
             logger.warning(f"[Trinity] CrossRepoNeuralMeshBridge failed to start: {e}")
 
-        # Step 9: Start GCPHybridPrimeRouter (intelligent routing)
-        try:
-            hybrid_router = await _get_gcp_hybrid_prime_router()
-            if hybrid_router:
-                logger.info("[Trinity] ✓ GCPHybridPrimeRouter started (cost-aware routing)")
-                if app is not None:
-                    app.state.gcp_hybrid_router = hybrid_router
-            else:
-                logger.warning("[Trinity] GCPHybridPrimeRouter not available")
-        except Exception as e:
-            logger.warning(f"[Trinity] GCPHybridPrimeRouter failed to start: {e}")
-
-        # Step 10: Attach to app state if available
+        # Step 9: Attach to app state if available
         if app is not None:
             app.state.trinity_bridge = bridge
             app.state.trinity_instance_id = JARVIS_INSTANCE_ID
             logger.info("[Trinity] ✓ Attached to FastAPI app.state")
 
-        # Step 11: Register Ghost Display → WebSocket observer (v129.0)
+        # Step 10: Register Ghost Display → WebSocket observer (v129.0)
         register_ghost_display_observer()
 
         _trinity_initialized = True
@@ -653,13 +614,6 @@ async def shutdown_trinity() -> None:
         logger.info("[Trinity] ✓ CrossRepoNeuralMeshBridge stopped")
     except Exception as e:
         logger.warning(f"[Trinity] CrossRepoNeuralMeshBridge shutdown error: {e}")
-
-    # Stop GCPHybridPrimeRouter
-    try:
-        await _shutdown_gcp_hybrid_prime_router()
-        logger.info("[Trinity] ✓ GCPHybridPrimeRouter stopped")
-    except Exception as e:
-        logger.warning(f"[Trinity] GCPHybridPrimeRouter shutdown error: {e}")
 
     # Disconnect bridge
     bridge = _get_reactor_bridge()
@@ -735,7 +689,7 @@ async def _gather_jarvis_state() -> Dict[str, Any]:
     # System metrics
     try:
         import psutil
-        state["system_cpu_percent"] = psutil.cpu_percent()
+        state["system_cpu_percent"] = machine_cpu_percent()
         state["system_memory_percent"] = psutil.virtual_memory().percent
     except ImportError:
         pass
@@ -754,17 +708,10 @@ async def _gather_jarvis_state() -> Dict[str, Any]:
         state["ghost_display_available"] = ghost_status.get("available", False)
         state["apps_on_ghost_display"] = ghost_status.get("apps", [])
     except ImportError:
-        try:
-            from vision.yabai_space_detector import get_ghost_display_status
-            ghost_status = get_ghost_display_status()
-            state["ghost_display"] = ghost_status
-            state["ghost_display_available"] = ghost_status.get("available", False)
-            state["apps_on_ghost_display"] = ghost_status.get("apps", [])
-        except ImportError:
-            logger.debug("[TrinityInit] Ghost display status unavailable (import failed)")
-            state["ghost_display"] = {"available": False, "status": "unavailable", "window_count": 0, "apps": []}
-            state["ghost_display_available"] = False
-            state["apps_on_ghost_display"] = []
+        logger.debug("[TrinityInit] Ghost display status unavailable (import failed)")
+        state["ghost_display"] = {"available": False, "status": "unavailable", "window_count": 0, "apps": []}
+        state["ghost_display_available"] = False
+        state["apps_on_ghost_display"] = []
     except Exception as e:
         logger.warning(f"[TrinityInit] Ghost display state gathering failed: {e}")
         state["ghost_display"] = {"available": False, "status": "error", "window_count": 0, "apps": []}
@@ -857,14 +804,7 @@ def register_ghost_display_observer():
         _ghost_observer_registered = True
         logger.info("[Trinity] Ghost display → WebSocket observer registered")
     except ImportError:
-        try:
-            from vision.yabai_space_detector import get_ghost_manager
-            manager = get_ghost_manager()
-            manager.add_observer(_broadcast_ghost_display_status)
-            _ghost_observer_registered = True
-            logger.info("[Trinity] Ghost display → WebSocket observer registered")
-        except ImportError:
-            logger.debug("[Trinity] GhostDisplayManager not available for observer registration")
+        logger.debug("[Trinity] GhostDisplayManager not available for observer registration")
 
 
 # =============================================================================

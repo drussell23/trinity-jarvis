@@ -22,6 +22,7 @@ import pytest
 
 from backend.core import frame_gate as fg
 from backend.core import policy_file
+from tests.support.painted_stand_in import recorded
 
 REPO = Path(__file__).resolve().parents[2]
 CLEAN_VIEW = {"ok": True, "truncated": False, "elements": [{"id": "e1", "label": "Save", "kind": "button"}]}
@@ -59,10 +60,11 @@ def gate_policy(monkeypatch):
 
 # ------------------------------------------------------------------ the shipped policy
 def test_the_shipped_policy_gives_the_mind_todays_rule_and_the_sensor_every_check():
-    assert fg.profile_of("mind") == ("tainted_fields", ("tainted_fields",))
+    assert fg.profile_of("mind") == ("sent", ("painted_first", "tainted_fields"))
     name, checks = fg.profile_of("vision_sensor")
-    assert name == "strict" and set(checks) == set(fg.CHECKS)            # the sensor cannot be left a check short
-    assert fg.profile_of("a caller nobody declared") == fg.profile_of("vision_sensor")
+    assert name == "strict" and set(checks) == set(fg.CHECKS) - {"painted_first"}     # it reads here: nothing is sent
+    name, checks = fg.profile_of("a caller nobody declared")
+    assert name == "strict_sent" and set(checks) == set(fg.CHECKS) and checks[0] == "painted_first"
 
 
 def test_a_clean_frame_passes_every_check_and_says_which_ran():
@@ -101,16 +103,17 @@ def test_a_field_a_turn_typed_a_secret_into_refuses_for_the_mind_and_the_sensor_
     from backend.core import tainted_fields
     from backend.core.secret_vault import frames_leave_unmasked
     tainted_fields.taint("p1", 812, 4411)
-    for caller in ("mind", "vision_sensor"):
-        verdict = fg.evaluate_frame_egress(caller, clean())
-        assert verdict.reason is fg.Reason.TAINTED_FIELD and verdict.evaluated_checks == ("tainted_fields",)
-    assert verdict.detail == frames_leave_unmasked(None)                  # the Mind's words, unchanged
+    for caller, ran in (("mind", ("painted_first", "tainted_fields")), ("vision_sensor", ("tainted_fields",))):
+        verdict = fg.evaluate_frame_egress(caller, clean(images=[recorded(b"a picture")]))
+        assert verdict.reason is fg.Reason.TAINTED_FIELD and verdict.evaluated_checks == ran
+        assert verdict.detail == frames_leave_unmasked([b"a picture"])    # the Mind's words, unchanged
 
 
 def test_the_mind_is_never_checked_for_what_its_profile_does_not_name():
     """A login screen in a task JARVIS was asked to do stays visible to it."""
     login = clean(ax_view={**CLEAN_VIEW, "elements": [{"id": "e2", "secure": True}]},
-                  secure_input=types.SimpleNamespace(enabled=True), bundle_id=None, mark_before=None)
+                  secure_input=types.SimpleNamespace(enabled=True), bundle_id=None, mark_before=None,
+                  images=[recorded(b"a login screen")])
     assert fg.evaluate_frame_egress("mind", login).allowed is True
     assert fg.evaluate_frame_egress("vision_sensor", login).allowed is False
 
@@ -142,10 +145,10 @@ def test_a_check_that_cannot_be_made_refuses_under_its_own_name(monkeypatch):
 # ------------------------------------------------------------------ the policy, unknown or broken
 def test_an_unknown_caller_gets_the_default_profile_never_a_weaker_one(gate_policy):
     gate_policy["mask_gate"] = {**gate_policy["mask_gate"], "callers": {"mind": "tainted_fields"}}
-    login = clean(ax_view={**CLEAN_VIEW, "elements": [{"id": "e2", "secure": True}]})
+    login = clean(images=[recorded(b"a login")], ax_view={**CLEAN_VIEW, "elements": [{"id": "e2", "secure": True}]})
     for caller in ("vision_sensor", "Vision_Sensor", "", "visionsensor"):
         verdict = fg.evaluate_frame_egress(caller, login)
-        assert verdict.profile == "strict" and verdict.reason is fg.Reason.SECURE_TEXT_FIELD
+        assert verdict.profile == "strict_sent" and verdict.reason is fg.Reason.SECURE_TEXT_FIELD
 
 
 @pytest.mark.parametrize("broken", [
@@ -206,7 +209,7 @@ def test_a_verdict_never_carries_a_title_a_label_or_a_value():
     assert verdict.reason in set(fg.Reason) and {r.value for r in fg.Reason} == {
         "allowed", "tainted_field_visible", "ax_unavailable", "secure_text_field", "secure_input_active",
         "sensitive_app_class", "toctou_frame_changed", "ocr_secret_detected", "window_not_shown", "window_covered",
-        "policy_unreadable"}
+        "not_painted_first", "policy_unreadable"}
 
 
 def test_its_public_names_are_exactly_what_it_exports():
@@ -280,7 +283,7 @@ def test_each_refusal_says_it_in_one_plain_sentence(changes, detail):
 
 def test_a_check_that_cannot_be_made_says_so(monkeypatch):
     monkeypatch.setitem(fg.CHECKS, "tainted_fields", lambda facts, gate: 1 / 0)
-    assert fg.evaluate_frame_egress("mind", clean()).detail == "the picture could not be checked"
+    assert fg.evaluate_frame_egress("mind", clean(images=[])).detail == "the picture could not be checked"
 
 
 @pytest.mark.parametrize("broken, said", [

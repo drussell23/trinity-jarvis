@@ -1020,12 +1020,8 @@ def _short_model(model: str) -> str:
                 return model_name(ident, text)[:28]
         except Exception:  # noqa: BLE001 — the id still names it
             pass
-        text = text.rsplit("/", 1)[-1]          # drop the vendor namespace
-        # Trailing build/quantisation markers carry no identity at a glance.
-        for suffix in ("-dottxt", "-FP8", "-fp8", "-instruct", "-Instruct"):
-            if text.endswith(suffix):
-                text = text[: -len(suffix)]
-        return text[:28]
+        from backend.core.ouroboros.ui.text_bounds import trim_model_id
+        return trim_model_id(text)[:28]
     except Exception:  # noqa: BLE001
         return ""
 

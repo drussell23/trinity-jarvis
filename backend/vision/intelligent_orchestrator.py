@@ -140,7 +140,7 @@ class IntelligentOrchestrator:
         """Initialize Yabai, CG Windows API, Claude Vision, and Multi-Monitor subsystems"""
         try:
             # Import subsystems dynamically
-            from .yabai_space_detector import get_yabai_detector
+            from backend.vision.yabai_space_detector import get_yabai_detector
             from .cg_window_capture import get_capture_engine
             from .claude_vision_analyzer_main import ClaudeVisionAnalyzer
             from .multi_monitor_detector import MultiMonitorDetector

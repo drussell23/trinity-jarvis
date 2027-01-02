@@ -194,6 +194,7 @@ Changelog:
 """
 
 from __future__ import annotations
+from backend.core import ref_prefixes
 
 try:
     from backend.core.state_dirs import get as _state_dirs
@@ -222,6 +223,7 @@ from pathlib import Path
 from typing import Any, AsyncIterator, Awaitable, Callable, Coroutine, Dict, List, Literal, Optional, Set, Tuple, Union
 
 import aiohttp
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -1636,9 +1638,14 @@ def _gcp_account_refusal() -> Optional[str]:
     refusal is not reported again as a failure of something else -- a boot
     with billing off logged "Firewall rule not configured", "VM provisioning
     failed: FIREWALL_RULE_MISSING" and "GCP pre-warm failed" (2026-11-16),
-    three wrong causes for the one already stated. NEVER raises."""
+    three wrong causes for the one already stated. NEVER raises.
+
+    The first reason of all is the one switch: while ``cloud.gcp.enabled``
+    is false nothing here asks Google for anything."""
     try:
-        from backend.core import gcp_account_state
+        from backend.core import cloud_switch, gcp_account_state
+        if not cloud_switch.gcp_enabled():
+            return "GCP is switched off (cloud.gcp.enabled is false in the policy file)"
         return gcp_account_state.blocked()
     except Exception:  # noqa: BLE001
         return None
@@ -2058,59 +2065,11 @@ async def ensure_gcp_vm_ready_for_prime(
         logger.info("[v144.0] Active Rescue: no GCP VM is asked for: %s", refusal)
         return False, None
 
-    # =========================================================================
-    # v147.0: Pre-flight check - ensure .env.gcp is loaded
-    # =========================================================================
-    # Check if critical GCP env vars are set; if not, try loading .env.gcp
-    gcp_enabled_vars = [
-        os.environ.get("GCP_ENABLED"),
-        os.environ.get("GCP_VM_ENABLED"),
-        os.environ.get("JARVIS_SPOT_VM_ENABLED"),
-    ]
+    # The environment is configured by ONE loader (backend/core/env_bootstrap), which reads .env.gcp as an
+    # overlay under the operator's .env and under the GCP switch. This function used to load .env.gcp itself,
+    # overriding both, whenever no flag said "on" -- a second road round the switch (removed 2026-12-27).
     gcp_project = os.environ.get("GCP_PROJECT_ID")
-    
-    if not any(v and v.lower() == "true" for v in gcp_enabled_vars):
-        logger.warning(
-            "[v147.0] ⚠️ GCP not enabled in environment. Attempting to load .env.gcp..."
-        )
-        # Try to load .env.gcp
-        try:
-            from pathlib import Path
-            env_gcp_paths = [
-                Path.cwd() / ".env.gcp",
-                Path(__file__).parent.parent.parent / ".env.gcp",
-                Path.home() / "Documents" / "repos" / "JARVIS-AI-Agent" / ".env.gcp",
-            ]
-            
-            for env_path in env_gcp_paths:
-                if env_path.exists():
-                    logger.info(f"[v147.0] Found .env.gcp at {env_path}, loading...")
-                    try:
-                        from dotenv import load_dotenv
-                        load_dotenv(env_path, override=True)
-                        logger.info(f"[v147.0] ✅ Loaded {env_path}")
-                        # Re-check after loading
-                        if os.environ.get("JARVIS_SPOT_VM_ENABLED", "").lower() == "true":
-                            logger.info("[v147.0] ✅ JARVIS_SPOT_VM_ENABLED now set to true")
-                        break
-                    except ImportError:
-                        # dotenv not available, manual parse
-                        with open(env_path, 'r') as f:
-                            for line in f:
-                                line = line.strip()
-                                if line and not line.startswith('#') and '=' in line:
-                                    key, _, value = line.partition('=')
-                                    os.environ[key.strip()] = value.strip()
-                        logger.info(f"[v147.0] ✅ Manually loaded {env_path}")
-                        break
-            else:
-                logger.warning(
-                    "[v147.0] ⚠️ .env.gcp not found. GCP features may not work. "
-                    "Create .env.gcp with GCP_ENABLED=true, GCP_PROJECT_ID, etc."
-                )
-        except Exception as e:
-            logger.debug(f"[v147.0] Failed to auto-load .env.gcp: {e}")
-    
+
     # v147.0: Log current GCP configuration status
     gcp_config_status = {
         "GCP_ENABLED": os.environ.get("GCP_ENABLED", "not set"),
@@ -13172,7 +13131,7 @@ class ProcessOrchestrator:
                     return "in_progress", key, operation_id
 
             attempts = int(record.get("attempts", 0)) + 1 if record else 1
-            operation_id = f"op-{int(now * 1000)}-{uuid.uuid4().hex[:8]}"
+            operation_id = f"{ref_prefixes.OPERATION_ID}{int(now * 1000)}-{uuid.uuid4().hex[:8]}"
             self._failure_effect_idempotency_state[key] = {
                 "operation_id": operation_id,
                 "status": "in_progress",
@@ -15756,7 +15715,7 @@ class ProcessOrchestrator:
         # and inference are severely degraded. GCP offload is preferred.
         try:
             import psutil as _psutil_gcp
-            _cpu_pct = _psutil_gcp.cpu_percent(interval=0.1)
+            _cpu_pct = machine_cpu_percent()
             _cpu_threshold = float(os.environ.get("GCP_CPU_PRESSURE_THRESHOLD", "85"))
             if _cpu_pct > _cpu_threshold:
                 logger.info(
@@ -23990,16 +23949,6 @@ echo "=== JARVIS Prime started ==="
         except Exception as e:
             logger.debug(f"[v191.0] Cost sync shutdown note: {e}")
 
-        # Shutdown GCP hybrid prime router
-        try:
-            from backend.core.gcp_hybrid_prime_router import shutdown_gcp_hybrid_prime_router
-            await shutdown_gcp_hybrid_prime_router()
-            logger.info("[v191.0] ✅ GCP hybrid prime router shutdown")
-        except ImportError:
-            pass
-        except Exception as e:
-            logger.debug(f"[v191.0] GCP router shutdown note: {e}")
-
         # Shutdown neural mesh bridge
         try:
             from backend.core.registry.cross_repo_neural_mesh import shutdown_cross_repo_neural_mesh
@@ -24493,17 +24442,15 @@ async def initialize_cross_repo_orchestration() -> None:
     - Cross-repo state initialization (directory structure, distributed locks)
     - Cross-repo cost synchronization (unified budget tracking)
     - Cross-repo neural mesh bridge (Prime/Reactor as Neural Mesh agents)
-    - GCP hybrid prime router (intelligent memory-aware routing)
     - Parallel initialization where safe, sequential where dependencies exist
 
     Initialization Order:
     1. Reset global shutdown signal
     2. Initialize cross-repo state (directories, locks) - FIRST, others depend on this
     3. Start process orchestrator (spawns Prime/Reactor processes)
-    4. Start GCP hybrid router (memory monitoring, routing decisions)
-    5. Start cross-repo cost sync (unified budget tracking)
-    6. Start neural mesh bridge (registers repos as mesh agents)
-    7. Initialize advanced training coordinator (if Reactor-Core available)
+    4. Start cross-repo cost sync (unified budget tracking)
+    5. Start neural mesh bridge (registers repos as mesh agents)
+    6. Initialize advanced training coordinator (if Reactor-Core available)
     """
     if not enforce_single_control_plane_authority(
         "initialize_cross_repo_orchestration",
@@ -24519,7 +24466,6 @@ async def initialize_cross_repo_orchestration() -> None:
     integration_results: Dict[str, bool] = {
         "state_initializer": False,
         "orchestrator": False,
-        "gcp_router": False,
         "cost_sync": False,
         "neural_mesh": False,
         "training_coordinator": False,
@@ -24584,40 +24530,11 @@ async def initialize_cross_repo_orchestration() -> None:
         logger.error(f"[v191.0] Phase 2 (orchestrator) error: {e}", exc_info=True)
 
     # =========================================================================
-    # v191.0: PHASE 3 - Start GCP Hybrid Prime Router (memory-aware routing)
-    # =========================================================================
-    # This provides predictive memory defense and intelligent routing
-    # NOTE: get_gcp_hybrid_prime_router() already calls start() internally
-    try:
-        logger.info("[v191.0] Phase 3: Starting GCP hybrid prime router...")
-        try:
-            from backend.core.gcp_hybrid_prime_router import (
-                get_gcp_hybrid_prime_router,
-            )
-            # get_gcp_hybrid_prime_router() creates and starts the router atomically
-            gcp_router = await get_gcp_hybrid_prime_router()
-            integration_results["gcp_router"] = gcp_router is not None
-            if gcp_router is not None:
-                logger.info("[v191.0] ✅ GCP hybrid prime router started")
-                # Log router configuration
-                memory_status = gcp_router.get_memory_status() if hasattr(gcp_router, 'get_memory_status') else {}
-                if memory_status:
-                    logger.info(f"[v191.0]   Memory: {memory_status.get('percent_used', 0):.1f}% used")
-            else:
-                logger.warning("[v191.0] ⚠️ GCP hybrid router returned None")
-        except ImportError:
-            logger.debug("[v191.0] GCP hybrid prime router not available (optional)")
-        except Exception as e:
-            logger.warning(f"[v191.0] GCP hybrid router start failed (non-fatal): {e}")
-    except Exception as e:
-        logger.warning(f"[v191.0] Phase 3 failed (non-fatal): {e}")
-
-    # =========================================================================
-    # v191.0: PHASE 4 - Start Cross-Repo Cost Sync (unified budget tracking)
+    # v191.0: PHASE 3 - Start Cross-Repo Cost Sync (unified budget tracking)
     # =========================================================================
     # NOTE: get_cross_repo_cost_sync() already calls start() internally
     try:
-        logger.info("[v191.0] Phase 4: Starting cross-repo cost synchronization...")
+        logger.info("[v191.0] Phase 3: Starting cross-repo cost synchronization...")
         try:
             from backend.core.cross_repo_cost_sync import (
                 get_cross_repo_cost_sync,
@@ -24634,13 +24551,13 @@ async def initialize_cross_repo_orchestration() -> None:
         except Exception as e:
             logger.warning(f"[v191.0] Cost sync start failed (non-fatal): {e}")
     except Exception as e:
-        logger.warning(f"[v191.0] Phase 4 failed (non-fatal): {e}")
+        logger.warning(f"[v191.0] Phase 3 failed (non-fatal): {e}")
 
     # =========================================================================
-    # v191.0: PHASE 5 - Start Neural Mesh Bridge (repos as mesh agents)
+    # v191.0: PHASE 4 - Start Neural Mesh Bridge (repos as mesh agents)
     # =========================================================================
     try:
-        logger.info("[v191.0] Phase 5: Starting cross-repo neural mesh bridge...")
+        logger.info("[v191.0] Phase 4: Starting cross-repo neural mesh bridge...")
         try:
             from backend.core.registry.cross_repo_neural_mesh import (
                 CrossRepoNeuralMeshBridge,
@@ -24657,14 +24574,14 @@ async def initialize_cross_repo_orchestration() -> None:
         except Exception as e:
             logger.warning(f"[v191.0] Neural mesh bridge start failed (non-fatal): {e}")
     except Exception as e:
-        logger.warning(f"[v191.0] Phase 5 failed (non-fatal): {e}")
+        logger.warning(f"[v191.0] Phase 4 failed (non-fatal): {e}")
 
     # =========================================================================
-    # v191.0: PHASE 6 - Initialize Advanced Training Coordinator
+    # v191.0: PHASE 5 - Initialize Advanced Training Coordinator
     # =========================================================================
     if service_results.get("reactor-core"):
         try:
-            logger.info("[v191.0] Phase 6: Initializing Advanced Training Coordinator...")
+            logger.info("[v191.0] Phase 5: Initializing Advanced Training Coordinator...")
             try:
                 from backend.intelligence.advanced_training_coordinator import (
                     AdvancedTrainingCoordinator
@@ -24677,9 +24594,9 @@ async def initialize_cross_repo_orchestration() -> None:
             except Exception as e:
                 logger.warning(f"[v191.0] Training Coordinator init failed (non-fatal): {e}")
         except Exception as e:
-            logger.warning(f"[v191.0] Phase 6 failed (non-fatal): {e}")
+            logger.warning(f"[v191.0] Phase 5 failed (non-fatal): {e}")
     else:
-        logger.debug("[v191.0] Phase 6 skipped: Reactor-Core not running")
+        logger.debug("[v191.0] Phase 5 skipped: Reactor-Core not running")
 
     # =========================================================================
     # v191.0: Summary

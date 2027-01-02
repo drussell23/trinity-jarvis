@@ -109,7 +109,7 @@ from backend.core.ouroboros.governance.control_plane_watchdog import (
 from backend.core.ouroboros.governance import (
     anthropic_sdk_surface as _sdk_surface,
 )
-from backend.core.ouroboros.governance import source_lines
+from backend.core.ouroboros.governance import op_events, source_lines
 from backend.core.anthropic_seam import reply_text as _reply_text
 from backend.core.ouroboros.governance.cost_governor import charge_in_scope
 from backend.core.ouroboros.governance import diff_apply
@@ -11411,7 +11411,7 @@ class ClaudeProvider:
         from backend.core.ouroboros.governance import metered_claude as _metered
         _phase = str(getattr(getattr(context, "phase", None), "name", "") or "")
         _metered.enter("repair" if repair_context is not None or _phase in ("GENERATE_RETRY", "VALIDATE_RETRY")
-                       else "generate", _metered.goal_of(context), asked=_metered.asked_by_a_person(context))
+                       else "generate", _metered.goal_of(context), asked=_metered.asked_by_a_person(context), ctx=context, touched=repair_context)
         _aegis_route_var.set(str(getattr(context, "provider_route", "") or "standard"))
 
         # PRD §26.6.2 — Layer 2 cost contract runtime gate. The
@@ -11421,17 +11421,16 @@ class ClaudeProvider:
         # (Manifesto §5). Master-flag-gated; raises CostContractViolation
         # when on AND contract is violated. Hot-revert via
         # JARVIS_COST_CONTRACT_RUNTIME_ASSERT_ENABLED=false.
-        from backend.core.ouroboros.governance.cost_contract_assertion import (
-            assert_provider_route_compatible,
-        )
-        assert_provider_route_compatible(
-            op_id=str(getattr(context, "op_id", "") or ""),
-            provider_route=getattr(context, "provider_route", ""),
-            provider_tier="claude",
-            is_read_only=getattr(context, "is_read_only", False),
-            provider_name="claude-api",
-            detail="ClaudeProvider.generate dispatch boundary",
-        )
+        from backend.core.ouroboros.governance.cost_contract_assertion import assert_provider_route_compatible
+        with op_events.blaming(getattr(context, "op_id", ""), "cost_contract_violation"):
+            assert_provider_route_compatible(
+                op_id=str(getattr(context, "op_id", "") or ""),
+                provider_route=getattr(context, "provider_route", ""),
+                provider_tier="claude",
+                is_read_only=getattr(context, "is_read_only", False),
+                provider_name="claude-api",
+                detail="ClaudeProvider.generate dispatch boundary",
+            )
 
         self._maybe_reset_daily_budget()
 

@@ -68,7 +68,7 @@ from contextlib import asynccontextmanager, contextmanager
 from datetime import datetime, timedelta
 from enum import Enum, auto
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Optional, Set, Tuple, Union
+from typing import TYPE_CHECKING, Any, Callable, Dict, Iterable, List, Optional, Set, Tuple, Union
 
 import psutil
 from dataclasses import dataclass, field
@@ -82,6 +82,7 @@ from backend.core.memory_types import (
     PressureTier,
     host_pressure_policy,
 )
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 if TYPE_CHECKING:
     from backend.core.memory_budget_broker import MemoryBudgetBroker
@@ -1034,7 +1035,7 @@ class HealthMonitor:
                 from core.async_system_metrics import get_cpu_percent_cached
                 cpu = get_cpu_percent_cached()
             except ImportError:
-                cpu = psutil.cpu_percent(interval=0.1)
+                cpu = machine_cpu_percent()
             self.metrics.current_cpu_usage_percent = cpu / 100.0
 
             if cpu >= self.cpu_critical_threshold * 100:
@@ -1567,7 +1568,7 @@ class EventDrivenCleanupTrigger:
                 from core.async_system_metrics import get_cpu_percent_cached
                 cpu = get_cpu_percent_cached()
             except ImportError:
-                cpu = psutil.cpu_percent(interval=0.1)
+                cpu = machine_cpu_percent()
 
             threshold_pct = self.cpu_pressure_threshold * 100.0
             recovery_floor = max(
@@ -2905,8 +2906,6 @@ class ProcessCleanupManager:
             "cpu_threshold_single": 40.0,  # 40% CPU for single process (reduced from 50%)
             "enable_cleanup": True,
             "aggressive_cleanup": True,  # Enable aggressive memory management
-            "enable_ipc_cleanup": True,  # Enable semaphore and shared memory cleanup
-            "ipc_cleanup_age_threshold": 60,  # 1 minute - more aggressive IPC cleanup
             # JARVIS-specific patterns (improved detection)
             "jarvis_patterns": [
                 "jarvis",
@@ -3046,7 +3045,6 @@ class ProcessCleanupManager:
                 "api/jarvis_voice_api.py",
                 "api/unified_command_processor.py",
                 "api/voice_unlock_integration.py",
-                "voice/jarvis_voice.py",
                 "voice/macos_voice.py",
                 "engines/voice_engine.py",
             ],
@@ -3639,9 +3637,6 @@ class ProcessCleanupManager:
 
             try:
                 # Synchronous cleanup actions that don't require async
-                self._cleanup_ipc_resources()
-                actions_taken.append("ipc_cleanup")
-
                 # Garbage collection is safe from any context
                 import gc
                 gc.collect()
@@ -3939,14 +3934,8 @@ class ProcessCleanupManager:
         freed = await self._clear_python_caches()
         total_freed_mb += freed
         
-        # 2. IPC resource cleanup (Chrome's helpers are the operator's: never
-        #    killed for memory -- tests/core/test_no_external_kills.py)
-        try:
-            self._cleanup_ipc_resources()
-        except Exception as e:
-            logger.debug(f"IPC cleanup failed: {e}")
-        
-        # 3. Garbage collection with full sweep
+        # (Chrome's helpers are the operator's: never killed for memory -- tests/core/test_no_external_kills.py)
+        # 2. Garbage collection with full sweep
         try:
             import gc
             gc.collect()
@@ -4500,8 +4489,8 @@ class ProcessCleanupManager:
     def _prune_unvalidatable_bytecode(self) -> int:
         """Remove only bytecode the import system cannot check against its
         source -- never a live ``__pycache__`` (backend/core/bytecode_hygiene)."""
-        from backend.core.bytecode_hygiene import prune_unvalidatable_bytecode
-        return prune_unvalidatable_bytecode(Path(self.backend_path)).removed
+        from backend.core.bytecode_hygiene import prune_off_loop
+        return prune_off_loop(Path(self.backend_path))     # never a walk on an event loop's thread
 
     def _detect_code_changes(self) -> bool:
         """Detect if JARVIS code has changed since last run"""
@@ -5368,14 +5357,6 @@ class ProcessCleanupManager:
                 # Step 5: Clean up orphaned ports
                 self._cleanup_orphaned_ports()
 
-                # Step 6: Clean up IPC resources (semaphores, shared memory)
-                ipc_cleaned = self._cleanup_ipc_resources()
-                if sum(ipc_cleaned.values()) > 0:
-                    logger.info(
-                        f"Cleaned up {sum(ipc_cleaned.values())} IPC resources "
-                        f"({ipc_cleaned['semaphores']} semaphores, {ipc_cleaned['shared_memory']} shared memory)"
-                    )
-
                 # Step 7: Clean up VMs for terminated PIDs
                 if pids_to_terminate:
                     logger.info(
@@ -5589,7 +5570,7 @@ class ProcessCleanupManager:
                 pct = (used / snap.physical_total * 100.0) if snap.physical_total > 0 else 0.0
                 avail_mb = snap.physical_free // (1024 * 1024) if snap.physical_free > 0 else 0
                 return {
-                    "cpu_percent": psutil.cpu_percent(interval=0.1),
+                    "cpu_percent": machine_cpu_percent(),
                     "memory_percent": pct,
                     "memory_available_mb": avail_mb,
                     "timestamp": datetime.now(),
@@ -5597,7 +5578,7 @@ class ProcessCleanupManager:
 
         # Legacy psutil fallback
         return {
-            "cpu_percent": psutil.cpu_percent(interval=0.1),
+            "cpu_percent": machine_cpu_percent(),
             "memory_percent": psutil.virtual_memory().percent,
             "memory_available_mb": psutil.virtual_memory().available // (1024 * 1024),
             "timestamp": datetime.now(),
@@ -5628,14 +5609,33 @@ class ProcessCleanupManager:
 
         return state
 
+    @staticmethod
+    def _cpu_over_one_interval(procs: Iterable[psutil.Process], interval: float = 0.1) -> List[Tuple[psutil.Process, float]]:
+        """Each of *procs* with its CPU use over the SAME short interval. Asked
+        one at a time, each costs the interval: 0.1 s for every process there is."""
+        started = []
+        for proc in procs:
+            try:
+                proc.cpu_percent(None)
+                started.append(proc)
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        if started:
+            time.sleep(interval)
+        out = []
+        for proc in started:
+            try:
+                out.append((proc, proc.cpu_percent(None)))
+            except (psutil.NoSuchProcess, psutil.AccessDenied):
+                continue
+        return out
+
     def _find_high_cpu_processes(self) -> List[Dict]:
         """Find processes using excessive CPU"""
         high_cpu = []
 
-        for proc in psutil.process_iter(["pid", "name", "cpu_percent", "memory_percent"]):
+        for proc, cpu in self._cpu_over_one_interval(psutil.process_iter(["pid", "name", "memory_percent"])):
             try:
-                # Get CPU usage over a short interval
-                cpu = proc.cpu_percent(interval=0.1)
                 memory_info = proc.memory_info()
                 memory_mb = memory_info.rss / (1024 * 1024)
 
@@ -5781,19 +5781,20 @@ class ProcessCleanupManager:
         """Find all JARVIS-related processes"""
         jarvis_procs = []
 
-        for proc in psutil.process_iter(["pid", "name", "cmdline", "create_time"]):
+        ours = (p for p in psutil.process_iter(["pid", "name", "cmdline", "create_time"])
+                if self._is_jarvis_process(p))
+        for proc, cpu in self._cpu_over_one_interval(ours):
             try:
-                if self._is_jarvis_process(proc):
-                    jarvis_procs.append(
-                        {
-                            "pid": proc.pid,
-                            "name": proc.name(),
-                            "cmdline": " ".join(proc.cmdline()[:3]),
-                            "age_seconds": time.time() - proc.create_time(),
-                            "cpu_percent": proc.cpu_percent(interval=0.1),
-                            "memory_mb": proc.memory_info().rss // (1024 * 1024),
-                        }
-                    )
+                jarvis_procs.append(
+                    {
+                        "pid": proc.pid,
+                        "name": proc.name(),
+                        "cmdline": " ".join(proc.cmdline()[:3]),
+                        "age_seconds": time.time() - proc.create_time(),
+                        "cpu_percent": cpu,
+                        "memory_mb": proc.memory_info().rss // (1024 * 1024),
+                    }
+                )
             except (psutil.NoSuchProcess, psutil.AccessDenied):
                 continue
 
@@ -6120,10 +6121,6 @@ class ProcessCleanupManager:
         if not dry_run:
             self._cleanup_orphaned_ports()
 
-            # Clean up IPC resources (semaphores, shared memory, message queues)
-            ipc_cleaned = self._cleanup_ipc_resources()
-            cleanup_report["ipc_resources_cleaned"] = ipc_cleaned
-
             # v2.0: Cleanup orphaned GCP infrastructure via orchestrator
             infra_cleaned = await self._cleanup_orphaned_infrastructure()
             cleanup_report["infrastructure_cleaned"] = infra_cleaned
@@ -6169,154 +6166,6 @@ class ProcessCleanupManager:
         else:
             logger.info(f"Ports {ports}: no orphaned holder")
         return report
-
-    def _get_ipc_resources(self) -> Dict[str, List[Dict]]:
-        """
-        Get all IPC resources (semaphores, shared memory) for current user.
-        Uses ipcs command to detect orphaned resources.
-        """
-        if not self.config.get("enable_ipc_cleanup", True):
-            return {"semaphores": [], "shared_memory": [], "message_queues": []}
-
-        resources = {"semaphores": [], "shared_memory": [], "message_queues": []}
-
-        try:
-            # Get current user
-            current_user = os.getenv("USER", "")
-            if not current_user:
-                return resources
-
-            # Query semaphores
-            result = subprocess.run(["ipcs", "-s"], capture_output=True, text=True, timeout=5)
-            if result.returncode == 0:
-                for line in result.stdout.split("\n"):
-                    if current_user in line:
-                        parts = line.split()
-                        if len(parts) >= 2 and parts[0].startswith("0x"):
-                            resources["semaphores"].append(
-                                {
-                                    "key": parts[0],
-                                    "id": parts[1],
-                                    "owner": parts[2] if len(parts) > 2 else current_user,
-                                }
-                            )
-
-            # Query shared memory
-            result = subprocess.run(["ipcs", "-m"], capture_output=True, text=True, timeout=5)
-            if result.returncode == 0:
-                for line in result.stdout.split("\n"):
-                    if current_user in line:
-                        parts = line.split()
-                        if len(parts) >= 2 and parts[0].startswith("0x"):
-                            resources["shared_memory"].append(
-                                {
-                                    "key": parts[0],
-                                    "id": parts[1],
-                                    "owner": parts[2] if len(parts) > 2 else current_user,
-                                    "size": parts[4] if len(parts) > 4 else "0",
-                                }
-                            )
-
-            # Query message queues
-            result = subprocess.run(["ipcs", "-q"], capture_output=True, text=True, timeout=5)
-            if result.returncode == 0:
-                for line in result.stdout.split("\n"):
-                    if current_user in line:
-                        parts = line.split()
-                        if len(parts) >= 2 and parts[0].startswith("0x"):
-                            resources["message_queues"].append(
-                                {
-                                    "key": parts[0],
-                                    "id": parts[1],
-                                    "owner": parts[2] if len(parts) > 2 else current_user,
-                                }
-                            )
-
-        except subprocess.TimeoutExpired:
-            logger.warning("Timeout querying IPC resources")
-        except FileNotFoundError:
-            logger.debug("ipcs command not available on this system")
-        except Exception as e:
-            logger.error(f"Error querying IPC resources: {e}")
-
-        return resources
-
-    def _cleanup_ipc_resources(self) -> Dict[str, int]:
-        """
-        Clean up orphaned IPC resources (semaphores, shared memory, message queues).
-        Only removes resources from current user that appear to be orphaned.
-        """
-        if not self.config.get("enable_ipc_cleanup", True):
-            return {"semaphores": 0, "shared_memory": 0, "message_queues": 0}
-
-        cleaned = {"semaphores": 0, "shared_memory": 0, "message_queues": 0}
-
-        try:
-            current_user = os.getenv("USER", "")
-            if not current_user:
-                return cleaned
-
-            resources = self._get_ipc_resources()
-
-            # Clean up semaphores
-            for sem in resources["semaphores"]:
-                try:
-                    # Verify it's owned by current user and try to remove
-                    result = subprocess.run(
-                        ["ipcrm", "-s", sem["id"]], capture_output=True, text=True, timeout=2
-                    )
-                    if result.returncode == 0:
-                        cleaned["semaphores"] += 1
-                        logger.debug(f"Removed orphaned semaphore {sem['id']}")
-                except subprocess.TimeoutExpired:
-                    logger.warning(f"Timeout removing semaphore {sem['id']}")
-                except Exception as e:
-                    logger.debug(f"Could not remove semaphore {sem['id']}: {e}")
-
-            # Clean up shared memory
-            for shm in resources["shared_memory"]:
-                try:
-                    result = subprocess.run(
-                        ["ipcrm", "-m", shm["id"]], capture_output=True, text=True, timeout=2
-                    )
-                    if result.returncode == 0:
-                        cleaned["shared_memory"] += 1
-                        logger.debug(
-                            f"Removed orphaned shared memory {shm['id']} ({shm.get('size', '0')} bytes)"
-                        )
-                except subprocess.TimeoutExpired:
-                    logger.warning(f"Timeout removing shared memory {shm['id']}")
-                except Exception as e:
-                    logger.debug(f"Could not remove shared memory {shm['id']}: {e}")
-
-            # Clean up message queues
-            for mq in resources["message_queues"]:
-                try:
-                    result = subprocess.run(
-                        ["ipcrm", "-q", mq["id"]], capture_output=True, text=True, timeout=2
-                    )
-                    if result.returncode == 0:
-                        cleaned["message_queues"] += 1
-                        logger.debug(f"Removed orphaned message queue {mq['id']}")
-                except subprocess.TimeoutExpired:
-                    logger.warning(f"Timeout removing message queue {mq['id']}")
-                except Exception as e:
-                    logger.debug(f"Could not remove message queue {mq['id']}: {e}")
-
-            # Log summary if anything was cleaned
-            total_cleaned = sum(cleaned.values())
-            if total_cleaned > 0:
-                logger.info(
-                    f"🧹 Cleaned {total_cleaned} orphaned IPC resources: "
-                    f"{cleaned['semaphores']} semaphores, {cleaned['shared_memory']} shared memory segments, "
-                    f"{cleaned['message_queues']} message queues"
-                )
-        except FileNotFoundError:
-            logger.debug("ipcrm command not available on this system")
-        except Exception as e:
-            logger.error(f"Error cleaning up IPC resources: {e}")
-
-        return cleaned
 
     async def _cleanup_orphaned_infrastructure(self) -> Dict[str, Any]:
         """
@@ -6597,7 +6446,6 @@ class ProcessCleanupManager:
         results = {
             "processes_killed": [],
             "ports_freed": [],
-            "ipc_cleaned": {},
             "vms_deleted": [],
             "vm_errors": [],
             "ml_engine_shutdown": None,
@@ -6675,46 +6523,6 @@ class ProcessCleanupManager:
                                 pass
             except Exception as e:
                 logger.debug(f"Could not check/free port {port}: {e}")
-
-        # Step 3: Clean up ALL IPC resources (semaphores, shared memory)
-        try:
-            # More aggressive IPC cleanup - remove ALL semaphores and shared memory for current user
-            current_user = os.getenv("USER", "")
-            if current_user:
-                # Clean all semaphores
-                result = subprocess.run(["ipcs", "-s"], capture_output=True, text=True, timeout=2)
-                if result.returncode == 0:
-                    for line in result.stdout.split("\n"):
-                        if current_user in line:
-                            parts = line.split()
-                            if len(parts) >= 2:
-                                sem_id = parts[1]
-                                try:
-                                    subprocess.run(["ipcrm", "-s", sem_id], timeout=1)
-                                    results["ipc_cleaned"]["semaphores"] = (
-                                        results["ipc_cleaned"].get("semaphores", 0) + 1
-                                    )
-                                except Exception:
-                                    pass
-
-                # Clean all shared memory
-                result = subprocess.run(["ipcs", "-m"], capture_output=True, text=True, timeout=2)
-                if result.returncode == 0:
-                    for line in result.stdout.split("\n"):
-                        if current_user in line:
-                            parts = line.split()
-                            if len(parts) >= 2:
-                                shm_id = parts[1]
-                                try:
-                                    subprocess.run(["ipcrm", "-m", shm_id], timeout=1)
-                                    results["ipc_cleaned"]["shared_memory"] = (
-                                        results["ipc_cleaned"].get("shared_memory", 0) + 1
-                                    )
-                                except Exception:
-                                    pass
-
-        except Exception as e:
-            logger.error(f"Failed to clean IPC resources: {e}")
 
         # Step 4: Clean up any leftover Python multiprocessing resources
         try:
@@ -6807,8 +6615,6 @@ class ProcessCleanupManager:
         logger.info(f"🧹 Emergency cleanup complete:")
         logger.info(f"  • Killed {len(results['processes_killed'])} processes")
         logger.info(f"  • Freed {len(results['ports_freed'])} ports")
-        if results["ipc_cleaned"]:
-            logger.info(f"  • Cleaned {sum(results['ipc_cleaned'].values())} IPC resources")
         if results["ml_engine_shutdown"] is True:
             logger.info(f"  • ML Learning Engine shutdown complete")
         elif results["ml_engine_shutdown"] is False:
@@ -7199,8 +7005,6 @@ def emergency_cleanup(force: bool = False):
     print("\n🚨 Emergency Cleanup Results:")
     print(f"  • Processes killed: {len(results['processes_killed'])}")
     print(f"  • Ports freed: {len(results['ports_freed'])}")
-    if results["ipc_cleaned"]:
-        print(f"  • IPC resources cleaned: {sum(results['ipc_cleaned'].values())}")
     if results["ml_engine_shutdown"] is True:
         print(f"  • ML Learning Engine shutdown: ✅")
     elif results["ml_engine_shutdown"] is False:

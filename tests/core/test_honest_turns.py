@@ -73,7 +73,7 @@ def test_an_open_turn_is_read_by_nothing_until_its_voice_says_it_ended(store, pa
         latest = await memory.recall("", kinds=(vm.TURN,))          # "the most recent turns": not this one
         before = await texts(memory, "pharmacy elm street") + latest, indexed(path), rows(path)[0][3]
         memory.settle_turn("c1")
-        await memory.settle()
+        await memory.filled()
         after = await texts(memory, "pharmacy elm street"), indexed(path), rows(path)[0]
         await memory.close()
         return before, after
@@ -106,7 +106,7 @@ def test_a_reply_cut_after_the_command_returned_keeps_only_what_was_heard(store,
                            [{"name": "lookup", "outcome": ["found the pharmacy"]}], command_id="c1", open=True)
         # The barge-in arrives at once: its write is queued behind the turn's own.
         memory.amend_turn("c1", "It is on Elm Street.", interrupted=cc.REASON_BARGE_IN)
-        await memory.settle()
+        await memory.filled()
         heard = await texts(memory, "elm street")
         by_words = await memory.recall("Marguerite pharmacist", kinds=(vm.TURN,), floor=0.99, need_meaning=False)
         await memory.close()
@@ -129,7 +129,7 @@ def test_a_page_reports_a_barge_in_on_a_reply_already_settled(store, path):
         memory.record_turn("read me the forecast", "Sunny today. Rain on Thursday and Friday.", command_id="c1")
         await memory.settle()
         memory.amend_turn("c1", "Sunny today.", interrupted=cc.REASON_BARGE_IN)
-        await memory.settle()
+        await memory.filled()
         by_words = await memory.recall("rain thursday friday", kinds=(vm.TURN,), floor=0.99, need_meaning=False)
         found = [m.text for m in by_words], await texts(memory, "sunny today")
         await memory.close()
@@ -415,10 +415,9 @@ def _processor(monkeypatch, path, reply, *, actions=None, cancel_after=None):
 
     monkeypatch.setenv(vm.PATH_ENV, str(path))
     hashing = _StdlibHashingEmbedder()
-    monkeypatch.setattr(vm.VoiceMemory, "_vectors_of", lambda self, t: None if not t else [
-        __import__("numpy").asarray(v, dtype="float32") for v in hashing.embed(t)])
-    monkeypatch.setattr(vm.VoiceMemory, "_model", lambda self: "hashing")
     vm.reset_for_tests()
+    store = vm.get_voice_memory()
+    store._embed_override, store._model_override = hashing.embed, "hashing"
     proc = ucp.UnifiedCommandProcessor.__new__(ucp.UnifiedCommandProcessor)
     proc._dedup_cache, proc._dedup_inflight = {}, {}
     proc._dedup_ttl, proc._dedup_max = 60.0, 10

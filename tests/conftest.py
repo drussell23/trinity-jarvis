@@ -284,6 +284,24 @@ def _every_oracle_a_test_builds_is_released():
         loop.close()
 
 
+def release_shared_embedder_client() -> None:
+    """Close this process's embedder client, if a test made one, and forget it."""
+    module = sys.modules.get("backend.core.embedder.shared")
+    left = getattr(module, "_client", None)
+    if left is not None:
+        module._client = None
+        left.close()
+
+
+@pytest.fixture(autouse=True)
+def _the_shared_embedder_client_is_released():
+    """The client keeps a thread from its first question on. A test that asked
+    for vectors left it running, and a later test that counts the embedder's
+    threads failed for it. Costs nothing where nobody asked."""
+    yield
+    release_shared_embedder_client()
+
+
 @pytest.fixture(autouse=True)
 def _a_declared_host(request):
     """Every test sees a declared calm host at the local-model admission's
@@ -323,6 +341,27 @@ def _no_cache_floor_learned_from_another_test():
     mod = sys.modules.get("backend.core.ouroboros.governance.dw_cache_economics")
     if mod is not None and getattr(mod, "_FLOOR", None) is not None:
         mod.reset_cache_floor_learner()
+
+
+@pytest.fixture(autouse=True)
+def _hermetic_memory_pressure(monkeypatch):
+    """No test reads the host's memory pressure through a lease watch
+    (backend/core/lease_watch.py): its one reading, ``memory_rank``, is pinned
+    to the gate's OK level, so a busy test machine at CRITICAL can never
+    preempt a test's Sight streams. A test that drives pressure patches
+    ``memory_rank`` itself (its patch comes later and wins); the real reader
+    stays reachable as ``memory_rank.real``. The module is stdlib-only at
+    import, so loading it here costs nothing."""
+    from backend.core import lease_watch
+
+    real = getattr(lease_watch.memory_rank, "real", lease_watch.memory_rank)
+
+    def pinned_ok() -> int:
+        from backend.core.ouroboros.governance import memory_pressure_gate as mpg
+        return mpg._LEVEL_RANK[mpg.PressureLevel.OK]
+    pinned_ok.real = real  # type: ignore[attr-defined]
+    monkeypatch.setattr(lease_watch, "memory_rank", pinned_ok)
+    yield
 
 
 @pytest.fixture(autouse=True)

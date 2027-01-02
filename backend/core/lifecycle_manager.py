@@ -127,20 +127,6 @@ class LifecycleManager:
         logger.info("🛑 Starting JARVIS graceful shutdown...")
 
         try:
-            # Clean up process resources
-            try:
-                from process_cleanup_manager import ProcessCleanupManager
-
-                cleanup_manager = ProcessCleanupManager()
-
-                # Clean up IPC resources
-                ipc_cleanup = cleanup_manager._cleanup_ipc_resources()
-                if sum(ipc_cleanup.values()) > 0:
-                    logger.info(f"🧹 Cleaned up {sum(ipc_cleanup.values())} IPC resources")
-
-            except Exception as e:
-                logger.warning(f"⚠️  Process cleanup failed: {e}")
-
             logger.info("✅ JARVIS graceful shutdown complete")
 
         except Exception as e:

@@ -189,14 +189,18 @@ class _Gate:
         self.declared_as: Dict[str, str] = {}
         self.warmed = False
         self.dead = False
+        #: Warming was tried and could not finish (:func:`warm_again`).
+        self.failed = False
 
     def prepare(self) -> bool:
         """Build the index and declare what is declared. BLOCKING. True when
-        the gate can score; False (once: it stays so) when it cannot --
-        nothing is then answered here, and everything passes on."""
+        the gate can score; False when it cannot: nothing is then answered
+        here, and everything passes on. It stays so, unless only the embedder
+        was not there: that is asked again."""
         with self.guard:
             if self.index is not None or self.dead:
                 return self.index is not None
+            from backend.core.embedder.client import Unavailable
             try:
                 from backend.core.adaptive_exemplars import AdaptiveExemplarIndex
 
@@ -211,6 +215,8 @@ class _Gate:
                 self._read_declared(index)
                 self.declared_as = {d.key: "|".join(d.texts) for d in found}
                 self.index = index
+            except Unavailable as exc:
+                logger.info("[SpatialRouter] not ready, the embedder is not there: %s", exc)
             except Exception as exc:  # noqa: BLE001 -- unscored is an answer: it passes on
                 logger.warning("spatial router cannot score, so nothing is answered here: %r", exc)
                 self.dead = True
@@ -358,21 +364,30 @@ def _on_trace(record: Dict[str, Any]) -> None:
         pass
 
 
+async def warm_again() -> None:
+    """Warm after a warming that could not finish (no embedder then). One at a time. NEVER raises."""
+    if _gate.failed:
+        _gate.failed = False
+        await warm()
+
+
 async def warm() -> bool:
-    """Load what :func:`decide` needs before the first command asks: the
-    embedding model, what is declared, and what was learned (off the event
-    loop) -- and start learning from the turns written from now on. The
-    first spoken turn after a boot paid for the model -- 1.3 s of a 9 s turn,
-    2026-11-12 01:29. NEVER raises."""
+    """Load what :func:`decide` needs before the first command asks: what is
+    declared, and what was learned (off the event loop) -- and start learning
+    from the turns written from now on. The embedder itself is started as the
+    user begins to speak (``mac_voice_loop._ready_vectors``); here only when a
+    declaration is new. NEVER raises."""
     gate = _gate
     try:
         if not await asyncio.to_thread(gate.prepare):
+            gate.failed = not gate.dead
             return False
         if not gate.warmed:
-            from backend.core import turn_trace
+            from backend.core import turn_kind, turn_trace
             from backend.core.voice_memory import get_voice_memory
 
             index = gate.index
+            await turn_kind.relearn(index)
             kept = sorted(index.refs())
             still = await get_voice_memory().turn_hygiene(kept) if kept else {}
             await asyncio.to_thread(index.keep_only, lambda ref: bool(still.get(ref, {}).get("clean")))
@@ -383,6 +398,7 @@ async def warm() -> bool:
                         standing.get("said"), standing.get("declared"), standing.get("margin_needed"))
         return True
     except Exception as exc:  # noqa: BLE001
+        gate.failed = True
         logger.debug("spatial router not warmed: %r", exc)
         return False
 

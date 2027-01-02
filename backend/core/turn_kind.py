@@ -197,6 +197,8 @@ class _Learner:
         self.times: Dict[str, List[float]] = {}
         self.declared_as: Dict[str, str] = {}
         self.warmed = False
+        #: Warming was tried and could not finish (:func:`warm_again`).
+        self.failed = False
 
     def build(self) -> AdaptiveExemplarIndex:
         s = _settings()
@@ -297,6 +299,52 @@ async def admit_into(index: Optional[AdaptiveExemplarIndex],
     return fate
 
 
+async def relearn(index: AdaptiveExemplarIndex) -> None:
+    """What *index* kept in another embedding space, learned again from the
+    turns themselves, where memory still vouches for them: the index keeps no
+    words. Raises when the embedder is not there; nothing kept is lost then."""
+    if not index.orphans:
+        return
+    fate = await admit_into(index, dict(index.orphans))
+    logger.info("[Exemplars:%s] the embedding model changed: %d of %d learned again", index.name,
+                sum(1 for f in fate.values() if f == "learned"), len(fate))
+    index.orphans = {}
+    await asyncio.to_thread(index.save)
+
+
+async def warm_again() -> None:
+    """Warm after a warming that could not finish (no embedder then). One at a time. NEVER raises."""
+    if _learner.failed:
+        _learner.failed = False
+        await warm()
+
+
+async def _drop_unvouched(index: AdaptiveExemplarIndex) -> int:
+    """What is kept is kept only while its turn may still be learned from. How many went."""
+    from backend.core.voice_memory import get_voice_memory
+
+    kept = sorted(index.refs())
+    still = await get_voice_memory().turn_hygiene(kept) if kept else {}
+    return await asyncio.to_thread(index.keep_only, lambda ref: bool(still.get(ref, {}).get("clean")))
+
+
+async def _catch_up(learner: _Learner, index: AdaptiveExemplarIndex, records: List[Dict[str, Any]]) -> int:
+    """The turns traced since the index was kept (and any never learned): the trace
+    says what each was. They wait for the next turn's trace (:func:`learn`): by then
+    the embedder is up, and a boot does not start it for them. An index with nothing
+    in it learns now. How many it did."""
+    known = index.refs()
+    fresh: Dict[str, Tuple[str, Tuple[str, ...]]] = {}
+    for record in records:
+        label, _why, ran = label_of(record, learner.window_ms)
+        if label is not None and str(record["turn_id"]) not in known:
+            fresh[str(record["turn_id"])] = (label, ran)
+    if known:
+        learner.pending.update(list(fresh.items())[-_PENDING_MOST:])
+        return 0
+    return sum(1 for f in (await _admit(fresh)).values() if f == "learned")
+
+
 async def warm() -> bool:
     """Make the index ready (module docstring, LIFECYCLE). Off the event
     loop; once per process. NEVER raises; False when it could not."""
@@ -305,38 +353,26 @@ async def warm() -> bool:
         return True
     try:
         from backend.core import turn_trace
-        from backend.core.voice_memory import get_voice_memory
 
         index = learner.index = learner.build()
         records = await asyncio.to_thread(_read_traces)
         for record in records:
             learner.timed(record)
         await asyncio.to_thread(lambda: (learner.redefine(), index.load()))
-        # What is kept is kept only while its turn may still be learned from.
-        kept = sorted(index.refs())
-        still = await get_voice_memory().turn_hygiene(kept) if kept else {}
-        gone = await asyncio.to_thread(index.keep_only, lambda ref: bool(still.get(ref, {}).get("clean")))
-        # The turns traced since (and any never learned): the trace says what each was.
-        known = index.refs()
-        fresh: Dict[str, Tuple[str, Tuple[str, ...]]] = {}
-        for record in records:
-            label, _why, ran = label_of(record, learner.window_ms)
-            if label is not None and str(record["turn_id"]) not in known:
-                fresh[str(record["turn_id"])] = (label, ran)
-        fate = await _admit(fresh)
-        # The embedding model is in memory before any turn asks: when the
-        # definitions came from the cache and nothing was learned, nothing
-        # above has loaded it.
-        await asyncio.to_thread(lambda: (index.vector("ready"), index.save()))
+        await relearn(index)
+        gone = await _drop_unvouched(index)
+        learned = await _catch_up(learner, index, records)
+        await asyncio.to_thread(index.save)
         turn_trace.on_written(_on_trace)
         learner.warmed = True
         standing = index.standing()
-        logger.info("[TurnKind] ready: %s said, %s declared; %d learned now, %d dropped; margin needed %s "
+        logger.info("[TurnKind] ready: %s said, %s declared; %d learned now, %d wait, %d dropped; margin needed %s "
                     "(best precision shown %s of %.0f%% wanted)", standing["said"], standing["declared"],
-                    sum(1 for f in fate.values() if f == "learned"), gone, standing["margin_needed"],
+                    learned, len(learner.pending), gone, standing["margin_needed"],
                     standing["best_precision_shown"], index.target_precision * 100)
         return True
     except Exception:  # noqa: BLE001 -- not known is an answer: nothing is acknowledged
+        learner.failed = True
         logger.warning("[TurnKind] not ready: a turn's kind is not known before its answer", exc_info=True)
         return False
 

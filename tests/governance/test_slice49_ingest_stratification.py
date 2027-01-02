@@ -132,6 +132,7 @@ def test_compute_priority_deprioritizes_huge_uncovered(tmp_path: Path) -> None:
 import asyncio
 import threading
 import time
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 import backend.core.ouroboros.governance.cooperative_fs_io as _cfsio
@@ -249,26 +250,27 @@ def _reset_coverage_index_state():
     ts._strat_ast_cache.clear()
 
 
-async def _hb_gaps(run_coro, cadence: float = 0.02):
-    """Run ``run_coro`` while measuring event-loop heartbeat gaps."""
-    gaps: list = []
-    stop = asyncio.Event()
+#: Only a hang reaches this: nothing below is judged by how fast the machine is.
+_HANG_S = 30.0
 
-    async def _hb() -> None:
-        last = time.monotonic()
-        while not stop.is_set():
-            await asyncio.sleep(cadence)
-            now = time.monotonic()
-            gaps.append(now - last)
-            last = now
 
-    hb = asyncio.create_task(_hb())
-    try:
-        result = await run_coro
-    finally:
-        stop.set()
-        await hb
-    return result, gaps
+def _held_builder(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    """The coverage-index build, held until the test releases it."""
+    held = SimpleNamespace(started=threading.Event(), release=threading.Event(),
+                           finished=threading.Event(), threads=[])
+    real_builder = ts._build_coverage_index_sync
+
+    def builder(*a, **k):
+        held.threads.append(threading.get_ident())
+        held.started.set()
+        held.release.wait(_HANG_S)
+        try:
+            return real_builder(*a, **k)
+        finally:
+            held.finished.set()
+
+    monkeypatch.setattr(ts, "_build_coverage_index_sync", builder)
+    return held
 
 
 # ── RED §6: the coverage scan must not execute on the loop thread ───────
@@ -284,24 +286,20 @@ async def test_ingest_never_runs_coverage_scan_on_loop_thread(
     on_loop_calls = {"n": 0}
     real = ts.file_has_test_coverage
 
-    def slow_spy(*a, **k):
+    def spy(*a, **k):
         if threading.get_ident() == loop_thread:
             on_loop_calls["n"] += 1
-        time.sleep(0.4)  # stand-in for the 2,839-file rglob / AST cold build
         return real(*a, **k)
 
-    monkeypatch.setattr(ts, "file_has_test_coverage", slow_spy)
+    monkeypatch.setattr(ts, "file_has_test_coverage", spy)
 
-    result, gaps = await _hb_gaps(router.ingest(_mk_env(rel)))
+    result = await router.ingest(_mk_env(rel))
     assert result == "enqueued"
     # The traced bug: file_has_test_coverage ran synchronously on the loop.
     assert on_loop_calls["n"] == 0, (
         f"coverage scan executed {on_loop_calls['n']}x on the event-loop "
         "thread inside ingest (Tier-4 starvation mechanism)"
     )
-    assert (
-        gaps and max(gaps) < 0.3
-    ), f"event loop starved during ingest: max heartbeat gap {max(gaps):.3f}s"
 
 
 # ── §7: heartbeat keeps ticking while the FIRST-ingest index build runs ──
@@ -313,33 +311,20 @@ async def test_loop_responsive_while_first_ingest_index_builds(
     rel = _mk(tmp_path, "backend/huge.py", 3000, covered=False)
     router = _mk_router(tmp_path)
 
-    builds = {"n": 0}
-    real_builder = ts._build_coverage_index_sync
-
-    def slow_builder(*a, **k):
-        builds["n"] += 1
-        time.sleep(0.5)  # slow cold build, via the (in-process) offload double
-        return real_builder(*a, **k)
-
-    monkeypatch.setattr(ts, "_build_coverage_index_sync", slow_builder)
+    held = _held_builder(monkeypatch)
     seen: dict = {}
     _patch_inproc_offload(monkeypatch, seen)
-
-    t0 = time.monotonic()
-    result, gaps = await _hb_gaps(router.ingest(_mk_env(rel)))
-    ingest_wall = time.monotonic() - t0
-
-    assert result == "enqueued"
-    # Degraded-proceed: ingest must NOT wait for the cold build.
-    assert ingest_wall < 0.45, f"ingest blocked on cold index build: {ingest_wall:.3f}s"
-    assert (
-        gaps and max(gaps) < 0.3
-    ), f"event loop starved while index built: max gap {max(gaps):.3f}s"
-    # Build was actually triggered off-loop (single-flight, fire-and-forget).
-    deadline = time.monotonic() + 3.0
-    while builds["n"] == 0 and time.monotonic() < deadline:
-        await asyncio.sleep(0.02)
-    assert builds["n"] == 1
+    try:
+        # Degraded-proceed: ingest answers while the cold build is still held.
+        result = await asyncio.wait_for(router.ingest(_mk_env(rel)), timeout=_HANG_S)
+        assert result == "enqueued"
+        # Build was actually triggered off-loop (single-flight, fire-and-forget).
+        assert await asyncio.to_thread(held.started.wait, _HANG_S), "no build was started"
+        assert not held.finished.is_set(), "the build ended before ingest answered"
+    finally:
+        held.release.set()
+    assert held.threads and threading.get_ident() not in held.threads
+    assert len(held.threads) == 1
     # Guard Fix 1: the build dispatched with cpu_bound=True (process pool).
     assert seen.get("cpu_bound") is True
 
@@ -353,34 +338,26 @@ async def test_concurrent_first_ingests_single_flight_build(
     rels = [_mk(tmp_path, f"backend/mod{i}.py", 3000, covered=False) for i in range(6)]
     router = _mk_router(tmp_path)
 
-    builds = {"n": 0}
-    real_builder = ts._build_coverage_index_sync
-
-    def slow_builder(*a, **k):
-        builds["n"] += 1
-        time.sleep(0.3)
-        return real_builder(*a, **k)
-
-    monkeypatch.setattr(ts, "_build_coverage_index_sync", slow_builder)
+    held = _held_builder(monkeypatch)
     seen: dict = {}
     _patch_inproc_offload(monkeypatch, seen)
-
-    t0 = time.monotonic()
-    results = await asyncio.wait_for(
-        asyncio.gather(*(router.ingest(_mk_env(r, n=i)) for i, r in enumerate(rels))),
-        timeout=5.0,
-    )
-    wall = time.monotonic() - t0
+    try:
+        # Degraded-proceed: all 6 answer while the one build is still held.
+        results = await asyncio.wait_for(
+            asyncio.gather(*(router.ingest(_mk_env(r, n=i)) for i, r in enumerate(rels))),
+            timeout=_HANG_S,
+        )
+        assert await asyncio.to_thread(held.started.wait, _HANG_S), "no build was started"
+        assert not held.finished.is_set(), "the build ended before the ingests answered"
+    finally:
+        held.release.set()
 
     assert all(r == "enqueued" for r in results)
-    # Degraded-proceed: none of the 6 waited for the 0.3s build (nor serialized
-    # 6 × inline scans — the pre-fix behavior).
-    assert wall < 1.0, f"concurrent ingests blocked behind index build: {wall:.3f}s"
     # Ops that ran during the build got the DEGRADED path: no penalty stash.
     # (Design choice: semantic/stratification priors are advisory — intake
     # never waits on them; parity returns once the index is warm.)
-    await asyncio.sleep(0.6)  # let the single-flight build finish
-    assert builds["n"] == 1, f"expected exactly ONE build, got {builds['n']}"
+    assert await asyncio.to_thread(held.finished.wait, _HANG_S), "the build did not finish"
+    assert len(held.threads) == 1, f"expected exactly ONE build, got {len(held.threads)}"
     # Guard Fix 1: the build dispatched with cpu_bound=True (process pool).
     assert seen.get("cpu_bound") is True
 

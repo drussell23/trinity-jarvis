@@ -22,6 +22,7 @@ from backend.core import turn_kind as tk
 from backend.core import turn_trace
 from backend.core import voice_memory as vm
 from backend.core.adaptive_exemplars import Definition
+from backend.core.embedder import shared
 from backend.core.ouroboros.governance.semantic_index import _StdlibHashingEmbedder
 
 REPO = Path(__file__).resolve().parents[2]
@@ -185,10 +186,15 @@ def test_a_measured_action_is_what_it_was_measured_to_be():
 
 
 # ------------------------------------------------------------------ learning, end to end
+@pytest.fixture(autouse=True)
+def _space(monkeypatch):
+    monkeypatch.setattr(shared, "space_digest", lambda: "placed")
+
+
 @pytest.fixture
 def world(tmp_path, monkeypatch):
     """A memory file, a trace file and an index of the test's own."""
-    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedder", lambda self: (placed, "placed"))
+    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedded", lambda self, texts, lane: (placed(texts), "placed"))
     monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_dir",
                         lambda self, role: (tmp_path / "index" / role).mkdir(parents=True, exist_ok=True)
                         or tmp_path / "index" / role)
@@ -269,20 +275,58 @@ def test_with_nothing_learned_it_abstains(world):
     assert not found.yes and "no margin earned yet" in found.why
 
 
-def test_warm_loads_the_embedder_so_no_turn_has_to(world, monkeypatch):
-    """With the definitions in the cache and nothing to learn, warming would
-    otherwise embed nothing -- and the first turn to ask would load the model."""
-    embedded = []
-    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedder",
-                        lambda self: (lambda texts: (embedded.append(list(texts)), placed(texts))[1], "placed"))
+@pytest.fixture
+def embedded(monkeypatch):
+    """What was asked of the embedder, which is the shared one; its space is known without it."""
+    asked = []
+    monkeypatch.setattr(ax.AdaptiveExemplarIndex, "_embedded",
+                        lambda self, texts, lane: (asked.append(list(texts)) or placed(texts), "placed"))
+    return asked
 
+
+def test_a_boot_asks_nothing_of_the_embedder_when_nothing_is_new(world, embedded):
+    """It is started as the user begins to speak (mac_voice_loop._ready_vectors), not by a boot."""
     async def go():
+        await _history(world, n=3)
         await tk.warm()
-        tk.reset_for_tests()                                  # the next boot: the definitions are cached
+        tk.reset_for_tests()
+        embedded.clear()
+        assert await tk.warm() is True
+        return tk.standing()["said"]
+    assert asyncio.run(go()) == {tk.WORK: 3, tk.DIRECT: 3} and embedded == []
+
+
+def test_the_last_sessions_last_turns_are_learned_after_the_next_one_and_not_by_the_boot(world, embedded):
+    async def go():
+        await _history(world, n=3)
+        await tk.warm()
+        await world.turn("last", "open the report w77")
+        world.write(trace("last", "open the report w77", *WORKED))
+        tk.reset_for_tests()
         embedded.clear()
         await tk.warm()
-    asyncio.run(go())
-    assert embedded == [["ready"]]
+        at_boot, known = list(embedded), tk._learner.index.refs()
+        assert set(tk._learner.pending) == {"last"}           # what is known is not learned again
+        await world.turn("next", "what was that d88")
+        await tk.learn(trace("next", "what was that d88"))
+        return at_boot, known, tk._learner.index.refs()
+    at_boot, known, after = asyncio.run(go())
+    assert at_boot == [] and "last" not in known and after == known | {"last", "next"}
+
+
+def test_no_more_wait_from_the_last_session_than_may_wait_at_all_and_the_newest_do(world, embedded, monkeypatch):
+    monkeypatch.setattr(tk, "_PENDING_MOST", 2)
+
+    async def go():
+        await _history(world, n=1)
+        await tk.warm()
+        for n in range(4):
+            await world.turn(f"late{n}", f"open the report w{70 + n}")
+            world.write(trace(f"late{n}", f"open the report w{70 + n}", *WORKED))
+        tk.reset_for_tests()
+        await tk.warm()
+        return list(tk._learner.pending)
+    assert asyncio.run(go()) == ["late2", "late3"]
 
 
 def test_only_a_turn_memory_vouches_for_is_learned(world):

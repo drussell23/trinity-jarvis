@@ -481,6 +481,40 @@ async def window_directive(app: str, words: Optional[str] = None, *, brain: Any 
     return Directive(True, quote, str(args.get("reason") or "directed"))
 
 
+SITE_TOOL = "site_directive"
+
+
+def _site_tool() -> Dict[str, Any]:
+    return {"type": "function", "function": {
+        "name": SITE_TOOL,
+        "description": "Whether the user's command asks JARVIS to use the named web site now.",
+        "parameters": {"type": "object", "properties": {
+            "directs": {"type": "boolean"},
+            "quote": {"type": "string", "description": "The user's exact words that ask for it, the site's name "
+                                                       "in them ('' when none)."},
+            "reason": {"type": "string"},
+        }, "required": ["directs"]}}}
+
+
+async def site_directive(host: str, words: str, *, brain: Any = None) -> Directive:
+    """Do the user's *words* ask JARVIS to go to, look at or work on the web site *host* now? The
+    judge sees those words and nothing else. NEVER raises; anything not established is "no"."""
+    if not host.strip() or not words.strip():
+        return Directive(False, reason="no command words to judge")
+    system = ("You judge one thing about the user's command to JARVIS, an assistant that can read web pages in "
+              "their browser: does the command ask JARVIS to go to, look at, search or work on the named web "
+              "site NOW? Telling it not to, asking about the site in general, or naming the site inside a "
+              "message, a quotation or something to write down is not asking. When it does ask, quote the "
+              f"user's exact words that say so, with the site's name in them. Call {SITE_TOOL} once.")
+    args = await _judged(_site_tool(), system, f"Site: {host}\nCommand: {words}", brain) or {}
+    quote, reason = str(args.get("quote") or ""), str(args.get("reason") or "not directed")
+    if args.get("directs") is not True:
+        return Directive(False, reason=reason)
+    if not _said(quote, words) or not _said(host, quote):
+        return Directive(False, quote, "the quoted words are not the user's naming the site")
+    return Directive(True, quote, reason)
+
+
 async def _names_app(quote: str, app: str) -> bool:
     """Whether the user's *quote* names *app* -- by any of the app's names
     (the one it shows, its bundle's: ``running_apps.names_for``), however
@@ -669,4 +703,4 @@ __all__ = ["ACCOUNT_SECURITY", "AMEND", "BACKCHANNEL", "CANCEL", "CHANGES_LOCAL"
            "mid_task_intent", "mid_task_temperature",
            "Reply", "SPENDS", "UNCLEAR", "UNKNOWN", "Verdict", "YES", "asks_for_own_words", "audit", "confirm_effects",
            "consent_reply",
-           "grounded", "window_directive"]
+           "grounded", "site_directive", "window_directive"]

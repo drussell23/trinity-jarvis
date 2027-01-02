@@ -50,6 +50,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 
+from backend.core.async_offload import call_off_loop, run_off_loop
 from backend.core.async_safety import LazyAsyncLock
 
 logger = logging.getLogger(__name__)
@@ -115,6 +116,28 @@ def _shutdown_total_budget_s() -> float:
         return total_budget_s()
     except Exception:  # noqa: BLE001
         return _env_float("JARVIS_SHUTDOWN_TOTAL_BUDGET_S", 5.0)
+
+
+def _write_whole(path: Path, text: str) -> None:
+    """*text* as the whole of *path*, or *path* as it was. BLOCKS."""
+    import tempfile
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_path = tempfile.mkstemp(suffix=".tmp", dir=path.parent)
+    try:
+        os.write(fd, text.encode())
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+    os.replace(tmp_path, str(path))
+
+
+def _read_json(path: Path) -> Any:
+    """What *path* holds. BLOCKS."""
+    import json
+
+    with open(path) as f:
+        return json.load(f)
 
 
 def _env_int(key: str, default: int) -> int:
@@ -519,97 +542,8 @@ class CoordinatedShutdownManager:
         self._on_phase_complete: List[Callable[[ShutdownPhase, PhaseResult], None]] = []
         self._on_shutdown_complete: List[Callable[[ShutdownResult], None]] = []
 
-        # v93.0: Register default IPC cleanup hook to prevent semaphore leaks
-        self._register_default_cleanup_hooks()
-
         logger.info(
             f"[ShutdownManager] Initialized with state_dir={self.state_dir}"
-        )
-
-    def _register_default_cleanup_hooks(self) -> None:
-        """
-        v93.0: Register default cleanup hooks.
-
-        These hooks ensure proper cleanup of system resources like IPC semaphores
-        and shared memory that can leak if not explicitly cleaned up.
-        """
-        # IPC Semaphore/Shared Memory Cleanup Hook
-        async def ipc_cleanup_hook() -> None:
-            """Clean up IPC resources (semaphores, shared memory) to prevent leaks."""
-            import subprocess
-
-            cleaned_semaphores = 0
-            cleaned_shm = 0
-            current_user = os.getenv("USER", "")
-
-            if not current_user:
-                logger.debug("[ShutdownManager] Cannot determine USER for IPC cleanup")
-                return
-
-            try:
-                # Clean up semaphores
-                result = subprocess.run(
-                    ["ipcs", "-s"],
-                    capture_output=True,
-                    text=True,
-                    timeout=5.0
-                )
-                if result.returncode == 0:
-                    for line in result.stdout.split("\n"):
-                        if current_user in line:
-                            parts = line.split()
-                            if len(parts) >= 2:
-                                sem_id = parts[1]
-                                try:
-                                    subprocess.run(
-                                        ["ipcrm", "-s", sem_id],
-                                        timeout=2.0,
-                                        capture_output=True
-                                    )
-                                    cleaned_semaphores += 1
-                                except Exception:
-                                    pass
-
-                # Clean up shared memory
-                result = subprocess.run(
-                    ["ipcs", "-m"],
-                    capture_output=True,
-                    text=True,
-                    timeout=5.0
-                )
-                if result.returncode == 0:
-                    for line in result.stdout.split("\n"):
-                        if current_user in line:
-                            parts = line.split()
-                            if len(parts) >= 2:
-                                shm_id = parts[1]
-                                try:
-                                    subprocess.run(
-                                        ["ipcrm", "-m", shm_id],
-                                        timeout=2.0,
-                                        capture_output=True
-                                    )
-                                    cleaned_shm += 1
-                                except Exception:
-                                    pass
-
-                if cleaned_semaphores > 0 or cleaned_shm > 0:
-                    logger.info(
-                        f"[ShutdownManager] IPC cleanup: {cleaned_semaphores} semaphores, "
-                        f"{cleaned_shm} shared memory segments"
-                    )
-
-            except Exception as e:
-                logger.debug(f"[ShutdownManager] IPC cleanup error: {e}")
-
-        # Register the IPC cleanup hook with high priority (runs early in CLEANUP phase)
-        self.register_hook(
-            name="ipc_cleanup",
-            phase=ShutdownPhase.CLEANUP,
-            callback=ipc_cleanup_hook,
-            priority=10,  # Low number = high priority = runs early
-            timeout=10.0,
-            critical=False,  # Don't fail shutdown if this fails
         )
 
     # =========================================================================
@@ -1070,17 +1004,7 @@ class CoordinatedShutdownManager:
         }
 
         try:
-            import tempfile
-            state_file.parent.mkdir(parents=True, exist_ok=True)
-            fd, tmp_path = tempfile.mkstemp(
-                suffix=".tmp", dir=state_file.parent,
-            )
-            try:
-                os.write(fd, json.dumps(state, indent=2).encode())
-                os.fsync(fd)
-            finally:
-                os.close(fd)
-            os.replace(tmp_path, str(state_file))
+            await call_off_loop(_write_whole, state_file, json.dumps(state, indent=2))
             logger.info(f"[ShutdownManager] State saved atomically to {state_file}")
         except Exception as e:
             logger.warning(f"[ShutdownManager] Failed to save state: {e}")
@@ -1442,6 +1366,10 @@ class OrphanProcessDetector:
 
     async def _check_stale_pid_files(self) -> None:
         """Check for PID files pointing to dead processes."""
+        await call_off_loop(self._drop_stale_pid_files)
+
+    def _drop_stale_pid_files(self) -> None:
+        """BLOCKS: reads every PID file, and asks ``ps`` about the live ones."""
         pid_dir = self.trinity_dir / "pids"
         if not pid_dir.exists():
             return
@@ -1474,22 +1402,15 @@ class OrphanProcessDetector:
     async def _check_process_patterns(self) -> None:
         """Check for running processes matching JARVIS patterns."""
         try:
-            import subprocess
-
             # Get all Python processes
-            result = subprocess.run(
-                ["ps", "aux"],
-                capture_output=True,
-                text=True,
-                timeout=5.0,
-            )
+            result = await run_off_loop(["ps", "aux"], timeout_s=5.0)
 
             if result.returncode != 0:
                 return
 
             current_pid = os.getpid()
 
-            for line in result.stdout.strip().split("\n")[1:]:  # Skip header
+            for line in result.stdout.decode(errors="replace").strip().split("\n")[1:]:  # Skip header
                 parts = line.split(None, 10)
                 if len(parts) < 11:
                     continue
@@ -1515,7 +1436,7 @@ class OrphanProcessDetector:
                 if component_type:
                     # Check if this process is within startup grace period
                     # (newly started processes haven't had time to establish heartbeats)
-                    if self._is_within_startup_grace_period(pid):
+                    if await call_off_loop(self._is_within_startup_grace_period, pid):
                         logger.debug(
                             f"[OrphanDetector] Skipping PID {pid} ({component_type}) - "
                             f"within startup grace period"
@@ -1529,7 +1450,7 @@ class OrphanProcessDetector:
 
                     if not has_valid_heartbeat:
                         # Get actual process start time for the orphan record
-                        start_time = self._get_process_start_time(pid) or 0.0
+                        start_time = await call_off_loop(self._get_process_start_time, pid) or 0.0
                         # This is an orphan
                         orphan = OrphanProcess(
                             pid=pid,
@@ -1573,8 +1494,7 @@ class OrphanProcessDetector:
                 try:
                     import json
 
-                    with open(hb_file) as f:
-                        data = json.load(f)
+                    data = await call_off_loop(_read_json, hb_file)
 
                     # v93.1: Validate JSON structure to prevent "'list' object has no attribute 'get'" errors
                     if not isinstance(data, dict):
@@ -1632,7 +1552,7 @@ class OrphanProcessDetector:
                                 continue
 
                             # Very old heartbeat and no HTTP response - process may be zombie
-                            cmdline = self._get_process_cmdline(pid)
+                            cmdline = await call_off_loop(self._get_process_cmdline, pid)
 
                             orphan = OrphanProcess(
                                 pid=pid,
@@ -1686,10 +1606,7 @@ class OrphanProcessDetector:
                 continue
 
             try:
-                import json
-
-                with open(heartbeat_file) as f:
-                    data = json.load(f)
+                data = await call_off_loop(_read_json, heartbeat_file)
 
                 # v93.1: Validate JSON structure to prevent "'list' object has no attribute 'get'" errors
                 if not isinstance(data, dict):

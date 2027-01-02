@@ -4,7 +4,6 @@
 "ConnectionPool._maintenance_loop#1",
 "ConnectionPool.acquire#untried",
 "CronScheduler._scheduler_loop#1",
-"CrossRepoExperienceForwarder._flush_loop#1",
 "DataLakeManager._retention_loop#1",
 "DistributedLockManager.acquire#untried",
 "DockerDaemonManager._wait_for_daemon_ready#untried",
@@ -26,7 +25,6 @@
 "JarvisSystemKernel._retire_loading_server_after_handoff#1",
 "JarvisSystemKernel._start_backend_in_process#untried",
 "JarvisSystemKernel._start_frontend#1",
-"JarvisSystemKernel._start_reanimation_emitter._pressure_loop#untried",
 "JarvisSystemKernel._stop_loading_server#untried",
 "JarvisSystemKernel._verify_backend_ready#1",
 "JarvisSystemKernel._wait_for_backend_health#1",
@@ -48,12 +46,8 @@
 "SystemTelemetryCollector._collection_loop#1",
 "TaskQueueManager._worker_loop#1",
 "TokenBucketRateLimiter.acquire#untried",
-"TrinityHealthMonitor._monitor_loop#1",
-"TrinityIPCHub._cleanup_loop#1",
 "TrinityIntegrator._wait_for_health#untried",
 "TrinityIntegrator.tiered_stop#untried",
 "TrinityIntegrator.tiered_stop#untried",
-"TrinityOrchestrationEngine._election_loop#1",
-"TrinityOrchestrationEngine._heartbeat_loop#1",
 "WorkflowOrchestrator._executor_loop#1"
 ]

@@ -683,19 +683,13 @@ class TestGetCpuPercent:
         assert 0.0 <= cpu <= 100.0
 
     @pytest.mark.asyncio
-    async def test_get_cpu_percent_with_interval(self) -> None:
-        """Verify get_cpu_percent respects interval parameter."""
-        import time
+    async def test_get_cpu_percent_is_the_one_reading(self, monkeypatch) -> None:
+        """It asks the shared view, not psutil's own window, and sleeps for nothing."""
+        from backend.utils import async_io
 
-        from backend.utils.async_io import get_cpu_percent
-
-        start = time.monotonic()
-        cpu = await get_cpu_percent(interval=0.2)
-        elapsed = time.monotonic() - start
-
-        assert isinstance(cpu, float)
-        # Should take approximately the interval time
-        assert elapsed >= 0.15  # Allow some margin
+        monkeypatch.setattr(async_io, "machine_cpu_percent", lambda: 42.5)
+        monkeypatch.setattr(async_io.psutil, "cpu_percent", lambda *a, **k: pytest.fail("psutil was asked"))
+        assert await async_io.get_cpu_percent() == 42.5
 
 
 class TestGetVirtualMemory:

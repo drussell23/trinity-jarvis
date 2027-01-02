@@ -30,8 +30,9 @@ GOLDEN = Path(__file__).parent / "golden" / "cockpit_session.jsonl"
 
 
 def _section(**changes):
-    raw = {"mode": "shadow", "max_hz": 10, "status_poll_min_s": 0.5, "status_poll_max_s": 8,
-           "snapshot_entries": 200, "shadow_width": 120, "parity_spend_usd": 0.005, "motion": _motion()}
+    raw = {"mode": "shadow", "max_hz": 10, "turn_commit_s": 5, "status_poll_min_s": 0.5, "status_poll_max_s": 8,
+           "snapshot_entries": 200, "shadow_width": 120, "parity_spend_usd": 0.005,
+           "max_live_region_ratio": 0.5, "motion": _motion(), "away": {"min_s": 120, "hint_s": 300}}
     raw.update(changes)
     return {k: v for k, v in raw.items() if v is not None}
 
@@ -58,10 +59,33 @@ def _ev(seq, kind, ref="", who="O+V", say="said", **data):
     return event
 
 
+#: What ``ov``'s screens would have written as the tab's title in this test.
+TITLES: list = []
+
+
+class _ExitHooks:
+    """Stands in for ``atexit`` in ``ov``: what would run when it exits."""
+
+    def __init__(self) -> None:
+        self.hooks: list = []
+
+    def register(self, fn) -> None:
+        self.hooks.append(fn)
+
+    def unregister(self, fn) -> None:
+        self.hooks = [hook for hook in self.hooks if hook is not fn]
+
+
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
+    from backend.core.ouroboros.battle_test import repl_input_polish
+    from backend.core.ouroboros.cli import ov
     cockpit_mode.reset_for_tests()
     monkeypatch.delenv(cockpit_mode.ENV, raising=False)
+    # No test names the real terminal's tab, or leaves an exit hook behind.
+    del TITLES[:]
+    monkeypatch.setattr(repl_input_polish, "set_terminal_title", TITLES.append)
+    monkeypatch.setattr(ov, "atexit", _ExitHooks())
     yield
     cockpit_mode.reset_for_tests()
 
@@ -77,17 +101,19 @@ def warned(monkeypatch):
 # -- the switch ------------------------------------------------------------------------------------------
 
 
-def test_the_real_policy_holds_and_rests_in_shadow():
+def test_the_real_policy_holds_and_shows_the_new_cockpit():
     found = cockpit_mode.policy()
-    assert found is not None and found.mode == cockpit_mode.SHADOW
+    assert found is not None and found.mode == cockpit_mode.V2
     assert found.max_hz > 0 and found.poll_min_s <= found.poll_max_s
+    assert 0 < found.max_live_ratio <= 1
 
 
 @pytest.mark.parametrize("changes", [
     {"mode": "fancy"}, {"mode": None}, {"max_hz": 0}, {"max_hz": True}, {"max_hz": "10"},
     {"status_poll_min_s": 9}, {"status_poll_min_s": -1}, {"snapshot_entries": 2.5},
     {"snapshot_entries": 0}, {"shadow_width": 0}, {"parity_spend_usd": -0.01}, {"parity_spend_usd": False},
-    {"shadow_width": None},
+    {"shadow_width": None}, {"max_live_region_ratio": 0}, {"max_live_region_ratio": 1.01},
+    {"max_live_region_ratio": True}, {"max_live_region_ratio": None},
 ])
 def test_a_cockpit_section_that_does_not_hold_is_refused_and_said_once(changes, warned):
     assert cockpit_mode.parse(_section(**changes)) is None
@@ -180,9 +206,9 @@ def test_every_added_entry_is_counted_even_past_the_bound():
     vm = CockpitViewModel(max_entries=2)
     vm = fold(vm, [_ev(1, "op.started", "o-1"), _ev(2, "op.completed", "o-1"), _ev(3, "finding.opened", "f-1")])
     vm = echo(vm, "hi")
-    assert vm.appended == 4 and len(vm.entries) == 2
-    assert fold(vm, [_ev(4, "op.phase", "o-2")]).appended == 4         # a phase opens no block
-    assert echo(vm, "   ").appended == 4
+    assert vm.appended == 3 and len(vm.entries) == 2
+    assert fold(vm, [_ev(4, "op.phase", "o-2")]).appended == 3         # a phase opens no block
+    assert echo(vm, "   ").appended == 3
 
 
 def test_a_snapshot_round_trips_and_is_json():
@@ -301,7 +327,7 @@ def test_v2_publishes_patches_from_what_was_sent_and_shows_its_own_screen():
     live.on_batch(_batch([_ev(1, "op.started", "o-1")]))
     assert live.tick()
     first = published[-1]
-    assert first["snapshot"] is False and len(first["entries"]) == 1 and shown[-1].appended == 1
+    assert first["snapshot"] is False and first["entries"] == [] and [op["ref"] for op in first["ops"]] == ["o-1"] and shown[-1].appended == 0
     live.on_batch(_batch([_ev(2, "finding.opened", "f-1")]))
     clock.now += 1
     assert live.tick()
@@ -398,6 +424,13 @@ def test_parity_holds_within_the_spend_tolerance(warned):
     live.tick()
     assert live.health()["parity_checks"] == 1 and warned == []
     assert all(live.health()[f"divergence_{k}"] == 0 for k in cockpit_live.PARITY_KINDS)
+
+
+def test_jobs_in_line_count_as_the_legacy_line_counts_them(warned):
+    live, _ = _diverging({"mode": "explore", "spend": 0.25, "ops": 3})
+    live.vm = dataclasses.replace(live.vm, waiting=2)
+    live.check_parity(live.vm)
+    assert live.health()["divergence_ops"] == 0
 
 
 def test_a_divergence_is_said_once_per_kind_and_counted_every_time(warned):
@@ -801,6 +834,54 @@ def test_in_v2_the_toolbar_is_the_view_models_hint_line(monkeypatch):
     assert ov._toolbar_renderable(legacy) == ["frag"]
 
 
+def _toolbar_text(renderable):
+    from prompt_toolkit.formatted_text import fragment_list_to_text, to_formatted_text
+    return fragment_list_to_text(to_formatted_text(renderable)).split("\n")
+
+
+def test_in_v2_the_command_list_opens_under_the_input(monkeypatch):
+    from backend.core.ouroboros.battle_test import palette_render
+    from backend.core.ouroboros.cli import ov
+    completing = []
+    monkeypatch.setattr(palette_render, "palette_fragments", lambda max_rows=None: list(completing))
+    screen, _ = _live_screen(rows=200)
+    screen.show(_session())
+    ui = SimpleNamespace(cockpit_screen=screen, palette_in_toolbar=True,
+                         toolbar=lambda: pytest.fail("legacy toolbar drawn"))
+    idle = _toolbar_text(ov._toolbar_renderable(ui))
+    assert "explore" in idle[-1] and not any("/help" in line for line in idle)
+    completing.extend([("class:row", "  /help    what O+V can do"), ("", "\n"),
+                       ("class:row", "  /health  how it is running")])
+    bar = _toolbar_text(ov._toolbar_renderable(ui))
+    assert bar[:2] == ["  /help    what O+V can do", "  /health  how it is running"]   # directly under the input
+    assert bar[2:] == idle                                                              # then the live region, whole
+    floats = SimpleNamespace(cockpit_screen=screen, palette_in_toolbar=False)
+    assert _toolbar_text(ov._toolbar_renderable(floats)) == idle                        # a floated list is drawn once
+
+
+def test_in_v2_the_command_list_alone_before_the_first_model(monkeypatch):
+    from backend.core.ouroboros.battle_test import palette_render
+    from backend.core.ouroboros.cli import ov
+    listed = [("class:row", "  /help    what O+V can do")]
+    monkeypatch.setattr(palette_render, "palette_fragments", lambda max_rows=None: list(listed))
+    screen, _ = _live_screen()
+    ui = SimpleNamespace(cockpit_screen=screen, palette_in_toolbar=True)
+    assert ov._toolbar_renderable(ui) == listed
+
+
+def test_a_command_list_fault_leaves_the_live_region(monkeypatch):
+    from backend.core.ouroboros.battle_test import palette_render
+    from backend.core.ouroboros.cli import ov
+
+    def broken(max_rows=None):
+        raise RuntimeError("no")
+    monkeypatch.setattr(palette_render, "palette_fragments", broken)
+    screen, _ = _live_screen()
+    screen.show(_session())
+    ui = SimpleNamespace(cockpit_screen=screen, palette_in_toolbar=True)
+    assert "explore" in _toolbar_text(ov._toolbar_renderable(ui))[-1]
+
+
 def test_a_daemon_line_on_the_cockpit(monkeypatch, capsys):
     from backend.core.ouroboros.cli import ov
     from backend.core.ouroboros.battle_test import bipartite_layout
@@ -1099,7 +1180,7 @@ def test_the_toolbar_is_the_live_region_less_the_prompt():
     bar = screen.toolbar().split("\n")
     assert not any("[accent]> [/]" in line for line in bar)                 # the terminal's prompt draws it
     assert "explore" in bar[-1] and "[rule]" in bar[-2] and "[accent]" in bar[-2]   # snake rule, then hint
-    assert any("o-84" in line for line in bar) and "" in bar                # task blocks, blank between
+    assert any("cache the Calendar layout" in line for line in bar) and "" in bar                # task blocks, blank between
     assert bar.count(bar[-2]) == 1                                           # one rule: the bottom one is the prompt's
 
 
@@ -1109,6 +1190,29 @@ def test_the_live_region_gives_way_to_short_terminals():
     for screen in (tall, short):
         screen.show(_session())
     assert len(short.toolbar().split("\n")) < len(tall.toolbar().split("\n"))
+
+
+def test_the_task_blocks_give_way_to_rows_taken_under_the_prompt():
+    screen, _ = _live_screen(rows=200)
+    screen.show(_session())
+    whole = screen.toolbar().split("\n")
+    assert screen.toolbar(taken=0).split("\n") == whole
+    crowded = screen.toolbar(taken=192).split("\n")
+    assert len(crowded) < len(whole) and crowded[-2:] == whole[-2:]         # the frame is never cut
+
+
+def test_the_agent_tree_is_whole_under_the_terminals_own_prompt():
+    from backend.core.ouroboros.ui import cockpit_hints
+    vm = with_status(_session(), agent_tree_min_ops=1)
+    screen, _ = _live_screen(rows=200)
+    screen.show(vm)
+    bar = screen.toolbar().split("\n")
+    tree = [cockpit_screen.markup(line) for line in cockpit_hints.agent_lines(vm, 100, 1100.0)]
+    rows = len(tree)
+    assert rows >= 3 and bar[-rows:] == tree                                # a blank, then every running op
+    assert "explore" in bar[-rows - 1] and "[rule]" in bar[-rows - 2]       # under the hint line and the snake's rule
+    assert sum("[rule]" in line for line in bar) == 1                       # the closing rule is the prompt's
+    assert not any("[accent]> [/]" in line for line in bar)
 
 
 def test_a_frame_that_changed_the_screen_repaints_the_prompt():
@@ -1138,7 +1242,7 @@ def test_every_live_style_has_a_theme_token():
 
 def test_an_ops_tools_diffs_and_steps_travel_whole():
     vm = with_status(_session(), pulse=vmm.Pulse(load=0.5, senses=3, needs_you=True),
-                     snake=vmm.Snake(head=9, prey=None, lit=2, alert=True), tokens={"o-82": 120})
+                     snake=vmm.Snake(head=9, prey=None, lit=2, alert=True), waiting=3, limits=vmm.Limits(60.0, 3))
     assert any(op.tools for op in vm.ops) and any(op.diffs for op in vm.ops) and any(op.steps for op in vm.ops)
     back = from_wire(json.loads(json.dumps(to_wire(vm))))
     assert back == vm and isinstance(back.ops[0].steps, tuple) and isinstance(back.ops[0].steps[0], vmm.Step)
@@ -1251,6 +1355,34 @@ def test_the_tree_and_the_alert_travel_and_are_drawn_on_the_attach_screen(monkey
     assert "o-1" in bar and "2 workers" in bar and "[warning]" in bar       # the tree, and amber "needs you"
 
 
+def test_the_live_regions_share_is_the_policys_and_travels_to_every_cockpit():
+    live = cockpit_live.CockpitLive("v2", _policy(max_live_region_ratio=0.25), roster=lambda: [])
+    assert live.vm.max_live_ratio == 0.25
+    live.on_batch(_batch([_ev(n, "op.started", f"o-{n}", op_id=f"op-{n}", say="move redaction off the loop")
+                          for n in range(1, 7)]))
+    quarter, _ = _live_screen(rows=40)
+    quarter.on_frame({"view": json.loads(json.dumps(live.snapshot()))})
+    assert quarter.vm.max_live_ratio == 0.25
+    half, _ = _live_screen(rows=40)
+    half.show(dataclasses.replace(quarter.vm, max_live_ratio=0.5))
+    assert len(quarter.toolbar().split("\n")) <= 40 * 0.25 < len(half.toolbar().split("\n")) <= 40 * 0.5
+
+
+def test_the_backlog_count_reaches_the_hint_line():
+    waiting = [4]
+    live = cockpit_live.CockpitLive("v2", _policy(), clock=lambda: 100.0, wall=lambda: 5000.0, roster=lambda: [],
+                                    backlog=lambda: waiting[0])
+    assert live.refresh() and live.vm.backlog == 4
+    live.vm = with_status(live.vm, expanded=True)
+    assert "4 in backlog" in " ".join(text for line in render(live.vm, 120, now=5000.0) for _, text in line)
+    waiting[0] = None                                                         # unread: the last count is kept
+    live.refresh()
+    assert live.vm.backlog == 4
+    waiting[0] = 0
+    assert live.refresh() and live.vm.backlog == 0
+    assert cockpit_live.CockpitLive("v2", _policy(), roster=lambda: []).vm.backlog is None   # no source: not shown
+
+
 def test_every_hint_style_has_a_theme_token():
     vm = with_status(_session(), hints=vmm.HintFacts(needs_you=1), agent_tree_min_ops=1, agent_cursor="o-84",
                      workers={"o-84": (vmm.ExecutionNode("w1", children=(vmm.ExecutionNode("w2"),)),)})
@@ -1292,7 +1424,7 @@ def test_ov_lays_the_cockpits_own_scope_over_the_model(monkeypatch):
 
 
 @pytest.mark.parametrize("state, plane", [(vmm.ACTIVE_VOICE, "user"), (vmm.ACTIVE_VOICE, "system"),
-                                          (vmm.MIC_OFF, ""), (vmm.LISTENING_QUIET, ""), (vmm.STREAM_UNAVAILABLE, "")])
+                                          (vmm.LISTENING_QUIET, ""), (vmm.STREAM_UNAVAILABLE, "")])
 def test_every_scope_style_has_a_theme_token(state, plane):
     vm = with_status(_session(), audio_scope=vmm.AudioScopeView(state=state, plane=plane, levels=(0.5,) * 8))
     styles = {style for line in render(vm, 120, now=1100.0) for style, _ in line}
@@ -1392,3 +1524,49 @@ def test_a_hint_that_needs_the_operator_is_drawn_amber_and_a_chosen_agent_in_the
     from backend.core.ouroboros.ui.theme import Token
     assert cockpit_screen.markup([("hint.alert", "approve o-1")]) == f"[{Token.WARNING.value}]approve o-1[/]"
     assert cockpit_screen.markup([("agent.selected", "w1")]) == f"[{Token.ACCENT.value}]w1[/]"
+
+
+# -- the tab's title (spec §15 feature 3) ----------------------------------------------------------------
+
+
+def _titled(**given):
+    said = []
+    return cockpit_screen.Screen(lambda _l: None, lambda: 80, title=said.append, **given), said
+
+
+def test_the_screen_names_the_tab_only_when_its_title_changes():
+    screen, said = _titled()
+    idle = dataclasses.replace(CockpitViewModel(), repo_root="/work/jarvis")
+    busy = fold(idle, [_ev(1, "op.started", "o-1")])
+    for vm in (idle, idle, busy, with_status(busy, draft="typing"), idle):
+        screen.show(vm)
+    assert said == ["O+V · jarvis", "O+V · jarvis · 1 job", "O+V · jarvis"]
+
+
+def test_a_frame_from_the_daemon_names_the_tab_too():
+    screen, said = _titled()
+    waiting = with_status(dataclasses.replace(CockpitViewModel(), repo_root="/work/jarvis"),
+                          hints=vmm.HintFacts(needs_you=2))
+    assert screen.on_frame({"view": to_wire(waiting)}) is True
+    assert said == ["● O+V · jarvis · 2 needs you"]
+
+
+def test_a_screen_that_does_not_own_the_tab_names_nothing_and_a_failed_write_keeps_the_frame():
+    plain = cockpit_screen.Screen(lambda _l: None, lambda: 80)
+    plain.show(CockpitViewModel())                                  # no writer: nothing to call
+    assert plain.vm == CockpitViewModel()
+    broken = cockpit_screen.Screen(lambda _l: None, lambda: 80, title=lambda _t: 1 / 0)
+    broken.show(echo(CockpitViewModel(), "hello"))
+    assert broken.vm is not None and broken.printed == 1
+
+
+def test_ov_names_its_own_tab_and_gives_it_back_once(monkeypatch):
+    from backend.core.ouroboros.battle_test import repl_input_polish
+    from backend.core.ouroboros.cli import ov
+    monkeypatch.setattr(cockpit_mode, "resolve", lambda: ("v2", _policy()))
+    monkeypatch.setattr(ov, "_render_markup_frame", lambda text, c: None)
+    for _ in range(2):                                              # attached, then attached again
+        screen = ov._v2_screen(SimpleNamespace(width=90, height=33))
+    screen.show(dataclasses.replace(CockpitViewModel(), repo_root="/work/jarvis"))
+    assert TITLES == ["O+V · jarvis"]
+    assert ov.atexit.hooks == [repl_input_polish.clear_terminal_title]

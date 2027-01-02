@@ -184,8 +184,8 @@ del _existing_warnings, _filter
 # Fires HERE — at module load, AFTER the BLAS/warning guards (numpy-safe) but
 # BEFORE the heavy interactive-supervisor imports below — so the API binds +
 # serves port 8010 INSTANTLY instead of waiting minutes on the desktop boot.
-# The converged app then hydrates the Topographical DAG (Oracle → GovernedLoop
-# → OuroborosDaemon actor) + runs the DoubleWord failover self-test in the
+# The converged app then hydrates the O+V telemetry bridge (the engine itself is
+# `ov`'s process) + runs the DoubleWord failover self-test in the
 # background → SYSTEM_READY. Reuses Slices A–C wholesale (DRY).
 def _body_interpreter():
     """``backend/core/body_interpreter`` -- the one trampoline the kernel and
@@ -553,6 +553,13 @@ if _KERNEL_ENTRYPOINT and not (_ANSWER_AND_EXIT_FLAGS & _argv_options(_sys.argv[
         _configure_logging()
     except Exception as _lc_err:  # noqa: BLE001 -- main() configures it again
         print(f"[KERNEL] early logging setup failed: {_lc_err}")
+    # What each import below costs, in time and memory: only in a measured run
+    # (backend/core/measured_run.py; scripts/benchmarks/body), else one lookup.
+    try:
+        from backend.core.import_ledger import install as _install_import_ledger
+        print(f"[KERNEL] import ledger: {_install_import_ledger()}")
+    except Exception as _il_err:
+        print(f"[KERNEL] import ledger unavailable: {_il_err}")
 
 # This process declares what it is (backend/core/process_roles): a launch that
 # has yet to become the kernel or a viewer, or a command that answers and
@@ -921,6 +928,7 @@ from backend.core.process_identity import HARD_KILL_SIGNAL, may_signal as _may_s
 from backend.core import recurring_failure as _recurring_failure
 from backend.core import gcp_auth as _gcp_auth  # Google credentials/project without gcloud
 from backend.core import system_telemetry as _system_telemetry  # the one CPU reading
+from backend.core import process_cpu as _process_cpu  # one process's CPU between two looks
 import sqlite3
 import ssl
 import stat
@@ -944,7 +952,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager, contextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from enum import Enum, IntEnum, auto
+from enum import Enum, IntEnum
 from pathlib import Path
 from typing import (
     TYPE_CHECKING,
@@ -959,7 +967,6 @@ if TYPE_CHECKING:
     from backend.core.ecapa_facade import EcapaFacade
     from backend.core.kernel_lifecycle_engine import KernelState as _CRKernelState
     from backend.core.kernel_lifecycle_engine import LifecycleEvent
-    from backend.core.ouroboros.governance.integration import GovernanceStack
     from backend.core.root_authority import RootAuthorityWatcher
     from backend.core.root_authority_types import LifecycleEvent as RootLifecycleEvent
 
@@ -1614,7 +1621,7 @@ except ImportError as _ie:
 #     └─ supervisor_gcp_controller.py              [VM decision delegate (via routers)]
 #           • Budget, cooldown, effectiveness gates
 #           • Stall recovery tracking
-#           • Used by hybrid_router / gcp_hybrid_prime_router
+#           • Used by hybrid_router
 #
 # DEPRECATED — do NOT import from:
 #   • intelligent_startup_orchestrator.py  (dead code, no active consumers)
@@ -1842,7 +1849,7 @@ try:
         safe_operation as async_safe_operation,
         # v210.0: Safe fire-and-forget task wrapper
         create_safe_task,
-        wait_for_fire_and_forget_tasks,
+        end_fire_and_forget_tasks,
         # v261.0: Shield critical wait_for() calls from task cancellation
         shielded_wait_for,
     )
@@ -1943,25 +1950,17 @@ except ImportError as _ie:
         
         return task
     
-    async def wait_for_fire_and_forget_tasks(timeout=5.0):
-        """Wait for all fire-and-forget tasks to complete."""
-        if not _fallback_fire_and_forget_tasks:
+    async def end_fire_and_forget_tasks(timeout=5.0, *, spare=()):
+        """Cancel the other fire-and-forget tasks, then give them *timeout* to take it
+        (never the calling task, nor one in *spare*); how many still run."""
+        kept = {asyncio.current_task(), *spare}
+        tasks = [t for t in list(_fallback_fire_and_forget_tasks) if t not in kept and not t.done()]
+        if not tasks:
             return 0
-        
-        tasks = list(_fallback_fire_and_forget_tasks)
-        logging.debug(f"[SafeTask] Waiting for {len(tasks)} pending tasks...")
-        
-        try:
-            done, pending = await asyncio.wait(tasks, timeout=timeout)
-            
-            # Cancel any remaining tasks
-            for task in pending:
-                task.cancel()
-            
-            return len(pending)
-        except Exception as e:
-            logging.debug(f"[SafeTask] Wait error: {e}")
-            return len(tasks)
+        for task in tasks:
+            task.cancel()
+        _done, pending = await asyncio.wait(tasks, timeout=timeout)
+        return len(pending)
 
 # =============================================================================
 # ENTERPRISE HARDENING STACK
@@ -3379,19 +3378,6 @@ def _get_env_bool(key: str, default: bool = False) -> bool:
         return False
     return default
 
-def _diagnostic_path(name: str) -> str:
-    """Where a phase's debugging breadcrumb goes: the JARVIS log directory,
-    which exists on every platform (``/tmp`` is a drive-root folder on
-    Windows that may not)."""
-    try:
-        from backend.core.host_platform import log_dir
-        directory = Path(log_dir())
-        directory.mkdir(parents=True, exist_ok=True)
-        return str(directory / name)
-    except Exception:  # noqa: BLE001 -- the temp dir is the last resort
-        import tempfile
-        return str(Path(tempfile.gettempdir()) / name)
-
 def _container_boot_auto_start() -> bool:
     """May boot start Docker? The one policy (backend/core/container_runtime)."""
     try:
@@ -3423,6 +3409,16 @@ def _get_env_float(key: str, default: float) -> float:
         return float(os.environ.get(key, default))
     except (ValueError, TypeError):
         return default
+
+
+def _teardown_seconds(key: str, fallback: float) -> float:
+    """How long the step *key* of the kernel's stop may take: the policy's
+    ``teardown.<key>`` (``backend/core/teardown``), else *fallback*."""
+    try:
+        from backend.core import teardown
+        return teardown.seconds(key, fallback)
+    except Exception:  # noqa: BLE001 -- a stop is never refused for want of a number
+        return fallback
 
 # ── v311.0: Organ Persistence Utilities ──────────────────────────────
 # Atomic JSON write/read for organ state persistence.
@@ -5813,7 +5809,18 @@ class KernelProcessInfo:
     repo_origin: str = "unknown"  # jarvis, prime, reactor
     cmdline: Optional[str] = None
     memory_mb: Optional[float] = None
-    cpu_percent: Optional[float] = None
+
+
+#: A kernel whose health request failed, by what its CPU clock showed meanwhile. One that could
+#: not be measured is DEGRADED: it is never called stuck on no evidence.
+_WITHOUT_AN_ANSWER = {
+    _process_cpu.Seen.ACTIVE: KernelHealthStatus.DEGRADED,
+    _process_cpu.Seen.UNKNOWN: KernelHealthStatus.DEGRADED,
+    _process_cpu.Seen.IDLE: KernelHealthStatus.UNRESPONSIVE,
+    _process_cpu.Seen.ZOMBIE: KernelHealthStatus.ZOMBIE,
+    _process_cpu.Seen.GONE: KernelHealthStatus.DEAD,
+}
+
 
 @dataclass
 class TakeoverResult:
@@ -6069,83 +6076,59 @@ class IntelligentKernelTakeover:
         1. Process is not a zombie
         2. Process is the expected type (Python running kernel)
         3. IPC socket is responsive
-        4. HTTP health endpoint responds (if available)
+        4. When it is not: whether the process worked meanwhile (its CPU clock
+           before and after the request -- backend/core/process_cpu.py)
         """
         info = KernelProcessInfo(pid=pid, status=KernelHealthStatus.UNKNOWN)
-
         try:
             import psutil
-
-            # Check if process exists
             if not psutil.pid_exists(pid):
                 info.status = KernelHealthStatus.DEAD
                 return info
-
             proc = psutil.Process(pid)
-
-            # Check for zombie
             if proc.status() == psutil.STATUS_ZOMBIE:
                 info.status = KernelHealthStatus.ZOMBIE
                 return info
-
-            # Get process info (v259.0: move blocking calls to executor)
-            try:
-                info.cmdline = " ".join(
-                    await asyncio.to_thread(proc.cmdline)
-                )
-                mem_info = await asyncio.to_thread(proc.memory_info)
-                info.memory_mb = mem_info.rss / (1024 * 1024)
-                info.cpu_percent = await asyncio.to_thread(proc.cpu_percent, 0.1)
-            except (psutil.NoSuchProcess, psutil.AccessDenied):
-                pass
-
-            # Determine repo origin from cmdline
-            if info.cmdline:
-                if "prime" in info.cmdline.lower():
-                    info.repo_origin = "prime"
-                elif "reactor" in info.cmdline.lower():
-                    info.repo_origin = "reactor"
-                else:
-                    info.repo_origin = "jarvis"
-
-            # Try IPC health check
-            ipc_healthy = await self._check_ipc_health(pid)
-
-            if ipc_healthy:
+            await self._describe_kernel(proc, info)
+            before = _process_cpu.look(pid)
+            if await self._check_ipc_health(pid):
                 info.status = KernelHealthStatus.HEALTHY
             else:
-                # IPC failed - check if process is still doing something
-                try:
-                    # Give it a moment and check CPU (v259.0: non-blocking)
-                    await asyncio.sleep(0.2)
-                    cpu = await asyncio.to_thread(proc.cpu_percent, 0.2)
-                    if cpu > 0:
-                        # Process is doing something but IPC failed
-                        info.status = KernelHealthStatus.DEGRADED
-                    else:
-                        # Process is idle and IPC failed - likely hung
-                        info.status = KernelHealthStatus.UNRESPONSIVE
-                except (psutil.NoSuchProcess, psutil.AccessDenied):
-                    info.status = KernelHealthStatus.DEAD
-
-            # Load lock file info if available
-            holder = self.startup_lock.get_current_holder()
-            if holder:
-                info.lock_acquired_at = holder.get("acquired_at")
-                info.kernel_version = holder.get("kernel_version")
-                info.hostname = holder.get("hostname")
-
+                info.status = _WITHOUT_AN_ANSWER[await _process_cpu.since(pid, before, _process_cpu.rule())]
+            self._describe_lock_holder(info)
         except ImportError:
             # psutil not available - basic check only
-            if self._is_process_alive_basic(pid):
-                info.status = KernelHealthStatus.UNKNOWN
-            else:
-                info.status = KernelHealthStatus.DEAD
+            alive = self._is_process_alive_basic(pid)
+            info.status = KernelHealthStatus.UNKNOWN if alive else KernelHealthStatus.DEAD
         except Exception as e:
             self.logger.debug(f"[Takeover] Health check error: {e}")
             info.status = KernelHealthStatus.UNKNOWN
-
         return info
+
+    async def _describe_kernel(self, proc: Any, info: KernelProcessInfo) -> None:
+        """Fill in what the process says of itself: command line, memory, which repo it runs."""
+        import psutil
+        try:
+            info.cmdline = " ".join(await asyncio.to_thread(proc.cmdline))
+            mem_info = await asyncio.to_thread(proc.memory_info)
+            info.memory_mb = mem_info.rss / (1024 * 1024)
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            pass
+        if info.cmdline:
+            if "prime" in info.cmdline.lower():
+                info.repo_origin = "prime"
+            elif "reactor" in info.cmdline.lower():
+                info.repo_origin = "reactor"
+            else:
+                info.repo_origin = "jarvis"
+
+    def _describe_lock_holder(self, info: KernelProcessInfo) -> None:
+        """Fill in what the startup lock file records of its holder."""
+        holder = self.startup_lock.get_current_holder()
+        if holder:
+            info.lock_acquired_at = holder.get("acquired_at")
+            info.kernel_version = holder.get("kernel_version")
+            info.hostname = holder.get("hostname")
 
     async def _check_ipc_health(self, pid: int) -> bool:
         """
@@ -9551,6 +9534,26 @@ class StartupIssueCollector:
         "critical": "bold bright_magenta",
     }
 
+    #: The report's header for each level of health: its label, the ANSI
+    #: style and border, the Rich tag and border. One table for both
+    #: renderers; the level itself is not worked out here.
+    _HEALTH_HEADERS = {
+        "critical": ("🚨 CRITICAL", "\033[41m\033[37m\033[1m", "\033[31m", "jarvis.critical", "bright_magenta"),
+        "degraded": ("❌ DEGRADED", "\033[31m\033[1m", "\033[31m", "jarvis.error", "red"),
+        "warnings": ("⚠️  WARNINGS", "\033[33m\033[1m", "\033[33m", "jarvis.warning", "yellow"),
+        "healthy": ("✅ HEALTHY", "\033[42m\033[37m\033[1m", "\033[32m", "jarvis.success", "green"),
+    }
+
+    def _health_header(self, critical: int, errors: int, warnings: int) -> Tuple[Any, Tuple[str, ...]]:
+        """The one statement of health (``backend/core/health_snapshot``)
+        with this boot's problem counts in it, and the header row for its
+        level. The level is the worse of those counts and the pre-flight
+        checklist: the box said HEALTHY above a checklist that said the
+        voice did not work (2026-12-27), because each decided alone."""
+        from backend.core import health_snapshot
+        snapshot = health_snapshot.issues(critical, errors, warnings)
+        return snapshot, self._HEALTH_HEADERS[snapshot.level]
+
     def print_health_report(self, show_all: bool = False) -> None:
         """
         Print health report summary. v228.0: Rich-enhanced with Panel and Tree.
@@ -9589,14 +9592,8 @@ class StartupIssueCollector:
         MAGENTA = "\033[35m"; CYAN = "\033[36m"
         WHITE = "\033[37m"; BG_RED = "\033[41m"; BG_GREEN = "\033[42m"
 
-        if critical_count > 0:
-            health_status = f"{BG_RED}{WHITE}{BOLD} 🚨 CRITICAL {RESET}"; border_color = RED
-        elif error_count > 0:
-            health_status = f"{RED}{BOLD} ❌ DEGRADED {RESET}"; border_color = RED
-        elif warning_count > 0:
-            health_status = f"{YELLOW}{BOLD} ⚠️  WARNINGS {RESET}"; border_color = YELLOW
-        else:
-            health_status = f"{BG_GREEN}{WHITE}{BOLD} ✅ HEALTHY {RESET}"; border_color = GREEN
+        snapshot, (label, ansi, border_color, _tag, _edge) = self._health_header(critical_count, error_count, warning_count)
+        health_status = f"{ansi} {label} {RESET}" + (f"  {snapshot.summary()}" if snapshot.not_passed else "")
 
         print()
         print(f"{border_color}{'━' * 78}{RESET}")
@@ -9651,18 +9648,8 @@ class StartupIssueCollector:
     ) -> None:
         """v228.1: Rich-rendered health report with emoji-coded categories and vibrant styling."""
         # Overall status with emoji
-        if critical_count > 0:
-            status_text = "[jarvis.critical]🚨 CRITICAL[/jarvis.critical]"
-            border_style = "bright_magenta"
-        elif error_count > 0:
-            status_text = "[jarvis.error]❌ DEGRADED[/jarvis.error]"
-            border_style = "red"
-        elif warning_count > 0:
-            status_text = "[jarvis.warning]⚠️  WARNINGS[/jarvis.warning]"
-            border_style = "yellow"
-        else:
-            status_text = "[jarvis.success]✅ HEALTHY[/jarvis.success]"
-            border_style = "green"
+        snapshot, (label, _ansi, _edge, tag, border_style) = self._health_header(critical_count, error_count, warning_count)
+        status_text = f"[{tag}]{label}[/{tag}]"
 
         # Summary counts with emoji
         summary_parts = []
@@ -9674,6 +9661,9 @@ class StartupIssueCollector:
             summary_parts.append(f"[jarvis.warning]⚠️  {warning_count} warnings[/jarvis.warning]")
         if show_all and info_count:
             summary_parts.append(f"[jarvis.info]ℹ️  {info_count} info[/jarvis.info]")
+        if snapshot.not_passed:          # the checklist's half of the same statement
+            summary_parts.append(f"[{tag}]checklist {snapshot.checklist.replace('_', ' ')}: "
+                                 f"{', '.join(snapshot.not_passed)}[/{tag}]")
         if not summary_parts:
             summary_parts.append("[jarvis.success]✅ All systems operational[/jarvis.success]")
 
@@ -24026,428 +24016,9 @@ class CollectiveAI:
 # =============================================================================
 # Advanced enterprise features for production-grade deployments:
 # - Data Flywheel (Self-Improving Learning Loop)
-# - Training Orchestrator (Reactor-Core Pipeline)
-# - AGI Orchestrator (Unified Cognitive Architecture)
-# - Ouroboros Engine (Self-Improvement)
-# - Trinity IPC Hub (Cross-Repo Communication)
 # - Graceful Degradation Manager
 
 # [QUARANTINED slice1 2026-07-19] DataFlywheelManager (was L26322-L26517) → backend/core/quarantine/supervisor_slice1.py — revived on demand via symbol net
-
-class TrainingOrchestrator:
-    """
-    Intelligent training orchestrator for the Reactor-Core pipeline.
-
-    Manages the end-to-end training lifecycle:
-    1. Data collection and validation
-    2. Training job scheduling
-    3. Model evaluation
-    4. A/B testing
-    5. Model deployment (hot-swap)
-    """
-
-    def __init__(
-        self,
-        reactor_core_url: Optional[str] = None,
-        model_dir: Optional[Path] = None,
-        min_training_samples: int = 1000,
-        evaluation_split: float = 0.1,
-    ) -> None:
-        self._reactor_core_url = reactor_core_url or os.getenv(
-            "REACTOR_CORE_URL", "http://localhost:8090"
-        )
-        self._model_dir = model_dir or _state_dirs().data_dir / "models"
-        self._model_dir.mkdir(parents=True, exist_ok=True)
-
-        self._min_training_samples = min_training_samples
-        self._evaluation_split = evaluation_split
-
-        # Training state
-        self._current_job: Optional[Dict[str, Any]] = None
-        self._job_history: List[Dict[str, Any]] = []
-        self._active_model: Optional[str] = None
-        self._candidate_model: Optional[str] = None
-
-        # A/B testing
-        self._ab_test_active = False
-        self._ab_test_metrics: Dict[str, List[float]] = {"A": [], "B": []}
-
-        # Statistics
-        self._stats = {
-            "jobs_scheduled": 0,
-            "jobs_completed": 0,
-            "jobs_failed": 0,
-            "models_deployed": 0,
-            "ab_tests_completed": 0,
-            "total_training_time_seconds": 0,
-        }
-
-    async def schedule_training(
-        self,
-        training_config: Dict[str, Any],
-        priority: str = "normal",  # low, normal, high, critical
-    ) -> Optional[str]:
-        """
-        Schedule a training job.
-
-        Returns:
-            Job ID if scheduled successfully, None otherwise
-        """
-        job_id = f"train_{int(time.time())}_{os.urandom(4).hex()}"
-
-        job = {
-            "id": job_id,
-            "config": training_config,
-            "priority": priority,
-            "status": "scheduled",
-            "created_at": datetime.now().isoformat(),
-            "started_at": None,
-            "completed_at": None,
-            "metrics": {},
-            "error": None,
-        }
-
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f"{self._reactor_core_url}/api/training/schedule",
-                    json=job,
-                    timeout=aiohttp.ClientTimeout(total=60),
-                ) as resp:
-                    if resp.status == 200:
-                        result = await resp.json()
-                        job["status"] = "submitted"
-                        self._current_job = job
-                        self._stats["jobs_scheduled"] += 1
-                        return job_id
-        except Exception:
-            pass
-
-        return None
-
-    async def check_job_status(self, job_id: str) -> Dict[str, Any]:
-        """Check the status of a training job."""
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(
-                    f"{self._reactor_core_url}/api/training/status/{job_id}",
-                    timeout=aiohttp.ClientTimeout(total=30),
-                ) as resp:
-                    if resp.status == 200:
-                        return await resp.json()
-        except Exception:
-            pass
-
-        return {"status": "unknown", "error": "Failed to check status"}
-
-    async def deploy_model(
-        self,
-        model_path: str,
-        model_name: str,
-        as_candidate: bool = True,
-    ) -> bool:
-        """
-        Deploy a trained model.
-
-        Args:
-            model_path: Path to the model file
-            model_name: Human-readable name
-            as_candidate: If True, deploy as A/B test candidate
-        """
-        if as_candidate:
-            self._candidate_model = model_path
-            self._ab_test_active = True
-            self._ab_test_metrics = {"A": [], "B": []}
-        else:
-            self._active_model = model_path
-            self._candidate_model = None
-            self._ab_test_active = False
-            self._stats["models_deployed"] += 1
-
-        return True
-
-    async def record_ab_metric(self, variant: str, metric: float) -> None:
-        """Record a metric for A/B testing."""
-        if self._ab_test_active and variant in self._ab_test_metrics:
-            self._ab_test_metrics[variant].append(metric)
-
-            # Check if we have enough data to make a decision
-            if (
-                len(self._ab_test_metrics["A"]) >= 100 and
-                len(self._ab_test_metrics["B"]) >= 100
-            ):
-                await self._evaluate_ab_test()
-
-    async def _evaluate_ab_test(self) -> None:
-        """Evaluate A/B test results and potentially promote candidate."""
-        a_mean = sum(self._ab_test_metrics["A"]) / len(self._ab_test_metrics["A"])
-        b_mean = sum(self._ab_test_metrics["B"]) / len(self._ab_test_metrics["B"])
-
-        # Simple comparison (in production, use statistical significance)
-        if b_mean > a_mean * 1.05:  # 5% improvement threshold
-            # Promote candidate to active
-            self._active_model = self._candidate_model
-            self._stats["models_deployed"] += 1
-
-        # End A/B test
-        self._candidate_model = None
-        self._ab_test_active = False
-        self._ab_test_metrics = {"A": [], "B": []}
-        self._stats["ab_tests_completed"] += 1
-
-    def get_stats(self) -> Dict[str, Any]:
-        """Get orchestrator statistics."""
-        return {
-            **self._stats,
-            "current_job": self._current_job,
-            "active_model": self._active_model,
-            "candidate_model": self._candidate_model,
-            "ab_test_active": self._ab_test_active,
-        }
-
-class TrinityHealthMonitor:
-    """
-    Cross-repo health monitoring for the Trinity system.
-
-    v223.0: Unified health monitor — delegates to the production implementation
-    in backend.core.trinity_health_monitor when available (HTTP + heartbeat,
-    weighted scoring, event callbacks, 4 components). Falls back to the inline
-    heartbeat-only implementation when the backend module is not importable.
-
-    Monitors health of:
-    - JARVIS (main body)
-    - JARVIS Prime (Tier-0 brain)
-    - Reactor Core (training pipeline)
-
-    Features:
-    - Heartbeat monitoring with adaptive intervals
-    - Crash detection and auto-recovery
-    - Circuit breakers for failing components
-    - Health trend analysis
-    - HTTP health endpoint probing (when backend module available)
-    """
-
-    def __init__(
-        self,
-        heartbeat_interval: float = 15.0,
-        failure_threshold: int = 3,
-        recovery_cooldown: float = 60.0,
-    ) -> None:
-        self._heartbeat_interval = heartbeat_interval
-        self._failure_threshold = failure_threshold
-        self._recovery_cooldown = recovery_cooldown
-
-        # v223.0: Try to use the production health monitor from backend
-        self._delegate: Optional[Any] = None
-        try:
-            from backend.core.trinity_health_monitor import TrinityHealthMonitor as _ProductionMonitor
-            self._delegate = _ProductionMonitor()
-            _logger = logging.getLogger("unified_supervisor")
-            _logger.debug("[HealthMonitor] Using production backend.core.trinity_health_monitor")
-        except ImportError:
-            pass
-
-        # Inline fallback state (used only when delegate is None)
-        self._components: Dict[str, Dict[str, Any]] = {
-            "jarvis": {
-                "healthy": False,
-                "last_heartbeat": None,
-                "consecutive_failures": 0,
-                "circuit_breaker_open": False,
-                "metrics_history": [],
-            },
-            "jarvis_prime": {
-                "healthy": False,
-                "last_heartbeat": None,
-                "consecutive_failures": 0,
-                "circuit_breaker_open": False,
-                "metrics_history": [],
-            },
-            "reactor_core": {
-                "healthy": False,
-                "last_heartbeat": None,
-                "consecutive_failures": 0,
-                "circuit_breaker_open": False,
-                "metrics_history": [],
-            },
-        }
-
-        # Heartbeat file paths (fallback)
-        trinity_dir = _state_dirs().data_dir / "trinity"
-        self._heartbeat_files = {
-            "jarvis": trinity_dir / "jarvis_body.json",
-            "jarvis_prime": trinity_dir / "jprime_body.json",
-            "reactor_core": trinity_dir / "reactor_body.json",
-        }
-
-        # Recovery callbacks
-        self._recovery_callbacks: Dict[str, Callable[[], Awaitable[bool]]] = {}
-
-        # Background task
-        self._monitor_task: Optional[asyncio.Task] = None
-        self._running = False
-
-        # Statistics
-        self._stats = {
-            "health_checks": 0,
-            "failures_detected": 0,
-            "recoveries_triggered": 0,
-            "recoveries_successful": 0,
-        }
-
-    def register_recovery_callback(
-        self,
-        component: str,
-        callback: Callable[[], Awaitable[bool]],
-    ) -> None:
-        """Register a recovery callback for a component."""
-        self._recovery_callbacks[component] = callback
-        if self._delegate and hasattr(self._delegate, "register_recovery_callback"):
-            try:
-                self._delegate.register_recovery_callback(component, callback)
-            except Exception:
-                pass
-
-    async def start(self) -> bool:
-        """Start health monitoring."""
-        if self._running:
-            return True
-
-        self._running = True
-
-        # Delegate to production monitor when available
-        if self._delegate and hasattr(self._delegate, "start"):
-            try:
-                await self._delegate.start()
-                return True
-            except Exception:
-                pass  # Fall through to inline monitor
-
-        self._monitor_task = create_safe_task(self._monitor_loop())
-        return True
-
-    async def stop(self) -> None:
-        """Stop health monitoring."""
-        self._running = False
-
-        if self._delegate and hasattr(self._delegate, "stop"):
-            try:
-                await self._delegate.stop()
-            except Exception:
-                pass
-
-        if self._monitor_task:
-            self._monitor_task.cancel()
-            try:
-                await self._monitor_task
-            except asyncio.CancelledError:
-                pass
-
-    async def _monitor_loop(self) -> None:
-        """Background health monitoring loop (inline fallback)."""
-        while self._running:
-            try:
-                await self._check_all_components()
-                await asyncio.sleep(self._heartbeat_interval)
-            except asyncio.CancelledError:
-                break
-            except Exception:
-                await asyncio.sleep(self._heartbeat_interval)
-
-    async def _check_all_components(self) -> None:
-        """Check health of all components."""
-        self._stats["health_checks"] += 1
-
-        for component, state in self._components.items():
-            if state["circuit_breaker_open"]:
-                # Check if cooldown has passed
-                last_failure = state.get("last_failure_time")
-                if last_failure:
-                    elapsed = time.time() - last_failure
-                    if elapsed >= self._recovery_cooldown:
-                        state["circuit_breaker_open"] = False
-                        state["consecutive_failures"] = 0
-                    else:
-                        continue
-
-            healthy = await self._check_component_health(component)
-
-            if healthy:
-                state["healthy"] = True
-                state["consecutive_failures"] = 0
-                state["last_heartbeat"] = time.time()
-            else:
-                state["consecutive_failures"] += 1
-                self._stats["failures_detected"] += 1
-
-                if state["consecutive_failures"] >= self._failure_threshold:
-                    state["healthy"] = False
-                    state["circuit_breaker_open"] = True
-                    state["last_failure_time"] = time.time()
-
-                    # Trigger recovery
-                    await self._trigger_recovery(component)
-
-    async def _check_component_health(self, component: str) -> bool:
-        """Check health of a specific component via heartbeat file."""
-        heartbeat_file = self._heartbeat_files.get(component)
-        if not heartbeat_file or not heartbeat_file.exists():
-            return False
-
-        try:
-            content = heartbeat_file.read_text()
-            data = json.loads(content)
-
-            # Check heartbeat freshness
-            last_update = data.get("last_heartbeat") or data.get("timestamp")
-            if last_update:
-                if isinstance(last_update, str):
-                    last_time = datetime.fromisoformat(last_update.replace("Z", "+00:00"))
-                    age = (datetime.now(last_time.tzinfo) - last_time).total_seconds()
-                else:
-                    age = time.time() - last_update
-
-                # Consider healthy if heartbeat within 2x interval
-                return age < self._heartbeat_interval * 2
-
-            return True  # File exists but no timestamp
-        except Exception:
-            return False
-
-    async def _trigger_recovery(self, component: str) -> None:
-        """Trigger recovery for a failed component."""
-        self._stats["recoveries_triggered"] += 1
-
-        callback = self._recovery_callbacks.get(component)
-        if callback:
-            try:
-                success = await callback()
-                if success:
-                    self._stats["recoveries_successful"] += 1
-            except Exception:
-                pass
-
-    def get_health_status(self) -> Dict[str, Any]:
-        """Get current health status of all components."""
-        # v223.0: Delegate to production monitor when available
-        if self._delegate and hasattr(self._delegate, "get_health_status"):
-            try:
-                return self._delegate.get_health_status()
-            except Exception:
-                pass
-
-        return {
-            "components": {
-                name: {
-                    "healthy": state["healthy"],
-                    "last_heartbeat": state["last_heartbeat"],
-                    "circuit_breaker_open": state["circuit_breaker_open"],
-                }
-                for name, state in self._components.items()
-            },
-            "stats": self._stats,
-            "overall_healthy": all(s["healthy"] for s in self._components.values()),
-        }
 
 class GracefulDegradationManager(SystemService):
     """
@@ -24557,7 +24128,7 @@ class GracefulDegradationManager(SystemService):
             import psutil
 
             _mem_pct = _mcp_memory_percent()
-            cpu = await asyncio.to_thread(psutil.cpu_percent, 0.1)
+            cpu = _system_telemetry.cpu_percent()
 
             # Determine degradation level
             new_level = 0
@@ -24640,1176 +24211,9 @@ class GracefulDegradationManager(SystemService):
     async def cleanup(self) -> None:
         await self.stop()
 
-class AGIOrchestrator:
-    """
-    Unified Cognitive Architecture for AGI-level capabilities.
-
-    Integrates multiple AI subsystems into a coherent cognitive architecture:
-    - MetaCognitiveEngine: Self-aware reasoning and introspection
-    - MultiModalPerceptionFusion: Vision + voice + text integration
-    - ContinuousImprovementEngine: Self-improving learning loop
-    - EmotionalIntelligenceModule: Empathetic response system
-    - LongTermMemoryManager: Persistent knowledge storage
-    """
-
-    def __init__(
-        self,
-        enable_metacognition: bool = True,
-        enable_multimodal: bool = True,
-        enable_emotional_intelligence: bool = True,
-        memory_capacity_mb: int = 512,
-    ) -> None:
-        self._enable_metacognition = enable_metacognition
-        self._enable_multimodal = enable_multimodal
-        self._enable_emotional_intelligence = enable_emotional_intelligence
-        self._memory_capacity_mb = memory_capacity_mb
-
-        # Cognitive state
-        self._cognitive_state: Dict[str, Any] = {
-            "attention_focus": None,
-            "working_memory": [],
-            "emotional_state": "neutral",
-            "confidence_level": 0.5,
-            "introspection_depth": 0,
-        }
-
-        # Long-term memory (vector store reference)
-        self._long_term_memory: List[Dict[str, Any]] = []
-        self._memory_index: Dict[str, int] = {}
-
-        # Subsystem states
-        self._subsystems = {
-            "metacognition": {"enabled": enable_metacognition, "active": False},
-            "multimodal": {"enabled": enable_multimodal, "active": False},
-            "emotional": {"enabled": enable_emotional_intelligence, "active": False},
-            "memory": {"enabled": True, "active": False},
-        }
-
-        # Processing history for introspection
-        self._reasoning_trace: List[Dict[str, Any]] = []
-        self._max_trace_length = 100
-
-        # Statistics
-        self._stats = {
-            "queries_processed": 0,
-            "introspections": 0,
-            "memories_stored": 0,
-            "memories_retrieved": 0,
-            "emotional_adjustments": 0,
-            "multimodal_fusions": 0,
-        }
-
-    async def initialize(self) -> bool:
-        """Initialize all cognitive subsystems."""
-        for name, subsystem in self._subsystems.items():
-            if subsystem["enabled"]:
-                subsystem["active"] = True
-
-        return True
-
-    async def process_input(
-        self,
-        text: Optional[str] = None,
-        audio: Optional[bytes] = None,
-        image: Optional[bytes] = None,
-        context: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
-        """
-        Process multimodal input through the cognitive architecture.
-
-        Returns:
-            Cognitive processing result with response and metadata
-        """
-        self._stats["queries_processed"] += 1
-
-        # Phase 1: Multimodal Fusion
-        fused_input = await self._fuse_modalities(text, audio, image)
-
-        # Phase 2: Memory Retrieval
-        relevant_memories = await self._retrieve_relevant_memories(fused_input)
-
-        # Phase 3: Metacognitive Processing
-        if self._enable_metacognition:
-            reasoning = await self._metacognitive_process(fused_input, relevant_memories)
-        else:
-            reasoning = {"approach": "direct", "confidence": 0.7}
-
-        # Phase 4: Generate Response
-        response = await self._generate_response(fused_input, relevant_memories, reasoning)
-
-        # Phase 5: Emotional Adjustment
-        if self._enable_emotional_intelligence:
-            response = await self._apply_emotional_intelligence(response, context)
-
-        # Phase 6: Store Experience
-        await self._store_experience(fused_input, response)
-
-        # Record reasoning trace
-        self._record_reasoning_trace(fused_input, reasoning, response)
-
-        return {
-            "response": response,
-            "reasoning": reasoning,
-            "emotional_state": self._cognitive_state["emotional_state"],
-            "confidence": self._cognitive_state["confidence_level"],
-            "memories_used": len(relevant_memories),
-        }
-
-    async def _fuse_modalities(
-        self,
-        text: Optional[str],
-        audio: Optional[bytes],
-        image: Optional[bytes],
-    ) -> Dict[str, Any]:
-        """Fuse multiple input modalities into unified representation."""
-        fused = {
-            "text": text,
-            "has_audio": audio is not None,
-            "has_image": image is not None,
-            "primary_modality": "text" if text else ("audio" if audio else "image"),
-        }
-
-        if audio or image:
-            self._stats["multimodal_fusions"] += 1
-
-        return fused
-
-    async def _retrieve_relevant_memories(
-        self,
-        fused_input: Dict[str, Any],
-    ) -> List[Dict[str, Any]]:
-        """Retrieve relevant memories for the input."""
-        # Simple keyword-based retrieval (production would use vector similarity)
-        relevant = []
-        query_text = fused_input.get("text", "").lower()
-
-        for memory in self._long_term_memory[-100:]:  # Recent memories
-            memory_text = memory.get("content", "").lower()
-            if any(word in memory_text for word in query_text.split()[:5]):
-                relevant.append(memory)
-
-        self._stats["memories_retrieved"] += len(relevant)
-        return relevant[:10]  # Limit to 10 most relevant
-
-    async def _metacognitive_process(
-        self,
-        fused_input: Dict[str, Any],
-        memories: List[Dict[str, Any]],
-    ) -> Dict[str, Any]:
-        """Apply metacognitive reasoning."""
-        self._stats["introspections"] += 1
-
-        # Assess query complexity
-        query_text = fused_input.get("text", "")
-        complexity = len(query_text.split()) / 20  # Simple heuristic
-
-        # Determine approach
-        if complexity > 1.0:
-            approach = "analytical"
-        elif memories:
-            approach = "memory-assisted"
-        else:
-            approach = "direct"
-
-        # Confidence based on memory availability
-        confidence = min(0.9, 0.5 + len(memories) * 0.05)
-
-        return {
-            "approach": approach,
-            "complexity": complexity,
-            "confidence": confidence,
-            "introspection_notes": f"Using {approach} reasoning with {len(memories)} memories",
-        }
-
-    async def _generate_response(
-        self,
-        fused_input: Dict[str, Any],
-        memories: List[Dict[str, Any]],
-        reasoning: Dict[str, Any],
-    ) -> str:
-        """Generate response based on processed input."""
-        # In production, this would call the actual LLM
-        # Here we return a placeholder that shows processing occurred
-        return f"[AGI Response - {reasoning['approach']} reasoning, confidence: {reasoning['confidence']:.2f}]"
-
-    async def _apply_emotional_intelligence(
-        self,
-        response: str,
-        context: Optional[Dict[str, Any]],
-    ) -> str:
-        """Apply emotional intelligence to response."""
-        self._stats["emotional_adjustments"] += 1
-
-        # Detect emotional cues from context
-        if context:
-            user_sentiment = context.get("user_sentiment", "neutral")
-            if user_sentiment == "frustrated":
-                self._cognitive_state["emotional_state"] = "empathetic"
-            elif user_sentiment == "excited":
-                self._cognitive_state["emotional_state"] = "enthusiastic"
-            else:
-                self._cognitive_state["emotional_state"] = "neutral"
-
-        return response
-
-    async def _store_experience(
-        self,
-        fused_input: Dict[str, Any],
-        response: str,
-    ) -> None:
-        """Store experience in long-term memory."""
-        memory_entry = {
-            "timestamp": datetime.now().isoformat(),
-            "content": fused_input.get("text", ""),
-            "response": response,
-            "emotional_context": self._cognitive_state["emotional_state"],
-        }
-
-        self._long_term_memory.append(memory_entry)
-        self._stats["memories_stored"] += 1
-
-        # Trim memory if needed
-        max_memories = self._memory_capacity_mb * 10  # Rough estimate
-        if len(self._long_term_memory) > max_memories:
-            self._long_term_memory = self._long_term_memory[-max_memories:]
-
-    def _record_reasoning_trace(
-        self,
-        fused_input: Dict[str, Any],
-        reasoning: Dict[str, Any],
-        response: str,
-    ) -> None:
-        """Record reasoning for introspection."""
-        trace_entry = {
-            "timestamp": datetime.now().isoformat(),
-            "input": fused_input,
-            "reasoning": reasoning,
-            "response_preview": response[:100] if response else None,
-        }
-
-        self._reasoning_trace.append(trace_entry)
-        if len(self._reasoning_trace) > self._max_trace_length:
-            self._reasoning_trace = self._reasoning_trace[-self._max_trace_length:]
-
-    async def introspect(self) -> Dict[str, Any]:
-        """Perform self-introspection on recent reasoning."""
-        self._stats["introspections"] += 1
-        self._cognitive_state["introspection_depth"] += 1
-
-        return {
-            "cognitive_state": self._cognitive_state.copy(),
-            "recent_reasoning": self._reasoning_trace[-5:],
-            "subsystem_status": self._subsystems.copy(),
-            "stats": self._stats.copy(),
-        }
-
-    def get_status(self) -> Dict[str, Any]:
-        """Get AGI orchestrator status."""
-        return {
-            "cognitive_state": self._cognitive_state,
-            "subsystems": self._subsystems,
-            "memory_size": len(self._long_term_memory),
-            "stats": self._stats,
-        }
-
-class OuroborosEngine:
-    """
-    Self-improvement engine using autonomous code evolution.
-
-    The Ouroboros Engine enables JARVIS to improve its own code through:
-    - Genetic algorithm for multi-path improvement
-    - AST-based code analysis and semantic diff
-    - Test-driven validation with mutation testing
-    - Git-based rollback protection
-    - LLM-powered code generation via JARVIS Prime
-
-    Safety Features:
-    - Sandbox execution for testing changes
-    - Automatic rollback on test failures
-    - Human approval for major changes
-    - Rate limiting on self-modifications
-    """
-
-    def __init__(
-        self,
-        project_root: Optional[Path] = None,
-        enable_auto_improve: bool = False,
-        max_changes_per_hour: int = 5,
-        require_approval: bool = True,
-        min_test_coverage: float = 0.8,
-    ) -> None:
-        self._project_root = project_root or Path.home() / "Documents" / "repos" / "JARVIS-AI-Agent"
-        self._enable_auto_improve = enable_auto_improve
-        self._max_changes_per_hour = max_changes_per_hour
-        self._require_approval = require_approval
-        self._min_test_coverage = min_test_coverage
-
-        # Change tracking
-        self._pending_changes: List[Dict[str, Any]] = []
-        self._approved_changes: List[Dict[str, Any]] = []
-        self._applied_changes: List[Dict[str, Any]] = []
-        self._rolled_back_changes: List[Dict[str, Any]] = []
-
-        # Rate limiting
-        self._changes_this_hour: List[float] = []
-
-        # Improvement goals queue
-        self._improvement_goals: List[Dict[str, Any]] = []
-
-        # LLM client (JARVIS Prime)
-        self._jprime_url = os.getenv("JARVIS_PRIME_URL", f"http://localhost:{os.getenv('JARVIS_PRIME_PORT', str(DEFAULT_PRIME_INFERENCE_PORT))}")  # v238.0: Dynamic port
-
-        # Git integration
-        self._git_enabled = self._check_git_available()
-
-        # Statistics
-        self._stats = {
-            "improvements_proposed": 0,
-            "improvements_approved": 0,
-            "improvements_applied": 0,
-            "improvements_rolled_back": 0,
-            "tests_run": 0,
-            "tests_passed": 0,
-            "tests_failed": 0,
-        }
-
-    def _check_git_available(self) -> bool:
-        """Check if git is available for rollback protection."""
-        try:
-            import subprocess
-            result = subprocess.run(
-                ["git", "status"],
-                cwd=self._project_root,
-                capture_output=True,
-                timeout=5,
-            )
-            return result.returncode == 0
-        except Exception:
-            return False
-
-    async def propose_improvement(
-        self,
-        target_file: str,
-        improvement_goal: str,
-        context: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
-        """
-        Propose an improvement to a file.
-
-        Args:
-            target_file: Relative path to the file to improve
-            improvement_goal: Natural language description of the improvement
-            context: Additional context (error messages, performance data, etc.)
-
-        Returns:
-            Proposal with diff preview and confidence score
-        """
-        self._stats["improvements_proposed"] += 1
-
-        # Check rate limiting
-        if not self._check_rate_limit():
-            return {
-                "status": "rate_limited",
-                "message": f"Max {self._max_changes_per_hour} changes per hour",
-            }
-
-        # Read current file
-        target_path = self._project_root / target_file
-        if not target_path.exists():
-            return {"status": "error", "message": f"File not found: {target_file}"}
-
-        try:
-            current_content = target_path.read_text()
-        except Exception as e:
-            return {"status": "error", "message": f"Failed to read file: {e}"}
-
-        # Generate improvement via LLM
-        proposal = await self._generate_improvement(
-            target_file,
-            current_content,
-            improvement_goal,
-            context,
-        )
-
-        if proposal.get("status") != "success":
-            return proposal
-
-        # Create change record
-        change_id = f"ouroboros_{int(time.time())}_{os.urandom(4).hex()}"
-        change = {
-            "id": change_id,
-            "file": target_file,
-            "goal": improvement_goal,
-            "original_content": current_content,
-            "proposed_content": proposal.get("improved_content", ""),
-            "diff": proposal.get("diff", ""),
-            "confidence": proposal.get("confidence", 0.5),
-            "created_at": datetime.now().isoformat(),
-            "status": "pending",
-        }
-
-        self._pending_changes.append(change)
-
-        return {
-            "status": "proposed",
-            "change_id": change_id,
-            "diff_preview": proposal.get("diff", "")[:1000],  # Truncate for preview
-            "confidence": proposal.get("confidence", 0.5),
-            "requires_approval": self._require_approval,
-        }
-
-    async def _generate_improvement(
-        self,
-        target_file: str,
-        current_content: str,
-        improvement_goal: str,
-        context: Optional[Dict[str, Any]],
-    ) -> Dict[str, Any]:
-        """Generate improved code via JARVIS Prime."""
-        prompt = f"""You are an expert code improvement assistant. Your task is to improve the following code file.
-
-FILE: {target_file}
-
-IMPROVEMENT GOAL: {improvement_goal}
-
-CONTEXT: {json.dumps(context or {})}
-
-CURRENT CODE:
-```
-{current_content[:5000]}  # Truncate for prompt size
-```
-
-Please provide:
-1. The improved code
-2. A brief explanation of changes
-3. A confidence score (0-1) for the improvement
-
-Respond in JSON format:
-{{"improved_content": "...", "explanation": "...", "confidence": 0.X}}
-"""
-
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.post(
-                    f"{self._jprime_url}/v1/completions",
-                    json={
-                        "prompt": prompt,
-                        "max_tokens": 4096,
-                        "temperature": 0.3,
-                    },
-                    timeout=aiohttp.ClientTimeout(total=120),
-                ) as resp:
-                    if resp.status == 200:
-                        result = await resp.json()
-                        completion = result.get("choices", [{}])[0].get("text", "")
-
-                        # Parse JSON response
-                        try:
-                            parsed = json.loads(completion)
-                            diff = self._generate_diff(current_content, parsed.get("improved_content", ""))
-                            return {
-                                "status": "success",
-                                "improved_content": parsed.get("improved_content", ""),
-                                "explanation": parsed.get("explanation", ""),
-                                "confidence": parsed.get("confidence", 0.5),
-                                "diff": diff,
-                            }
-                        except json.JSONDecodeError:
-                            return {"status": "error", "message": "Failed to parse LLM response"}
-        except Exception as e:
-            return {"status": "error", "message": f"LLM request failed: {e}"}
-
-        return {"status": "error", "message": "Unknown error"}
-
-    def _generate_diff(self, original: str, improved: str) -> str:
-        """Generate a unified diff between original and improved content."""
-        import difflib
-
-        original_lines = original.splitlines(keepends=True)
-        improved_lines = improved.splitlines(keepends=True)
-
-        diff = difflib.unified_diff(
-            original_lines,
-            improved_lines,
-            fromfile="original",
-            tofile="improved",
-        )
-
-        return "".join(diff)
-
-    def _check_rate_limit(self) -> bool:
-        """Check if we're within rate limits."""
-        current_time = time.time()
-        hour_ago = current_time - 3600
-
-        # Remove old entries
-        self._changes_this_hour = [t for t in self._changes_this_hour if t > hour_ago]
-
-        return len(self._changes_this_hour) < self._max_changes_per_hour
-
-    async def approve_change(self, change_id: str) -> Dict[str, Any]:
-        """Approve a pending change."""
-        for i, change in enumerate(self._pending_changes):
-            if change["id"] == change_id:
-                change["status"] = "approved"
-                change["approved_at"] = datetime.now().isoformat()
-                self._approved_changes.append(change)
-                self._pending_changes.pop(i)
-                self._stats["improvements_approved"] += 1
-                return {"status": "approved", "change_id": change_id}
-
-        return {"status": "error", "message": f"Change not found: {change_id}"}
-
-    async def apply_change(self, change_id: str) -> Dict[str, Any]:
-        """Apply an approved change."""
-        for i, change in enumerate(self._approved_changes):
-            if change["id"] == change_id:
-                # Create git commit point for rollback
-                if self._git_enabled:
-                    await self._create_rollback_point(change)
-
-                # Apply the change
-                target_path = self._project_root / change["file"]
-                try:
-                    target_path.write_text(change["proposed_content"])
-
-                    # Run tests
-                    test_result = await self._run_tests(change["file"])
-
-                    if test_result["passed"]:
-                        change["status"] = "applied"
-                        change["applied_at"] = datetime.now().isoformat()
-                        self._applied_changes.append(change)
-                        self._approved_changes.pop(i)
-                        self._changes_this_hour.append(time.time())
-                        self._stats["improvements_applied"] += 1
-
-                        return {
-                            "status": "applied",
-                            "change_id": change_id,
-                            "test_result": test_result,
-                        }
-                    else:
-                        # Rollback
-                        await self._rollback_change(change)
-                        return {
-                            "status": "rolled_back",
-                            "change_id": change_id,
-                            "reason": "Tests failed",
-                            "test_result": test_result,
-                        }
-                except Exception as e:
-                    # Rollback on error
-                    await self._rollback_change(change)
-                    return {
-                        "status": "error",
-                        "message": f"Failed to apply: {e}",
-                    }
-
-        return {"status": "error", "message": f"Change not found: {change_id}"}
-
-    async def _create_rollback_point(self, change: Dict[str, Any]) -> None:
-        """Create a git stash or commit for rollback.
-
-        v204.0: Use async subprocess wrapper to avoid blocking the event loop.
-        """
-        try:
-            if ASYNC_STARTUP_UTILS_AVAILABLE and async_subprocess_run is not None:
-                await async_subprocess_run(
-                    ["git", "stash", "push", "-m", f"ouroboros_backup_{change['id']}"],
-                    timeout=30.0,
-                    cwd=str(self._project_root),
-                )
-            else:
-                # Fallback to blocking subprocess.run in executor if async utils unavailable
-                import subprocess
-                loop = asyncio.get_running_loop()
-                await loop.run_in_executor(
-                    None,
-                    lambda: subprocess.run(
-                        ["git", "stash", "push", "-m", f"ouroboros_backup_{change['id']}"],
-                        cwd=self._project_root,
-                        capture_output=True,
-                        timeout=30,
-                    )
-                )
-        except Exception:
-            pass
-
-    async def _rollback_change(self, change: Dict[str, Any]) -> None:
-        """Rollback a change by restoring original content."""
-        target_path = self._project_root / change["file"]
-        try:
-            target_path.write_text(change["original_content"])
-            change["status"] = "rolled_back"
-            change["rolled_back_at"] = datetime.now().isoformat()
-            self._rolled_back_changes.append(change)
-            self._stats["improvements_rolled_back"] += 1
-        except Exception:
-            pass
-
-    async def _run_tests(self, target_file: str) -> Dict[str, Any]:
-        """Run tests to validate the change.
-
-        v204.0: Use async subprocess wrapper to avoid blocking the event loop.
-        """
-        self._stats["tests_run"] += 1
-
-        try:
-            # Try pytest first - use async subprocess wrapper
-            if ASYNC_STARTUP_UTILS_AVAILABLE and async_subprocess_run is not None:
-                result = await async_subprocess_run(
-                    ["python", "-m", "pytest", "-x", "--tb=short"],
-                    timeout=300.0,
-                    cwd=str(self._project_root),
-                )
-                passed = result.returncode == 0
-                stdout_text = result.stdout.decode() if result.stdout else ""
-                stderr_text = result.stderr.decode() if result.stderr else ""
-            else:
-                # Fallback to blocking subprocess.run in executor if async utils unavailable
-                import subprocess
-                loop = asyncio.get_running_loop()
-                sync_result = await loop.run_in_executor(
-                    None,
-                    lambda: subprocess.run(
-                        ["python", "-m", "pytest", "-x", "--tb=short"],
-                        cwd=self._project_root,
-                        capture_output=True,
-                        timeout=300,
-                        text=True,
-                    )
-                )
-                passed = sync_result.returncode == 0
-                stdout_text = sync_result.stdout or ""
-                stderr_text = sync_result.stderr or ""
-
-            if passed:
-                self._stats["tests_passed"] += 1
-            else:
-                self._stats["tests_failed"] += 1
-
-            return {
-                "passed": passed,
-                "output": stdout_text[:1000] if stdout_text else "",
-                "errors": stderr_text[:1000] if stderr_text else "",
-            }
-        except Exception as e:
-            self._stats["tests_failed"] += 1
-            return {
-                "passed": False,
-                "error": str(e),
-            }
-
-    def get_status(self) -> Dict[str, Any]:
-        """Get Ouroboros engine status."""
-        return {
-            "enabled": self._enable_auto_improve,
-            "git_available": self._git_enabled,
-            "require_approval": self._require_approval,
-            "pending_changes": len(self._pending_changes),
-            "approved_changes": len(self._approved_changes),
-            "applied_changes": len(self._applied_changes),
-            "rolled_back_changes": len(self._rolled_back_changes),
-            "rate_limit_remaining": self._max_changes_per_hour - len(self._changes_this_hour),
-            "stats": self._stats,
-        }
-
-class TrinityIPCHub:
-    """
-    Inter-Process Communication Hub for Trinity cross-repo coordination.
-
-    Provides 10 communication channels:
-    1. Body → Reactor Command Channel
-    2. Reactor → Body Status Push Channel
-    3. Prime → Reactor Feedback Channel
-    4. Body → Reactor Training Data Pipeline
-    5. Bidirectional Model Metadata Exchange
-    6. Cross-Repo Query Interface
-    7. Real-Time Event Streaming
-    8. Cross-Repo RPC Layer
-    9. Multi-Cast Event Broadcasting (Pub/Sub)
-    10. Reliable Message Queue with ACK
-    """
-
-    def __init__(
-        self,
-        ipc_dir: Optional[Path] = None,
-        enable_persistence: bool = True,
-        message_ttl_seconds: float = 3600.0,
-    ) -> None:
-        self._ipc_dir = ipc_dir or _state_dirs().data_dir / "trinity" / "ipc"
-        self._ipc_dir.mkdir(parents=True, exist_ok=True)
-
-        self._enable_persistence = enable_persistence
-        self._message_ttl_seconds = message_ttl_seconds
-
-        # Channel queues (Phase 5A: bounded with backpressure)
-        def _ipc_queue(name: str, maxsize: int, policy_val: str) -> asyncio.Queue:
-            if BOUNDED_QUEUE_AVAILABLE:
-                _policy = OverflowPolicy(policy_val)
-                return BoundedAsyncQueue(maxsize=maxsize, policy=_policy, name=f"ipc_{name}")
-            return asyncio.Queue()
-
-        self._channels: Dict[str, asyncio.Queue] = {
-            "body_to_reactor_cmd": _ipc_queue("body_to_reactor_cmd", 100, "block"),
-            "reactor_to_body_status": _ipc_queue("reactor_to_body_status", 500, "drop_oldest"),
-            "prime_to_reactor_feedback": _ipc_queue("prime_to_reactor_feedback", 500, "drop_oldest"),
-            "body_to_reactor_training": _ipc_queue("body_to_reactor_training", 200, "warn_and_block"),
-            "model_metadata": _ipc_queue("model_metadata", 200, "drop_oldest"),
-            "cross_repo_query": _ipc_queue("cross_repo_query", 200, "block"),
-            "event_stream": _ipc_queue("event_stream", 1000, "drop_oldest"),
-            "rpc": _ipc_queue("rpc", 100, "block"),
-            "pubsub": _ipc_queue("pubsub", 1000, "drop_oldest"),
-            "reliable_queue": _ipc_queue("reliable_queue", 500, "warn_and_block"),
-        }
-
-        # Pub/Sub subscriptions
-        self._subscriptions: Dict[str, List[Callable[[Dict[str, Any]], Awaitable[None]]]] = {}
-
-        # Message acknowledgment tracking
-        self._pending_acks: Dict[str, Dict[str, Any]] = {}
-        self._ack_timeout = 30.0
-
-        # RPC handlers
-        self._rpc_handlers: Dict[str, Callable[[Dict[str, Any]], Awaitable[Dict[str, Any]]]] = {}
-
-        # Background tasks
-        self._cleanup_task: Optional[asyncio.Task] = None
-        self._running = False
-
-        # Statistics
-        self._stats = {
-            "messages_sent": 0,
-            "messages_received": 0,
-            "messages_acked": 0,
-            "messages_expired": 0,
-            "rpc_calls": 0,
-            "pubsub_broadcasts": 0,
-        }
-
-    async def start(self) -> bool:
-        """Start the IPC hub."""
-        if self._running:
-            return True
-
-        self._running = True
-        self._cleanup_task = create_safe_task(self._cleanup_loop())
-
-        # Load persisted messages
-        if self._enable_persistence:
-            await self._load_persisted_messages()
-
-        return True
-
-    async def stop(self) -> None:
-        """Stop the IPC hub."""
-        self._running = False
-
-        if self._cleanup_task:
-            self._cleanup_task.cancel()
-            try:
-                await self._cleanup_task
-            except asyncio.CancelledError:
-                pass
-
-        # Persist remaining messages
-        if self._enable_persistence:
-            await self._persist_messages()
-
-    async def send(
-        self,
-        channel: str,
-        message: Dict[str, Any],
-        require_ack: bool = False,
-    ) -> Optional[str]:
-        """
-        Send a message to a channel.
-
-        Returns:
-            Message ID if successful, None otherwise
-        """
-        if channel not in self._channels:
-            return None
-
-        message_id = f"msg_{int(time.time() * 1000)}_{os.urandom(4).hex()}"
-        envelope = {
-            "id": message_id,
-            "channel": channel,
-            "timestamp": datetime.now().isoformat(),
-            "payload": message,
-            "require_ack": require_ack,
-        }
-
-        await self._channels[channel].put(envelope)
-        self._stats["messages_sent"] += 1
-
-        if require_ack:
-            self._pending_acks[message_id] = {
-                "envelope": envelope,
-                "sent_at": time.time(),
-            }
-
-        return message_id
-
-    async def receive(
-        self,
-        channel: str,
-        timeout: Optional[float] = None,
-    ) -> Optional[Dict[str, Any]]:
-        """Receive a message from a channel."""
-        if channel not in self._channels:
-            return None
-
-        try:
-            if timeout:
-                envelope = await asyncio.wait_for(
-                    self._channels[channel].get(),
-                    timeout=timeout,
-                )
-            else:
-                envelope = await self._channels[channel].get()
-
-            self._stats["messages_received"] += 1
-            return envelope
-        except asyncio.TimeoutError:
-            return None
-
-    async def acknowledge(self, message_id: str) -> bool:
-        """Acknowledge receipt of a message."""
-        if message_id in self._pending_acks:
-            del self._pending_acks[message_id]
-            self._stats["messages_acked"] += 1
-            return True
-        return False
-
-    def subscribe(
-        self,
-        topic: str,
-        callback: Callable[[Dict[str, Any]], Awaitable[None]],
-    ) -> str:
-        """Subscribe to a pub/sub topic."""
-        if topic not in self._subscriptions:
-            self._subscriptions[topic] = []
-
-        subscription_id = f"sub_{os.urandom(4).hex()}"
-        self._subscriptions[topic].append(callback)
-        return subscription_id
-
-    async def publish(self, topic: str, message: Dict[str, Any]) -> int:
-        """Publish a message to all subscribers of a topic."""
-        if topic not in self._subscriptions:
-            return 0
-
-        self._stats["pubsub_broadcasts"] += 1
-        delivered = 0
-
-        for callback in self._subscriptions[topic]:
-            try:
-                await callback(message)
-                delivered += 1
-            except Exception:
-                pass
-
-        return delivered
-
-    def register_rpc_handler(
-        self,
-        method: str,
-        handler: Callable[[Dict[str, Any]], Awaitable[Dict[str, Any]]],
-    ) -> None:
-        """Register an RPC handler."""
-        self._rpc_handlers[method] = handler
-
-    async def call_rpc(
-        self,
-        method: str,
-        params: Dict[str, Any],
-        timeout: float = 30.0,
-    ) -> Dict[str, Any]:
-        """Make an RPC call."""
-        self._stats["rpc_calls"] += 1
-
-        if method in self._rpc_handlers:
-            try:
-                result = await asyncio.wait_for(
-                    self._rpc_handlers[method](params),
-                    timeout=timeout,
-                )
-                return {"status": "success", "result": result}
-            except asyncio.TimeoutError:
-                return {"status": "timeout", "error": f"RPC call timed out after {timeout}s"}
-            except Exception as e:
-                return {"status": "error", "error": str(e)}
-
-        return {"status": "error", "error": f"Unknown method: {method}"}
-
-    async def _cleanup_loop(self) -> None:
-        """Background cleanup of expired messages and acks."""
-        while self._running:
-            try:
-                await asyncio.sleep(60)  # Check every minute
-
-                current_time = time.time()
-
-                # Check for expired acks
-                expired_acks = []
-                for msg_id, ack_info in self._pending_acks.items():
-                    if current_time - ack_info["sent_at"] > self._ack_timeout:
-                        expired_acks.append(msg_id)
-                        self._stats["messages_expired"] += 1
-
-                for msg_id in expired_acks:
-                    del self._pending_acks[msg_id]
-
-            except asyncio.CancelledError:
-                break
-            except Exception:
-                pass
-
-    async def _load_persisted_messages(self) -> None:
-        """Load persisted messages from disk."""
-        persist_file = self._ipc_dir / "persisted_messages.json"
-        if persist_file.exists():
-            try:
-                content = persist_file.read_text()
-                data = json.loads(content)
-                for envelope in data.get("messages", []):
-                    channel = envelope.get("channel")
-                    if channel in self._channels:
-                        await self._channels[channel].put(envelope)
-            except Exception:
-                pass
-
-    async def _persist_messages(self) -> None:
-        """Persist remaining messages to disk."""
-        messages = []
-        for channel_name, queue in self._channels.items():
-            while not queue.empty():
-                try:
-                    envelope = queue.get_nowait()
-                    messages.append(envelope)
-                except asyncio.QueueEmpty:
-                    break
-
-        persist_file = self._ipc_dir / "persisted_messages.json"
-        try:
-            persist_file.write_text(json.dumps({"messages": messages}))
-        except Exception:
-            pass
-
-    def get_status(self) -> Dict[str, Any]:
-        """Get IPC hub status."""
-        return {
-            "running": self._running,
-            "channels": {name: queue.qsize() for name, queue in self._channels.items()},
-            "subscriptions": {topic: len(callbacks) for topic, callbacks in self._subscriptions.items()},
-            "pending_acks": len(self._pending_acks),
-            "rpc_handlers": list(self._rpc_handlers.keys()),
-            "stats": self._stats,
-        }
-
 # [QUARANTINED slice1 2026-07-19] DistributedObservabilitySystem (was L28355-L28642) → backend/core/quarantine/supervisor_slice1.py — revived on demand via symbol net
 
 # [QUARANTINED slice1 2026-07-19] OSResourceQuotaMonitor (was L28644-L28892) → backend/core/quarantine/supervisor_slice1.py — revived on demand via symbol net
-
-class CrossRepoExperienceForwarder:
-    """
-    Forwards learning experiences to Reactor Core for training.
-
-    Handles the JARVIS → Reactor Core data pipeline:
-    - Batch collection of user interactions
-    - Quality filtering and validation
-    - Retry with exponential backoff
-    - File-based fallback when API unavailable
-    - Distributed model training coordination
-    """
-
-    def __init__(
-        self,
-        reactor_core_url: Optional[str] = None,
-        batch_size: int = 50,
-        flush_interval: float = 60.0,
-        max_retries: int = 3,
-        fallback_dir: Optional[Path] = None,
-    ) -> None:
-        self._reactor_core_url = reactor_core_url or os.getenv(
-            "REACTOR_CORE_URL", "http://localhost:8090"
-        )
-        self._batch_size = batch_size
-        self._flush_interval = flush_interval
-        self._max_retries = max_retries
-        self._fallback_dir = fallback_dir or _state_dirs().data_dir / "experience_fallback"
-        self._fallback_dir.mkdir(parents=True, exist_ok=True)
-
-        # Experience buffer
-        self._buffer: List[Dict[str, Any]] = []
-        self._buffer_lock = asyncio.Lock()
-
-        # State tracking
-        self._reactor_available = False
-        self._last_health_check = 0.0
-        self._health_check_interval = 30.0
-
-        # Background tasks
-        self._flush_task: Optional[asyncio.Task] = None
-        self._running = False
-
-        # Statistics
-        self._stats = {
-            "experiences_buffered": 0,
-            "experiences_forwarded": 0,
-            "batches_sent": 0,
-            "batches_failed": 0,
-            "fallback_files_written": 0,
-            "retries": 0,
-        }
-
-    async def start(self) -> bool:
-        """Start the experience forwarder."""
-        if self._running:
-            return True
-
-        self._running = True
-        self._flush_task = create_safe_task(self._flush_loop())
-
-        # Check initial reactor availability
-        await self._check_reactor_health()
-        return True
-
-    async def stop(self) -> None:
-        """Stop the forwarder and flush remaining experiences."""
-        self._running = False
-
-        if self._flush_task:
-            self._flush_task.cancel()
-            try:
-                await self._flush_task
-            except asyncio.CancelledError:
-                pass
-
-        # Final flush
-        await self._flush_buffer()
-
-    async def add_experience(
-        self,
-        experience_type: str,
-        data: Dict[str, Any],
-        quality_score: Optional[float] = None,
-    ) -> None:
-        """Add an experience to the forwarding buffer."""
-        experience = {
-            "id": f"exp_{int(time.time() * 1000)}_{os.urandom(4).hex()}",
-            "type": experience_type,
-            "data": data,
-            "quality_score": quality_score,
-            "timestamp": datetime.now().isoformat(),
-            "source": "unified_kernel",
-        }
-
-        async with self._buffer_lock:
-            self._buffer.append(experience)
-            self._stats["experiences_buffered"] += 1
-
-        # Trigger flush if buffer is full
-        if len(self._buffer) >= self._batch_size:
-            # v210.0: Use safe task to prevent "Future exception was never retrieved"
-            create_safe_task(self._flush_buffer(), name="buffer_flush")
-
-    async def _flush_loop(self) -> None:
-        """Background loop to periodically flush experiences."""
-        while self._running:
-            try:
-                await asyncio.sleep(self._flush_interval)
-                await self._flush_buffer()
-            except asyncio.CancelledError:
-                break
-            except Exception:
-                pass
-
-    async def _flush_buffer(self) -> None:
-        """Flush buffered experiences to Reactor Core."""
-        async with self._buffer_lock:
-            if not self._buffer:
-                return
-
-            experiences = self._buffer.copy()
-            self._buffer.clear()
-
-        # Check reactor health
-        await self._check_reactor_health()
-
-        if self._reactor_available:
-            success = await self._send_to_reactor(experiences)
-            if success:
-                return
-
-        # Fallback to file
-        await self._write_fallback(experiences)
-
-    async def _check_reactor_health(self) -> None:
-        """Check if Reactor Core is available."""
-        current_time = time.time()
-        if current_time - self._last_health_check < self._health_check_interval:
-            return
-
-        self._last_health_check = current_time
-
-        try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(
-                    f"{self._reactor_core_url}/health",
-                    timeout=aiohttp.ClientTimeout(total=5),
-                ) as resp:
-                    self._reactor_available = resp.status == 200
-        except Exception:
-            self._reactor_available = False
-
-    async def _send_to_reactor(self, experiences: List[Dict[str, Any]]) -> bool:
-        """Send experiences to Reactor Core API."""
-        for attempt in range(self._max_retries):
-            try:
-                async with aiohttp.ClientSession() as session:
-                    async with session.post(
-                        f"{self._reactor_core_url}/api/experiences/batch",
-                        json={"experiences": experiences},
-                        timeout=aiohttp.ClientTimeout(total=30),
-                    ) as resp:
-                        if resp.status == 200:
-                            self._stats["experiences_forwarded"] += len(experiences)
-                            self._stats["batches_sent"] += 1
-                            return True
-            except Exception:
-                pass
-
-            self._stats["retries"] += 1
-            await asyncio.sleep(2 ** attempt)  # Exponential backoff
-
-        self._stats["batches_failed"] += 1
-        return False
-
-    async def _write_fallback(self, experiences: List[Dict[str, Any]]) -> None:
-        """Write experiences to fallback file for later processing."""
-        filename = f"experiences_{int(time.time())}.jsonl"
-        fallback_file = self._fallback_dir / filename
-
-        try:
-            with open(fallback_file, "w") as f:
-                for exp in experiences:
-                    f.write(json.dumps(exp) + "\n")
-            self._stats["fallback_files_written"] += 1
-        except Exception:
-            pass
-
-    def get_status(self) -> Dict[str, Any]:
-        """Get forwarder status."""
-        return {
-            "running": self._running,
-            "reactor_available": self._reactor_available,
-            "buffer_size": len(self._buffer),
-            "fallback_dir": str(self._fallback_dir),
-            "stats": self._stats,
-        }
 
 class ProcessHealthPredictor:
     """
@@ -26464,423 +24868,6 @@ def _ignite_resilience_reanimation(kernel: "Any") -> bool:
         _reanim_log.warning("[Reanimation] ignition failed (non-fatal): %s", _e)
         return False
 
-
-class TrinityOrchestrationEngine:
-    """
-    God Process orchestration for the Trinity system.
-
-    The Trinity Orchestration Engine is the central coordinator that manages:
-    - Distributed consensus with Raft-inspired leader election
-    - Predictive auto-scaling using Holt-Winters forecasting
-    - Graceful degradation with fallback modes
-    - Dead letter queue for failed event recovery
-    - Resource governance with memory limits
-
-    Architecture:
-    - Leader handles coordination decisions
-    - Followers replicate state and take over on failure
-    - All nodes can process local requests
-    """
-
-    class NodeState(Enum):
-        LEADER = "leader"
-        FOLLOWER = "follower"
-        CANDIDATE = "candidate"
-        OFFLINE = "offline"
-
-    def __init__(
-        self,
-        node_id: Optional[str] = None,
-        cluster_dir: Optional[Path] = None,
-        election_timeout_range: Tuple[float, float] = (1.5, 3.0),
-        heartbeat_interval: float = 0.5,
-    ) -> None:
-        self._node_id = node_id or f"node_{os.urandom(4).hex()}"
-        self._cluster_dir = cluster_dir or _state_dirs().data_dir / "trinity" / "cluster"
-        self._cluster_dir.mkdir(parents=True, exist_ok=True)
-        self._election_timeout_range = election_timeout_range
-        self._heartbeat_interval = heartbeat_interval
-
-        # Node state
-        self._state = self.NodeState.FOLLOWER
-        self._current_term = 0
-        self._voted_for: Optional[str] = None
-        self._leader_id: Optional[str] = None
-
-        # Log replication (simplified)
-        self._log: List[Dict[str, Any]] = []
-        self._commit_index = 0
-        self._last_applied = 0
-
-        # Cluster membership
-        self._known_nodes: Set[str] = {self._node_id}
-        self._node_last_seen: Dict[str, float] = {}
-
-        # Dead letter queue
-        self._dead_letters: List[Dict[str, Any]] = []
-        self._max_dead_letters = 1000
-
-        # Auto-scaling state (Holt-Winters forecasting)
-        self._load_history: List[float] = []
-        self._level = 0.0
-        self._trend = 0.0
-        self._alpha = 0.3  # Level smoothing
-        self._beta = 0.1   # Trend smoothing
-
-        # Background tasks
-        self._election_task: Optional[asyncio.Task] = None
-        self._heartbeat_task: Optional[asyncio.Task] = None
-        self._running = False
-
-        # Statistics
-        self._stats = {
-            "elections_participated": 0,
-            "elections_won": 0,
-            "heartbeats_sent": 0,
-            "heartbeats_received": 0,
-            "commands_processed": 0,
-            "dead_letters_created": 0,
-        }
-
-    async def start(self) -> bool:
-        """Start the orchestration engine."""
-        if self._running:
-            return True
-
-        self._running = True
-
-        # Load persisted state
-        await self._load_state()
-
-        # Start election timer
-        self._election_task = create_safe_task(self._election_loop())
-
-        return True
-
-    async def stop(self) -> None:
-        """Stop the orchestration engine."""
-        self._running = False
-        self._state = self.NodeState.OFFLINE
-
-        if self._election_task:
-            self._election_task.cancel()
-            try:
-                await self._election_task
-            except asyncio.CancelledError:
-                pass
-
-        if self._heartbeat_task:
-            self._heartbeat_task.cancel()
-            try:
-                await self._heartbeat_task
-            except asyncio.CancelledError:
-                pass
-
-        # Save state
-        await self._save_state()
-
-    async def _election_loop(self) -> None:
-        """Background loop for leader election."""
-        while self._running:
-            try:
-                # Random election timeout
-                timeout = random.uniform(*self._election_timeout_range)
-                await asyncio.sleep(timeout)
-
-                # Check if we need to start election
-                if self._state == self.NodeState.FOLLOWER:
-                    leader_timeout = time.time() - self._node_last_seen.get(
-                        self._leader_id or "", 0
-                    )
-                    if leader_timeout > timeout * 2:
-                        await self._start_election()
-
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                _rate_limited_log(self._logger, "debug", "election_loop", f"Election loop error: {e}")
-                await asyncio.sleep(1.0)
-
-    async def _start_election(self) -> None:
-        """Start a leader election."""
-        self._state = self.NodeState.CANDIDATE
-        self._current_term += 1
-        self._voted_for = self._node_id
-        self._stats["elections_participated"] += 1
-
-        # Request votes from other nodes
-        votes_received = 1  # Vote for self
-        nodes_contacted = await self._discover_nodes()
-
-        # In file-based coordination, we check who has the latest log
-        for node_id in nodes_contacted:
-            if node_id == self._node_id:
-                continue
-
-            vote = await self._request_vote(node_id)
-            if vote:
-                votes_received += 1
-
-        # Check if we won
-        majority = (len(nodes_contacted) + 1) // 2 + 1
-        if votes_received >= majority:
-            self._state = self.NodeState.LEADER
-            self._leader_id = self._node_id
-            self._stats["elections_won"] += 1
-
-            # Start heartbeat task
-            if self._heartbeat_task:
-                self._heartbeat_task.cancel()
-            self._heartbeat_task = create_safe_task(self._heartbeat_loop())
-        else:
-            self._state = self.NodeState.FOLLOWER
-
-    async def _heartbeat_loop(self) -> None:
-        """Send heartbeats as leader."""
-        while self._running and self._state == self.NodeState.LEADER:
-            try:
-                await self._send_heartbeat()
-                self._stats["heartbeats_sent"] += 1
-                await asyncio.sleep(self._heartbeat_interval)
-            except asyncio.CancelledError:
-                break
-            except Exception as e:
-                _rate_limited_log(self._logger, "debug", "trinity_heartbeat_loop", f"Heartbeat loop error: {e}")
-                await asyncio.sleep(1.0)
-
-    async def _send_heartbeat(self) -> None:
-        """Send heartbeat to cluster."""
-        heartbeat_file = self._cluster_dir / f"{self._node_id}.heartbeat"
-        data = {
-            "node_id": self._node_id,
-            "term": self._current_term,
-            "state": self._state.value,
-            "commit_index": self._commit_index,
-            "timestamp": time.time(),
-        }
-        payload = json.dumps(data)
-        try:
-            await _run_in_supervisor_thread(heartbeat_file.write_text, payload, timeout=5.0)
-        except asyncio.TimeoutError:
-            _unified_logger.warning("[OrchestrationEngine] Heartbeat write timed out")
-
-    def _sync_discover_nodes(self) -> List[Dict[str, Any]]:
-        """Sync helper: read heartbeat files from disk, return parsed entries."""
-        entries = []
-        for heartbeat_file in self._cluster_dir.glob("*.heartbeat"):
-            try:
-                content = heartbeat_file.read_text()
-                data = json.loads(content)
-                entries.append(data)
-            except Exception:
-                pass
-        return entries
-
-    async def _discover_nodes(self) -> List[str]:
-        """Discover other nodes in the cluster."""
-        try:
-            entries = await _run_in_supervisor_thread(self._sync_discover_nodes, timeout=5.0)
-        except asyncio.TimeoutError:
-            _unified_logger.warning("[OrchestrationEngine] Node discovery I/O timed out")
-            return list(self._known_nodes - {self._node_id})
-
-        nodes = []
-        for data in entries:
-            node_id = data.get("node_id")
-            timestamp = data.get("timestamp", 0)
-
-            # Only include recent nodes
-            if time.time() - timestamp < 10:
-                nodes.append(node_id)
-                self._node_last_seen[node_id] = timestamp
-
-                # Update leader if needed
-                if data.get("state") == "leader":
-                    self._leader_id = node_id
-                    if node_id != self._node_id:
-                        self._state = self.NodeState.FOLLOWER
-
-        self._known_nodes = set(nodes) | {self._node_id}
-        return nodes
-
-    @staticmethod
-    def _sync_read_vote_file(vote_file) -> Optional[Dict[str, Any]]:
-        """Sync helper: read and parse a vote file, return parsed data or None."""
-        if vote_file.exists():
-            try:
-                content = vote_file.read_text()
-                return json.loads(content)
-            except Exception:
-                pass
-        return None
-
-    async def _request_vote(self, node_id: str) -> bool:
-        """Request vote from a node (file-based simulation)."""
-        # In file-based coordination, we use a voting file
-        vote_file = self._cluster_dir / f"{node_id}.vote"
-        try:
-            data = await _run_in_supervisor_thread(self._sync_read_vote_file, vote_file, timeout=5.0)
-        except asyncio.TimeoutError:
-            _unified_logger.warning(f"[OrchestrationEngine] Vote file read timed out for node {node_id}")
-            return False
-        if data is not None:
-            return data.get("voted_for") == self._node_id
-        return False
-
-    async def submit_command(self, command: Dict[str, Any]) -> bool:
-        """Submit a command to the cluster."""
-        if self._state != self.NodeState.LEADER:
-            # Forward to leader (or add to dead letter queue)
-            if self._leader_id:
-                return await self._forward_to_leader(command)
-            else:
-                self._add_dead_letter(command, "no_leader")
-                return False
-
-        # Append to log
-        entry = {
-            "term": self._current_term,
-            "index": len(self._log),
-            "command": command,
-            "timestamp": time.time(),
-        }
-        self._log.append(entry)
-        self._commit_index = len(self._log) - 1
-        self._stats["commands_processed"] += 1
-
-        # Apply immediately (simplified)
-        await self._apply_entry(entry)
-
-        return True
-
-    async def _forward_to_leader(self, command: Dict[str, Any]) -> bool:
-        """Forward command to leader via file."""
-        if not self._leader_id:
-            return False
-
-        forward_file = self._cluster_dir / f"forward_{self._leader_id}_{int(time.time() * 1000)}.json"
-        payload = json.dumps({
-            "from": self._node_id,
-            "command": command,
-            "timestamp": time.time(),
-        })
-        try:
-            await _run_in_supervisor_thread(forward_file.write_text, payload, timeout=5.0)
-        except asyncio.TimeoutError:
-            _unified_logger.warning("[OrchestrationEngine] Forward-to-leader write timed out")
-            return False
-        return True
-
-    async def _apply_entry(self, entry: Dict[str, Any]) -> None:
-        """Apply a log entry (process command)."""
-        command = entry.get("command", {})
-        command_type = command.get("type")
-
-        if command_type == "scale":
-            await self._handle_scale_command(command)
-        elif command_type == "failover":
-            await self._handle_failover_command(command)
-
-        self._last_applied = entry.get("index", 0)
-
-    async def _handle_scale_command(self, command: Dict[str, Any]) -> None:
-        """Handle auto-scaling command."""
-        # Record load and update forecasting
-        current_load = command.get("load", 0)
-        self._load_history.append(current_load)
-        if len(self._load_history) > 100:
-            self._load_history = self._load_history[-100:]
-
-        # Holt-Winters update
-        if len(self._load_history) >= 2:
-            old_level = self._level
-            self._level = self._alpha * current_load + (1 - self._alpha) * (self._level + self._trend)
-            self._trend = self._beta * (self._level - old_level) + (1 - self._beta) * self._trend
-
-    async def _handle_failover_command(self, command: Dict[str, Any]) -> None:
-        """Handle failover command."""
-        failed_node = command.get("failed_node")
-        if failed_node:
-            self._known_nodes.discard(failed_node)
-
-    def _add_dead_letter(self, command: Dict[str, Any], reason: str) -> None:
-        """Add command to dead letter queue."""
-        self._dead_letters.append({
-            "command": command,
-            "reason": reason,
-            "timestamp": datetime.now().isoformat(),
-        })
-        if len(self._dead_letters) > self._max_dead_letters:
-            self._dead_letters = self._dead_letters[-self._max_dead_letters:]
-        self._stats["dead_letters_created"] += 1
-
-    def get_forecast(self, periods: int = 5) -> List[float]:
-        """Get load forecast for future periods."""
-        forecasts = []
-        level = self._level
-        trend = self._trend
-
-        for _ in range(periods):
-            forecast = level + trend
-            forecasts.append(forecast)
-            level = level + trend
-
-        return forecasts
-
-    @staticmethod
-    def _sync_load_state_file(state_file) -> Optional[Dict[str, Any]]:
-        """Sync helper: read and parse state file from disk."""
-        if state_file.exists():
-            try:
-                content = state_file.read_text()
-                return json.loads(content)
-            except Exception:
-                return None
-        return None
-
-    async def _load_state(self) -> None:
-        """Load persisted state."""
-        state_file = self._cluster_dir / f"{self._node_id}.state.json"
-        try:
-            data = await _run_in_supervisor_thread(self._sync_load_state_file, state_file, timeout=5.0)
-        except asyncio.TimeoutError:
-            _unified_logger.warning("[OrchestrationEngine] State load timed out")
-            return
-        if data is not None:
-            self._current_term = data.get("term", 0)
-            self._voted_for = data.get("voted_for")
-            self._commit_index = data.get("commit_index", 0)
-
-    async def _save_state(self) -> None:
-        """Persist state."""
-        state_file = self._cluster_dir / f"{self._node_id}.state.json"
-        data = {
-            "node_id": self._node_id,
-            "term": self._current_term,
-            "voted_for": self._voted_for,
-            "commit_index": self._commit_index,
-            "state": self._state.value,
-        }
-        payload = json.dumps(data)
-        try:
-            await _run_in_supervisor_thread(state_file.write_text, payload, timeout=5.0)
-        except asyncio.TimeoutError:
-            _unified_logger.warning("[OrchestrationEngine] State save timed out")
-
-    def get_status(self) -> Dict[str, Any]:
-        """Get orchestration engine status."""
-        return {
-            "node_id": self._node_id,
-            "state": self._state.value,
-            "term": self._current_term,
-            "leader_id": self._leader_id,
-            "known_nodes": list(self._known_nodes),
-            "commit_index": self._commit_index,
-            "log_length": len(self._log),
-            "dead_letters": len(self._dead_letters),
-            "forecast": self.get_forecast(3),
-            "stats": self._stats,
-        }
 
 class AdvancedCircuitBreaker:
     """
@@ -52477,7 +50464,6 @@ class ZombieProcessInfo:
     cmdline: str = ""
     age_seconds: float = 0.0
     memory_mb: float = 0.0
-    cpu_percent: float = 0.0
     status: str = ""
     repo_origin: str = ""
     is_orphaned: bool = False
@@ -52778,7 +50764,6 @@ class ComprehensiveZombieCleanup:
                             cmdline=cmdline[:200],
                             age_seconds=time.time() - proc.create_time(),
                             memory_mb=mem_info.rss / (1024 * 1024),
-                            cpu_percent=proc.cpu_percent(interval=0.05),
                             status=proc.status(),
                             repo_origin=port_to_service.get(conn.laddr.port, "unknown"),
                             detection_source=f"port_{conn.laddr.port}",
@@ -52842,7 +50827,6 @@ class ComprehensiveZombieCleanup:
 
         A process is zombie-like if:
         - Orphaned (PPID=1) AND sleeping AND has stale connections
-        - OR has many stale connections (>5) and <0.1% CPU
         - OR is in zombie/dead state
         """
         try:
@@ -52886,17 +50870,10 @@ class ComprehensiveZombieCleanup:
                     except (psutil.NoSuchProcess, psutil.AccessDenied):
                         pass
 
-                    # Get CPU percent
-                    try:
-                        cpu_percent = psutil.Process(pid).cpu_percent(interval=0.05)
-                    except (psutil.NoSuchProcess, psutil.AccessDenied):
-                        cpu_percent = 0.0
-
                     # Apply zombie heuristics
                     is_zombie_like = (
                         is_zombie_state or
-                        (is_orphaned and is_sleeping and stale_count > 0) or
-                        (stale_count > 5 and cpu_percent < 0.1)
+                        (is_orphaned and is_sleeping and stale_count > 0)
                     )
 
                     if is_zombie_like:
@@ -52911,7 +50888,6 @@ class ComprehensiveZombieCleanup:
                             cmdline=cmdline[:200],
                             age_seconds=time.time() - proc.create_time(),
                             memory_mb=memory_mb,
-                            cpu_percent=cpu_percent,
                             status=status,
                             is_orphaned=is_orphaned,
                             is_zombie_like=True,
@@ -59252,14 +57228,10 @@ class JarvisSystemKernel:
         self._autonomy_reason: str = "pending_services"
         self._autonomy_checks: Dict[str, Any] = {}
 
-        # v301.0: Ouroboros Governance state
-        self._governance_stack: Optional["GovernanceStack"] = None
-        self._governed_loop: Optional[Any] = None
-        self._intake_layer: Optional[Any] = None  # Zone 6.9: IntakeLayerService
-        self._iteration_service: Optional[Any] = None  # Zone 6.10: AutonomyIterationService
+        # What the kernel may start beside O+V. The engine itself is `ov`'s alone (cli/ov.py).
         self._consciousness: Optional[Any] = None  # Zone 6.11: TrinityConsciousness
         self._awareness_bootstrap: Optional[Any] = None  # Zone 6.11b: deferred CAI/SAI/UAE start
-        self._proactive_drive: Optional[Any] = None  # Zone 6.12: ProactiveDriveService
+        self._consciousness_stack: Optional[Any] = None  # Zone 6.11: the ledger and comm it reads
         self._host_observer: Optional[Any] = None  # Zone 6.12: MacOSHostObserver
         self._tendril_manager: Optional[Any] = None  # Zone 6.12: TendrilManager
         self._lifecycle_narrator: Optional[Any] = None  # Zone 6.14: LifecycleVoiceNarrator
@@ -59268,8 +57240,6 @@ class JarvisSystemKernel:
         self._host_watch_task: Optional[asyncio.Task] = None    # host topology + operator session
         self._host_watch_stop: Optional[asyncio.Event] = None
         self._safe_pause_mode: bool = False  # SAGA_STUCK: human intervention required
-        self._governance_mode = "pending"  # uses string; integration module uses enum
-        self._governance_init_reason: str = "pending_startup"
 
         # Background tasks
         self._shutdown_event = asyncio.Event()
@@ -59938,9 +57908,7 @@ class JarvisSystemKernel:
         # Phase 8 (Higher Functions) — enterprise application services
         _r(ServiceDescriptor(
             name="rollback_coordinator",
-            service=RollbackCoordinator(
-                outcome_notifier=self._on_supervisor_rollback_outcome,
-            ),
+            service=RollbackCoordinator(),
             phase=8, tier="higher",
             activation_mode="event_driven",
             criticality="optional",
@@ -60370,68 +58338,17 @@ class JarvisSystemKernel:
 
         async def _pressure_loop() -> None:
             while True:
-                await emitter.tick()
-                await asyncio.sleep(interval_s)
+                try:
+                    await emitter.tick()
+                except Exception as e:
+                    await _recurring_failure.after(e)
+                await asyncio.sleep(interval_s)  # outside the try: a failed pass keeps the pace
 
         task = create_safe_task(
             _pressure_loop(), name="reanimation-pressure-emitter"
         )
         self._background_tasks.append(task)
         self._reanimation_emitter_started = True
-
-    async def _on_supervisor_rollback_outcome(self, outcome: Dict[str, Any]) -> None:
-        """Bridge supervisor/manual rollback outcomes into the governed event stream."""
-        op_id = str(outcome.get("op_id", "")).strip()
-        if not op_id:
-            self.logger.debug(
-                "[Kernel] Rollback outcome missing governance op_id; skipping L4 bridge"
-            )
-            return
-
-        loop_svc = getattr(self, "_governed_loop", None)
-        if loop_svc is None or not hasattr(loop_svc, "report_external_outcome"):
-            self.logger.debug(
-                "[Kernel] Governed loop unavailable for rollback outcome bridge: op_id=%s",
-                op_id,
-            )
-            return
-
-        from backend.core.ouroboros.governance.op_context import OperationPhase
-
-        phase_name = str(outcome.get("terminal_phase", "POSTMORTEM")).strip().upper()
-        try:
-            terminal_phase = OperationPhase[phase_name]
-        except KeyError:
-            terminal_phase = OperationPhase.POSTMORTEM
-
-        extra_payload = {
-            "application_name": str(outcome.get("application_name", "")),
-            "checkpoint_id": str(outcome.get("checkpoint_id", "")),
-            "checkpoint_version": str(outcome.get("checkpoint_version", "")),
-        }
-        checkpoint_metadata = outcome.get("checkpoint_metadata")
-        if isinstance(checkpoint_metadata, dict) and checkpoint_metadata:
-            extra_payload["checkpoint_metadata"] = checkpoint_metadata
-
-        await loop_svc.report_external_outcome(
-            op_id=op_id,
-            terminal_phase=terminal_phase,
-            reason_code=str(outcome.get("reason_code", "manual_rollback")),
-            rollback_occurred=bool(outcome.get("rollback_occurred", False)),
-            affected_files=tuple(outcome.get("affected_files", ()) or ()),
-            provider_used=str(outcome.get("provider_used", "")),
-            brain_id=str(outcome.get("brain_id", "")),
-            model_name=str(outcome.get("model_name", "")),
-            failure_class=(
-                "rollback"
-                if bool(outcome.get("rollback_occurred", False))
-                else "apply"
-            ),
-            outcome_source=str(
-                outcome.get("outcome_source", "supervisor_rollback_coordinator")
-            ),
-            extra_payload=extra_payload,
-        )
 
     # ── v239.0: helper for health aggregator wiring ─────────────────
 
@@ -60532,6 +58449,21 @@ class JarvisSystemKernel:
         self._is_shutting_down = True
         self._allow_background_task_registration = False
         self._shutdown_event.set()
+        self._refuse_child_starts(reason)
+
+    def _refuse_child_starts(self, reason: str) -> None:
+        """The shutdown has begun: from here on nothing starts O+V beside this
+        kernel (``ov_sibling.refuse_starts``). On 2026-12-27 a word from the
+        power authority started a new one 20 ms after "Shutdown complete".
+        Only a module already loaded is told: a shutdown imports nothing."""
+        why = getattr(getattr(self, "_signal_handler", None), "shutdown_reason", None) or reason
+        for name in ("backend.core.ov_sibling", "core.ov_sibling"):     # however it was imported
+            try:
+                sibling = sys.modules.get(name)
+                if sibling is not None:
+                    sibling.refuse_starts(str(why))
+            except Exception as exc:  # noqa: BLE001 -- a shutdown goes on
+                self.logger.debug("[Kernel] O+V starts not refused: %s", exc)
 
     def _track_background_task(
         self,
@@ -60643,10 +58575,7 @@ class JarvisSystemKernel:
         # during SAFE_PAUSE, it may continue mutating state unsupervised.
         for _sp_name, _sp_ref in [
             ("host_observer", getattr(self, '_host_observer', None)),
-            ("proactive_drive", getattr(self, '_proactive_drive', None)),
             ("consciousness", getattr(self, '_consciousness', None)),
-            ("iteration_service", getattr(self, '_iteration_service', None)),
-            ("intake_layer", self._intake_layer),
         ]:
             if _sp_ref is not None:
                 try:
@@ -61177,7 +59106,7 @@ class JarvisSystemKernel:
             try:
                 await asyncio.wait_for(
                     self._display_pressure_controller.shutdown(),
-                    timeout=5.0,
+                    timeout=_teardown_seconds("display_pressure_stop_s", 5.0),
                 )
                 self.logger.info("[Kernel] DisplayPressureController shutdown complete (lease released)")
             except asyncio.TimeoutError:
@@ -61193,7 +59122,7 @@ class JarvisSystemKernel:
             if _gd_task is not None and not _gd_task.done():
                 _gd_task.cancel()
                 try:
-                    await asyncio.wait_for(_gd_task, timeout=2.0)
+                    await asyncio.wait_for(_gd_task, timeout=_teardown_seconds("ghost_display_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError):
                     pass
                 except Exception as _exc:
@@ -61240,7 +59169,7 @@ class JarvisSystemKernel:
                                 vm_manager.terminate_vm(
                                     vm_name, reason="emergency_shutdown", action=VMAction.STOP
                                 ),
-                                timeout=10.0,
+                                timeout=_teardown_seconds("vm_stop_s", 10.0),
                             )
                         except Exception as _exc:
                             self.logger.warning(
@@ -61261,7 +59190,7 @@ class JarvisSystemKernel:
                     shutdown_orchestrator,
                 )
                 try:
-                    await asyncio.wait_for(shutdown_orchestrator(), timeout=10.0)
+                    await asyncio.wait_for(shutdown_orchestrator(), timeout=_teardown_seconds("cross_repo_stop_s", 10.0))
                     self.logger.info("[Kernel] Cross-repo orchestrator shutdown complete")
                 except Exception as e:
                     self.logger.debug(f"[Kernel] Orchestrator shutdown error: {e}")
@@ -61273,7 +59202,7 @@ class JarvisSystemKernel:
         # GCP Lifecycle V2 bridge shutdown
         if self._lifecycle_bridge is not None:
             try:
-                await asyncio.wait_for(self._lifecycle_bridge.shutdown(), timeout=5.0)
+                await asyncio.wait_for(self._lifecycle_bridge.shutdown(), timeout=_teardown_seconds("gcp_bridge_stop_s", 5.0))
                 self.logger.info("[Kernel] GCP lifecycle bridge shutdown complete")
             except Exception as _bridge_err:
                 self.logger.debug(f"[Kernel] Lifecycle bridge shutdown error: {_bridge_err}")
@@ -61281,7 +59210,7 @@ class JarvisSystemKernel:
         # v207.0: Stop startup resilience coordinator (stops background recovery tasks)
         if self._startup_resilience:
             try:
-                await asyncio.wait_for(self._startup_resilience.stop(), timeout=5.0)
+                await asyncio.wait_for(self._startup_resilience.stop(), timeout=_teardown_seconds("startup_resilience_stop_s", 5.0))
                 self.logger.info("[Kernel] Startup resilience coordinator stopped")
             except asyncio.TimeoutError:
                 self.logger.debug("[Kernel] Startup resilience stop timed out")
@@ -61297,7 +59226,7 @@ class JarvisSystemKernel:
             if _recov_task is not None:
                 _recov_task.cancel()
                 try:
-                    await asyncio.wait_for(_recov_task, timeout=2.0)
+                    await asyncio.wait_for(_recov_task, timeout=_teardown_seconds("recovery_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError):
                     pass
                 except Exception as _exc:
@@ -61308,7 +59237,7 @@ class JarvisSystemKernel:
                 setattr(self, _recov_attr, None)
 
         # v237.0/v251.0: Stop AGI OS (prevents dangling tasks)
-        agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", 45.0))
+        agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", _teardown_seconds("agi_os_stop_s", 45.0)))
         try:
             from agi_os import stop_agi_os
             await asyncio.wait_for(stop_agi_os(), timeout=agi_stop_timeout)
@@ -61325,7 +59254,7 @@ class JarvisSystemKernel:
         if self._event_bus_initialized:
             try:
                 from backend.core.trinity_event_bus import shutdown_trinity_event_bus
-                await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=5.0)
+                await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=_teardown_seconds("event_bus_stop_s", 5.0))
                 self.logger.info("[Kernel] v243.1: TrinityEventBus shut down")
             except asyncio.TimeoutError:
                 self.logger.warning("[Kernel] v243.1: TrinityEventBus shutdown timed out (5s)")
@@ -61337,7 +59266,7 @@ class JarvisSystemKernel:
         if self._event_stream_initialized:
             try:
                 from backend.agi_os.proactive_event_stream import stop_event_stream
-                await asyncio.wait_for(stop_event_stream(), timeout=5.0)
+                await asyncio.wait_for(stop_event_stream(), timeout=_teardown_seconds("event_stream_stop_s", 5.0))
                 self.logger.info("[Kernel] v243.1: ProactiveEventStream shut down")
             except asyncio.TimeoutError:
                 self.logger.warning("[Kernel] v243.1: ProactiveEventStream shutdown timed out (5s)")
@@ -61353,7 +59282,7 @@ class JarvisSystemKernel:
         # Stop global hybrid orchestrator singleton if present.
         try:
             from core.hybrid_orchestrator import stop_orchestrator
-            await asyncio.wait_for(stop_orchestrator(), timeout=10.0)
+            await asyncio.wait_for(stop_orchestrator(), timeout=_teardown_seconds("hybrid_orchestrator_stop_s", 10.0))
             self.logger.debug("[Kernel] Hybrid orchestrator stopped")
         except Exception as e:
             self.logger.debug(f"[Kernel] Hybrid orchestrator cleanup error: {e}")
@@ -61365,7 +59294,7 @@ class JarvisSystemKernel:
                 from intelligence.model_lifecycle_manager import shutdown_lifecycle_manager
             except ImportError:
                 from backend.intelligence.model_lifecycle_manager import shutdown_lifecycle_manager
-            await asyncio.wait_for(shutdown_lifecycle_manager(), timeout=10.0)
+            await asyncio.wait_for(shutdown_lifecycle_manager(), timeout=_teardown_seconds("model_lifecycle_stop_s", 10.0))
             self.logger.debug("[Kernel] Model lifecycle manager stopped")
         except Exception as e:
             self.logger.debug(f"[Kernel] Model lifecycle manager cleanup error: {e}")
@@ -61382,7 +59311,7 @@ class JarvisSystemKernel:
         if self._backend_server or self._backend_server_task:
             await self._stop_backend_in_process(
                 reason="emergency-shutdown",
-                timeout=5.0,
+                timeout=_teardown_seconds("backend_stop_s", 5.0),
                 force_cancel_on_timeout=True,
             )
         # v253.2: Guard all .kill() calls against ProcessLookupError
@@ -61407,7 +59336,7 @@ class JarvisSystemKernel:
 
         try:
             if self._permission_manager and getattr(self._permission_manager, '_monitoring', False):
-                await asyncio.wait_for(self._permission_manager.stop_monitoring(), timeout=3.0)
+                await asyncio.wait_for(self._permission_manager.stop_monitoring(), timeout=_teardown_seconds("permission_monitor_stop_s", 3.0))
                 self.logger.info("[Kernel] Permission Manager monitoring stopped")
         except Exception as e:
             self.logger.debug(f"[Kernel] Permission Manager stop error: {e}")
@@ -61420,7 +59349,7 @@ class JarvisSystemKernel:
         # v261.0: Use shielded_wait_for — stop() must complete even if parent times out
         try:
             if self._n_optic_nerve and getattr(self._n_optic_nerve, '_is_running', False):
-                await shielded_wait_for(self._n_optic_nerve.stop(), timeout=5.0, name="n_optic_stop")
+                await shielded_wait_for(self._n_optic_nerve.stop(), timeout=_teardown_seconds("n_optic_stop_s", 5.0), name="n_optic_stop")
                 self.logger.info("[Kernel] N-Optic Nerve stopped")
         except asyncio.CancelledError:
             raise
@@ -61429,7 +59358,7 @@ class JarvisSystemKernel:
 
         try:
             if self._ghost_hands_orchestrator and getattr(self._ghost_hands_orchestrator, '_is_running', False):
-                await shielded_wait_for(self._ghost_hands_orchestrator.stop(), timeout=5.0, name="ghost_hands_stop")
+                await shielded_wait_for(self._ghost_hands_orchestrator.stop(), timeout=_teardown_seconds("ghost_hands_stop_s", 5.0), name="ghost_hands_stop")
                 self.logger.info("[Kernel] Ghost Hands Orchestrator stopped")
         except asyncio.CancelledError:
             raise
@@ -61449,7 +59378,7 @@ class JarvisSystemKernel:
         # Stop Agent Runtime (checkpoint all active goals)
         if hasattr(self, '_agent_runtime') and self._agent_runtime:
             try:
-                await asyncio.wait_for(self._agent_runtime.stop(), timeout=5.0)
+                await asyncio.wait_for(self._agent_runtime.stop(), timeout=_teardown_seconds("agent_runtime_stop_s", 5.0))
                 self.logger.info("[Kernel] Agent Runtime stopped")
             except asyncio.TimeoutError:
                 self.logger.debug("[Kernel] Agent Runtime stop timed out (5s)")
@@ -61458,13 +59387,13 @@ class JarvisSystemKernel:
 
         # v266.0: Cancel startup + loading server heartbeat tasks explicitly.
         try:
-            await self._stop_startup_progress_heartbeat(timeout=1.0)
-            await self._stop_loading_server_heartbeat(timeout=1.0)
+            await self._stop_startup_progress_heartbeat(timeout=_teardown_seconds("heartbeat_stop_s", 1.0))
+            await self._stop_loading_server_heartbeat(timeout=_teardown_seconds("heartbeat_stop_s", 1.0))
         except Exception as e:
             self.logger.debug(f"[Kernel] Heartbeat task cleanup error: {e}")
 
         # v262.0+: Cancel + drain background tasks via one deterministic code path.
-        _bg_cleanup_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", 10.0)
+        _bg_cleanup_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", _teardown_seconds("background_tasks_stop_s", 10.0))
         _, _still_pending = await self._cancel_and_drain_background_tasks(
             timeout_s=_bg_cleanup_timeout,
             reason=f"emergency:{reason}",
@@ -61480,7 +59409,7 @@ class JarvisSystemKernel:
         if hasattr(self, '_ws_router_process') and self._ws_router_process:
             try:
                 self._ws_router_process.terminate()
-                await asyncio.wait_for(self._ws_router_process.wait(), timeout=5.0)
+                await asyncio.wait_for(self._ws_router_process.wait(), timeout=_teardown_seconds("ws_router_stop_s", 5.0))
                 self.logger.info("[Kernel] WebSocket Router stopped")
             except Exception as _exc:
                 self.logger.warning(
@@ -61535,7 +59464,7 @@ class JarvisSystemKernel:
         # - "Task was destroyed but it is pending!"
         # - lingering backend health loops during forced exit paths.
         try:
-            await self._stop_orphan_singleton_health_loops(timeout_s=3.0)
+            await self._stop_orphan_singleton_health_loops(timeout_s=_teardown_seconds("health_loops_stop_s", 3.0))
         except Exception as _exc:
             self.logger.debug(
                 "[Shutdown] singleton health loop stop: %s: %s",
@@ -61546,7 +59475,7 @@ class JarvisSystemKernel:
         # This prevents "Task was destroyed but it is pending" and leaked
         # fire-and-forget tasks from surviving into interpreter shutdown.
         try:
-            pending_safe_tasks = await wait_for_fire_and_forget_tasks(timeout=2.0)
+            pending_safe_tasks = await end_fire_and_forget_tasks(timeout=_teardown_seconds("loose_tasks_stop_s", 2.0), spare=self._tasks_the_shutdown_needs())
             if pending_safe_tasks:
                 self.logger.debug(
                     f"[Kernel] {pending_safe_tasks} fire-and-forget task(s) still pending after drain"
@@ -61561,7 +59490,7 @@ class JarvisSystemKernel:
             # gathering it waited on itself for the cooperative window and
             # then cancelled the very task that finishes the process's exit.
             # Nor the reporter saying where this shutdown is (_report_slow_shutdown).
-            spared = {getattr(self, "_lifecycle_task", None), getattr(self, "_shutdown_reporter", None)}
+            spared = self._tasks_the_shutdown_needs()
             remaining_tasks = [
                 task for task in asyncio.all_tasks()
                 if task is not current_task and task not in spared and not task.done()
@@ -61574,7 +59503,7 @@ class JarvisSystemKernel:
                 try:
                     await asyncio.wait_for(
                         asyncio.gather(*remaining_tasks, return_exceptions=True),
-                        timeout=3.0,
+                        timeout=_teardown_seconds("remaining_tasks_wait_s", 3.0),
                     )
                 except asyncio.TimeoutError:
                     pass
@@ -61588,7 +59517,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             asyncio.gather(*still_alive, return_exceptions=True),
-                            timeout=5.0,
+                            timeout=_teardown_seconds("remaining_tasks_cancel_s", 5.0),
                         )
                     except asyncio.TimeoutError:
                         still_running = [
@@ -61607,7 +59536,7 @@ class JarvisSystemKernel:
         # These must stop BEFORE singleton resets (which clear module-level refs).
         if hasattr(self, '_websocket_coordinator') and self._websocket_coordinator is not None:
             try:
-                await asyncio.wait_for(self._websocket_coordinator.shutdown(), timeout=5.0)
+                await asyncio.wait_for(self._websocket_coordinator.shutdown(), timeout=_teardown_seconds("websocket_stop_s", 5.0))
                 self._websocket_coordinator = None
                 self.logger.debug("[Kernel] v266.2: WebSocketCoordinator shut down")
             except asyncio.TimeoutError:
@@ -61617,7 +59546,7 @@ class JarvisSystemKernel:
 
         try:
             from core.infrastructure_orchestrator import cleanup_infrastructure_on_shutdown
-            await asyncio.wait_for(cleanup_infrastructure_on_shutdown(), timeout=60.0)
+            await asyncio.wait_for(cleanup_infrastructure_on_shutdown(), timeout=_teardown_seconds("infrastructure_cleanup_s", 60.0))
             self.logger.debug("[Kernel] v266.2: InfrastructureOrchestrator cleaned up")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: InfraOrch cleanup timed out (60s)")
@@ -61657,7 +59586,7 @@ class JarvisSystemKernel:
             from backend.core.task_lifecycle_manager import get_task_manager
             _tlm = get_task_manager()
             if _tlm.get_active_count() > 0:
-                _tlm_result = await _tlm.shutdown_all(timeout=15.0)
+                _tlm_result = await _tlm.shutdown_all(timeout=_teardown_seconds("task_manager_stop_s", 15.0))
                 self.logger.info("[Kernel] v270.4: TLM shutdown: %s", _tlm_result)
         except ImportError:
             pass
@@ -61679,7 +59608,7 @@ class JarvisSystemKernel:
         # dead background tasks, and closed aiohttp sessions bleed into the next cycle.
         try:
             from backend.core.distributed_lock_manager import shutdown_lock_manager
-            await asyncio.wait_for(shutdown_lock_manager(), timeout=5.0)
+            await asyncio.wait_for(shutdown_lock_manager(), timeout=_teardown_seconds("lock_manager_stop_s", 5.0))
             self.logger.debug("[Kernel] v266.2: DLM singleton shut down")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: DLM shutdown timed out (5s)")
@@ -61688,7 +59617,7 @@ class JarvisSystemKernel:
 
         try:
             from backend.intelligence.unified_model_serving import shutdown_model_serving
-            await asyncio.wait_for(shutdown_model_serving(), timeout=10.0)
+            await asyncio.wait_for(shutdown_model_serving(), timeout=_teardown_seconds("model_serving_stop_s", 10.0))
             self.logger.debug("[Kernel] v266.2: ModelServing singleton shut down")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: ModelServing shutdown timed out (10s)")
@@ -61697,7 +59626,7 @@ class JarvisSystemKernel:
 
         try:
             from backend.core.prime_router import close_prime_router
-            await asyncio.wait_for(close_prime_router(), timeout=5.0)
+            await asyncio.wait_for(close_prime_router(), timeout=_teardown_seconds("prime_router_stop_s", 5.0))
             self.logger.debug("[Kernel] v266.2: PrimeRouter singleton closed")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: PrimeRouter close timed out (5s)")
@@ -61706,7 +59635,7 @@ class JarvisSystemKernel:
 
         try:
             from backend.core.gcp_vm_manager import shutdown_gcp_vm_manager
-            await asyncio.wait_for(shutdown_gcp_vm_manager(), timeout=10.0)
+            await asyncio.wait_for(shutdown_gcp_vm_manager(), timeout=_teardown_seconds("vm_manager_stop_s", 10.0))
             self.logger.debug("[Kernel] v266.2: GCPVMManager singleton shut down")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: GCPVMManager shutdown timed out (10s)")
@@ -61719,7 +59648,7 @@ class JarvisSystemKernel:
             from backend.core.trinity_event_bus import shutdown_trinity_event_bus
             # Safe to call again — shutdown_trinity_event_bus() is idempotent
             # (checks _bus is not None under lock)
-            await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=3.0)
+            await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=_teardown_seconds("event_bus_stop_s", 3.0))
             self.logger.debug("[Kernel] v266.2: TrinityEventBus singleton reset")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: TrinityEventBus reset timed out (3s)")
@@ -61729,7 +59658,7 @@ class JarvisSystemKernel:
         # v266.2: Close the startup progress reporter's aiohttp session.
         try:
             from loading_server import shutdown_progress_reporter
-            await asyncio.wait_for(shutdown_progress_reporter(), timeout=3.0)
+            await asyncio.wait_for(shutdown_progress_reporter(), timeout=_teardown_seconds("progress_reporter_stop_s", 3.0))
             self.logger.debug("[Kernel] v266.2: ProgressReporter session closed")
         except asyncio.TimeoutError:
             self.logger.debug("[Kernel] v266.2: ProgressReporter close timed out (3s)")
@@ -61793,35 +59722,37 @@ class JarvisSystemKernel:
         Provides idempotent access to emergency shutdown for external callers
         (e.g., finally blocks, signal handlers, CLI commands).
         """
-        # v266.1: Atomic shutdown guard — prevent TOCTOU race where two
-        # concurrent callers both pass the existing-task check before either
-        # creates the task. Use _shutting_down flag as fast atomic gate.
-        if self._state in (KernelState.STOPPED, KernelState.SHUTTING_DOWN):
+        # Whoever awaits this shutdown is not one of the tasks it drains.
+        with self._awaiting_the_shutdown():
+            # v266.1: Atomic shutdown guard — prevent TOCTOU race where two
+            # concurrent callers both pass the existing-task check before either
+            # creates the task. Use _shutting_down flag as fast atomic gate.
+            if self._state in (KernelState.STOPPED, KernelState.SHUTTING_DOWN):
+                existing = self._emergency_shutdown_task
+                if existing and not existing.done():
+                    self.logger.debug("[Kernel] Shutdown in progress; awaiting existing task")
+                    await asyncio.shield(existing)
+                return
+
             existing = self._emergency_shutdown_task
             if existing and not existing.done():
-                self.logger.debug("[Kernel] Shutdown in progress; awaiting existing task")
+                self.logger.debug("[Kernel] Emergency shutdown already in progress; awaiting existing task")
                 await asyncio.shield(existing)
-            return
+                return
 
-        existing = self._emergency_shutdown_task
-        if existing and not existing.done():
-            self.logger.debug("[Kernel] Emergency shutdown already in progress; awaiting existing task")
-            await asyncio.shield(existing)
-            return
-
-        self._emergency_shutdown_task = create_safe_task(
-            self._emergency_shutdown(reason=reason, expected=expected),
-            name="kernel-emergency-shutdown",
-        )
-        self._shutdown_reporter = create_safe_task(
-            self._report_slow_shutdown(self._emergency_shutdown_task),
-            name="kernel-shutdown-reporter",
-        )
-        try:
-            await asyncio.shield(self._emergency_shutdown_task)
-        finally:
-            if self._emergency_shutdown_task and self._emergency_shutdown_task.done():
-                self._emergency_shutdown_task = None
+            self._emergency_shutdown_task = create_safe_task(
+                self._emergency_shutdown(reason=reason, expected=expected),
+                name="kernel-emergency-shutdown",
+            )
+            self._shutdown_reporter = create_safe_task(
+                self._report_slow_shutdown(self._emergency_shutdown_task),
+                name="kernel-shutdown-reporter",
+            )
+            try:
+                await asyncio.shield(self._emergency_shutdown_task)
+            finally:
+                if self._emergency_shutdown_task and self._emergency_shutdown_task.done():
+                    self._emergency_shutdown_task = None
 
     async def _report_slow_shutdown(self, task: "asyncio.Task[Any]") -> None:
         """While *task* (the emergency shutdown) runs past a share of the
@@ -62287,7 +60218,6 @@ class JarvisSystemKernel:
                 pass
 
             # v266.0: early_invincible_task tracking removed (eager prewarm deleted).
-            # VM lifecycle is now pressure-driven via GCPHybridPrimeRouter.
 
             subsystem_active = False
             if in_startup_window and active_subsystem_reasons:
@@ -62664,6 +60594,29 @@ class JarvisSystemKernel:
             )
         except Exception:
             pass
+        return report
+
+    def _follow_voice(self, report: Any) -> Any:
+        """*report*, the checklist's, handed back as it came -- after this:
+        a voice that did not pass the checklist is asked again until it
+        does (``backend/core/voice_readiness``: at once when the audio
+        service says its voice changed, else on the policy's waits); the
+        pass is said in the terminal and put in the statement of health.
+        The checklist's line was a verdict for the whole session before
+        (2026-12-27: "not ready" while JARVIS answered aloud)."""
+        try:
+            from backend.core import flight_check, voice_readiness
+            from backend.core.console_view import narrate
+            probe = flight_check.probe_of(voice_readiness.KEY)
+            if probe is None or not voice_readiness.needs_following(report):
+                return report
+            task = create_safe_task(
+                voice_readiness.follow(probe, limit=flight_check.item_timeout_s(),
+                                       said=lambda outcome: narrate(f"Voice -- {outcome.detail}", "done")),
+                name="voice_readiness")
+            self._track_background_task(task, source="voice_readiness")
+        except Exception as exc:  # noqa: BLE001 -- the boot goes on with the checklist it has
+            self.logger.debug(f"[FlightCheck] the voice is not followed: {exc}")
         return report
 
     @staticmethod
@@ -66035,30 +63988,6 @@ class JarvisSystemKernel:
                 }
             )
 
-            # v400.0: Governance fallback — if Trinity timed out or skipped,
-            # governance pipeline (GLS + ILS) is still trapped in background.
-            # Initialize independently so Ouroboros comes online without J-Prime.
-            if self._governed_loop is None:
-                # The whole fallback is bounded by the sum of its steps' own
-                # budgets: a fixed 45 s cut a ~90 s sequence mid-way, leaving
-                # a governed loop with no intake layer for the session.
-                _gov_fb_budget = sum(self._governance_step_budgets().values()) +                     _get_env_float("JARVIS_PHASE_STEP_MARGIN_S", 5.0)
-                try:
-                    await asyncio.wait_for(
-                        self._ensure_governance_pipeline(),
-                        timeout=_gov_fb_budget,
-                    )
-                except asyncio.TimeoutError:
-                    self.logger.warning(
-                        f"[Kernel] Governance fallback timed out ({_gov_fb_budget:.0f}s) — Ouroboros offline"
-                    )
-                except asyncio.CancelledError:
-                    raise
-                except Exception as _gov_fb_err:
-                    self.logger.warning(
-                        "[Kernel] Governance fallback failed: %s", _gov_fb_err
-                    )
-
             # v290.1: Cross-repo contract validation
             try:
                 contract_result = await self._validate_cross_repo_contracts()
@@ -66653,79 +64582,8 @@ class JarvisSystemKernel:
                 }
             )
 
-            # ---- Zone 7.0: Ouroboros Daemon (Proactive Self-Evolution) ----
-            # Fire-and-forget: awaken() runs VitalScan (30s) + SpinalCord (10s)
-            # + REM Sleep — too slow to block boot. Daemon constructs instantly;
-            # only the awakening sequence runs in background.
-            _ouroboros_daemon_enabled = os.environ.get("OUROBOROS_DAEMON_ENABLED", "true").lower() in ("true", "1", "yes")
-            # The daemon IS governance (REM sleep drives the governed loop's
-            # oracle, fleet and proactive drive). Where another process owns
-            # governance those are None here, and REM sleep crashed on
-            # proactive_drive.on_eligible -- a second, crippled daemon beside
-            # the owner's real one. One ownership predicate decides both.
-            try:
-                from backend.core.ouroboros.governance.lifecycle_ownership import (
-                    supervisor_owns_governance,
-                )
-                _ouroboros_daemon_enabled = _ouroboros_daemon_enabled and supervisor_owns_governance()
-            except Exception:  # noqa: BLE001 -- ownership unknowable: keep the declared flag
-                pass
-            if _ouroboros_daemon_enabled:
-                try:
-                    from backend.core.ouroboros.daemon import OuroborosDaemon
-                    from backend.core.ouroboros.daemon_config import DaemonConfig as OuroborosDaemonConfig
-                    from backend.core.event_stream import get_event_stream as _core_event_stream
-
-                    _daemon_config = OuroborosDaemonConfig.from_env()
-                    _gls = getattr(self, "_governed_loop", None)
-                    _daemon = OuroborosDaemon(
-                        oracle=getattr(_gls, "_oracle", None) if _gls else None,
-                        fleet=getattr(_gls, "exploration_fleet", None) if _gls else None,
-                        bg_pool=getattr(_gls, "background_pool", None) if _gls else None,
-                        intake_router=getattr(getattr(self, "_intake_layer", None), "_router", None),
-                        # SpinalCord broadcasts through the EventStreamProtocol
-                        # (broadcast_event) every other governance surface
-                        # uses -- not the AGI OS ProactiveEventStream, which
-                        # has no broadcast_event, so the transport probe
-                        # failed and SpinalCord ran DEGRADED on every boot.
-                        event_stream=_core_event_stream(),
-                        proactive_drive=getattr(self, "_proactive_drive", None),
-                        doubleword=getattr(_gls, "doubleword_provider", None) if _gls else None,
-                        gls=_gls,
-                        config=_daemon_config,
-                    )
-                    self._ouroboros_daemon = _daemon
-
-                    async def _zone7_awaken_bg() -> None:
-                        """Background awakening — never blocks the boot flow."""
-                        try:
-                            _awakening = await _daemon.awaken()
-                            if _awakening.vital_status.value == "fail":
-                                self.logger.critical("[Zone 7.0] Vital scan FAILED — self-evolution offline")
-                            elif _awakening.vital_status.value == "warn":
-                                _warn_count = len(_awakening.vital_report.warnings)
-                                self.logger.warning("[Zone 7.0] OuroborosDaemon online with %d warnings", _warn_count)
-                            else:
-                                self.logger.info("[Zone 7.0] OuroborosDaemon fully online")
-                                try:
-                                    from backend.core.supervisor.unified_voice_orchestrator import safe_say as _z70_say
-                                    await _z70_say("Ouroboros online. Organism fully awakened.")
-                                except Exception:
-                                    pass
-                        except asyncio.CancelledError:
-                            raise
-                        except Exception:
-                            import traceback as _tb
-                            self.logger.warning("[Zone 7.0] OuroborosDaemon awakening failed:\n%s", _tb.format_exc())
-
-                    _z7_task = create_safe_task(_zone7_awaken_bg(), name="zone7-ouroboros-awaken")
-                    self._background_tasks.append(_z7_task)
-                    self.logger.info("[Kernel] Zone 7.0: OuroborosDaemon awakening in background")
-
-                except Exception as exc:
-                    self.logger.warning("[Zone 7.0] OuroborosDaemon failed to construct: %s", exc)
-            else:
-                self.logger.info("[Zone 7.0] OuroborosDaemon disabled via OUROBOROS_DAEMON_ENABLED=false")
+            from backend.core.ouroboros.governance.lifecycle_ownership import report_engine_home
+            report_engine_home(self.logger)
 
             # =================================================================
             # PHASE 7: FRONTEND TRANSITION (v117.0)
@@ -67035,7 +64893,7 @@ class JarvisSystemKernel:
 
             # The pre-flight checklist: what the user relies on, exercised,
             # before anything is declared ready (backend/core/flight_check).
-            flight_report = await self._run_flight_check()
+            flight_report = self._follow_voice(await self._run_flight_check())
 
             self._mark_startup_activity("readiness_evaluation", stage=getattr(self, "_current_startup_phase", ""))  # inline: this phase's own work  # v278.1
             readiness_is_fully_ready = True  # Default to True for fallback
@@ -69171,6 +67029,7 @@ class JarvisSystemKernel:
         if not self._backend_server and not self._backend_server_task:
             return
 
+        self._end_live_streams(reason)
         if self._backend_server:
             self._backend_server.should_exit = True
 
@@ -69185,7 +67044,8 @@ class JarvisSystemKernel:
                 if force_cancel_on_timeout:
                     self._backend_server_task.cancel()
                     try:
-                        await asyncio.wait_for(self._backend_server_task, timeout=2.0)
+                        await asyncio.wait_for(self._backend_server_task,
+                                               timeout=_teardown_seconds("backend_cancel_s", 2.0))
                     except (asyncio.CancelledError, asyncio.TimeoutError):
                         pass
             except asyncio.CancelledError:
@@ -69197,6 +67057,20 @@ class JarvisSystemKernel:
                 self._backend_server_task = None
 
         self._backend_server = None
+
+    def _end_live_streams(self, reason: str) -> None:
+        """Before the in-process server is asked to stop: its live streams
+        end (``device_stream_manager.end_all``). A server waits for its open
+        responses, and a stream with nothing to send ends only when it is
+        told: the stop waited its whole 15 s on the HUD's stream
+        (2026-12-27). Only a module already loaded is told."""
+        for name in ("backend.api.device_stream_manager", "api.device_stream_manager"):   # however imported
+            try:
+                streams = sys.modules.get(name)
+                if streams is not None:
+                    streams.get_device_manager().end_all(reason=f"the server is stopping ({reason})")
+            except Exception as exc:  # noqa: BLE001 -- the stop goes on, bounded as before
+                self.logger.debug("[Kernel] live streams not ended: %s", exc)
 
     async def _start_backend_subprocess(self) -> bool:
         """Start backend as subprocess."""
@@ -72403,7 +70277,10 @@ class JarvisSystemKernel:
         """Start, each on its own (one that fails is logged, the rest go on):
         the HUD face (backend.ui.hud_face), and the operator's global hotkeys --
         "stop looking" / "look again" (backend.core.global_hotkey, which says
-        loudly itself when a hotkey cannot be had)."""
+        loudly itself when a hotkey cannot be had). Then every native part
+        that is not built is said, once, with what its absence costs
+        (backend.core.native_presence): here and in the startup health report.
+        The boot goes on."""
         async def hud_face() -> None:
             from backend.ui.hud_face import supervisor_boot as _hud_face_boot
             self._hud_face = await _hud_face_boot(lambda: self.config.backend_port)
@@ -72412,7 +70289,14 @@ class JarvisSystemKernel:
             from backend.core.global_hotkey import supervisor_boot as _hotkey_boot
             await _hotkey_boot()
 
-        for what, start in (("HUD face", hud_face), ("global hotkeys", hotkeys)):
+        async def native_parts() -> None:
+            from backend.core import native_presence
+            issues = get_startup_issue_collector()
+            await native_presence.said_at_boot(
+                self.logger.warning,
+                lambda what, why: issues.add_warning(what, IssueCategory.SYSTEM, suggestion=why))
+
+        for what, start in (("HUD face", hud_face), ("global hotkeys", hotkeys), ("native parts", native_parts)):
             try:
                 await start()
             except Exception as err:  # noqa: BLE001 -- one start never blocks the next
@@ -72450,8 +70334,9 @@ class JarvisSystemKernel:
                            ("HUD face", hud_face), ("global hotkeys", hotkeys), ("leases", leased)):
             try:
                 await stop()
-            except Exception as err:  # noqa: BLE001 -- one stop never blocks the next
-                self.logger.debug(f"[Kernel] {what} stop: {err}")
+            except Exception as err:  # noqa: BLE001 -- one stop never blocks the next; said (K6)
+                from backend.core import recurring_failure
+                recurring_failure.note(err, site=f"kernel shutdown: {what} stop")
 
     async def _reset_audio_pipeline_state(self, shutdown: bool = True) -> None:
         """Drop pipeline wiring so a recovered AudioBus is always re-bound cleanly."""
@@ -74606,293 +72491,30 @@ class JarvisSystemKernel:
         finally:
             await session.close()  # R2-#5: Clean up the single session
 
-    def _owns_governance_loop(self) -> bool:
-        """Does THIS process own the O+V lifecycle? NEVER raises.
-
-        The single predicate both governed-loop construction sites consult —
-        this one and the Trinity-window path below. Asking the question two
-        ways is how the dual ownership arose: `ov` boots the same
-        GovernedLoopService in its own process, and the loser was whichever
-        boot path happened to run first.
-
-        Answered by `governance.lifecycle_ownership`, which is also readable
-        by `ov`, so the two processes cannot hold different beliefs about who
-        is in charge. Fails OPEN to the historical behaviour: an unreadable
-        ownership declaration must not be able to take governance away from a
-        deployment that has always had it here.
-        """
-        try:
-            from backend.core.ouroboros.governance.lifecycle_ownership import (
-                OWNER_SUPERVISOR, bypass_note, governance_owner,
-                supervisor_owns_governance,
-            )
-        except Exception:  # noqa: BLE001
-            self.logger.debug("[Kernel] ownership module unavailable",
-                              exc_info=True)
-            return True
-        try:
-            if supervisor_owns_governance():
-                return True
-            # INFO, once, naming the owner — a supervisor log that never
-            # mentions governance again should say where it went, not leave
-            # the operator to conclude it broke.
-            if not getattr(self, "_governance_bypass_logged", False):
-                self.logger.info("[Kernel] %s", bypass_note(OWNER_SUPERVISOR))
-                self._governance_bypass_logged = True
-            # Not a failure and not "pending" — leaving the reason at its
-            # startup default would tell a later reader governance is still
-            # coming. It is not coming, on purpose, and the field should say
-            # which process has it.
-            self._governance_init_reason = f"owned_by_{governance_owner()}"
-            return False
-        except Exception:  # noqa: BLE001
-            self.logger.debug("[Kernel] ownership check degraded", exc_info=True)
-            return True
-
     @staticmethod
-    def _governance_step_budgets() -> Dict[str, float]:
-        """Each governance-fallback step's own budget; the fallback as a whole
-        is bounded by their sum (``_phase_trinity``'s governance fallback)."""
-        return {
-            "stack": _get_env_float("JARVIS_GOVERNANCE_STACK_TIMEOUT_S", 15.0),
-            "governed_loop": _get_env_float("JARVIS_GOVERNED_LOOP_START_TIMEOUT_S", 30.0),
-            "intake": _get_env_float("JARVIS_INTAKE_LAYER_START_TIMEOUT_S", 30.0),
-            "proactive_drive": _get_env_float("JARVIS_PROACTIVE_DRIVE_START_TIMEOUT_S", 15.0),
-        }
-
-    def _governance_learning_memory(self) -> Any:
-        """The LearningMemory handed to ``create_governance_stack``.
-
-        Both stack-creation sites read it here. ``self._learning_memory``
-        was read before but nothing assigned it, so the stack never had a
-        LearningBridge (§108.6 defect 1). Built once, by the shared
-        constructor, and only when JARVIS_GOVERNANCE_LEARNING_MEMORY_ENABLED
-        is on (default off); otherwise ``None``, as before.
-        """
-        if getattr(self, "_learning_memory", None) is None:
-            from backend.core.ouroboros.governance.learning_bridge import (
-                build_learning_memory,
-            )
-            self._learning_memory = build_learning_memory()
-        return self._learning_memory
-
-    async def _start_service_bounded(self, service: Any, name: str, timeout: float) -> bool:
-        """Start *service* within *timeout*. One that does not finish is
-        STOPPED, never abandoned: dropping the reference while a shielded
-        start() kept running left an orphan service this kernel no longer
-        knew it had. True when it started."""
-        start = asyncio.ensure_future(service.start())
+    def _consciousness_voice() -> Optional[Callable[..., Awaitable[Any]]]:
+        """What the consciousness speaks its briefing with; None (silent) where
+        the voice cannot be loaded, which never stops it from starting."""
         try:
-            await asyncio.wait_for(asyncio.shield(start), timeout=timeout)
-            return True
-        except asyncio.TimeoutError:
-            self.logger.warning(
-                f"[Kernel] Governance fallback: {name} did not start within {timeout:.0f}s — stopping it"
-            )
-        except asyncio.CancelledError:
-            start.cancel()
-            raise
-        except Exception as exc:  # noqa: BLE001 -- the caller records the failure
-            self.logger.warning(f"[Kernel] Governance fallback: {name} failed: {exc}")
-            return False
-        start.cancel()
-        with contextlib.suppress(asyncio.CancelledError, Exception):
-            await asyncio.wait_for(start, timeout=_get_env_float("JARVIS_PHASE_STEP_MARGIN_S", 5.0))
-        stop = getattr(service, "stop", None)
-        if stop is not None:
-            with contextlib.suppress(Exception):
-                await asyncio.wait_for(stop(), timeout=timeout)
-        return False
+            from backend.core.supervisor.unified_voice_orchestrator import safe_say
+        except ImportError:
+            return None
+        return safe_say
 
-    async def _ensure_governance_pipeline(self) -> None:
-        """Initialize the Ouroboros governance pipeline independently of Trinity.
-
-        Called after the Trinity quick window expires so governance comes online
-        even when J-Prime/GCP is unavailable. Idempotent — skips if governance
-        is already initialized (e.g., Trinity completed in the quick window).
-
-        Creates: GovernanceStack → GovernedLoopService → IntakeLayerService.
-        Does NOT depend on J-Prime — boot handshake is skipped (gate disabled).
-        """
-        if self._governed_loop is not None:
-            return  # Already initialized by _phase_trinity()
-
-        self.logger.info("[Kernel] Governance fallback: initializing independently of Trinity...")
-
-        # Step 1: GovernanceStack
-        if self._governance_stack is None:
-            try:
-                from backend.core.ouroboros.governance.integration import (
-                    GovernanceConfig, create_governance_stack,
-                )
-                _kernel_args = getattr(self, '_args', None)
-                _gov_config = GovernanceConfig.from_env_and_args(_kernel_args)
-                self._governance_stack = await asyncio.wait_for(
-                    create_governance_stack(
-                        _gov_config,
-                        event_bus=getattr(self, "_cross_repo_event_bus", None),
-                        oracle=getattr(self, "_codebase_knowledge_graph", None),
-                        learning_memory=self._governance_learning_memory(),
-                    ),
-                    timeout=self._governance_step_budgets()["stack"],
-                )
-                await self._governance_stack.start()
-                self._governance_mode = self._governance_stack.controller.mode.value
-                self.logger.info("[Kernel] Governance fallback: stack started (mode=%s)", self._governance_mode)
-            except Exception as exc:
-                self.logger.warning("[Kernel] Governance fallback: stack creation failed: %s", exc)
-                return
-
-        # Step 2: GovernedLoopService (Zone 6.8)
-        #
-        # ---- Lifecycle ownership (2026-08-15) ----------------------------
-        # `ov` boots the same GovernedLoopService in its own process, in
-        # seconds, importing nothing from this file. Two owners meant the
-        # loser was whichever ran first: this path hydrated the operator's
-        # dial, blew its 30s budget by 1.8s, and was abandoned by `wait_for`
-        # while `shield` kept it running — an orphaned governed loop inside a
-        # process that then held `_governed_loop = None` and reported the
-        # failure as an empty string (`TimeoutError` stringifies to "").
-        #
-        # Only the LOOP is gated. The GovernanceStack above stays: it is the
-        # policy/gate machinery other supervisor surfaces read, and skipping
-        # it would decouple more than the one thing that was contended.
-        #
-        # Bypass is NOT degradation — no warning, no init_reason, no mode
-        # change. Warning about intended behaviour is how an operator learns
-        # to ignore warnings.
-        if not self._owns_governance_loop():
-            return
-        if self._governance_stack and self._governance_stack._started and self._governed_loop is None:
-            try:
-                from backend.core.ouroboros.governance.governed_loop_service import (
-                    GovernedLoopConfig, GovernedLoopService,
-                )
-                _kernel_args = getattr(self, '_args', None)
-                _loop_config = GovernedLoopConfig.from_env(_kernel_args)
-
-                # PrimeClient (optional — will be unavailable without GCP)
-                if not hasattr(self, "_kernel_prime_client") or self._kernel_prime_client is None:
-                    try:
-                        from backend.core.prime_client import get_prime_client
-                        self._kernel_prime_client = await get_prime_client()
-                    except Exception:
-                        self._kernel_prime_client = None
-
-                _say_fn = None
-                try:
-                    from backend.core.supervisor.unified_voice_orchestrator import safe_say
-                    _say_fn = safe_say
-                except ImportError:
-                    pass
-
-                self._governed_loop = GovernedLoopService(
-                    stack=self._governance_stack,
-                    prime_client=self._kernel_prime_client,
-                    config=_loop_config,
-                    active_brain_set=frozenset(),  # No handshake — gate disabled
-                    say_fn=_say_fn,
-                )
-                if not await self._start_service_bounded(
-                    self._governed_loop, "GovernedLoopService",
-                    self._governance_step_budgets()["governed_loop"],
-                ):
-                    self._governed_loop = None
-                    return
-                self._governance_stack.governed_loop_service = self._governed_loop
-                self.logger.info(
-                    "[Kernel] *** OUROBOROS IGNITION (fallback) *** mode=%s",
-                    self._governance_mode,
-                )
-            except Exception as exc:
-                self._governed_loop = None
-                self.logger.warning("[Kernel] Governance fallback: GLS failed: %s", exc)
-                return
-
-        # Step 3: IntakeLayerService (Zone 6.9)
-        if self._governed_loop is not None and self._intake_layer is None:
-            _gls_state = getattr(self._governed_loop, "state", None)
-            if _gls_state is not None and _gls_state.name in ("ACTIVE", "DEGRADED"):
-                try:
-                    from backend.core.ouroboros.governance.intake.intake_layer_service import (
-                        IntakeLayerConfig, IntakeLayerService,
-                    )
-                    _loop_config = getattr(self._governed_loop, "_config", None)
-                    _project_root = getattr(_loop_config, "project_root", ".") if _loop_config else "."
-                    _intake_config = IntakeLayerConfig.from_env(project_root=_project_root)
-
-                    # Reuse GLS repo registry if available
-                    _repo_reg = getattr(self._governed_loop, "_repo_registry", None)
-                    if _repo_reg is not None:
-                        import dataclasses as _dc
-                        _intake_config = _dc.replace(_intake_config, repo_registry=_repo_reg)
-
-                    try:
-                        from backend.core.supervisor.unified_voice_orchestrator import safe_say
-                    except ImportError:
-                        safe_say = None
-
-                    self._intake_layer = IntakeLayerService(
-                        gls=self._governed_loop,
-                        config=_intake_config,
-                        say_fn=safe_say,
-                    )
-                    if not await self._start_service_bounded(
-                        self._intake_layer, "IntakeLayerService",
-                        self._governance_step_budgets()["intake"],
-                    ):
-                        raise RuntimeError("IntakeLayerService did not start")  # -> ILS failed, continue
-                    self.logger.info("[Kernel] Governance fallback: IntakeLayerService started")
-
-                    # Wire VoiceCommandSensor to the voice bridge (lazy binding).
-                    # The voice bridge was created before ILS existed, so the
-                    # sensor was missing. Now set it retroactively.
-                    try:
-                        from backend.voice.jarvis_voice_bridge import get_voice_bridge
-                        _vb = get_voice_bridge()
-                        _vs = getattr(self._intake_layer, "_voice_sensor", None)
-                        if _vb is not None and _vs is not None:
-                            _vb._voice_sensor = _vs
-                            self.logger.info("[Kernel] VoiceCommandSensor wired to VoiceBridge")
-                    except Exception:
-                        pass
-                except Exception as exc:
-                    self._intake_layer = None
-                    self.logger.warning("[Kernel] Governance fallback: ILS failed: %s", exc)
-
-        # Step 4: ProactiveDriveService (Zone 6.12) — the organism's curiosity engine
-        if (
-            self._governed_loop is not None
-            and self._proactive_drive is None
-            and os.environ.get("JARVIS_PROACTIVE_DRIVE_ENABLED", "true").lower() in ("true", "1", "yes")
-        ):
-            try:
-                from backend.core.topology.proactive_drive_service import (
-                    ProactiveDriveConfig, ProactiveDriveService,
-                )
-                from backend.core.topology.capability_loader import load_topology
-                from backend.core.telemetry_contract import get_telemetry_bus
-
-                _pd_config = ProactiveDriveConfig.from_env()
-                self._proactive_drive = ProactiveDriveService(
-                    config=_pd_config,
-                    telemetry_bus=get_telemetry_bus(),
-                    topology=load_topology(),
-                    prime_client=getattr(self, "_kernel_prime_client", None),
-                    repo_registry=getattr(self._governed_loop, "_repo_registry", None),
-                    comm_protocol=getattr(self._governance_stack, "comm", None) if self._governance_stack else None,
-                )
-                if not await self._start_service_bounded(
-                    self._proactive_drive, "ProactiveDriveService",
-                    self._governance_step_budgets()["proactive_drive"],
-                ):
-                    self._proactive_drive = None
-                    return
-                self._governed_loop._proactive_drive_service = self._proactive_drive
-                self.logger.info("[Kernel] Governance fallback: ProactiveDrive started")
-            except Exception as exc:
-                self._proactive_drive = None
-                self.logger.warning("[Kernel] Governance fallback: ProactiveDrive failed: %s", exc)
+    async def _start_consciousness_stack(self) -> Any:
+        """The ledger and comm Zone 6.11 reads. Built only when the
+        consciousness is switched on: a boot without it starts none."""
+        from backend.core.ouroboros.governance.integration import (
+            GovernanceConfig, create_governance_stack,
+        )
+        config = GovernanceConfig.from_env_and_args(None)
+        stack = await asyncio.wait_for(
+            create_governance_stack(config, event_bus=getattr(self, "_cross_repo_event_bus", None)),
+            timeout=config.startup_timeout_s,
+        )
+        await stack.start()
+        self._consciousness_stack = stack
+        return stack
 
     def _enter_trinity_phase(self) -> None:
         """The kernel enters phase 5, whether or not it has work: the
@@ -76041,943 +73663,244 @@ class JarvisSystemKernel:
                         _auto_err,
                     )
 
-                # -- v301.0: Governance Gate -----------------------------------------
-                # Zone 6.x diagnostic: write breadcrumbs to /tmp for debugging
-                try:
-                    with open(_diagnostic_path("jarvis_governance_trace.log"), "w") as _gt:
-                        _gt.write("governance_block_entered=True\n")
-                except Exception:
-                    pass
-                try:
-                    from backend.core.ouroboros.governance.integration import (
-                        GovernanceConfig, GovernanceMode, create_governance_stack, GovernanceInitError,
-                    )
-                    # v304.0: self._args doesn't exist on JarvisSystemKernel.
-                    # Use config or env vars instead. Governance args come from
-                    # env (JARVIS_GOVERNANCE_MODE) or config, not CLI args.
-                    _kernel_args = getattr(self, '_args', None)
-                    # v400.0: Skip if governance was already initialized by
-                    # fallback path (_ensure_governance_pipeline).
-                    if not getattr(_kernel_args, "skip_governance", False) and self._governance_stack is None:
+                # ---- Zone 6.11: Trinity Consciousness ----
+                if (
+                    os.environ.get("JARVIS_CONSCIOUSNESS_ENABLED", "false").lower()
+                    in ("true", "1", "yes")
+                ):
+                    try:
+                        from backend.core.ouroboros.consciousness.consciousness_service import (
+                            TrinityConsciousness,
+                        )
+                        from backend.core.ouroboros.consciousness.types import (
+                            ConsciousnessConfig,
+                        )
+                        from backend.core.ouroboros.consciousness.health_cortex import (
+                            HealthCortex,
+                        )
+                        from backend.core.ouroboros.consciousness.memory_engine import (
+                            MemoryEngine,
+                        )
+                        from backend.core.ouroboros.consciousness.dream_engine import (
+                            DreamEngine,
+                        )
+                        from backend.core.ouroboros.consciousness.prophecy_engine import (
+                            ProphecyEngine,
+                        )
+                        from backend.core.ouroboros.consciousness.dream_metrics import (
+                            DreamMetricsTracker,
+                        )
+                        from backend.core.ouroboros.governance.autonomy.resource_governor import (
+                            ResourceGovernor as _CResourceGovernor,
+                        )
+
+                        _c_config = ConsciousnessConfig.from_env()
+                        _c_persistence = (
+                            _state_dirs().data_dir / "ouroboros" / "consciousness"
+                        )
+
+                        _c_stack = await self._start_consciousness_stack()
+
+                        _c_cortex = HealthCortex(
+                            subsystems={},  # O+V's services are in its own process
+                            comm=_c_stack.comm,
+                            poll_interval_s=_c_config.health_poll_interval_s,
+                            trend_path=_c_persistence / "health_trends",
+                        )
+                        _c_memory = MemoryEngine(
+                            ledger=_c_stack.ledger,
+                            persistence_dir=_c_persistence / "memory",
+                        )
+
+                        # The user's idle time from facts (input + voice), or
+                        # None, which keeps the dream gate closed. The adapter
+                        # that stood here read a field the kernel never set and
+                        # answered "idle 9999 s" always (kernel audit K2).
+                        from backend.core.user_activity import ActivityMonitor as _CActivity
+
+                        _c_dream = DreamEngine(
+                            health_cortex=_c_cortex,
+                            memory_engine=_c_memory,
+                            activity_monitor=_CActivity(),
+                            resource_governor=_CResourceGovernor(),
+                            metrics_tracker=DreamMetricsTracker(),
+                            config=_c_config,
+                            jprime_url=os.environ.get("JARVIS_PRIME_URL", ""),
+                            persistence_dir=_c_persistence / "dreams",
+                        )
+                        _c_prophecy = ProphecyEngine(
+                            memory_engine=_c_memory,
+                            oracle=None,  # O+V's, in its own process
+                        )
+
+                        # Zone 6.11b: the CAI/SAI/UAE awareness engines are
+                        # NOT built here. The consciousness starts without
+                        # them; they are attached once the host can afford
+                        # them (see the deferred start below).
+                        _c_cai = None
+                        _c_sai = None
+                        _c_uae = None
+
+                        self._consciousness = TrinityConsciousness(
+                            health_cortex=_c_cortex,
+                            memory_engine=_c_memory,
+                            dream_engine=_c_dream,
+                            prophecy_engine=_c_prophecy,
+                            config=_c_config,
+                            comm=_c_stack.comm,
+                            say_fn=self._consciousness_voice(),
+                            contextual_awareness=_c_cai,
+                            situational_awareness=_c_sai,
+                            unified_awareness=_c_uae,
+                        )
+                        await asyncio.wait_for(
+                            asyncio.shield(self._consciousness.start()),
+                            timeout=15.0,
+                        )
+                        self.logger.info(
+                            "[Kernel] Zone 6.11 trinity consciousness: %s",
+                            self._consciousness.health(),
+                        )
+
+                        # ---- Zone 6.11b: awareness engines, when affordable ----
+                        # These three were written to be built above and never
+                        # were: they were handed `_c_persist_dir`, a name that
+                        # does not exist (it is `_c_persistence`), and the
+                        # NameError went to a debug line. Naming it correctly
+                        # there would have added three engines to every boot --
+                        # the moment this host is shortest of memory and the
+                        # operator is trying to talk to it. They are built by a
+                        # deferred start instead (backend/core/deferred_bootstrap):
+                        # polled off the loop, and run only once memory has been
+                        # abundant AND no voice session has been under way for
+                        # the settle period. Until then it says why it waits.
                         try:
-                            try:
-                                with open(_diagnostic_path("jarvis_governance_trace.log"), "a") as _gt:
-                                    _gt.write("governance_not_skipped=True\n")
-                            except OSError:
-                                pass  # a breadcrumb never decides whether governance starts
-                            _gov_config = GovernanceConfig.from_env_and_args(_kernel_args)
-                            self._governance_stack = await asyncio.wait_for(
-                                create_governance_stack(
-                                    _gov_config,
-                                    event_bus=getattr(self, "_cross_repo_event_bus", None),
-                                    oracle=getattr(self, "_codebase_knowledge_graph", None),
-                                    learning_memory=self._governance_learning_memory(),
-                                ),
-                                timeout=_gov_config.startup_timeout_s,
+                            from backend.core.deferred_bootstrap import (
+                                DeferredBootstrap, memory_abundant, memory_release, voice_idle,
                             )
-                            await self._governance_stack.start()
-                            self._governance_mode = self._governance_stack.controller.mode.value
-                            self._governance_init_reason = "ok"
-                            self.logger.info("[Kernel] Governance gate: %s", self._governance_stack.health())
 
-                            # ---- Zone 6.8: Governed Self-Programming Loop ----
-                            # v400.0: Skip if fallback path already initialized GLS
-                            # ---- Lifecycle ownership (2026-08-15): the OTHER owner ----
-                            # The Trinity-window twin of the fallback below. `ov` boots the
-                            # same GovernedLoopService in its own process; gating only one
-                            # of the two sites would leave the race intact on whichever
-                            # path won that boot. Same predicate, so they cannot disagree.
-                            if not self._owns_governance_loop():
-                                pass
-                            elif self._governance_stack and self._governance_stack._started and self._governed_loop is None:
-                                try:
-                                    from backend.core.ouroboros.governance.governed_loop_service import (
-                                        GovernedLoopConfig,
-                                        GovernedLoopService,
-                                    )
+                            _c_awareness_of = self._consciousness
 
-                                    _loop_config = GovernedLoopConfig.from_env(_kernel_args)
-
-                                    # ---- Phase 4a: Boot-time capability contract assertion ----
-                                    # Assert /v1/capability contract_version BEFORE the brain
-                                    # inventory handshake. Any failure is a HARD FAIL — no
-                                    # silent degradation. Invariant: capability endpoint must
-                                    # be reachable and within policy version bounds.
-                                    try:
-                                        from backend.core.ouroboros.governance.boot_handshake import (
-                                            assert_capability_contract as _assert_capability_contract,
-                                        )
-                                        _cap_ep = os.environ.get("GCP_PRIME_ENDPOINT", "").rstrip("/")
-                                        if not _cap_ep:
-                                            _cap_ep = os.environ.get(
-                                                "JARVIS_JPRIME_BASE_URL",
-                                                "http://127.0.0.1:8000",
-                                            )
-                                        await asyncio.wait_for(
-                                            _assert_capability_contract(
-                                                _cap_ep,
-                                                timeout_s=8.0,
-                                                logger=self.logger,
-                                            ),
-                                            timeout=10.0,
-                                        )
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.8 capability contract: PASSED (%s)",
-                                            _cap_ep,
-                                        )
-                                    except RuntimeError as _cap_exc:
-                                        # v304.0: Soft fail — /v1/capability may not exist on
-                                        # older J-Prime versions (e.g., GCP golden image with
-                                        # pre-v300 code). GLS can still function without it.
-                                        # Log warning but continue startup.
-                                        _cap_str = str(_cap_exc)
-                                        if ("404" in _cap_str or "Not Found" in _cap_str
-                                                or "UNREACHABLE" in _cap_str
-                                                or "Connect call failed" in _cap_str
-                                                or "localhost:1" in _cap_str):
-                                            # v307.0: Soft-fail when J-Prime is offline (GCP stopped,
-                                            # using Doubleword API as primary). Ouroboros runs in
-                                            # degraded mode — Claude/Doubleword handle code generation.
-                                            self.logger.warning(
-                                                "[Kernel] Zone 6.8 capability contract: J-Prime endpoint "
-                                                "unreachable (%s). Ouroboros starting in degraded mode "
-                                                "(Doubleword/Claude fallback for code generation).",
-                                                _cap_str[:100],
-                                            )
-                                        else:
-                                            self.logger.critical(
-                                                "[Kernel] Zone 6.8 capability contract HARD FAIL: %s "
-                                                "— Ouroboros GLS will not start",
-                                                _cap_exc,
-                                            )
-                                            raise
-                                    except (asyncio.TimeoutError, Exception) as _cap_exc:
-                                        self.logger.warning(
-                                            "[Kernel] Zone 6.8 capability assertion error: %s "
-                                            "— continuing without validation (GLS may have limited features)",
-                                            _cap_exc,
-                                        )
-
-                                    # ---- Phase 4b: Boot-time brain inventory handshake ----
-                                    # Run before GovernedLoopService construction so the
-                                    # admitted ActiveBrainSet is available at GLS init.
-                                    _handshake_brain_set: frozenset = frozenset()
-                                    try:
-                                        from pathlib import Path as _Path
-                                        from backend.core.ouroboros.governance.boot_handshake import (
-                                            run_boot_handshake as _run_boot_handshake,
-                                        )
-                                        _policy_path = _Path(__file__).parent / (
-                                            "backend/core/ouroboros/governance/brain_selection_policy.yaml"
-                                        )
-                                        # Prefer live GCP endpoint; fall back to local j-prime.
-                                        # Pass the BASE URL — boot_handshake appends /v1/brains itself.
-                                        # Previously this passed the full /v1/brains URL, which got
-                                        # doubled to /v1/brains/v1/brains → 404.
-                                        _gcp_ep = os.environ.get("GCP_PRIME_ENDPOINT", "").rstrip("/")
-                                        _brains_ep = (
-                                            _gcp_ep
-                                            if _gcp_ep
-                                            else os.environ.get(
-                                                "JARVIS_JPRIME_BRAINS_ENDPOINT",
-                                                "http://127.0.0.1:8000",
-                                            )
-                                        )
-                                        _hs_result = await asyncio.wait_for(
-                                            _run_boot_handshake(
-                                                _policy_path,
-                                                _brains_ep,
-                                                timeout_s=10.0,
-                                                logger=self.logger,
-                                            ),
-                                            timeout=15.0,
-                                        )
-                                        _handshake_brain_set = frozenset(_hs_result.active_brain_set)
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.8 boot handshake: accepted=%s "
-                                            "degraded=%s active_brain_set=%s",
-                                            _hs_result.accepted,
-                                            _hs_result.degraded,
-                                            sorted(_handshake_brain_set),
-                                        )
-                                    except RuntimeError as _hs_exc:
-                                        if "HARD FAIL" in str(_hs_exc):
-                                            # Required brain missing or contract violation:
-                                            # authority policy says GLS must not start.
-                                            self.logger.critical(
-                                                "[Kernel] Zone 6.8 boot handshake HARD FAIL: %s "
-                                                "— Ouroboros GLS will not start",
-                                                _hs_exc,
-                                            )
-                                            raise  # caught by outer BaseException handler
-                                        # Inventory stale (j-prime offline) — degrade gracefully
-                                        self.logger.warning(
-                                            "[Kernel] Zone 6.8 boot handshake: inventory "
-                                            "unavailable (%s) — ActiveBrainSet gate disabled",
-                                            _hs_exc,
-                                        )
-                                    except (asyncio.TimeoutError, Exception) as _hs_exc:
-                                        self.logger.warning(
-                                            "[Kernel] Zone 6.8 boot handshake: unexpected "
-                                            "error (%s) — ActiveBrainSet gate disabled",
-                                            _hs_exc,
-                                        )
-
-                                    # Pillar 1: Ensure the kernel has a PrimeClient for
-                                    # the GCP Mind. The backend creates its own via main.py,
-                                    # but the kernel needs one for GLS/RTO/graduation.
-                                    if not hasattr(self, "_kernel_prime_client") or self._kernel_prime_client is None:
-                                        try:
-                                            from backend.core.prime_client import get_prime_client
-                                            self._kernel_prime_client = await get_prime_client()
-                                            self.logger.info(
-                                                "[Kernel] PrimeClient created for GLS/RTO "
-                                                "(host=%s, available=%s)",
-                                                self._kernel_prime_client._config.prime_host,
-                                                self._kernel_prime_client.is_available,
-                                            )
-                                        except Exception as _pc_exc:
-                                            self._kernel_prime_client = None
-                                            self.logger.warning(
-                                                "[Kernel] PrimeClient creation failed: %s", _pc_exc
-                                            )
-                                    _kernel_prime_client = self._kernel_prime_client
-
-                                    _say_fn_hs = None
-                                    try:
-                                        from backend.core.supervisor.unified_voice_orchestrator import safe_say as _safe_say_hs
-                                        _say_fn_hs = _safe_say_hs
-                                    except ImportError:
-                                        pass
-
-                                    self._governed_loop = GovernedLoopService(
-                                        stack=self._governance_stack,
-                                        prime_client=self._kernel_prime_client,
-                                        config=_loop_config,
-                                        active_brain_set=_handshake_brain_set,
-                                        say_fn=_say_fn_hs,
-                                    )
-                                    await asyncio.wait_for(
-                                        asyncio.shield(self._governed_loop.start()),
-                                        timeout=30.0,
-                                    )
-                                    self._governance_stack.governed_loop_service = self._governed_loop
-                                    self.logger.info(
-                                        "[Kernel] Zone 6.8 governed loop: %s",
-                                        self._governed_loop.health(),
-                                    )
-                                    # Ignition banner: mode + resolved repo roots
-                                    try:
-                                        _repo_reg = getattr(self._governed_loop, "_repo_registry", None)
-                                        _repo_roots = (
-                                            {r.name: str(r.path) for r in _repo_reg.list_enabled()}
-                                            if _repo_reg is not None else {}
-                                        )
-                                    except Exception:
-                                        _repo_roots = {}
-                                    self.logger.info(
-                                        "[Kernel] *** OUROBOROS IGNITION *** mode=%s repos=%s",
-                                        self._governance_mode,
-                                        _repo_roots,
-                                    )
-                                except (asyncio.CancelledError, KeyboardInterrupt):
-                                    raise
-                                except BaseException as exc:
-                                    self._governed_loop = None
-                                    self.logger.critical(
-                                        "[Kernel] Zone 6.8 governed loop FAILED to start: %r — "
-                                        "Ouroboros is OFFLINE. Check traceback below for root cause.",
-                                        exc,
-                                        exc_info=True,
-                                    )
-                                    # Write crash to file so we can debug even with TUI capturing output
-                                    try:
-                                        import traceback as _tb
-                                        with open(_diagnostic_path("jarvis_zone68_crash.log"), "w") as _f:
-                                            _f.write(f"Zone 6.8 CRASH: {type(exc).__name__}: {exc}\n\n")
-                                            _tb.print_exc(file=_f)
-                                    except Exception:
-                                        pass
-                                    self.logger.critical(
-                                        f"Zone 6.8 crash details written to {_diagnostic_path('jarvis_zone68_crash.log')}",
-                                    )
-
-                            # ---- Zone 6.9: Intake Layer Service ----
-                            if self._governed_loop is not None and getattr(
-                                self._governed_loop, "state", None
-                            ) is not None and self._governed_loop.state.name in (
-                                "ACTIVE", "DEGRADED"
-                            ):
-                                try:
-                                    from backend.core.ouroboros.governance.intake.intake_layer_service import (  # noqa: E501
-                                        IntakeLayerConfig,
-                                        IntakeLayerService,
-                                    )
-                                    from backend.core.supervisor.unified_voice_orchestrator import (  # noqa: E501
-                                        safe_say,
-                                    )
-
-                                    _intake_config = IntakeLayerConfig.from_env(
-                                        project_root=_loop_config.project_root
-                                    )
-                                    # Reuse the RepoRegistry already resolved by GovernedLoopService
-                                    # so BacklogSensor fans out per repo without a second from_env() call.
-                                    import dataclasses as _dc
-                                    _intake_config = _dc.replace(
-                                        _intake_config,
-                                        repo_registry=getattr(self._governed_loop, "_repo_registry", None),
-                                    )
-                                    self._intake_layer = IntakeLayerService(
-                                        gls=self._governed_loop,
-                                        config=_intake_config,
-                                        say_fn=safe_say,
-                                    )
-                                    await asyncio.wait_for(
-                                        asyncio.shield(self._intake_layer.start()),
-                                        timeout=30.0,
-                                    )
-                                    self.logger.info(
-                                        "[Kernel] Zone 6.9 intake layer: %s",
-                                        self._intake_layer.health(),
-                                    )
-                                    # v400.0: Wire VoiceCommandSensor to voice bridge
-                                    try:
-                                        from backend.voice.jarvis_voice_bridge import get_voice_bridge
-                                        _vb = get_voice_bridge()
-                                        _vs = getattr(self._intake_layer, "_voice_sensor", None)
-                                        if _vb is not None and _vs is not None:
-                                            _vb._voice_sensor = _vs
-                                            self.logger.info("[Kernel] VoiceCommandSensor wired to VoiceBridge")
-                                    except Exception:
-                                        pass
-                                except (asyncio.CancelledError, KeyboardInterrupt):
-                                    raise
-                                except BaseException as exc:
-                                    self._intake_layer = None
-                                    self.logger.critical(
-                                        "[Kernel] Zone 6.9 intake layer FAILED to start: %r — "
-                                        "Ouroboros intake is OFFLINE. Check traceback below for root cause.",
-                                        exc,
-                                        exc_info=True,
-                                    )
-
-                            # ---- Zone 6.10: Autonomy Iteration Service ----
-                            if (
-                                os.environ.get("JARVIS_AUTONOMY_ITERATION_ENABLED", "false").lower()
-                                in ("true", "1", "yes")
-                                and self._governed_loop is not None
-                            ):
-                                try:
-                                    from backend.core.ouroboros.governance.autonomy.iteration_service import (
-                                        AutonomyIterationService,
-                                    )
-                                    from backend.core.ouroboros.governance.autonomy.iteration_planner import (
-                                        IterationTaskSource,
-                                        IterationPlanner,
-                                    )
-                                    from backend.core.ouroboros.governance.autonomy.iteration_budget import (
-                                        IterationBudgetGuard,
-                                    )
-                                    from backend.core.ouroboros.governance.autonomy.iteration_types import (
-                                        IterationStopPolicy,
-                                        BlastRadiusPolicy,
-                                        TaskRejectionTracker,
-                                    )
-                                    from backend.core.ouroboros.governance.autonomy.resource_governor import (
-                                        ResourceGovernor,
-                                    )
-
-                                    _iter_policy = IterationStopPolicy.from_env()
-                                    _iter_tracker = TaskRejectionTracker()
-                                    _iter_source = IterationTaskSource(
-                                        backlog_path=_state_workspace_dir(_loop_config.project_root) / "backlog.json",
-                                        miner=None,
-                                        rejection_tracker=_iter_tracker,
-                                    )
-                                    _iter_planner = IterationPlanner(
-                                        oracle=getattr(self._governed_loop, "_oracle", None),
-                                        blast_radius=_iter_policy.blast_radius,
-                                        rejection_tracker=_iter_tracker,
-                                        repo_root=_loop_config.project_root,
-                                    )
-                                    _iter_budget = IterationBudgetGuard(
-                                        ledger=self._governance_stack.ledger,
-                                        stop_policy=_iter_policy,
-                                    )
-
-                                    self._iteration_service = AutonomyIterationService(
-                                        task_source=_iter_source,
-                                        planner=_iter_planner,
-                                        budget_guard=_iter_budget,
-                                        resource_governor=ResourceGovernor(),
-                                        scheduler=None,
-                                        trust_graduator=getattr(self._governed_loop, "_trust_graduator", None),
-                                        ledger=self._governance_stack.ledger,
-                                        comm=self._governance_stack.comm,
-                                        stop_policy=_iter_policy,
-                                        repo_root=_loop_config.project_root,
-                                        governance_mode=self._governance_mode,
-                                    )
-                                    await asyncio.wait_for(
-                                        asyncio.shield(self._iteration_service.start()),
-                                        timeout=10.0,
-                                    )
-                                    self.logger.info(
-                                        "[Kernel] Zone 6.10 autonomy iteration: %s",
-                                        self._iteration_service.health(),
-                                    )
-                                except (asyncio.CancelledError, KeyboardInterrupt):
-                                    raise
-                                except BaseException as exc:
-                                    self._iteration_service = None
-                                    self.logger.warning(
-                                        "[Kernel] Zone 6.10 autonomy iteration SKIPPED: %s", exc,
-                                    )
-
-                            # ---- Zone 6.11: Trinity Consciousness ----
-                            if (
-                                os.environ.get("JARVIS_CONSCIOUSNESS_ENABLED", "false").lower()
-                                in ("true", "1", "yes")
-                                and self._governance_stack is not None
-                            ):
-                                try:
-                                    from backend.core.ouroboros.consciousness.consciousness_service import (
-                                        TrinityConsciousness,
-                                    )
-                                    from backend.core.ouroboros.consciousness.types import (
-                                        ConsciousnessConfig,
-                                    )
-                                    from backend.core.ouroboros.consciousness.health_cortex import (
-                                        HealthCortex,
-                                    )
-                                    from backend.core.ouroboros.consciousness.memory_engine import (
-                                        MemoryEngine,
-                                    )
-                                    from backend.core.ouroboros.consciousness.dream_engine import (
-                                        DreamEngine,
-                                    )
-                                    from backend.core.ouroboros.consciousness.prophecy_engine import (
-                                        ProphecyEngine,
-                                    )
-                                    from backend.core.ouroboros.consciousness.dream_metrics import (
-                                        DreamMetricsTracker,
-                                    )
-                                    from backend.core.ouroboros.governance.autonomy.resource_governor import (
-                                        ResourceGovernor as _CResourceGovernor,
-                                    )
-
-                                    _c_config = ConsciousnessConfig.from_env()
-                                    _c_persistence = (
-                                        _state_dirs().data_dir / "ouroboros" / "consciousness"
-                                    )
-
-                                    # Build subsystem health sources for HealthCortex
-                                    _c_subsystems = {}
-                                    if self._governed_loop is not None:
-                                        _c_subsystems["gls"] = self._governed_loop
-                                    if self._intake_layer is not None:
-                                        _c_subsystems["ils"] = self._intake_layer
-                                    if self._iteration_service is not None:
-                                        _c_subsystems["iteration"] = self._iteration_service
-
-                                    _c_cortex = HealthCortex(
-                                        subsystems=_c_subsystems,
-                                        comm=self._governance_stack.comm,
-                                        poll_interval_s=_c_config.health_poll_interval_s,
-                                        trend_path=_c_persistence / "health_trends",
-                                    )
-                                    _c_memory = MemoryEngine(
-                                        ledger=self._governance_stack.ledger,
-                                        persistence_dir=_c_persistence / "memory",
-                                    )
-
-                                    # The user's idle time from facts (input + voice), or
-                                    # None, which keeps the dream gate closed. The adapter
-                                    # that stood here read a field the kernel never set and
-                                    # answered "idle 9999 s" always (kernel audit K2).
-                                    from backend.core.user_activity import ActivityMonitor as _CActivity
-
-                                    _c_dream = DreamEngine(
-                                        health_cortex=_c_cortex,
-                                        memory_engine=_c_memory,
-                                        activity_monitor=_CActivity(),
-                                        resource_governor=_CResourceGovernor(),
-                                        metrics_tracker=DreamMetricsTracker(),
-                                        config=_c_config,
-                                        jprime_url=os.environ.get("JARVIS_PRIME_URL", ""),
-                                        persistence_dir=_c_persistence / "dreams",
-                                    )
-                                    _c_prophecy = ProphecyEngine(
-                                        memory_engine=_c_memory,
-                                        oracle=getattr(self._governed_loop, "_oracle", None),
-                                    )
-
-                                    # Zone 6.11b: the CAI/SAI/UAE awareness engines are
-                                    # NOT built here. The consciousness starts without
-                                    # them; they are attached once the host can afford
-                                    # them (see the deferred start below).
-                                    _c_cai = None
-                                    _c_sai = None
-                                    _c_uae = None
-
-                                    self._consciousness = TrinityConsciousness(
-                                        health_cortex=_c_cortex,
-                                        memory_engine=_c_memory,
-                                        dream_engine=_c_dream,
-                                        prophecy_engine=_c_prophecy,
-                                        config=_c_config,
-                                        comm=self._governance_stack.comm,
-                                        say_fn=safe_say if "safe_say" in dir() else None,
-                                        contextual_awareness=_c_cai,
-                                        situational_awareness=_c_sai,
-                                        unified_awareness=_c_uae,
-                                    )
-                                    await asyncio.wait_for(
-                                        asyncio.shield(self._consciousness.start()),
-                                        timeout=15.0,
-                                    )
-                                    self.logger.info(
-                                        "[Kernel] Zone 6.11 trinity consciousness: %s",
-                                        self._consciousness.health(),
-                                    )
-
-                                    # ---- Zone 6.11b: awareness engines, when affordable ----
-                                    # These three were written to be built above and never
-                                    # were: they were handed `_c_persist_dir`, a name that
-                                    # does not exist (it is `_c_persistence`), and the
-                                    # NameError went to a debug line. Naming it correctly
-                                    # there would have added three engines to every boot --
-                                    # the moment this host is shortest of memory and the
-                                    # operator is trying to talk to it. They are built by a
-                                    # deferred start instead (backend/core/deferred_bootstrap):
-                                    # polled off the loop, and run only once memory has been
-                                    # abundant AND no voice session has been under way for
-                                    # the settle period. Until then it says why it waits.
-                                    try:
-                                        from backend.core.deferred_bootstrap import (
-                                            DeferredBootstrap, memory_abundant, memory_release, voice_idle,
-                                        )
-
-                                        _c_awareness_of = self._consciousness
-
-                                        async def _build_awareness() -> str:
-                                            from backend.core.ouroboros.consciousness.contextual_awareness import ContextualAwarenessEngine
-                                            from backend.core.ouroboros.consciousness.situational_awareness import SituationalAwarenessEngine
-                                            from backend.core.ouroboros.consciousness.unified_awareness import UnifiedAwarenessEngine
-                                            _cai = ContextualAwarenessEngine(
-                                                memory_engine=_c_memory,
-                                                prophecy_engine=_c_prophecy,
-                                                health_cortex=_c_cortex,
-                                                config=_c_config,
-                                                persistence_dir=_c_persistence,
-                                            )
-                                            _sai = SituationalAwarenessEngine(
-                                                health_cortex=_c_cortex,
-                                                memory_engine=_c_memory,
-                                                prophecy_engine=_c_prophecy,
-                                                config=_c_config,
-                                                persistence_dir=_c_persistence,
-                                            )
-                                            _uae = UnifiedAwarenessEngine(
-                                                cai=_cai,
-                                                sai=_sai,
-                                                health_cortex=_c_cortex,
-                                                memory_engine=_c_memory,
-                                                dream_engine=_c_dream,
-                                                prophecy_engine=_c_prophecy,
-                                                config=_c_config,
-                                                persistence_dir=_c_persistence,
-                                            )
-                                            await _c_awareness_of.attach_awareness(
-                                                contextual_awareness=_cai,
-                                                situational_awareness=_sai,
-                                                unified_awareness=_uae,
-                                            )
-                                            return "attached"
-
-                                        self._awareness_bootstrap = DeferredBootstrap(
-                                            "awareness engines (CAI/SAI/UAE)", _build_awareness,
-                                            conditions=(memory_abundant, voice_idle),
-                                            wake_sources=(memory_release,),
-                                        )
-                                        self._awareness_bootstrap.start()
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.11b awareness engines: deferred until memory "
-                                            "is abundant and no voice session is under way"
-                                        )
-                                    except Exception as _cai_exc:  # noqa: BLE001 -- the consciousness runs without them
-                                        self.logger.warning(
-                                            "[Kernel] Zone 6.11b awareness engines not scheduled: %s", _cai_exc)
-                                except (asyncio.CancelledError, KeyboardInterrupt):
-                                    raise
-                                except BaseException as exc:
-                                    self._consciousness = None
-                                    self.logger.warning(
-                                        "[Kernel] Zone 6.11 trinity consciousness SKIPPED: %s", exc,
-                                    )
-
-                            # ---- Zone 6.12: Proactive Autonomous Drive ----
-                            # Default ON: The Ouroboros self-programming loop is the organism's
-                            # nervous system. Disabling it leaves the symbiote braindead.
-                            _pd_env = os.environ.get("JARVIS_PROACTIVE_DRIVE_ENABLED", "true").lower() in ("true", "1", "yes")
-                            _pd_gls = self._governed_loop is not None
-                            # Write gate diagnostic
-                            try:
-                                with open(_diagnostic_path("jarvis_zone612_gate.log"), "w") as _fg:
-                                    _fg.write(f"PROACTIVE_DRIVE_ENABLED={_pd_env}\n")
-                                    _fg.write(f"governed_loop exists={_pd_gls}\n")
-                                    if _pd_gls:
-                                        _gls_state = getattr(self._governed_loop, 'state', 'unknown')
-                                        _fg.write(f"governed_loop state={_gls_state}\n")
-                                    _fg.write(f"Gate passes={_pd_env and _pd_gls}\n")
-                            except Exception:
-                                pass
-                            if _pd_env and _pd_gls:
-                                try:
-                                    from backend.core.topology.proactive_drive_service import (
-                                        ProactiveDriveConfig,
-                                        ProactiveDriveService,
-                                    )
-                                    from backend.core.topology.capability_loader import load_topology
-                                    from backend.core.telemetry_contract import get_telemetry_bus
-
-                                    _pd_config = ProactiveDriveConfig.from_env()
-                                    _pd_bus = get_telemetry_bus()
-                                    _pd_topology = load_topology()
-
-                                    # Inject cross-repo dependencies for exploration
-                                    _pd_prime = getattr(self, "_kernel_prime_client", None)
-                                    _pd_registry = getattr(self._governed_loop, "_repo_registry", None) if self._governed_loop else None
-                                    _pd_comm = getattr(self._governance_stack, "comm", None) if self._governance_stack else None
-
-                                    self._proactive_drive = ProactiveDriveService(
-                                        config=_pd_config,
-                                        telemetry_bus=_pd_bus,
-                                        topology=_pd_topology,
-                                        prime_client=_pd_prime,
-                                        repo_registry=_pd_registry,
-                                        comm_protocol=_pd_comm,
-                                    )
-                                    await asyncio.wait_for(
-                                        asyncio.shield(self._proactive_drive.start()),
-                                        timeout=10.0,
-                                    )
-                                    # Wire GLS hook so submit() feeds queue telemetry
-                                    self._governed_loop._proactive_drive_service = self._proactive_drive
-
-                                    # Wire ConsciousnessBridge — connects Zone 6.11 to GLS + ProactiveDrive
-                                    try:
-                                        from backend.core.ouroboros.governance.consciousness_bridge import (
-                                            ConsciousnessBridge,
-                                        )
-                                        _cb = ConsciousnessBridge(
-                                            consciousness=getattr(self, "_consciousness", None),
-                                        )
-                                        # FIX: ConsciousnessBridge was instantiated but never started
-                                        if hasattr(_cb, 'start'):
-                                            await asyncio.wait_for(
-                                                asyncio.shield(_cb.start()),
-                                                timeout=5.0,
-                                            )
-                                        self._governed_loop._consciousness_bridge = _cb
-                                        self._proactive_drive._consciousness_bridge = _cb
-                                        if _cb.is_active:
-                                            self.logger.info(
-                                                "[Kernel] Zone 6.12 consciousness bridge: ACTIVE"
-                                            )
-                                        else:
-                                            self.logger.info(
-                                                "[Kernel] Zone 6.12 consciousness bridge: INACTIVE (Zone 6.11 not running)"
-                                            )
-                                    except Exception as _cb_exc:
-                                        self.logger.debug(
-                                            "[Kernel] ConsciousnessBridge wiring failed: %s", _cb_exc
-                                        )
-
-                                    # Wire RuntimeTaskOrchestrator — universal task dispatch
-                                    # Registry + orchestrator; the Mind plans (agent_bindings is its catalogue)
-                                    try:
-                                        from backend.core.runtime_task_orchestrator import RuntimeTaskOrchestrator
-                                        from backend.neural_mesh.registry.agent_registry import AgentRegistry as _NMRegistry
-                                        from backend.core.agent_bindings import get_agent_bindings
-
-                                        # --- Step 1: AgentRegistry (singleton, start + register from bindings) ---
-                                        # Uses the same AgentBindings manifest that RTO reads for dispatch,
-                                        # so metadata and executors cannot drift.
-                                        _rto_registry = None
-                                        try:
-                                            _rto_registry = _NMRegistry.get_instance()
-                                            await asyncio.wait_for(
-                                                asyncio.shield(_rto_registry.start()), timeout=5.0
-                                            )
-
-                                            _agent_bindings = get_agent_bindings()
-                                            _registered = 0
-                                            for _binding in _agent_bindings.values():
-                                                try:
-                                                    await _rto_registry.register(
-                                                        agent_name=_binding.agent_id,
-                                                        agent_type=_binding.agent_type,
-                                                        capabilities=_binding.capabilities,
-                                                        backend=_binding.backend,
-                                                    )
-                                                    _registered += 1
-                                                except Exception:
-                                                    pass
-                                            self.logger.info(
-                                                "[Kernel] Zone 6.12 AgentRegistry: %d/%d agents registered (from AgentBindings)",
-                                                _registered, len(_agent_bindings),
-                                            )
-                                        except Exception as _reg_exc:
-                                            self.logger.debug(
-                                                "[Kernel] AgentRegistry start/register failed: %s", _reg_exc
-                                            )
-
-                                        # --- Step 2: Assemble the RuntimeTaskOrchestrator ---
-                                        _rto = RuntimeTaskOrchestrator(
-                                            registry=_rto_registry,
-                                            topology=_pd_topology,
-                                            classifier=None,  # lazy-import on first use
-                                            consciousness=getattr(self, "_consciousness", None),
-                                            gls=self._governed_loop,
-                                            prime_client=getattr(self, "_prime_client", None),
-                                            telemetry_bus=_pd_bus,
-                                        )
-                                        self._governed_loop._runtime_task_orchestrator = _rto
-                                        # Register singleton for E1 bridge (voice→action routing)
-                                        from backend.core.runtime_task_orchestrator import set_runtime_task_orchestrator
-                                        set_runtime_task_orchestrator(_rto)
-
-                                        _wired = [
-                                            c for c, v in [
-                                                ("registry", _rto_registry),
-                                            ] if v is not None
-                                        ]
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.12 RuntimeTaskOrchestrator: ACTIVE "
-                                            "(E1 bridge: %s wired, %d agents)",
-                                            "+".join(_wired) if _wired else "minimal",
-                                            _registered if _rto_registry is not None else 0,
-                                        )
-                                    except Exception as _rto_exc:
-                                        self.logger.debug(
-                                            "[Kernel] RuntimeTaskOrchestrator wiring failed: %s", _rto_exc
-                                        )
-
-                                    # ---- Zone 6.12b: MacOSHostObserver (Symbiote Senses) ----
-                                    try:
-                                        from backend.core.topology.macos_host_observer import MacOSHostObserver
-                                        self._host_observer = MacOSHostObserver(
-                                            telemetry_bus=_pd_bus,
-                                            topology=_pd_topology,
-                                            curiosity_engine=self._proactive_drive._engine if self._proactive_drive else None,
-                                        )
-                                        await self._host_observer.start()
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.12b host observer: %s",
-                                            self._host_observer.health(),
-                                        )
-                                    except Exception as _ho_exc:
-                                        self._host_observer = None
-                                        self.logger.debug(
-                                            "[Kernel] MacOSHostObserver wiring failed: %s", _ho_exc
-                                        )
-
-                                    # ---- Zone 6.12c: TendrilManager (Background Exploration) ----
-                                    try:
-                                        from backend.core.topology.tendril_manager import TendrilManager
-                                        self._tendril_manager = TendrilManager(
-                                            hardware=self._proactive_drive._hardware if self._proactive_drive else None,
-                                            topology=_pd_topology,
-                                            telemetry_bus=_pd_bus,
-                                        )
-                                        # Wire into ProactiveDriveService as the exploration executor
-                                        if self._proactive_drive is not None:
-                                            self._proactive_drive._tendril_manager = self._tendril_manager
-                                        # FIX: TendrilManager was instantiated but never started
-                                        await asyncio.wait_for(
-                                            asyncio.shield(self._tendril_manager.start()),
-                                            timeout=5.0,
-                                        )
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.12c tendril manager: STARTED %s",
-                                            self._tendril_manager.health(),
-                                        )
-                                    except Exception as _tm_exc:
-                                        self._tendril_manager = None
-                                        self.logger.debug(
-                                            "[Kernel] TendrilManager wiring failed: %s", _tm_exc
-                                        )
-
-                                    # ---- Zone 6.12d: Graduation Orchestrator (Self-Programming Loop) ----
-                                    try:
-                                        from backend.core.ouroboros.governance.graduation_orchestrator import (
-                                            EphemeralUsageTracker,
-                                            GraduationOrchestrator,
-                                        )
-                                        _grad_tracker = EphemeralUsageTracker(
-                                            telemetry_bus=_pd_bus,
-                                        )
-                                        _grad_orch = GraduationOrchestrator(
-                                            brain_selector=getattr(self._governance_stack, "brain_selector", None) if self._governance_stack else None,
-                                            prime_client=getattr(self, "_prime_client", None),
-                                            telemetry_bus=_pd_bus,
-                                            topology_map=_pd_topology,
-                                            agent_registry=_rto_registry,
-                                            repo_registry=getattr(self._governed_loop, "_repo_registry", None) if self._governed_loop else None,
-                                            comm_protocol=getattr(self._governance_stack, "comm", None) if self._governance_stack else None,
-                                        )
-                                        # Inject into RTO (use proper variable check, not fragile dir())
-                                        if _rto is not None:
-                                            _rto._graduation_tracker = _grad_tracker
-                                            _rto._graduation_orchestrator = _grad_orch
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.12d graduation orchestrator: %s",
-                                            _grad_orch.health(),
-                                        )
-                                    except Exception as _grad_exc:
-                                        self.logger.debug(
-                                            "[Kernel] GraduationOrchestrator wiring failed: %s", _grad_exc
-                                        )
-
-                                    self.logger.info(
-                                        "[Kernel] Zone 6.12 proactive drive: %s",
-                                        self._proactive_drive.health(),
-                                    )
-                                    # Write success diagnostic
-                                    try:
-                                        from backend.core.runtime_task_orchestrator import get_runtime_task_orchestrator as _get_rto
-                                        _rto_check = _get_rto()
-                                        with open(_diagnostic_path("jarvis_zone612_status.log"), "w") as _f612s:
-                                            _f612s.write(f"Zone 6.12 SUCCESS\n")
-                                            _f612s.write(f"RTO singleton: {_rto_check is not None}\n")
-                                            _f612s.write(f"ProactiveDrive: {self._proactive_drive is not None}\n")
-                                    except Exception:
-                                        pass
-                                except (asyncio.CancelledError, KeyboardInterrupt):
-                                    raise
-                                except BaseException as exc:
-                                    self._proactive_drive = None
-                                    self.logger.warning(
-                                        "[Kernel] Zone 6.12 proactive drive SKIPPED: %s", exc,
-                                    )
-                                    # Write diagnostic to file for debugging
-                                    try:
-                                        import traceback as _tb612
-                                        with open(_diagnostic_path("jarvis_zone612_crash.log"), "w") as _f612:
-                                            _f612.write(f"Zone 6.12 SKIPPED: {type(exc).__name__}: {exc}\n\n")
-                                            _tb612.print_exc(file=_f612)
-                                    except Exception:
-                                        pass
-
-                            # ---- Zone 6.13: MCP HTTP Transport ----
-                            if (
-                                os.environ.get("JARVIS_MCP_HTTP_ENABLED", "false").lower()
-                                in ("true", "1", "yes")
-                                and self._governed_loop is not None
-                            ):
-                                try:
-                                    from backend.core.ouroboros.governance.mcp_http_transport import (
-                                        create_mcp_app,
-                                        set_gls,
-                                    )
-                                    _mcp_app = create_mcp_app()
-                                    if _mcp_app is not None:
-                                        set_gls(self._governed_loop)
-                                        _mcp_port = int(os.environ.get("JARVIS_MCP_HTTP_PORT", "8090"))
-                                        # Start uvicorn in background thread (non-blocking)
-                                        import threading
-                                        def _run_mcp():
-                                            import uvicorn
-                                            uvicorn.run(_mcp_app, host="127.0.0.1", port=_mcp_port, log_level="warning")
-                                        _mcp_thread = threading.Thread(
-                                            target=_run_mcp, name="mcp-http-transport", daemon=True,
-                                        )
-                                        _mcp_thread.start()
-                                        self.logger.info(
-                                            "[Kernel] Zone 6.13 MCP HTTP transport: http://127.0.0.1:%d",
-                                            _mcp_port,
-                                        )
-                                    else:
-                                        self.logger.info("[Kernel] Zone 6.13 MCP HTTP: FastAPI not available")
-                                except (asyncio.CancelledError, KeyboardInterrupt):
-                                    raise
-                                except BaseException as exc:
-                                    self.logger.warning(
-                                        "[Kernel] Zone 6.13 MCP HTTP SKIPPED: %s", exc,
-                                    )
-
-                            # ---- Zone 6.14: Lifecycle Voice Narrator + Elite Dashboard ----
-                            # Both consume the TelemetryBus, whose consumer loop
-                            # nothing started: every envelope (J-Prime lifecycle
-                            # transitions, agent graph state, faults) sat in its
-                            # queue, so the dashboard showed J-Prime OFFLINE while
-                            # it served and "Events: 0". The kernel owns the bus.
-                            try:
-                                from backend.core.telemetry_contract import get_telemetry_bus
-                                await get_telemetry_bus().start()
-                                self.logger.info(
-                                    "[Kernel] Zone 6.14 telemetry bus running: %s",
-                                    get_telemetry_bus().get_metrics(),
+                            async def _build_awareness() -> str:
+                                from backend.core.ouroboros.consciousness.contextual_awareness import ContextualAwarenessEngine
+                                from backend.core.ouroboros.consciousness.situational_awareness import SituationalAwarenessEngine
+                                from backend.core.ouroboros.consciousness.unified_awareness import UnifiedAwarenessEngine
+                                _cai = ContextualAwarenessEngine(
+                                    memory_engine=_c_memory,
+                                    prophecy_engine=_c_prophecy,
+                                    health_cortex=_c_cortex,
+                                    config=_c_config,
+                                    persistence_dir=_c_persistence,
                                 )
-                            except (asyncio.CancelledError, KeyboardInterrupt):
-                                raise
-                            except BaseException as exc:
-                                self.logger.warning(
-                                    "[Kernel] Zone 6.14 telemetry bus did not start: %s", exc,
+                                _sai = SituationalAwarenessEngine(
+                                    health_cortex=_c_cortex,
+                                    memory_engine=_c_memory,
+                                    prophecy_engine=_c_prophecy,
+                                    config=_c_config,
+                                    persistence_dir=_c_persistence,
                                 )
-                            try:
-                                from backend.core.supervisor.lifecycle_narrator import (
-                                    get_lifecycle_narrator,
+                                _uae = UnifiedAwarenessEngine(
+                                    cai=_cai,
+                                    sai=_sai,
+                                    health_cortex=_c_cortex,
+                                    memory_engine=_c_memory,
+                                    dream_engine=_c_dream,
+                                    prophecy_engine=_c_prophecy,
+                                    config=_c_config,
+                                    persistence_dir=_c_persistence,
                                 )
-                                _narrator = get_lifecycle_narrator()
-                                await _narrator.start()
-                                self._lifecycle_narrator = _narrator
-                                self.logger.info(
-                                    "[Kernel] Zone 6.14 lifecycle narrator: %s",
-                                    _narrator.health(),
+                                await _c_awareness_of.attach_awareness(
+                                    contextual_awareness=_cai,
+                                    situational_awareness=_sai,
+                                    unified_awareness=_uae,
                                 )
-                            except (asyncio.CancelledError, KeyboardInterrupt):
-                                raise
-                            except BaseException as exc:
-                                self._lifecycle_narrator = None
-                                self.logger.debug(
-                                    "[Kernel] Zone 6.14 lifecycle narrator SKIPPED: %s", exc,
-                                )
+                                return "attached"
 
-                            try:
-                                from backend.core.supervisor.elite_dashboard import (
-                                    get_elite_dashboard,
-                                )
-                                _dashboard = get_elite_dashboard()
-                                await _dashboard.start()
-                                self._attach_dashboard_sources(_dashboard)
-                                # Wire narrator hook so spoken text appears in ticker
-                                if getattr(self, "_lifecycle_narrator", None) is not None:
-                                    _dashboard.install_narrator_hook(self._lifecycle_narrator)
-                                self._elite_dashboard = _dashboard
-                                self.logger.info(
-                                    "[Kernel] Zone 6.14 elite dashboard: %s",
-                                    _dashboard.health(),
-                                )
-                            except (asyncio.CancelledError, KeyboardInterrupt):
-                                raise
-                            except BaseException as exc:
-                                self._elite_dashboard = None
-                                self.logger.debug(
-                                    "[Kernel] Zone 6.14 elite dashboard SKIPPED: %s", exc,
-                                )
+                            self._awareness_bootstrap = DeferredBootstrap(
+                                "awareness engines (CAI/SAI/UAE)", _build_awareness,
+                                conditions=(memory_abundant, voice_idle),
+                                wake_sources=(memory_release,),
+                            )
+                            self._awareness_bootstrap.start()
+                            self.logger.info(
+                                "[Kernel] Zone 6.11b awareness engines: deferred until memory "
+                                "is abundant and no voice session is under way"
+                            )
+                        except Exception as _cai_exc:  # noqa: BLE001 -- the consciousness runs without them
+                            self.logger.warning(
+                                "[Kernel] Zone 6.11b awareness engines not scheduled: %s", _cai_exc)
+                    except (asyncio.CancelledError, KeyboardInterrupt):
+                        raise
+                    except BaseException as exc:
+                        self._consciousness = None
+                        self.logger.warning(
+                            "[Kernel] Zone 6.11 trinity consciousness SKIPPED: %s", exc,
+                        )
 
-                        except (GovernanceInitError, asyncio.TimeoutError) as exc:
-                            self._governance_mode = "read_only_planning"
-                            self._governance_init_reason = str(exc)
-                            self.logger.warning("[Kernel] Governance gate failed: %s -- READ_ONLY_PLANNING", exc)
-                    else:
-                        self._governance_mode = "read_only_planning"
-                        self._governance_init_reason = "skip_governance_flag"
-                        self.logger.info("[Kernel] Governance skipped -- READ_ONLY_PLANNING")
-                except ImportError:
-                    self.logger.debug("[Kernel] Governance module not available -- skipping")
+                # ---- Zone 6.12: host observers (off unless kernel_observers.enabled) ----
+                from backend.core.topology.kernel_observers import start_kernel_observers
+                self._host_observer, self._tendril_manager = await start_kernel_observers()
+
+                # ---- Zone 6.14: Lifecycle Voice Narrator + Elite Dashboard ----
+                # Both consume the TelemetryBus, whose consumer loop
+                # nothing started: every envelope (J-Prime lifecycle
+                # transitions, agent graph state, faults) sat in its
+                # queue, so the dashboard showed J-Prime OFFLINE while
+                # it served and "Events: 0". The kernel owns the bus.
+                try:
+                    from backend.core.telemetry_contract import get_telemetry_bus
+                    await get_telemetry_bus().start()
+                    self.logger.info(
+                        "[Kernel] Zone 6.14 telemetry bus running: %s",
+                        get_telemetry_bus().get_metrics(),
+                    )
+                except (asyncio.CancelledError, KeyboardInterrupt):
+                    raise
+                except BaseException as exc:
+                    self.logger.warning(
+                        "[Kernel] Zone 6.14 telemetry bus did not start: %s", exc,
+                    )
+                try:
+                    from backend.core.supervisor.lifecycle_narrator import (
+                        get_lifecycle_narrator,
+                    )
+                    _narrator = get_lifecycle_narrator()
+                    await _narrator.start()
+                    self._lifecycle_narrator = _narrator
+                    self.logger.info(
+                        "[Kernel] Zone 6.14 lifecycle narrator: %s",
+                        _narrator.health(),
+                    )
+                except (asyncio.CancelledError, KeyboardInterrupt):
+                    raise
+                except BaseException as exc:
+                    self._lifecycle_narrator = None
+                    self.logger.debug(
+                        "[Kernel] Zone 6.14 lifecycle narrator SKIPPED: %s", exc,
+                    )
+
+                try:
+                    from backend.core.supervisor.elite_dashboard import (
+                        get_elite_dashboard,
+                    )
+                    _dashboard = get_elite_dashboard()
+                    await _dashboard.start()
+                    self._attach_dashboard_sources(_dashboard)
+                    # Wire narrator hook so spoken text appears in ticker
+                    if getattr(self, "_lifecycle_narrator", None) is not None:
+                        _dashboard.install_narrator_hook(self._lifecycle_narrator)
+                    self._elite_dashboard = _dashboard
+                    self.logger.info(
+                        "[Kernel] Zone 6.14 elite dashboard: %s",
+                        _dashboard.health(),
+                    )
+                except (asyncio.CancelledError, KeyboardInterrupt):
+                    raise
+                except BaseException as exc:
+                    self._elite_dashboard = None
+                    self.logger.debug(
+                        "[Kernel] Zone 6.14 elite dashboard SKIPPED: %s", exc,
+                    )
 
                 # v350.2: Mark governance as resolved for Progressive Readiness
                 await self._readiness_phase_end("governance", success=True)
@@ -78796,13 +75719,9 @@ class JarvisSystemKernel:
         # concurrently with Phase 0+ instead of blocking clean slate.
         # =====================================================================
         try:
-            _gcp_enabled = any([
-                os.getenv("GCP_ENABLED", "false").lower() == "true",
-                os.getenv("GCP_VM_ENABLED", "false").lower() == "true",
-                os.getenv("JARVIS_SPOT_VM_ENABLED", "false").lower() == "true",
-            ])
+            from backend.core.cloud_switch import gcp_enabled as _gcp_enabled   # the ONE switch (cloud.gcp.enabled)
 
-            if _gcp_enabled:
+            if _gcp_enabled():
                 async def _background_gcp_orphan_cleanup():
                     """Background GCP orphan cleanup (v253.0)."""
                     _logger = logging.getLogger("unified_supervisor")
@@ -83171,6 +80090,56 @@ class JarvisSystemKernel:
             except Exception as _exc:  # noqa: BLE001 -- diagnostics never break the lifecycle
                 self.logger.debug("[Kernel] checkpoint %s: %s", name, _exc)
 
+    @contextlib.contextmanager
+    def _awaiting_the_shutdown(self):
+        """While the calling task awaits the shutdown, the shutdown's drains
+        leave it alone (_tasks_the_shutdown_needs)."""
+        task = asyncio.current_task()
+        waiting = self.__dict__.setdefault("_shutdown_awaiters", set())
+        waiting.add(task)
+        try:
+            yield
+        finally:
+            waiting.discard(task)
+
+    def _tasks_the_shutdown_needs(self) -> Set["asyncio.Task[Any]"]:
+        """The tasks a shutdown neither waits for nor cancels while it drains
+        the rest: the lifecycle task (it finishes the process's exit), the
+        emergency shutdown itself, the reporter saying where it is, and every
+        task awaiting the shutdown (emergency_shutdown). The drain used to
+        wait its whole window for the task that was waiting for IT, then
+        cancel it -- and the caller went on as if the shutdown had ended."""
+        named = ("_lifecycle_task", "_emergency_shutdown_task", "_shutdown_reporter")
+        kept = {getattr(self, name, None) for name in named} | set(getattr(self, "_shutdown_awaiters", ()))
+        return {task for task in kept if task is not None}
+
+    def _begin_farewell(self, reason: str) -> None:
+        """Start the spoken farewell and go on stopping: it is said WHILE the
+        kernel stops. It used to be awaited before anything was stopped, and
+        every stop was held for as long as it took to say (1.9 s; the whole
+        5 s bound when the voice was busy -- 2026-12-27)."""
+        self._farewell = None
+        if self._narrator:
+            self._farewell = (time.monotonic(), create_safe_task(
+                self._narrator.narrate_shutdown(reason=reason), name="kernel-farewell"))
+
+    async def _finish_farewell(self, reason: str) -> None:
+        """Just before the voice is stopped: let the farewell end -- until
+        ``teardown.farewell_wait_s`` after it BEGAN, and not at all when
+        nobody is there to hear it (``teardown.unattended_reasons``: a closed
+        terminal). What is still being said then is cut; the voice stops next."""
+        began, task = getattr(self, "_farewell", None) or (0.0, None)
+        self._farewell = None
+        if task is None:
+            return
+        from backend.core import teardown
+        left = began + _teardown_seconds("farewell_wait_s", 5.0) - time.monotonic()
+        if left > 0 and not teardown.unattended(reason):
+            await asyncio.wait({task}, timeout=left)
+        if not task.done():
+            task.cancel()
+            self.logger.info("[Kernel] Farewell cut short (%s)", reason or "no reason given")
+
     def _shutdown_honoured(self) -> bool:
         return self._is_shutting_down or self._state in (
             KernelState.SHUTTING_DOWN, KernelState.STOPPED, KernelState.FAILED,
@@ -83377,20 +80346,10 @@ class JarvisSystemKernel:
             except Exception:
                 pass
 
-        # Voice narrator shutdown announcement
+        # The farewell is said while the kernel stops (_begin_farewell) and is
+        # given its time just before the voice is stopped (_finish_farewell).
+        self._begin_farewell(shutdown_reason)
         if self._narrator:
-            try:
-                # Bounded: narrate_shutdown waits for the speech to finish,
-                # and a wedged voice worker (MCI dead after an RDP reconnect)
-                # held cleanup here before anything was stopped -- past the
-                # point the shutdown enforcer can see, since cleanup has begun.
-                await asyncio.wait_for(
-                    self._narrator.narrate_shutdown(reason=shutdown_reason),
-                    timeout=_get_env_float("JARVIS_SHUTDOWN_NARRATION_TIMEOUT", 5.0),
-                )
-            except Exception as narr_err:
-                self.logger.debug(f"[Narrator] Shutdown announcement failed: {narr_err}")
-            
             # v186.0: Stop queue processor gracefully
             try:
                 if self._narrator._queue_processor_task:
@@ -83398,7 +80357,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             self._narrator._queue_processor_task,
-                            timeout=2.0
+                            timeout=_teardown_seconds("narrator_queue_stop_s", 2.0)
                         )
                     except (asyncio.CancelledError, asyncio.TimeoutError):
                         pass
@@ -83419,7 +80378,7 @@ class JarvisSystemKernel:
             if self._readiness_monitor_task and not self._readiness_monitor_task.done():
                 self._readiness_monitor_task.cancel()
                 try:
-                    await asyncio.wait_for(self._readiness_monitor_task, timeout=2.0)
+                    await asyncio.wait_for(self._readiness_monitor_task, timeout=_teardown_seconds("readiness_monitor_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError):
                     pass
                 self.logger.debug("[Kernel] Readiness monitor stopped")
@@ -83428,8 +80387,8 @@ class JarvisSystemKernel:
             if self._service_registry:
                 try:
                     await asyncio.wait_for(
-                        self._service_registry.shutdown_all(timeout_per=5.0),
-                        timeout=60.0,
+                        self._service_registry.shutdown_all(timeout_per=_teardown_seconds("service_stop_each_s", 5.0)),
+                        timeout=_teardown_seconds("services_stop_s", 60.0),
                     )
                     _ssr_stats = self._service_registry.stats
                     self.logger.info(
@@ -83441,22 +80400,15 @@ class JarvisSystemKernel:
                 except Exception as _ssr_e:
                     self.logger.warning(f"[Kernel] SSR shutdown error: {_ssr_e}")
 
-            # Ouroboros Daemon shutdown (Zone 7.0 — started last, stopped first)
-            if hasattr(self, "_ouroboros_daemon") and self._ouroboros_daemon is not None:
-                try:
-                    await self._ouroboros_daemon.shutdown()
-                except Exception as exc:
-                    self.logger.debug("[shutdown] OuroborosDaemon shutdown error: %s", exc)
-
             # v350.0: Stop elite dashboard + lifecycle narrator (last started, first stopped)
             if getattr(self, "_elite_dashboard", None) is not None:
                 try:
-                    await asyncio.wait_for(self._elite_dashboard.stop(), timeout=3.0)
+                    await asyncio.wait_for(self._elite_dashboard.stop(), timeout=_teardown_seconds("elite_dashboard_stop_s", 3.0))
                 except Exception as exc:
                     self.logger.debug("[Kernel] Elite dashboard stop: %s", exc)
             if getattr(self, "_lifecycle_narrator", None) is not None:
                 try:
-                    await asyncio.wait_for(self._lifecycle_narrator.stop(), timeout=3.0)
+                    await asyncio.wait_for(self._lifecycle_narrator.stop(), timeout=_teardown_seconds("lifecycle_narrator_stop_s", 3.0))
                 except Exception as exc:
                     self.logger.debug("[Kernel] Lifecycle narrator stop: %s", exc)
             # The host-topology watch (started with IPC) ends with the kernel.
@@ -83465,78 +80417,50 @@ class JarvisSystemKernel:
             # The dashboard feed (Zone 6.57) reads the bus: detach it first.
             if getattr(self, "_telemetry_feed", None) is not None:
                 try:
-                    await asyncio.wait_for(self._telemetry_feed.stop(), timeout=3.0)
+                    await asyncio.wait_for(self._telemetry_feed.stop(), timeout=_teardown_seconds("telemetry_feed_stop_s", 3.0))
                 except Exception as exc:
                     self.logger.debug("[Kernel] Telemetry feed stop: %s", exc)
                 self._telemetry_feed = None
             # ...then the TelemetryBus they consumed (started in Zone 6.14).
             try:
                 from backend.core.telemetry_contract import get_telemetry_bus
-                await asyncio.wait_for(get_telemetry_bus().stop(), timeout=3.0)
+                await asyncio.wait_for(get_telemetry_bus().stop(), timeout=_teardown_seconds("telemetry_bus_stop_s", 3.0))
             except Exception as exc:
                 self.logger.debug("[Kernel] Telemetry bus stop: %s", exc)
-
-            # v305.0: Stop proactive drive first (reverse start order)
-            if getattr(self, "_proactive_drive", None) is not None:
-                try:
-                    await asyncio.wait_for(self._proactive_drive.stop(), timeout=5.0)
-                except Exception as exc:
-                    self.logger.warning("[Kernel] Proactive drive stop failed: %s", exc)
 
             # The awareness engines' deferred start stops watching first: it
             # must not attach engines to a consciousness that is being stopped.
             if getattr(self, "_awareness_bootstrap", None) is not None:
                 try:
-                    await asyncio.wait_for(self._awareness_bootstrap.stop(), timeout=5.0)
+                    await asyncio.wait_for(self._awareness_bootstrap.stop(), timeout=_teardown_seconds("awareness_stop_s", 5.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Awareness bootstrap stop failed: %s", exc)
 
             # v304.0: Stop consciousness before iteration (reverse start order)
             if getattr(self, "_consciousness", None) is not None:
                 try:
-                    await asyncio.wait_for(self._consciousness.stop(), timeout=10.0)
+                    await asyncio.wait_for(self._consciousness.stop(), timeout=_teardown_seconds("consciousness_stop_s", 10.0))
                 except Exception as exc:
                     self.logger.warning("[Kernel] Consciousness stop failed: %s", exc)
 
-            # v303.0: Stop iteration service before intake layer (reverse start order)
-            if getattr(self, "_iteration_service", None) is not None:
+            if self._consciousness_stack is not None:
                 try:
-                    await asyncio.wait_for(self._iteration_service.stop(), timeout=10.0)
+                    await asyncio.wait_for(self._consciousness_stack.stop(), timeout=_teardown_seconds("governance_stack_stop_s", 30.0))
                 except Exception as exc:
-                    self.logger.warning("[Kernel] Iteration service stop failed: %s", exc)
-
-            # v302.0: Stop intake layer before governed loop (reverse start order)
-            if getattr(self, "_intake_layer", None) is not None:
-                try:
-                    await asyncio.wait_for(self._intake_layer.stop(), timeout=30.0)
-                except Exception as exc:
-                    self.logger.warning("[Kernel] Intake layer stop failed: %s", exc)
-
-            # v301.0: Stop governed loop before governance stack (dependency order)
-            if getattr(self, "_governed_loop", None) is not None:
-                try:
-                    await asyncio.wait_for(self._governed_loop.stop(), timeout=30.0)
-                except Exception as exc:
-                    self.logger.warning("[Kernel] Governed loop stop failed: %s", exc)
-
-            if getattr(self, "_governance_stack", None) is not None:
-                try:
-                    await asyncio.wait_for(self._governance_stack.stop(), timeout=30.0)
-                except Exception as exc:
-                    self.logger.warning("[Kernel] Governance stack stop failed: %s", exc)
+                    self.logger.warning("[Kernel] Consciousness stack stop failed: %s", exc)
 
             # Stop in-process backend before broad task cancellation so uvicorn can
             # complete lifespan shutdown without abrupt task cancellation.
             if self._backend_server or self._backend_server_task:
                 await self._stop_backend_in_process(
                     reason="cleanup",
-                    timeout=_get_env_float("JARVIS_BACKEND_INPROC_STOP_TIMEOUT", 15.0),
+                    timeout=_get_env_float("JARVIS_BACKEND_INPROC_STOP_TIMEOUT", _teardown_seconds("backend_stop_s", 15.0)),
                     force_cancel_on_timeout=True,
                 )
 
             # Stop AGI OS before broad task cancellation so
             # subsystem-owned loops can unwind in dependency order.
-            agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", 45.0))
+            agi_stop_timeout = max(1.0, _get_env_float("JARVIS_AGI_OS_STOP_TIMEOUT", _teardown_seconds("agi_os_stop_s", 45.0)))
             try:
                 from agi_os import stop_agi_os
                 await asyncio.wait_for(stop_agi_os(), timeout=agi_stop_timeout)
@@ -83553,7 +80477,7 @@ class JarvisSystemKernel:
             if self._event_bus_initialized:
                 try:
                     from backend.core.trinity_event_bus import shutdown_trinity_event_bus
-                    await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=5.0)
+                    await asyncio.wait_for(shutdown_trinity_event_bus(), timeout=_teardown_seconds("event_bus_stop_s", 5.0))
                     self.logger.info("[Kernel] v243.1: TrinityEventBus shut down")
                 except asyncio.TimeoutError:
                     self.logger.warning("[Kernel] v243.1: TrinityEventBus shutdown timed out (5s)")
@@ -83565,7 +80489,7 @@ class JarvisSystemKernel:
             if self._event_stream_initialized:
                 try:
                     from backend.agi_os.proactive_event_stream import stop_event_stream
-                    await asyncio.wait_for(stop_event_stream(), timeout=5.0)
+                    await asyncio.wait_for(stop_event_stream(), timeout=_teardown_seconds("event_stream_stop_s", 5.0))
                     self.logger.info("[Kernel] v243.1: ProactiveEventStream shut down")
                 except asyncio.TimeoutError:
                     self.logger.warning("[Kernel] v243.1: ProactiveEventStream shutdown timed out (5s)")
@@ -83583,7 +80507,7 @@ class JarvisSystemKernel:
                 from core.hybrid_orchestrator import stop_orchestrator
                 await asyncio.wait_for(
                     stop_orchestrator(),
-                    timeout=_get_env_float("JARVIS_HYBRID_ORCH_STOP_TIMEOUT", 10.0),
+                    timeout=_get_env_float("JARVIS_HYBRID_ORCH_STOP_TIMEOUT", _teardown_seconds("hybrid_orchestrator_stop_s", 10.0)),
                 )
                 self.logger.debug("[Kernel] Hybrid orchestrator stopped")
             except Exception as hy_err:
@@ -83598,7 +80522,7 @@ class JarvisSystemKernel:
                     from backend.intelligence.model_lifecycle_manager import shutdown_lifecycle_manager
                 await asyncio.wait_for(
                     shutdown_lifecycle_manager(),
-                    timeout=_get_env_float("JARVIS_MODEL_LIFECYCLE_STOP_TIMEOUT", 10.0),
+                    timeout=_get_env_float("JARVIS_MODEL_LIFECYCLE_STOP_TIMEOUT", _teardown_seconds("model_lifecycle_stop_s", 10.0)),
                 )
                 self.logger.debug("[Kernel] Model lifecycle manager stopped")
             except Exception as ml_err:
@@ -83617,7 +80541,7 @@ class JarvisSystemKernel:
             # Cancel and drain background tasks via the kernel-owned registry.
             # This centralizes cancellation behavior and catches late registrations
             # that slip in near shutdown boundaries.
-            _bg_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", 10.0)
+            _bg_timeout = _get_env_float("JARVIS_BACKGROUND_TASK_CLEANUP_TIMEOUT", _teardown_seconds("background_tasks_stop_s", 10.0))
             _, _still_running = await self._cancel_and_drain_background_tasks(
                 timeout_s=_bg_timeout,
                 reason="cleanup",
@@ -83640,6 +80564,7 @@ class JarvisSystemKernel:
             # - Completes any pending speech queue
             # - Releases file locks
             # =====================================================================
+            await self._finish_farewell(shutdown_reason)
             if self._voice_orchestrator:
                 try:
                     await self._voice_orchestrator.stop()
@@ -83654,7 +80579,7 @@ class JarvisSystemKernel:
             if self._audio_recovery_task is not None:
                 self._audio_recovery_task.cancel()
                 try:
-                    await asyncio.wait_for(self._audio_recovery_task, timeout=2.0)
+                    await asyncio.wait_for(self._audio_recovery_task, timeout=_teardown_seconds("audio_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError, Exception):
                     pass
                 self._audio_recovery_task = None
@@ -83662,7 +80587,7 @@ class JarvisSystemKernel:
             if self._audio_health_task is not None:
                 self._audio_health_task.cancel()
                 try:
-                    await asyncio.wait_for(self._audio_health_task, timeout=2.0)
+                    await asyncio.wait_for(self._audio_health_task, timeout=_teardown_seconds("audio_task_stop_s", 2.0))
                 except (asyncio.CancelledError, asyncio.TimeoutError, Exception):
                     pass
                 self._audio_health_task = None
@@ -83679,7 +80604,7 @@ class JarvisSystemKernel:
             if self._audio_bus is not None:
                 try:
                     await asyncio.wait_for(
-                        self._audio_bus.stop(), timeout=5.0,
+                        self._audio_bus.stop(), timeout=_teardown_seconds("audio_bus_stop_s", 5.0),
                     )
                     self.logger.info("[Kernel] AudioBus stopped")
                 except Exception as ab_err:
@@ -83712,7 +80637,7 @@ class JarvisSystemKernel:
                                         reason="session_shutdown",
                                         action=VMAction.STOP,
                                     ),
-                                    timeout=_get_env_float("JARVIS_VM_STOP_TIMEOUT", 15.0),
+                                    timeout=_get_env_float("JARVIS_VM_STOP_TIMEOUT", _teardown_seconds("vm_stop_s", 15.0)),
                                 )
                                 self.logger.info(f"[Kernel] VM '{vm_name}' stopped for session shutdown")
                             except asyncio.TimeoutError:
@@ -83738,7 +80663,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             shutdown_orchestrator(),
-                            timeout=_get_env_float("JARVIS_CROSS_REPO_STOP_TIMEOUT", 15.0),
+                            timeout=_get_env_float("JARVIS_CROSS_REPO_STOP_TIMEOUT", _teardown_seconds("cross_repo_stop_s", 15.0)),
                         )
                         self.logger.info("[Kernel] Cross-repo orchestrator shutdown complete")
                     except asyncio.TimeoutError:
@@ -83770,7 +80695,7 @@ class JarvisSystemKernel:
                     try:
                         await asyncio.wait_for(
                             self._backend_process.wait(),
-                            timeout=_get_env_float("JARVIS_BACKEND_PROC_STOP_TIMEOUT", 10.0),
+                            timeout=_get_env_float("JARVIS_BACKEND_PROC_STOP_TIMEOUT", _teardown_seconds("backend_process_stop_s", 10.0)),
                         )
                     except asyncio.TimeoutError:
                         try:
@@ -84248,7 +81173,7 @@ class JarvisSystemKernel:
             import psutil
 
             # v260.1: Quick CPU and memory check (MCP-aware)
-            cpu_percent = await asyncio.to_thread(psutil.cpu_percent, 0.05)
+            cpu_percent = _system_telemetry.cpu_percent()
             _mem_pct = _mcp_memory_percent()
 
             # Calculate load multiplier
@@ -84309,7 +81234,7 @@ class JarvisSystemKernel:
             # v260.1: Use MCP helpers (single broker read) instead of 3 psutil calls
             diagnostics["system"] = {
                 "cpu_count": psutil.cpu_count(),
-                "cpu_percent": await asyncio.to_thread(psutil.cpu_percent, 0.1),
+                "cpu_percent": _system_telemetry.cpu_percent(),
                 "memory_total_gb": _mcp_total_gb() or round(psutil.virtual_memory().total / (1024**3), 2),
                 "memory_available_gb": _mcp_available_gb() or round(psutil.virtual_memory().available / (1024**3), 2),
                 "memory_percent": _mcp_memory_percent() or psutil.virtual_memory().percent,
@@ -84577,7 +81502,7 @@ class JarvisSystemKernel:
 
             # CPU quota (informational)
             cpu_quota_percent = float(os.environ.get("JARVIS_CPU_QUOTA_PERCENT", "90"))
-            cpu_current = await asyncio.to_thread(psutil.cpu_percent, 0.1)
+            cpu_current = _system_telemetry.cpu_percent()
             result["quotas"]["cpu"] = {
                 "current_percent": cpu_current,
                 "quota_percent": cpu_quota_percent,
@@ -86359,7 +83284,7 @@ class JarvisSystemKernel:
 
             # CPU check
             cpu_count = psutil.cpu_count()
-            cpu_percent = await asyncio.to_thread(psutil.cpu_percent, 0.1)
+            cpu_percent = _system_telemetry.cpu_percent()
 
             result["cpu"] = {
                 "count": cpu_count,
@@ -89261,24 +86186,21 @@ async def async_main(args: argparse.Namespace) -> int:
         return await handle_monitor_trinity()
 
     # The governance commands below answer and exit: there is no kernel in
-    # this process for them to read a stack from. They said `kernel` all the
-    # same -- a name this function only binds much later -- so each raised
-    # UnboundLocalError before it could answer. No kernel: no stack, which
-    # every handler below already handles.
-    kernel: Optional["JarvisSystemKernel"] = None
+    # this process, and the kernel holds no engine (`ov` does). No stack,
+    # which every handler below already handles.
 
     # v301.0: Break-glass CLI dispatch
     if getattr(args, "break_glass_action", None):
         from backend.core.ouroboros.governance.integration import handle_break_glass_command
-        _stack = getattr(kernel, "_governance_stack", None) if kernel else None
+        _stack = None  # O+V runs in `ov`: this process has no stack to act on
         import sys as _sys
         _sys.exit(await handle_break_glass_command(args, _stack))
 
     # v302.0: Governed Loop CLI dispatch (self-modify, approve, reject)
     if getattr(args, "self_modify_target", None):
         from backend.core.ouroboros.governance.loop_cli import handle_self_modify
-        _stack = getattr(kernel, "_governance_stack", None) if kernel else None
-        _loop_svc = getattr(_stack, "governed_loop_service", None) if _stack else None
+        _stack = None  # O+V runs in `ov`: this process has no stack to act on
+        _loop_svc = None
         import sys as _sys
         _result = await handle_self_modify(
             service=_loop_svc,
@@ -89291,8 +86213,8 @@ async def async_main(args: argparse.Namespace) -> int:
 
     if getattr(args, "approve_op_id", None):
         from backend.core.ouroboros.governance.loop_cli import handle_approve
-        _stack = getattr(kernel, "_governance_stack", None) if kernel else None
-        _loop_svc = getattr(_stack, "governed_loop_service", None) if _stack else None
+        _stack = None  # O+V runs in `ov`: this process has no stack to act on
+        _loop_svc = None
         import sys as _sys
         _result = await handle_approve(
             service=_loop_svc,
@@ -89303,8 +86225,8 @@ async def async_main(args: argparse.Namespace) -> int:
 
     if getattr(args, "reject_op_id", None):
         from backend.core.ouroboros.governance.loop_cli import handle_reject
-        _stack = getattr(kernel, "_governance_stack", None) if kernel else None
-        _loop_svc = getattr(_stack, "governed_loop_service", None) if _stack else None
+        _stack = None  # O+V runs in `ov`: this process has no stack to act on
+        _loop_svc = None
         import sys as _sys
         _result = await handle_reject(
             service=_loop_svc,
@@ -89841,7 +86763,7 @@ async def async_main(args: argparse.Namespace) -> int:
             try:
                 from backend.core.thread_manager import final_thread_cleanup_async
                 cleanup_stats = await final_thread_cleanup_async(
-                    timeout=5.0,
+                    timeout=_teardown_seconds("thread_cleanup_s", 5.0),
                     force_terminate=True,
                     allow_daemon_conversion=False,  # Don't convert to daemon, we're exiting
                 )
@@ -90044,6 +86966,20 @@ async def _run_kernel_with_bounded_teardown(args: argparse.Namespace) -> int:
     asyncio.get_running_loop().set_default_executor(
         _BoundedShutdownExecutor(thread_name_prefix="jarvis-default")
     )
+    # In a measured run, every stall of this loop from here on, with the line
+    # that held it (backend/core/loop_timeline.py); else one lookup.
+    try:
+        from backend.core.loop_timeline import start_if_measured
+        print(f"[KERNEL] loop timeline: {start_if_measured('kernel')}")
+    except Exception as _lt_err:  # noqa: BLE001 — a witness never blocks a boot
+        print(f"[KERNEL] loop timeline unavailable: {_lt_err}")
+    # In a measured run whose profile asks for it, where each turn's memory went
+    # (backend/core/memory_attribution.py); else one lookup.
+    try:
+        from backend.core.memory_attribution import start_if_measured as _attribute_memory
+        print(f"[KERNEL] memory attribution: {_attribute_memory()}")
+    except Exception as _ma_err:  # noqa: BLE001 — a witness never blocks a boot
+        print(f"[KERNEL] memory attribution unavailable: {_ma_err}")
     return await async_main(args)
 
 
@@ -90232,8 +87168,8 @@ def main() -> int:
     args = parser.parse_args()
 
     # --headless (Slice D): the converged ASGI organism. Binds + serves the
-    # router INSTANTLY, then hydrates the Topographical DAG (Oracle →
-    # GovernedLoop → OuroborosDaemon actor) + runs the DoubleWord failover
+    # router INSTANTLY, then hydrates the O+V telemetry bridge
+    # (the engine is `ov`'s process) + runs the DoubleWord failover
     # loopback self-test in the background → SYSTEM_READY. Bypasses the heavy
     # interactive desktop boot entirely (no Chrome, no blocking ML init).
     if getattr(args, "headless", False):

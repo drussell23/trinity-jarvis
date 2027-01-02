@@ -28,6 +28,7 @@ from backend.security.credential_eradication import eradicated_path
 from backend.system_control.capability_registry import (  # noqa: E402
     Effect, capability, os_capability,
 )
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -1338,7 +1339,7 @@ class MacOSController:
     def get_system_info(self) -> Dict[str, Any]:
         """Get system information"""
         info = {
-            "cpu_percent": psutil.cpu_percent(interval=1),
+            "cpu_percent": machine_cpu_percent(),
             "memory_percent": psutil.virtual_memory().percent,
             "disk_usage": psutil.disk_usage("/").percent,
             "battery": None,

@@ -6,7 +6,8 @@ one record per turn, written by the trace's own writer). This sense READS
 those records through the trace's own reader (``turn_trace.records``:
 structure only -- stage names, times, statuses, what was late and where the
 turn was parked; never the words, the speech figures or a stage's
-attributes) and finds what RECURS ACROSS RUNS, on the one engine
+attributes; only what was appended since its last pass is read from disk,
+``core.ledger_cursor``) and finds what RECURS ACROSS RUNS, on the one engine
 (``sense_sensor``):
 
 * **unnamed** -- a stretch of a turn no stage accounts for (the trace's own
@@ -277,13 +278,25 @@ class BodySense(Sense):
     name = "body"
     source = "body_sense"
 
+    def __init__(self) -> None:
+        #: The kept turns as this sense last read them (``turn_trace.kept_turns``,
+        #: made at the first read, off the loop): a pass reads only what was
+        #: appended to the trace since the one before. A slow stage is judged
+        #: against its median over ALL the kept turns, so every one is needed on
+        #: every pass: they are held here, in memory, and are never more than the
+        #: trace's ring holds (its two files).
+        self._turns: Any = None
+
     def policy(self) -> Optional[Dict[str, Any]]:
         return policy()
 
     def read(self) -> Sequence[Any]:
-        """The turn trace's records and the loop stalls kept beside them."""
+        """The turn trace's records and the loop stalls kept beside them (a
+        ledger written whole, read again only when its file is another)."""
         from backend.core import stall_ledger, turn_trace
-        return [*turn_trace.records(), *stall_ledger.records()]
+        if self._turns is None:
+            self._turns = turn_trace.kept_turns()
+        return [*turn_trace.records(kept=self._turns), *stall_ledger.records()]
 
     def watch(self) -> Sequence[Any]:
         from backend.core import stall_ledger, turn_trace

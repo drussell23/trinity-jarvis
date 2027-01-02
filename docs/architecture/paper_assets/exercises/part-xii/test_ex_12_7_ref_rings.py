@@ -1,7 +1,10 @@
 """Tests for Exercise 12.7. Run: pytest docs/architecture/paper_assets/exercises/part-xii -k ex_12_7"""
 from __future__ import annotations
 
+import itertools
 import random
+from collections import OrderedDict
+from types import SimpleNamespace
 
 import pytest
 
@@ -66,7 +69,7 @@ def test_ref_safety_on_random_traces():
 
 
 def test_op_block_lifecycle():
-    ob = m.OpBlocks(capacity=10)
+    ob = m.OpBlocks(10, m.OpNumbers())
     ref = ob.start("op-a")
     assert ref == "o-1" and ob.start("op-a") == "o-1"         # idempotent while buffering
     assert ob.append("op-a", "⏺ Read(x.py)") and ob.append("op-a", None)
@@ -74,7 +77,7 @@ def test_op_block_lifecycle():
     done = ob.commit("op-a", "✅ complete")
     assert done["state"] == "committed" and done["lines"] == ("⏺ Read(x.py)", "") and done["summary"] == "✅ complete"
     assert not ob.append("op-a", "late") and ob.commit("op-a", "x") is None
-    assert ob.start("op-a") == "o-2"                          # a retry gets a fresh ref
+    assert ob.start("op-a") == "o-2"                          # o-1 is still here: a second number
     assert [b["ref"] for b in ob.find_by_op("op-a")] == ["o-1", "o-2"]
     assert ob.mark_expanded("o-1")["state"] == "expanded"
     assert ob.mark_expanded("o-1")["state"] == "expanded"
@@ -86,16 +89,38 @@ def test_op_block_lifecycle():
 
 
 def test_eviction_of_an_in_flight_block_prunes_only_its_own_index():
-    ob = m.OpBlocks(capacity=2)
+    ob = m.OpBlocks(2, m.OpNumbers())
     ob.start("long")                       # o-1, still running
     ob.start("b"); ob.commit("b", "ok")    # o-2
     ob.start("c")                          # o-3 evicts o-1 although it is in flight
     assert ob.lookup("o-1") is None and "long" not in ob.active()
     assert not ob.append("long", "lost line") and ob.commit("long", "x") is None
-    ob2 = m.OpBlocks(capacity=1)
+    ob2 = m.OpBlocks(1, m.OpNumbers())
     ob2.start("a"); ob2.commit("a", "")    # o-1 committed
     ob2.start("a")                         # o-2 evicts committed o-1: the index of a must survive
     assert ob2.active() == ("a",) and ob2.append("a", "fine")
+
+
+def test_the_number_names_the_operation():
+    n = m.OpNumbers()
+    ob = m.OpBlocks(2, n)
+    assert ob.start("a") == "o-1" and ob.discard("a")["ref"] == "o-1"
+    assert ob.start("a") == "o-1"                             # its block is gone, its number is not
+    ob.commit("a", "")
+    assert ob.start("b") == "o-2" and ob.start("c") == "o-3"  # evicts o-1
+    assert ob.start("a") == "o-1" and ob.refs() == ("o-3", "o-1")
+    assert n.new() == "o-4" and n.ref_for("b") == "o-2" and n.ref_for("") is None
+    small = m.OpNumbers(remember=2)
+    assert [small.ref_for(x) for x in "abca"] == ["o-1", "o-2", "o-3", "o-4"]   # a was forgotten
+
+
+def test_without_a_spine_a_block_is_named_by_its_operation():
+    ob = m.OpBlocks(3)
+    assert ob.start("op-a") == "op-a" and ob.start("op-b") == "op-b"            # never an invented o-N
+    ob.append("op-a", "first"); ob.commit("op-a", "one")
+    assert ob.start("op-a") == "op-a" and ob.refs() == ("op-b", "op-a")         # replaces its own earlier block
+    assert ob.lookup("op-a")["lines"] == () and len(ob.find_by_op("op-a")) == 1
+    assert ob.lookup("o-1") is None and ob.active() == ("op-b", "op-a")
 
 
 def test_diff_outcomes_freeze_once_terminal():
@@ -110,7 +135,7 @@ def test_diff_outcomes_freeze_once_terminal():
 
 
 def test_expand_routes_by_prefix():
-    tools, diffs, ops = m.RefRing("t-", 5), m.Diffs(), m.OpBlocks()
+    tools, diffs, ops = m.RefRing("t-", 5), m.Diffs(), m.OpBlocks(numbers=m.OpNumbers())
     t = tools.add("full body")
     dref = diffs.add("op-1")
     ops.start("op-1"); ops.commit("op-1", "s1")
@@ -121,7 +146,8 @@ def test_expand_routes_by_prefix():
     assert m.expand(dref, tools, diffs, ops) == ("diff", "pending")
     kind, blk = m.expand("o-1", tools, diffs, ops)
     assert kind == "op" and blk["state"] == "expanded"
-    assert m.expand("q-3", tools, diffs, ops) == ("other", None)
+    assert m.expand("q-3", tools, diffs, ops) == ("other", None) == m.expand("a-2", tools, diffs, ops)
+    assert m.expand("s-3", tools, diffs, ops) == ("op", None)  # a session: /expand does not route it
     kind, blk = m.expand("op-1", tools, diffs, ops)            # newest block of the op id
     assert blk["ref"] == "o-2" and blk["state"] == "buffering"
     assert m.expand("op-", tools, diffs, ops) == ("op", None)  # exact match only, no prefix search
@@ -174,33 +200,66 @@ def test_oracle_body_store_and_diff_archive():
             assert rdiff.lookup(ref).apply_outcome.value == mdiff.outcome(ref)
 
 
+def _stand_in_spine(monkeypatch, es, oe, spine):
+    """The real ref_for runs; only the spine under it is a stand-in, with a memory of three ops."""
+    monkeypatch.setattr(oe, "_refs", OrderedDict())
+    counter = itertools.count(1)
+    monkeypatch.setattr(es, "spine", lambda: SimpleNamespace(s=SimpleNamespace(op_refs_max=3)) if spine else None)
+    monkeypatch.setattr(es, "new_id", lambda family: f"o-{next(counter)}" if spine else None)
+
+
+def _one_op_step(rng, i, real, mine):
+    """One random call on both buffers: the same answer from each."""
+    op, x = rng.choice(["op-a", "op-b", "op-c", "op-d", ""]), rng.random()
+    if x < 0.3:
+        r = real.start_op(op)
+        assert (None if r is None else r.ref) == mine.start(op)
+    elif x < 0.6:
+        assert real.append(op, f"line{i}") == mine.append(op, f"line{i}")
+    elif x < 0.85:
+        r, w = (real.commit(op, f"sum{i}"), mine.commit(op, f"sum{i}")) if x < 0.75 \
+            else (real.discard_active(op), mine.discard(op))
+        assert (None if r is None else r.ref) == (None if w is None else w["ref"])
+    else:
+        ref = rng.choice([f"o-{rng.randint(1, i + 1)}", op, *mine.refs()])
+        r, w = real.mark_expanded(ref), mine.mark_expanded(ref)
+        assert (None if r is None else r.state.value) == (None if w is None else w["state"])
+
+
 @pytest.mark.oracle
-def test_oracle_op_block_buffer():
+@pytest.mark.parametrize("spine", [True, False])
+def test_oracle_op_block_buffer(monkeypatch, spine):
     obb = pytest.importorskip("backend.core.ouroboros.battle_test.op_block_buffer")
+    es = pytest.importorskip("backend.core.event_spine")
+    oe = pytest.importorskip("backend.core.ouroboros.governance.op_events")
     rng = random.Random(8)
     for cap in (1, 3, 6):
-        real, mine = obb.OpBlockBuffer(capacity=cap), m.OpBlocks(capacity=cap)
+        _stand_in_spine(monkeypatch, es, oe, spine)
+        real = obb.OpBlockBuffer(capacity=cap)
+        mine = m.OpBlocks(cap, m.OpNumbers(remember=3) if spine else None)
         for i in range(1500):
-            op = rng.choice(["op-a", "op-b", "op-c", "op-d", ""])
-            x = rng.random()
-            if x < 0.3:
-                r = real.start_op(op)
-                assert (None if r is None else r.ref) == mine.start(op)
-            elif x < 0.6:
-                assert real.append(op, f"line{i}") == mine.append(op, f"line{i}")
-            elif x < 0.75:
-                r, w = real.commit(op, f"sum{i}"), mine.commit(op, f"sum{i}")
-                assert (None if r is None else r.ref) == (None if w is None else w["ref"])
-            elif x < 0.85:
-                r, w = real.discard_active(op), mine.discard(op)
-                assert (None if r is None else r.ref) == (None if w is None else w["ref"])
-            else:
-                ref = f"o-{rng.randint(1, i + 1)}"
-                r, w = real.mark_expanded(ref), mine.mark_expanded(ref)
-                assert (None if r is None else r.state.value) == (None if w is None else w["state"])
+            _one_op_step(rng, i, real, mine)
             assert real.all_refs() == mine.refs()
             assert real.active_op_ids() == mine.active()
             for ref in mine.refs():
                 rb, wb = real.lookup(ref), mine.lookup(ref)
                 assert (rb.op_id, rb.lines, rb.summary_line, rb.state.value) == \
                        (wb["op_id"], wb["lines"], wb["summary"], wb["state"])
+
+
+@pytest.mark.oracle
+def test_oracle_expand_routes_the_same_prefixes():
+    sf = pytest.importorskip("backend.core.ouroboros.battle_test.serpent_flow")
+    rp = pytest.importorskip("backend.core.ref_prefixes")
+    owner = next(c for c in vars(sf).values() if isinstance(c, type) and "_expander_for" in vars(c))
+
+    class Names:
+        def __getattr__(self, name):
+            return name
+
+    def route(ref):
+        return owner._expander_for(Names(), ref)
+
+    other = {r.prefix for r in rp.REFS if route(f"{r.prefix}3") != "_expand_op_block_by_op_id"}
+    assert other == {m.TOOL_PREFIX, m.DIFF_PREFIX, m.OP_PREFIX, *m.OTHER_PREFIXES}
+    assert [route(r) for r in ("t-3", "d-3", "o-3")] == ["_expand_tool_body", "_expand_diff", "_expand_op_block"]

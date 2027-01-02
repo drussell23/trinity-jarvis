@@ -2938,8 +2938,8 @@ class ClaudeVisionAnalyzer:
                     )[:max_regions]
 
                     # Create composite image with regions
-                    composite_image = await self._create_region_composite(
-                        pil_image, sorted_regions, system_mode
+                    composite_image = await call_off_loop(
+                        self._create_region_composite, pil_image, sorted_regions, system_mode
                     )
                     image_to_send = composite_image
                     compression_quality = self.config.jpeg_quality
@@ -2978,7 +2978,7 @@ class ClaudeVisionAnalyzer:
                     f"{compressed_size} bytes ({metrics.compression_ratio:.1%} reduction)"
                 )
             else:
-                image_base64 = self._encode_image(image_to_send)
+                image_base64 = await call_off_loop(self._encode_image, image_to_send)
                 metrics.image_size_compressed = len(base64.b64decode(image_base64))
 
             # Make API call with rate limiting
@@ -3837,9 +3837,7 @@ class ClaudeVisionAnalyzer:
         if isinstance(image, np.ndarray):
             if image.dtype == object:
                 raise ValueError("Invalid numpy array dtype. Expected uint8 array.")
-            pil_image = await asyncio.get_event_loop().run_in_executor(
-                self.executor, Image.fromarray, image.astype(np.uint8)
-            )
+            pil_image = await call_off_loop(self._picture_of, image)
         elif isinstance(image, Image.Image):
             pil_image = image
         elif hasattr(image, 'screenshot') and image.screenshot is not None:
@@ -3847,9 +3845,7 @@ class ClaudeVisionAnalyzer:
             # CaptureResult has a 'screenshot' attribute that contains a numpy array
             logger.debug(f"[PREPROCESS] Extracting screenshot from CaptureResult (type: {type(image.screenshot)})")
             if isinstance(image.screenshot, np.ndarray):
-                pil_image = await asyncio.get_event_loop().run_in_executor(
-                    self.executor, Image.fromarray, image.screenshot.astype(np.uint8)
-                )
+                pil_image = await call_off_loop(self._picture_of, image.screenshot)
             elif isinstance(image.screenshot, Image.Image):
                 pil_image = image.screenshot
             else:
@@ -3883,6 +3879,11 @@ class ClaudeVisionAnalyzer:
 
         return pil_image, image_hash
 
+    @staticmethod
+    def _picture_of(array: np.ndarray) -> Image.Image:
+        """The picture a captured array holds. Copies all of it: off the loop."""
+        return Image.fromarray(array.astype(np.uint8))
+
     def _resize_image(self, image: Image.Image) -> Image.Image:
         """Resize image maintaining aspect ratio"""
         image.thumbnail(
@@ -3897,33 +3898,29 @@ class ClaudeVisionAnalyzer:
         swift_vision = await self.get_swift_vision()
         if swift_vision and swift_vision.enabled:
             try:
-                compressed_bytes = swift_vision.compress_image(image)
-                encoded = base64.b64encode(compressed_bytes).decode()
-                return encoded, len(compressed_bytes)
+                compressed_bytes = await call_off_loop(swift_vision.compress_image, image)
+                return await call_off_loop(self._as_base64, compressed_bytes)
             except Exception as e:
                 logger.debug(f"Swift compression fallback: {e}")
 
-        # Fallback to standard compression
-        buffer = io.BytesIO()
+        # The quality is read here: the caller puts the setting back afterwards
+        return await call_off_loop(self._compress_now, image, self.config.jpeg_quality)
 
+    @staticmethod
+    def _as_base64(data: bytes) -> Tuple[str, int]:
+        """(*data* as base64 text, how many bytes it is)"""
+        return base64.b64encode(data).decode(), len(data)
+
+    def _compress_now(self, image: Image.Image, quality: int) -> Tuple[str, int]:
+        """Flatten, compress and encode *image*: tens of milliseconds, off the loop."""
         # Convert RGBA to RGB if necessary (saves space)
         if image.mode == "RGBA":
             rgb_image = Image.new("RGB", image.size, (255, 255, 255))
             rgb_image.paste(image, mask=image.split()[3])
             image = rgb_image
-
-        # Save as JPEG with configured quality
-        # Use lambda to properly pass keyword arguments
-        await asyncio.get_event_loop().run_in_executor(
-            self.executor,
-            lambda: image.save(
-                buffer, "JPEG", quality=self.config.jpeg_quality, optimize=True
-            ),
-        )
-
-        buffer.seek(0)
-        encoded = base64.b64encode(buffer.getvalue()).decode()
-        return encoded, buffer.tell()
+        buffer = io.BytesIO()
+        image.save(buffer, "JPEG", quality=quality, optimize=True)
+        return self._as_base64(buffer.getvalue())
 
     def _encode_image(self, image: Image.Image) -> str:
         """Encode image for Claude API with size validation.
@@ -3954,6 +3951,7 @@ class ClaudeVisionAnalyzer:
         # v241.0: Progressive compression if over API limit
         _max_dim = int(os.getenv("JARVIS_VISION_MAX_DIM", "1536"))
         if len(jpeg_bytes) > _raw_max:
+            image = image.copy()  # thumbnail works in place, and this may be the caller's own
             image.thumbnail((_max_dim, _max_dim), Image.Resampling.LANCZOS)
             buffer = io.BytesIO()
             image.save(buffer, format="JPEG", quality=quality, optimize=True)
@@ -3967,13 +3965,13 @@ class ClaudeVisionAnalyzer:
 
         return base64.b64encode(jpeg_bytes).decode()
 
-    async def _create_region_composite(
+    def _create_region_composite(
         self,
         original_image: Image.Image,
         regions: List[Dict[str, Any]],
         system_mode: str,
     ) -> Image.Image:
-        """Create a composite image from important regions
+        """Create a composite image from important regions. Copies and draws: off the loop.
 
         Args:
             original_image: The full screenshot
@@ -5351,7 +5349,7 @@ class ClaudeVisionAnalyzer:
 
                 # Process image
                 processed_image, image_hash = await self._preprocess_image(image)
-                base64_image = self._encode_image(processed_image)
+                base64_image = await call_off_loop(self._encode_image, processed_image)
 
                 # Add to message
                 message_content.append({"type": "text", "text": f"\n{label}:"})

@@ -154,4 +154,4 @@ def test_below_every_threshold_is_no_spike(tmp_path, signals):
 
 
 def test_known_readings_are_the_ones_the_profile_may_name():
-    assert settings_mod.READINGS == ("procs", "system", "power", "libs", "context", "threads")
+    assert settings_mod.READINGS == ("procs", "system", "power", "libs", "context", "threads", "pauses")

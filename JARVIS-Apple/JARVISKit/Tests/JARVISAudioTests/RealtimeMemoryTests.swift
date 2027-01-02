@@ -3,6 +3,7 @@ import Foundation
 import Testing
 @testable import JARVISAudio
 
+extension OneAtATime {
 /// The pages the render thread touches are pinned in RAM (2026-11-09: the
 /// operator heard crackle while the Mac paged hard). Asserted per page: other
 /// suites pin their own rings in parallel.
@@ -52,4 +53,5 @@ import Testing
         Thread.sleep(forTimeInterval: 0.1)                 // the completion runs off the render thread
         #expect(RealtimeMemory.pinCount(data + 9_600 * 4 / 2) == 0)
     }
+}
 }

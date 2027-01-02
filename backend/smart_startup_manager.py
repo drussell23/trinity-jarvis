@@ -16,6 +16,10 @@ import multiprocessing
 from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
 import signal
 import sys
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 # Try to use Swift performance monitoring if available
 try:
@@ -218,8 +222,7 @@ class SmartStartupManager:
         
         # Fallback to psutil
         memory = psutil.virtual_memory()
-        # Use interval=None to avoid blocking, get instantaneous value
-        cpu_percent = psutil.cpu_percent(interval=None)
+        cpu_percent = machine_cpu_percent()
         
         resources = SystemResources(
             cpu_percent=cpu_percent,
@@ -354,7 +357,6 @@ class SmartStartupManager:
         
         # Load only the absolute minimum models
         critical_models = {
-            "chatbot": ("chatbots.claude_chatbot", "ClaudeChatbot"),
             "vision_status": ("api.vision_status_endpoint", "get_vision_status"),
         }
         

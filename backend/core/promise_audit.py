@@ -57,6 +57,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+from backend.core import turn_spine
 from backend.core.settled_reader import ProcessReader, SettledReader, VoiceBegan, env_number, env_switch
 
 logger = logging.getLogger(__name__)
@@ -151,6 +152,20 @@ Rules:
 - If no turn says any such thing, reply {"promises": []}."""
 
 
+def as_meant(turn: Mapping[str, Any], trace: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
+    """*turn* with the watchdog's line (``action_speech.WORKING``) taken out of
+    its reply. "Still working on that." was true when it was said, while a
+    step ran; the reply as kept holds it beside the answer, where it reads as
+    a promise about afterwards (live 2026-12-31: both warnings were this)."""
+    from backend.core.action_speech import WORKING
+
+    reply = str(turn.get("reply") or "")
+    for cue in (trace or {}).get("feedback") or ():
+        if isinstance(cue, Mapping) and cue.get("stage") == WORKING and cue.get("said") and cue.get("text"):
+            reply = " ".join(reply.replace(str(cue["text"]), " ", 1).split())
+    return {**turn, "reply": reply}
+
+
 def payload(turns: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
     """The messages asking which of *turns* promise anything: each turn's
     id and what JARVIS said, cut to ``turn_chars``."""
@@ -218,7 +233,7 @@ def verdict(turn: Mapping[str, Any], trace: Optional[Mapping[str, Any]], state: 
         backed = True if continuing else (False if traced else None)
     return {"schema": SCHEMA, "at": float(turn.get("at") or 0.0), "checked_at": float(now),
             "session": str((trace or {}).get("session") or ""), "turn": int(turn["id"]),
-            "turn_id": str(turn.get("command_id") or ""), "state": state, "promised": counts,
+            "turn_id": str(turn.get("command_id") or ""), "ref": turn_spine.stamp((trace or {}).get("ref")), "state": state, "promised": counts,
             "acted": sorted({str(a["action"]) for a in acts}), "failed": sorted(
                 {str(a["action"]) for a in acts if not a.get("ok")}),
             "continuing": continuing, "traced": traced, "backed": backed, "served_by": str(served_by or "")}
@@ -238,7 +253,7 @@ def structure(record: Mapping[str, Any]) -> Optional[Dict[str, Any]]:
         backed = record.get("backed")
         return {"at": float(record.get("at") or 0.0), "session": str(record.get("session") or ""),
                 "turn": int(record.get("turn") or 0), "turn_id": str(record.get("turn_id") or ""),
-                "state": str(record.get("state") or ""),
+                "ref": turn_spine.stamp(record.get("ref")), "state": str(record.get("state") or ""),
                 "promised": {kind: int(promised.get(kind, 0) or 0) for kind in KINDS},
                 "acted": [str(a) for a in record.get("acted") or ()],
                 "failed": [str(a) for a in record.get("failed") or ()],
@@ -326,6 +341,12 @@ class PromiseAuditor(SettledReader):
         self._after = after
         return after
 
+    async def _as_meant(self, turns: Sequence[Mapping[str, Any]]) -> Tuple[List[Dict[str, Any]], Dict[str, Dict[str, Any]]]:
+        """The turns as they are to be read (:func:`as_meant`), and their traces."""
+        ids = [str(t.get("command_id") or "") for t in turns]
+        traces = await asyncio.to_thread(_traces, ids)
+        return [as_meant(t, traces.get(i)) for t, i in zip(turns, ids)], traces
+
     async def step(self) -> Tuple[str, Optional[float]]:
         from backend.core import voice_brain_lane as lane
         from backend.core import voice_memory as vm
@@ -343,6 +364,7 @@ class PromiseAuditor(SettledReader):
         turns = list(batch.get("turns") or ())
         if not turns:
             return "nothing", batch.get("due_at")
+        turns, traces = await self._as_meant(turns)
         states = {int(t["id"]): (OMITTED if t.get("secrets_redacted") else SILENT if not str(t.get("reply") or "")
                                  .strip() else READ) for t in turns}
         readable = [t for t in turns if states[int(t["id"])] == READ]
@@ -385,7 +407,6 @@ class PromiseAuditor(SettledReader):
                 states.update({int(t["id"]): UNREAD for t in readable})
                 found, served_by = {}, ""
         self._attempts = 0
-        traces = await asyncio.to_thread(_traces, [str(t.get("command_id") or "") for t in turns])
         rows = [verdict(t, traces.get(str(t.get("command_id") or "")), states[int(t["id"])],
                         found.get(int(t["id"])), served_by=served_by, now=self._clock()) for t in turns]
         await asyncio.to_thread(_keep, rows, self.path())
@@ -424,5 +445,5 @@ async def close_auditor() -> None:
 
 
 __all__ = ["CALLER", "KINDS", "LATER", "OMITTED", "ONGOING", "PromiseAuditor", "READ", "SCHEMA", "SILENT",
-           "STATES", "UNREAD", "close_auditor", "enabled", "get_auditor", "ledger_path", "payload", "records",
+           "STATES", "UNREAD", "as_meant", "close_auditor", "enabled", "get_auditor", "ledger_path", "payload", "records",
            "structure", "validate", "verdict", "wake"]

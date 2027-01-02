@@ -46,6 +46,10 @@ from typing import (
 from uuid import uuid4
 
 from pydantic import BaseModel, Field, validator
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
 
@@ -488,7 +492,7 @@ class ResourceManager:
         """Get current resource metrics."""
         try:
             import psutil
-            cpu = psutil.cpu_percent()
+            cpu = machine_cpu_percent()
             memory = psutil.virtual_memory().percent
         except ImportError:
             cpu = 0.0

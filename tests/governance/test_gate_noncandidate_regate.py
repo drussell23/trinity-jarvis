@@ -38,6 +38,7 @@ from backend.core.ouroboros.governance.semantic_guardian import Detection
 # Reuse the established parity-test fakes (creates ctx + orch objects that
 # drive the real GATERunner.run() through its full execution path).
 from tests.governance.phase_runner import test_gate_runner_parity as _gp
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 
 # ---------------------------------------------------------------------------

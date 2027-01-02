@@ -106,7 +106,8 @@ class VisualState:
     raw_analysis: Dict[str, Any] = field(default_factory=dict)
 
     def to_context_string(self) -> str:
-        """Convert to a context string for LLM prompts."""
+        """The state for a planning model's prompt: which apps have windows. No title and no text of
+        the screen is in it: whether those may leave this Mac is not judged here (``sending_rule``)."""
         lines = [
             "## Current OS State",
             f"- Active Space: {self.space_id}",
@@ -119,15 +120,7 @@ class VisualState:
         ]
 
         for window in self.visible_windows[:10]:  # Limit to 10 windows
-            app = window.get("app", "Unknown")
-            title = window.get("title", "")[:50]
-            lines.append(f"  - [{app}] {title}")
-
-        if self.screen_text:
-            lines.append("")
-            lines.append("### Visible Text (OCR):")
-            for text in self.screen_text[:5]:  # Limit to 5 text blocks
-                lines.append(f"  - {text[:100]}")
+            lines.append(f"  - {window.get('app', 'Unknown')}")
 
         return "\n".join(lines)
 

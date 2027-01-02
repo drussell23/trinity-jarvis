@@ -25,6 +25,12 @@ from backend.core.ouroboros.governance import plan_approval as pa
 from backend.core.ouroboros.governance import plan_gate as pg
 from backend.core.ouroboros.governance.plan_gate import Decision, Settings, Verdict
 
+
+@pytest.fixture(autouse=True)
+def a_person_lands_it(monkeypatch):
+    """The plans here are of work that waits for a person (what lands by itself: test_boot_repair)."""
+    monkeypatch.setattr(pg, "_lands_by_itself", lambda _ctx: False)
+
 ROOT = Path(__file__).resolve().parents[2]
 GOV = ROOT / "backend/core/ouroboros/governance"
 
@@ -308,10 +314,10 @@ async def test_cancel_before_asking_asks_nothing(controller, ledger, holds):
     assert controller.snapshot_all() == [] and holds == []
 
 
-async def test_no_policy_is_unavailable_and_asks_nothing(controller, ledger):
+async def test_no_policy_is_unreadable_policy_and_asks_nothing(controller, ledger):
     d = await pg.ask(_Ctx(), _Plan(), None, lambda: False)
-    assert d.verdict is Verdict.UNAVAILABLE and controller.snapshot_all() == []
-    assert "does not hold" in d.detail
+    assert d.verdict is Verdict.UNREADABLE_POLICY and controller.snapshot_all() == []
+    assert "does not hold" in d.detail and not d.proceeds
 
 
 @pytest.mark.parametrize("fault", [RuntimeError("boom"), pa.PlanApprovalCapacityError("full")])
@@ -328,12 +334,25 @@ async def test_an_empty_op_id_is_unavailable(controller, ledger):
     assert d.verdict is Verdict.UNAVAILABLE
 
 
-async def test_a_plan_already_pending_is_the_same_question(controller, ledger):
-    ctx = _Ctx()
-    controller.request_approval(ctx.op_id, {"markdown": "earlier"})
+async def test_the_same_plan_already_pending_is_the_same_question(controller, ledger):
+    ctx, plan = _Ctx(), _Plan()
+    earlier = controller.request_approval(ctx.op_id, {"markdown": "earlier"}, plan_sha256=pg.plan_sha256(plan))
     asyncio.ensure_future(_soon(lambda: controller.approve(ctx.op_id, reviewer="d")))
-    d = await pg.ask(ctx, _Plan(), _settings(), lambda: False)
-    assert d.proceeds
+    d = await pg.ask(ctx, plan, _settings(), lambda: False)
+    assert d.proceeds and earlier.done() and earlier.result().approved      # one question, one answer
+
+
+@pytest.mark.parametrize("earlier_digest", ["", "0" * 64])
+async def test_another_plan_pending_for_the_op_is_withdrawn_and_this_one_asked(controller, ledger,
+                                                                               earlier_digest):
+    """An approval binds to the plan asked about: one pending about another
+    plan (or about no digest) is withdrawn, never answered for this one."""
+    ctx, plan = _Ctx(), _Plan()
+    earlier = controller.request_approval(ctx.op_id, {"markdown": "earlier"}, plan_sha256=earlier_digest)
+    asyncio.ensure_future(_soon(lambda: controller.approve(ctx.op_id, reviewer="d")))
+    d = await pg.ask(ctx, plan, _settings(), lambda: False)
+    assert earlier.result().state == pa.STATE_CANCELLED and earlier.result().reason == "superseded by a new plan"
+    assert d.proceeds and controller.snapshot(ctx.op_id)["plan_sha256"] == pg.plan_sha256(plan)
 
 
 async def test_the_operation_task_ending_ends_its_plan(controller, ledger, holds):
@@ -441,6 +460,7 @@ async def test_run_goes_on_when_no_person_is_needed(controller, ledger):
     (Decision(Verdict.DEFERRED, detail="absent"), "CANCELLED"),
     (Decision(Verdict.CANCELLED), "CANCELLED"),
     (Decision(Verdict.UNAVAILABLE, detail="boom"), "CANCELLED"),
+    (Decision(Verdict.UNREADABLE_POLICY, detail="does not hold"), "CANCELLED"),
 ])
 async def test_run_ends_the_op_for_every_ending_but_approval(controller, ledger, monkeypatch, decision, phase):
     from backend.core.ouroboros.governance.ledger import OperationState
@@ -715,3 +735,250 @@ async def test_the_repl_runs_its_loop_as_an_attended_console(monkeypatch, contro
     assert seen == [1] and ledger.snapshot().count == 0
     assert any("/plan approve op-waiting" in t for t in shown)
     assert "self._task = asyncio.ensure_future(self._attended_loop())" in inspect.getsource(sf.SerpentREPL.start)
+
+
+# -- one plan, one digest (F3) ------------------------------------------------------------------------------
+
+def test_a_plans_digest_is_what_it_says_and_nothing_about_how_it_was_made():
+    from backend.core.ouroboros.governance.plan_generator import PlanResult
+    changes = [{"file_path": "a.py", "change_type": "modify", "description": "x", "dependencies": [],
+                "estimated_scope": "small"}]
+    one = PlanResult(plan_json='{"schema_version":"plan.1","approach":"x"}', approach="split", complexity="complex",
+                     ordered_changes=changes, risk_factors=["r"], test_strategy="unit", architectural_notes="n",
+                     planning_duration_s=1.5)
+    again = PlanResult(plan_json='{ "approach": "x",\n "schema_version": "plan.1" }', approach="split",
+                       complexity="complex", ordered_changes=[dict(reversed(list(changes[0].items())))],
+                       risk_factors=["r"], test_strategy="unit", architectural_notes="n", planning_duration_s=99.0,
+                       ui_affected=True)
+    digest = pg.plan_sha256(one)
+    assert len(digest) == 64 and pg.plan_sha256(again) == digest       # key order, timing, rendering: same plan
+
+
+@pytest.mark.parametrize("change", [
+    {"approach": "split it"}, {"complexity": "moderate"}, {"risk_factors": ["r", "s"]},
+    {"test_strategy": "e2e"}, {"architectural_notes": ""}, {"ordered_changes": []},
+    {"plan_json": '{"schema_version":"plan.2"}'},
+])
+def test_any_change_to_what_a_plan_says_changes_its_digest(change):
+    from backend.core.ouroboros.governance.plan_generator import PlanResult
+    base = dict(plan_json='{"schema_version":"plan.1"}', approach="split", complexity="complex",
+                ordered_changes=[{"file_path": "a.py"}], risk_factors=["r"], test_strategy="unit",
+                architectural_notes="n")
+    assert pg.plan_sha256(PlanResult(**dict(base, **change))) != pg.plan_sha256(PlanResult(**base))
+
+
+def test_a_plan_with_no_declared_schema_is_the_planners_schema():
+    from backend.core.ouroboros.governance.plan_generator import _PLAN_SCHEMA_VERSION, PlanResult
+    for raw in ("", "not json", "[1]", '{"schema_version": 7}', '{"schema_version": ""}'):
+        assert pg.semantic(PlanResult(plan_json=raw))["schema_version"] == _PLAN_SCHEMA_VERSION
+    assert pg.semantic(PlanResult(plan_json='{"schema_version":"plan.9"}'))["schema_version"] == "plan.9"
+
+
+def test_the_digest_is_the_shared_canonical_one_under_the_plan_domain():
+    from backend.core.ouroboros.governance.observability import determinism_substrate as ds
+    plan = _Plan()
+    assert pg.PLAN_DOMAIN == "jarvis.plan.v1"
+    assert pg.plan_sha256(plan) == ds.domain_hash("jarvis.plan.v1", pg.semantic(plan))
+    assert pg.plan_sha256(plan) != ds.domain_hash("jarvis.other.v1", pg.semantic(plan))
+    assert pg.plan_sha256(plan) != ds.canonical_hash(pg.semantic(plan))        # the tag is in the bytes
+    import hashlib
+    wanted = hashlib.sha256(ds.canonical_serialize(["jarvis.plan.v1", pg.semantic(plan)]).encode()).hexdigest()
+    assert pg.plan_sha256(plan) == wanted
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), -float("inf"), object()])
+def test_a_plan_that_cannot_be_canonical_has_no_digest(bad):
+    from backend.core.ouroboros.governance.observability import determinism_substrate as ds
+    digest = pg.plan_sha256(_Plan(risk_factors=[bad]))
+    assert digest.startswith("error:") and not ds.is_digest(digest)
+
+
+class _Unreadable:
+    skipped = False
+    complexity = "moderate"
+
+    @property
+    def approach(self):                                     # a plan whose fields cannot be read
+        raise RuntimeError("approach unreadable")
+
+
+@pytest.mark.parametrize("plan", [_Plan(ordered_changes=5), _Unreadable()])
+def test_a_plan_whose_fields_cannot_be_read_has_no_digest_and_never_raises(plan):
+    from backend.core.ouroboros.governance.observability import determinism_substrate as ds
+    digest = pg.plan_sha256(plan)
+    assert digest.startswith("error:") and not ds.is_digest(digest)
+
+
+@pytest.mark.parametrize("domain", ["", "   ", None, 3])
+def test_a_domain_tag_is_a_non_empty_string(domain):
+    from backend.core.ouroboros.governance.observability import determinism_substrate as ds
+    assert ds.domain_hash(domain, {"a": 1}).startswith("error:ValueError")
+
+
+@pytest.mark.parametrize("value,ok", [("a" * 64, True), ("A" * 64, False), ("a" * 63, False),
+                                      ("g" * 64, False), ("error:x", False), (None, False)])
+def test_is_digest(value, ok):
+    from backend.core.ouroboros.governance.observability import determinism_substrate as ds
+    assert ds.is_digest(value) is ok
+
+
+async def test_an_undigestable_plan_is_unavailable_and_asks_nothing(controller, ledger, events):
+    d = await pg.ask(_Ctx(), _Plan(risk_factors=[float("nan")]), _settings(), lambda: False)
+    assert d.verdict is Verdict.UNAVAILABLE and "cannot be digested" in d.detail and d.plan_sha256 == ""
+    assert controller.snapshot_all() == [] and [k for k, _ in events] == ["plan.resolved"]
+
+
+async def test_the_digest_is_on_the_request_the_decision_the_ledger_and_the_spine(controller, ledger, events):
+    ctx, plan = _Ctx(provider_route="complex"), _Plan()
+    digest = pg.plan_sha256(plan)
+    asyncio.ensure_future(_soon(lambda: controller.reject(ctx.op_id, reason="no", reviewer="d")))
+    orch = _Orch()
+    await pg.run(orch, ctx, plan, False)
+    assert controller.snapshot(ctx.op_id)["plan_sha256"] == digest
+    (_, _, record), = orch.ledger
+    assert record["plan_sha256"] == digest
+    assert [(k, d["plan_sha256"]) for k, d in events] == [("plan.waiting", digest), ("plan.resolved", digest)]
+    assert events[1][1]["verdict"] == Verdict.REJECTED.value
+
+
+# -- seen on the spine: every waiting has its resolved (F3) ----------------------------------------------
+
+@pytest.fixture
+def events(monkeypatch):
+    """What the gate publishes, as (kind, data) -- through op_events' one seam."""
+    from backend.core.ouroboros.governance import op_events
+    seen: List[tuple] = []
+    monkeypatch.setattr(op_events, "_publish", lambda kind, op_id, say, data: seen.append((kind, data)) or True)
+    return seen
+
+
+def _kinds(events) -> List[str]:
+    return [k for k, _ in events]
+
+
+@pytest.mark.parametrize("act,verdict", [
+    (lambda c, op: c.approve(op, reviewer="d"), Verdict.APPROVED),
+    (lambda c, op: c.reject(op, reason="no", reviewer="d"), Verdict.REJECTED),
+    (lambda c, op: pg.note_cancel_requested(op), Verdict.CANCELLED),
+])
+async def test_a_decided_wait_is_waiting_then_resolved_once(controller, ledger, events, act, verdict):
+    ctx = _Ctx()
+    asyncio.ensure_future(_soon(lambda: act(controller, ctx.op_id)))
+    d = await asyncio.wait_for(pg.ask(ctx, _Plan(), _settings(decision_s=60, absent_s=60), lambda: False), 5)
+    assert d.verdict is verdict and _kinds(events) == ["plan.waiting", "plan.resolved"]
+    assert events[1][1]["verdict"] == verdict.value and events[1][1]["detail"] == d.detail
+
+
+@pytest.mark.parametrize("bounds,verdict", [(dict(decision_s=0.1, absent_s=30), Verdict.EXPIRED),
+                                            (dict(decision_s=30, absent_s=0.1), Verdict.DEFERRED)])
+async def test_a_wait_the_clock_ended_is_waiting_then_resolved_once(controller, ledger, events, bounds, verdict):
+    if verdict is Verdict.EXPIRED:
+        ledger.set_count(al.SOURCE_REPL, 1)
+    d = await pg.ask(_Ctx(), _Plan(), _settings(**bounds), lambda: False)
+    assert d.verdict is verdict and _kinds(events) == ["plan.waiting", "plan.resolved"]
+    assert events[1][1]["verdict"] == verdict.value
+
+
+async def test_a_wait_its_task_left_is_still_resolved(controller, ledger, events):
+    ctx = _Ctx()
+    task = asyncio.ensure_future(pg.ask(ctx, _Plan(), _settings(decision_s=60, absent_s=60), lambda: False))
+    await asyncio.sleep(0.05)
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert _kinds(events) == ["plan.waiting", "plan.resolved"]
+    resolved = events[1][1]
+    assert (resolved["verdict"], resolved["detail"]) == (Verdict.CANCELLED.value, pg.TASK_ENDED)
+    assert resolved["plan_sha256"] == pg.plan_sha256(_Plan())
+
+
+async def test_a_wait_that_faults_is_still_resolved(controller, ledger, events, monkeypatch):
+    async def broken(*a, **k):
+        raise RuntimeError("wait broke")
+    monkeypatch.setattr(pg, "_wait", broken)
+    d = await pg.ask(_Ctx(), _Plan(), _settings(), lambda: False)
+    assert d.verdict is Verdict.UNAVAILABLE and _kinds(events) == ["plan.waiting", "plan.resolved"]
+    assert "wait broke" in events[1][1]["detail"]
+
+
+@pytest.mark.parametrize("found,cancel,verdict", [
+    (None, False, Verdict.UNREADABLE_POLICY),            # nothing waited: the policy did not hold
+    ("settings", True, Verdict.CANCELLED),                # nothing waited: cancelled first
+])
+async def test_nobody_asked_is_resolved_alone(controller, ledger, events, found, cancel, verdict):
+    d = await pg.ask(_Ctx(), _Plan(), _settings() if found else None, lambda: cancel)
+    assert d.verdict is verdict and _kinds(events) == ["plan.resolved"]
+    assert events[0][1]["verdict"] == verdict.value and events[0][1]["plan_sha256"] == pg.plan_sha256(_Plan())
+
+
+async def test_a_request_that_fails_is_resolved_alone(controller, ledger, events, monkeypatch):
+    def broken(*a, **k):
+        raise RuntimeError("full")
+    monkeypatch.setattr(controller, "request_approval", broken)
+    d = await pg.ask(_Ctx(), _Plan(), _settings(), lambda: False)
+    assert d.verdict is Verdict.UNAVAILABLE and _kinds(events) == ["plan.resolved"]
+
+
+def test_an_unreadable_policy_and_a_controller_fault_are_told_apart():
+    assert Verdict.UNREADABLE_POLICY.value == "plan_policy_unreadable"
+    assert Verdict.UNAVAILABLE.value == "plan_review_unavailable"
+    assert not Decision(Verdict.UNREADABLE_POLICY).proceeds
+
+
+@pytest.mark.parametrize("verdict", [v for v in Verdict if v is not Verdict.APPROVED])
+def test_both_reason_tables_name_every_ending_that_does_not_proceed(verdict):
+    from backend.core.ouroboros.governance import execution_monitor_bridge as emb
+    from backend.core.ouroboros.governance import orchestrator as orch
+    assert emb._TERMINAL_REASON_TO_STATUS[verdict.value] == "FAILED"
+    assert orch._is_nonretryable_terminal(verdict.value)
+
+
+async def test_a_spine_that_breaks_never_touches_the_gate(controller, ledger, monkeypatch):
+    """The real op_events with a spine whose every call raises: the gate's
+    answer is the same, and nothing escapes."""
+    from backend.core import event_spine
+
+    class _Broken:
+        def __getattr__(self, name):
+            raise RuntimeError("spine broke")
+    monkeypatch.setattr(event_spine, "spine", lambda: _Broken())
+    ctx = _Ctx()
+    asyncio.ensure_future(_soon(lambda: controller.approve(ctx.op_id, reviewer="d")))
+    d = await pg.ask(ctx, _Plan(), _settings(), lambda: False)
+    assert d.proceeds and d.plan_sha256 == pg.plan_sha256(_Plan())
+
+
+async def test_no_spine_means_nothing_published_and_nothing_raised(controller, ledger, monkeypatch):
+    from backend.core import event_spine
+    from backend.core.ouroboros.governance import op_events
+    monkeypatch.setattr(event_spine, "spine", lambda: None)
+    assert op_events.plan_waiting(_Ctx(), "a" * 64) is False
+    assert op_events.plan_resolved(_Ctx(), Decision(Verdict.APPROVED)) is False
+
+
+def test_a_secret_in_what_a_person_said_never_reaches_the_plan_event(monkeypatch):
+    import types
+
+    from backend.core.ouroboros.governance import op_events, plan_gate
+    sent = []
+    monkeypatch.setattr(op_events, "_publish", lambda kind, op_id, say, data: sent.append((kind, data)) or True)
+    secret = "AKIA" + "Q7" * 8                                # shaped like a key, never one
+    said = plan_gate.Decision(plan_gate.Verdict.REJECTED, detail=f"wrong account, it used {secret}")
+    assert op_events.plan_resolved(types.SimpleNamespace(op_id="op-1"), said) is True
+    (kind, data), = sent
+    assert kind == "plan.resolved" and secret not in str(data) and "wrong account" in data["detail"]
+
+
+def test_a_plan_event_that_cannot_be_scrubbed_is_not_sent_and_nothing_is_raised(monkeypatch):
+    import types
+
+    from backend.core.ouroboros.governance import op_events, plan_gate
+    from backend.core.redaction import egress_redactor
+
+    def broken(_text):
+        raise RuntimeError("no redactor")
+    sent = []
+    monkeypatch.setattr(egress_redactor, "redact_text", broken)
+    monkeypatch.setattr(op_events, "_publish", lambda *a: sent.append(a) or True)
+    said = plan_gate.Decision(plan_gate.Verdict.REJECTED, detail="no")
+    assert op_events.plan_resolved(types.SimpleNamespace(op_id="op-1"), said) is False and sent == []

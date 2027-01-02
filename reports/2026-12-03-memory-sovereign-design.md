@@ -830,3 +830,63 @@ Every period, pattern, path and bound is in `footprint_watch.json` beside it. Pr
 - **Time to first token is already recorded.** `dw_ttft_observer` keeps it per model with a timestamp in `.jarvis/dw_ttft_observer.json`, for the DoubleWord and Claude lanes. The sampler now reads that file. No change to JARVIS was needed. Its limit: a rolling window per model, in one file that the kernel and O+V both rewrite, so a burst can lose samples.
 - **Garbage-collection time was "recorded" by code that could never work.** `pressure_aware_watchdog._gc_callback` read an `elapsed` value that Python's collector does not give, so no pause was ever detected. Branch `feat/gc-timing` replaces it with `backend/core/gc_timing.py`: one timer, read by a record file (`gc-pauses.jsonl`), by every stall dump, and by the pressure oracle. The sampler reads the record. Until that branch is merged, a capture says that no collection record was written, and RC9 stays **[inferred]**.
 - **First measurement (a fresh process, 1.5 million live objects):** one full collection took 0.288 s. The kernel's heap is not yet measured; this only shows the size of the effect is plausible for RC9.
+
+---
+
+## 13. O+V's own memory: the working plan (2027-01-01, main 3042586096)
+
+This section adds what the first live runs of O+V beside JARVIS showed. It changes none of the locks above. It names three parts the design did not spell out (the code map, asking before a load, giving memory back during a wait) and gives the order of work. Item-by-item status is in `reports/2026-12-09-status-checklist-and-l4-additions.md`.
+
+### 13.1 Measured on 2026-12-31 (recording of 10:32–10:50 PM, every JARVIS process)
+
+| Moment | JARVIS kernel | O+V and its children | Everything JARVIS runs |
+|---|---|---|---|
+| Settled, no job running (10:39 PM) | 2.24 GB | 2.71 GB | 5.31 GB |
+| Highest point, one job (10:45:45 PM) | 2.24 GB | 5.55 GB | 8.15 GB |
+| The target in this design | | | well under 1 GB when idle |
+
+- **The kernel does not shrink.** It stays at 2.24 GB with or without O+V, so O+V's work alone cannot reach the target. Phase A for the kernel is still needed.
+- **O+V used far more than it was allowed.** The memory authority let it start on 3.04 GB, and it reached 5.55 GB. After the start, only pressure on the whole Mac makes it give way; nothing holds it to its own figure (steps 7 and 10).
+- **What fills O+V** (estimates from the jumps in the 11:29 AM run the same day, which peaked near 5.2 GB):
+  - about 2.3 GB: the same small text model (`bge-small`) loaded again and again, because each caller built its own copy;
+  - about 0.7–1 GB: the code map, read whole into memory although it already lives on disk;
+  - about 0.8 GB: start-up, including a second text model (`MiniLM`) that brings in PyTorch, for a goal memory that held no records;
+  - 0.6 GB at 11:33:35 AM: not explained yet.
+- **The code map is also mostly wrong.** 145,928 of its 155,841 entries are tests and 2,221 are `backend`. None of its 323,912 call links points at a known entry. It has to be rebuilt correctly, not only moved.
+- **Sharing one text model works** (tests, not a live run): O+V's share fell from 940–955 MB to 47 MB, and the total from about 945 MB to about 395 MB.
+
+### 13.2 The six steps
+
+The numbers are those of the priority list in the checklist. Steps 1–4 (get one real job finished) come first, and 11–13 (more work) come after.
+
+**Step 5. Share one search model.** This is the "one embedder" lock. The helper is merged (#71458, #71466) and unused. Order: the voice side moves over first, then O+V's callers. O+V then never loads PyTorch or a text model itself, and an import test holds it to that.
+
+**Step 6. The code map in its own program** (`oracle_sibling`). *New here as a program of its own; the design only named it beside the embedder.*
+- It answers small questions (find a name, who calls it, what a change reaches) from the file on disk, with a size limit on every answer and a mark when an answer is cut short. The whole map is never held in memory.
+- It re-reads only files that changed, and restarts itself near a memory limit set in policy.
+- It closes after a quiet period or when memory is short, leaving 0 MB, no socket and no child process behind.
+- If it is missing or slow, O+V falls back to plain file search. It never stops O+V.
+- It loads no text model. Code search by meaning goes through step 5's helper, and stays off until the map is rebuilt.
+
+**Step 7. Ask before loading anything big.** *The kernel's loaders already ask (`may_load`); this extends the rule to O+V.*
+- Each big load in O+V states its measured cost and asks the one memory verdict first.
+- With no room, the work waits in the queue and says what it is waiting for. It does not fail, and it does not load anyway.
+- Loads that ask at the same moment are counted together, so two cannot both take the last of the room.
+
+**Step 8. Give memory back during a wait.** *New here.*
+- A call to Claude or DoubleWord can take minutes, and O+V holds everything it loaded while it does nothing.
+- Before the wait, the helpers nobody else is using may close, and what the job needs next is reloaded when the answer arrives.
+- Python rarely returns memory it has freed (13.1 and "How memory is actually given back"), so this works by closing helper programs, not by emptying caches. It needs steps 5 and 6 first.
+- It is worth doing only when the wait is longer than the reload. Both are measured, and the limit is policy.
+
+**Step 9. No memory when there is no work.** This is Tier 3 and Phase A item 7: O+V settles its money, saves its place, closes, and comes back for new work. It includes the fix for the 60-second quit, because a program that cannot close cleanly cannot go on standby.
+
+**Step 10. A memory limit every change must pass.** This is the kernel budget (lock 8) and the per-component merge bars. The limits come from a run made after steps 5–9, for JARVIS and O+V both, and a change that goes over one is not merged.
+
+### 13.3 How it is proven
+- Before and after, on the same jobs: O+V alone, each helper's highest point, all together, and after it goes quiet (0 MB for every helper).
+- With your usual apps open, because that is the real case. They are only observed, never touched.
+- The 0.6 GB jump is found, or still reported as unexplained.
+
+### 13.4 What would change the order
+If memory is what stops the first live job, steps 5–10 move ahead of it.

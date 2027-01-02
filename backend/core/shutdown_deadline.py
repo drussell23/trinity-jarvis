@@ -173,9 +173,26 @@ def get_deadline() -> Deadline:
         return _deadline
 
 
+def _tell_witness() -> None:
+    from backend.core import restart_landings
+    restart_landings.asked_to_stop()
+
+
+def _say_asked(tell: Callable[[], None] = _tell_witness) -> None:
+    """A stop was asked for: tell the witness of a boot on new code
+    (``restart_landings.asked_to_stop``). On a thread of its own: this may be
+    a signal handler, which must not touch a file, and the deadline's thread
+    must not wait on one. NEVER raises."""
+    try:
+        threading.Thread(target=tell, name="shutdown-asked", daemon=True).start()
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def arm(why: str, code: int) -> bool:
     """The process's deadline, begun for a shutdown (*why*) -- once; switched
     off by ``JARVIS_SHUTDOWN_DEADLINE_ENABLED=false``. NEVER raises."""
+    _say_asked()
     if not enabled():
         return False
     return get_deadline().arm(why, code)

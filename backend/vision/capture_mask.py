@@ -16,22 +16,21 @@ Exact masking, never a guess:
    covered where it was and where it went: the union of the two.
 2. The union, grown by the policy's padding, is projected into the
    picture's pixels by its :class:`CaptureGeometry` -- the one projection --
-   and painted out.
-3. Any doubt is a refusal: a field whose place cannot be read, a capture
-   whose geometry is unknown, a picture that cannot be redrawn. That picture
-   is not cleared (it stays on the Mac: the loop may still judge progress
-   with it), and it is not written to disk either.
+   and painted out by the one place that makes a picture fit to send
+   (``outgoing_picture``), at the size it was captured.
+3. Any doubt is a refusal: a field whose place cannot be read, or one typed
+   into while the picture was taken. That picture is not cleared (it stays on
+   the Mac: the loop may still judge progress with it), and it is not written
+   to disk either.
 
 A field the worker says is GONE is no longer on the screen: nothing of it to
 mask. One outside the picture: nothing to mask either.
 """
 from __future__ import annotations
 
-import asyncio
-import base64
-import io
 import logging
-from typing import Any, Awaitable, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from dataclasses import dataclass
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from backend.vision.capture_geometry import Box, CaptureGeometry, union
 
@@ -78,25 +77,6 @@ def plan(before: Sequence[Mapping[str, Any]], after: Sequence[Mapping[str, Any]]
     return boxes
 
 
-def paint(png_b64: str, boxes: Sequence[Box]) -> Optional[str]:
-    """*png_b64* with *boxes* filled black, as base64 PNG; None when it
-    cannot be redrawn. CPU work: call it off the loop."""
-    try:
-        from PIL import Image, ImageDraw
-        image = Image.open(io.BytesIO(base64.b64decode(png_b64)))
-        image.load()
-        if image.mode not in ("RGB", "RGBA", "L"):
-            image = image.convert("RGB")
-        draw = ImageDraw.Draw(image)
-        for left, top, right, bottom in boxes:
-            draw.rectangle((left, top, right - 1, bottom - 1), fill=0 if image.mode == "L" else (0, 0, 0))
-        buffer = io.BytesIO()
-        image.save(buffer, format="PNG")
-        return base64.b64encode(buffer.getvalue()).decode("ascii")
-    except Exception:  # noqa: BLE001 -- an unredrawable picture is not cleared
-        return None
-
-
 #: The reading for a field that could not be kept when its secret was typed:
 #: where it is can never be told, so no picture is cleared while it lasts.
 _UNLOCATED = {"ok": False, "error": "the field was not kept when the secret was typed"}
@@ -107,44 +87,39 @@ async def _read_all(fields: Sequence[Any]) -> List[Dict[str, Any]]:
     return [await cursor_free.pinned(field.pin) if field.pin else dict(_UNLOCATED) for field in fields]
 
 
-async def capture(take: Callable[[], Awaitable[Optional[str]]],
-                  geometry_of: Callable[[], Optional[CaptureGeometry]]) -> Tuple[Optional[str], bool]:
-    """Take a picture through *take* (base64 PNG) and say whether it is
-    cleared to leave: ``(picture, cleared)``. With no tainted field it is
-    cleared as taken; with one, bracketed by the field reads and masked, or
-    -- when that cannot be done exactly -- returned as taken and NOT cleared.
-    *geometry_of* is asked after the capture (its scale is the capture's)."""
-    from backend.core import secret_vault, tainted_fields
+@dataclass(frozen=True)
+class Before:
+    """The fields a secret was typed into, and where each was before the picture was taken."""
+    fields: Tuple[Any, ...]
+    readings: Tuple[Mapping[str, Any], ...]
 
-    fields = tainted_fields.active()
-    if not fields:
-        picture = await take()
-        if picture:
-            secret_vault.clear_frame(picture)
-        return picture, bool(picture)
-    before = await _read_all(fields)
-    picture = await take()
-    if not picture:
-        return picture, False
-    after = await _read_all(fields)
-    for field, reading in zip(fields, after):
+
+async def before() -> Before:
+    from backend.core import tainted_fields
+    fields = tuple(tainted_fields.active())
+    return Before(fields, tuple(await _read_all(fields)))
+
+
+async def after(seen: Before, place: CaptureGeometry) -> Optional[List[Box]]:
+    """What to paint out of the picture at *place*, taken since :func:`before`: every such field,
+    where it was and where it is. None when any of them cannot be told: the picture is not cleared."""
+    from backend.core import tainted_fields
+
+    if any(field not in seen.fields for field in tainted_fields.active()):
+        return None                                      # typed into while the picture was taken
+    if not seen.fields:
+        return []
+    readings = await _read_all(seen.fields)
+    for field, reading in zip(seen.fields, readings):
         tainted_fields.observed(field, reading)          # gone or emptied: released; still there: renewed
     try:
-        pad = padding_points()
+        boxes = plan(seen.readings, readings, place, padding_points())
     except (OSError, ValueError) as exc:
         logger.warning("[CaptureMask] no padding in the policy (%s): the picture is not cleared", exc)
-        return picture, False
-    boxes = plan(before, after, geometry_of(), pad)
+        return None
     if boxes is None:
         logger.info("[CaptureMask] a tainted field's place could not be told: the picture is not cleared")
-        return picture, False
-    masked = await asyncio.to_thread(paint, picture, boxes) if boxes else picture
-    if masked is None:
-        logger.info("[CaptureMask] the picture could not be redrawn: it is not cleared")
-        return picture, False
-    secret_vault.clear_frame(masked)
-    logger.info("[CaptureMask] %d field(s) masked out of the picture", len(boxes))
-    return masked, True
+    return boxes
 
 
-__all__ = ["capture", "paint", "padding_points", "plan"]
+__all__ = ["Before", "after", "before", "padding_points", "plan"]

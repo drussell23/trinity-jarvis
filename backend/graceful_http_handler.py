@@ -13,6 +13,10 @@ import asyncio
 from functools import wraps
 import psutil
 import numpy as np
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
 
@@ -161,7 +165,7 @@ class GracefulResponseHandler:
         features[9] = len(self.error_history) / 100.0
         
         # System state
-        features[10] = psutil.cpu_percent() / 100.0
+        features[10] = machine_cpu_percent() / 100.0
         features[11] = psutil.virtual_memory().percent / 100.0
         features[12] = time.time() % 86400 / 86400.0  # Time of day
         

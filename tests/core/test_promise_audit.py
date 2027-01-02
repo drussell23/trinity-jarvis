@@ -402,18 +402,18 @@ def test_the_question_is_a_system_message_then_the_turns_as_they_were_said():
 
 
 def test_a_verdict_carries_every_field_and_reads_back_as_it_was_kept():
-    trace = {"session": "run-z", "spans": [{"name": "step.watch_and_alert"}],
+    trace = {"session": "run-z", "ref": "v-7", "spans": [{"name": "step.watch_and_alert"}],
              "acts": [{"action": "watch_and_alert", "ok": False}, "junk", {"action": "look_at_screen", "ok": True}]}
     row = pa.verdict({"id": 4, "at": T0, "command_id": "c4"}, trace, pa.READ, {"later": 2}, served_by="local",
                      now=T0 + 9)
     assert row == {"schema": "promise_audit.1", "at": T0, "checked_at": T0 + 9, "session": "run-z", "turn": 4,
-                   "turn_id": "c4", "state": "read", "promised": {"ongoing": 0, "later": 2},
+                   "turn_id": "c4", "ref": "v-7", "state": "read", "promised": {"ongoing": 0, "later": 2},
                    "acted": ["look_at_screen", "watch_and_alert"], "failed": ["watch_and_alert"], "continuing": [],
                    "traced": True, "backed": False, "served_by": "local"}
     back = pa.structure(row)
     assert back == {k: row[k] for k in back} and set(back) == set(row) - {"schema", "checked_at", "served_by"}
     bare = pa.structure({"schema": pa.SCHEMA, "turn": 1})
-    assert bare == {"at": 0.0, "session": "", "turn": 1, "turn_id": "", "state": "", "promised": {"ongoing": 0,
+    assert bare == {"at": 0.0, "session": "", "turn": 1, "turn_id": "", "ref": None, "state": "", "promised": {"ongoing": 0,
                     "later": 0}, "acted": [], "failed": [], "continuing": [], "traced": False, "backed": None}
 
 
@@ -544,7 +544,7 @@ def test_the_process_auditor_starts_on_the_loop_is_found_and_closes(monkeypatch)
 def test_what_the_module_offers_is_there():
     assert set(pa.__all__) == {"CALLER", "KINDS", "LATER", "OMITTED", "ONGOING", "PromiseAuditor", "READ", "SCHEMA",
                                "SILENT", "STATES", "UNREAD", "close_auditor", "enabled", "get_auditor", "ledger_path",
-                               "payload", "records", "structure", "validate", "verdict", "wake"}
+                               "as_meant", "payload", "records", "structure", "validate", "verdict", "wake"}
     assert all(hasattr(pa, name) for name in pa.__all__)
 
 
@@ -695,3 +695,43 @@ def test_a_sense_reads_its_ledger_and_says_each_finding_plainly(monkeypatch):
     assert "said it was still at something after its reply" in ps.describe(ongoing[0])
     assert set(ps.__all__) == {"PromiseSense", "UNBACKED", "clusters", "describe", "policy"}
     assert ps.UNBACKED == "unbacked"
+
+
+# ------------------------------------------------------------------ the watchdog's line
+CUE = "Still working on that."
+TRACE_CUE = dict(TRACE_LOOK, feedback=[{"stage": "working", "said": True, "text": CUE}])
+
+
+def test_the_line_said_while_a_step_was_running_is_no_promise(tmp_path, monkeypatch):
+    """Live 2026-12-31 22:35: the cue was true when it was said, 1.8 s into a 5 s look; read as the
+    end of the reply it was a promise nothing backed."""
+    brain = Brain({"promises": [{"turn_id": 7, "kind": "ongoing", "quote": CUE}]})
+    turns = [dict(live_turns()[0], reply=f"{CUE} No, I couldn't see your screen.")]
+    ex = auditor(tmp_path, Memory(turns), brain, monkeypatch, {"c7": TRACE_CUE})
+    assert go(ex.step())[0] == "audited"
+    assert brain.asked[0]["turns"] == [{"turn_id": 7, "jarvis_said": "No, I couldn't see your screen."}]
+    [row] = pa.records(tmp_path / "promise.jsonl")
+    assert row["promised"] == {"ongoing": 0, "later": 0} and row["backed"] is None
+
+
+def test_a_reply_that_was_only_that_line_is_silent(tmp_path, monkeypatch):
+    ex = auditor(tmp_path, Memory([dict(live_turns()[0], reply=CUE)]), Brain(), monkeypatch, {"c7": TRACE_CUE})
+    assert go(ex.step())[0] == "audited"
+    assert [r["state"] for r in pa.records(tmp_path / "promise.jsonl")] == ["silent"]
+
+
+@pytest.mark.parametrize("feedback", [
+    [], [{"stage": "working", "said": False, "text": CUE}], [{"stage": "hedge", "said": True, "text": CUE}],
+    [{"stage": "working", "said": True}], ["not a cue"]])
+def test_only_the_watchdogs_said_line_is_taken_out_and_once(feedback):
+    turn = {"id": 7, "reply": f"{CUE} {CUE}"}
+    assert pa.as_meant(turn, {"feedback": feedback}) == turn and pa.as_meant(turn, None) == turn
+    assert pa.as_meant(turn, TRACE_CUE)["reply"] == CUE
+
+
+def test_a_turn_with_no_reply_or_no_command_reads_as_nothing(tmp_path, monkeypatch):
+    asked = []
+    ex = auditor(tmp_path, Memory([]), Brain(), monkeypatch)
+    monkeypatch.setattr(pa, "_traces", lambda ids: asked.append(ids) or {})
+    turns, traces = go(ex._as_meant([{"id": 1, "reply": None, "command_id": None}]))
+    assert asked == [[""]] and traces == {} and turns[0]["reply"] == ""

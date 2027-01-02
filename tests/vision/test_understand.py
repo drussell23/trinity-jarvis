@@ -13,7 +13,10 @@ import numpy as np
 import pytest
 
 from backend.core.ouroboros.governance.sense_baseline import P2Quantile
+from backend.vision import outgoing_picture
 from backend.vision.understand import bracket, crops, engine, flow, hedge, lanes, settle, spend
+from tests.support import painted_stand_in
+from tests.support.painted_stand_in import painted
 
 
 class Clock:
@@ -392,6 +395,12 @@ def test_a_failed_primary_does_not_teach_its_tail():
     assert run(go()) == 0
 
 
+@pytest.fixture(autouse=True)
+def the_way_out(monkeypatch):
+    """The one way out stood in: what the pipeline shows now, nothing in it private."""
+    monkeypatch.setattr(outgoing_picture, "of", painted_stand_in.of)
+
+
 # -- crops ----------------------------------------------------------------------------------------
 
 CROPS = crops.Settings(small_crop_retina_pt=24.0, ocr_confidence_retina_threshold=0.6, max_crops=2, jpeg_quality=80)
@@ -414,7 +423,7 @@ def test_a_crop_goes_at_points_unless_it_is_short_or_unsure():
 def test_crops_are_cut_where_the_frame_changed_and_scaled_to_points():
     frame = np.zeros((300, 400, 3), dtype=np.uint8)
     frame[100:200, 100:300] = 255
-    cut = crops.cut(frame, [(100, 100, 300, 200), (0, 0, 40, 20)], 2.0, CROPS)
+    cut = crops.cut(painted(frame), [(100, 100, 300, 200), (0, 0, 40, 20)], 2.0, CROPS)
     assert [c.resolution for c in cut] == [crops.POINTS, crops.PIXELS]
     assert cut[0].size == (100, 50) and jpeg_size(cut[0].jpeg) == (100, 50)
     assert cut[0].box_pt == (50.0, 50.0, 150.0, 100.0) and cut[1].size == (40, 20)
@@ -422,9 +431,23 @@ def test_crops_are_cut_where_the_frame_changed_and_scaled_to_points():
 
 def test_more_regions_than_allowed_go_as_the_one_box_that_holds_them():
     frame = np.zeros((300, 400, 3), dtype=np.uint8)
-    cut = crops.cut(frame, [(0, 0, 10, 60), (100, 0, 110, 60), (200, 0, 210, 60)], 1.0, CROPS)
+    cut = crops.cut(painted(frame), [(0, 0, 10, 60), (100, 0, 110, 60), (200, 0, 210, 60)], 1.0, CROPS)
     assert [c.box_px for c in cut] == [(0, 0, 210, 60)]
-    assert crops.cut(frame, [(5, 5, 5, 9)], 1.0, CROPS) == []
+    assert crops.cut(painted(frame), [(5, 5, 5, 9)], 1.0, CROPS) == []
+
+
+def test_a_thin_change_keeps_a_pixel_a_flat_one_is_dropped_and_an_unread_scale_is_one_to_one():
+    frame = painted(np.zeros((300, 400, 3), dtype=np.uint8))
+    [thin] = crops.cut(frame, [(0, 0, 1, 200)], 4.0, CROPS)
+    assert thin.size == (1, 50)
+    [line] = crops.cut(frame, [(0, 0, 200, 1)], 4.0, crops.Settings(0.0, 0.6, 2, 80))
+    assert line.size == (50, 1)
+    assert crops.cut(frame, [(5, 5, 9, 5)], 1.0, CROPS) == [] and len(crops.cut(frame, [(0, 50, 10, 60)], 1.0, CROPS)) == 1
+    for unread in (0.0, -1.0):
+        [whole] = crops.cut(frame, [(1, 2, 101, 202)], unread, CROPS)
+        assert whole.box_pt == (1.0, 2.0, 101.0, 202.0) and whole.size == (100, 200)
+    [half] = crops.cut(frame, [(0, 0, 100, 100)], 0.5, CROPS)            # a scale under one is still a scale
+    assert half.box_pt == (0.0, 0.0, 200.0, 200.0)
 
 
 def test_the_retina_bounds_are_the_locks_own_keys():
@@ -486,6 +509,9 @@ class Target:
         self.sheet = sheet or (lambda n: False)
         self.before_read = before_read
         self.reads = 0
+
+    async def picture(self, stream):
+        return await outgoing_picture.of(stream)
 
     async def read(self):
         from backend.core.frame_gate import FrameFacts
@@ -894,7 +920,16 @@ def test_the_shipped_policy_gives_every_bound_and_ships_shut():
     assert b.look.primary["via"] == "claude" and b.look.second["via"] == "doubleword"
     assert engine.terms_verified() is False
     from backend.core.frame_gate import profile_of
-    assert profile_of(engine.CALLER)[0] == "strict"
+    assert profile_of(engine.CALLER)[0] == "strict_sent"
+
+
+def test_sight_is_declared_to_the_screen_gate_by_its_own_name_and_gets_every_check():
+    """An unnamed caller gets the default, which is strict too: the resolved rule alone would
+    still hold with the policy's ``callers`` line deleted. The name itself must be there."""
+    from backend.core import frame_gate
+    gate = frame_gate._gate()
+    assert engine.CALLER == "sight_understand" and engine.CALLER in gate.callers     # never the default
+    assert gate.callers[engine.CALLER] == frame_gate.profile_of(engine.CALLER)[0] == "strict_sent"
 
 
 def test_a_path_that_raises_or_hangs_is_an_answer_never_an_exception(monkeypatch):
@@ -919,8 +954,43 @@ def test_a_stage_without_its_pipeline_cannot_prove_the_picture_held_still_and_se
         stage.seen(frame(1))
         await settle_down(stage)
         await stage.close()
-        return calls, stage.counts["refused"], stage.counts["refused_toctou_frame_changed"]
+        return calls, stage.counts["refused"], stage.counts["refused_stream_unreadable"]
     assert run(go()) == ([], 1, 1)
+
+
+def after_one_change(target, *frames):
+    """What a stage asked and counted once each of *frames* was seen in turn; *target* gets the pipeline."""
+    async def go():
+        calls = []
+        stage = engine.Understand(target, bounds(), spent=Ledger(),
+                                  ask=asker({"claude": (0, "x"), "doubleword": (0, "x")}, calls))
+        target.pipe = Pipeline()
+        stage.attach(target.pipe)
+        for one in frames:
+            await target.pipe.keep(one)
+            await settle_down(stage)
+        await stage.close()
+        return calls, stage.counts
+    return run(go())
+
+
+def test_a_change_with_nothing_to_cut_is_neither_asked_about_nor_refused(caplog):
+    calls, counts = after_one_change(Target(), frame(1, regions=((5, 5, 5, 9),)))
+    assert calls == [] and counts["refused"] == 0 and not [r for r in caplog.records if r.exc_info]
+
+
+def test_a_stream_that_ends_while_the_crops_are_checked_sends_nothing():
+    def ended(read):
+        if read == 2:
+            target.pipe.latest_frame = None
+    target = Target(before_read=ended)
+    calls, counts = after_one_change(target, frame(1))
+    assert calls == [] and counts["toctou_retries"] == 1 and counts["refused_stream_unreadable"] == 1
+
+
+def test_every_refusal_is_counted_under_its_reason():
+    calls, counts = after_one_change(Target(secure=True), frame(1), frame(2))
+    assert calls == [] and counts["refused"] == counts["refused_secure_text_field"] == 2
 
 
 def test_drained_is_the_stages_own_word_and_halt_stops_everything():
@@ -994,3 +1064,19 @@ def test_a_primary_that_timed_out_still_teaches_its_tail_and_a_refusal_does_not(
         await h.ask(lambda: asyncio.sleep(0, answer("", "auth")), lambda: asyncio.sleep(0, answer("dw")))
         return learned, h.tail.count
     assert run(go()) == ((1, 6.0), 1)
+
+
+def test_no_picture_to_send_ends_the_look_without_a_fault(monkeypatch, caplog):
+    async def none(_stream):
+        raise outgoing_picture.NoPicture("screen_changed")
+    monkeypatch.setattr(outgoing_picture, "of", none)
+    calls, counts = after_one_change(Target(), frame(1))
+    assert calls == [] and counts["refused_screen_changed"] == 1 and not [r for r in caplog.records if r.exc_info]
+
+
+def test_a_windows_picture_is_the_one_way_outs(monkeypatch):
+    async def of(stream):
+        return ("painted", stream)
+    monkeypatch.setattr(outgoing_picture, "of", of)
+    window = engine.WindowTarget(1, 2, "com.apple.TextEdit", 1.0)
+    assert run(window.picture("stream")) == ("painted", "stream")

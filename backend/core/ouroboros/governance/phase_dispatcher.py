@@ -85,6 +85,7 @@ import time
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Callable, Dict, Optional
 
+from backend.core.ouroboros.governance.ledger import OperationState
 from backend.core.ouroboros.governance.op_context import (
     PHASE_TRANSITIONS,
     TERMINAL_PHASES,
@@ -794,11 +795,47 @@ async def _run_in_scope(runner: PhaseRunner, ctx: OperationContext, phase: Opera
         cost_governor.leave_scope(token)
 
 
+#: Why an operation ended that a shutdown stopped between two phases.
+SHUTDOWN_SUSPEND = "shutdown_suspend"
+
+
+async def _suspended_by_shutdown(
+    orchestrator: Any, ctx: OperationContext, phase: OperationPhase,
+) -> Optional[OperationContext]:
+    """A terminal ctx when O+V was asked to end and *phase* would start new
+    work; None to go on. What was applied is still verified.
+
+    The signal's own checkpoint (``fsm_checkpoint.capture_inflight``) saves an
+    operation but does not stop it: on 2026-12-31 one saved at 22:46:41 went
+    on through two phases to a paid call. It is saved again here, as far as
+    it came; one that cannot be saved stops too, for the process is ending."""
+    from backend.core.ouroboros.governance import cooperative_shutdown, fsm_checkpoint
+    if phase in _TERMINAL_PHASES or phase in DISPATCHER_INTERNAL_ONLY_PHASES \
+            or not cooperative_shutdown.is_requested():
+        return None
+    try:
+        saved = await asyncio.to_thread(fsm_checkpoint.capture_single_op, ctx, phase=phase.name,
+                                        reason=cooperative_shutdown.reason())
+    except Exception:  # noqa: BLE001
+        logger.warning("[PhaseDispatcher] op=%s not saved before %s", ctx.op_id, phase.name, exc_info=True)
+        saved = None
+    logger.info("[PhaseDispatcher] op=%s stops before %s: O+V is ending (%s)", ctx.op_id, phase.name,
+                "saved" if saved else "not saved")
+    ctx = ctx.advance(OperationPhase.CANCELLED, terminal_reason_code=SHUTDOWN_SUSPEND)
+    try:
+        await orchestrator._record_ledger(ctx, OperationState.FAILED, {
+            "reason": SHUTDOWN_SUSPEND, "before": phase.name, "saved": bool(saved)})
+    except Exception:  # noqa: BLE001
+        logger.debug("[PhaseDispatcher] the suspend was not recorded", exc_info=True)
+    return ctx
+
+
 async def _gate_before(
     orchestrator: Any, ctx: OperationContext, phase: OperationPhase, pctx: PhaseContext,
 ) -> Optional[OperationContext]:
     """The gates asked before *phase* starts; a terminal ctx when one ends the op.
 
+    0. **The shutdown** (:func:`_suspended_by_shutdown`): none starts while O+V ends.
     1. **The rung** (``proactive_mode.PHASE_NEEDS``), before every phase it
        gates: a phase the operator's dial does not allow is refused before it
        runs, so a vetoed op makes no paid call (capture 3: $0.2469 spent on an
@@ -811,6 +848,9 @@ async def _gate_before(
 
     Fail-safe FORWARD on any gate error: a gate exception never blocks a real
     candidate (mandate 4)."""
+    suspended = await _suspended_by_shutdown(orchestrator, ctx, phase)
+    if suspended is not None:
+        return suspended
     try:
         vetoed = await orchestrator._maybe_complete_mode_veto(ctx, phase.name, pctx.generation)
     except Exception:  # noqa: BLE001 — fail-safe forward

@@ -35,9 +35,24 @@ WHAT
   (:func:`note_cancel_requested`), which ends the wait as CANCELLED: the
   plan was never judged, so it is never a rejection.
 
+* **An answer is about one plan.** Every plan asked about carries its
+  :func:`plan_sha256` -- the canonical digest of what it says, under the
+  domain tag ``jarvis.plan.v1`` -- on the controller's request, the
+  decision, the ledger record and the spine. A request of the same
+  operation still pending about a DIFFERENT plan is withdrawn and the new
+  plan asked: an approval never carries over to a plan nobody saw. A plan
+  that cannot be digested is refused (UNAVAILABLE).
+* **Seen on the spine.** ``plan.waiting`` when a person is asked, and one
+  ``plan.resolved`` for every plan that needed a person -- after a
+  ``plan.waiting`` however the wait ends (an answer, the clock, a cancel,
+  the operation's task ending, a fault), and alone when nobody was asked
+  (the policy did not hold, a cancel came first, the request failed): no
+  approval is ever left showing as pending.
+
 Every bound is the policy's (``plan_approval``). A policy that does not hold
-refuses every plan that needs a person (UNAVAILABLE): a gate that cannot
-know its bounds does less, never more. Python 3.9+.
+refuses every plan that needs a person (UNREADABLE_POLICY, distinct from a
+controller fault, UNAVAILABLE): a gate that cannot know its bounds does
+less, never more. Python 3.9+.
 """
 from __future__ import annotations
 
@@ -59,7 +74,8 @@ class Verdict(str, enum.Enum):
     EXPIRED = "plan_approval_expired"
     DEFERRED = "deferred_approval_channel"
     CANCELLED = "user_cancelled"
-    UNAVAILABLE = "plan_review_unavailable"
+    UNAVAILABLE = "plan_review_unavailable"           # the controller (or the plan's digest) failed
+    UNREADABLE_POLICY = "plan_policy_unreadable"      # the plan_approval policy does not hold
 
 
 @dataclass(frozen=True)
@@ -71,6 +87,7 @@ class Decision:
     approver: str = ""
     reason: str = ""            # a rejection's reason, as the person gave it
     provenance: str = "unstated"
+    plan_sha256: str = ""       # the digest of the plan decided (:func:`plan_sha256`)
 
     @property
     def proceeds(self) -> bool:
@@ -172,18 +189,68 @@ def _complexities(ctx: Any, plan: Any) -> FrozenSet[str]:
                      for obj, attr in ((ctx, "task_complexity"), (plan, "complexity"))) - {""}
 
 
+def _lands_by_itself(ctx: Any) -> bool:
+    """Whether what *ctx* writes needs nobody at the end (``self_landing``):
+    its plan then needs nobody either (operator, 2026-12-31)."""
+    from backend.core.ouroboros.governance import self_landing
+    return self_landing.lands_by_itself(getattr(ctx, "target_files", ()) or ())
+
+
 def needs_person(ctx: Any, plan: Any, required_now: bool, found: Optional[Settings]) -> bool:
     """Whether *plan* must be approved by a person before GENERATE: a posture
     that requires plan review, plan mode, or the policy's routes and
-    complexities. With no policy, only the first two are known."""
+    complexities -- the last two not for work the engine lands by itself. With no policy, only the first two are known."""
     if plan is None or getattr(plan, "skipped", True):
         return False
     if required_now or _plan_mode(ctx):
         return True
-    if found is None or not found.enabled:
+    if found is None or not found.enabled or _lands_by_itself(ctx):
         return False
     route = str(getattr(ctx, "provider_route", "") or "").strip().lower()
     return route in found.routes or bool(_complexities(ctx, plan) & found.complexities)
+
+
+#: The domain tag of a plan's digest: a digest made for a plan never stands for anything else.
+PLAN_DOMAIN = "jarvis.plan.v1"
+
+
+def _declared_schema(plan: Any) -> str:
+    """The schema the plan says it follows (its ``plan_json``), else the
+    planner's own: a plan of another schema is another plan."""
+    import json
+    try:
+        declared = json.loads(getattr(plan, "plan_json", "") or "").get("schema_version")
+    except Exception:  # noqa: BLE001 -- unparsed or not an object: the planner's schema
+        declared = None
+    if isinstance(declared, str) and declared:
+        return declared
+    from backend.core.ouroboros.governance.plan_generator import _PLAN_SCHEMA_VERSION
+    return _PLAN_SCHEMA_VERSION
+
+
+def semantic(plan: Any) -> Dict[str, Any]:
+    """What *plan* says, and nothing about how or when it was made: no
+    timing, no model, no rendering (``plan_json`` is the model's text; its
+    content is these fields). What a person approves, and what is digested."""
+    return {"schema_version": _declared_schema(plan),
+            "approach": getattr(plan, "approach", "") or "",
+            "complexity": getattr(plan, "complexity", "") or "",
+            "ordered_changes": list(getattr(plan, "ordered_changes", ()) or ()),
+            "risk_factors": list(getattr(plan, "risk_factors", ()) or ()),
+            "test_strategy": getattr(plan, "test_strategy", "") or "",
+            "architectural_notes": getattr(plan, "architectural_notes", "") or ""}
+
+
+def plan_sha256(plan: Any) -> str:
+    """The digest of *plan*: the canonical JSON of :func:`semantic` under
+    :data:`PLAN_DOMAIN` (``determinism_substrate.domain_hash``, the one
+    serializer a signed approval's ``payload_sha256`` is checked with).
+    ``"error:<reason>"`` when it cannot be made. NEVER raises."""
+    from backend.core.ouroboros.governance.observability.determinism_substrate import domain_hash
+    try:
+        return domain_hash(PLAN_DOMAIN, semantic(plan))
+    except Exception as exc:  # noqa: BLE001
+        return f"error:{type(exc).__name__}:{exc}"[:200]
 
 
 def payload(ctx: Any, plan: Any) -> Dict[str, Any]:
@@ -192,13 +259,8 @@ def payload(ctx: Any, plan: Any) -> Dict[str, Any]:
         markdown = plan.to_prompt_section()
     except Exception:  # noqa: BLE001
         markdown = getattr(plan, "plan_json", "") or "(no plan)"
-    return {"markdown": markdown, "description": getattr(ctx, "description", "") or "",
-            "target_files": list(getattr(ctx, "target_files", ()) or ()),
-            "approach": getattr(plan, "approach", "") or "",
-            "complexity": getattr(plan, "complexity", "") or "",
-            "ordered_changes": list(getattr(plan, "ordered_changes", ()) or ()),
-            "risk_factors": list(getattr(plan, "risk_factors", ()) or ()),
-            "test_strategy": getattr(plan, "test_strategy", "") or ""}
+    return dict(semantic(plan), markdown=markdown, description=getattr(ctx, "description", "") or "",
+                target_files=list(getattr(ctx, "target_files", ()) or ()))
 
 
 # -- the wait -----------------------------------------------------------------------------------------------
@@ -252,19 +314,28 @@ def _close(controller: Any, op_id: str, verdict: Verdict, reason: str) -> bool:
         return False
 
 
-def _register(controller: Any, ctx: Any, plan: Any, found: Settings) -> Any:
-    """Ask *controller* for a decision on *plan*; the future its answer
-    resolves. Asked once per operation: a request of the same operation
-    still pending is the same question, and its answer is awaited."""
+def _register(controller: Any, ctx: Any, plan: Any, found: Settings, digest: str) -> Any:
+    """Ask *controller* for a decision on *plan* (digest *digest*); the
+    future its answer resolves. Asked once per operation: a request of the
+    same operation still pending about the same plan is the same question,
+    and its answer is awaited; one about another plan is withdrawn first."""
     import asyncio
     from backend.core.ouroboros.governance.plan_approval import PlanApprovalStateError
     op_id = str(ctx.op_id)
+
+    def request() -> Any:
+        return controller.request_approval(op_id, payload(ctx, plan), timeout_s=found.wall_ceiling_s,
+                                           plan_sha256=digest)
     try:
-        return controller.request_approval(op_id, payload(ctx, plan), timeout_s=found.wall_ceiling_s)
+        return request()
     except PlanApprovalStateError:
-        if controller.snapshot(op_id) is None:
+        pending = controller.snapshot(op_id)
+        if pending is None:
             raise
-        return asyncio.ensure_future(controller.await_outcome(op_id))
+        if pending.get("plan_sha256") == digest:
+            return asyncio.ensure_future(controller.await_outcome(op_id))
+    controller.cancel(op_id, reason="superseded by a new plan")
+    return request()
 
 
 async def _wait(controller: Any, op_id: str, answer: Any, found: Settings) -> Decision:
@@ -288,21 +359,50 @@ async def _wait(controller: Any, op_id: str, answer: Any, found: Settings) -> De
     return Decision(verdict, detail=f"{waited.reason} after {waited.attended_s:.0f} attended s")
 
 
-async def ask(ctx: Any, plan: Any, found: Optional[Settings],
-              cancel_requested: Callable[[], bool]) -> Decision:
-    """Ask a person to approve *plan* and wait for the answer (module
-    docstring). NEVER raises but for a cancellation of the caller's task."""
+async def _decide(ctx: Any, plan: Any, found: Optional[Settings], cancel_requested: Callable[[], bool],
+                  digest: str) -> Decision:
+    """:func:`ask`'s decision, before its digest is stamped on it."""
+    from backend.core.ouroboros.governance import op_events
+    from backend.core.ouroboros.governance.observability.determinism_substrate import is_digest
     if found is None:
-        return Decision(Verdict.UNAVAILABLE, detail=f"the {SECTION} policy does not hold")
+        return Decision(Verdict.UNREADABLE_POLICY, detail=f"the {SECTION} policy does not hold")
+    if not is_digest(digest):
+        return Decision(Verdict.UNAVAILABLE, detail=f"the plan cannot be digested ({digest})"[:200])
     if cancel_requested():
         return Decision(Verdict.CANCELLED, detail="cancelled before its plan was asked")
     from backend.core.ouroboros.governance.plan_approval import get_default_controller
     controller, op_id = get_default_controller(), str(ctx.op_id)
     try:
-        return await _wait(controller, op_id, _register(controller, ctx, plan, found), found)
+        answer = _register(controller, ctx, plan, found, digest)
+        op_events.plan_waiting(ctx, digest)
+        return await _wait(controller, op_id, answer, found)
     except Exception as exc:  # noqa: BLE001 -- a gate that fails holds the operation back
         logger.warning("[PlanGate] %s: the plan could not be asked (%s): the operation ends", op_id, exc)
         return Decision(Verdict.UNAVAILABLE, detail=f"{type(exc).__name__}: {exc}"[:200])
+
+
+#: How a wait the operation's own task left (it was cancelled) is said.
+TASK_ENDED = "the operation's task ended while its plan waited"
+
+
+async def ask(ctx: Any, plan: Any, found: Optional[Settings],
+              cancel_requested: Callable[[], bool]) -> Decision:
+    """Ask a person to approve *plan* and wait for the answer (module
+    docstring); one ``plan.resolved`` however it ends. NEVER raises but for
+    a cancellation of the caller's task."""
+    import dataclasses
+    from backend.core.ouroboros.governance import op_events
+    from backend.core.ouroboros.governance.observability.determinism_substrate import is_digest
+    digest = plan_sha256(plan)
+    stamped = digest if is_digest(digest) else ""
+    decided: Optional[Decision] = None
+    try:
+        decided = dataclasses.replace(await _decide(ctx, plan, found, cancel_requested, digest),
+                                      plan_sha256=stamped)
+        return decided
+    finally:
+        op_events.plan_resolved(ctx, decided or Decision(Verdict.CANCELLED, detail=TASK_ENDED,
+                                                         plan_sha256=stamped))
 
 
 def note_cancel_requested(op_id: str) -> None:
@@ -364,7 +464,7 @@ async def conclude(orch: Any, ctx: Any, decision: Decision, plan: Any) -> Any:
     from backend.core.ouroboros.governance.ledger import OperationState
     verdict = decision.verdict
     ctx = ctx.advance(_terminal_phase(verdict), terminal_reason_code=verdict.value)
-    record = {"reason": verdict.value, "detail": decision.detail[:200]}
+    record = {"reason": verdict.value, "detail": decision.detail[:200], "plan_sha256": decision.plan_sha256}
     if verdict is Verdict.REJECTED:
         record.update(approver=decision.approver, rejection_reason=decision.reason,
                       plan_complexity=str(getattr(plan, "complexity", "") or ""))
@@ -400,6 +500,7 @@ async def run(orch: Any, ctx: Any, plan: Any, required_now: bool) -> Optional[An
     return await conclude(orch, ctx, decision, plan)
 
 
-__all__ = ["conclude", "run", "Decision", "RETIRED_KNOBS", "SECTION", "Settings", "Verdict", "ask", "is_persons_goal", "needs_person",
-           "note_cancel_requested", "parse", "payload", "say_deferred", "settings"]
+__all__ = ["conclude", "run", "Decision", "PLAN_DOMAIN", "RETIRED_KNOBS", "SECTION", "Settings", "TASK_ENDED", "Verdict",
+           "ask", "is_persons_goal", "needs_person", "note_cancel_requested", "parse", "payload", "plan_sha256",
+           "say_deferred", "semantic", "settings"]
 

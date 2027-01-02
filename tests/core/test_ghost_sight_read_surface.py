@@ -21,6 +21,8 @@ import numpy as np
 import pytest
 
 from backend.core import ghost_geometry, ghost_sight, policy_file
+from backend.vision import outgoing_picture
+from tests.support import painted_stand_in
 
 GHOST = ghost_geometry.GhostGeometry(display_id=21, name="JARVIS GHOST", frame=(1440, 0, 1920, 1080),
                                      visible=(1440, 0, 1920, 1080), scale=1.0)
@@ -79,13 +81,11 @@ def stream(monkeypatch, declared):
 
 
 def jpeg_calls(monkeypatch):
-    from backend.vision import local_vision_client
+    """The pictures made for a model: what of, and how."""
     calls = []
-
-    def to_jpeg(data, max_dim):
-        calls.append(max_dim)
-        return b"\xff\xd8jpeg", (32, 24)
-    monkeypatch.setattr(local_vision_client, "to_jpeg", to_jpeg)
+    real = outgoing_picture.encoded
+    monkeypatch.setattr(outgoing_picture, "of", painted_stand_in.of)
+    monkeypatch.setattr(outgoing_picture, "encoded", lambda painted, **how: calls.append(how) or real(painted, **how))
     return calls
 
 
@@ -101,16 +101,12 @@ def test_a_running_stream_is_read_without_a_second_start(stream, monkeypatch):
 
     async def go():
         async with ghost_sight.watching(GHOST):
-            seen = ghost_sight.peek(21)
-            pixels = ghost_sight.peek(21, encode=False)
-            return seen, pixels, ghost_sight.changed_since(21, 99.0), ghost_sight.changed_since(21, 100.0)
-    seen, pixels, newer, same = asyncio.run(go())
+            return ghost_sight.peek(21), ghost_sight.changed_since(21, 99.0), ghost_sight.changed_since(21, 100.0)
+    seen, newer, same = asyncio.run(go())
     assert len(Pipeline.made) == 1 and Pipeline.made[0].started == 1
-    assert seen.jpeg_b64 and seen.sent == (32, 24) and seen.captured == (64, 48) and seen.at == 100.0
-    assert seen.changed is True and pixels.changed is True                # a peek is the first look: news
-    assert len(calls) == 1                                               # only the encoded one paid for a JPEG
-    assert pixels.jpeg_b64 == "" and pixels.sent == pixels.captured == (64, 48)
-    assert pixels.pixels is Pipeline.made[0].latest_frame.data
+    assert seen.changed is True and seen.at == 100.0                     # a peek is the first look: news
+    assert seen.jpeg_b64 == "" and calls == [] and seen.sent == seen.captured == (64, 48)
+    assert seen.pixels is Pipeline.made[0].latest_frame.data
     assert newer is True and same is False
 
 
@@ -144,7 +140,7 @@ def test_a_lingering_stream_is_still_read_after_its_last_reader_left(stream):
     async def go():
         async with ghost_sight.watching(GHOST):
             pass
-        return ghost_sight.peek(21, encode=False)                        # linger 60 s: still running
+        return ghost_sight.peek(21)                        # linger 60 s: still running
     assert asyncio.run(go()).at == 100.0
 
 
@@ -163,7 +159,77 @@ def test_look_without_encoding_gives_the_pixels_and_never_a_jpeg(stream, monkeyp
     latest, fresh, same, shown = asyncio.run(go())
     assert latest.jpeg_b64 == fresh.jpeg_b64 == same.jpeg_b64 == "" and latest.changed and fresh.at == 105.0
     assert same.changed is False and same.at == 105.0
-    assert shown.jpeg_b64 and calls == [1536]                            # one JPEG, at the shared max side
+    assert shown.jpeg_b64 and [c["longest"] for c in calls] == [1536]                            # one JPEG, at the shared max side
+
+
+# ------------------------------------------------------------------ what a model may be shown
+def look_at(monkeypatch, painted, do):
+    """*do* with the eyes of a running stream whose one way out hands over *painted* (or raises it)."""
+    async def of(pipeline):
+        assert pipeline is Pipeline.made[0]
+        if isinstance(painted, Exception):
+            raise painted
+        return painted
+    monkeypatch.setattr(outgoing_picture, "of", of)
+
+    async def go():
+        async with ghost_sight.watching(GHOST) as eyes:
+            return await do(eyes)
+    return asyncio.run(go())
+
+
+def half_painted():
+    """JARVIS's display, 1440 points along the desk: its left half kept home, its right half 200."""
+    from backend.vision.capture_geometry import CaptureGeometry
+    pixels = np.zeros((108, 192, 3), np.uint8)
+    pixels[:, 96:] = 200
+    pixels[::4, 96:] = 160                               # something to see
+    return painted_stand_in.painted(pixels, CaptureGeometry(21, (1440.0, 0.0), (1920.0, 1080.0), (192, 108)))
+
+
+def opened(jpeg: bytes):
+    import io
+    from PIL import Image
+    return np.asarray(Image.open(io.BytesIO(jpeg)))
+
+
+def test_a_look_for_a_model_gives_the_painted_picture_and_its_pixels_never_the_frames(stream, monkeypatch):
+    import base64
+    shown = half_painted()
+    seen = look_at(monkeypatch, shown, lambda eyes: eyes.look())
+    assert seen.pixels is shown.pixels and seen.captured == seen.sent == (192, 108) and seen.at == 100.0
+    assert opened(base64.b64decode(seen.jpeg_b64)).shape == (108, 192, 3)
+
+
+def test_the_part_of_the_display_asked_for_is_what_is_sent(stream, monkeypatch):
+    used = []
+
+    async def send(eyes):
+        before = eyes._lease.last_activity_mono_ns
+        jpeg = await eyes.to_send((2400, 100, 500, 300))
+        used.append(eyes._lease.last_activity_mono_ns > before)          # a read is the lease's use
+        return jpeg
+    part = opened(look_at(monkeypatch, half_painted(), send))
+    assert part.shape == (30, 50, 3) and part.mean() > 150 and used == [True]
+
+
+def test_what_is_judged_empty_is_that_window_and_no_other_part(stream, monkeypatch):
+    shown = half_painted()
+    shown.pixels[:] = 0
+    shown.pixels[:, 100] = 255                           # one column, at the window's left edge
+    assert look_at(monkeypatch, shown, lambda eyes: eyes.to_send((2440, 1050, 40, 30)))
+
+
+@pytest.mark.parametrize("rect", [(1440, 100, 500, 300), (0, 0, 100, 100)])
+def test_a_window_all_painted_out_or_not_on_that_display_is_never_sent(stream, monkeypatch, rect):
+    with pytest.raises(ghost_sight.SightUnavailable, match="nothing of that window"):
+        look_at(monkeypatch, half_painted(), lambda eyes: eyes.to_send(rect))
+
+
+@pytest.mark.parametrize("ask", [lambda eyes: eyes.look(), lambda eyes: eyes.to_send((1500, 0, 10, 10))])
+def test_no_provable_picture_is_said_as_a_display_that_cannot_be_shown(stream, monkeypatch, ask):
+    with pytest.raises(ghost_sight.SightUnavailable, match="screen_changed"):
+        look_at(monkeypatch, outgoing_picture.NoPicture("screen_changed"), ask)
 
 
 # ------------------------------------------------------------------ the bounds come from the policy

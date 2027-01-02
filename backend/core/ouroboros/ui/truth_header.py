@@ -103,8 +103,12 @@ def _memory(truth: Mapping[str, Any]) -> str:
 
 def _mode(truth: Mapping[str, Any]) -> str:
     """ARMED when the organism finds and applies its own work; else how it
-    treats what the senses show (observe | propose | act), as it reported."""
+    treats what the senses show (observe | propose | act), as it reported --
+    the mode in force and, when the declared one is capped, why."""
     mode = str(truth.get("mode") or "").strip().upper()
+    capped = str(truth.get("mode_capped") or "").strip()
+    if mode and capped:
+        mode = f"{mode} ({capped})"
     armed = truth.get("sentinel_armed")
     if armed is True:
         return f"{mode} / ARMED" if mode else "ARMED"

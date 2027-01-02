@@ -180,6 +180,17 @@ def _make_generator_with_paused_topology(
     return gen
 
 
+def _bind_the_real_derivation(topo: MagicMock) -> None:
+    """Production's own verdict, over the facts *topo* supplies. The live
+    catalog serves nothing here: these tests are about what happens then."""
+    from backend.core.ouroboros.governance.provider_topology import ProviderTopology
+
+    topo.catalog_models_for_route = lambda route: ()
+    topo.effective_fallback_for_route = topo.fallback_tolerance_for_route
+    for name in ("fallback_for_op", "_blocked_by_static_entry", "is_dw_blocked_for_route"):
+        setattr(topo, name, getattr(ProviderTopology, name).__get__(topo))
+
+
 def _blocked_topology(
     *,
     block_mode: str = "skip_and_queue",
@@ -213,10 +224,6 @@ def _blocked_topology(
     an ambient env var. When Slice 5b deletes the v1 branch, the v2 stubs here
     already carry the same meaning.
     """
-    from backend.core.ouroboros.governance.provider_topology import (
-        ProviderTopology,
-    )
-
     topo = MagicMock()
     topo.enabled = True
     # v1 primitives (sentinel OFF path).
@@ -230,9 +237,7 @@ def _blocked_topology(
         "queue" if block_mode == "skip_and_queue" else "cascade_to_claude"
     )
     # THE POINT: production's own derivation, bound to this fixture's facts.
-    topo.is_dw_blocked_for_route = (
-        lambda route: ProviderTopology.is_dw_blocked_for_route(topo, route)
-    )
+    _bind_the_real_derivation(topo)
     return topo
 
 
@@ -244,10 +249,6 @@ def _allowed_topology(reason: str = "dw_allowed_for_test") -> MagicMock:
     its code path happens not to reach the unified helper, and fails
     incomprehensibly the moment it does.
     """
-    from backend.core.ouroboros.governance.provider_topology import (
-        ProviderTopology,
-    )
-
     topo = MagicMock()
     topo.enabled = True
     topo.dw_allowed_for_route = lambda route: True
@@ -255,9 +256,7 @@ def _allowed_topology(reason: str = "dw_allowed_for_test") -> MagicMock:
     topo.block_mode_for_route = lambda route: "cascade_to_claude"
     topo.dw_models_for_route = lambda route: ["dw-model-for-test"]
     topo.fallback_tolerance_for_route = lambda route: "cascade_to_claude"
-    topo.is_dw_blocked_for_route = (
-        lambda route: ProviderTopology.is_dw_blocked_for_route(topo, route)
-    )
+    _bind_the_real_derivation(topo)
     return topo
 
 

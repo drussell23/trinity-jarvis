@@ -314,6 +314,32 @@ def test_a_baseline_never_committed_means_a_full_scan_or_a_refusal(tmp_path, pol
     assert reading.full_scan and reading.new == {"c.py::fresh": 4} and sorted(reading.measured) == ["a.py", "c.py"]
 
 
+def test_a_clone_cut_before_the_baselines_last_change_means_a_full_scan(repo, tmp_path):
+    """GitHub checks out one commit. Git shows it as the baseline's own last change, so "changed
+    since" was nothing and the rule passed without reading a file (2027-01-01)."""
+    (repo / "later.py").write_text(fn("fresh", 4))
+    git(repo, "add", "later.py")
+    git(repo, "commit", "-qm", "over the limit, baseline untouched")
+    cut = tmp_path / "cut"
+    git(tmp_path, "clone", "-q", "--depth=1", repo.as_uri(), str(cut))
+    reading = fl.check_repo(cut, allow_full_scan=True)
+    assert reading.full_scan and reading.new == {"later.py::fresh": 4} and not reading.ok
+    with pytest.raises(fl.FullScanRefused):
+        fl.check_repo(cut, allow_full_scan=False)
+
+
+def test_a_clone_cut_further_back_still_reads_only_what_changed(repo, tmp_path):
+    (repo / "later.py").write_text(fn("fresh", 4))
+    path = fl.baseline_path(repo)
+    path.write_text(path.read_text() + "\n")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "the baseline's last change")
+    cut = tmp_path / "cut"
+    git(tmp_path, "clone", "-q", "--depth=2", repo.as_uri(), str(cut))
+    (cut / "new.py").write_text(fn("new", 4))
+    assert fl.changed_files(cut, str(fl.baseline_path(cut).relative_to(cut))) == ["new.py"]
+
+
 def test_without_git_nothing_can_be_listed_and_the_check_fails(repo):
     import shutil
     shutil.rmtree(repo / ".git")

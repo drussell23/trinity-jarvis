@@ -319,6 +319,7 @@ async def test_app_router_has_only_expected_routes(client: TestClient):
         "/session/establish",
         "/lease/acquire",
         "/lease/redeem",
+        "/lease/resize",
     })
     assert paths == expected, (
         f"router surface drift: got {paths}, expected {expected}"

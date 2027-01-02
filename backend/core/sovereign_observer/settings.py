@@ -7,8 +7,10 @@ YAML). :func:`parse` checks it on both sides: one parser, one set of rules.
 from __future__ import annotations
 
 import re
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, Mapping, Tuple
+
+from . import verdict
 
 SCHEMA = "sovereign_sample.v1"
 BACKENDS = ("python_bridge", "swift_native")
@@ -64,6 +66,10 @@ class Settings:
     thread_top: int
     out_dir: str = ""
     lock_path: str = ""
+    #: ``memory_sovereign.state`` (checked by ``verdict.parse``) and where the
+    #: verdict is published; empty: the observer records and publishes nothing.
+    state: Mapping[str, Any] = field(default_factory=dict)
+    state_path: str = ""
 
     def as_dict(self) -> Dict[str, Any]:
         return asdict(self)
@@ -130,7 +136,16 @@ def _shape(raw: Mapping[str, Any]) -> Tuple[bool, str, float]:
     return enabled, str(backend), relax
 
 
-def parse(raw: Any, *, out_dir: str = "", lock_path: str = "") -> Settings:
+def _state(raw: Mapping[str, Any], calm_interval_s: float) -> Dict[str, Any]:
+    """The verdict's section, checked here as the observer will use it."""
+    section = raw.get("state")
+    if not section:                       # absent, or the empty one a handover carries
+        return {}
+    verdict.parse(section, calm_interval_s)
+    return dict(section)
+
+
+def parse(raw: Any, *, out_dir: str = "", lock_path: str = "", state_path: str = "") -> Settings:
     """*raw* (the policy section, or the JSON the launcher handed over) as
     :class:`Settings`. Raises ValueError saying what is wrong."""
     if not isinstance(raw, Mapping):
@@ -145,7 +160,9 @@ def parse(raw: Any, *, out_dir: str = "", lock_path: str = "") -> Settings:
                     profile=profile, discovery=discovery, readings=readings,
                     roles=_patterns(raw, "roles"), library_families=_patterns(raw, "library_families"),
                     relax_factor=relax, out_dir=str(raw.get("out_dir") or out_dir),
-                    lock_path=str(raw.get("lock_path") or lock_path), **numbers, **counts)
+                    lock_path=str(raw.get("lock_path") or lock_path),
+                    state=_state(raw, numbers["calm_interval_s"]),
+                    state_path=str(raw.get("state_path") or state_path), **numbers, **counts)
 
 
 def handover(s: Settings) -> Dict[str, Any]:

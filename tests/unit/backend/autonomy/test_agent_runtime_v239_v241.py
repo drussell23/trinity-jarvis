@@ -316,7 +316,7 @@ class TestGatherHeartbeatContext:
         """The heartbeat reads system metrics and the time of day, nothing more."""
         monkeypatch.setenv("AGENT_RUNTIME_HEARTBEAT_ENABLED", "true")
 
-        with patch("psutil.cpu_percent", return_value=42.0), \
+        with patch("backend.autonomy.agent_runtime.machine_cpu_percent", return_value=42.0), \
              patch("psutil.virtual_memory") as mock_vm:
             mock_vm.return_value = MagicMock(percent=67.5)
             result = await runtime._gather_heartbeat_context()

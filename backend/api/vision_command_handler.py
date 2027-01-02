@@ -136,7 +136,7 @@ except ImportError as e:
 
 # Import Yabai-based multi-space intelligence system
 try:
-    from vision.yabai_space_detector import YabaiSpaceDetector, YabaiStatus
+    from backend.vision.yabai_space_detector import YabaiSpaceDetector, YabaiStatus
     from vision.workspace_analyzer import WorkspaceAnalyzer
     from vision.space_response_generator import SpaceResponseGenerator
 
@@ -373,8 +373,6 @@ class VisionCommandHandler:
         # ===========================================================
         # IntelligentCommandHandler init is synchronous and can hang:
         # - Swift router initialization
-        # - ClaudeCommandInterpreter API calls
-        # - ClaudeVisionChatbot creation
         # ===========================================================
         handler_init_timeout = float(os.getenv("JARVIS_HANDLER_INIT_TIMEOUT", "5"))
 

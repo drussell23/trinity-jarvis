@@ -135,8 +135,8 @@ def _calls(n, code=0):
 def test_a_live_task_shows_its_latest_calls_and_its_phase():
     op = _op(tools=_calls(5), tool_count=9)
     lines = _texts(b.live_task(op, _vm(op), 80))
-    assert lines == ["⏺ Task(o-82 · move redaction off the loop)", "     … +6 tool calls (ctrl+o to expand)",
-                     "  ⎿  Read(f2.py)", "  ⎿  Read(f3.py)", "  ⎿  Read(f4.py)", "  ⎿  Weaving…"]
+    assert lines == ["⏺ move redaction off the loop", "     … +6 tool calls (ctrl+o to expand)",
+                     "  ⎿  Read(f2.py)", "  ⎿  Read(f3.py)", "  ⎿  Read(f4.py)", "  ⎿  Writing the change…"]
 
 
 def test_a_live_task_expanded_shows_every_kept_call_and_the_thinking():
@@ -155,7 +155,7 @@ def test_a_failed_call_says_its_exit_code():
 def test_a_compact_task_is_its_header_and_phase():
     op = _op(tools=_calls(3), tool_count=3, phase="")
     assert _texts(b.live_task(op, _vm(op), 80, compact=True)) == [
-        "⏺ Task(o-82 · move redaction off the loop)", "  ⎿  Starting…"]
+        "⏺ move redaction off the loop", "  ⎿  Starting…"]
 
 
 def test_a_phase_with_no_verb_is_said_as_itself():
@@ -177,20 +177,36 @@ def test_the_finished_block_has_steps_calls_collapsed_and_one_totals_line():
     op = _finished(outcome="landed", commit="1a2b3c4d5e6f7")
     vm = with_status(_vm(op), spend=Spend(0.014, {"op-82": 0.014}))
     assert _texts(b.finished_task(op, vm, 100)) == [
-        "⏺ Task(o-82 · move redaction off the loop)",
-        "  ⎿  plan (12s)", "  ⎿  generate (1m 0s)", "  ⎿  2 tool calls (ctrl+o to expand)",
-        "  ⎿  landed 1a2b3c4d5e · 1m 12s · ↑ 12.1k ↓ 3.4k tokens · $0.014"]
+        "⏺ move redaction off the loop: landed 1a2b3c4d5e", "  ⎿  2 tool calls (ctrl+o to expand)",
+        "  ⎿  /undo o-82 · /why o-82",
+        "  1m 12s · 15.5k tokens · $0.014"]
+
+
+@pytest.mark.parametrize("kw,want", [
+    (dict(outcome="landed", commit="abc"), "/undo o-82 · /why o-82"),
+    (dict(outcome="landed", commit="abc", held_for_restart=True), "/why o-82"),
+    (dict(outcome="landed"), "/why o-82"),
+    (dict(outcome="vetoed"), "/why o-82"), (dict(outcome="proposed"), "/why o-82"),
+    (dict(outcome="undone", commit="abc"), "/why o-82"), (dict(state="failed"), "/why o-82"),
+    (dict(state="cancelled", reason="generation_failed"), "/why o-82"),
+    (dict(state="cancelled", reason="user_cancelled"), ""), (dict(state="completed"), "")])
+def test_a_block_offers_undo_for_a_landing_and_why_for_a_decision(kw, want):
+    op = _finished(**kw)
+    assert b.next_commands(op) == want
+    offer, figures = b.finished_task(op, _vm(op), 80)[-2:]
+    assert _texts([figures]) == ["  1m 12s · 15.5k tokens · $0.00"]
+    assert (_texts([offer]) == [f"  ⎿  {want}"] and offer[-1][0] == b.MUTED) if want else "/why" not in _texts([offer])[0]
 
 
 @pytest.mark.parametrize("kw,want", [
     (dict(outcome="landed", commit="abc", held_for_restart=True), "landed abc · held for restart"),
     (dict(outcome="landed"), "landed"),
     (dict(outcome="proposed"), "proposed"),
-    (dict(outcome="vetoed", rung="explore", reason="no_op_mode_veto"), "vetoed — explore: no_op_mode_veto"),
-    (dict(outcome="vetoed", reason="no_op_mode_veto"), "vetoed — no_op_mode_veto"),
+    (dict(outcome="vetoed", rung="explore", reason="no_op_mode_veto"), "not allowed in explore"),
+    (dict(outcome="vetoed", reason="no_op_mode_veto"), "not allowed"),
     (dict(outcome="undone", undone_why="click rate fell"), "undone — click rate fell"),
-    (dict(state="failed", reason="validate_exhausted"), "failed — validate_exhausted"),
-    (dict(state="cancelled"), "cancelled — no reason given"),
+    (dict(state="failed", reason="validate_exhausted"), "failed, no code written"),
+    (dict(state="cancelled"), "failed, no code written"),
     (dict(state="completed"), "completed"),
 ])
 def test_outcomes_are_worded_as_the_spec_says(kw, want):
@@ -199,9 +215,9 @@ def test_outcomes_are_worded_as_the_spec_says(kw, want):
 
 def test_a_veto_costs_what_the_governor_says_never_a_constant():
     op = _finished(outcome="vetoed", reason="no_op_mode_veto", tokens_in=0, tokens_out=0)
-    assert b.totals_text(op, _vm(op)).endswith(" · 1m 12s · $0.00")
+    assert _texts(b.finished_task(op, _vm(op), 80))[-1] == "  1m 12s · $0.00"
     vm = with_status(_vm(op), spend=Spend(0.02, {"op-82": 0.02}))
-    assert b.totals_text(op, vm).endswith("$0.020")
+    assert _texts(b.finished_task(op, vm, 80))[-1].endswith("$0.020")
 
 
 @pytest.mark.parametrize("kw,style", [
@@ -222,7 +238,7 @@ def test_the_finished_block_expanded_lists_its_calls():
 
 def test_steps_with_no_time_have_no_duration():
     op = _finished(steps=(Step("plan", None),), ended_at=None)
-    assert "  ⎿  plan" in _texts(b.finished_task(op, _vm(op), 80))
+    assert "  ⎿  plan" in _texts(b.finished_task(op, with_status(_vm(op), expanded=True), 80))
 
 
 # -- the spinner line --------------------------------------------------------
@@ -233,24 +249,23 @@ def test_no_spinner_when_nothing_runs():
 
 
 def test_the_spinner_line_in_one_parenthesis():
-    ops = (_op(), _op(ref="o-83", op_id="op-83", phase="plan", started_at=130.0))
-    vm = with_status(_vm(*ops), tokens={"op-82": 8000, "op-83": 400}, spend=Spend(0.014, {"op-82": 0.014}))
-    assert plain(b.spinner_line(vm, 100, now=172.0)) == "✻ Planning… (2 ops · 1m 12s · ↓ 8.4k tokens · $0.014 · esc to steer)"
+    ops = (_op(tokens_out=8000), _op(ref="o-83", op_id="op-83", phase="plan", started_at=130.0, tokens_out=400))
+    vm = _vm(*ops)
+    assert plain(b.spinner_line(vm, 100, now=172.0)) == "✻ Planning… (1m 12s · ↓ 8.4k tokens · esc to steer)"
 
 
 def test_one_op_is_not_counted_and_unknown_figures_are_left_out():
     vm = _vm(_op())
-    assert plain(b.spinner_line(vm, 100)) == "✻ Weaving… ($0.00 · esc to steer)"
+    assert plain(b.spinner_line(vm, 100)) == "✻ Writing the change… (esc to steer)"
 
 
 @pytest.mark.parametrize("width", range(8, 80))
 def test_a_narrow_spinner_drops_fields_least_needed_first(width):
-    ops = (_op(), _op(ref="o-83", op_id="op-83"))
-    vm = with_status(_vm(*ops), tokens={"op-82": 8000})
+    vm = _vm(_op(tokens_out=8000), _op(ref="o-83", op_id="op-83"))
     text = plain(b.spinner_line(vm, width, now=172.0))
-    assert text.startswith("✻ Weaving…")
+    assert text.startswith("✻ Writing the change…")
     if width >= 70:
-        assert "2 ops" in text
+        assert "1m 12s · ↓ 8k tokens" in text
     if "(" in text:
         assert text.endswith("esc to steer)") and cells(text) <= width
 
@@ -276,7 +291,7 @@ def test_a_crowded_live_region_compacts_then_counts_the_rest():
     vm = _running(6)
     texts = _texts(render_live(vm, 80, rows=20, now=200.0))
     assert texts[0].startswith("  … +") and texts[0].endswith("more running")
-    assert "⏺ Task(o-6 · op 6)" in texts
+    assert "⏺ op 6" in texts
 
 
 def test_with_no_room_only_the_frame_is_drawn():

@@ -8,8 +8,7 @@ TIERS = ("SAFE_AUTO", "NOTIFY_APPLY", "APPROVAL_REQUIRED", "BLOCKED", "ORDER_2_G
 CHANGE_TYPES = ("CREATE", "MODIFY", "DELETE", "RENAME")
 KERNEL_SENTINELS = ("unified_supervisor",)
 SELF_MOD_SENTINELS = (
-    "ouroboros/governance/", "ouroboros/daemon", "ouroboros/vital_scan", "ouroboros/spinal_cord",
-    "ouroboros/rem_sleep", "ouroboros/rem_epoch", "ouroboros/battle_test/", "ouroboros/cli/", ".jarvis/",
+    "ouroboros/governance/", "ouroboros/daemon", "ouroboros/battle_test/", "ouroboros/cli/", ".jarvis/",
 )
 SECURITY_SENTINELS = ("auth/", "credential", "secret", "token", ".env")
 SANCTIONED_SELF_MOD_SOURCES = ("architecture",)
@@ -49,7 +48,8 @@ class Verdict:
 
 
 def build_profile(paths: Sequence[str],
-                  touches_manifest: Callable[[Sequence[str]], bool] = lambda paths: False) -> Profile:
+                  touches_manifest: Callable[[Sequence[str]], bool] = lambda paths: False,
+                  startup_open: Callable[[Sequence[str]], bool] = lambda paths: False) -> Profile:
     low = [str(p).lower() for p in paths]
     return Profile(
         files=tuple(str(p) for p in paths),
@@ -57,7 +57,8 @@ def build_profile(paths: Sequence[str],
         blast_radius=len(low),
         crosses_repo_boundary=False,
         touches_security_surface=any(k in p for p in low for k in PROFILE_SECURITY_KEYWORDS),
-        touches_supervisor=any(PROFILE_SUPERVISOR_KEYWORD in p for p in low),
+        touches_supervisor=any(
+            PROFILE_SUPERVISOR_KEYWORD in str(p).lower() and not startup_open([str(p)]) for p in paths),
         test_scope_confidence=0.8,
         is_dependency_change=bool(touches_manifest(paths)),
         is_core_orchestration_path=any(k in p for p in low for k in PROFILE_CORE_KEYWORDS),
@@ -77,8 +78,9 @@ def _selfmod_reason(source: str, base: str) -> str:
     return base
 
 
-def _self_protection(files: Sequence[str], source: str, guards) -> Optional[Verdict]:
-    if _matches_any(files, KERNEL_SENTINELS):
+def _self_protection(files: Sequence[str], source: str, guards, startup_open) -> Optional[Verdict]:
+    kernel = [f for f in files if _matches_any([f], KERNEL_SENTINELS)]
+    if kernel and not startup_open(kernel):
         return Verdict("BLOCKED", _selfmod_reason(source, "touches_kernel"))
     if _matches_any(files, SECURITY_SENTINELS):
         return Verdict("BLOCKED", _selfmod_reason(source, "touches_security"))
@@ -91,10 +93,11 @@ def _self_protection(files: Sequence[str], source: str, guards) -> Optional[Verd
     return None
 
 
-def classify(profile: Profile, guards_the_cage: Callable[[Sequence[str]], bool] = lambda files: False) -> Verdict:
+def classify(profile: Profile, guards_the_cage: Callable[[Sequence[str]], bool] = lambda files: False,
+             startup_open: Callable[[Sequence[str]], bool] = lambda files: False) -> Verdict:
     files = [str(f) for f in profile.files]
     source = (profile.source or "").strip()
-    v = _self_protection(files, source, guards_the_cage)
+    v = _self_protection(files, source, guards_the_cage, startup_open)
     if v is not None:                      # the floor: no later rule can lower it
         return v
     if source in UNTRUSTED_SELF_MOD_SOURCES and profile.blast_radius > EXPLORATION_BLAST_RADIUS_THRESHOLD:

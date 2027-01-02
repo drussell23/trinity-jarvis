@@ -152,6 +152,60 @@ def test_every_app_the_shipped_policy_names_may_really_be_seen():
     assert [name for name in sorted(names) if not capture_scope.permitted(name, names)] == []
 
 
+# ------------------------------------------------------------------ the whole desktop
+@pytest.fixture
+def unlocked(monkeypatch):
+    """As it will be once protected pages are kept from being sent."""
+    monkeypatch.setattr(capture_scope, "SENDING_RULE_ENFORCED", True)
+    declare(monkeypatch, mode="whole_desktop")
+
+
+def test_the_whole_desktop_is_locked_until_the_sending_rule_is_enforced(monkeypatch):
+    assert capture_scope.SENDING_RULE_ENFORCED is False
+    declare(monkeypatch, mode="whole_desktop")
+    made = []
+    with pytest.raises(ScopeUnsettled, match="nothing yet keeps protected pages from being sent"):
+        capture_scope.scoped_stream(_scripted_extension([TERMINAL], made), 0, types.SimpleNamespace(capture_scope=None))
+    assert made == []
+
+
+def test_unlocked_it_shows_everything_without_asking_what_runs(unlocked):
+    made = []
+    stream, scope = capture_scope.scoped_stream(_scripted_extension([TERMINAL], made), 0,
+                                                types.SimpleNamespace(capture_scope=None), granted=["com.example.x"])
+    assert scope == capture_scope.EVERYTHING and stream.config.capture_scope == ["*"]
+    assert "list" not in stream.log
+    names = capture_scope.may_be_seen()
+    assert capture_scope.permitted(OTHER[0], names) and capture_scope.permitted(VAULT[0], names)
+
+
+def test_a_star_in_the_allow_list_or_a_grant_is_not_the_whole_desktop(monkeypatch):
+    declare(monkeypatch, allowed_apps=["*"])
+    named_star = ("*", 600)                                         # an app that calls itself so
+    for granted in ((), ("*",)):
+        assert allowed([TERMINAL, VAULT, named_star], granted) == frozenset()
+
+
+async def test_going_back_to_the_allow_list_shuts_the_gate_before_anything_slower(unlocked, monkeypatch):
+    log = []
+    stream = Stream([TERMINAL, VAULT], log)
+    keeper = ScopeKeeper(stream, capture_scope.EVERYTHING)
+    keeper._settle()
+    assert log == []                                                # nothing changed: nothing asked
+    declare(monkeypatch, mode="allowlist")
+    keeper._settle()
+    assert log == ["quarantine", "list", ("set_scope", (TERMINAL[0],))]
+
+
+def test_a_running_whole_desktop_stream_keeps_no_frame_once_it_is_locked(unlocked, monkeypatch):
+    log = []
+    keeper = ScopeKeeper(Stream([TERMINAL], log), capture_scope.EVERYTHING)
+    monkeypatch.setattr(capture_scope, "SENDING_RULE_ENFORCED", False)
+    with pytest.raises(ScopeUnsettled):
+        keeper._settle()
+    assert log == ["quarantine"] and keeper.status()["held"]
+
+
 def test_an_empty_allow_list_captures_nothing(monkeypatch):
     declare(monkeypatch, allowed_apps=[])
     assert allowed([TERMINAL, EDITOR]) == frozenset()
@@ -287,6 +341,103 @@ async def test_an_app_that_starts_is_judged_and_then_seen(monkeypatch):
     assert "quarantine" not in log and keeper.status()["applications"] == 2
 
 
+class Clock:
+    """The keeper's clock, moved by hand."""
+
+    now = 1000.0
+
+    def __call__(self):
+        return self.now
+
+
+def filters(log):
+    return [entry for entry in log if isinstance(entry, tuple)]
+
+
+@pytest.fixture
+def slow(monkeypatch):
+    """A long grouping time, so that nothing but the clock can end it."""
+    declare(monkeypatch, allowed_apps=[*NAMED, OTHER[0]], filter_debounce_ms=40)
+    return 0.040
+
+
+async def asked_again(log):
+    """Until the keeper has judged the scope once more, from its start to its end."""
+    seen = log.count("list")
+    await until(lambda: log.count("list") >= seen + 2)
+
+
+async def test_apps_that_start_together_are_one_change_of_the_filter(slow, monkeypatch):
+    keeper, source, stream, log = keeper_for([TERMINAL], monkeypatch)
+    keeper._clock = clock = Clock()
+    keeper.start()
+    try:
+        for app in (EDITOR, OTHER):
+            source.running.append(app)
+            said(desktop_watch.APP_LAUNCHED)
+            await asked_again(log)
+        assert filters(log) == [] and "quarantine" not in log
+        clock.now += slow
+        await until(stream.applied.is_set)
+        await until(lambda: keeper.changes == 1)
+    finally:
+        await keeper.stop()
+    assert filters(log) == [("set_scope", (TERMINAL[0], EDITOR[0], OTHER[0]))]
+
+
+async def test_apps_that_keep_starting_do_not_put_the_change_off(slow, monkeypatch):
+    keeper, source, stream, log = keeper_for([TERMINAL, EDITOR], monkeypatch)
+    source.running[:] = [TERMINAL]
+    keeper._clock = clock = Clock()
+    keeper.start()
+    try:
+        await asked_again(log)
+        clock.now += slow / 2
+        source.running.append(OTHER)
+        said(desktop_watch.APP_LAUNCHED)
+        await asked_again(log)
+        assert filters(log) == []
+        clock.now += slow / 2                           # the first one's time is up, the second one's is not
+        await until(stream.applied.is_set)
+    finally:
+        await keeper.stop()
+
+
+async def test_what_must_be_hidden_never_waits_for_a_group(slow, monkeypatch):
+    keeper, source, stream, log = keeper_for([TERMINAL, EDITOR], monkeypatch)
+    keeper._clock = Clock()                             # it stands still: a wait would never end
+    keeper.start()
+    try:
+        source.running.append(OTHER)
+        said(desktop_watch.APP_LAUNCHED)
+        await asked_again(log)
+        assert filters(log) == []
+        monkeypatch.setattr(preference_files, "forbidden_apps", lambda root=None: frozenset({EDITOR[0]}))
+        said(desktop_watch.APP_TERMINATED)
+        await until(stream.applied.is_set)
+    finally:
+        await keeper.stop()
+    assert log.index("quarantine") < log.index(("set_scope", (TERMINAL[0], OTHER[0])))
+
+
+async def test_the_next_group_waits_its_own_time(slow, monkeypatch):
+    keeper, source, stream, log = keeper_for([TERMINAL], monkeypatch)
+    keeper._clock = clock = Clock()
+    keeper.start()
+    try:
+        source.running.append(EDITOR)
+        said(desktop_watch.APP_LAUNCHED)
+        await asked_again(log)
+        clock.now += slow
+        await until(lambda: keeper.changes == 1)
+        source.running.append(OTHER)
+        said(desktop_watch.APP_LAUNCHED)
+        await asked_again(log)
+        assert len(filters(log)) == 1
+    finally:
+        await keeper.stop()
+
+
 async def test_a_protected_app_that_starts_changes_nothing(monkeypatch):
     keeper, source, _stream, log = keeper_for([TERMINAL], monkeypatch)
     keeper.start()
@@ -348,7 +499,7 @@ async def test_an_allow_list_that_stops_being_readable_shuts_the_gate_and_change
     declare(monkeypatch, mode="everything")
     keeper.start()
     try:
-        await until(lambda: keeper.status()["held"])
+        await until(lambda: keeper.status()["held"] and keeper.failure)
     finally:
         await keeper.stop()
     assert "quarantine" in log and not any(isinstance(entry, tuple) for entry in log)
@@ -379,7 +530,7 @@ async def test_a_change_the_source_refuses_keeps_the_gate_shut_and_is_tried_agai
         await until(lambda: "list" in log)
         source.running.append(EDITOR)
         said(desktop_watch.APP_LAUNCHED)
-        await until(stream.applied.is_set)
+        await until(lambda: keeper.changes == 1 and keeper.failure == "")
     finally:
         await keeper.stop()
     tries = [entry for entry in log if entry != "list"]
@@ -395,7 +546,7 @@ async def test_while_a_refused_change_stands_the_keeper_says_it_keeps_nothing(mo
         await until(lambda: "list" in log)
         source.running.append(EDITOR)
         said(desktop_watch.APP_LAUNCHED)
-        await until(lambda: keeper.status()["held"])
+        await until(lambda: keeper.status()["held"] and keeper.failure)
     finally:
         await keeper.stop()
     assert "refused the new filter" in keeper.failure and keeper.changes == 0
@@ -410,7 +561,7 @@ async def test_a_policy_that_cannot_be_read_shuts_the_gate_and_changes_no_filter
     monkeypatch.setattr(policy_file, "refresh", unreadable)
     keeper.start()
     try:
-        await until(lambda: keeper.status()["held"])
+        await until(lambda: keeper.status()["held"] and keeper.failure)
     finally:
         await keeper.stop()
     assert "quarantine" in log and not any(isinstance(entry, tuple) for entry in log)
@@ -467,7 +618,7 @@ def test_the_pipelines_stream_is_given_its_scope_before_it_starts_and_its_keeper
     from backend.vision.realtime.frame_pipeline import FramePipeline
     made = []
     pipeline = FramePipeline(use_sck=True, display_id=16)
-    pipeline._extension = _scripted_extension([TERMINAL, VAULT, BANNERS, EDITOR], made)
+    pipeline._extension = pipeline._engine = _scripted_extension([TERMINAL, VAULT, BANNERS, EDITOR], made)
     try:
         assert pipeline._start_sck_background_thread(15, 3) is True
         assert made[0].config.capture_scope == ["com.apple.Terminal", "com.example.editor"]
@@ -481,7 +632,7 @@ def test_what_a_pipeline_was_granted_reaches_its_streams_scope_and_its_keeper():
     from backend.vision.realtime.frame_pipeline import FramePipeline
     made = []
     pipeline = FramePipeline(use_sck=True, display_id=16, granted_apps=["com.example.other"])
-    pipeline._extension = _scripted_extension([TERMINAL, OTHER, VAULT], made)
+    pipeline._extension = pipeline._engine = _scripted_extension([TERMINAL, OTHER, VAULT], made)
     try:
         assert pipeline._start_sck_background_thread(15, 3) is True
         assert made[0].config.capture_scope == ["com.apple.Terminal", "com.example.other"]
@@ -494,7 +645,7 @@ def test_a_pipeline_whose_scope_cannot_be_decided_makes_no_stream_and_says_why()
     from backend.vision.realtime.frame_pipeline import FramePipeline
     made = []
     pipeline = FramePipeline(use_sck=True, display_id=16)
-    pipeline._extension = _scripted_extension([TERMINAL], made,
+    pipeline._extension = pipeline._engine = _scripted_extension([TERMINAL], made,
                                               fail="the capture source did not say what can be shared")
     assert pipeline._start_sck_background_thread(15, 3) is False
     assert "stopped" not in made[0].log and pipeline.scope_keeper is None and pipeline._native_stream is None

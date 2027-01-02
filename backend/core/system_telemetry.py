@@ -165,4 +165,7 @@ def cpu_percent(default: float = 0.0) -> float:
     return view().cpu_percent(default)
 
 
+_safely(view()._measured)   # the first window opens here: the first reader asks about the time since, not about nothing
+
+
 __all__ = ["SystemTelemetryView", "cpu_percent", "view"]

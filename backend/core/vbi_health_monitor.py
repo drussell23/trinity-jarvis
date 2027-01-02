@@ -497,6 +497,17 @@ class ComponentHealthState:
         """
         return self.total_operations > 0 or self.last_heartbeat is not None
 
+    @property
+    def unused_since_registered(self) -> bool:
+        """Its one heartbeat said it was well, and nothing has asked anything
+        of it since: silence is what an idle component sounds like. (Live
+        2026-12-31: the learning database, registered at boot, took the system
+        to degraded 180 s later.) One that beat again and then stopped is not
+        this: it went quiet."""
+        beat = self.last_heartbeat
+        return (beat is not None and beat.sequence == 1 and self.total_operations == 0
+                and beat.health_level in (HealthLevel.OPTIMAL, HealthLevel.HEALTHY))
+
     def to_dict(self) -> Dict[str, Any]:
         """Convert to dictionary."""
         return {
@@ -1615,6 +1626,9 @@ class VBIHealthMonitor:
         was skipped) should stay DEGRADED — marking it UNHEALTHY implies it was
         working and then broke, which triggers false alarms. Only components that
         demonstrated functionality and THEN went stale are truly UNHEALTHY.
+
+        A component that registered itself well and that nothing has used since
+        (``unused_since_registered``) is not failing: its level stands.
         """
         off = (await switched_off()).get(component.value)
         if off is not None:
@@ -1625,7 +1639,7 @@ class VBIHealthMonitor:
             await self._emit_event("component_switched_off", {"component": component.value, "why": off})
             return
         health = self._component_health.get(component)
-        if health:
+        if health and not health.unused_since_registered:
             if health.in_grace_period:
                 # During grace: cap at DEGRADED — stale heartbeats are expected
                 # while heavy components (ECAPA) are still loading.

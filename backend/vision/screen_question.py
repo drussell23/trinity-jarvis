@@ -51,6 +51,16 @@ def _explain(error: str) -> str:
     return f"my vision model failed ({err[:160]})"
 
 
+def _not_captured() -> str:
+    """Why there is no picture: a part of JARVIS's sight that is still being
+    built (its sources changed: an update), else only that it failed."""
+    from backend.core import native_build
+    for artifact in (native_build.capture_stream(), native_build.sight_daemon()):
+        if native_build.building(artifact):
+            return f"I can't see your screen yet: {artifact.title} is still being built. Ask me again once it's done."
+    return "I tried to look, but I couldn't capture your screen."
+
+
 async def _what_it_shows() -> str:
     """Which display and Space the capture is of: the main display (the
     capture cascade's, ``screencapture -m``), as desktop_truth knows it.
@@ -94,7 +104,7 @@ async def _answer_about_screen(question: str) -> Dict[str, Any]:
         logger.warning("[ScreenQuestion] capture failed: %s", exc)
         png_b64 = None
     if not png_b64:
-        return _reply(False, "I tried to look, but I couldn't capture your screen.")
+        return _reply(False, _not_captured())
 
     prompt = (
         f"This is a screenshot of the user's {os_display_name()} screen, taken just now"

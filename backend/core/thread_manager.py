@@ -1660,22 +1660,24 @@ def shutdown_all_threads(timeout: Optional[float] = None) -> Dict[str, Any]:
     return manager.shutdown_sync(timeout=timeout)
 
 
-def shutdown_third_party_threads(timeout: float = 5.0) -> Dict[str, Any]:
+def shutdown_third_party_threads() -> Dict[str, Any]:
     """
-    Shutdown threads from third-party libraries (PyTorch, database pools, etc).
-    
-    These libraries create their own threads that don't go through our thread
-    manager. This function attempts to cleanly shutdown these threads.
-    
-    Args:
-        timeout: Maximum time to wait for threads to complete
-        
+    Let third-party libraries finish what they have under way (PyTorch's GPU
+    queue, open database sessions) before the process exits.
+
+    It persists nothing. What it is for: a Metal command buffer still queued
+    at exit crashed the process (v225.0), so the MPS queue is synchronized;
+    open SQLAlchemy sessions are closed so their locks are released.
+
+    It asks no thread to end, so it waits for none: it used to poll, for a
+    quarter of the final cleanup's time, until every non-daemon thread was
+    gone -- three idle pool workers always are there, and every stop paid the
+    whole wait (1.25 s of the 1.4-1.6 s measured 2026-12-27). Nor does it
+    collect garbage: that frees memory the exit reclaims.
+
     Returns:
         Dict with cleanup statistics
     """
-    import gc
-    import time
-    
     stats = {
         "pytorch_cleaned": False,
         "torch_threads_before": 0,
@@ -1773,20 +1775,6 @@ def shutdown_third_party_threads(timeout: float = 5.0) -> Dict[str, Any]:
     except Exception as e:
         logger.debug(f"Database cleanup partial: {e}")
     
-    # Phase 3: Force garbage collection
-    gc.collect()
-    
-    # Phase 4: Wait for threads to complete
-    deadline = time.time() + timeout
-    while time.time() < deadline:
-        remaining = [
-            t for t in threading.enumerate()
-            if t != threading.main_thread() and not t.daemon and t.is_alive()
-        ]
-        if not remaining:
-            break
-        time.sleep(0.1)
-    
     # Final stats
     all_threads_after = threading.enumerate()
     pytorch_threads_after = [t for t in all_threads_after if 'pytorch' in t.name.lower() or 'worker' in t.name.lower()]
@@ -1848,35 +1836,78 @@ def _raise_exception_in_thread(thread_id: int, exc_type: type) -> bool:
         return False
 
 
+class _Withdrawn(BaseException):
+    """What a thread hands itself to lower the interpreter's "an exception is
+    waiting" flag (:func:`_withdraw_exception`). Never leaves that function."""
+
+
+def _pool_worker_code() -> Any:
+    """The code a ``ThreadPoolExecutor`` worker runs, else None."""
+    try:
+        from concurrent.futures import thread as pool
+        return pool._worker.__code__
+    except Exception:  # noqa: BLE001 -- another Python: no worker is recognised, none is skipped
+        return None
+
+
+def waiting_for_pool_work(thread: threading.Thread) -> bool:
+    """Is *thread* a pool worker with nothing to run? It waits on its pool's
+    queue in native code, where no exception reaches it; its pool ends it
+    (``shutdown``, or the interpreter's exit). A worker running a task is not
+    one: its innermost frame is the task's."""
+    frame = sys._current_frames().get(thread.ident or 0)
+    return frame is not None and frame.f_code is _pool_worker_code()
+
+
+def _withdraw_exception(thread_id: int) -> None:
+    """Take back an exception thread *thread_id* was handed and never took.
+
+    Clearing it in that thread is half: CPython keeps one interpreter-wide
+    "an exception is waiting" flag, lowered only when a thread takes one.
+    While it is up, a thread started under a profile hook (``thread_names``
+    installs one) spins at its first call and never runs (3.11; the
+    2026-12-27 shutdown hang). So the caller hands itself one, and takes it.
+    """
+    hand = ctypes.pythonapi.PyThreadState_SetAsyncExc
+    own = ctypes.c_ulong(threading.get_ident())
+    try:
+        hand(ctypes.c_ulong(thread_id), None)
+        hand(own, ctypes.py_object(_Withdrawn))
+        for _ in range(1000):                       # taken at the first check, which a loop has
+            pass
+        hand(own, None)                             # an interpreter that never delivered it
+    except _Withdrawn:
+        pass
+
+
 def force_terminate_thread(thread: threading.Thread, timeout: float = 1.0) -> bool:
     """
     v124.0: Force-terminate a thread by injecting SystemExit.
 
-    This is a last-resort operation. The thread may not clean up properly.
-
-    Args:
-        thread: The thread to terminate
-        timeout: Time to wait for thread to die after injection
+    A last resort; the thread may not clean up properly. Only a thread
+    running Python can take the exit: a pool worker with no work is not
+    asked, and an exit not taken within *timeout* is withdrawn, so no thread
+    is left with one it cannot take.
 
     Returns:
         True if thread terminated, False otherwise
     """
     if not thread.is_alive():
         return True
-
     thread_id = thread.ident
     if thread_id is None:
         return False
-
-    logger.warning(f"[v124.0] Force-terminating thread: {thread.name} (id={thread_id})")
-
-    # Try to raise SystemExit in the thread
-    success = _raise_exception_in_thread(thread_id, SystemExit)
-    if not success:
+    if waiting_for_pool_work(thread):
+        logger.debug("[v124.0] %s is a pool worker with no work: left to its pool", thread.name)
         return False
-
-    # Wait for thread to die
+    logger.warning(f"[v124.0] Force-terminating thread: {thread.name} (id={thread_id})")
+    if not _raise_exception_in_thread(thread_id, SystemExit):
+        return False
     thread.join(timeout=timeout)
+    if thread.is_alive():
+        _withdraw_exception(thread_id)
+        logger.warning("[v124.0] %s did not take the exit in %.1fs (it waits in native code): withdrawn",
+                       thread.name, timeout)
     return not thread.is_alive()
 
 
@@ -1922,6 +1953,72 @@ def convert_remaining_to_daemon(exclude_names: Optional[List[str]] = None) -> in
     return converted
 
 
+#: Threads the final cleanup never asks to exit: each is ended by the system that owns it.
+_OWNED_THREAD_PATTERNS = (
+    'ThreadPoolExecutor',  # Managed by executor.shutdown()
+    'asyncio',             # Managed by event loop
+    'QueueFeederThread',   # multiprocessing Queue feeder
+    'SelectorThread',      # asyncio selector
+)
+
+
+def _force_exit_stragglers() -> int:
+    """Ask every non-daemon thread still alive, that no system owns, to exit
+    (:func:`force_terminate_thread`: each waits ``teardown.thread_exit_wait_s``
+    at most). Returns how many ended."""
+    from backend.core import teardown
+    exit_wait = teardown.seconds("thread_exit_wait_s", 1.0)
+    alive = [t for t in threading.enumerate()
+             if t != threading.main_thread() and not t.daemon and t.is_alive()]
+    owned = [t.name for t in alive if any(pattern in t.name for pattern in _OWNED_THREAD_PATTERNS)]
+    if owned:
+        logger.debug(f"[v149.0] Phase 3: Skipping managed threads: {owned}")
+    return sum(1 for thread in alive
+               if thread.name not in owned and force_terminate_thread(thread, timeout=exit_wait))
+
+
+def together(steps: Dict[str, Callable[[], Any]], timeout: float) -> Dict[str, Any]:
+    """Run independent teardown *steps* at the same time, each on a daemon
+    thread of its own, with ONE *timeout* for all of them -> what each
+    returned (the exception, for a step that raised). A step still running
+    at the bound is not in the result and is left behind: the process is
+    exiting. One after the other, two steps cost the sum of their times and
+    the sum of their bounds."""
+    results: Dict[str, Any] = {}
+
+    def run(name: str, step: Callable[[], Any]) -> None:
+        try:
+            results[name] = step()
+        except Exception as exc:  # noqa: BLE001 -- reported to the caller, by name
+            results[name] = exc
+
+    threads = [threading.Thread(target=run, args=item, name=f"teardown-{item[0]}", daemon=True)
+               for item in steps.items()]
+    for thread in threads:
+        thread.start()
+    deadline = time.monotonic() + timeout
+    for thread in threads:
+        thread.join(max(0.0, deadline - time.monotonic()))
+    return dict(results)
+
+
+def _stop_executors_and_third_party(timeout: float) -> Tuple[int, bool]:
+    """The two independent halves of the final cleanup, at the same time:
+    every registered executor shut down, and the third-party libraries
+    settled -> (executors shut down, third party settled)."""
+    def executors() -> Dict[str, Any]:
+        return get_executor_registry().shutdown_all(wait=True, timeout=timeout, cancel_pending=True)
+
+    done = together({"executors": executors, "third_party": shutdown_third_party_threads}, timeout)
+    for name in ("executors", "third_party"):
+        if not isinstance(done.get(name), dict):
+            logger.warning(f"[v124.0] {name} cleanup did not finish: {done.get(name, 'still running')!r}")
+            done[name] = {}
+    logger.info(f"[v124.0] Phase 1+2: {done['executors'].get('successful', 0)} executors shutdown, "
+                f"third-party cleanup complete")
+    return done["executors"].get("successful", 0), bool(done["third_party"].get("pytorch_cleaned", False))
+
+
 def final_thread_cleanup(
     timeout: float = 5.0,
     force_terminate: bool = True,
@@ -1931,10 +2028,12 @@ def final_thread_cleanup(
     v124.0: Final comprehensive thread cleanup before process exit.
 
     This is the LAST function to call before sys.exit(). It:
-    1. Shuts down all registered executors
-    2. Cleans up third-party threads (PyTorch, DB pools)
+    1. Shuts down all registered executors, and at the same time
+    2. settles third-party libraries (PyTorch's GPU queue, DB sessions)
     3. Optionally force-terminates stubborn threads
     4. Optionally converts remaining to daemon (nuclear option)
+
+    It collects no garbage: the exit reclaims the memory.
 
     Args:
         timeout: Total timeout for cleanup
@@ -1944,98 +2043,23 @@ def final_thread_cleanup(
     Returns:
         Cleanup statistics
     """
-    import gc
-
-    stats = {
-        "executors_shutdown": 0,
-        "third_party_cleaned": False,
-        "threads_force_terminated": 0,
-        "threads_converted_to_daemon": 0,
-        "remaining_non_daemon": 0,
-        "remaining_thread_names": [],
-        "duration": 0.0,
-        "success": False,
-    }
-
     start_time = time.time()
-    phase_timeout = timeout / 4
-
     logger.info("[v124.0] Final thread cleanup starting...")
-
-    # Phase 1: Shutdown executors
-    try:
-        registry = get_executor_registry()
-        executor_stats = registry.shutdown_all(wait=True, timeout=phase_timeout, cancel_pending=True)
-        stats["executors_shutdown"] = executor_stats.get("successful", 0)
-        logger.info(f"[v124.0] Phase 1: {stats['executors_shutdown']} executors shutdown")
-    except Exception as e:
-        logger.warning(f"[v124.0] Executor shutdown error: {e}")
-
-    # Phase 2: Third-party cleanup
-    try:
-        third_party_stats = shutdown_third_party_threads(timeout=phase_timeout)
-        stats["third_party_cleaned"] = third_party_stats.get("pytorch_cleaned", False)
-        logger.info(f"[v124.0] Phase 2: Third-party cleanup complete")
-    except Exception as e:
-        logger.warning(f"[v124.0] Third-party cleanup error: {e}")
-
-    # Phase 3: Force terminate stubborn threads
-    # v149.0: Skip executor workers and asyncio threads - they should be handled by their managers
-    if force_terminate:
-        # Patterns for threads that should NOT be force-terminated
-        # These are managed by their respective systems
-        skip_patterns = (
-            'ThreadPoolExecutor',  # Managed by executor.shutdown()
-            'asyncio',             # Managed by event loop
-            'QueueFeederThread',   # multiprocessing Queue feeder
-            'SelectorThread',      # asyncio selector
-        )
-
-        remaining = [
-            t for t in threading.enumerate()
-            if (t != threading.main_thread()
-                and not t.daemon
-                and t.is_alive()
-                and not any(pattern in t.name for pattern in skip_patterns))
-        ]
-
-        # Log skipped threads for debugging
-        skipped = [
-            t.name for t in threading.enumerate()
-            if (t != threading.main_thread()
-                and not t.daemon
-                and t.is_alive()
-                and any(pattern in t.name for pattern in skip_patterns))
-        ]
-        if skipped:
-            logger.debug(f"[v149.0] Phase 3: Skipping managed threads: {skipped}")
-
-        for thread in remaining:
-            if force_terminate_thread(thread, timeout=1.0):
-                stats["threads_force_terminated"] += 1
-
-        if stats["threads_force_terminated"] > 0:
-            logger.info(f"[v124.0] Phase 3: Force-terminated {stats['threads_force_terminated']} threads")
-
-    # Phase 4: Convert remaining to daemon (nuclear option)
-    if allow_daemon_conversion:
-        stats["threads_converted_to_daemon"] = convert_remaining_to_daemon()
-        if stats["threads_converted_to_daemon"] > 0:
-            logger.info(f"[v124.0] Phase 4: Converted {stats['threads_converted_to_daemon']} threads to daemon")
-
-    # Force garbage collection
-    gc.collect()
-
-    # Final count
-    remaining = [
-        t for t in threading.enumerate()
-        if t != threading.main_thread() and not t.daemon and t.is_alive()
-    ]
-    stats["remaining_non_daemon"] = len(remaining)
-    stats["remaining_thread_names"] = [t.name for t in remaining]
-    stats["duration"] = time.time() - start_time
-    stats["success"] = stats["remaining_non_daemon"] == 0
-
+    executors, third_party = _stop_executors_and_third_party(timeout / 4)
+    stats: Dict[str, Any] = {
+        "executors_shutdown": executors,
+        "third_party_cleaned": third_party,
+        "threads_force_terminated": _force_exit_stragglers() if force_terminate else 0,
+        "threads_converted_to_daemon": convert_remaining_to_daemon() if allow_daemon_conversion else 0,
+    }
+    if stats["threads_force_terminated"]:
+        logger.info(f"[v124.0] Phase 3: Force-terminated {stats['threads_force_terminated']} threads")
+    if stats["threads_converted_to_daemon"]:
+        logger.info(f"[v124.0] Phase 4: Converted {stats['threads_converted_to_daemon']} threads to daemon")
+    remaining = [t for t in threading.enumerate()
+                 if t != threading.main_thread() and not t.daemon and t.is_alive()]
+    stats.update(remaining_non_daemon=len(remaining), remaining_thread_names=[t.name for t in remaining],
+                 duration=time.time() - start_time, success=not remaining)
     if stats["success"]:
         logger.info(f"[v124.0] Final cleanup SUCCESS: All non-daemon threads stopped in {stats['duration']:.2f}s")
     else:
@@ -2043,7 +2067,6 @@ def final_thread_cleanup(
             f"[v124.0] Final cleanup: {stats['remaining_non_daemon']} non-daemon threads remaining: "
             f"{stats['remaining_thread_names']}"
         )
-
     return stats
 
 
@@ -2577,7 +2600,7 @@ class ShutdownCoordinator:
             loop = asyncio.get_running_loop()
             third_party_stats = await loop.run_in_executor(
                 None,
-                lambda: shutdown_third_party_threads(timeout=phase_timeout)
+                shutdown_third_party_threads
             )
             stats["phases"]["third_party"] = third_party_stats
             logger.info(f"   ✅ Third-party: {third_party_stats.get('remaining_non_daemon', 0)} threads remaining")

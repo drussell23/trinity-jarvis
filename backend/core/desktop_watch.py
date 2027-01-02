@@ -235,6 +235,8 @@ class DesktopWatch:
         #: pid -> how many callers asked for its windows (watch_app): the
         #: watcher observes it while any still does, and again after a restart.
         self._watched: Dict[int, int] = {}
+        #: Who follows the Accessibility reader (``ghost_hands.ax_desk``): (each thing it says, a new watcher started).
+        self._reader_followers: List[Tuple[Callable[[Dict[str, Any]], None], Callable[[], Any]]] = []
         self.events = 0
         self.restarts = 0
 
@@ -317,10 +319,37 @@ class DesktopWatch:
         self._watched.pop(pid, None)
         return await self._send({"cmd": "unwatch_app", "pid": pid})
 
+    def follow_reader(self, told: Callable[[Dict[str, Any]], None], restarted: Callable[[], Any]) -> Callable[[], None]:
+        """*told* gets all the Accessibility reader says; returns its unsubscribe. Apart from :meth:`subscribe`:
+        a control may change with each key pressed, and the desktop's subscribers would look at the desktop again."""
+        one = (told, restarted)
+        self._reader_followers.append(one)
+
+        def unfollow() -> None:
+            if one in self._reader_followers:
+                self._reader_followers.remove(one)
+        return unfollow
+
+    async def ask_reader(self, cmd: Dict[str, Any]) -> bool:
+        """A request for the Accessibility reader; False when the watcher is not running."""
+        return await self._send(cmd)
+
+    def _reader_said(self, data: Dict[str, Any]) -> None:
+        for told, _restarted in list(self._reader_followers):
+            try:
+                told(data)
+            except Exception as exc:  # noqa: BLE001 -- one follower never stops the others; what was read is not said
+                logger.warning("[DesktopWatch] a follower failed on %s: %s", data.get("event"), type(exc).__name__)
+
     async def _rewatch(self) -> None:
         """A (re)started watcher observes again every app still watched."""
         for pid in list(self._watched):
             await self._send({"cmd": "watch_app", "pid": pid})
+        for _told, restarted in list(self._reader_followers):
+            try:
+                await restarted()
+            except Exception as exc:  # noqa: BLE001 -- its reader stays off; the watcher itself runs on
+                logger.warning("[DesktopWatch] the Accessibility reader stays off: %s", type(exc).__name__)
 
     async def _send(self, cmd: Dict[str, Any]) -> bool:
         worker = self._worker
@@ -384,6 +413,9 @@ class DesktopWatch:
                 continue
             if data.get("event") == "unavailable":
                 logger.warning("[DesktopWatch] %s", data.get("error"))
+                continue
+            if str(data.get("event")).startswith("ax_"):
+                self._reader_said(data)
                 continue
             previous = self.state
             self.state, detail = apply(previous, data)

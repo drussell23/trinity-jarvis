@@ -132,7 +132,7 @@ class TimelineRow:
     #: tool bodies rather than forming a parallel history.
     first_seq: int
     last_seq: int
-    #: The ``m-N`` records that composed this row.
+    #: The ``ms-N`` records that composed this row.
     milestone_refs: Tuple[str, ...] = ()
     #: Foreign keys into the other vocabularies for the same op — ``d-N``
     #: diffs, ``t-N`` tool bodies, ``o-N`` op blocks. Pointers, never

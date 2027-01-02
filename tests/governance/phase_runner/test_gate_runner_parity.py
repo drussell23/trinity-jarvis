@@ -4,7 +4,6 @@ Verbatim transcription of orchestrator.py GATE block (~600 lines)
 with explicit parity coverage on every sub-gate the operator named:
 
 * can_write policy check (hard terminal)
-* SecurityReviewer (LLM-as-a-Judge)
 * SimilarityGate (risk escalation)
 * SemanticGuardian (deterministic pre-APPLY pattern check)
 * MutationGate (enforce mode risk upgrade)
@@ -18,8 +17,8 @@ The `risk_tier` artifact threading is pinned as a first-class concern —
 GATE mutates it at up to 6 sites and the downstream APPROVE phase
 depends on the final value.
 
-Branch ordering parity: SecurityReviewer fires BEFORE SimilarityGate
-which fires BEFORE frozen_tier which fires BEFORE RISK_CEILING which
+Branch ordering parity (the security review, last, has its own suite:
+``test_security_review.py``): SimilarityGate fires BEFORE frozen_tier which fires BEFORE RISK_CEILING which
 fires BEFORE SemanticGuardian. This ordering affects approval
 semantics (e.g. hard SemanticGuardian finding can override a lower
 RISK_CEILING). Tests enforce the ordering where applicable.
@@ -53,6 +52,7 @@ from backend.core.ouroboros.governance.risk_engine import (
     RiskEngine,
     RiskTier,
 )
+from tests.support.security_review import review_passes  # noqa: E402,F401 -- autouse: GATE's review answers "pass"
 
 
 # ---------------------------------------------------------------------------
@@ -506,23 +506,6 @@ async def test_review_shadow_hook_always_fires(ctx, tmp_path):
     orch = _orch(tmp_path)
     await GATERunner(orch, None, _candidate(), RiskTier.SAFE_AUTO).run(ctx)
     assert orch.review_shadow_calls == 1
-
-
-# ---------------------------------------------------------------------------
-# (14) Exception swallow — SecurityReviewer crash doesn't abort phase
-# ---------------------------------------------------------------------------
-
-
-@pytest.mark.asyncio
-async def test_security_reviewer_exception_swallowed(ctx, tmp_path):
-    with patch(
-        "backend.core.ouroboros.governance.security_reviewer.SecurityReviewer",
-        side_effect=RuntimeError("sec boom"),
-    ):
-        orch = _orch(tmp_path)
-        result = await GATERunner(orch, None, _candidate(), RiskTier.SAFE_AUTO).run(ctx)
-    assert result.status == "ok"
-    assert result.next_phase is OperationPhase.APPROVE
 
 
 # ---------------------------------------------------------------------------

@@ -74,8 +74,9 @@ class TestAFinishedOpIsVisible:
         operator that elision is loss."""
         _run_op(flow)
         line = flow.mirrored[-1]
-        assert "/expand" in line
-        assert "o-" in line
+        # No spine here: the block is named by its op id, which /expand finds
+        # (the spine is the only minter of o-N; nothing invents one).
+        assert "/expand op-a" in line
         assert "14 lines" in line
 
 

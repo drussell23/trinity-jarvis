@@ -69,7 +69,7 @@ def test_a_reader_behind_the_ring_is_told_what_it_lost():
 def test_publisher_refuses_drops_and_says_so_first():
     r = m.SpineRing(segment_events=10, max_events=100)
     p = m.Publisher(r, queue_max=3, batch_max=2)
-    assert not p.publish("op.tool", "a tool call")              # not a declared kind (§120.19)
+    assert not p.publish("op.thought", "a model's reasoning")   # not a declared kind
     assert not p.publish(m.DROPPED, "forged")
     assert p.refused == 2
     assert [p.publish("op.phase", str(i)) for i in range(5)] == [True, True, True, False, False]
@@ -79,6 +79,14 @@ def test_publisher_refuses_drops_and_says_so_first():
     assert first["kind"] == m.DROPPED and first["data"] == {"count": 2} and p.dropped == 0
     assert p.drain_once() == 1 and p.drain_once() == 0
     assert [e["say"] for e in r.read(0).events[1:]] == ["0", "1", "2"]
+
+
+def test_tools_diffs_and_plans_are_declared_now():
+    """Undeclared when §120 was written; on the stream by 1 January 2027 (Table 122-4)."""
+    p = m.Publisher(m.SpineRing())
+    for kind in ("op.tool", "op.diff", "op.undone", "plan.waiting", "plan.resolved"):
+        assert p.publish(kind, "x")
+    assert p.refused == 0 and p.drain_once() == 5
 
 
 def test_the_notice_rides_with_the_next_batch_only():

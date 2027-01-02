@@ -52,6 +52,7 @@ from datetime import datetime, timezone
 from typing import (
     Any, Callable, Dict, List, Mapping, Optional, Tuple,
 )
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.ScheduleWakeup")
 
@@ -270,7 +271,7 @@ class WakeupController:
         loop = asyncio.get_event_loop()
         future: "asyncio.Future[WakeupOutcome]" = loop.create_future()
         now = time.time()
-        wakeup_id = f"wk-{uuid.uuid4().hex[:10]}"
+        wakeup_id = f"{ref_prefixes.WAKEUP}{uuid.uuid4().hex[:10]}"
         trimmed_reason = (reason or "").strip()[: _reason_max_len()]
         request = WakeupRequest(
             wakeup_id=wakeup_id,

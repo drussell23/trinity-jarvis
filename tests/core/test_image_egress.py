@@ -28,6 +28,7 @@ from backend.core import policy_file
 from backend.core import sight_indicator
 from backend.core import spend_ledger as sl
 from backend.core import voice_brain_lane as lane
+from tests.support.painted_stand_in import recorded
 
 OUTSIDE = "/Users/someone/Pictures/holiday-secret-name.png"     # not under any of JARVIS's own folders
 
@@ -36,7 +37,7 @@ def png(seed: int = 0, size=(4, 3)) -> bytes:
     from PIL import Image
     out = io.BytesIO()
     Image.new("RGB", size, (seed % 256, 7, 9)).save(out, format="PNG")
-    return out.getvalue()
+    return recorded(out.getvalue())                          # painted first: the gate asks
 
 
 def b64(data: bytes) -> str:
@@ -120,7 +121,7 @@ def test_a_screen_picture_leaves_only_as_the_gate_cleared_its_exact_bytes():
     assert refused(ie.pictures(payload), caller="computer_use") is ie.Refusal.NO_APPROVAL
     assert fg.require_payload_egress("computer_use", payload) is payload        # handed over as cleared
     who, approvals = ie.verify(ie.pictures(payload), caller="computer_use", destination=ie.CLOUD)
-    assert who.provenance == ie.SCREEN and approvals[0].gate_profile == "tainted_fields"
+    assert who.provenance == ie.SCREEN and approvals[0].gate_profile == "sent"
     tampered = bytearray(picture)
     tampered[-5] ^= 1                                          # one byte changed after it was cleared
     assert refused([b64(bytes(tampered))], caller="computer_use") is ie.Refusal.NO_APPROVAL
@@ -259,7 +260,7 @@ def test_a_send_is_written_before_it_leaves_counted_while_it_does_and_settled_af
         ("computer_use", ie.CLOUD, ie.SCREEN, 1),)
     [row] = rows()
     assert row["outcome"] == "completed" and row["settled_at"] is not None and row["cost_micros"] == 0
-    assert row["caller"] == "computer_use" and row["gate_profile"] == "tainted_fields" and row["crop_count"] == 1
+    assert row["caller"] == "computer_use" and row["gate_profile"] == "sent" and row["crop_count"] == 1
     assert row["crops"][0]["width_px"] == 4 and row["crops"][0]["byte_len"] == len(png(13))
     assert row["filter_epoch"] == leases.SIGHT.epoch and row["bytes_sent"] == len(png(13))
 

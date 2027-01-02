@@ -6,8 +6,8 @@ them". It closed that one and left the next: the invoker WAS called on every
 work unit, but its eligibility predicate asked ``unit.is_swarm_worker`` —
 True only for a unit that ALREADY carries a synthesized shape.
 
-Every production graph builder (`parallel_dispatch`, `iteration_planner`,
-`providers`, `meta_goal_aggregator`, `graph_coalescer`) leaves those fields
+Every production graph builder (`parallel_dispatch`, `providers`,
+`meta_goal_aggregator`, `graph_coalescer`) leaves those fields
 ``None``, and the only writer — ``SwarmOrchestrator.define_worker`` — has no
 production caller. So the invoker would only shape a unit that was already
 shaped, and the master flag still did nothing.
@@ -212,8 +212,7 @@ def test_production_builders_still_leave_swarm_fields_unset():
     from pathlib import Path
 
     root = Path(__file__).resolve().parents[2] / "backend/core/ouroboros/governance"
-    builders = ("parallel_dispatch.py", "meta_goal_aggregator.py",
-                "graph_coalescer.py", "autonomy/iteration_planner.py")
+    builders = ("parallel_dispatch.py", "meta_goal_aggregator.py", "graph_coalescer.py")
     swarm_fields = {"worker_role", "system_prompt_template", "allowed_tools",
                     "mutation_budget", "context_budget_tokens"}
     for name in builders:

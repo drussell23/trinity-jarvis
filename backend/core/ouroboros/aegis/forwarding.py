@@ -37,6 +37,7 @@ Wire families:
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import json
 import logging
 import os
@@ -250,6 +251,8 @@ class UsageAccumulator:
     input_tokens: int = 0
     output_tokens: int = 0
     last_observed_at: float = 0.0
+    #: The provider said why it stopped: the whole answer is through.
+    finished: bool = False
 
     def cost_usd(self, price: TokenPrice) -> float:
         return price.cost_for(
@@ -301,6 +304,7 @@ def _update_usage_anthropic(usage: UsageAccumulator, event: Dict[str, Any]) -> N
                 if isinstance(out_t, int):
                     usage.output_tokens = out_t
     elif etype == "message_delta":
+        usage.finished = usage.finished or bool((event.get("delta") or {}).get("stop_reason"))
         u = event.get("usage")
         if isinstance(u, dict):
             out_t = u.get("output_tokens")
@@ -473,6 +477,24 @@ def _is_streaming_request(body: Dict[str, Any]) -> bool:
     """Both wire families use the ``stream: true`` request field to
     request SSE."""
     return bool(body.get("stream", False))
+
+
+#: The type of the error event that ends an answer cut at its lease's cost.
+COST_CUT = "aegis_cost_cap"
+
+
+async def _tell_of_cut(client_resp: web.StreamResponse, family: WireFamily, usage: UsageAccumulator, cost: float,
+                       lease: Lease) -> None:
+    """An answer is cut at its lease's cost. An unfinished one ends in the
+    provider's own error event: left silent, half an answer read as a whole one."""
+    said = (f"answer cut at ${lease.max_cost_usd:.6f}: it had cost ${cost:.6f} "
+            f"(in={usage.input_tokens} out={usage.output_tokens})")
+    logger.warning("[AegisForward] guillotine fired: %s lease=%s", said, lease.nonce)
+    if family is not WireFamily.ANTHROPIC or usage.finished:
+        return
+    event = json.dumps({"type": "error", "error": {"type": COST_CUT, "message": said}})
+    with contextlib.suppress(ConnectionResetError, aiohttp.ClientConnectionError):
+        await client_resp.write(f"event: error\ndata: {event}\n\n".encode("utf-8"))
 
 
 async def forward_request(
@@ -834,13 +856,7 @@ async def forward_request(
                     current_cost = usage.cost_usd(price)
                     if current_cost > lease.max_cost_usd:
                         guillotine_fired = True
-                        logger.warning(
-                            "[AegisForward] guillotine fired: actual %.6f > "
-                            "max %.6f (in=%d out=%d) lease=%s",
-                            current_cost, lease.max_cost_usd,
-                            usage.input_tokens, usage.output_tokens,
-                            lease.nonce,
-                        )
+                        await _tell_of_cut(client_resp, endpoint.wire_family, usage, current_cost, lease)
                         # Sever upstream: closing the response releases
                         # the underlying connection from the session pool.
                         upstream_resp.release()

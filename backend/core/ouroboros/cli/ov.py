@@ -20,6 +20,7 @@ Everything after the verb forwards verbatim to the bootstrap, e.g.
 """
 from __future__ import annotations
 
+import atexit
 import logging
 import functools
 import os
@@ -27,7 +28,7 @@ import sys
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence
+from typing import Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from backend.core.ouroboros.ui.deck_grammar import TranscriptFlow
 from backend.core.ouroboros.ui.theme import build_console
@@ -2997,6 +2998,106 @@ def _maybe_summon_audio_plane(client: Any, cmd: str) -> None:
         pass
 
 
+def _command_list(ui: Any) -> Any:
+    """The slash command list with its descriptions while the operator is
+    completing one, on a surface that draws it in the toolbar; [] otherwise.
+    NEVER raises."""
+    if not getattr(ui, "palette_in_toolbar", False):
+        return []           # a surface that floats the list draws it there, once
+    try:
+        from backend.core.ouroboros.battle_test.palette_render import palette_fragments
+        return list(palette_fragments() or [])
+    except Exception:  # noqa: BLE001 -- the live region is the safe fallback
+        return []
+
+
+def _v2_toolbar(ui: Any, screen: Any) -> Any:
+    """The v2 bottom: the command list directly under the input while one is
+    being completed (spec §5), then the view model's live region, whose Task
+    blocks give way to the list's rows."""
+    from backend.core.ouroboros.ui.markup_ansi import toolbar_fragments
+    listed = _command_list(ui)
+    if not listed:
+        return toolbar_fragments(screen.toolbar())
+    live = screen.toolbar(1 + sum(str(part[1]).count("\n") for part in listed))   # a fragment may carry a handler too
+    if not live:
+        return listed
+    from prompt_toolkit.formatted_text import merge_formatted_text
+    return merge_formatted_text([listed, [("", "\n")], toolbar_fragments(live)])
+
+
+class _V2Rows:
+    """The view-model cockpit's rows around the full-screen input: what the
+    model draws above and below it. Before the first model, and once contact
+    with the daemon is lost, nothing in it is known to be so: a bare rule
+    above, and below what the daemon last reported, marked as such."""
+
+    def __init__(self, ui: Any, screen: Any, mic: Callable[[], str] = str) -> None:
+        self._ui, self._screen, self._mic = ui, screen, mic
+        self._frame: Any = None                     # (the frame drawn, its parts)
+
+    def _parts(self) -> Optional[Tuple[List[str], List[str]]]:
+        if self._ui._heartbeat_age() is None and getattr(self._ui, "_heartbeat_arrived", 0.0):
+            return None
+        return self._screen.around_prompt()
+
+    def _of_this_frame(self) -> Optional[Tuple[List[str], List[str]]]:
+        """The model, drawn once a frame: the layout asks for a row's height
+        and its words apart, several times each, and they must agree."""
+        from prompt_toolkit.application.current import get_app_or_none
+        app = get_app_or_none()
+        if app is None:
+            return self._parts()
+        if self._frame is None or self._frame[0] != app.render_counter:
+            self._frame = (app.render_counter, self._parts())
+        return self._frame[1]
+
+    def above(self) -> List[str]:
+        """The running ops, the spinner, the scope and the snake's rule. NEVER raises."""
+        from backend.core.ouroboros.ui.markup_ansi import markup_to_ansi
+        try:
+            parts = self._of_this_frame()
+            lines = parts[0] if parts is not None else [f"[{_SEM['neural']}]{'─' * self._ui._terminal_size()[0]}[/]"]
+            return [markup_to_ansi(line) for line in lines]
+        except Exception:  # noqa: BLE001
+            return ["─" * 80]
+
+    def _notes(self) -> List[str]:
+        """What this terminal alone knows and the model does not say: a
+        notice, the microphone, a question waiting and its key, the cockpit's
+        own health. Nothing at rest."""
+        said = [self._mic(), self._ui.acoustic_badge(), self._ui.shield.badge()]
+        advisor = getattr(self._ui, "advisor", None)
+        said.append(advisor.render() if advisor is not None else "")
+        line = f" {_glyph('dot', '-')} ".join(part for part in said if part)
+        return [part for part in (self._ui._flash_line(), f"  {line}" if line else "") if part]
+
+    def below(self) -> List[Any]:
+        """The hint line, the agent tree and this terminal's own notes. NEVER raises."""
+        from backend.core.ouroboros.ui.markup_ansi import markup_to_ansi
+        try:
+            parts = self._of_this_frame()
+            told = [markup_to_ansi(line) for line in parts[1]] if parts is not None else self._ui._status_rows()
+            return told + [markup_to_ansi(line) for line in self._notes()]
+        except Exception:  # noqa: BLE001
+            return []
+
+
+def _v2_rows(ui: Any, audio: Any) -> Optional[_V2Rows]:
+    """The view model's rows for the full-screen cockpit, or None when this
+    run does not draw it (``ui.cockpit_screen``)."""
+    screen = getattr(ui, "cockpit_screen", None)
+    if screen is None:
+        return None
+
+    def mic() -> str:
+        latch, mode = (audio.get("latch"), audio.get("mode")) if isinstance(audio, dict) else (None, None)
+        if latch is None or not latch.is_open:
+            return ""
+        return f"{_glyph('action', '*')} mic open {_glyph('dot', '-')} {getattr(mode, 'hint', '')}"
+    return _V2Rows(ui, screen, mic)
+
+
 def _toolbar_renderable(ui: Any) -> Any:
     """The bottom toolbar as prompt_toolkit should RENDER it. NEVER raises.
 
@@ -3013,8 +3114,7 @@ def _toolbar_renderable(ui: Any) -> Any:
     """
     screen = getattr(ui, "cockpit_screen", None)
     if screen is not None:              # v2: the view model's live region owns the bottom
-        from backend.core.ouroboros.ui.markup_ansi import toolbar_fragments
-        return toolbar_fragments(screen.toolbar())
+        return _v2_toolbar(ui, screen)
     try:
         bar = ui.toolbar()
     except Exception:  # noqa: BLE001 — a toolbar fault must not kill the prompt
@@ -5109,8 +5209,8 @@ async def _bipartite_attach_loop(client: Any, console: Any, ui: Any) -> None:
             policy, so the header renders exactly as before. The terminal
             width header_render() stamped this frame sets the scope's width."""
             _p = _audio.get("pump")
-            if _p is None:
-                return None
+            if _p is None or getattr(ui, "cockpit_screen", None) is not None:
+                return None             # v2: the model's frame draws the scope
             try:
                 _w = _hdr_width.get("w") or 0
                 width = scope_width_for(_w, reserved=_CREST_RESERVE) if _w else _p.scope.width
@@ -5191,6 +5291,9 @@ async def _bipartite_attach_loop(client: Any, console: Any, ui: Any) -> None:
     elif _extra_kb is None:
         _extra_kb = _ptt_kb
 
+    _v2 = _v2_rows(ui, _audio)
+    _legacy = ui if _v2 is None else None       # whose own rows are drawn around the input
+
     # The rewind menu rides the same palette the verb completions use.
     _completer = _build_slash_completer()
     try:
@@ -5219,7 +5322,11 @@ async def _bipartite_attach_loop(client: Any, console: Any, ui: Any) -> None:
             on_accept=_on_accept,
             on_mux=_capture_mux,
             title="◇ O+V · proactive canvas",
-            toolbar=_toolbar_with_mode if ui is not None else None,
+            toolbar=_toolbar_with_mode if _legacy is not None else None,
+            # v2: the view model draws the rows around the input, so the
+            # legacy pulse, roster, status line and rule animation are not.
+            live_above=_v2.above if _v2 is not None else None,
+            live_below=_v2.below if _v2 is not None else None,
             watch_alive=_alive,
             header=header_render,
             header_height=header_height,
@@ -5238,10 +5345,7 @@ async def _bipartite_attach_loop(client: Any, console: Any, ui: Any) -> None:
             # singleton: this process dispatches nothing, so its own roster is
             # permanently empty, and rendering it would show an organism that
             # never delegates. The UI holds the daemon's snapshot instead.
-            agent_rows=(
-                ui._agent_lines if ui is not None
-                and hasattr(ui, "_agent_lines") else None
-            ),
+            agent_rows=getattr(_legacy, "_agent_lines", None),
             # The archived-diff overlay, backed by the daemon's archive over
             # the bridge. Measured UNSET here: the daemon owns the archive, so
             # this was the surface that could not draw the one thing it exists
@@ -5257,10 +5361,7 @@ async def _bipartite_attach_loop(client: Any, console: Any, ui: Any) -> None:
             # was dead on the surface an operator actually attaches with — a
             # border that never moves is indistinguishable from an organism
             # that is never busy.
-            serpent_active=(
-                ui._serpent_active if ui is not None
-                and hasattr(ui, "_serpent_active") else None
-            ),
+            serpent_active=getattr(_legacy, "_serpent_active", None),
             # The `/` search bar. Read from the hatches module rather than
             # held here: the search session belongs to the transcript key
             # cluster that drives it, and a copy of its state on the UI would
@@ -5268,10 +5369,7 @@ async def _bipartite_attach_loop(client: Any, console: Any, ui: Any) -> None:
             search_rows=_transcript_search_rows(),
             # CC's status line — phase, cost, route, warnings — from the
             # daemon's snapshot rather than this process's empty builder.
-            status_rows=(
-                ui._status_rows if ui is not None
-                and hasattr(ui, "_status_rows") else None
-            ),
+            status_rows=getattr(_legacy, "_status_rows", None),
             # The rejection window, directly under the caret: while it is
             # open, `/reject` is the only thing the operator may want to
             # type, and the row is about the NEXT keystroke rather than the
@@ -5456,11 +5554,20 @@ def _v2_screen(console: Any, ui: Any = None) -> Any:
             return None
         from backend.core.ouroboros.ui.cockpit_screen import Screen
         screen = Screen(lambda line: _render_markup_frame(line, console), lambda: console.width,
-                        rows=lambda: console.height, local=_with_cockpit_scope)
+                        rows=lambda: console.height, local=_with_cockpit_scope, title=_tab_title_writer())
         screen.redraw = getattr(ui, "_invalidate", None)
         return screen
     except Exception:  # noqa: BLE001
         return None
+
+
+def _tab_title_writer() -> Callable[[str], Any]:
+    """What writes this terminal's tab title (spec §15 feature 3). The tab
+    gets the shell's own title back when this cockpit's process ends."""
+    from backend.core.ouroboros.battle_test.repl_input_polish import clear_terminal_title, set_terminal_title
+    atexit.unregister(clear_terminal_title)       # once, however often this cockpit attaches again
+    atexit.register(clear_terminal_title)
+    return set_terminal_title
 
 
 def _with_cockpit_scope(vm: Any) -> Any:

@@ -21,6 +21,7 @@ from typing import Any, Dict, List, Optional
 
 from ..base.base_neural_mesh_agent import BaseNeuralMeshAgent
 from ..data_models import AgentMessage, AgentStatus, KnowledgeType, MessagePriority, MessageType
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -180,12 +181,7 @@ class HealthMonitorAgent(BaseNeuralMeshAgent):
 
         # Check system resources
         try:
-            # v258.0: Non-blocking CPU via shared metrics service
-            try:
-                from backend.core.async_system_metrics import get_cpu_percent
-                cpu = await get_cpu_percent()
-            except ImportError:
-                cpu = psutil.cpu_percent(interval=None)  # instant fallback
+            cpu = machine_cpu_percent()  # the one reading: never sleeps
             memory = psutil.virtual_memory()
             disk = psutil.disk_usage("/")
 
@@ -366,12 +362,7 @@ class HealthMonitorAgent(BaseNeuralMeshAgent):
         }
 
         try:
-            # v258.0: Non-blocking CPU via shared metrics service
-            try:
-                from backend.core.async_system_metrics import get_cpu_percent
-                metrics["cpu_percent"] = await get_cpu_percent()
-            except ImportError:
-                metrics["cpu_percent"] = psutil.cpu_percent(interval=None)
+            metrics["cpu_percent"] = machine_cpu_percent()
             metrics["memory_percent"] = psutil.virtual_memory().percent
             metrics["disk_percent"] = psutil.disk_usage("/").percent
 

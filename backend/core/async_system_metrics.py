@@ -2,8 +2,8 @@
 Shared Async System Metrics Service v258.0
 
 Provides non-blocking access to system metrics (CPU, memory, disk) from a single
-background daemon thread. Replaces 22+ scattered `psutil.cpu_percent(interval=0.1)`
-calls that each block the event loop for 100ms.
+background daemon thread. The CPU figure is the machine's one reading
+(``backend.core.system_telemetry``): this thread copies it and measures nothing itself.
 
 Architecture:
 - Single daemon thread refreshes metrics every JARVIS_CPU_METRICS_REFRESH_INTERVAL seconds
@@ -32,6 +32,11 @@ import time
 from dataclasses import dataclass
 from typing import Optional
 
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
+
 logger = logging.getLogger("jarvis.async_system_metrics")
 
 # ---------------------------------------------------------------------------
@@ -46,7 +51,6 @@ def _env_float(key: str, default: float) -> float:
 
 
 _REFRESH_INTERVAL = _env_float("JARVIS_CPU_METRICS_REFRESH_INTERVAL", 2.0)
-_MEASUREMENT_INTERVAL = _env_float("JARVIS_CPU_METRICS_MEASUREMENT_INTERVAL", 0.1)
 _MAX_CACHE_AGE = _env_float("JARVIS_CPU_METRICS_MAX_CACHE_AGE", 5.0)
 
 # Cross-namespace singleton attribute name
@@ -116,7 +120,7 @@ class _AsyncSystemMetricsService:
         while not self._stop_event.is_set():
             try:
                 snap = SystemMetricsSnapshot(source="fresh")
-                snap.cpu_percent = psutil.cpu_percent(interval=_MEASUREMENT_INTERVAL)
+                snap.cpu_percent = machine_cpu_percent()
 
                 mem = psutil.virtual_memory()
                 snap.memory_percent = mem.percent
@@ -190,8 +194,8 @@ def _get_service() -> _AsyncSystemMetricsService:
 async def get_cpu_percent() -> float:
     """Non-blocking CPU percentage. Returns cached value from background thread.
 
-    Works before start_metrics_service() via psutil.cpu_percent(interval=None)
-    fallback (R2-#4: lazy-start, non-blocking instant cached value).
+    Before start_metrics_service(), or when its value is too old, the
+    machine's one reading answers (``system_telemetry``; it never sleeps).
     """
     svc = _get_service()
     if svc._started:
@@ -199,14 +203,7 @@ async def get_cpu_percent() -> float:
         age = time.monotonic() - snap.timestamp
         if age <= _MAX_CACHE_AGE:
             return snap.cpu_percent
-        # R2-#4: Cache too old — fall through to psutil fallback
-
-    # R2-#4: Lazy-start fallback: instant cached value (non-blocking)
-    try:
-        import psutil
-        return psutil.cpu_percent(interval=None)
-    except Exception:
-        return 0.0
+    return machine_cpu_percent()
 
 
 async def get_memory_percent() -> float:
@@ -235,17 +232,12 @@ def get_cpu_percent_cached() -> float:
     """Sync version for monitoring threads. Always non-blocking.
 
     Returns the latest cached CPU percentage from the background thread.
-    If the service isn't started, returns psutil.cpu_percent(interval=None).
+    If the service isn't started, returns the machine's one reading.
     """
     svc = _get_service()
     if svc._started and svc.snapshot.source == "fresh":
         return svc.cpu_percent
-
-    try:
-        import psutil
-        return psutil.cpu_percent(interval=None)
-    except Exception:
-        return 0.0
+    return machine_cpu_percent()
 
 
 def get_memory_percent_cached() -> float:

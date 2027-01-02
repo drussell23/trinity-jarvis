@@ -20,8 +20,12 @@ JARVIS owns waits at :func:`checkpoint` before each heavy phase until:
   else -- with ageing (``aging_s``) so nothing waits forever behind newer
   work of a higher rank.
 
-Woken, never polled: by the grant file changing (``file_watch.follow``), a
-cancel request (:func:`note_cancel_requested`), the voice turning
+While this machine swaps heavily (``sovereign_state.held_work``; operator,
+2027-01-01) no NEW operation starts, whatever was granted: one that already
+began goes on, and an applied change is verified. The wait is the one below.
+
+Woken, never polled: by the grant file changing (``file_watch.follow``), the
+hold on new work beginning or ending (``sovereign_state.watch``), a cancel request (:func:`note_cancel_requested`), the voice turning
 (``voice_activity.on_change``), an operation leaving its heavy phases, and
 the owning kernel ending (``process_exit``) -- then O+V stands alone and
 nothing is held back.
@@ -52,7 +56,9 @@ import os
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, List, Optional, Set
+from typing import Any, Callable, Dict, FrozenSet, List, Optional, Set
+
+from backend.core.async_offload import set_within
 
 logger = logging.getLogger(__name__)
 
@@ -158,6 +164,7 @@ class BurstGate:
         self._admitted: Dict[str, int] = {}
         self._waiters: Dict[str, _Waiter] = {}
         self._cancelled: Set[str] = set()
+        self._begun: Set[str] = set()                     # let in once and not ended: never new work again
         self._changed: Optional[asyncio.Event] = None
         self._loop: Optional[asyncio.AbstractEventLoop] = None
         self._tasks: List["asyncio.Task[Any]"] = []
@@ -193,6 +200,7 @@ class BurstGate:
         self._changed = asyncio.Event()
         self._tasks.append(asyncio.ensure_future(self._follow_grant()))
         self._tasks.append(asyncio.ensure_future(self._follow_kernel()))
+        self._tasks.append(asyncio.ensure_future(self._follow_hold()))
         try:
             from backend.core import voice_activity
             self._unhooks.append(voice_activity.on_change(lambda _state: self.wake()))
@@ -220,6 +228,20 @@ class BurstGate:
         except Exception:  # noqa: BLE001
             logger.debug("[BurstGate] the grant is no longer followed", exc_info=True)
 
+    async def _follow_hold(self) -> None:
+        """Wake the waiters when the memory verdict begins or ends its hold on new work (or runs out)."""
+        from backend.core import sovereign_state
+        try:
+            s, held = sovereign_state.settings(), ""
+            boot = await asyncio.to_thread(sovereign_state.boot_session)
+            async for reading in sovereign_state.watch(sovereign_state.path(s), boot=boot, s=s):
+                before, held = held, sovereign_state.held(reading.state)
+                if held != before:
+                    logger.info("[BurstGate] %s", f"no new work starts: {held}" if held else "new work may start again")
+                    self.wake()
+        except Exception:  # noqa: BLE001
+            logger.debug("[BurstGate] the memory verdict is not followed", exc_info=True)
+
     async def _follow_kernel(self) -> None:
         """When the kernel that owns this O+V ends, nothing is held back."""
         from backend.core import process_exit
@@ -241,6 +263,9 @@ class BurstGate:
         heavy = ov_work_state.working_phases() or frozenset()
         if str(phase).upper() not in heavy:
             self._make_room(op_id)
+        if str(phase).upper() in _ended_phases():
+            with self._lock:
+                self._begun.discard(op_id)
 
     def _held(self, op_id: str, held: bool) -> None:
         """An operation held for a person (``op_context.held_for_person``)
@@ -278,6 +303,13 @@ class BurstGate:
             said = grant["reason"] or grant["state"]
             return _Room(False, 0, f"burst {grant['state']}: {said}")
         return _Room(True, _fits(found, grant["granted_mb"]), "granted")
+
+    def _room_for(self, waiter: _Waiter, found: Dict[str, Any]) -> _Room:
+        """:meth:`_room`, and none for new work while the memory verdict holds it. Blocking."""
+        with self._lock:
+            new = waiter.mode == ADMIT and waiter.op_id not in self._begun
+        why = _held_work() if new else ""
+        return _Room(False, 0, f"no new work starts: {why}") if why else self._room(found)
 
     def _first(self, found: Dict[str, Any], now: float) -> Optional[str]:
         """The waiter to go next: the lowest rank after ageing, then the longest waiting."""
@@ -332,11 +364,7 @@ class BurstGate:
                 if outcome is not None:
                     return outcome
                 changed.clear()
-                bound = self._next_bound(waiter, found)
-                try:
-                    await asyncio.wait_for(changed.wait(), bound)
-                except asyncio.TimeoutError:
-                    pass                                      # a bound came: decided again
+                await set_within(changed, self._next_bound(waiter, found))    # a bound came: decided again
         finally:
             with self._lock:
                 self._waiters.pop(op_id, None)
@@ -377,7 +405,7 @@ class BurstGate:
             if now - waiter.since >= found["max_wall_wait_s"]:      # the whole wait is bounded, paused or not
                 return self._out_of_time(waiter)
             return None
-        room = await asyncio.to_thread(self._room, found)
+        room = await asyncio.to_thread(self._room_for, waiter, found)
         waiter.why = room.why
         with self._lock:
             working = len(self._admitted)
@@ -394,6 +422,7 @@ class BurstGate:
     def _admit(self, waiter: _Waiter) -> bool:
         with self._lock:
             self._admitted[waiter.op_id] = waiter.rank
+            self._begun.add(waiter.op_id)
         return True
 
     def _out_of_time(self, waiter: _Waiter) -> Any:
@@ -416,6 +445,21 @@ class BurstGate:
             except Exception:  # noqa: BLE001
                 pass
         self._tasks, self._unhooks = [], []
+
+
+def _ended_phases() -> FrozenSet[str]:
+    from backend.core.ouroboros.governance.op_context import TERMINAL_PHASES
+    return frozenset(phase.name for phase in TERMINAL_PHASES)
+
+
+def _held_work() -> str:
+    """Why the memory verdict lets no new work start; "" when it does, or cannot be read."""
+    try:
+        from backend.core import sovereign_state
+        return sovereign_state.held_work()
+    except Exception:  # noqa: BLE001
+        logger.debug("[BurstGate] the memory verdict was not read", exc_info=True)
+        return ""
 
 
 def _token_cancelled() -> bool:

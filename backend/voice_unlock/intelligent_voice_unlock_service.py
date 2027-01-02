@@ -36,6 +36,8 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 from collections import defaultdict
 from dataclasses import dataclass, field
 
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+
 # v3A.0: Canonical circuit breaker from kernel
 try:
     from backend.kernel.circuit_breaker import get_circuit_breaker, CircuitBreakerConfig
@@ -1391,17 +1393,17 @@ class IntelligentVoiceUnlockService:
         try:
             from voice_unlock.ml_engine_registry import MLConfig
 
-            use_cloud, available_ram, reason = MLConfig.check_memory_pressure()
+            room, reason = await MLConfig.room_here()
             logger.info(f"   Memory check: {reason}")
 
-            if use_cloud or available_ram < 6.0:
-                logger.info(f"   🌐 CLOUD-FIRST MODE: RAM={available_ram:.1f}GB - routing to GCP")
+            if not room:
+                logger.info("   🌐 CLOUD-FIRST MODE: no room for it here - routing to GCP")
                 cloud_success = await self._try_cloud_ecapa()
                 if cloud_success:
                     return True
                 logger.warning("   Cloud ECAPA unavailable, trying local as fallback...")
             else:
-                logger.info(f"   💻 LOCAL-FIRST MODE: RAM={available_ram:.1f}GB - sufficient for local")
+                logger.info(f"   💻 LOCAL-FIRST MODE: {reason}")
 
         except Exception as e:
             logger.warning(f"   Memory check failed: {e} - defaulting to cloud-first")
@@ -4586,8 +4588,7 @@ async def _extract_ecapa_robust(audio_bytes: bytes) -> Optional[List[float]]:
     # ========================================================================
     _cpu_pressure_cloud_first = False
     try:
-        import psutil as _ecapa_psutil
-        _ecapa_cpu = _ecapa_psutil.cpu_percent(interval=None)
+        _ecapa_cpu = machine_cpu_percent()
         if _ecapa_cpu > 90.0:
             _cpu_pressure_cloud_first = True
             # Override static config — enable cloud when CPU is saturated
@@ -6968,8 +6969,7 @@ async def process_voice_unlock_robust(
         # Even with cloud ECAPA offload, preceding stages need more budget.
         _total_timeout = RobustUnlockConfig.MAX_TOTAL_TIMEOUT
         try:
-            import psutil as _robust_psutil
-            _robust_cpu = _robust_psutil.cpu_percent(interval=None)
+            _robust_cpu = machine_cpu_percent()
             if _robust_cpu > 90.0:
                 _cpu_factor = 1.0 + (_robust_cpu - 90.0) / 10.0 * 2.0
                 _total_timeout *= _cpu_factor

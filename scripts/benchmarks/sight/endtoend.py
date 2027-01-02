@@ -357,6 +357,22 @@ class OwnWindowTarget:
     async def read(self) -> Any:
         return await self._window.read()
 
+    async def picture(self, stream: Any) -> Any:
+        """The test window's own frame: JARVIS drew it, and nothing else is in a stream of one window.
+        Anything that is not that window is no picture."""
+        from backend.core.egress_verdict import CLEAN
+        from backend.vision import outgoing_picture
+        from backend.vision.capture_geometry import CaptureGeometry
+
+        frame = stream.latest_frame
+        try:
+            scale = own_window(frame.data)
+        except (AttributeError, Refused) as exc:         # (no frame, or not the test window)
+            raise outgoing_picture.NoPicture("not_the_test_window") from exc
+        height, width = frame.data.shape[:2]
+        return outgoing_picture.Painted(frame.data, CaptureGeometry(0, (0.0, 0.0), (width / scale, height / scale),
+                                                                    (width, height)), (), CLEAN)
+
 
 async def _staged(window: Any, pipeline: Any) -> Played:
     """The scene played with the understand stage on the pipeline: every understanding a look."""

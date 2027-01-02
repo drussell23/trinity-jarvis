@@ -124,3 +124,13 @@ async def test_claude_inference_returns_none_on_empty_response(client):
 
     assert result is None
     assert client.messages.create.await_count == 1
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("wanted,json_asked", [(None, False), ({"type": "json_object"}, True)])
+async def test_a_caller_that_asked_for_words_is_not_told_to_return_json(client, wanted, json_asked):
+    """The attach greeting arrived as ``{"answer": ...`` (2026-12-31)."""
+    client.messages.create = AsyncMock(return_value=MagicMock(content=[MagicMock(text="Hello.")]))
+    from backend.core.ouroboros import claude_fallback
+    assert await claude_fallback.claude_inference("say hello", caller_id="test", response_format=wanted) == "Hello."
+    assert ("JSON" in client.messages.create.await_args.kwargs["system"]) is json_asked

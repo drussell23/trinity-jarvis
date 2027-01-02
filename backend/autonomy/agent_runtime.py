@@ -47,6 +47,10 @@ from backend.autonomy.agent_runtime_models import (
     _env_float,
     _env_int,
 )
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 
 try:
@@ -2683,7 +2687,7 @@ class UnifiedAgentRuntime:
         # ── Cheap system metrics (always available) ─────────────
         try:
             import psutil  # type: ignore[import-untyped]
-            context["system_cpu_percent"] = psutil.cpu_percent(interval=None)
+            context["system_cpu_percent"] = machine_cpu_percent()
             mem = psutil.virtual_memory()
             context["system_memory_percent"] = mem.percent
         except ImportError:

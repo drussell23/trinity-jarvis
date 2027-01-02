@@ -39,6 +39,13 @@ def registry(mer, monkeypatch):
     mer.MLEngineRegistry._instance = None
 
 
+def _answering(monkeypatch, mer, answer):
+    """The memory authority says *answer* whenever it is asked about the speaker model."""
+    async def room_here(cls):
+        return answer
+    monkeypatch.setattr(mer.MLConfig, "room_here", classmethod(room_here))
+
+
 # -- the boot plan ------------------------------------------------------------------------------------------
 
 def test_an_engine_without_a_policy_row_loads_at_boot_as_before(mer):
@@ -83,19 +90,6 @@ def test_the_memory_tier_is_read_from_the_quantizer_never_measured(mer, monkeypa
     assert mer.current_memory_tier() == ("elevated", "healthy")
 
 
-def test_the_ecapa_admission_reads_the_same_tier(registry, monkeypatch):
-    import backend.core.memory_quantizer as mq
-    for tier, allowed in ((mq.MemoryTier.CRITICAL, False), (mq.MemoryTier.EMERGENCY, False),
-                          (mq.MemoryTier.ELEVATED, True)):
-        monkeypatch.setattr(mq, "_memory_quantizer_instance",
-                            types.SimpleNamespace(current_tier=tier, _thrash_state="healthy"))
-        ok, reason = registry._is_local_startup_backend_allowed()
-        assert ok is allowed and tier.value in reason
-    monkeypatch.setattr(mq, "_memory_quantizer_instance",
-                        types.SimpleNamespace(current_tier=mq.MemoryTier.ABUNDANT, _thrash_state="emergency"))
-    assert registry._is_local_startup_backend_allowed() == (False, "memory_blocked_local:thrash=emergency")
-
-
 # -- a deferred engine: not awaited, not counted, loaded on first use -----------------------------------------
 
 def _deferring(mer, monkeypatch, names=("whisper",)):
@@ -117,7 +111,7 @@ def test_a_deferred_engine_is_not_loaded_counted_or_awaited_by_the_prewarm(mer, 
         monkeypatch.setattr(engine, "load", load)
     monkeypatch.setattr(mer.MLConfig, "SKIP_PREWARM", False)
     monkeypatch.setattr(mer.MLConfig, "CLOUD_FIRST_MODE", False)
-    monkeypatch.setattr(mer.MLConfig, "check_memory_pressure", classmethod(lambda cls: (False, 32.0, "plenty")))
+    _answering(monkeypatch, mer, (True, "plenty"))
 
     async def go():
         return await registry.prewarm_all_blocking(startup_decision=None)

@@ -64,6 +64,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+from backend.core import ref_prefixes
 
 logger = logging.getLogger("Ouroboros.MemoryAdmission")
 
@@ -308,7 +309,7 @@ class AdmissionRecord:
         now = time.time()
         iso = datetime.fromtimestamp(now, timezone.utc).replace(
             microsecond=0).isoformat()
-        pass_id = f"ma-{abs(hash((op_id, time.time_ns()))) & 0xFFFFFFFF:08x}"
+        pass_id = f"{ref_prefixes.MEMORY_ADMISSION}{abs(hash((op_id, time.time_ns()))) & 0xFFFFFFFF:08x}"
 
         ordered = tuple(admitted) + tuple(kept_withheld)
         return cls(

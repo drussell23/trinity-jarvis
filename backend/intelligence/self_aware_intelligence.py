@@ -25,6 +25,10 @@ except Exception:  # pragma: no cover - optional dependency
     psutil = None
 
 from intelligence.intelligence_langgraph import create_enhanced_sai
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
 
@@ -519,11 +523,9 @@ class SelfAwareIntelligence:
 
     def _get_cpu_percent(self) -> float:
         """Current process/system CPU usage (best effort)."""
-        if psutil is not None:
-            try:
-                return float(psutil.cpu_percent(interval=None))
-            except Exception:
-                pass
+        found = machine_cpu_percent(-1.0)       # below zero: nothing known yet
+        if found >= 0.0:
+            return found
 
         try:
             load, _, _ = os.getloadavg()

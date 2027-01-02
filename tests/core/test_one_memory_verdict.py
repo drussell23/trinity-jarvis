@@ -13,7 +13,7 @@ The decision was made in four places from three readings:
   * the resource orchestrator and ``_compute_ideal_mode`` (a copy of it);
   * ``MemoryAwareStartup`` (its own thresholds, and ``vm_stat`` in a
     subprocess spawned from the event loop);
-  * ``MLConfig.check_memory_pressure`` (its own again);
+  * ``MLConfig.check_memory_pressure`` (its own again; now ``room_here``, which asks ``may_load``);
   * the AGI OS components guard (its own megabytes).
 None asked whether the cloud its "cloud" modes are named for exists.
 
@@ -272,17 +272,20 @@ def test_the_ml_registry_says_what_memory_asks_and_separately_whether_a_cloud_ex
     made "memory is tight and there is no cloud" read as "memory is fine",
     and the boot loaded every registered engine (2026-11-17: two boots died
     loading a speech model nothing reads)."""
+    from backend.core import memory_budget_broker
     from backend.voice_unlock.ml_engine_registry import MLConfig
-    monkeypatch.setattr(MLConfig, "_memory_asks_for_cloud",
-                        classmethod(lambda cls: (True, 2.6, "Low RAM: 2.6GB < 6.0GB")))
+    said = [(False, "518 MB does not fit")]
+
+    async def may_load(name):
+        return said[0]
+    monkeypatch.setattr(memory_budget_broker, "may_load", may_load)
     assert MLConfig.cloud_refusal() is None
-    assert MLConfig.check_memory_pressure() == (True, 2.6, "Low RAM: 2.6GB < 6.0GB")
+    assert asyncio.run(MLConfig.room_here()) == said[0]
     account.note(BILLING)
-    assert MLConfig.check_memory_pressure() == (True, 2.6, "Low RAM: 2.6GB < 6.0GB")      # memory's answer stands
+    assert asyncio.run(MLConfig.room_here()) == said[0]                       # memory's answer stands
     assert account.BILLING_DISABLED in (MLConfig.cloud_refusal() or "")
-    monkeypatch.setattr(MLConfig, "_memory_asks_for_cloud",
-                        classmethod(lambda cls: (False, 9.0, "Sufficient RAM")))
-    assert MLConfig.check_memory_pressure() == (False, 9.0, "Sufficient RAM")
+    said[0] = (True, "518 MB fits")
+    assert asyncio.run(MLConfig.room_here()) == said[0]
 
 
 def test_the_agi_os_components_follow_the_boots_mode_and_read_nothing_themselves():

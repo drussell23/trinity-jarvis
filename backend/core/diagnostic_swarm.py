@@ -35,6 +35,10 @@ from dataclasses import dataclass
 from typing import Any, Callable, Dict, Optional
 
 import backend.core.cybernetic_reanimation as _cr
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger("jarvis.diagnostic_swarm")
 
@@ -103,7 +107,7 @@ class DefaultDiagnosticProbe:
         facts: Dict[str, Any] = {}
         try:
             import psutil  # local import — optional dep, fail-soft
-            facts["cpu_pct"] = psutil.cpu_percent(interval=0.0)
+            facts["cpu_pct"] = machine_cpu_percent()
             vm = psutil.virtual_memory()
             facts["mem_pct"] = getattr(vm, "percent", None)
             procs = []

@@ -11,6 +11,7 @@ Endpoint surface:
     * ``POST /session/establish``  — bootstrap PSK -> scoped session token
     * ``POST /lease/acquire``      — session token -> lease (cap-checked)
     * ``POST /lease/redeem``       — lease + actual cost -> reconciled verdict
+    * ``POST /lease/resize``       — unused lease + its call's price -> lease of that size
 
   Slice 2 (gated by ``JARVIS_AEGIS_FORWARDING_ENABLED``, default-FALSE
   until Slice 4 graduation):
@@ -42,13 +43,15 @@ from backend.core.portable_sockets import allow_time_wait_rebind
 import argparse
 import asyncio
 import logging
+import math
 import os
 import secrets
 import socket
 import sys
 import time
+from dataclasses import replace
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, Optional, Tuple
 
 from aiohttp import web
 
@@ -61,6 +64,7 @@ from backend.core.ouroboros.aegis.bootstrap import (
 )
 from backend.core.ouroboros.aegis.budget_state_machine import (
     BudgetCaps,
+    BudgetVerdict,
     ImmutableBudgetStateMachine,
 )
 from backend.core.ouroboros.aegis.lease import (
@@ -149,6 +153,7 @@ def build_app(
       - POST /session/establish
       - POST /lease/acquire
       - POST /lease/redeem
+      - POST /lease/resize
 
     Forwarding routes (Slice 2, gated by ``forwarding_enabled``):
       - POST /v1/messages           (Anthropic-compat, forwarded)
@@ -185,7 +190,7 @@ def build_app(
     app.router.add_get("/health", _handle_health)
     app.router.add_post("/session/establish", _handle_session_establish)
     app.router.add_post("/lease/acquire", _handle_lease_acquire)
-    app.router.add_post("/lease/redeem", _handle_lease_redeem)
+    app.router.add_routes([web.post("/lease/redeem", _handle_lease_redeem), web.post("/lease/resize", _handle_lease_resize)])
 
     if forwarding_enabled:
         # Slice 2 — credential confiscation surface. Each route is
@@ -587,6 +592,75 @@ async def _handle_lease_redeem(request: web.Request) -> web.Response:
         "verdict": reconcile_verdict.to_dict(),
         "lease": lease.to_dict(),
     })
+
+
+def _refused(error: str, status: int) -> web.Response:
+    return web.json_response({"ok": False, "error": error}, status=status)
+
+
+def _session_refusal(request: web.Request, now: float) -> Optional[web.Response]:
+    """Why this request's session token is not accepted; None when it is."""
+    presented = _bearer_token(request)
+    if presented is None:
+        return _refused("missing_bearer", 401)
+    verdict = validate_session_token(request.app[_K_HMAC_KEY], presented, now_s=now,
+                                     active_jti=set(request.app[_K_ACTIVE_SESSIONS].keys()))
+    return None if verdict.kind is TokenVerdictKind.VALID else _refused(f"session_token_{verdict.kind.value}", 403)
+
+
+async def _resize_asked(request: web.Request) -> Tuple[str, float, float]:
+    """The body of a resize: the lease, the call's price, the most it can cost.
+    Raises ValueError for anything else."""
+    try:
+        body = await request.json()
+        token, price, most = str(body["lease_token"]), float(body["estimated_cost_usd"]), float(body["max_cost_usd"])
+    except (KeyError, TypeError, ValueError, web.HTTPException) as exc:
+        raise ValueError(f"invalid_body:{type(exc).__name__}") from exc
+    if not (math.isfinite(price) and math.isfinite(most) and 0.0 <= price <= most):
+        raise ValueError("invalid_body:prices")
+    return token, price, most
+
+
+def _room_for(verdict: BudgetVerdict, most: float) -> float:
+    """What an answer may cost before it is cut: the most its call can cost,
+    as far as every cap has room for it."""
+    spare = min(verdict.remaining_session_usd, verdict.remaining_hourly_usd, verdict.remaining_route_usd)
+    return min(most, verdict.debit_usd + spare)
+
+
+async def _handle_lease_resize(request: web.Request) -> web.Response:
+    """Exchange an unused lease for one sized to the call it is for.
+
+    A lease is asked for before its request is built, with a guess at the
+    cost; once the spend ledger holds the built request, its price and the
+    most it can cost are known. Auth: ``Authorization: Bearer <SESSION_TOKEN>``.
+    Body: ``lease_token``, ``estimated_cost_usd``, ``max_cost_usd``. The old
+    lease is used up and its reserve given back; the new one keeps its
+    operation and route, and is held to the same caps. Answers as
+    ``/lease/acquire`` does."""
+    app, now = request.app, time.time()
+    refusal = _session_refusal(request, now)
+    if refusal is not None:
+        return refusal
+    try:
+        token, price, most = await _resize_asked(request)
+    except ValueError as exc:
+        return _refused(str(exc), 400)
+    found = validate_lease_token(app[_K_HMAC_KEY], token, now_s=now, nonce_ledger=app[_K_NONCE_LEDGER])
+    if found.kind is not TokenVerdictKind.VALID or found.payload is None:
+        return _refused(f"lease_token_{found.kind.value}", 403)
+    old = Lease.from_dict(found.payload)
+    budget: ImmutableBudgetStateMachine = app[_K_BUDGET]
+    await budget.reconcile(lease_nonce=old.nonce, op_id=old.op_id, route=old.route, actual_cost_usd=0.0)
+    nonce = secrets.token_urlsafe(16)
+    verdict = await budget.admit(route=old.route, estimated_cost_usd=price, lease_nonce=nonce, op_id=old.op_id,
+                                 priced=True)
+    if not verdict.admitted:
+        return web.json_response({"ok": False, "verdict": verdict.to_dict()})
+    lease = replace(old, nonce=nonce, estimated_cost_usd=price, max_cost_usd=_room_for(verdict, most),
+                    issued_at=now, expires_at=now + float(app[_K_LEASE_TTL_S]))
+    return web.json_response({"ok": True, "lease_token": mint_lease_token(app[_K_HMAC_KEY], lease),
+                              "lease": lease.to_dict(), "verdict": verdict.to_dict()})
 
 
 # ---------------------------------------------------------------------------

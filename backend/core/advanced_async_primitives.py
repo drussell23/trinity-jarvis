@@ -70,6 +70,7 @@ from typing import (
 )
 
 from backend.core.async_safety import LazyAsyncLock
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 try:
     import psutil
@@ -505,7 +506,7 @@ class AdaptiveBackpressure:
         if PSUTIL_AVAILABLE and now - self._last_cpu_check > self._sample_interval:
             try:
                 # Non-blocking CPU check (returns immediately with last reading)
-                self._cached_cpu_pressure = psutil.cpu_percent(interval=None) / 100.0
+                self._cached_cpu_pressure = machine_cpu_percent() / 100.0
                 self._last_cpu_check = now
                 self._metrics.cpu_pressure = self._cached_cpu_pressure
             except Exception:
@@ -1295,7 +1296,7 @@ class AdaptiveResourceManager:
         """Update system metrics."""
         if PSUTIL_AVAILABLE:
             try:
-                self._last_cpu_usage = psutil.cpu_percent(interval=None) / 100.0
+                self._last_cpu_usage = machine_cpu_percent() / 100.0
                 self._last_memory_usage = psutil.virtual_memory().percent / 100.0
 
                 self._cpu_history.append(self._last_cpu_usage)

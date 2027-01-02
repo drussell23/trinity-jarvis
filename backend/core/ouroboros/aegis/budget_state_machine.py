@@ -298,13 +298,15 @@ class ImmutableBudgetStateMachine:
         estimated_cost_usd: float,
         lease_nonce: str,
         op_id: str,
+        priced: bool = False,
     ) -> BudgetVerdict:
         """Reserve budget for one upcoming provider call.
 
         Strictest-wins: rejected if **any** cap (route, session, hourly)
         would be exceeded by the reserve. On success, all three caps
         are debited by ``reserve = estimated * overrun_multiplier`` and
-        the WAL is appended.
+        the WAL is appended. *priced*: the estimate is the built call's own
+        price, so it is reserved as it is, with no margin for a guess.
         """
         if estimated_cost_usd < 0:
             return _denied(
@@ -313,7 +315,7 @@ class ImmutableBudgetStateMachine:
                 detail=f"estimated_cost_usd must be >= 0, got {estimated_cost_usd}",
             )
 
-        reserve = max(0.0, float(estimated_cost_usd) * float(self._caps.overrun_multiplier))
+        reserve = max(0.0, float(estimated_cost_usd) * (1.0 if priced else float(self._caps.overrun_multiplier)))
 
         async with self._lock:
             now = time.time()

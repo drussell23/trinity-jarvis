@@ -454,3 +454,41 @@ def test_a_loop_that_ends_while_a_command_starts_still_closes(tmp_path):
     done = subprocess.run([sys.executable, str(script)], capture_output=True, text=True, timeout=60)
     assert done.returncode == 0 and done.stdout.strip() == "closed", done.stderr[-2000:]
     assert time.monotonic() - began < 30            # the sleep was killed, not waited out
+
+
+@pytest.mark.parametrize("turns", range(5))
+@pytest.mark.parametrize("timeout_s", [None, 30.0])
+def test_a_wait_cancelled_as_its_event_is_set_is_cancelled(turns, timeout_s):
+    """``asyncio.wait_for`` (Python 3.11) loses a cancel that lands as what it waits for is done."""
+    from backend.core.async_offload import set_within
+
+    async def main():
+        event = asyncio.Event()
+        waiting = asyncio.ensure_future(set_within(event, timeout_s))
+        for _ in range(3):
+            await asyncio.sleep(0)
+        event.set()
+        for _ in range(turns):
+            await asyncio.sleep(0)
+        if waiting.cancel():
+            with pytest.raises(asyncio.CancelledError):
+                await waiting
+        await asyncio.sleep(0.01)
+        assert asyncio.all_tasks() == {asyncio.current_task()}                 # nothing is left waiting
+    asyncio.run(main())
+
+
+def test_a_wait_says_whether_its_event_was_set_and_leaves_nothing_behind():
+    from backend.core.async_offload import set_within
+
+    async def main():
+        event = asyncio.Event()
+        assert await set_within(event, 0.01) is False
+        await asyncio.sleep(0.01)
+        assert asyncio.all_tasks() == {asyncio.current_task()}
+        event.set()
+        assert await asyncio.wait_for(set_within(event, None), 3) is True
+        late = asyncio.Event()
+        asyncio.get_running_loop().call_later(0.05, late.set)
+        assert await set_within(late, 3) is True                               # it waited for it
+    asyncio.run(main())

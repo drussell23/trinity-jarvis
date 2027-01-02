@@ -60,6 +60,10 @@ from datetime import datetime, timedelta
 from enum import Enum
 from pathlib import Path
 from typing import Any, AsyncIterator, Callable, Dict, List, Optional, Set, Tuple
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 logger = logging.getLogger(__name__)
 
@@ -882,7 +886,7 @@ class ReactorCoreBridge:
         # Try to gather system info
         try:
             import psutil
-            payload.system_cpu_percent = psutil.cpu_percent()
+            payload.system_cpu_percent = machine_cpu_percent()
             payload.system_memory_percent = psutil.virtual_memory().percent
         except ImportError:
             pass

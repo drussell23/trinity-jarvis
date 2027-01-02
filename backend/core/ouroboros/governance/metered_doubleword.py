@@ -229,15 +229,15 @@ async def middleware(request: Any, handler: Any) -> Any:
         body = json.loads(raw or b"{}")
     except ValueError as exc:
         raise _refuse("a chat completion whose body is not JSON") from exc
-    from backend.core.ouroboros.governance.metered_claude import _paid
+    from backend.core.ouroboros.governance import finishing_money, metered_claude
 
     streamed = bool(body.get("stream"))
     if streamed:
         body.setdefault("stream_options", {"include_usage": True})
     # Not published: a stream's call outlives this request, and the caller's
     # next request is its own (open_call must not answer for it).
-    cm = _paid(body, payload=_words(body), max_output_tokens=_out_cap(body), mode=mode_of(body), provider=PROVIDER,
-               publish=False)
+    cm = metered_claude._paid(body, payload=_words(body), max_output_tokens=_out_cap(body), mode=mode_of(body), provider=PROVIDER,
+               publish=False, finishing=await finishing_money.may_use())
     paid = await cm.__aenter__()
     try:
         await request.update_body(json.dumps({**body, **paid.payload}).encode("utf-8"))

@@ -48,6 +48,16 @@ def _make_reasoning_msg(thread_id: str) -> MagicMock:
     return msg
 
 
+#: The machine's one CPU reading, as the scanner sees it in these tests.
+CPU = MagicMock(return_value=0.0)
+
+
+@pytest.fixture(autouse=True)
+def _one_cpu_reading(monkeypatch):
+    CPU.return_value = 0.0
+    monkeypatch.setattr("backend.hive.rem_health_scanner.machine_cpu_percent", CPU)
+
+
 @pytest.fixture()
 def thread_manager() -> ThreadManager:
     """In-memory ThreadManager (no disk persistence)."""
@@ -94,7 +104,7 @@ class TestCollectMetrics:
         self, mock_psutil: MagicMock, scanner: HealthScanner
     ) -> None:
         mock_psutil.virtual_memory.return_value.percent = 55.3
-        mock_psutil.cpu_percent.return_value = 23.7
+        CPU.return_value = 23.7
         mock_psutil.disk_usage.return_value.percent = 62.1
 
         metrics = scanner._collect_metrics()
@@ -205,7 +215,7 @@ class TestRunHealthy:
         thread_manager: ThreadManager,
     ) -> None:
         mock_psutil.virtual_memory.return_value.percent = 40.0
-        mock_psutil.cpu_percent.return_value = 25.0
+        CPU.return_value = 25.0
         mock_psutil.disk_usage.return_value.percent = 50.0
 
         thread_ids, calls_used, should_escalate, escalation_id = await scanner.run(
@@ -249,7 +259,7 @@ class TestRunDegraded:
         thread_manager: ThreadManager,
     ) -> None:
         mock_psutil.virtual_memory.return_value.percent = 88.0
-        mock_psutil.cpu_percent.return_value = 30.0
+        CPU.return_value = 30.0
         mock_psutil.disk_usage.return_value.percent = 50.0
 
         thread_ids, calls_used, should_escalate, escalation_id = await scanner.run(
@@ -294,7 +304,7 @@ class TestRunCritical:
         thread_manager: ThreadManager,
     ) -> None:
         mock_psutil.virtual_memory.return_value.percent = 96.0
-        mock_psutil.cpu_percent.return_value = 95.0
+        CPU.return_value = 95.0
         mock_psutil.disk_usage.return_value.percent = 50.0
 
         thread_ids, calls_used, should_escalate, escalation_id = await scanner.run(
@@ -335,7 +345,7 @@ class TestBudgetEnforcement:
     ) -> None:
         # All three metrics in error/warning — would need 3 calls.
         mock_psutil.virtual_memory.return_value.percent = 96.0
-        mock_psutil.cpu_percent.return_value = 95.0
+        CPU.return_value = 95.0
         mock_psutil.disk_usage.return_value.percent = 96.0
 
         thread_ids, calls_used, should_escalate, escalation_id = await scanner.run(
@@ -356,7 +366,7 @@ class TestBudgetEnforcement:
         thread_manager: ThreadManager,
     ) -> None:
         mock_psutil.virtual_memory.return_value.percent = 96.0
-        mock_psutil.cpu_percent.return_value = 95.0
+        CPU.return_value = 95.0
         mock_psutil.disk_usage.return_value.percent = 96.0
 
         thread_ids, calls_used, should_escalate, escalation_id = await scanner.run(

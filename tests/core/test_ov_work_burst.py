@@ -174,7 +174,7 @@ def test_the_organism_says_its_work_once_its_loop_service_runs():
     from backend.core.ouroboros.battle_test import harness
     source = inspect.getsource(harness)
     booted = source.index("await self._governed_loop_service.start()")
-    assert source.index("ov_work_state.install()") > booted
+    assert source.index("ov_work_state.install(teardown_s=") > booted
 
 
 # ------------------------------------------------------------------ one way to wait for a file
@@ -346,6 +346,82 @@ def test_measuring_while_it_works_keeps_a_working_measurement(world, started, mo
     assert ovs.samples(working=True) == [777 * MB, 777 * MB] and ovs.samples() == [777 * MB]
 
 
+class LeasingBroker(BurstBroker):
+    """Counts like the authority: what each lease holds, and every amendment."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.amended: List[Any] = []
+
+    async def request(self, component, wanted, priority, phase, *, ttl_seconds):
+        grant = await super().request(component, wanted, priority, phase, ttl_seconds=ttl_seconds)
+        grant.granted_bytes, grant.lease_id = wanted, component
+        return grant
+
+    async def amend_lease_bytes(self, lease_id: str, new_bytes: int) -> None:
+        self.amended.append((lease_id, new_bytes // MB))
+        next(g for g in self.given if g.lease_id == lease_id).granted_bytes = new_bytes
+
+
+def test_what_the_burst_holds_is_not_counted_in_the_start_grant_too(world, started, monkeypatch, by_hand):
+    """2026-12-31: 4,315 MB held was 5,105 MB on the authority's books."""
+    world["broker"] = broker = LeasingBroker()
+    holds = [0]
+    monkeypatch.setattr(ovs, "tree_rss", lambda pid: holds[0] * MB)
+    counted = []
+
+    async def go():
+        sibling = ovs.OvSibling(spawner=started)
+        await sibling.bring_up()
+        start = sibling._grant.granted_bytes // MB
+        await sibling.burst_to(True)                                       # 300 MB: the seed
+
+        async def held(mb):
+            holds[0] = mb
+            await sibling.measure()
+            counted.append(round(sibling._held_mb()) - mb)
+        await held(start + 300)                                            # exactly what is granted: nothing to tell
+        told = list(broker.amended)
+        await held(start + 301)
+        await sibling.burst_to(False)                                      # the burst goes back, the memory did not
+        after = sibling._grant.granted_bytes // MB
+        await sibling.stop()
+        return start, told, after
+    start, told, after = asyncio.run(go())
+    assert told == [] and counted == [0, 0]
+    assert broker.amended == [("ov_sibling", start + 1), ("ov_sibling", start + 301)] and after == start + 301
+
+
+def test_a_release_that_comes_due_after_the_work_began_again_returns_nothing(world, started, by_hand):
+    async def go():
+        sibling = ovs.OvSibling(spawner=started)
+        await sibling.bring_up()
+        await sibling.burst_to(True)
+        burst = sibling._burst
+        await sibling._release_now()
+        kept = sibling._burst is burst and burst is not None
+        await sibling.stop()
+        return kept
+    assert asyncio.run(go())
+
+
+@pytest.mark.parametrize("held", [None, 0])
+def test_a_burst_returned_with_nothing_measured_or_nothing_more_held_changes_no_grant(world, started, monkeypatch, by_hand,
+                                                                                      held):
+    world["broker"] = broker = LeasingBroker()
+    monkeypatch.setattr(ovs, "tree_rss", lambda pid: held)
+
+    async def go():
+        sibling = ovs.OvSibling(spawner=started)
+        await sibling.bring_up()
+        await sibling.burst_to(True)
+        await sibling.burst_to(False)
+        gone = sibling._burst
+        await sibling.stop()
+        return gone
+    assert asyncio.run(go()) is None and broker.amended == []
+
+
 def test_the_kernel_follows_what_o_v_says_through_the_file_itself(world, started, tmp_path):
     """End to end on the real file watch: no timer."""
     world["broker"] = BurstBroker()
@@ -386,6 +462,10 @@ def test_a_stop_or_an_end_returns_the_burst_and_stops_following(world, started, 
         await sibling.stop()
         await asyncio.sleep(0)
         first = (follower.cancelled() or follower.done(), burst.events, sibling._burst, sibling._working)
+        # A stop is for good (2026-12-27: nothing starts a stopped sibling again), so the
+        # second O+V is the next kernel's: its own sibling, the same measurement on disk.
+        assert (await sibling.bring_up()).state == ovs.NOT_STARTED
+        sibling = ovs.OvSibling(spawner=started)
         await sibling.bring_up()
         await sibling.burst_to(True)
         second = sibling._burst

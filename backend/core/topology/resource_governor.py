@@ -5,6 +5,10 @@ import asyncio
 import time
 from dataclasses import dataclass, field
 from typing import Optional
+try:
+    from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
+except ModuleNotFoundError:  # started with only backend/ on sys.path
+    from core.system_telemetry import cpu_percent as machine_cpu_percent  # type: ignore[no-redef]
 
 
 @dataclass
@@ -83,11 +87,10 @@ class ResourceGovernor:
             self._task = None
 
     async def _loop(self) -> None:
-        import psutil
         while True:
             # Adaptive interval: fast sampling during burst window, relaxed after
             elapsed = time.monotonic() - self._started_at
             interval = self.BURST_INTERVAL_S if elapsed < self.BURST_WINDOW_S else self._poll_interval
             await asyncio.sleep(interval)
-            cpu = psutil.cpu_percent(interval=None) / 100.0
+            cpu = machine_cpu_percent() / 100.0
             self._pid.update(cpu)

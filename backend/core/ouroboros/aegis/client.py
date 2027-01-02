@@ -38,7 +38,7 @@ import logging
 import os
 import time
 from dataclasses import dataclass
-from typing import Optional
+from typing import Any, Dict, Optional
 
 import aiohttp
 
@@ -222,43 +222,42 @@ class AegisClient:
             :class:`AegisClientError` on daemon unreachable / session
             failure / cap-exceeded (caller decides retry vs. surface).
         """
-        token = await self._ensure_session_token()
-        http = await self._ensure_http()
-        body = {
+        return await self._lease_from("/lease/acquire", {
             "op_id": op_id,
             "route": route,
             "estimated_cost_usd": float(estimated_cost_usd),
             "causal_lineage_hash": causal_lineage_hash,
-        }
+        })
+
+    async def resize_lease(self, lease_token: str, *, estimated_cost_usd: float, max_cost_usd: float) -> str:
+        """Exchange an unused lease for one sized to its built call: its
+        price, and the most its answer can cost. Raises as
+        :meth:`acquire_lease` does; the old lease is then used up."""
+        return await self._lease_from("/lease/resize", {
+            "lease_token": lease_token,
+            "estimated_cost_usd": float(estimated_cost_usd),
+            "max_cost_usd": float(max_cost_usd),
+        })
+
+    async def _lease_from(self, path: str, body: Dict[str, Any]) -> str:
+        """The lease token the daemon answers *body* with, or :class:`AegisClientError`."""
+        token = await self._ensure_session_token()
+        http = await self._ensure_http()
         try:
-            async with http.post(
-                f"{self._aegis_url}/lease/acquire",
-                headers={"Authorization": f"Bearer {token}"},
-                json=body,
-            ) as resp:
+            async with http.post(f"{self._aegis_url}{path}", headers={"Authorization": f"Bearer {token}"},
+                                 json=body) as resp:
                 if resp.status != 200:
-                    text = await resp.text()
-                    raise AegisClientError(
-                        f"/lease/acquire returned {resp.status}: {text}"
-                    )
+                    raise AegisClientError(f"{path} returned {resp.status}: {await resp.text()}")
                 payload = await resp.json()
         except aiohttp.ClientError as exc:
-            raise AegisClientError(
-                f"/lease/acquire transport failure: {exc}"
-            ) from exc
-
+            raise AegisClientError(f"{path} transport failure: {exc}") from exc
         if not payload.get("ok"):
             verdict = payload.get("verdict") or {}
-            reason = verdict.get("reason") or "unknown"
-            raise AegisClientError(
-                f"lease denied: reason={reason} "
-                f"detail={verdict.get('detail')!r}"
-            )
+            raise AegisClientError(f"lease denied: reason={verdict.get('reason') or 'unknown'} "
+                                   f"detail={verdict.get('detail')!r}")
         lease_token = payload.get("lease_token")
         if not isinstance(lease_token, str):
-            raise AegisClientError(
-                f"/lease/acquire returned malformed body: {payload!r}"
-            )
+            raise AegisClientError(f"{path} returned malformed body: {payload!r}")
         return lease_token
 
     async def redeem_lease(

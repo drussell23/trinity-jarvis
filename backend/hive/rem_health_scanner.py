@@ -21,6 +21,7 @@ from backend.hive.thread_models import (
     PersonaIntent,
     ThreadState,
 )
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 logger = logging.getLogger(__name__)
 
@@ -184,7 +185,7 @@ class HealthScanner:
             ram_percent = 0.0
 
         try:
-            cpu_percent = psutil.cpu_percent(interval=None)
+            cpu_percent = machine_cpu_percent()
         except Exception:
             cpu_percent = 0.0
 

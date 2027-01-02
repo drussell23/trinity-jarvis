@@ -248,6 +248,30 @@ def derived_cost_cap() -> Tuple[float, str]:
     )
 
 
+def allowance_cap() -> Optional[Tuple[float, str]]:
+    """The session ceiling the operator's own allowance sets, or None when the
+    allowance cannot be read.
+
+    A session has no budget of its own (operator, 2026-12-31): the day's and
+    the hour's limits decide, at the ledger, before every call. A ceiling
+    guessed from past sessions stopped O+V at $0.50 while $3.00 of its day was
+    unspent -- and an O+V that stays up for days would meet any day-sized one.
+    So this is the month's hard limit: the harness still has a finite figure,
+    and a limit the operator set always stops it first."""
+    try:
+        from backend.core import spend_allowance
+        allowed = spend_allowance.current()
+    except Exception:  # noqa: BLE001 -- unread is unread; the caller says what it used instead
+        logger.debug("[Economics] allowance unread", exc_info=True)
+        return None
+    if allowed is None:
+        return None
+    usd, aegis = float(allowed.month_hard_usd), _aegis_ceiling()
+    if aegis is not None and aegis < usd:
+        return (aegis, f"clamped to the Aegis session cap ${aegis:.2f}")
+    return (usd, f"your allowance: ${allowed.per_day_usd:.2f} a day, ${allowed.per_hour_usd:.2f} an hour")
+
+
 def cockpit_cost_cap() -> Tuple[str, str]:
     """The ceiling a cold boot should use, as a string, with its basis.
 
@@ -258,13 +282,14 @@ def cockpit_cost_cap() -> Tuple[str, str]:
 
     An explicit ``JARVIS_COCKPIT_COST_CAP`` always wins and says so: an
     operator who set a ceiling deserves to see their own number, not a
-    negotiated one.
+    negotiated one. Else the operator's allowance (:func:`allowance_cap`);
+    past sessions are asked only when that cannot be read.
     """
     explicit = str(os.environ.get("JARVIS_COCKPIT_COST_CAP", "")).strip()
     if explicit:
         return (explicit, "operator")
     try:
-        usd, basis = derived_cost_cap()
+        usd, basis = allowance_cap() or derived_cost_cap()
         return (f"{usd:.2f}", basis)
     except Exception:  # noqa: BLE001 — a boot must never fail over a budget
         logger.debug("[Economics] derivation failed", exc_info=True)

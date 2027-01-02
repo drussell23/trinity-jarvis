@@ -146,8 +146,8 @@ def test_the_draft_sits_between_the_rules():
 
 
 def test_idle_hint():
-    assert hint_fields(_vm()) == (("? for shortcuts",), ())
-    assert hint_fields(_vm(backlog=4)) == (("? for shortcuts",), ("4 in backlog",))
+    assert hint_fields(_vm()) == (("watching for work", "? for help"), ())
+    assert hint_fields(_vm(backlog=4, expanded=True))[1] == ("4 in backlog",)
 
 
 def _working(n):
@@ -156,8 +156,8 @@ def _working(n):
 
 
 def test_working_hint_counts_the_live_ops():
-    assert hint_fields(_working(1)) == (("esc to steer", "ctrl+o to expand"), ("1 op",))
-    assert hint_fields(_working(2))[1] == ("2 ops",)
+    assert hint_fields(_working(1)) == (("esc to steer", "ctrl+o for details"), ("1 job",))
+    assert hint_fields(_working(2))[1] == ("2 jobs",)
 
 
 def test_the_mode_is_named_only_off_its_resting_rung():
@@ -168,14 +168,14 @@ def test_the_mode_is_named_only_off_its_resting_rung():
 
 
 def test_the_left_side_starts_at_column_2():
-    assert plain(hint_line(_vm(), 40)) == "  ? for shortcuts"
+    assert plain(hint_line(_vm(), 40)) == "  watching for work · ? for help"
     assert hint_line(_vm(), 1) == ()
     assert hint_line(_vm(), 0) == ()
 
 
 def test_the_right_side_is_right_aligned_to_the_last_column():
-    line = plain(hint_line(with_status(_working(2), backlog=3), 80))
-    assert cells(line) == 80 and line.endswith("2 ops · 3 in backlog")
+    line = plain(hint_line(with_status(_working(2), waiting=3), 80))
+    assert cells(line) == 80 and line.endswith("2 jobs · 3 in line")
 
 
 @pytest.mark.parametrize("width", range(1, 70))

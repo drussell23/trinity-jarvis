@@ -191,3 +191,53 @@ def test_the_literal_is_gone_from_both_call_sites() -> None:
     assert src.count("_cockpit_cost_cap()") >= 2, (
         "both the detached spawn and the launchd agent must share it"
     )
+
+
+# ---------------------------------------------------------------------------
+# the operator's allowance decides; past sessions only when it cannot be read
+# ---------------------------------------------------------------------------
+
+def _allow(monkeypatch, found):
+    from backend.core import spend_allowance
+    monkeypatch.setattr(spend_allowance, "current", found if callable(found) else lambda: found)
+
+
+def test_the_session_takes_its_ceiling_from_the_allowance_not_from_cheap_sessions(history, monkeypatch) -> None:
+    """O+V stopped at $0.50 with most of its day unspent (2026-12-31)."""
+    from backend.core import spend_allowance
+    history([0.05] * 20)
+    allowed = spend_allowance.current()
+    cap, basis = se.cockpit_cost_cap()
+    assert float(cap) == allowed.month_hard_usd > allowed.per_day_usd      # the day's own limit always comes first
+    assert basis == f"your allowance: ${allowed.per_day_usd:.2f} a day, ${allowed.per_hour_usd:.2f} an hour"
+
+
+def test_an_operators_own_cap_still_wins_over_the_allowance(history, monkeypatch) -> None:
+    monkeypatch.setenv("JARVIS_COCKPIT_COST_CAP", "0.50")
+    assert se.cockpit_cost_cap() == ("0.50", "operator")
+
+
+@pytest.mark.parametrize("aegis,clamped", [("1.25", True), ("9999", False)])
+def test_a_lower_aegis_cap_clamps_the_allowance(history, monkeypatch, aegis, clamped) -> None:
+    history([])
+    monkeypatch.setenv("JARVIS_AEGIS_SESSION_CAP_USD", aegis)
+    cap, basis = se.cockpit_cost_cap()
+    assert (cap == aegis, "Aegis" in basis) == (clamped, clamped)
+
+
+def test_an_aegis_cap_that_is_the_allowance_clamps_nothing(monkeypatch) -> None:
+    from backend.core import spend_allowance
+    monkeypatch.setenv("JARVIS_AEGIS_SESSION_CAP_USD", str(spend_allowance.current().month_hard_usd))
+    assert se.allowance_cap()[1].startswith("your allowance")
+
+
+def _unreadable():
+    raise OSError("gone")
+
+
+@pytest.mark.parametrize("found", [None, _unreadable])
+def test_an_unread_allowance_leaves_past_sessions_to_say(history, monkeypatch, found) -> None:
+    history([1.0] * 20)
+    _allow(monkeypatch, found)
+    assert se.allowance_cap() is None
+    assert se.cockpit_cost_cap()[1].startswith("observed")

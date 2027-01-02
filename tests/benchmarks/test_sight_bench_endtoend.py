@@ -607,6 +607,22 @@ def test_the_stage_understands_each_step_from_its_crop_under_the_runs_own_ledger
     assert [endtoend.step_outcome(n, found.looks)[0] for n in range(3)] == ["ok", "ok", "ok"]
 
 
+def test_the_stage_is_given_the_test_windows_own_frame_and_no_other_picture():
+    from backend.core.egress_verdict import CLEAN
+    from backend.vision import outgoing_picture
+
+    target, shown = endtoend.OwnWindowTarget(StagedWindow.ready), frame(0, scale=2.0)
+    made = asyncio.run(target.picture(SimpleNamespace(latest_frame=SimpleNamespace(data=shown))))
+    height, width = shown.shape[:2]
+    scale = endtoend.own_window(shown)
+    assert made.pixels is shown and made.boxes == () and made.secrets == CLEAN
+    assert scale == pytest.approx(2.0) and made.place.origin == (0.0, 0.0)
+    assert made.place.pixels == (width, height) and tuple(made.place.size) == (width / scale, height / scale)
+    for other in (None, SimpleNamespace(data=shown[:50, :50])):
+        with pytest.raises(outgoing_picture.NoPicture, match="not_the_test_window"):
+            asyncio.run(target.picture(SimpleNamespace(latest_frame=other)))
+
+
 def test_the_stages_crops_refused_by_the_screen_gate_are_counted_and_never_sent(stood_in, monkeypatch):
     found, _ = staged(stood_in, monkeypatch, facts_ok=False)
     assert found.looks == [] and stood_in.asked == [] and found.stage["refused"] == 3
@@ -618,7 +634,8 @@ def test_a_frame_that_is_not_the_test_window_halts_the_stage_and_nothing_more_is
     seen = []
 
     def own_window(pixels):
-        seen.append(1)
+        if not any(pixels is one for one in seen):       # (asked again of a frame that is to be sent)
+            seen.append(pixels)
         if len(seen) == 3:                               # the scene's second step: not the window
             raise endtoend.Refused("not the test window")
         return real(pixels)

@@ -322,5 +322,7 @@ def test_palette_opens_below_the_input_by_default(monkeypatch):
     monkeypatch.setenv("JARVIS_OV_PALETTE_PLACEMENT", "sideways")
     assert bl.palette_placement() == "below"
     src = inspect.getsource(bl)
-    assert "rows += [_rule(0), prompt, _rule(1)]\n        if _palette_below:\n            rows.append(_palette)" in src
+    monkeypatch.setenv("JARVIS_BIPARTITE_TOOLBAR_BELOW", "1")
+    placed = bl._around_prompt("prompt", lambda n: f"rule{n}", None, "list", lambda: False, None, None)
+    assert placed == ["rule0", "prompt", "rule1", "list"]
     assert "if _palette is not None and not _palette_below:" in src

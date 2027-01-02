@@ -76,6 +76,7 @@ import traceback
 
 from backend.core.async_safety import LazyAsyncLock
 from backend.core.module_identity import unify as _unify_module_identity
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 # One module object under both import names: one registry singleton. Without
 # it the registry loaded twice (``backend.voice_unlock.ml_engine_registry``
@@ -85,6 +86,9 @@ from backend.core.module_identity import unify as _unify_module_identity
 _unify_module_identity(__name__)
 
 logger = logging.getLogger(__name__)
+
+#: The name the speaker model's memory cost is kept under (policy memory_sovereign.loads.measured_mb).
+SPEAKER_MODEL = "voice_unlock.ecapa_tdnn"
 
 # =============================================================================
 # CONFIGURATION - All configurable via environment variables
@@ -137,17 +141,10 @@ class MLConfig:
     # HYBRID CLOUD CONFIGURATION
     # Integrates with MemoryAwareStartup for automatic cloud routing
     # ==========================================================================
-    # v304.0: Auto-detect cloud-first mode on constrained hardware.
-    # On <= 16GB RAM, loading local ML models (torch, speechbrain)
-    # causes memory emergency. Use GCP cloud inference instead.
-    _default_cloud_first = "false"
-    try:
-        import psutil as _psutil_mlcfg
-        if _psutil_mlcfg.virtual_memory().total < 20 * 1024 ** 3:
-            _default_cloud_first = "true"
-    except ImportError:
-        pass
-    CLOUD_FIRST_MODE = os.getenv("JARVIS_CLOUD_FIRST_ML", _default_cloud_first).lower() == "true"
+    # Off on every machine unless the operator sets it (K1): no RAM literal read
+    # at import prefers a cloud. Whether tight memory hands the ML to one is
+    # :meth:`hands_off_to_cloud`, which asks the policy.
+    CLOUD_FIRST_MODE = os.getenv("JARVIS_CLOUD_FIRST_ML", "false").lower() == "true"
     CLOUD_FALLBACK_ENABLED = os.getenv("JARVIS_CLOUD_FALLBACK", "true").lower() == "true"
     CLOUD_API_FAILURE_BACKOFF_BASE = float(
         os.getenv("JARVIS_CLOUD_API_FAILURE_BACKOFF_BASE", "20.0")
@@ -171,13 +168,8 @@ class MLConfig:
         os.getenv("JARVIS_CLOUD_ENDPOINT_FAILURE_BACKOFF_MAX", "900.0")
     )
 
-    # RAM thresholds for automatic cloud routing (in GB)
-    RAM_THRESHOLD_LOCAL = float(os.getenv("JARVIS_RAM_THRESHOLD_LOCAL", "6.0"))
-    RAM_THRESHOLD_CLOUD = float(os.getenv("JARVIS_RAM_THRESHOLD_CLOUD", "4.0"))
-    RAM_THRESHOLD_CRITICAL = float(os.getenv("JARVIS_RAM_THRESHOLD_CRITICAL", "2.0"))
-
-    # Memory pressure threshold (0-100%)
-    MEMORY_PRESSURE_THRESHOLD = float(os.getenv("JARVIS_MEMORY_PRESSURE_THRESHOLD", "75.0"))
+    #: The last answer of :meth:`room_here`, for a status that must not ask again.
+    last_room: Tuple[bool, str] = (False, "not asked yet")
 
     @classmethod
     def to_dict(cls) -> Dict[str, Any]:
@@ -200,24 +192,31 @@ class MLConfig:
             "cloud_endpoint_failover_enabled": cls.CLOUD_ENDPOINT_FAILOVER_ENABLED,
             "cloud_endpoint_failure_backoff_base": cls.CLOUD_ENDPOINT_FAILURE_BACKOFF_BASE,
             "cloud_endpoint_failure_backoff_max": cls.CLOUD_ENDPOINT_FAILURE_BACKOFF_MAX,
-            "ram_threshold_local": cls.RAM_THRESHOLD_LOCAL,
-            "memory_pressure_threshold": cls.MEMORY_PRESSURE_THRESHOLD,
         }
 
     @classmethod
-    def check_memory_pressure(cls) -> Tuple[bool, float, str]:
-        """Does memory ask for the ML to be kept out of this process?
-        ``(use_cloud, available_ram_gb, reason)`` -- what MEMORY says, whether
-        or not a cloud exists to take it (:meth:`cloud_refusal` answers that).
+    async def room_here(cls) -> Tuple[bool, str]:
+        """May the speaker model be loaded into this process now? ``(allowed, why)``:
+        the memory authority's answer (K1, ``may_load``) to what the model costs.
 
-        It used to answer "local" whenever the GCP account refused calls
-        (2026-11-16) -- "memory is tight and there is no cloud" became "memory
-        is fine", and the boot loaded every engine it had registered instead
-        of only what voice unlock needs: two boots died loading a speech model
-        nothing reads (2026-11-17).
+        Until 2027-01 five places here judged it by numbers of their own, and
+        disagreed: in two boots (2026-12-31) the startup choice said "no backend,
+        memory critical" and the prewarm loaded the same model seconds later.
 
-        A READ: it changes nothing. See :meth:`_memory_asks_for_cloud`."""
-        return cls._memory_asks_for_cloud()
+        What MEMORY says, whether or not a cloud exists to take the model
+        (:meth:`cloud_refusal`). A READ: it frees nothing and starts nothing."""
+        from backend.core.memory_budget_broker import may_load
+        cls.last_room = await may_load(SPEAKER_MODEL)
+        return cls.last_room
+
+    @classmethod
+    def hands_off_to_cloud(cls) -> bool:
+        """Whether tight memory hands the ML to a cloud: only while GCP is on
+        (the one switch, ``cloud_switch.gcp_enabled``), and not where
+        cloud-first chose it before memory was asked. Where it does not, the
+        engines this boot is due load here."""
+        from backend.core import cloud_switch
+        return cloud_switch.gcp_enabled() and not cls.CLOUD_FIRST_MODE
 
     @classmethod
     def cloud_refusal(cls) -> Optional[str]:
@@ -229,92 +228,6 @@ class MLConfig:
         except Exception:  # noqa: BLE001 -- unknown: the cloud is asked
             return None
         return f"the GCP account refuses every call: {refused}" if refused else None
-
-    @classmethod
-    def _memory_asks_for_cloud(cls) -> Tuple[bool, float, str]:
-        """What memory says right now: ``(use_cloud, available_ram_gb, reason)``.
-
-        A READ. It asks the OS how much is available and compares; it frees
-        nothing and starts nothing.
-
-        It used to "relieve" memory first -- a forced full ``gc.collect()``
-        whenever available RAM was under the local threshold, which on a
-        16 GB Mac at boot is always. The collection ran on whatever thread
-        asked, and the boot asks on the event loop: it is the frame the
-        loop's stall dumps name most often (5 of the 39 taken with work on
-        the loop, 2026-11-15..18), and in three boots the first stall is the
-        registry's whole start-up time (1.65 s, 3.31 s, 5.42 s). A collection
-        holds the interpreter lock from start to finish, so moving it to
-        another thread would have stalled the loop exactly as long. In every
-        session log on this machine it reported freeing memory twice: 0.07 GB
-        each time, against thresholds of 6 and 2 GB.
-
-        Relief is the memory authority's act, on its own schedule and behind
-        its own cooldown (``gcp_vm_manager.LocalMemoryFallback.
-        attempt_local_relief``, called by the kernel's memory recovery) -- not
-        a side effect of asking a question, least of all of a status query.
-        """
-        try:
-            # Available RAM from the OS's own accounting (psutil: on macOS the
-            # free + inactive + speculative pages vm_stat was parsed for, with
-            # the real page size; on Windows and Linux their equivalents).
-            # Parsing vm_stat failed outright off macOS (WinError 2).
-            import psutil
-
-            memory = psutil.virtual_memory()                 # one reading for both figures
-            available_gb = memory.available / (1024 ** 3)
-
-            # v95.0: Adaptive thresholds based on system total RAM
-            try:
-                total_gb = memory.total / (1024 ** 3)
-
-                # Scale thresholds for smaller systems
-                if total_gb < 8:
-                    effective_local_threshold = max(cls.RAM_THRESHOLD_LOCAL * 0.5, 1.5)
-                    effective_critical_threshold = max(cls.RAM_THRESHOLD_CRITICAL * 0.5, 0.8)
-                elif total_gb < 16:
-                    effective_local_threshold = max(cls.RAM_THRESHOLD_LOCAL * 0.75, 2.0)
-                    effective_critical_threshold = max(cls.RAM_THRESHOLD_CRITICAL * 0.75, 1.2)
-                else:
-                    effective_local_threshold = cls.RAM_THRESHOLD_LOCAL
-                    effective_critical_threshold = cls.RAM_THRESHOLD_CRITICAL
-            except Exception:
-                effective_local_threshold = cls.RAM_THRESHOLD_LOCAL
-                effective_critical_threshold = cls.RAM_THRESHOLD_CRITICAL
-
-            # Decision logic with adaptive thresholds
-            if available_gb < effective_critical_threshold:
-                return (True, available_gb, f"Critical RAM: {available_gb:.1f}GB < {effective_critical_threshold:.1f}GB")
-            elif available_gb < effective_local_threshold:
-                return (True, available_gb, f"Low RAM: {available_gb:.1f}GB < {effective_local_threshold:.1f}GB")
-            else:
-                # v271.0: Even with "sufficient" vm_stat RAM, thrash state
-                # overrides. Active memory thrashing indicates the system
-                # is page-faulting faster than it can reclaim, regardless
-                # of what vm_stat reports as "free/inactive" pages. This
-                # bridges MLConfig to MemoryQuantizer's real-time pagein
-                # tracking, which is the authoritative memory health signal.
-                try:
-                    import backend.core.memory_quantizer as _mq_mod
-                    _mq_inst = _mq_mod._memory_quantizer_instance
-                    if _mq_inst is not None and _mq_inst._thrash_state == "emergency":
-                        return (
-                            True,
-                            available_gb,
-                            f"Memory thrash EMERGENCY override "
-                            f"(pageins/sec: {_mq_inst._pagein_rate:.0f}, "
-                            f"RAM={available_gb:.1f}GB appears sufficient but system is thrashing)"
-                        )
-                except Exception:
-                    pass
-                return (False, available_gb, f"Sufficient RAM: {available_gb:.1f}GB >= {effective_local_threshold:.1f}GB")
-
-        except Exception as e:
-            logger.warning(f"Failed to check memory pressure: {e}")
-            # Default to local if we can't check
-            return (False, 0.0, f"Memory check failed: {e}")
-
-        return (False, 0.0, "Unknown")
 
 
 # =============================================================================
@@ -1491,7 +1404,6 @@ class MLEngineRegistry:
         self._use_cloud: bool = False
         self._cloud_endpoint: Optional[str] = None
         self._startup_decision: Optional[Any] = None  # StartupDecision from MemoryAwareStartup
-        self._memory_pressure_at_init: Tuple[bool, float, str] = (False, 0.0, "Not checked")
         self._cloud_fallback_enabled: bool = MLConfig.CLOUD_FALLBACK_ENABLED
         self._cloud_verified: bool = False
         self._cloud_last_verified: float = 0.0
@@ -2213,11 +2125,10 @@ class MLEngineRegistry:
                     f"failed now: {cloud_reason}. Falling through to local prewarm."
                 )
 
-        # Check memory pressure directly if no startup decision
-        use_cloud, available_ram, reason = MLConfig.check_memory_pressure()
-        self._memory_pressure_at_init = (use_cloud, available_ram, reason)
+        # Ask the memory authority when there is no startup decision
+        room, reason = await MLConfig.room_here()
 
-        if use_cloud and not MLConfig.CLOUD_FIRST_MODE:
+        if not room and MLConfig.hands_off_to_cloud():
             self._record_routing_decision(RouteDecisionReason.MEMORY_PRESSURE)
             refused = MLConfig.cloud_refusal()
             if refused:
@@ -2225,14 +2136,13 @@ class MLEngineRegistry:
                 # attempt and no banner -- straight to what voice unlock
                 # needs, loaded here (the local ECAPA fallback below), never
                 # every engine registered.
-                logger.info("[MLRegistry] %s (%.1fGB available) and no cloud can take the ML (%s): "
-                            "loading only what voice unlock needs, here", reason, available_ram, refused)
+                logger.info("[MLRegistry] %s and no cloud can take the ML (%s): "
+                            "loading only what voice unlock needs, here", reason, refused)
                 cloud_ready, cloud_reason = False, f"no cloud ({refused})"
             else:
                 logger.info("=" * 70)
                 logger.info("☁️  ML ENGINE REGISTRY: AUTO CLOUD MODE (Memory Pressure)")
                 logger.info("=" * 70)
-                logger.info(f"   Available RAM: {available_ram:.1f}GB")
                 logger.info(f"   Reason: {reason}")
                 logger.info(f"   Action: Routing ML to cloud instead of local loading")
                 logger.info("=" * 70)
@@ -2283,21 +2193,9 @@ class MLEngineRegistry:
                         return self._status
 
                 # Both failed — check if memory state forbids local loading.
-                # v271.0: If we got here because check_memory_pressure() said
-                # "use_cloud" AND the memory gate blocked _fallback_to_local_ecapa(),
-                # falling through to full local prewarm would defeat the gate.
-                _mem_blocks_local = False
-                try:
-                    import backend.core.memory_quantizer as _mq_mod
-                    from backend.core.memory_quantizer import MemoryTier
-                    _mq = _mq_mod._memory_quantizer_instance
-                    if _mq is not None:
-                        _mem_blocks_local = (
-                            _mq._thrash_state == "emergency"
-                            or _mq.current_tier in (MemoryTier.CRITICAL, MemoryTier.EMERGENCY)
-                        )
-                except Exception:
-                    pass
+                # (Falling through to a full local prewarm would defeat the gate
+                # that just refused the fallback.)
+                _mem_blocks_local = not (await MLConfig.room_here())[0]
 
                 if _mem_blocks_local:
                     logger.warning(
@@ -2321,7 +2219,7 @@ class MLEngineRegistry:
         logger.info("=" * 70)
         logger.info("🚀 STARTING ML ENGINE PREWARM (BLOCKING - LOCAL)")
         logger.info("=" * 70)
-        logger.info(f"   Available RAM: {available_ram:.1f}GB")
+        logger.info(f"   Memory: {reason}")
         logger.info(f"   Engines to load: {list(self._due_at_boot().keys())}")
         logger.info(f"   Parallel loading: {parallel}")
         logger.info(f"   Timeout: {timeout}s")
@@ -2919,19 +2817,10 @@ class MLEngineRegistry:
             return False
         return True
 
-    def _is_local_startup_backend_allowed(self) -> Tuple[bool, str]:
-        """Determine whether local backend is admissible at startup."""
-        _tier_value, _thrash = current_memory_tier()
-        if _tier_value is not None:
-            if _thrash == "emergency":
-                return False, "memory_blocked_local:thrash=emergency"
-            from backend.core.memory_quantizer import MemoryTier
-            if _tier_value in (MemoryTier.CRITICAL.value, MemoryTier.EMERGENCY.value):
-                return False, f"memory_blocked_local:tier={_tier_value}"
-            return True, f"memory_ok:thrash={_thrash},tier={_tier_value}"
-
-        use_cloud, _, reason = MLConfig.check_memory_pressure()
-        return (not use_cloud), f"mlconfig:{reason}"
+    async def _is_local_startup_backend_allowed(self) -> Tuple[bool, str]:
+        """May the local backend be chosen at startup? The memory authority says."""
+        allowed, why = await MLConfig.room_here()
+        return allowed, f"{'memory_ok' if allowed else 'memory_blocked_local'}:{why}"
 
     async def determine_startup_backend(
         self,
@@ -3072,7 +2961,7 @@ class MLEngineRegistry:
                 reason=f"Startup verification failed: {verify_msg}",
             )
 
-        local_allowed, local_reason = self._is_local_startup_backend_allowed()
+        local_allowed, local_reason = await self._is_local_startup_backend_allowed()
         if force_backend == "local" and not local_allowed:
             result["decision_reason"] = (
                 f"forced local backend rejected by admission gate: {local_reason}"
@@ -3419,8 +3308,7 @@ class MLEngineRegistry:
         # A 4s timeout measured under normal CPU is too aggressive when
         # everything is starved.
         try:
-            import psutil as _psutil
-            _cpu = _psutil.cpu_percent(interval=None)
+            _cpu = machine_cpu_percent()
             if _cpu > 90.0:
                 _cpu_factor = 1.0 + (_cpu - 90.0) / 10.0 * 2.0
                 req_timeout *= _cpu_factor
@@ -4424,11 +4312,8 @@ class MLEngineRegistry:
         """
         Fallback to local ECAPA loading when cloud is unavailable.
 
-        v271.0: Memory-aware gate. REFUSES local load when system is in
-        memory emergency (thrashing) or critical/emergency tier. Loading
-        a 500MB+ ECAPA model during memory crisis would worsen the
-        thrashing that other systems (UnifiedModelServing) are trying
-        to resolve via GCP offload.
+        REFUSES the load when the memory authority does (:meth:`MLConfig.room_here`),
+        and tries again later: a load while the machine is short makes it shorter.
 
         Args:
             reason: Why we're falling back (for logging)
@@ -4436,57 +4321,16 @@ class MLEngineRegistry:
         Returns:
             True if local ECAPA was successfully loaded
         """
-        # v271.0: Memory-aware gate — refuse local load during memory emergency.
-        # The MemoryQuantizer singleton tracks pagein rates and thrash state,
-        # which are FAR more reliable indicators of memory crisis than raw
-        # vm_stat page counts. Loading 500MB+ during emergency = positive
-        # feedback loop that worsens the crisis.
-        # ...a LOAD. An engine already in memory is not one: the gate does not
-        # apply to it (see the recovery's Phase 1).
-        _already_loaded = self._local_ecapa_loaded()
-        try:
-            import backend.core.memory_quantizer as _mq_mod
-            from backend.core.memory_quantizer import MemoryTier
+        # The gate is for a LOAD. An engine already in memory is not one (see
+        # the recovery's Phase 1).
+        if not self._local_ecapa_loaded():
+            room, why = await MLConfig.room_here()
+            if not room:
+                logger.warning("[MLRegistry] the speaker model is not loaded here now: %s", why)
+                self._schedule_deferred_ecapa_recovery()
+                return False
 
-            _mq = _mq_mod._memory_quantizer_instance
-            if _mq is not None and not _already_loaded:
-                _thrash = _mq._thrash_state
-                _tier = _mq.current_tier
-
-                if _thrash == "emergency":
-                    logger.warning(
-                        "=" * 70 + "\n"
-                        "   [v271.0] LOCAL ECAPA LOAD BLOCKED: memory thrash EMERGENCY\n"
-                        f"   Pagein rate: {_mq._pagein_rate:.0f}/sec\n"
-                        "   Loading 500MB+ model would worsen the crisis.\n"
-                        "   Voice unlock will degrade gracefully until memory stabilizes.\n"
-                        + "=" * 70
-                    )
-                    self._schedule_deferred_ecapa_recovery()
-                    return False
-
-                if _tier in (MemoryTier.CRITICAL, MemoryTier.EMERGENCY):
-                    logger.warning(
-                        "=" * 70 + "\n"
-                        f"   [v271.0] LOCAL ECAPA LOAD BLOCKED: memory tier {_tier.value}\n"
-                        "   Insufficient headroom for model loading.\n"
-                        "   Voice unlock will degrade gracefully until memory stabilizes.\n"
-                        + "=" * 70
-                    )
-                    self._schedule_deferred_ecapa_recovery()
-                    return False
-
-                if _thrash == "thrashing":
-                    logger.warning(
-                        f"[v271.0] Memory thrashing detected (pageins/sec: {_mq._pagein_rate:.0f}). "
-                        "Proceeding with local ECAPA load cautiously."
-                    )
-        except ImportError:
-            pass
-        except Exception as _e:
-            logger.debug(f"[v271.0] MemoryQuantizer check failed (proceeding cautiously): {_e}")
-
-        # Before loading ~700MB locally, probe Docker container — it may
+        # Before loading it locally, probe Docker container — it may
         # be healthy even though Cloud Run / GCP failed.  Docker is local
         # (zero network hop) and uses its own memory (Docker VM), so
         # routing to it avoids the in-process memory cost entirely.
@@ -4748,12 +4592,7 @@ class MLEngineRegistry:
                         cloud_reason = "cloud_verification_failed"
             except asyncio.TimeoutError:
                 # Classify: is this timeout under host stress?
-                _cpu_pct = 0.0
-                try:
-                    import psutil
-                    _cpu_pct = psutil.cpu_percent(interval=None)
-                except Exception:
-                    pass
+                _cpu_pct = machine_cpu_percent()
                 if _cpu_pct > 85.0:
                     cloud_reason = "cloud_timeout_under_host_stress"
                     logger.warning(
@@ -4800,41 +4639,11 @@ class MLEngineRegistry:
                 return True
 
             # ── Phase 2: Check if local loading is safe ──
-            local_reason = "not_attempted"
-            local_allowed = False
-            try:
-                import backend.core.memory_quantizer as _mq_mod
-                from backend.core.memory_quantizer import MemoryTier
-
-                _mq = _mq_mod._memory_quantizer_instance
-                if _local_loaded:
-                    # The memory gate guards a LOAD. There is none to make.
-                    local_allowed = True
-                    local_reason = "already_loaded"
-                elif _mq is not None:
-                    _thrash = _mq._thrash_state
-                    _tier = _mq.current_tier
-                    if _thrash == "healthy" and _tier not in (
-                        MemoryTier.CRITICAL, MemoryTier.EMERGENCY
-                    ):
-                        local_allowed = True
-                        local_reason = "memory_healthy"
-                    else:
-                        local_reason = (
-                            f"memory_blocked_local:thrash={_thrash},tier={_tier.value}"
-                        )
-                else:
-                    use_cloud, _, _ = MLConfig.check_memory_pressure()
-                    local_allowed = not use_cloud
-                    local_reason = "mlconfig_fallback"
-            except ImportError:
-                use_cloud, _, _ = MLConfig.check_memory_pressure()
-                local_allowed = not use_cloud
-                local_reason = "mlconfig_fallback_no_mq"
-            except Exception:
-                use_cloud, _, _ = MLConfig.check_memory_pressure()
-                local_allowed = not use_cloud
-                local_reason = "mlconfig_fallback_exception"
+            if _local_loaded:
+                # The memory gate guards a LOAD. There is none to make.
+                local_allowed, local_reason = True, "already_loaded"
+            else:
+                local_allowed, local_reason = await self._is_local_startup_backend_allowed()
 
             if local_allowed:
                 logger.info(
@@ -7920,10 +7729,8 @@ def get_ml_routing_status() -> Dict[str, Any]:
             "using_cloud": False,
             "cloud_endpoint": None,
             "local_engines": {},
-            "memory_pressure": MLConfig.check_memory_pressure(),
+            "memory": {"room_here": MLConfig.last_room[0], "reason": MLConfig.last_room[1]},
         }
-
-    use_cloud, available_ram, reason = MLConfig.check_memory_pressure()
 
     return {
         "initialized": True,
@@ -7939,15 +7746,9 @@ def get_ml_routing_status() -> Dict[str, Any]:
             }
             for name, engine in _registry._engines.items()
         },
-        "memory_pressure": {
-            "should_use_cloud": use_cloud,
-            "available_ram_gb": available_ram,
-            "reason": reason,
-        },
+        "memory": {"room_here": MLConfig.last_room[0], "reason": MLConfig.last_room[1]},
         "config": {
             "cloud_first_mode": MLConfig.CLOUD_FIRST_MODE,
-            "ram_threshold_local": MLConfig.RAM_THRESHOLD_LOCAL,
-            "ram_threshold_cloud": MLConfig.RAM_THRESHOLD_CLOUD,
         },
     }
 

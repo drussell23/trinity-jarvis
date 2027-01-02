@@ -9,7 +9,8 @@ CPU, page-ins, wake-ups, disk) runs at every sample and first. ``system``
 ``context_interval_s``; ``threads`` (the threads of each JARVIS process that
 used at least ``thread_report_min_ms`` of CPU per second since the last such
 reading, the ``thread_top`` busiest, by name) runs every
-``threads_interval_s``. The profile picks which run at all
+``threads_interval_s``; ``pauses`` (the freezes and long garbage collections those processes
+wrote down since the last sample) runs at every sample. The profile picks which run at all
 (``profiles``): a consumer build finds JARVIS's processes by asking only for
 the kernel's descendants (``discovery: tree``) and never names, describes or
 reads another process.
@@ -26,6 +27,7 @@ from collections import defaultdict
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from .cadence import Signals
+from .pauses import Pauses
 from .processes import SAMPLER, Rates, Roles, Table
 from .settings import READINGS, Settings
 
@@ -67,6 +69,7 @@ class Readings:
         self._due = {name: 0.0 for name in _SLOW}
         self.jarvis: Dict[int, str] = {}
         self.faults = Faults()
+        self._pauses_of, self._named = Pauses(s.pause_files), {}  # type: Pauses, Dict[int, str]
 
     def sample(self, now: float) -> Tuple[Row, List[Row], Signals]:
         """(this sample's readings, fault rows, the cadence's signals)."""
@@ -114,8 +117,12 @@ class Readings:
         found = dict(self._backend.memory())
         found.update(self.rates.of("system", now, found.pop("counters")))
         found["cpu_pct"] = self._cpu_pct(now)
-        found["load"] = round(os.getloadavg()[0], 2)
+        load = getattr(os, "getloadavg", None)            # Windows keeps no load average
+        found["load"] = round(load()[0], 2) if load is not None else None
         found["disk_free_gb"] = round(shutil.disk_usage(self._s.out_dir or os.curdir).free / _GB, 1)
+        gpu = getattr(self._backend, "gpu_memory", None)
+        if gpu is not None:
+            found.update(gpu())
         return found
 
     def _cpu_pct(self, now: float) -> Optional[float]:
@@ -160,6 +167,11 @@ class Readings:
         self.thread_rates.keep(seen)
         rows.sort(key=lambda row: (-row["cpu_ms_per_s"], row["role"], row["thread"]))
         return rows[:self._s.thread_top]
+
+    def _pauses(self, now: float) -> List[Row]:
+        """A process that has ended keeps its name: its last freeze is read after it is gone."""
+        self._named.update(self.jarvis)
+        return self._pauses_of.read(self._named)
 
     def _context(self, now: float) -> List[Row]:
         apps: Dict[str, float] = defaultdict(float)

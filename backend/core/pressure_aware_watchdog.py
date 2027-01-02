@@ -355,7 +355,8 @@ class PressureOracle:
 
         try:
             import psutil
-            cpu = psutil.cpu_percent(interval=0)  # non-blocking cached value
+            from backend.core import system_telemetry
+            cpu = system_telemetry.cpu_percent()  # the one CPU reading: no caller resets another's window
             mem = psutil.virtual_memory().percent
         except ImportError:
             # Fallback: use load average as CPU proxy

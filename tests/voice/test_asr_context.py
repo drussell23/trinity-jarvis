@@ -326,7 +326,14 @@ def test_a_failing_source_never_breaks_the_push() -> None:
 # -- wiring ----------------------------------------------------------------------
 
 
-def test_install_wires_the_link_and_the_voice_loop() -> None:
+@pytest.fixture
+def unwarmed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No warming of the first turn: it ends by asking a provider for its models."""
+    from backend.audio import mac_voice_loop as mvl
+    monkeypatch.setattr(mvl, "_warm_first_turn", lambda: asyncio.sleep(0))
+
+
+def test_install_wires_the_link_and_the_voice_loop(unwarmed: None) -> None:
     from backend.audio import mac_voice_loop as mvl
 
     class Frame:
@@ -346,7 +353,7 @@ def test_install_wires_the_link_and_the_voice_loop() -> None:
             self.contexts.append((phrases, digest))
             return True
 
-        async def _send(self, p: Dict[str, Any]) -> bool:
+        async def send(self, p: Dict[str, Any]) -> bool:
             return True
 
     loop_registry: List[AsrContextRegistry] = []
@@ -378,7 +385,7 @@ def test_the_link_sends_an_asr_context_frame() -> None:
     async def fake(p: Dict[str, Any], binary: bytes = b"") -> bool:
         sent.append(p)
         return True
-    link._send = fake  # type: ignore[assignment]
+    link.send = fake  # type: ignore[assignment]
     assert run(link.set_asr_context(["hey jarvis", "safari"], "abc"))
     assert sent == [{"type": "asr_context", "phrases": ["hey jarvis", "safari"], "digest": "abc"}]
     assert run(AudioDaemonLink().set_asr_context(["x"], "d")) is False     # not attached

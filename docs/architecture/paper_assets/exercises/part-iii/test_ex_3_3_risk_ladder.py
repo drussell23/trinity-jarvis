@@ -64,6 +64,41 @@ def test_live_profile_verdicts(paths, tier, reason):
     assert (v.tier, v.reason_code) == (tier, reason)
 
 
+OPEN = ("unified_supervisor.py",)        # a stand-in for the operator's policy list
+
+
+def opened(files):
+    return bool(files) and all(str(f) in OPEN for f in files)
+
+
+@pytest.mark.parametrize("paths, tier, reason", [
+    (["unified_supervisor.py"], "SAFE_AUTO", "all_checks_passed"),
+    (["unified_supervisor.py", "docs/a.md"], "NOTIFY_APPLY", "multi_file_change"),
+    (["x/unified_supervisor.py"], "BLOCKED", "touches_kernel"),                       # another spelling stays closed
+    (["unified_supervisor.py", "x/unified_supervisor.py"], "BLOCKED", "touches_kernel"),   # one closed file closes it
+    (["unified_supervisor.py", "backend/supervisor_utils.py"], "BLOCKED", "touches_supervisor"),
+    (["unified_supervisor.py", "auth/x.py"], "BLOCKED", "touches_security"),          # opening lowers no other rule
+    (["unified_supervisor.py", ".jarvis/r.yaml"], "BLOCKED", "self_modification_unsanctioned_source"),
+])
+def test_a_startup_file_the_policy_opens(paths, tier, reason):
+    v = m.classify(m.build_profile(paths, startup_open=opened), startup_open=opened)
+    assert (v.tier, v.reason_code) == (tier, reason)
+
+
+def test_startup_open_is_asked_about_the_kernel_files_only():
+    asked = []
+
+    def ask(files):
+        asked.append([str(f) for f in files])
+        return True
+
+    m.classify(P(["a.py", "unified_supervisor.py", "x/unified_supervisor.py"]), startup_open=ask)
+    assert asked == [["unified_supervisor.py", "x/unified_supervisor.py"]]
+    asked.clear()
+    m.classify(P(["a.py"]), startup_open=ask)
+    assert asked == []
+
+
 def test_sources_and_the_sanctioned_path():
     gov = ["backend/core/ouroboros/governance/risk_engine.py"]
     v = m.classify(P(gov, source="architecture"))
@@ -161,6 +196,8 @@ def test_agrees_with_the_real_risk_engine(monkeypatch):
     assert m.SANCTIONED_SELF_MOD_SOURCES == E._SANCTIONED_SELF_MOD_SOURCES
     assert m.UNTRUSTED_SELF_MOD_SOURCES == E._UNTRUSTED_SELF_MOD_SOURCES
     assert m.TIERS == tuple(t.name for t in re_.RiskTier) and m.CHANGE_TYPES == tuple(c.name for c in re_.ChangeType)
+    landing = pytest.importorskip("backend.core.ouroboros.governance.self_landing")
+    monkeypatch.setattr(landing, "startup_open", opened)                 # no policy file: the same stand-in
     eng = E()
     eng._guards_the_cage = lambda fs, root: any(f in CAGE for f in fs)   # no disk: a stub, as in the exercise
     rng = random.Random(330)
@@ -172,10 +209,15 @@ def test_agrees_with_the_real_risk_engine(monkeypatch):
             touches_security_surface=p.touches_security_surface, touches_supervisor=p.touches_supervisor,
             test_scope_confidence=p.test_scope_confidence, is_dependency_change=p.is_dependency_change,
             is_core_orchestration_path=p.is_core_orchestration_path, source=p.source))
-        mine = m.classify(p, lambda fs: any(f in CAGE for f in fs))
+        mine = m.classify(p, lambda fs: any(f in CAGE for f in fs), opened)
         assert (mine.tier, mine.reason_code, mine.requires_human) == (real.tier.name, real.reason_code, real.requires_human), p
         assert mine.review_demands == real.review_demands
+
+
+@pytest.mark.oracle
+def test_merge_review_demands_agrees_with_the_real_one():
     oc = pytest.importorskip("backend.core.ouroboros.governance.op_context")
+    rng = random.Random(332)
     for _ in range(50):
         a = [rng.choice("abc") for _ in range(rng.randint(0, 4))]
         b = [rng.choice("abcd ") .strip() for _ in range(rng.randint(0, 4))]
@@ -187,12 +229,14 @@ def test_build_profile_agrees_with_the_live_builder(monkeypatch, tmp_path):
     rng = random.Random(331)
     orch = pytest.importorskip("backend.core.ouroboros.governance.orchestrator")
     monkeypatch.delenv("JARVIS_DELEGATED_PROVENANCE_ENABLED", raising=False)
+    from backend.core.ouroboros.governance import self_landing
+    monkeypatch.setattr(self_landing, "startup_open", opened)
     from types import SimpleNamespace
     live_self = SimpleNamespace(_config=SimpleNamespace(project_root=str(tmp_path)))
     for _ in range(100):
         paths = rng.sample(POOL + sorted(MANIFESTS), rng.randint(0, 5))
         rp = orch.Orchestrator._build_profile(live_self, SimpleNamespace(target_files=tuple(paths)))
-        mp = m.build_profile(paths, lambda ps: any(p in MANIFESTS for p in ps))
+        mp = m.build_profile(paths, lambda ps: any(p in MANIFESTS for p in ps), opened)
         assert (mp.blast_radius, mp.touches_security_surface, mp.touches_supervisor, mp.is_core_orchestration_path,
                 mp.test_scope_confidence, mp.is_dependency_change, mp.change_type, mp.source) == (
             rp.blast_radius, rp.touches_security_surface, rp.touches_supervisor, rp.is_core_orchestration_path,

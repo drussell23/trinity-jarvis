@@ -405,6 +405,22 @@ async def acquire_call_lease(
     )
 
 
+async def size_call_lease(sent: Dict[str, Any], *, estimated_cost_usd: float, max_cost_usd: float) -> Dict[str, Any]:
+    """The request *sent* with its lease sized to what it costs: a lease asked
+    for before the request was built carries a guess, and an answer that
+    passes its lease is cut off mid-sentence -- after it was paid for.
+    Unchanged when Aegis is off or the request carries no lease. RAISES as
+    :func:`acquire_call_lease` does: nothing is then sent."""
+    headers = dict(sent.get("extra_headers") or {})
+    token = headers.get(LEASE_HEADER_NAME)
+    if not token or not aegis_client_mod.is_enabled():
+        return sent
+    client = await aegis_client_mod.AegisClient.get()
+    headers[LEASE_HEADER_NAME] = await client.resize_lease(
+        token, estimated_cost_usd=estimated_cost_usd, max_cost_usd=max_cost_usd)
+    return {**sent, "extra_headers": headers}
+
+
 # ──────────────────────────────────────────────────────────────────────
 # Header composition helpers
 # ──────────────────────────────────────────────────────────────────────
@@ -475,6 +491,7 @@ __all__ = [
     "dw_authorization_header",
     "compose_dw_bearer_header",
     "acquire_call_lease",
+    "size_call_lease",
     "merge_lease_header",
     "merge_lease_into_session_headers",
     "LEASE_HEADER_NAME",

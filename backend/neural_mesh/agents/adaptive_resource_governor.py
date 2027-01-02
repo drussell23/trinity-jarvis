@@ -42,6 +42,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 
 try:
     import psutil
@@ -310,14 +311,7 @@ class AdaptiveResourceGovernor:
             )
 
         try:
-            # v258.3: Use shared async metrics service (non-blocking, no
-            # interval sleep). Falls back to psutil.cpu_percent(interval=None)
-            # which reads cached data (~microseconds, not 100ms blocking).
-            try:
-                from backend.core.async_system_metrics import get_cpu_percent
-                cpu = await get_cpu_percent()
-            except ImportError:
-                cpu = psutil.cpu_percent(interval=None)
+            cpu = machine_cpu_percent()  # the one reading: never sleeps
 
             # Per-core and memory are already instant (no interval param)
             cpu_per_core = psutil.cpu_percent(percpu=True)

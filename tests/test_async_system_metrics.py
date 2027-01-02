@@ -48,8 +48,8 @@ class TestAsyncSystemMetrics:
     @pytest.mark.asyncio
     async def test_get_cpu_percent_initial_fallback(self):
         """Test that get_cpu_percent returns fallback value before service starts."""
-        # Mock psutil.cpu_percent to return a known value
-        with patch("psutil.cpu_percent") as mock_cpu:
+        # The one reading gives a known value
+        with patch("backend.core.async_system_metrics.machine_cpu_percent") as mock_cpu:
             mock_cpu.return_value = 42.0
             result = await get_cpu_percent()
             assert result == 42.0
@@ -66,8 +66,8 @@ class TestAsyncSystemMetrics:
     @pytest.mark.asyncio
     async def test_get_cpu_percent_cached_fallback(self):
         """Test that get_cpu_percent_cached returns fallback value before service starts."""
-        # Mock psutil.cpu_percent to return a known value
-        with patch("psutil.cpu_percent") as mock_cpu:
+        # The one reading gives a known value
+        with patch("backend.core.async_system_metrics.machine_cpu_percent") as mock_cpu:
             mock_cpu.return_value = 78.0
             result = get_cpu_percent_cached()
             assert result == 78.0
@@ -98,7 +98,7 @@ class TestAsyncSystemMetrics:
     @pytest.mark.asyncio
     async def test_cache_age_handling(self):
         """Test that functions handle cache age properly."""
-        with patch("psutil.cpu_percent") as mock_cpu:
+        with patch("backend.core.async_system_metrics.machine_cpu_percent") as mock_cpu:
             mock_cpu.return_value = 50.0
             # Test behavior when service is not started (should fall back)
             result = await get_cpu_percent()
@@ -121,7 +121,6 @@ class TestAsyncSystemMetrics:
         """Test that environment variables are loaded correctly."""
         # Test default values when env vars not set
         assert os.environ.get("JARVIS_CPU_METRICS_REFRESH_INTERVAL") is None
-        assert os.environ.get("JARVIS_CPU_METRICS_MEASUREMENT_INTERVAL") is None
         assert os.environ.get("JARVIS_CPU_METRICS_MAX_CACHE_AGE") is None
 
     @pytest.mark.asyncio
@@ -140,3 +139,16 @@ class TestAsyncSystemMetrics:
         await start_metrics_service()  # Should be safe to call again
         svc2 = getattr(sys, "_jarvis_metrics_service", None)
         assert svc1 is svc2  # Same instance
+
+
+def test_the_refresh_thread_copies_the_one_reading_and_never_waits_for_it(monkeypatch):
+    """It measured for itself once, sleeping 0.1 s in psutil's shared window each time."""
+    import psutil
+    from backend.core import async_system_metrics as m
+
+    monkeypatch.setattr(m, "machine_cpu_percent", lambda: 61.5)
+    monkeypatch.setattr(psutil, "cpu_percent", lambda *a, **k: pytest.fail("psutil was asked"))
+    service = m._AsyncSystemMetricsService()
+    monkeypatch.setattr(service._stop_event, "wait", lambda _s: service._stop_event.set())
+    service._refresh_loop_thread()
+    assert (service.snapshot.source, service.cpu_percent) == ("fresh", 61.5)

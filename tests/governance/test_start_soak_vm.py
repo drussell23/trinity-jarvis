@@ -5,6 +5,7 @@ pin), and bypasses the offload gating — failing cleanly on bad config.
 """
 from __future__ import annotations
 
+import sys
 import pytest
 
 compute_v1 = pytest.importorskip("google.cloud.compute_v1", reason="GCP client not installed (GCP lanes off)")
@@ -52,6 +53,7 @@ async def test_gcp_disabled_fails_clean(tmp_path):
 @pytest.mark.asyncio
 async def test_success_inserts_and_reuses_recipe(tmp_path, monkeypatch):
     m = _mgr(tmp_path)
+    monkeypatch.setattr(sys.modules[type(m).__module__], "compute_v1", compute_v1)   # GCP on: loaded
     fake = _FakeClient()
     m.instances_client = fake  # _get_instances_client returns the cached client
     built = {"called": None}

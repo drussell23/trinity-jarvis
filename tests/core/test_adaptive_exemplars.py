@@ -10,12 +10,14 @@ from __future__ import annotations
 import asyncio
 import math
 import threading
+import types
 
 import numpy as np
 import pytest
 
 from backend.core import adaptive_exemplars as ax
 from backend.core.adaptive_exemplars import AdaptiveExemplarIndex, Definition, Exemplar
+from backend.core.embedder import shared
 
 WORK, DIRECT = "work", "direct"
 DAY = 86400.0
@@ -301,6 +303,71 @@ def test_kept_exemplars_come_back_and_another_model_s_are_not_used(make, tmp_pat
     other = AdaptiveExemplarIndex("q", (WORK, DIRECT), embed=placed.embed, model="another-model",
                                   cache_dir=tmp_path / "q" / "cache", data_dir=tmp_path / "q" / "data")
     assert other.load() == 0                                  # vectors of one model mean nothing to another
+    assert len(other.orphans) == 60 and other.orphans["cw3"] == (WORK, ())
+    kept = tmp_path / "q" / "data" / "said.npz"
+    before = kept.read_bytes()
+    other.admit_many(said(1, start=90))
+    assert other.save() is False and kept.read_bytes() == before     # not written over what is still to be learned
+    other.orphans = {}
+    assert other.save() is True
+
+
+class _Shared:
+    """Stands for shared.client()."""
+
+    def __init__(self, placed):
+        self.placed, self.asked, self.digest, self.up = placed, [], "one", True
+
+    def embed_named(self, texts, lane):
+        if not self.up:
+            raise shared.Unavailable("not now")
+        self.asked.append((len(texts), lane))
+        words = [t if t != "ready" else "w0" for t in texts]
+        return self.placed.embed(words), types.SimpleNamespace(digest=self.digest)
+
+
+@pytest.fixture
+def one(monkeypatch, placed):
+    made = _Shared(placed)
+    monkeypatch.setattr(shared, "client", lambda: made)
+    return made
+
+
+def _on_the_shared_one(tmp_path):
+    return AdaptiveExemplarIndex("s", (WORK, DIRECT), cache_dir=tmp_path / "c", data_dir=tmp_path / "d")
+
+
+def test_a_live_question_goes_on_its_own_lane_and_the_rest_in_parts_on_the_other(one, tmp_path):
+    index = _on_the_shared_one(tmp_path)
+    index.load()
+    index.admit_many(said(40))
+    assert one.asked == [(1, ax.BACKGROUND), (32, ax.BACKGROUND), (32, ax.BACKGROUND), (16, ax.BACKGROUND)]
+    one.asked.clear()
+    index.vector("w1")
+    assert one.asked == [(1, ax.INTERACTIVE)] and (ax.INTERACTIVE, ax.BACKGROUND) == (shared.INTERACTIVE, shared.BACKGROUND)
+
+
+def test_with_no_embedder_nothing_is_loaded_and_what_was_kept_stays(one, tmp_path):
+    index = _on_the_shared_one(tmp_path)
+    index.load()
+    index.admit_many(said(30))
+    index.save()
+    again, one.up = _on_the_shared_one(tmp_path), False
+    with pytest.raises(shared.Unavailable):
+        again.load()
+    assert not again.ready and (tmp_path / "d" / "said.npz").exists()
+    one.up = True
+    assert again.load() == 60 and again.orphans == {}
+
+
+def test_vectors_of_another_space_are_never_mixed_in(one, tmp_path):
+    index = _on_the_shared_one(tmp_path)
+    index.load()
+    index.admit_many(said(30))
+    one.digest = "two"
+    with pytest.raises(RuntimeError, match="another space"):
+        index.vector("w1")
+    assert not asyncio.run(index.classify("w1", WORK)).yes
 
 
 def test_a_kept_file_that_cannot_be_read_starts_empty(make, tmp_path):

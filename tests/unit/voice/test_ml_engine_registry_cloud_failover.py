@@ -165,7 +165,10 @@ async def test_startup_backend_probe_timeout_defaults_to_startup_authority_floor
     monkeypatch.setattr(registry, "_discover_cloud_endpoint_candidates", _fake_discovery)
     monkeypatch.setattr(registry, "_verify_cloud_backend_ready", _fake_verify_ready)
     monkeypatch.setattr(registry, "_cloud_endpoint_probe_allowed", lambda _endpoint: True)
-    monkeypatch.setattr(registry, "_is_local_startup_backend_allowed", lambda: (False, "blocked-for-test"))
+
+    async def _blocked():
+        return False, "blocked-for-test"
+    monkeypatch.setattr(registry, "_is_local_startup_backend_allowed", _blocked)
 
     result = await registry.determine_startup_backend(source="test")
 

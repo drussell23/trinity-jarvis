@@ -19,6 +19,7 @@ import pytest
 from backend.core import app_readiness as ar
 from backend.core import desktop_open as d
 from backend.core import turn_trace as tt
+from tests.support.words_may_leave import words_may_leave  # noqa: F401 -- a fixture
 
 
 def facts(*windows: Dict[str, Any], running=True, finished=True, ax="ok", hidden=False, active=False,

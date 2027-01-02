@@ -115,8 +115,11 @@ async def test_tight_memory_and_no_cloud_load_only_what_voice_unlock_needs(monke
     MLConfig = mer.MLConfig
     monkeypatch.setattr(MLConfig, "SKIP_PREWARM", False)
     monkeypatch.setattr(MLConfig, "CLOUD_FIRST_MODE", False)
-    monkeypatch.setattr(MLConfig, "check_memory_pressure",
-                        classmethod(lambda cls: (True, 2.5, "Low RAM: 2.5GB < 6.0GB")))
+    monkeypatch.setattr("backend.core.cloud_switch.gcp_enabled", lambda: True)   # GCP on; the account refuses
+
+    async def no_room(cls):
+        return False, "518 MB does not fit"
+    monkeypatch.setattr(MLConfig, "room_here", classmethod(no_room))
     monkeypatch.setattr(MLConfig, "cloud_refusal", classmethod(lambda cls: "the GCP account refuses every call: billing"))
     registry = mer.MLEngineRegistry()
     did: List[str] = []

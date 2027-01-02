@@ -89,6 +89,7 @@ except ImportError:
 # Detect Apple Silicon early
 import sys
 import platform
+from backend.core.system_telemetry import cpu_percent as machine_cpu_percent
 from backend.core.owner import declared_owner_name, owner_name  # who the owner is, resolved when asked
 _IS_APPLE_SILICON = platform.machine() == 'arm64' and sys.platform == 'darwin'
 
@@ -3369,19 +3370,6 @@ class SpeakerVerificationService:
         except Exception as e:
             logger.warning(f"⚠️ [FAST-INIT] EcapaFacade error: {e} - will use SpeechBrain fallback")
 
-        # v304.0: In SLIM/cloud mode, skip local SpeechBrain engine entirely.
-        # SpeechBrain imports torch (~2GB) which causes memory emergency on
-        # 16GB hardware. Voice verification uses cloud ECAPA via GCP instead.
-        _slim_skip_speechbrain = False
-        try:
-            import psutil as _psutil_svs
-            if _psutil_svs.virtual_memory().total < 20 * 1024 ** 3:
-                _slim_skip_speechbrain = True
-        except ImportError:
-            _slim_skip_speechbrain = os.environ.get(
-                "JARVIS_ENABLE_SLIM_MODE", ""
-            ).lower() in ("true", "1", "yes", "on")
-
         # One definition, both initialisers. This used to be an inline copy of
         # the construction below; `initialize()` had the config and not the
         # instantiation, which is exactly the drift a shared constructor
@@ -3443,7 +3431,7 @@ class SpeakerVerificationService:
         try:
             import psutil
 
-            cpu_now = psutil.cpu_percent(interval=None)
+            cpu_now = machine_cpu_percent()
             mem_now = psutil.virtual_memory().percent
             cpu_threshold = float(os.getenv("JARVIS_ENCODER_PRELOAD_CPU_MAX", "92.0"))
             mem_threshold = float(os.getenv("JARVIS_ENCODER_PRELOAD_MEM_MAX", "88.0"))

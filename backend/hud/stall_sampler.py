@@ -421,6 +421,8 @@ class StallSampler:
         #: stall -- captured once, never again however long it lasts.
         self._last_dumped_beat = 0.0
         self._capped_announced = False
+        #: The last tick before the stall that is on now (0.0: none), and whether the machine was waking then.
+        self._stalled_at, self._waking_then = 0.0, False
 
     # -- lifecycle -------------------------------------------------------
 
@@ -484,7 +486,7 @@ class StallSampler:
                 beat = self._heartbeat()
                 if beat <= 0.0:
                     continue          # sentinel not started; nothing to judge
-                stale_for = time.monotonic() - beat
+                stale_for = self._follow_stall(beat, time.monotonic())
                 if stale_for < trigger_s():
                     continue
                 now = time.monotonic()
@@ -517,6 +519,20 @@ class StallSampler:
                 self._capture(stale_for)
             except Exception:  # noqa: BLE001 — a witness never dies of a fault
                 logger.debug("[StallSampler] sample degraded", exc_info=True)
+
+    def _follow_stall(self, beat: float, now: float) -> float:
+        """How long ago the loop last ticked. A stall's length is written down
+        once the loop ticks again (``core.stall_lengths``), whatever the dump
+        budget says; one the machine's waking from sleep explains is not the
+        loop's."""
+        if self._stalled_at and beat != self._stalled_at:
+            lasted, self._stalled_at = beat - self._stalled_at, 0.0
+            if not (self._waking_then or self._host_is_waking()):
+                from backend.core import stall_lengths
+                stall_lengths.keep(lasted)
+        if not self._stalled_at and now - beat >= trigger_s():
+            self._stalled_at, self._waking_then = beat, self._host_is_waking()
+        return now - beat
 
     def _spent(self, now: float) -> int:
         """How much of the budget is spent: the dumps of this process, or --

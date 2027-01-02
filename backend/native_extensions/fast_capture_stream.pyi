@@ -5,7 +5,27 @@ from __future__ import annotations
 import collections.abc
 import datetime
 import typing
-__all__: list[str] = ['CaptureStream', 'FilterGate', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'host_time_ns', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
+__all__: list[str] = ['CaptureScope', 'CaptureStream', 'FilterGate', 'RingReader', 'RingWriter', 'StreamConfig', 'StreamFrame', 'StreamManager', 'StreamStats', 'VERSION', 'estimate_stream_memory', 'get_recommended_fps', 'host_time_ns', 'is_screencapturekit_available', 'ring_clock_ns', 'ring_layout', 'state_of_stop']
+class CaptureScope:
+    """
+    What a stream may show, and whether that hides something shown before (capture_scope.h)
+    """
+    def __init__(self, applications: collections.abc.Sequence[str], except_windows: collections.abc.Sequence[typing.SupportsInt | typing.SupportsIndex]) -> None:
+        ...
+    def everything(self) -> bool:
+        """
+        Whether it is the whole desktop
+        """
+    def excepts(self, window: typing.SupportsInt | typing.SupportsIndex) -> bool:
+        ...
+    def includes(self, application: str) -> bool:
+        """
+        Whether that application is in it ("": one that cannot be named)
+        """
+    def narrows(self, before: CaptureScope) -> bool:
+        """
+        Whether it hides anything *before* may have shown
+        """
 class StreamFrame:
     def __init__(self) -> None:
         ...
@@ -261,6 +281,10 @@ class CaptureStream:
         """
         The newest change of the scope the capture source confirmed (0: none)
         """
+    def take_now(self) -> None:
+        """
+        Put a picture taken now in the ring, stamped with when it was asked for (display_time_ns) and when it came (capture_ns). Wakes nobody. Never blocks for the picture
+        """
     def quarantined(self) -> int:
         """
         Frames quarantined so far
@@ -489,7 +513,7 @@ class RingWriter:
         """
         What the stream is doing now; readers are woken to see it
         """
-    def write(self, pixels: collections.abc.Buffer, timestamp_ns: typing.SupportsInt | typing.SupportsIndex = 0, status: typing.Any = None, dirty: typing.Any = None, source_size: typing.Any = None, content_rect: typing.Any = None, content_scale: typing.SupportsFloat = 0.0, scale_factor: typing.SupportsFloat = 0.0, display_time_ns: typing.SupportsInt | typing.SupportsIndex = 0, filter_epoch: typing.SupportsInt | typing.SupportsIndex = 0) -> None:
+    def write(self, pixels: collections.abc.Buffer, timestamp_ns: typing.SupportsInt | typing.SupportsIndex = 0, status: typing.Any = None, dirty: typing.Any = None, source_size: typing.Any = None, content_rect: typing.Any = None, content_scale: typing.SupportsFloat = 0.0, scale_factor: typing.SupportsFloat = 0.0, display_time_ns: typing.SupportsInt | typing.SupportsIndex = 0, filter_epoch: typing.SupportsInt | typing.SupportsIndex = 0, asked_ns: typing.SupportsInt | typing.SupportsIndex = 0) -> None:
         """
         Commit one tight frame of the ring's size, with what the source said of it (the stream's rule for a change applies)
         """

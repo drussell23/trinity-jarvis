@@ -8,9 +8,12 @@ from __future__ import annotations
 
 import ast
 import asyncio
+import contextlib
+import functools
 import json
 import sqlite3
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -452,7 +455,7 @@ def test_the_engine_spends_from_its_own_pool_and_waits_for_the_user(ledger, monk
 
 def test_the_goal_is_set_where_an_operations_generation_begins():
     source = (REPO / "backend/core/ouroboros/governance/providers.py").read_text(encoding="utf-8")
-    assert "_metered.goal_of(context), asked=_metered.asked_by_a_person(context))" in source
+    assert "_metered.goal_of(context), asked=_metered.asked_by_a_person(context), ctx=context, touched=repair_context)" in source
 
 
 # ================================================================== phase tiers, from the policy
@@ -560,7 +563,7 @@ def test_there_is_no_model_pin_in_the_environment_or_the_loops_config(real_tiers
 
 def test_the_phase_is_named_where_each_kind_of_call_is_made():
     governance = REPO / "backend/core/ouroboros/governance"
-    assert 'with _purpose("plan"):' in (governance / "plan_generator.py").read_text(encoding="utf-8")
+    assert 'with _purpose("plan", ctx):' in (governance / "plan_generator.py").read_text(encoding="utf-8")
     assert 'with _purpose("expand"):' in (governance / "context_expander.py").read_text(encoding="utf-8")
     assert 'with _purpose("review"):' in (governance / "self_critique.py").read_text(encoding="utf-8")
     providers = (governance / "providers.py").read_text(encoding="utf-8")
@@ -849,3 +852,284 @@ def test_the_legacy_integrations_claude_provider_is_on_the_seam(ledger, monkeypa
     assert (provider, job, state) == ("claude", "ouroboros:legacy_integration", "settled")
     source = (OV / "integration.py").read_text(encoding="utf-8")
     assert "api.anthropic.com" not in source and "claude-3-" not in source
+
+
+# ================================================================== the lease is of the call's own price (2026-12-31)
+CUT = sse(
+    {"type": "message_start", "message": {**answered(""), "content": [], "stop_reason": None,
+                                          "usage": {"input_tokens": 44188, "output_tokens": 1}}},
+    {"type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""}},
+    {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": '{"schema_version":'}})
+
+
+def ending_in(error_type):
+    return CUT + sse({"type": "error", "error": {"type": error_type, "message": "answer cut at $0.075000"}})
+
+
+class Proxy:
+    """Aegis's client: what it was asked to size, and what it answers."""
+
+    def __init__(self, refuses=None):
+        self.asked, self.refuses = [], refuses
+
+    async def resize_lease(self, token, *, estimated_cost_usd, max_cost_usd):
+        self.asked.append((token, estimated_cost_usd, max_cost_usd))
+        if self.refuses:
+            raise self.refuses
+        return "sized"
+
+
+@pytest.fixture
+def proxied(ledger, monkeypatch):
+    """The engine behind Aegis; returns what a proxy is installed with."""
+    from backend.core.ouroboros.aegis import client as aegis_client
+    monkeypatch.setenv("JARVIS_AEGIS_URL", "http://127.0.0.1:1")
+    monkeypatch.setattr(aegis_client, "is_enabled", lambda: True)
+
+    def install(proxy):
+        async def get():
+            return proxy
+        monkeypatch.setattr(aegis_client.AegisClient, "get", staticmethod(get))
+        return proxy
+    return install
+
+
+class Leases(Wire):
+    """A wire that keeps each request's lease header, and streams *content*."""
+
+    def __init__(self, content=None):
+        super().__init__(stream=content is not None)
+        self.leases, self.kept, self.content = [], [], content
+
+    def __call__(self, request):
+        self.leases.append(request.headers.get("X-JARVIS-Lease"))
+        self.kept.append(request.headers.get("X-Kept"))
+        if self.content is None:
+            return super().__call__(request)
+        return httpx.Response(200, headers={"content-type": "text/event-stream"}, content=self.content)
+
+
+async def streamed(client, headers=None, **over):
+    async with client.messages.stream(**{"model": MODEL, "max_tokens": 64, "extra_headers": headers or {},
+                                         "messages": [{"role": "user", "content": "write it"}], **over}) as stream:
+        return "".join([text async for text in stream.text_stream])
+
+
+GUESS = {"X-JARVIS-Lease": "guess", "X-Kept": "yes"}
+
+
+@pytest.mark.parametrize("way", ["create", "stream"])
+def test_a_call_leaves_under_a_lease_of_what_it_can_cost(proxied, ledger, way):
+    proxy, wire = proxied(Proxy()), Leases(STREAMED if way == "stream" else None)
+    client = client_on(wire)
+    long = {"max_tokens": 16000, "extra_headers": GUESS}          # far more than such a call usually writes
+    asyncio.run(streamed(client, **long) if way == "stream" else ask(client, **long))
+    (token, price, most), = proxy.asked
+    assert wire.leases == ["sized"] and token == "guess" and wire.kept == ["yes"]
+    assert 0 < price < most
+    from backend.core import paid_prices
+    assert most > paid_prices.price_of("claude", MODEL).cost(paid_prices.Usage(output=16000))   # its whole output cap
+
+
+@pytest.mark.parametrize("way", ["create", "stream"])
+def test_a_refused_lease_sends_nothing_and_costs_nothing(proxied, ledger, way):
+    refused = RuntimeError("lease denied: hourly burn cap exceeded")
+    proxied(Proxy(refused))
+    wire = Leases(STREAMED if way == "stream" else None)
+    with pytest.raises(RuntimeError, match="lease denied"):
+        asyncio.run(streamed(client_on(wire), GUESS) if way == "stream" else ask(client_on(wire), extra_headers=GUESS))
+    assert wire.leases == [] and [r[3] for r in rows(ledger)] == ["released"]
+
+
+def test_a_call_with_no_lease_or_no_proxy_is_sent_as_it_is(ledger, proxied, monkeypatch):
+    proxy, wire = proxied(Proxy()), Leases()
+    asyncio.run(ask(client_on(wire)))
+    from backend.core.ouroboros.aegis import client as aegis_client
+    monkeypatch.setattr(aegis_client, "is_enabled", lambda: False)
+    asyncio.run(ask(client_on(wire), extra_headers=GUESS))
+    assert proxy.asked == [] and wire.leases == [None, "guess"]
+
+
+def test_an_answer_cut_by_the_spending_limit_is_a_fault_that_waits_for_money(ledger):
+    from backend.core.ouroboros.aegis.forwarding import COST_CUT
+    with pytest.raises(lane.BrainFault) as caught:
+        asyncio.run(streamed(client_on(Leases(ending_in(COST_CUT)))))
+    assert caught.value.kind == "spend_cap" and "$0.075000" in caught.value.detail
+    assert isinstance(caught.value.__cause__, anthropic.APIStatusError)
+    (row,) = rows(ledger)
+    assert row[3] == "settled" and row[4]["usage"]["input"] == 44188        # what was used is still paid for
+
+
+def test_any_other_error_in_a_stream_is_the_sdks_own(ledger):
+    with pytest.raises(anthropic.APIStatusError, match="answer cut"):
+        asyncio.run(streamed(client_on(Leases(ending_in("overloaded_error")))))
+    assert [(r[3], r[4]["usage"]["input"]) for r in rows(ledger)] == [("settled", 44188)]      # it had begun: billed
+
+
+def test_a_call_refused_before_it_began_costs_nothing(ledger):
+    def refuses(request):
+        return httpx.Response(529, json={"type": "error", "error": {"type": "overloaded_error", "message": "busy"}})
+    with pytest.raises(anthropic.APIStatusError):
+        asyncio.run(streamed(client_on(refuses)))
+    assert [r[3] for r in rows(ledger)] == ["released"]
+
+
+@pytest.mark.parametrize("body", [None, "text", {}, {"error": None}, {"error": "text"}, {"error": {"type": "other"}}])
+def test_only_the_proxys_own_words_are_a_cut(body):
+    assert mc._cut_off(type("E", (Exception,), {"body": body})()) is None and mc._cut_off(None) is None
+
+
+async def _provider(rest, request):
+    """A provider that counts 44,188 prompt tokens, then -- once *rest* is set -- answers."""
+    from aiohttp import web
+    out = web.StreamResponse(headers={"Content-Type": "text/event-stream"})
+    await out.prepare(request)
+    await out.write(CUT)
+    await rest.wait()
+    await out.write(STREAMED[STREAMED.index(b"event: content_block_delta"):])
+    return out
+
+
+@contextlib.asynccontextmanager
+async def _real_proxy(tmp_path, monkeypatch, rest):
+    """The real Aegis daemon and its client, between the engine and :func:`_provider`."""
+    from aiohttp import web
+    from aiohttp.test_utils import TestServer
+    from backend.core.ouroboros.aegis import client as aegis_client
+    from backend.core.ouroboros.aegis.budget_state_machine import BudgetCaps, ImmutableBudgetStateMachine
+    from backend.core.ouroboros.aegis.daemon import build_app
+    from backend.core.ouroboros.aegis.upstream_registry import ENV_AEGIS_UPSTREAM_ANTHROPIC_URL
+    upstream = web.Application()
+    upstream.router.add_post("/v1/messages", functools.partial(_provider, rest))
+    caps = BudgetCaps(session_cap_usd=5.0, hourly_burn_cap_usd=1.5, route_caps_usd={}, overrun_multiplier=1.5)
+    budget = ImmutableBudgetStateMachine(caps=caps, wal_path=tmp_path / "wal.jsonl")
+    async with contextlib.AsyncExitStack() as servers:
+        claude = await servers.enter_async_context(TestServer(upstream))
+        monkeypatch.setenv(ENV_AEGIS_UPSTREAM_ANTHROPIC_URL, str(claude.make_url("")).rstrip("/"))      # read as it is built
+        app = build_app(budget=budget, bootstrap_psk="psk", lease_ttl_s=300, session_ttl_s=300, forwarding_enabled=True)
+        aegis = await servers.enter_async_context(TestServer(app))
+        monkeypatch.setenv("JARVIS_AEGIS_URL", str(aegis.make_url("")).rstrip("/"))
+        monkeypatch.setattr(aegis_client, "is_enabled", lambda: True)
+        proxy = aegis_client.AegisClient(aegis_url=str(aegis.make_url("")), bootstrap_psk="psk")
+        monkeypatch.setattr(aegis_client.AegisClient, "get", staticmethod(lambda: asyncio.sleep(0, proxy)))
+        try:
+            yield
+        finally:
+            rest.set()
+            await proxy.close()
+
+
+async def _through_a_real_proxy(tmp_path, monkeypatch, *, sized):
+    """One streamed call whose lease was asked for with the $0.05 guess."""
+    from backend.core.ouroboros.governance import aegis_provider_bridge as bridge
+    rest = asyncio.Event()
+    async with _real_proxy(tmp_path, monkeypatch, rest):
+        if sized:
+            rest.set()
+        else:                                          # the answer is still being written when the cut comes
+            monkeypatch.setattr(bridge, "size_call_lease", lambda sent, **_: asyncio.sleep(0, sent))
+        lease = await bridge.acquire_call_lease(op_id="op-1", route="standard", estimated_cost_usd=0.05)
+        return await streamed(make_async_anthropic_client(max_retries=0), {"X-JARVIS-Lease": lease},
+                              model="claude-sonnet-5-5", max_tokens=16000,
+                              messages=[{"role": "user", "content": "one line of a file\n" * 9000}])
+
+
+def test_last_nights_call_is_answered_whole(ledger, tmp_path, monkeypatch):
+    assert asyncio.run(_through_a_real_proxy(tmp_path, monkeypatch, sized=True)) == '{"schema_version":Hello there.'
+
+
+def test_last_nights_call_under_the_guess_is_cut_and_says_so(ledger, tmp_path, monkeypatch):
+    with pytest.raises(lane.BrainFault, match="answer cut at"):
+        asyncio.run(_through_a_real_proxy(tmp_path, monkeypatch, sized=False))
+
+
+# ================================================================== what the operation says about its calls
+@pytest.fixture
+def heard(monkeypatch):
+    """What the operation under way says about its calls, in order."""
+    from backend.core.ouroboros.governance import op_events
+    said = []
+    monkeypatch.setattr(op_events, "called", lambda op, who, model: said.append(("asks", op, who, model)))
+    monkeypatch.setattr(op_events, "answered", lambda op, who, model, *, ok, tokens_out=0, usd=0.0:
+                        said.append(("told", op, ok, tokens_out, usd)))
+    monkeypatch.setattr(op_events, "because", lambda op, cause, **_: said.append(("because", op, cause)))
+    return said
+
+
+def _for_op(work):
+    from backend.core.ouroboros.governance import live_preemption
+
+    async def scenario():
+        with live_preemption.bound("op-7"):
+            return await work()
+    return asyncio.run(scenario())
+
+
+def test_a_call_names_its_model_and_what_it_cost(ledger, heard):
+    _for_op(lambda: ask(client_on(Wire(body=answered(input_tokens=30, output_tokens=7)))))
+    (asks, told) = heard
+    assert asks == ("asks", "op-7", "claude", MODEL)
+    assert told[:4] == ("told", "op-7", True, 7) and told[4] > 0
+
+
+def test_a_call_the_provider_refuses_was_not_answered(ledger, heard):
+    with pytest.raises(Exception):
+        _for_op(lambda: ask(client_on(Wire(status=400, body={"error": {"type": "invalid_request_error", "message": "no"}}))))
+    assert heard[-1] == ("told", "op-7", False, 0, 0.0)
+
+
+def test_a_call_that_may_not_be_made_says_why_and_asks_nobody(ledger, heard):
+    with pytest.raises(Exception):
+        _for_op(lambda: ask(client_on(Wire()), model="claude-never-priced"))
+    assert heard == [("because", "op-7", "unpriced")]
+
+
+@pytest.mark.parametrize("ends,ok", [(asyncio.CancelledError(), None), (GeneratorExit(), None), (ValueError("x"), False)])
+def test_a_call_we_stopped_is_not_one_that_failed(monkeypatch, heard, ends, ok):
+    monkeypatch.setattr(mc, "_held", lambda paid, entry: None)
+    paid = types.SimpleNamespace(provider="claude", model="m", usage=None, input_usage=None, was_sent=True)
+    with pytest.raises(type(ends)):
+        with mc._told(paid, None, "op-7"):
+            raise ends
+    assert heard[-1] == ("told", "op-7", ok, 0, 0.0)
+
+
+def test_a_held_call_is_told_to_whoever_follows_the_spending(monkeypatch, heard):
+    from backend.core.ouroboros.governance import budget_desk, finishing_money
+    told = []
+    monkeypatch.setattr(budget_desk, "held", lambda: told.append("desk"))
+    monkeypatch.setattr(finishing_money, "used", told.append)
+    paid = types.SimpleNamespace(provider="claude", model="m", usage=None, input_usage=None, was_sent=True, hold="h-1")
+    with mc._told(paid, "stop here", "op-7"):
+        assert told == ["desk", "h-1"] and paid.preemption == "stop here"
+
+
+def test_a_call_with_no_price_for_what_it_used_costs_nothing_known():
+    price = types.SimpleNamespace(cost=lambda usage, mode: None)
+    assert mc._cost(types.SimpleNamespace(usage=types.SimpleNamespace(output=5), price=price, mode="batch")) == (5, 0.0)
+
+
+def test_a_yield_to_the_user_resumes_and_is_not_why_it_failed(heard):
+    from backend.core.ouroboros.governance import live_preemption
+    fault = lane.BrainFault("yield_to_live", "a voice turn")
+    with pytest.raises(type(live_preemption.yield_error("op-7"))):
+        mc._refused(fault, "op-7", True)
+    assert heard == []
+    mc._refused(fault, "op-7", False)
+    assert heard == [("because", "op-7", "yield_to_live")]
+
+
+def test_a_call_that_was_never_sent_was_not_answered(monkeypatch, heard):
+    monkeypatch.setattr(mc, "_held", lambda paid, entry: None)
+    with mc._told(types.SimpleNamespace(provider="claude", model="m", usage=None, input_usage=None, was_sent=False), None, "op-7"):
+        pass
+    assert heard[-1][2] is False
+
+
+def test_an_answer_cut_by_the_spending_limit_says_so_on_its_operation(ledger, heard):
+    from backend.core.ouroboros.aegis.forwarding import COST_CUT
+    with pytest.raises(lane.BrainFault):
+        _for_op(lambda: streamed(client_on(Leases(ending_in(COST_CUT)))))
+    assert heard[-1] == ("because", "op-7", "spend_cap") and heard[-2][:4] == ("told", "op-7", False, 1)
+    (row,) = rows(ledger)
+    assert row[3] == "settled" and heard[-2][4] > 0

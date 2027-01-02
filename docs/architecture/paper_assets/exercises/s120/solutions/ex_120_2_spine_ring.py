@@ -1,18 +1,18 @@
 """Exercise 120.2 — the event spine's replay ring (§120.3, §120.19). Reference solution.
 
 The cockpit, the supervisor's log and every other reader follow one numbered stream,
-backend/core/event_spine.py at 6cb13aea1b. Reimplement it in memory:
+backend/core/event_spine.py at 8204e1fb54. Reimplement it in memory:
 
-* Ring.append (event_spine.py:272-288) numbers a batch from the last number plus one and writes the
+* Ring.append (event_spine.py:288-305) numbers a batch from the last number plus one and writes the
   whole batch into the newest segment, unless that segment already holds segment_events events, in
   which case a new segment starts at the batch's first number. A segment can therefore hold more
-  than segment_events. Then _retire (:312-328) deletes the oldest segments while more than one
+  than segment_events. Then _retire (:328-344) deletes the oldest segments while more than one
   remains and the events from the oldest segment's first number to the last number exceed
   max_events. The newest segment is never deleted.
-* Ring.read (:332-348) returns a Batch (:207-212): the events above *after*, at most *limit*, the
+* Ring.read (:348-367) returns a Batch (:222-228): the events above *after*, at most *limit*, the
   count of numbers above *after* that are no longer kept (lost), and the number to read after next.
-* Spine.publish and _put (:556-597) refuse a kind outside KINDS (:88-97) or the drop notice itself,
-  and drop an event when the queue is full. The writer (:637-676) takes up to batch_max queued events
+* Spine.publish and _put (:576-617) refuse a kind outside KINDS (:102-112) or the drop notice itself,
+  and drop an event when the queue is full. The writer (:648-694) takes up to batch_max queued events
   and, when some were dropped, writes a spine.dropped notice with their count first.
 
 Left out: files, the cross-process lock, the 7-day age limit (max_age_s), damaged or unfinished
@@ -26,18 +26,20 @@ from collections import deque
 from dataclasses import dataclass
 from typing import Any, Deque, Dict, List, Optional, Sequence, Tuple
 
-#: brain_selection_policy.yaml:3824-3848 at 6cb13aea1b (event_spine section).
+#: brain_selection_policy.yaml:4912-4936 at 8204e1fb54 (event_spine section).
 MAX_EVENTS = 20000
 SEGMENT_EVENTS = 2000
 QUEUE_MAX = 4096
 BATCH_MAX = 256
 READ_MAX = 500
 
-#: event_spine.py:88-97: every kind of event. Closed.
+#: event_spine.py:102-112: every kind of event. Closed.
 KINDS: Tuple[str, ...] = (
     "finding.opened", "finding.closed",
     "incident.opened", "incident.closed",
     "op.started", "op.phase", "op.completed", "op.cancelled", "op.failed", "op.attachment",
+    "op.tool", "op.diff", "op.undone",
+    "plan.waiting", "plan.resolved",
     "backlog.filed", "backlog.taken",
     "turn.opened", "turn.milestone", "turn.look", "turn.act", "turn.settled",
     "sense.turn",
@@ -115,7 +117,10 @@ class SpineRing:
             if len(events) >= limit:
                 break
         events = events[:limit]
-        return Batch(tuple(events), start - after, events[-1]["seq"] if events else start)
+        reached = events[-1]["seq"] if events else start
+        # Counted from what was given, as the real ring does since #71399. In memory nothing vanishes
+        # between the listing and the read, so this always equals start - after.
+        return Batch(tuple(events), max(0, reached - after - len(events)), reached)
 
 
 class Publisher:
@@ -161,7 +166,7 @@ class Publisher:
 
 
 def follow(ring: SpineRing, after: int, limit: Optional[int] = None) -> Tuple[List[int], int, int]:
-    """A reader catching up, as Follower.step does in a loop (event_spine.py:772-786): read from
+    """A reader catching up, as Follower.step does in a loop (event_spine.py:792-806): read from
     *after* until a batch has no events and nothing lost. Returns ``(numbers received, total lost,
     final after)``."""
     got: List[int] = []

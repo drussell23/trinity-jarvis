@@ -22,27 +22,58 @@ Pure, like :mod:`cockpit_render`.
 
 from __future__ import annotations
 
+import re
 from typing import Callable, List, Mapping, Optional, Sequence, Tuple
 
-from backend.core.ouroboros.ui.cockpit_blocks import PHASE_VERBS, duration, usd
+from backend.core.ouroboros.ui.cockpit_blocks import PHASE_VERBS, duration, gave_up, model_label, provider_name, usd
 from backend.core.ouroboros.ui.cockpit_render import MUTED, BLOCK_GLYPH, FIELD_SEP, RESULT_COL, TEXT_COL, Line, cells, wrap
+from backend.core.ouroboros.ui.text_bounds import clip_words
 from backend.core.ouroboros.ui.cockpit_view_model import CockpitViewModel, ExecutionNode, HintFacts
 
 Fields = Tuple[str, ...]
 Rule = Callable[[CockpitViewModel, HintFacts], Fields]
 CHILD_GLYPH = "⎿"
+#: Leads the tab's title while anything waits for the operator (a tab cuts
+#: its title at the end, so the mark is first).
+NEEDS_MARK = "●"
 
 
 def _plural(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
-def _backlog(vm: CockpitViewModel) -> Fields:
-    return (f"{int(vm.backlog)} in backlog",) if vm.backlog is not None else ()
+def _money(h: HintFacts, when: str = "") -> Fields:
+    """What O+V's own work used of its part of today."""
+    return (f"{usd(h.today.spent)} of {usd(h.today.limit)}{when}",) if h.today else ()
+
+
+def _models(vm: CockpitViewModel) -> Fields:
+    """The one model in use, by name; several, counted (each job's block names its own)."""
+    used = dict.fromkeys(label for label in (model_label(op, vm) for op in vm.live_ops) if label)
+    return () if not used else tuple(used) if len(used) == 1 else (f"{len(used)} models",)
+
+
+def troubled(vm: CockpitViewModel) -> Fields:
+    """The providers that have not answered the policy's number of calls in a row."""
+    most = vm.limits.failed_calls
+    return tuple(provider_name(p, vm) for p, n in vm.failing.items() if most is not None and n >= most)
 
 
 def _count(nodes: Sequence[ExecutionNode]) -> int:
     return sum(1 + _count(node.children) for node in nodes)
+
+
+def tab_title(vm: CockpitViewModel) -> str:
+    """What the terminal's tab says (spec §14 row 18, §15 feature 3):
+    ``O+V · jarvis · 1 job``, and while anything waits for the operator
+    ``● O+V · jarvis · 1 job · 1 needs you``. The repo is its folder's name,
+    whichever system's separators the daemon's path has."""
+    repo = re.split(r"[\\/]", vm.repo_root.rstrip("\\/"))[-1]
+    live, needs = len(vm.live_ops), int(vm.hints.needs_you)
+    fields = ["O+V"] + ([repo] if repo else []) + ([_plural(live, "job", "jobs")] if live else [])
+    if needs > 0:
+        fields.append(f"{needs} needs you")
+    return (f"{NEEDS_MARK} " if needs > 0 else "") + FIELD_SEP.join(fields)
 
 
 def tree_shown(vm: CockpitViewModel) -> bool:
@@ -61,7 +92,21 @@ def tree_shown(vm: CockpitViewModel) -> bool:
 
 
 def _needs_you(vm: CockpitViewModel, h: HintFacts) -> Fields:
-    return (f"{h.needs_you} needs you", "tab to review") if h.needs_you > 0 else ()
+    return (_plural(h.needs_you, "thing needs you", "things need you"), "tab to see it") if h.needs_you > 0 else ()
+
+
+def _trouble(vm: CockpitViewModel, h: HintFacts) -> Fields:
+    names = troubled(vm)
+    return (" and ".join(names) + (" isn't" if len(names) == 1 else " aren't") + " answering", "retrying") if names else ()
+
+
+def _waiting(vm: CockpitViewModel, h: HintFacts) -> Fields:
+    """Jobs in line while none runs: what holds them, when it is known."""
+    if not vm.waiting or vm.live_ops:
+        return ()
+    held = "waiting for memory" if h.memory_shed > 0 else "paused" if vm.paused else ""
+    line = f"{_plural(vm.waiting, 'job', 'jobs')} in line"
+    return (held, line) if held else (line,)
 
 
 def _listening(vm: CockpitViewModel, h: HintFacts) -> Fields:
@@ -80,17 +125,17 @@ def _agents_left(vm: CockpitViewModel, h: HintFacts) -> Fields:
 
 
 def _working_left(vm: CockpitViewModel, h: HintFacts) -> Fields:
-    return ("esc to steer", "ctrl+o to expand") if vm.live_ops else ()
+    return ("esc to steer", "ctrl+o for details") if vm.live_ops else ()
 
 
 def _idle_left(vm: CockpitViewModel, h: HintFacts) -> Fields:
-    return ("? for shortcuts",)
+    return ("watching for work", "? for help")
 
 
 #: What each left-hand state says, in the order used where policy is silent.
 LEFT_RULES: Mapping[str, Rule] = {
-    "needs_you": _needs_you, "jarvis_listening": _listening, "away": _away,
-    "agents": _agents_left, "working": _working_left, "idle": _idle_left,
+    "needs_you": _needs_you, "trouble": _trouble, "jarvis_listening": _listening, "away": _away,
+    "agents": _agents_left, "working": _working_left, "waiting": _waiting, "idle": _idle_left,
 }
 
 
@@ -121,6 +166,11 @@ def _memory(vm: CockpitViewModel, h: HintFacts) -> Fields:
     return ("memory tight", _plural(shed, "optional part", "optional parts") + " shed") if shed > 0 else ()
 
 
+def _month(vm: CockpitViewModel, h: HintFacts) -> Fields:
+    m = h.month_past_soft
+    return (f"{usd(m.spent)} spent this month", f"paid calls stop at {usd(m.limit)}") if m else ()
+
+
 def _grant(vm: CockpitViewModel, h: HintFacts) -> Fields:
     m = h.grant_in_use
     return (f"grant {usd(m.spent)} of {usd(m.limit)} this month",) if m else ()
@@ -131,24 +181,32 @@ def _hearing(vm: CockpitViewModel, h: HintFacts) -> Fields:
 
 
 def _agents_right(vm: CockpitViewModel, h: HintFacts) -> Fields:
-    return (_plural(_count(vm.execution_tree), "agent", "agents"),) + _backlog(vm) if tree_shown(vm) else ()
+    return _models(vm) + (_plural(_count(vm.execution_tree), "agent", "agents"),) + _money(h) if tree_shown(vm) else ()
 
 
 def _ops(vm: CockpitViewModel, h: HintFacts) -> Fields:
     live = len(vm.live_ops)
-    return (_plural(live, "op", "ops"),) + _backlog(vm) if live else ()
+    in_line = (f"{vm.waiting} in line",) if vm.waiting else ()
+    return _models(vm) + (_plural(live, "job", "jobs"),) + in_line + _money(h) if live else ()
+
+
+def _failed(vm: CockpitViewModel, h: HintFacts) -> Fields:
+    """Beside a provider that is not answering: how many jobs it cost so far."""
+    lost = sum(1 for op in vm.ops if not op.live and gave_up(op))
+    return (f"{lost} failed",) if lost and troubled(vm) else ()
 
 
 def _idle_right(vm: CockpitViewModel, h: HintFacts) -> Fields:
     watching = (f"watching {_plural(h.senses_watched, 'sense', 'senses')}",) if h.senses_watched else ()
-    return watching + _backlog(vm)
+    backlog = (f"{int(vm.backlog)} in backlog",) if vm.backlog is not None else ()
+    return _money(h, " today") + (watching + backlog if vm.expanded else ())
 
 
 #: What each right-hand state says, in the order used where policy is silent.
 RIGHT_RULES: Mapping[str, Rule] = {
     "credit_low": _credit, "autonomous_spent": _spent, "grant_ceiling": _ceiling,
-    "close_to_cap": _near_cap, "memory_tight": _memory, "grant": _grant,
-    "hearing_live": _hearing, "agents": _agents_right, "ops": _ops, "idle": _idle_right,
+    "close_to_cap": _near_cap, "memory_tight": _memory, "month_soft": _month, "grant": _grant,
+    "failed": _failed, "hearing_live": _hearing, "agents": _agents_right, "ops": _ops, "idle": _idle_right,
 }
 
 
@@ -212,13 +270,21 @@ def _row(lead: str, lead_style: str, what: str, right: str, width: int) -> List[
     return [tuple(first)] + [(("text", " " * col + row),) for row in rows[1:]]
 
 
+#: How many cells of what an op is for its row of the tree always says, wrapped when it must be.
+_SAY = 40
+
+
 def _node_lines(node: ExecutionNode, width: int, now: Optional[float], selected: bool) -> List[Line]:
     """An op's row (``⏺ o-82  Body · what · 3 workers``) and, when it is
-    selected, a ``⎿`` row for each of its workers."""
+    selected, a ``⎿`` row for each of its workers. Not selected, its
+    goal is cut to the row: one can run to a page, and its block has it."""
     badge = _plural(_count(node.children), "worker", "workers") if node.children else ""
-    what = FIELD_SEP.join(f for f in (node.who, node.say, badge) if f)
     lead = " " * TEXT_COL + BLOCK_GLYPH + " " + node.ref + "  "
-    lines = _row(lead, "agent.selected" if selected else "glyph", what, _doing(node, now), width)
+    doing = _doing(node, now)
+    around = cells(lead + FIELD_SEP.join(f for f in (node.who, badge) if f)) + 2 * cells(FIELD_SEP)
+    say = node.say if selected else clip_words(node.say, max(_SAY, width - around - cells(doing)))
+    what = FIELD_SEP.join(f for f in (node.who, say, badge) if f)
+    lines = _row(lead, "agent.selected" if selected else "glyph", what, doing, width)
     for child in node.children if selected else ():
         lines += _child_lines(child, width, now, depth=1)
     return lines
@@ -263,5 +329,5 @@ def pause_targets(vm: CockpitViewModel, ref: str) -> Tuple[str, ...]:
     return _under(found) if found is not None else ()
 
 
-__all__ = ["CHILD_GLYPH", "LEFT_RULES", "RIGHT_RULES", "agent_lines", "hint_state", "pause_targets", "ranked",
-           "tree_shown"]
+__all__ = ["CHILD_GLYPH", "LEFT_RULES", "NEEDS_MARK", "RIGHT_RULES", "agent_lines", "hint_state", "pause_targets",
+           "ranked", "tab_title", "tree_shown", "troubled"]

@@ -17,6 +17,7 @@ import pytest
 
 from backend.core.ouroboros.governance.cost_governor import CostGovernor, CostGovernorConfig
 from backend.core.ouroboros.ui import cockpit_sources
+from backend.core.ouroboros.ui.cockpit_blocks import FAILED_GLYPH
 from backend.core.ouroboros.ui.cockpit_render import (
     BLOCK_GLYPH, cells, plain, render, render_live, render_transcript,
 )
@@ -38,8 +39,7 @@ def _events():
 def _session():
     vm = fold(CockpitViewModel(repo_root=ROOT, home=HOME), _events())
     vm = echo(vm, "why did o-83 fail? the log is /repo/jarvis/.jarvis/logs/o-83.log")
-    return with_status(vm, mode="explore", resting_mode="safe_auto", backlog=4, spend=SPEND,
-                       tokens={"op-0082": 8400})
+    return with_status(vm, mode="explore", resting_mode="safe_auto", backlog=4, spend=SPEND)
 
 
 def _screen(width, rows=None, **status):
@@ -76,7 +76,7 @@ def test_every_line_holds_to_the_grid(width):
     # argument wrapped inside its parentheses).
     for row in _transcript(width) + _live(width)[:-5]:
         assert cells(row) <= width
-        if row.startswith(BLOCK_GLYPH):
+        if row.startswith((BLOCK_GLYPH, FAILED_GLYPH)):
             assert row[1] == " " and row[2] != " "
         elif row.startswith("  ⎿  "):
             assert row[5] != " "
@@ -121,10 +121,10 @@ def test_a_running_op_is_never_counted_as_none(width):
     vm = _session()
     assert [op.ref for op in vm.live_ops] == ["o-82", "o-84"]
     hint = _screen(width)[-1]
-    assert "0 ops" not in hint
-    assert re.search(r"  2 ops( · 4 in backlog)?$", hint)
+    assert "0 jobs" not in hint
+    assert re.search(r"  2 jobs$", hint)
     if width >= 120:
-        assert hint.endswith("2 ops · 4 in backlog")
+        assert "4 in backlog" not in hint        # a detail, for ctrl+o
 
 
 # -- fix 2: one spend source, finished ops included --------------------------
@@ -136,7 +136,7 @@ def _governor():
 
 def test_spend_equals_the_governor_while_ops_are_open():
     gov = _governor()
-    tally = cockpit_sources.SpendTally(gov)
+    tally = cockpit_sources.SpendTally(gov, lambda: None)
     gov.start("op-1", "standard", "simple")
     gov.charge("op-1", 0.10, "claude", "GENERATE")
     gov.start("op-2", "standard", "simple")
@@ -150,7 +150,7 @@ def test_spend_keeps_what_a_finished_op_spent():
     """A finished op's spend stays counted, by the governor itself: every
     reader of the session total sees it (fix 2)."""
     gov = _governor()
-    tally = cockpit_sources.SpendTally(gov)
+    tally = cockpit_sources.SpendTally(gov, lambda: None)
     gov.start("op-1", "standard", "simple")
     gov.charge("op-1", 0.25, "claude", "GENERATE")
     gov.finish("op-1")

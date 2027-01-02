@@ -101,17 +101,7 @@ async def main():
         f"{t_stream:.1f}ms" if stream_frame else "Failed -- Screen Recording permission or no frame in time",
     )
 
-    # 0c: screencapture fallback
-    t0 = time.monotonic()
-    sc_frame = await loop._screencapture_fallback()
-    t_sc = (time.monotonic() - t0) * 1000
-    report(
-        "screencapture subprocess (~200ms)",
-        sc_frame is not None,
-        f"{t_sc:.1f}ms",
-    )
-
-    # 0d: Full cascade
+    # 0c: Full cascade
     t0 = time.monotonic()
     full_frame = await loop._capture_cu_screenshot()
     t_full = (time.monotonic() - t0) * 1000
